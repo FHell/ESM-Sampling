@@ -381,6 +381,10 @@ both sides; weather first PyPSA's 2013 series, later several PyPSA-Eur years.
   between the two copies (0.42 % each, in opposite directions); their average equals the
   single-year dual to 7.6e-8: the test compares the average (rtol 1e-5). The full suite then
   passes here (exit 0).
+- **H0b passed** (2940788 at 32ec77c, 7.4 min): the gate is open; H4 2940790 and H10 stage 2
+  2940791 started (H10 stage 1 2940789 again from the cache, 65 s). `collect.sh H0b` (5fbaac3): the
+  first `cost.csv`; run wall, allocated core-hours, CPU hours and energy agree with sacct; the
+  stages cover 39 of 108 s (the rest is Julia start-up, outside every stage).
 
 ### 2026-11-05 (device: storage pairs, site redraws, the compile pass)
 
