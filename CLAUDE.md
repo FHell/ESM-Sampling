@@ -63,6 +63,30 @@ The other files in `docs/` are development notes, not a description of the syste
 - Package versions stay as resolved in the Manifests unless the user asks for an update
   (Reactant stays at 0.2.304 for now).
 
+### On a PIK login node
+
+The clone `/p/projects/coen/esm/ESM-Sampling` is also worked on from the cluster's login nodes
+(`hostname`: `login01`–`login03`), which many users share. There the rules below replace the core
+limits of the first machine rule; the rest (nice, careful kills, long runs as Slurm campaigns)
+still applies. A login node has 128 hardware threads (64 cores × 2; `nproc` and the load
+average count the 128), so half the machine is 64.
+
+- **Cores by load** (2026-11-06, the user: "As long as load is this low, its fine to use more of
+  the machine: You can use half the machine for compiles while it is mostly empty. Once it fills
+  up to at least half load you restrict to four cores and sequential work."):
+  - Check the load (`/proc/loadavg`) before each compile and before starting jobs side by side.
+    The others' load is the load average minus your own running processes.
+  - While the others' load is below 64, compiles may spike up to 64 threads (the user, the same
+    day: "It is okay to spike up to half machine use. Sustained use should be considerably
+    lower."). A spike is a compile's parallel phase, minutes long, e.g. `Pkg.precompile()` with
+    `JULIA_NUM_PRECOMPILE_TASKS` raised for that run (`hpc/prepare_env.sh` defaults to 8).
+  - Sustained use stays considerably lower: 4 threads per process (`julia -t 4`), at most 16
+    threads in all (a reading of "considerably lower"). Compiles one after another (a
+    bisection, repeated precompiles) and hour-long builds (PyPSA-Eur) are sustained use.
+  - Once the others' load reaches 64: 4 threads, one job at a time.
+- **No subagents on the login node** (2026-11-06, the user: "no subagents on this machien
+  please"). Reviews, audits and plans are done in the main session, and the report says so.
+
 ## Testing rules
 
 - The CPU move kernels are frozen as the reference: no new CPU-only move families (docs/system/roadmap.md §5).
