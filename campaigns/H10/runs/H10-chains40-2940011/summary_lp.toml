@@ -1,0 +1,6 @@
+capex_eur_per_a = 6.801329191287919e10
+n_k_free = 49
+objective_eur_per_a = 8.44540780521823e10
+data = "data/processed/model.h5"
+run_id = "H10-chains40-2940011"
+levels = [

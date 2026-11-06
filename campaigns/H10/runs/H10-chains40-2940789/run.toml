@@ -1,0 +1,40 @@
+[[attempt]]
+run_id = "H10-chains40-2940789"
+campaign = "H10"
+config = "configs/chains40.toml"
+config_sha = "d15be05f83b2cf1f"
+commit = "32ec77c6ee3ea395e779d2ba9b8d232cbfe187a1"
+julia = "1.12.2"
+data = "data/processed/model.h5"
+data_sha = "b62cfaec5b0e0efd"
+mode = "script"
+command = "julia --project=. -t 16 scripts/lp_reference.jl /p/tmp/hellmann/esm/runs/H10/H10-chains40-2940789/config.toml"
+job_id = "2940789"
+array_task = ""
+partition = "priority"
+qos = "standby"
+nodes = "csp14c12"
+cpus = 16
+threads = "julia 16, blas 1, omp 1, lp 16"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-11-06T12:56:59+01:00"
+end = "2026-11-06T12:58:00+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "00:01:01"
+max_rss = "1067560K"
+total_cpu = "01:07.028"
+energy_j = "35030"
+outputs = [
+    "config.toml 460",
+    "summary_lp.toml 2676",
+    "stages.csv 135",
+    "run.toml 804",
+    "config.orig.toml 643",
+    "run.log 461",
+]
+

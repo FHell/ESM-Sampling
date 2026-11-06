@@ -1,0 +1,14 @@
+init = "heuristic"
+nsamples = 80
+measure = "physical"
+mlda_warmup = 20
+out = "/p/tmp/hellmann/esm/runs/H10/H10-chains40-2940791_6/out.h5"
+cache_dir = "/p/tmp/hellmann/esm/cache"
+levels = [[10, 24], [40, 24]]
+use_bias = false
+fine_weather = 0.05
+basis = "haar"
+cache_mirror = "/p/projects/coen/esm/cache"
+nchains = 4
+stop_file = "/p/tmp/hellmann/esm/runs/H10/H10-chains40-2940791_6/STOP"
+checkpoint = "/p/tmp/hellmann/esm/runs/H10/H10-chains40-2940791_6/snapshot.h5"

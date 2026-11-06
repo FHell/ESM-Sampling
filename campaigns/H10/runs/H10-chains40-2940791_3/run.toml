@@ -1,0 +1,43 @@
+[[attempt]]
+run_id = "H10-chains40-2940791_3"
+campaign = "H10"
+config = "configs/chains40.toml"
+config_sha = "d15be05f83b2cf1f"
+commit = "32ec77c6ee3ea395e779d2ba9b8d232cbfe187a1"
+julia = "1.12.2"
+data = "data/processed/model.h5"
+data_sha = "b62cfaec5b0e0efd"
+mode = "script"
+command = "julia --project=. -t 8 scripts/mixing/opmix_hpc.jl /p/tmp/hellmann/esm/runs/H10/H10-chains40-2940791_3/config.toml heuristic 500 5000 sx 32 16 0.2"
+job_id = "2940908"
+array_task = "3"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c13"
+cpus = 8
+threads = "julia 8, blas 1, omp 1, lp 8"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-11-06T13:04:23+01:00"
+end = "2026-11-06T13:52:33+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "00:48:10"
+max_rss = ""
+total_cpu = "00:00:00"
+energy_j = "0"
+outputs = [
+    "config.toml 466",
+    "summary_burnin.csv 12311",
+    "stages.csv 257",
+    "run.toml 828",
+    "config.orig.toml 643",
+    "run.log 8745",
+    "summary_opmix.toml 10685",
+    "opmix.jls 25993207",
+    "summary_trace.csv 2944578",
+]
+
