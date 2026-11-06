@@ -343,6 +343,13 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   cap lines (1, 4, 5, 6) were at 18–28 GB after 7.3 h. Line 3 resubmitted with 64 GB and 7 days
   (2947905; the partition caps 5.3 GB per core, so Slurm gave it 12 cores); the running cap lines
   are left to run and resubmitted the same way if they fail. 6 h lines at 24–25 of 64 GB.
+- **H5 lines 2 and 4** (the Float32 profiles) failed again at 78438a7 after 35–43 s:
+  `ML.reroute!` got a `Vector{Float32}` from the Float32 build (`zeros(sys.N)` in `sparse.jl`'s
+  `:xpair` sites and `tdir.jl`'s `tline_dir`; the source map makes untyped `zeros` Float32).
+  Fixed (608fb77: `HostFloat` arrays, `ftconv` back; identity in the Float64 build). Every family
+  in the Float32 build had never run (the compile pass was Float64). Locally the Float32 setup ran
+  15 min on 4 threads without the error (it does not reach the profile in that time); H5's worktree
+  re-pinned to 608fb77 and lines 2 and 4 resubmitted (2947937), past the failure point.
 - **Compile caching step 2, the risk checked (E31):** a throwaway package `ESMWarm` with a
   PrecompileTools workload (`replica_device_setup` at 1 × 4 on the CPU backend) keeps Reactant's
   tracing and most of the host start in its image, across processes and shapes: a fresh process

@@ -29,7 +29,7 @@ the CPU, and `:slevel` is its own family), a replica run with the fast families 
 CPU backend 30–60 min); --time 12 h covers every line with room for requeues."""
 submit = "sbatch --time=12:00:00 --array=1-13%4 hpc/jobs/gpu_array.sbatch H5 campaigns/H5/list.txt"
 collect = "bash hpc/collect.sh H5"
-commit = "78438a72ab19f0b0d08890e7a5bd964cfc7a48df"   # re-pinned 2026-11-06 from 0640ca5 for lines 1-4 (run.sh ran device scripts in the root project; fix 78438a7, no device code changed, the workload image kept); lines 5-13 ran at 0640ca5 (2947323)
+commit = "608fb7761b6cd09614d6079d950f44979efffbb2"   # re-pinned 2026-11-06: lines 5-13 ran at 0640ca5 (2947323); lines 1 and 3 at 78438a7 (2947653, the run.sh fix); lines 2 and 4 at 608fb77 (the Float32 host-array fix); no change of the Float64 code between them
 created = "2026-11-06T18:50:52+01:00"
 code = "/p/projects/coen/esm/campaigns/H5/code"
 runs = "/p/tmp/hellmann/esm/runs/H5"
