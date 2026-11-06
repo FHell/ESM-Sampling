@@ -331,8 +331,9 @@ function sparse_source(P::ML.Problem, LM, ix::DeviceIndex; atoms=() -> Any[])
             u1 == u2 && return nothing
             q1, q2 = unitq(u1), unitq(u2)
             (q1 == 0 || q2 == 0) && return nothing
-            x = zeros(sys.N)
+            x = zeros(HostFloat, sys.N)                       # the CPU solver's type (Float64 in both builds)
             ML.reroute!(x, LM.GS, n, m)
+            x = ftconv(x)
             nodes = LM.GS.nodes[LM.comp[n]]
             slots = vcat(n, m, [i for i in nodes if i != n && i != m])
             return (slots, [abs(x[i]) < 1e-15 ? 0.0 : x[i] for i in slots], zeros(length(slots)), (q1, q2))

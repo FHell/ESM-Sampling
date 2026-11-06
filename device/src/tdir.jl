@@ -173,7 +173,7 @@ at both ends (g = +1 at a, −1 at b).
 """
 function tline_dir(sys, LM, e::Int)
     a, b = sys.line_bus0[e], sys.line_bus1[e]
-    d = zeros(sys.N)
+    d = zeros(HostFloat, sys.N)                           # the CPU solver's type (Float64 in both builds)
     ML.reroute!(d, LM.GS, a, b)
     dd = zeros(sys.N)
     for i in LM.GS.nodes[LM.comp[a]]
