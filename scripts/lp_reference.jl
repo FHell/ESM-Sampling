@@ -28,7 +28,7 @@ gitcommit = try readchomp(`git rev-parse HEAD`) catch; "unknown" end
 summary = Dict(
     "commit" => get(ENV, "ESM_COMMIT", gitcommit), "run_id" => get(ENV, "ESM_RUN_ID", ""),
     "data_sha" => get(ENV, "ESM_DATA_SHA", ""),
-    "config" => ARGS[1], "data" => cfg.data, "levels" => cfg.levels,
+    "config" => ARGS[1], "data" => cfg.data, "levels" => [collect(l) for l in cfg.levels],
     "objective_eur_per_a" => lp.objective, "capex_eur_per_a" => lp.capex,
     "opex_eur_per_a" => lp.objective - lp.capex,
     "n_v_free" => lp.n_v_free, "n_v_total" => lp.n_v_total, "n_k_free" => lp.n_k_free, "n_k_total" => lp.n_k_total,
