@@ -82,7 +82,8 @@ case "$mode" in
     cpu)    cmd=(julia --project=. -t "$threads" scripts/run.jl "$rundir/config.toml") ;;
     device) cmd=(julia --project=device -t "$threads" device/scripts/run_device.jl "$rundir/config.toml") ;;
     script) s="${1:?run.sh: script mode needs a path}"; shift
-            cmd=(julia --project=. -t "$threads" "$s" "$rundir/config.toml" "$@") ;;
+            proj=.; case "$s" in device/*) proj=device ;; esac       # device scripts need ESMDevice
+            cmd=(julia --project=$proj -t "$threads" "$s" "$rundir/config.toml" "$@") ;;
     # Python in the root project's environment (UV_PROJECT_ENVIRONMENT of env.sh, prepared by
     # prepare_env.sh: pypsa, highspy, h5py); offline, never re-resolved (--frozen). It ignores the
     # stop file: a preempted Python job restarts from its beginning (or resumes its own outputs).

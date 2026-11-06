@@ -169,7 +169,8 @@ sbatch hpc/jobs/cpu.sbatch <campaign> <config> [cpu | device | script <path> [ar
 ```
 
 The modes: `cpu` (`scripts/run.jl`), `device` (`device/scripts/run_device.jl`), `script` (a Julia
-script of the root project, `julia --project=. -t <cores> <path> <config> <args>`) and `python`
+script, `julia --project=<p> -t <cores> <path> <config> <args>`, `<p>` = `device` for a script
+under `device/`, else the root project) and `python`
 (`uv run --frozen python <path> <config> <args>` in the root project's environment,
 `UV_PROJECT_ENVIRONMENT` = `env/venv`, prepared by `prepare_env.sh`; it holds pypsa, linopy and
 highspy, so PyPSA solves of the composed networks, e.g. campaign H2b, need no PyPSA-Eur
