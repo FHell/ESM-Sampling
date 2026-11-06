@@ -344,6 +344,12 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   (2947905; the partition caps 5.3 GB per core, so Slurm gave it 12 cores); the running cap lines
   are left to run and resubmitted the same way if they fail. 6 h lines at 24–25 of 64 GB.
   Line 5 (MGA ε 5 %) the same after 8.1 h (31.9 GB): again with 64 GB and 7 days, 2948051.
+- **H2 `list_large` to standby:** its pending tasks 5–10 (2940016, submitted on QOS medium before
+  the standby rule) moved to `--partition=priority --qos=standby`, requeue on, 4 days kept, the
+  throttle raised from 4 to 10 (all started); tasks 1–4 and H2b `list_6h` (2940009) were already
+  running on medium and stay there. 14 standby tasks in all.
+- **H5 line 2** (Float32 family profile, 40 × 6 h) finished at 01ab56c in 70 min, every family
+  profiled; line 4 (256 × 24 h) running.
 - **Reactant precompile-execute bug: minimal reproduction** (user request) in
   `/p/projects/coen/esm/devtest/ReactantPrecompileRepro` (not in git): a package whose workload
   compiles `x .+ 1` and calls it fails to precompile with the `unsafe_convert` error; the same calls
