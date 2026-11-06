@@ -52,7 +52,10 @@ if isfile(joinpath(@__DIR__, "..", "data", "processed", "model.h5"))
         r2, _ = MLB.solve_lp_years(E, lv, [yr, yr])
         @test r2.objective ≈ lp.objective rtol = 1e-6
         @test r2.opex[1] ≈ r2.opex[2] rtol = 1e-5
-        @test r2.sols[1].dF_dX[1] ≈ lp.dF_dX[1] rtol = 1e-3       # duals per unit weight: those of the year
+        # duals per unit weight: with the year twice the LP is degenerate and may shift a dual between
+        # the two copies (0.4 % each, in opposite directions, on the rebuilt model files); their
+        # average is the single year's (7.6e-8)
+        @test (r2.sols[1].dF_dX[1] .+ r2.sols[2].dF_dX[1]) ./ 2 ≈ lp.dF_dX[1] rtol = 1e-5
         @test all(sum(r2.k[f]) ≈ sum(lp.k[f]) for f in eachindex(lp.k) if sum(lp.k[f]) > 1e-3 * sum(sum, lp.k) / length(lp.k))
         r3, _ = MLB.solve_lp_years(E, lv, [2010, yr])
         @test r3.objective ≈ r3.capex + 0.5 * (r3.opex[1] + r3.opex[2]) rtol = 1e-9

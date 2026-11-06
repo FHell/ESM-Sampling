@@ -50,7 +50,7 @@ Base.@kwdef mutable struct Config
     fine_weather_block_steps::Int = 600 # ... of the lengths whose window spans at most this many finest-level steps
     init::String = "lp"             # initial state: "lp" (reference LP) or "heuristic" (no LP)
     basis::String = "haar"          # spatial basis: "haar" (graph Haar, countries → nodes) or "flow" (Haar plus transport modes)
-    use_bias::Bool = true           # α = 1 (learned bias) or α = 0
+    use_bias::Bool = false          # α = 1 (learned bias; retired 2026-11-06, not to be used) or α = 0
     beta_v::Float64 = 4e-5          # operational temperature [1/€], fixed by experience
     beta_k::Float64 = 4e-8          # investment temperature [1/€]
     calibrate_beta::Bool = false    # instead derive β from the LP by equipartition

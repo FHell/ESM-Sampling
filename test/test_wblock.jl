@@ -1,24 +1,20 @@
 # Joint low-frequency block moves of the level-0 weather (src/weather_blocks.jl,
 # docs/system/moves/weather.md): the directions, the VAR quadratic against the log prior of
-# the weather model, the line density against the global log target at α = 0 and α = 1, the
-# bias change against the difference of the bias, the local and bias caches and the anomalies
-# against rebuilds, the reverse move with the opposite line density, the sweeps, and the
-# chain of repeated moves of one block against quadrature of its line density with the
-# Metropolis bias correction.
+# the weather model, the line density against the global log target at α = 0, the local caches
+# and the anomalies against rebuilds, the reverse move with the opposite line density, and the
+# sweeps. The learned bias is retired (2026-11-06): its α = 1 checks and the chain of repeated
+# moves with the Metropolis bias correction are gone with it.
 # The density, reverse-move and cache checks of single block moves are also made by
-# test_moves.jl (wblock, B ≤ 4); this file keeps the directions, the VAR quadratic and the KS test.
+# test_moves.jl (wblock, B ≤ 4); this file keeps the directions and the VAR quadratic.
 using Test, Random, LinearAlgebra, Statistics
 using ESMSampling
 const MW = ESMSampling
 
 if isfile(joinpath(@__DIR__, "..", "data", "processed", "model.h5"))
     cfg = MW.load_config(joinpath(@__DIR__, "..", "configs", "haar_poc.toml")); cfg.verbose = false
-    cfg.use_bias = true; cfg.bias_warmstart = 20.0; cfg.bias_monotone = true; cfg.measure = "physical"
+    cfg.use_bias = false; cfg.measure = "physical"
     P1, sL, info = MW.setup(cfg; rng=MersenneTwister(cfg.seed))
     L = sL.ℓ
-    MW.lift_bias!(P1, L; rng=MersenneTwister(5), nsteps=2048)
-    P1.bias.θ .*= 3.0                                 # a bias of realistic size (as in test_bias.jl)
-    MW.rebuild_tables!(P1.bias)
     W = P1.W
     LM = MW.LocalModel(P1, L)
     T0 = W.lays[1].T
@@ -49,7 +45,7 @@ if isfile(joinpath(@__DIR__, "..", "data", "processed", "model.h5"))
         end
     end
 
-    @testset "z0 block moves (α = $(Int(P.use_bias)))" for P in (MW.with_bias(P1, false), P1)
+    @testset "z0 block moves (α = 0)" for P in (P1,)
         rng = MersenneTwister(53)
         s = MW.evaluate!(P, copy(sL))
         ncheck = 0
@@ -111,77 +107,5 @@ if isfile(joinpath(@__DIR__, "..", "data", "processed", "model.h5"))
         BC === nothing || @test abs(MW.bias_value(BC, P.bias) - MW.bias_term(P, s1)) <= 1e-9 * (1 + abs(MW.bias_term(P, s1)))
         s2, st = MW.fine_weather_sweep!(MersenneTwister(8), P, LM, deepcopy(s); frac=0.005, frac0=0.005, zblocks=2.0)
         @test MW.evaluate!(P, deepcopy(s2)).L ≈ s2.L
-    end
-
-    @testset "z0 block move: repeated draws against quadrature (α = 1, Metropolis bias correction)" begin
-        # Repeated moves of one block in one direction without compensation (a straight line in
-        # (z0, v)): the chain must sample p(t) ∝ exp(−β_v ΔC(t) − prior(t) − Δb̂(t)) on the line
-        # through the start, computed by quadrature from the start state's move.
-        P = P1
-        b = P.bias
-        rng = MersenneTwister(57)
-        s = MW.evaluate!(P, copy(sL))
-        best = nothing
-        for trial in 1:200                           # a block with a wide line and a bias change
-            a = rand(rng, 1:T0 - 3); bb = a + 3
-            v = V[:, rand(rng, 1:size(V, 2))]
-            s1 = copy(s); LC = MW.LocalCost(P, LM, s1); BC = MW.BiasCache(P, s1)
-            bm = newblock(P, LC, 4)
-            pr = MW.z0_block_prepare!(bm, P, LM, LC, s1, NTuple{5,Float64}[], a, bb, v; comp=false)
-            pr === nothing && continue
-            _, _, (κ, β) = pr
-            grid = range(-4.0, 4.0; length=4001)
-            lp = [-P.βv * MW.mv_eval!(bm, x) - 0.5 * κ * x^2 - β * x for x in grid]
-            w = exp.(lp .- maximum(lp)); cdf = cumsum(w) ./ sum(w)
-            lo, hi = grid[searchsortedfirst(cdf, 0.01)], grid[searchsortedfirst(cdf, 0.99)]
-            hi - lo > 0.2 || continue
-            Δb = abs(MW.bias_delta_weather(BC, b, P.E, bm, hi) - MW.bias_delta_weather(BC, b, P.E, bm, lo))
-            Δb > 1e-3 || continue
-            best = (a, bb, v, Δb, lo, hi)
-            break
-        end
-        @test best !== nothing
-        a, bb, v, Δb, lo, hi = best
-        θs = copy(b.θ)
-        b.θ .*= 2.0 / Δb                              # a bias change of about 2 nats across the line
-        MW.rebuild_tables!(b)
-        # start the chain inside the bulk of its line: move the state to the middle of [lo, hi]
-        s1 = MW.evaluate!(P, copy(s)); LC = MW.LocalCost(P, LM, s1)
-        bmc = newblock(P, LC, 4)
-        ch, dzc, _ = MW.z0_block_prepare!(bmc, P, LM, LC, s1, NTuple{5,Float64}[], a, bb, v; comp=false)
-        MW.z0_block_commit!(P, s1, bmc, ch, dzc, 0.5 * (lo + hi))
-        MW.evaluate!(P, s1)
-        lo, hi = lo - 0.5 * (lo + hi), hi - 0.5 * (lo + hi)
-        LC = MW.LocalCost(P, LM, s1); BC = MW.BiasCache(P, s1)
-        bm0 = newblock(P, LC, 4)
-        _, _, (κ, β) = MW.z0_block_prepare!(bm0, P, LM, LC, s1, NTuple{5,Float64}[], a, bb, v; comp=false)
-        grid = range(lo - 3 * (hi - lo), hi + 3 * (hi - lo); length=8001)
-        lp = [-P.βv * MW.mv_eval!(bm0, x) - 0.5 * κ * x^2 - β * x - MW.bias_delta_weather(BC, b, P.E, bm0, x) for x in grid]
-        lp0 = [-P.βv * MW.mv_eval!(bm0, x) - 0.5 * κ * x^2 - β * x for x in grid]
-        cdfof(lp) = (w = exp.(lp .- maximum(lp)); cumsum(w) ./ sum(w))
-        cdf, cdf0 = cdfof(lp), cdfof(lp0)
-        # the chain of moves (the caches follow the accepted moves)
-        LC = MW.LocalCost(P, LM, s1); BC = MW.BiasCache(P, s1)
-        bm = newblock(P, LC, 4)
-        jac, sp = NTuple{5,Float64}[], Float64[]
-        z00 = copy(s1.z0)
-        dz = MW.z0_block_delta(W, a, bb, v)
-        n = 20000
-        ts = zeros(n)
-        nacc = 0
-        for it in 1:n
-            t = MW.z0_block_move!(rng, P, LM, LC, s1, bm, jac, sp, a, bb, v; comp=false, BC=BC)
-            nacc += t != 0.0
-            ts[it] = dot(s1.z0 .- z00, dz) / dot(dz, dz)
-        end
-        Fq(x, c) = c[clamp(searchsortedlast(grid, x), 1, length(grid))]
-        ks = maximum(abs(mean(ts .<= x) - Fq(x, cdf)) for x in quantile(ts, 0.02:0.02:0.98))
-        ks0 = maximum(abs(mean(ts .<= x) - Fq(x, cdf0)) for x in quantile(ts, 0.02:0.02:0.98))
-        println("  z0 block MH with the bias: acceptance $(round(nacc / n; digits=3)), KS $(round(ks; digits=4)) ",
-                "(against the bias-free conditional $(round(ks0; digits=4)))")
-        @test ks < 0.03
-        @test ks0 > 2 * ks
-        b.θ .= θs
-        MW.rebuild_tables!(b)
     end
 end

@@ -101,7 +101,7 @@ end
 end
 include("test_local.jl")
 include("test_flow.jl")
-include("test_bias.jl")
+# test_bias.jl is not part of the suite: the learned bias is retired (2026-11-06); the file goes to the archive with the bias code
 include("test_kop.jl")
 include("test_kbox.jl")
 include("test_wblock.jl")

@@ -10,7 +10,8 @@ needs, how to check it, and how results come back. Background: [docs/system/hpc.
 
 - **Queues:** CPU jobs in the preemptible QOS `standby` (`--partition=priority --qos=standby`,
   the only partition that allows it), GPU jobs in `gpupreempt`; **never the QOS `priority`**
-  (user, 2026-11-06; CLAUDE.md).
+  (user, 2026-11-06; CLAUDE.md). At most 100 jobs in `standby` at a time (array tasks count
+  each, running or pending); array throttles may be raised within that.
 - **Never push.** Commit results in the clone (`hpc/collect.sh` does it); the user reviews and
   pushes. Never copy files from or to another machine: every input is built here by the
   versioned scripts.

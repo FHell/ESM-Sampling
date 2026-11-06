@@ -57,7 +57,10 @@ The other files in `docs/` are development notes, not a description of the syste
 - **Queues** (2026-11-06, the user: "IMPORTANT RULE: Always try to use the preemptible standby
   queue. NEVER use the priority queue."): CPU jobs run in the QOS `standby`, requeued (Slurm
   allows it only in the partition `priority`: `--partition=priority --qos=standby`), GPU jobs in
-  `gpupreempt`; never the QOS `priority`, not even for a test or a quick check.
+  `gpupreempt`; never the QOS `priority`, not even for a test or a quick check. Up to 100 jobs
+  in `standby` at a time (the user, the same day: "You are allowed to submit up to 100 jobs to
+  the preemptable CPU queue."), counting each array task, running or pending; an array's
+  throttle (`%k`) may be raised within that.
 - Never resubmit or chain jobs to get past a QOS time limit. Each job asks for a `--time` that
   covers its run's estimate, in a QOS that allows it, preemptible (`standby` up to 7 days, see
   the rule above); runs longer than a week are settled with the user first

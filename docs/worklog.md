@@ -364,7 +364,23 @@ both sides; weather first PyPSA's 2013 series, later several PyPSA-Eur years.
   f86d673 (`lp_baseline.jl` writes the level as an array).
 - **Queues** (user rule): CPU jobs only in the QOS `standby` (allowed only in the partition
   `priority`), never the QOS `priority` (CLAUDE.md; `h0_cpu.sbatch`, `analysis.sbatch` moved,
-  162758d).
+  162758d); up to 100 standby jobs at a time (array tasks count each): the H2 `list_medium`
+  throttle raised from 10 to 46.
+- **H0b again** (2940407 at 394a3b4) failed in `test_bias.jl` (no fine weather coordinate with a
+  bias change > 1e-3 on the rebuilt files). All later files run here on login03, each caught:
+  also `test_wblock.jl` (the same search, z0 blocks with the bias) and `test_lp_baseline.jl:55`;
+  the rest pass (`test_kop`, `test_kbox`, `test_moves`, `test_replicas`, `test_model`,
+  `test_convergence`, `test_hpc` with SIGTERM and snapshot-resume). H4 2940409 and H10 stage 2
+  2940410 cancelled again.
+- **The learned bias is retired** (user, 2026-11-06: nothing is to wait for it): `use_bias`
+  defaults to `false` (`src/run.jl`), `complete40.toml` off; `test_bias.jl` out of the suite;
+  `test_wblock.jl` without the bias (α = 0 only, the bias-correction quadrature removed);
+  `config.md`, `testing.md` (also the device bias tests: not gates). No campaign used it. The code
+  goes to the archive after the device merge (to-do below), which no longer blocks anything.
+- **`test_lp_baseline.jl:55`:** with the same year twice the LP is degenerate and shifts the dual
+  between the two copies (0.42 % each, in opposite directions); their average equals the
+  single-year dual to 7.6e-8: the test compares the average (rtol 1e-5). The full suite then
+  passes here (exit 0).
 
 ### 2026-11-05 (device: storage pairs, site redraws, the compile pass)
 
