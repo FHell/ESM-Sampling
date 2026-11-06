@@ -343,6 +343,7 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   cap lines (1, 4, 5, 6) were at 18–28 GB after 7.3 h. Line 3 resubmitted with 64 GB and 7 days
   (2947905; the partition caps 5.3 GB per core, so Slurm gave it 12 cores); the running cap lines
   are left to run and resubmitted the same way if they fail. 6 h lines at 24–25 of 64 GB.
+  Line 5 (MGA ε 5 %) the same after 8.1 h (31.9 GB): again with 64 GB and 7 days, 2948051.
 - **H5 lines 2 and 4** (the Float32 profiles) failed again at 78438a7 after 35–43 s:
   `ML.reroute!` got a `Vector{Float32}` from the Float32 build (`zeros(sys.N)` in `sparse.jl`'s
   `:xpair` sites and `tdir.jl`'s `tline_dir`; the source map makes untyped `zeros` Float32).
