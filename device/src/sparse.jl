@@ -95,7 +95,9 @@ function sparse_cols(fam::Symbol, tp::Topo, site)
         gq = vcat(q1, q2, gq); gcm = vcat(pc(q1, -1), pc(q2, -1), gcm); gc = vcat(pc(q1, 0), pc(q2, 0), gc)
         gc1 = vcat(pc(q1, 1), pc(q2, 1), gc1)
     end
-    padf(v) = vcat(v, zeros(Ns - length(v)))
+    # the build's float: the site lists mix host Float64 values with the build's literals (Float32 build:
+    # Vector{AbstractFloat}, which Reactant cannot upload)
+    padf(v) = vcat(FT.(v), zeros(FT, Ns - length(v)))
     return (cθ=padv([colτ(T, τ, n) for n in nodes], Ns), dv=padf(d), gv=padf(g), ln=ln, cf=cf, dd=dd,
             gq=gq, gcm=gcm, gc=gc, gc1=gc1)
 end

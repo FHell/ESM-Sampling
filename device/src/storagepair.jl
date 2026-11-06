@@ -93,7 +93,9 @@ function sx_cols(fam::Symbol, tp::Topo, site)
     end
     gcs = [gencols(tp, n, τ, G) for τ in steps[1:2] for n in vcat(nodes, fill(0, Ns - length(nodes)))]
     nA, nB = tp.snode[sA], tp.snode[sB]
-    padf(v) = vcat(v, zeros(Ns - length(v)))
+    # the build's float: the site lists mix host Float64 values with the build's literals (Float32 build:
+    # Vector{AbstractFloat}, which Reactant cannot upload)
+    padf(v) = vcat(FT.(v), zeros(FT, Ns - length(v)))
     return (sA=sA, sB=sB, cθ=vcat(padv([colτ(T, steps[1], n) for n in nodes], Ns), padv([colτ(T, steps[2], n) for n in nodes], Ns)),
             dv=padf(d), gv=padf(gl), ln=lnv, cf=cfv, dd=ddv,
             gq=reduce(vcat, [c[1] for c in gcs]), gcm=reduce(vcat, [c[2] for c in gcs]), gc=reduce(vcat, [c[3] for c in gcs]),
