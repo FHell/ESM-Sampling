@@ -128,13 +128,14 @@ loading whole executables exists only as raw PJRT C bindings (`PJRT_Executable_S
 precompile workload, the extension `ESMDeviceWorkload` ([device.md](device.md) §7; E31; on with
 `ESM_DEVICE_WORKLOAD` in `prepare_env.sh`): a fresh process starts the 4 × 8 run on the A40 in
 108 s instead of 501 s, for 9 minutes of precompilation and 520 MB per worktree and variant
-(measured for `fast`; `all` and `f32` not yet). Open: the host code of the steps (~40 s) stays
-out, since the workload cannot execute a program (Reactant 0.2.304's execute path while
-precompiling passes a `Ref(Ref(tuple))` to `XLAExecuteSharded`; a fix upstream or calling the
-host-side step functions without the device would bring it in); (3) the GPU kernel cache
-preference written by `hpc/prepare_env.sh`, after a check that concurrent array tasks can share
-the cache file, for at most the remaining ≤ 10 s of XLA. Weigh against the run length: 8 min is
-about 1 % of a 12-hour H5 line, much more for tests and short jobs.
+(all three for H5: 52 minutes, 1.3 GB). Open: the host code of the steps (~40 s) stays out,
+since the workload cannot execute a program: Reactant's execute path while precompiling
+(`src/xla/PJRT/LoadedExecutable.jl`, the `precompiling()` branch of `execute_sharded`) wraps the
+input and donation tuples twice (`Base.RefValue` of a `RefValue`), so `XLAExecuteSharded` gets a
+`RefValue{RefValue{NTuple}}`; still so on Reactant's main on 2026-11-06 and not reported upstream
+(no issue or PR mentions it). A fix upstream (with a Reactant update), or calling the host-side
+step functions without the device, would bring it in. Not pursued: the GPU kernel cache (at most
+~10 s of XLA per run; user, 2026-11-06).
 
 ## 6. Data and scale
 

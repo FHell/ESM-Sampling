@@ -56,9 +56,10 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   0.2.304 bug); built as the extension `ESMDeviceWorkload` (9fbb382, device.md §7), on with
   `ESM_DEVICE_WORKLOAD` in `prepare_env.sh`; H5 is to be created with
   `ESM_DEVICE_WORKLOAD=fast,all,f32` (the `all` and `f32` precompile times not yet measured).
-  Open: the steps' host code (~40 s) stays out of the image. (3) The GPU kernel cache preference
-  in `prepare_env.sh` after a concurrency check. No Reactant version (0.2.304 to main) caches
-  whole executables.
+  Open: the steps' host code (~40 s) stays out of the image (Reactant's precompile execute path
+  wraps its input tuples twice; unreported upstream, still on main 2026-11-06; reporting it is the
+  user's call). Dropped: the GPU kernel cache (≤ 10 s per run, not worth it; user, 2026-11-06). No
+  Reactant version (0.2.304 to main) caches whole executables.
 
 **Sampler design (decided direction, not yet built):**
 - Replica–Langevin sampler in `src/replicas.jl` (`sampler = "replicas"`, sampler.md §11,
