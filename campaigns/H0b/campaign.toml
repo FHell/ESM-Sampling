@@ -1,6 +1,6 @@
 # Campaign H0b (docs/campaigns.md, row H0b; docs/system/hpc.md)
 id = "H0b"
-commit = "f86d673623e1d57996b0fba63efb23044608c29d"
+commit = "394a3b432f221ee0d8a8ded6fc9bf9293ea604c8"   # re-pinned 2026-11-06 from f86d673 after the fixes of 394a3b4 (H0b and H10 stage 1 failed at f86d673)
 created = "2026-11-06T12:13:03+01:00"
 code = "/p/projects/coen/esm/campaigns/H0b/code"
 runs = "/p/tmp/hellmann/esm/runs/H0b"

@@ -24,7 +24,7 @@ the H2 LP optima.
 """
 list = "campaigns/H4/list.txt"
 submit = "sbatch --time=2-00:00:00 --array=1-6%6 hpc/jobs/cpu_array.sbatch H4 campaigns/H4/list.txt"
-commit = "f86d673623e1d57996b0fba63efb23044608c29d"
+commit = "394a3b432f221ee0d8a8ded6fc9bf9293ea604c8"   # re-pinned 2026-11-06 from f86d673 after the fixes of 394a3b4 (H0b and H10 stage 1 failed at f86d673)
 created = "2026-11-06T12:15:24+01:00"
 code = "/p/projects/coen/esm/campaigns/H4/code"
 runs = "/p/tmp/hellmann/esm/runs/H4"

@@ -345,6 +345,26 @@ both sides; weather first PyPSA's 2013 series, later several PyPSA-Eur years.
   `hpc/jobs/devtest.sbatch` exists only on the branch (call `$D/hpc/jobs/devtest.sbatch`), and
   67de232 has no `run_devtests.sh` (run `test_comp.jl` directly).
 - CLAUDE.md: rules for the PIK login nodes (cores by load, no subagents).
+- **Device tests cannot run on the CPU compute nodes:** Reactant's CUDA build
+  (`libReactantExtra.so`) needs `libcuda.so.1`, which the CPU nodes lack, also with `module
+  load cuda` (it has only the toolkit's `stubs/libcuda.so`). Every spec of jobs 2940045, 2940046
+  (and 2940286, 2940287 with the module) failed at `using Reactant` in ~20 s; cancelled. The
+  device tests run on login03 instead (it has the driver's `libcuda` and the A40; for GPU work
+  `module load cuda`), 4 threads each at nice 19. `hpc/jobs/devtest.sbatch` on `device-port`
+  thus works only on a node with the driver (and still asks for the `priority` QOS: to fix on
+  the branch).
+- **First failures, fixed in 394a3b4:** H0b 2940010 failed one check of 468 in `test_local.jl`
+  (slong full vs incremental cost: −1.05e-6 € at Δ = 0 against an absolute 1e-6; round-off of
+  the full sum, opex ~2e10 €/a): the floor now scales with the operating cost (1e-14 op), here
+  and in the same check of the cross-node moves. H10 stage 1 2940011 solved the LP and failed
+  writing `summary_lp.toml` (`levels` as tuples): written as arrays. H4 2940013 and H10 stage 2
+  2940014 (dependency never satisfied) cancelled. H0b, H4, H10 re-pinned to 394a3b4 (their
+  worktrees checked out there and prepared again; nothing had run); resubmitted, all standby:
+  H0b 2940407, H10 stage 1 2940408, H4 2940409, H10 stage 2 2940410. H2 and H2b stay at
+  f86d673 (`lp_baseline.jl` writes the level as an array).
+- **Queues** (user rule): CPU jobs only in the QOS `standby` (allowed only in the partition
+  `priority`), never the QOS `priority` (CLAUDE.md; `h0_cpu.sbatch`, `analysis.sbatch` moved,
+  162758d).
 
 ### 2026-11-05 (device: storage pairs, site redraws, the compile pass)
 
