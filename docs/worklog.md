@@ -389,6 +389,18 @@ both sides; weather first PyPSA's 2013 series, later several PyPSA-Eur years.
   start (τ × s/sweep 13.6 s E21, 8.1 s `sx` 8/0.1, 8.9 s `sx` 16/0.2) but leave the slow seasonal
   units alone (hydro CH, FR, AT, CZ, PHS CH: Q1−Q3 τ ≈ 520–616 sweeps for every kernel, at the
   limit of 5000-sweep runs); from the heuristic start opex drifts for all kernels. Single runs.
+- **Device array tests of `device-port` pass** (login03, 4 threads, nice 19): `test_comp` F, H, I
+  (needs > 24 GB: 64 GB cap, `ROOT_CHUNK=25`), M, N, O, G; `test_replica_driver`, `test_mock`,
+  `test_jump`, `test_redraw`. Case G (also at 67de232, bitwise the same numbers, so not from the
+  branch's work) and H were round-off, diagnosed by probes: every round compiled alone equals
+  the arrays from the same input (≤ 8e-13); over the rounds one ill-conditioned draw parts the
+  chains (G: a `tdir0` site with t ≈ −1202 moved by 0.5 after a 4e-11 state difference; H: one
+  `xpair` root-guard flip in 1200 sites). User rule (CLAUDE.md, f3032fe): round-off is not a
+  defect. `test_comp.jl` now gates on the rounds from the same input (guard flips admitted while
+  rare) and reports where the chain parts; `test_replica_driver` ω limit 1e-8 (1.4e-9 at step 2);
+  `devtest.sbatch` standby (d7ffc1b on the local `device-port` branch in
+  `/p/projects/coen/esm/devtest/device-port`, not pushed). Compile pass with every family started
+  on login03 (two streams, 64 GB caps).
 
 ### 2026-11-05 (device: storage pairs, site redraws, the compile pass)
 
