@@ -5,12 +5,14 @@
 # <code dir> is a checkout prepared by hpc/prepare_env.sh (its data/ link and the precompiled
 # device environment), e.g. a worktree of a branch under $ESM_PROJ/devtest/. Not a campaign:
 # nothing is collected; the log is $ESM_SCRATCH/logs/devtests-<job id>.log and the Slurm output.
-# The specs run one after another; submit several jobs for independent groups (priority: at
-# most 5 jobs). Not requeued: a test cannot resume.
+# The specs run one after another; submit several jobs for independent groups. Standby, requeued
+# (a preempted job reruns its specs; never the priority QOS, CLAUDE.md). Needs a node with the
+# NVIDIA driver: Reactant's CUDA build loads libcuda.so.1 even for the CPU backend, and the CPU
+# compute nodes lack it (also with module load cuda); on the PIK cluster run the tests on login03.
 #SBATCH --account=icone
 #SBATCH --partition=priority
-#SBATCH --qos=priority
-#SBATCH --no-requeue
+#SBATCH --qos=standby
+#SBATCH --requeue
 #SBATCH --job-name=esm-devtest
 #SBATCH --nodes=1
 #SBATCH --ntasks=1

@@ -53,7 +53,16 @@ prepared moves and the same mock random numbers drive both sides (a mock `Abstra
 CPU, input arrays on the device), for a few rounds; then $t$, node values, caches and costs
 are compared exactly where the arithmetic is the same and to round-off otherwise. Order:
 (1) the device code on plain Julia arrays against the CPU, (2) the same code compiled by
-Reactant on the CPU backend, which must equal (1), (3) the GPU only for timings. No KS tests,
+Reactant on the CPU backend, which must equal (1) to round-off from the same input state, (3) the
+GPU only for timings. Over several rounds the compiled chain may part from the arrays: round-off
+can flip a discrete choice at a site whose draw is ill-conditioned (case G: one `tdir0` site with
+t ≈ −1202 moved by 0.5 after a 4e-11 difference of the state). That is an equally valid sample,
+not a defect: `test_comp.jl` then checks every round compiled alone from the array input (the
+gate) and reports where the chain parts. Even from the same input, round-off can decide a sign
+test so that a guard is set on one side only (case H: one `xpair` site of 2400, the root guard
+set on the arrays, not compiled; the device stays where it is set, a valid outcome): the gate
+admits such guard flips while they are rare (at most 1 in 1000 sites) and requires every other
+site to agree to round-off. No KS tests,
 z-tests or many-chain runs for the port; tests take seconds to minutes. The production device
 RNG is Reactant's own (`ReactantRNG`), whose stream differs from the CPU's, which is why the
 comparison uses given uniforms.
@@ -121,10 +130,12 @@ compile only once the array version passes.
 A batch of device tests (a whole pass, not iteration) runs one fresh process per test file and
 case: all in one session exceeds 17 GB. `device/test/run_devtests.sh <spec> …` does that, a
 spec being a file of `device/test/` with its variables (`test_comp.jl:CASE=G`, short `comp:G`;
-`test_reactant_fams.jl:CASE=A,FAMS=all`); locally each process is niced and capped at 12 GB.
-On the cluster, `sbatch hpc/jobs/devtest.sbatch <code dir> <spec> …` runs it on a compute node
-(priority QOS, 8 cores, 32 GB, 12 h; Reactant's CPU backend, no GPU needed) in a checkout
-prepared by `hpc/prepare_env.sh`; the log is `$ESM_SCRATCH/logs/devtests-<job id>.log`.
+`test_reactant_fams.jl:CASE=A,FAMS=all`); locally each process is niced and capped at 12 GB
+(`DEVTEST_MEM`; case I needs more than 24 GB, 64 GB suffice). On the PIK cluster the tests run on
+login03 (it has the NVIDIA driver; `module load cuda` for GPU work): the CPU compute nodes lack
+`libcuda.so.1`, which Reactant's CUDA build loads even for the CPU backend, also with the cuda
+module. `hpc/jobs/devtest.sbatch <code dir> <spec> …` (standby QOS, 8 cores, 32 GB, 12 h) thus
+works only on a node with the driver; the log is `$ESM_SCRATCH/logs/devtests-<job id>.log`.
 
 > **Status: open.** The capacity part of `test/test_exact.jl` cannot detect invariance
 > violations of the capacity moves (it missed the `kpeak` slice-width bug, and its result
