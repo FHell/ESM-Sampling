@@ -129,12 +129,14 @@ precompile workload, the extension `ESMDeviceWorkload` ([device.md](device.md) Â
 `ESM_DEVICE_WORKLOAD` in `prepare_env.sh`): a fresh process starts the 4 Ã— 8 run on the A40 in
 108 s instead of 501 s, for 9 minutes of precompilation and 520 MB per worktree and variant
 (all three for H5: 52 minutes, 1.3 GB). Open: the host code of the steps (~40 s) stays out,
-since the workload cannot execute a program: Reactant's execute path while precompiling
-(`src/xla/PJRT/LoadedExecutable.jl`, the `precompiling()` branch of `execute_sharded`) wraps the
-input and donation tuples twice (`Base.RefValue` of a `RefValue`), so `XLAExecuteSharded` gets a
-`RefValue{RefValue{NTuple}}`; still so on Reactant's main on 2026-11-06 and not reported upstream
-(no issue or PR mentions it). A fix upstream (with a Reactant update), or calling the host-side
-step functions without the device, would bring it in. Not pursued: the GPU kernel cache (at most
+since the workload cannot execute a program: the `ccall` that Reactant's `execute_sharded`
+(`src/xla/PJRT/LoadedExecutable.jl`) uses only while precompiling passes arguments that do not
+match the C signature (the input and donation tuples wrapped in two `RefValue`s, the device
+pointer by reference, output references of the wrong pointer type); still so on Reactant's main
+on 2026-11-06 and not reported upstream. A minimal reproduction with a verified fix (four
+arguments converted explicitly) is in `/p/projects/coen/esm/devtest/ReactantPrecompileRepro`
+(README, `fix.diff`). An upstream fix (with a Reactant update), or calling the host-side step
+functions without the device, would bring it in. Not pursued: the GPU kernel cache (at most
 ~10 s of XLA per run; user, 2026-11-06).
 
 ## 6. Data and scale

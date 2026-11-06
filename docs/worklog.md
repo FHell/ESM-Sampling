@@ -56,9 +56,9 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   0.2.304 bug); built as the extension `ESMDeviceWorkload` (9fbb382, device.md §7), on with
   `ESM_DEVICE_WORKLOAD` in `prepare_env.sh`; H5 is to be created with
   `ESM_DEVICE_WORKLOAD=fast,all,f32` (the `all` and `f32` precompile times not yet measured).
-  Open: the steps' host code (~40 s) stays out of the image (Reactant's precompile execute path
-  wraps its input tuples twice; unreported upstream, still on main 2026-11-06; reporting it is the
-  user's call). Dropped: the GPU kernel cache (≤ 10 s per run, not worth it; user, 2026-11-06). No
+  Open: the steps' host code (~40 s) stays out of the image (Reactant's precompile execute path is
+  broken; unreported upstream, still on main 2026-11-06; reproduction and verified fix in
+  `/p/projects/coen/esm/devtest/ReactantPrecompileRepro`; reporting it is the user's call). Dropped: the GPU kernel cache (≤ 10 s per run, not worth it; user, 2026-11-06). No
   Reactant version (0.2.304 to main) caches whole executables.
 
 **Sampler design (decided direction, not yet built):**
@@ -344,6 +344,16 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   (2947905; the partition caps 5.3 GB per core, so Slurm gave it 12 cores); the running cap lines
   are left to run and resubmitted the same way if they fail. 6 h lines at 24–25 of 64 GB.
   Line 5 (MGA ε 5 %) the same after 8.1 h (31.9 GB): again with 64 GB and 7 days, 2948051.
+- **Reactant precompile-execute bug: minimal reproduction** (user request) in
+  `/p/projects/coen/esm/devtest/ReactantPrecompileRepro` (not in git): a package whose workload
+  compiles `x .+ 1` and calls it fails to precompile with the `unsafe_convert` error; the same calls
+  outside precompilation work. Cause, more than the double wrap: the precompile branch's `ccall` of
+  `XLAExecuteSharded` passes the inputs and donation flags in two `RefValue`s, the device pointer by
+  reference and output `Ref`s of the wrong pointer type. `fix.diff` (explicit `unsafe_convert`s,
+  `device` as is) checked on a patched copy of Reactant 0.2.304 (`fix_check/`): the workload executes,
+  the image loads in a fresh process and the compiled call is right. Not filed upstream (the user's
+  call); the patched copy's image (111 MB in the depot's `compiled/v1.12/Reactant/`, `p9PzF_BhXdX`)
+  can be deleted.
 - **H5 lines 2 and 4** (the Float32 profiles) failed again at 78438a7 after 35–43 s:
   `ML.reroute!` got a `Vector{Float32}` from the Float32 build (`zeros(sys.N)` in `sparse.jl`'s
   `:xpair` sites and `tdir.jl`'s `tline_dir`; the source map makes untyped `zeros` Float32).
