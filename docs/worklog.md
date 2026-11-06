@@ -330,6 +330,13 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   start) finished (5.1 h, 5.3 h): every carrier within about one or two within-run sd of the other
   start except battery (10.3 GW against 29.1 GW, sd 0.3–0.7: not mixed in 4500 steps);
   preliminary, H4 is collected when its six lines are done.
+- **H5 lines 1–4** (`profile_families.jl` in script mode) failed in 9 s: `run.sh` ran every script
+  with `--project=.`, where ESMDevice is not; fixed (78438a7: scripts under `device/` run in the
+  device project), checked locally (one family on the A40, 5 min). Lines 5–13 finished at
+  0640ca5 (replica runs 2–5 min each with the workload image; line 13, every family, 31 min:
+  operation compile 434 s against 670 s in H0c without the image, 3.4 s per step at 36 rows).
+  H5's worktree re-pinned to 78438a7 (no device code changed: the workload image stayed valid,
+  `prepare_env` 18 s) and lines 1–4 resubmitted: 2947653.
 - **Compile caching step 2, the risk checked (E31):** a throwaway package `ESMWarm` with a
   PrecompileTools workload (`replica_device_setup` at 1 × 4 on the CPU backend) keeps Reactant's
   tracing and most of the host start in its image, across processes and shapes: a fresh process
