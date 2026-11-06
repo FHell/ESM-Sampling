@@ -5,163 +5,47 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
-## Handover (2026-11-06: the remaining work from the cluster)
+## Handover (2026-11-06, evening: device port merged, campaigns running)
 
-Everything is pushed: `main`, and the device branch as `device-port` on GitHub (main merged into
-it). The remaining tests can run on the cluster instead of this machine:
-- **CPU suite on the rebuilt model files, stage clock, cost table:** this is H0b (RUNBOOK §2–§4):
-  after D1, `bash hpc/new_campaign.sh H0b` at the current `main`, `sbatch hpc/jobs/h0_cpu.sbatch
-  H0b` (the suite and a smoke run through `run.sh`), then `bash hpc/collect.sh H0b` and a look at
-  `campaigns/H0b/cost.csv` and the run's `stages.csv`. The campaigns wait for it (RUNBOOK §2).
-- **Device tests of the branch:** on `device-port`, `hpc/jobs/devtest.sbatch` and
-  `device/test/run_devtests.sh` (one Julia process per test file and case on a compute node);
-  the commands and the order are in that branch's worklog handover. Merging `device-port`
-  into `main` follows once they pass; H5 waits for the merge.
-The local worktree paths in the handover below (`results/…` in `.claude/worktrees/…`) exist only
-on this machine; the branch now carries the scripts that were there.
+**Repository.** `device-port` (36f5990) is merged into `main` on the cluster clone, not pushed
+(the user pushes; `main` was 15 commits ahead of `origin/main` before the merge). The merged
+`device/` is the code the device tests and the compile pass ran on (the merge changes nothing
+there against the branch), and the branch changed no CPU code (`src/`, `test/`, `scripts/`,
+`configs/`, Manifests), so H0b's suite (32ec77c) covers the CPU side. The worktree
+`/p/projects/coen/esm/devtest/device-port` (branch `device-port`) can go once the merge is pushed.
 
-## Handover (2026-11-05, afternoon; machine powered off mid-test)
+**Device.** Tested on login03, since the CPU nodes lack `libcuda.so.1` (Reactant's CUDA build;
+`hpc/jobs/devtest.sbatch` therefore works only on a node with the driver): the array tests and
+the compile pass pass (`test_reactant_fams` A, B and `test_replica_compiled` with every family,
+`test_residual`, `test_langevin_dev`); round-off differences are reported, not chased (CLAUDE.md).
+The replica driver ran on login03's A40 (`compile_split.jl`). Next: the device smoke on an H100
+through `run.sh` (in `gpupreempt`), then H5 (13 lines).
 
-- **Device branch** `worktree-agent-af8bb885e2cc307b7` (f4f5d61 docs and H5 line 13, 6ca96fe test
-  fixes): loads; array tests so far: `test_redraw.jl` (incl. two plans in one process) and
-  `test_jump.jl` pass; `test_comp.jl` A–E, J, K, L pass. **G fails** compiled vs arrays (θ 0.33,
-  r 0.52): per round, also chained, and `:tdirL` alone in `run_rounds` the compiled program equals
-  the arrays (≤ 1e-11); open: `:tdir0` alone and both families in one `run_rounds` program
-  (`results/dissect_tdir.jl` in that worktree, `CASE=G LOOP=1 SKIP1=1`, needs about 10 GB), and G
-  on the pre-branch commit 67de232 (worktree `agent-ae8ec558cca8954cf`) to see whether it predates
-  the branch. F, H, I died of memory in the test's dense `root_count` (now chunked, `ROOT_CHUNK`;
-  the F device code alone: compiled = arrays, 5.7 GB); M, N failed only the truncation count of the
-  CPU walk (now 2000 nats, as O). To run: F, H, I, M, N, O, `test_replica_driver.jl`,
-  `test_mock.jl` (one capped process each: `results/run_devtests.sh`, MemoryMax 12G), then the
-  compile pass. Logs in that worktree's `results/`. Running all tests in one Julia session OOM-killed
-  it (17.5 GB): one process per test file and case.
-- **Fused kernels** (Fable, branch `worktree-agent-ac0e7bbc4dd332da8`, 85d3067, 861bfe6, 3ef7f94;
-  `docs/fused_kernel_exploration.md` there): the `tpot` global-part kernel and a one-thread-per-site
-  `soc` kernel are verified against the package's draws (FP64: round-off; soc bitwise on arrays).
-  Laptop GPU: FP64 no gain (FP64-bound); Float32 `tpot` round 1.2× at 400 sites, 0.96× at 2000 (the
-  per-column part in XLA is 70–75 % of the round); `soc` kernel: 74 % fewer ops, 5× less temporary
-  memory, half the compile time, same speed; barrier-free kernels run on the CPU backend (not by
-  raising), barrier kernels only on the GPU. Open: cluster timings, the Float32 `soc` GPU kernel
-  (type instability), and a finding for the package's Float32 build: the XLA Float32 `tpot` draw at
-  400 sites departs from its own array form at 42 of 400 sites (another segment), not at 2000.
-- Merged worktrees removed (their `results/` in `results/worktrees/<name>/`); `main` unchanged
-  otherwise, not yet merged with the device branch.
+**Campaigns** ([campaigns.md](campaigns.md)): H0b and H10 done; H4, H2 and H2b running; H5
+prepared. **Cost accounting** works: H0b's `cost.csv` agrees with sacct.
 
-## Handover (2026-11-05, end of session)
+**Compile caching** (roadmap §5): step 1 done (a run's start is mostly Julia compilation); step 2
+tried as a separate workload package (`results/compile_split/warm/` in the device worktree, an
+experiment, not in git).
 
-State for a fresh session; details in the to-dos and the log below.
+**Exploratory (not to be merged now):** fused kernels (Fable, branch
+`worktree-agent-ac0e7bbc4dd332da8`, 85d3067, 861bfe6, 3ef7f94; `docs/fused_kernel_exploration.md`
+there): the `tpot` global-part kernel and a one-thread-per-site `soc` kernel match the package's
+draws (FP64 to round-off; `soc` bitwise on arrays). Laptop GPU: FP64 no gain; Float32 `tpot`
+1.2× at 400 sites, 0.96× at 2000; the `soc` kernel 74 % fewer ops, 5× less temporary memory,
+half the compile time, same speed. Open: cluster timings, the Float32 `soc` GPU kernel (type
+instability), and for the package's Float32 build: the XLA Float32 `tpot` draw at 400 sites
+departs from its own array form at 42 of 400 sites, not at 2000.
 
-**Update at the wind-down (usage limit).** Two agents were stopped mid-work; their branches hold
-what they committed:
-- `worktree-agent-af8bb885e2cc307b7` (45c4a69 merge of the FMA fix, 8697199 work in progress):
-  done in code, untested (not even `using ESMDevice`): the FMA fix merged; `families = :all` =
-  every family (storage pairs and `xlocc` left out for lossy models; dispatch shapes only with
-  host adaptation; the host adaptation now sets the learned dispatch shapes); L2 (`slevel` its
-  own family, `slong` plateaus only, 32 per unit from `storage_long_moves`); M3 (guard counters
-  per row, family and guard, `device/guard_*`, `replicas/<c>/guard_*`, a `guards` table in
-  `summary_device.toml`; cap margin 1.5 × + 16); M4 (no trace-time globals; the plan carries the
-  schedule context; a test that two plans don't interfere). Not done: H5 estimates (the full set
-  has 8× the `slong` rounds), the docs (device.md families table, §3/§4/§6/§7 and the M4 note;
-  config.md; data.md guard outputs; testing.md; campaigns.md). API changes: `sample_jump` and
-  `line_draw` return 4 values, `do_round` 3; `device_table(pl, f, ht)`, `jumpform(pl, f)`,
-  `jumpcap(pl, f)`; `test_mock.jl`, `test_sampler.jl`, `test_program.jl` still use the old forms.
-  Its test list (in the agent's order): (0) `julia --project=device -e 'using ESMDevice'`;
-  (1) `ESM_DEVICE_COMPILE=1 ESM_DEVICE_FAMILIES=<the 16-family list> … test_replica_compiled.jl`,
-  then `ESM_DEVICE_FAMILIES=all` (30–60 min); (2) `CASE=A FAMS=all … test_reactant_fams.jl` and
-  `CASE=B` (30–60 min each); (3) arrays: `test_comp.jl` CASE=A…O, `test_jump.jl`, `test_redraw.jl`,
-  `test_replica_driver.jl`; (4) `ESM_DEVICE_COMPILE=1 … test_residual.jl` (stop and resume with
-  guards); (5) the device smoke run through `hpc/run.sh` with default families and `FAMILIES=all`.
-- `worktree-agent-ac0e7bbc4dd332da8` (0b09a78; exploratory, not to be merged now): fused-kernel
-  prototype for the slope-jump "global part" (fold, payload sort, cap, potential, inverse CDF),
-  first for `tpot` (36 % of the full laptop sweep; the same kernel serves blocks, tsoc, cells,
-  slong, sx*). Route: a KernelAbstractions kernel inside the Reactant program (separate
-  environment `device/experimental/`, Reactant kept at 0.2.304); a test kernel with shared memory
-  and barriers ran correctly on the GPU, but `raise=true` fails for such kernels, so the compiled
-  check is GPU-only. The code is written, not yet run; next: `timeout 600 nice -n 19 julia
-  --project=device/experimental -t 4 device/experimental/tpot_fused.jl` (C=2 H=24 NSITE=200).
-  Expected 1.3–1.5× per slope-jump family from this part alone; see
-  `docs/fused_kernel_exploration.md` on the branch.
+**The other machine.** Worktrees of finished agents under `.claude/worktrees/` (all merged) can
+be removed after a look at their untracked `results/`, also `.claude/worktrees/gpu-timing`; the
+pre-fix model builds are in `data/processed/backup/pre_windfix/`.
 
-Next, in order: finish and merge the device package; then run **the one big test** (user: no
-test runs in between): the CPU suite on the rebuilt model files (`ESM_LP_THREADS=3 nice -n 19
-julia --project=. -t 8 test/runtests.jl`), the device array tests (`test_comp.jl`,
-`test_jump.jl`, `test_redraw.jl`, `test_replica_driver.jl`), one compile pass
-(`test_reactant_fams.jl` cases A and B with every family; `ESM_DEVICE_COMPILE=1
-test_replica_compiled.jl` with every family; the compiled section of `test_langevin_dev.jl`), the
-device smoke run through `hpc/run.sh`, and a simulated campaign through `run.sh` and
-`collect.sh` that checks `stages.csv` and `cost.csv`. Untested on main since the last suite run:
-the stage clock, `cost_table.jl`, `collect.sh`, the runbook commands. Do not start the campaigns from
-this main before at least the CPU suite has passed: every campaign script and both CPU drivers
-now call the untested stage clock (`src/stages.jl`, ec39f58), and `collect.sh` the untested
-cost table. The last tested main is 8078aba (with the tests of beab23c for the device).
-
-**Repository.** `main` passes the full CPU suite (`test/runtests.jl`, 43 sets; broken by design:
-the 2 event-walk markers in `test_moves.jl` and the 2 bias KS checks in `test_bias.jl`) and the
-device array tests (`device/test/test_replica_driver.jl`, `test_redraw.jl`; `test_comp.jl`
-cases A–O per the port agent). It is about 80 commits ahead of `origin/main`: the user pushes.
-Every agent branch is merged except `worktree-agent-ae8ec558cca8954cf` (one commit, 67de232; see Device, 1).
-
-**Device (Reactant port), the aim of the last session.** All move families are ported and
-checked on arrays against the CPU, and every family alone compiles (CPU backend) and equals the
-arrays to ≤ 1e-13, `:slong` and `:cellpairu1` included; the review fixes H1–H3, M1, M2, M5 are
-in ([device_review.md](device_review.md)). Next, in order:
-1. **Combined-program mismatch: diagnosed, fix on a branch, not merged.** Not chaos and not a
-   family interaction: FMA contraction in the compiled code leaves ~1e-16 where the arrays have
-   exact zeros at SoC clamp points, so the sign tests of the root search (`rootsK`, the residual
-   rays) count extra crossings; for `:sxlong` the real-candidate count rose ~6 % above the
-   slope-jump cap and the cap guard fired compiled but not on arrays. Fix in branch
-   `worktree-agent-ae8ec558cca8954cf`, commit 67de232 (`zsnap`, `flat_tol`, `raytol` in
-   `device/src/terms.jl`, `jump.jl`; per-family comparison in `test_replica_compiled.jl`;
-   device.md §3 "Round-off and the sign tests"). With it, the guard inputs agree exactly
-   compiled vs arrays for all 13 families, and `test_jump.jl`, `test_mock.jl`, `test_comp.jl` pass
-   on arrays. **Before merging,** run in that worktree (about 10 min):
-   `ESM_DEVICE_COMPILE=1 ESM_DEVICE_FAMILIES=gen0,gen,uc,soc,link,theta,spair,tsoc,sblkg2,tcut,xloc,dshp4,slong,sxpair,sxlong,cell2 nice -n 19 julia --project=device -t 8 device/test/test_replica_compiled.jl`;
-   then `test_reactant_fams.jl` (cases A, B) and the CPU suite, then merge. Not yet checked: the
-   Float32 build and the GPU with the new tolerances. Inputs and probe scripts for any
-   re-dissection: `results/div/` in that worktree (keep it until merged). The review notes are
-   in `results/fable_review/`.
-2. Review items left: M3 (slope-jump cap from the initial state, no guard counter), M4
-   (trace-time module globals → fields of the plan), L2 (`slevel` zero-slope columns;
-   `SLONG_MOVES` 4 vs the CPU's 32).
-3. `families = :all` is to include the newer families (sparse, aggregates, dispatch shapes,
-   slong, storage pairs; user, 2026-11-05): longer compiles (≈ the sum of the per-family times)
-   are accepted. Not done yet; H5's `FAMILIES=all` lines then cover the full kernel.
-4. Campaign H5 (GPU throughput) is prepared (`campaigns/H5/`); its run set follows 1–3.
-Rules: arrays first, one compile pass, every compile under a timeout, no local GPU timings
-(memory `device-compile-once`).
-
-**Cluster (the user runs these; `docs/system/hpc.md` §8).** After the push: `git pull`;
-rebuild the POWER model files with the wind-calibration fix (D1 `sbatch hpc/jobs/data.sbatch
-small`, D2 `... pypsa256`), then D4 (`hpc/prepare_data.sh pypsa256ts`, PyPSA's own series);
-then H0b, H4, H10 (two stages), H2 and H2b, H5. Every job asks for a `--time` covering its
-estimate; nothing is resubmitted past a QOS limit; campaigns are self-contained.
-
-**Local.** The model files in `data/processed/` were rebuilt with the fixed wind calibration
-(2026-11-05; every generator within 0.005 of its target); the old builds are in
-`data/processed/backup/pre_windfix/`. The CPU suite has not run on the new files yet (part of the
-final big test).
-Worktrees of finished agents under `.claude/worktrees/` (all merged) can be removed after a
-look at their untracked `results/`; also `.claude/worktrees/gpu-timing`.
-
-**Cost accounting: built (2026-11-05).** `stages.csv` per run (LP optimum, every MGA solve,
-burn-in, warmup, production …) and `campaigns/<id>/cost.csv` from `hpc/collect.sh`; the runbook
-for the cluster is `hpc/RUNBOOK.md`. Not yet tested (the final big test of the package).
-Earlier note:  Each attempt's `run.toml` has the
-allocated cores, `elapsed`, `total_cpu` (sacct), `max_rss` and the energy, and the LP summaries
-have their solve times and threads; nothing sums them. Wanted (user, 2026-11-05): CPU hours per
-line and per campaign, to compare the LP baselines (H2, H2b) with the sampler (H4, H5) — a
-`campaigns/<id>/cost.csv` from `hpc/collect.sh` with the allocated core-hours (cores × elapsed,
-what fair share charges) and the consumed CPU hours, summed over all attempts including
-preempted ones (attempts killed without an end record: from `sacct` by job id), plus energy.
-
-**Exploratory (not to be merged now):** a Fable agent prototypes one move family as a fused
-kernel (its choice of family and tool, e.g. KernelAbstractions.jl inside the Reactant program) on
-its own branch, with a development note `docs/fused_kernel_exploration.md` there; it does not
-touch main or the running work and does not hold up the campaigns.
-
-**Open decisions with the user:** none. Decided 2026-11-05 (see Decisions taken): z0 blocks
-on by default; the bias goes to the archive as soon as possible; CO₂ at the cap's dual on
-both sides; weather first PyPSA's 2013 series, later several PyPSA-Eur years.
+**Open decisions with the user:** none. Decided 2026-11-05: z0 blocks on by default; the bias
+to the archive as soon as possible; CO₂ at the cap's dual on both sides; weather first PyPSA's
+2013 series, later several PyPSA-Eur years. 2026-11-06: the learned bias retired; round-off is
+not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `priority`; up to
+100 standby jobs (CLAUDE.md).
 
 ## Open to-dos
 
@@ -244,15 +128,18 @@ both sides; weather first PyPSA's 2013 series, later several PyPSA-Eur years.
 - Plan (user, 2026-11-04): implement all missing families on plain arrays against the CPU
   (`slong`/`slevel`, storage pairs, Haar angle atoms and `tcut`/`acut`, local re-routing
   templates, block aggregates, `adshape`; not the learned `kpeak`, weather moves, fused kernels,
-  multi-GPU), then one Reactant compile pass (CPU backend) over all device code, then a review
-  of the existing and new Reactant code by a Fable agent; GPU timings from H5 on the cluster.
+  multi-GPU), then one Reactant compile pass (CPU backend) over all device code (passed on
+  login03, 2026-11-06), then a review of the existing and new Reactant code by a Fable agent
+  (device_review.md); GPU timings from H5 on the cluster.
   The precompile workload stays only if it is a clean win. (Of the port agent's 6.2 h, 3.3 h were
   waits on background compile and timing scripts; few compiles broke.)
 - Fine-level weather moves: not needed any more (the weather moves on the host by a
   prior-reversible pCN process); marked "not planned" in device.md and moves/README.md.
-- All device families are built (storage pairs last); open from the review: the guard rate of
-  the slope-jump cap (M3), the trace-time globals into the plan (M4), a level family for
-  `slevel` without generator columns (L2).
+- All device families are built (storage pairs last); open from the review: the slope-jump cap
+  is set from the initial state and later sites exceed it (M3; e.g. `:slong` 1858 against 1833;
+  guard counters per family and a 1.5 × + 16 margin are in, H5 reports the guard rates). The
+  compiled ≠ arrays divergence of the all-family program is fixed (sign tests ignore round-off,
+  device.md §3).
 - Next device restructuring steps (ledger E28): the slot-point sort of the slope-jump form (a
   payload sort per balance slot, now one of the larger kernels), the per-column evaluation at the
   slot points (columns × slot points), the dense form of the plain families (unchanged).
@@ -261,14 +148,13 @@ both sides; weather first PyPSA's 2013 series, later several PyPSA-Eur years.
   contractions at HIGHEST precision and rebuilds the residual at every host checkpoint; its drift
   is about 1e-2 MW per sweep (`device/residual_drift`, `replicas/<c>/residual_drift`).
 - Replica device runs with `families = :all` (the device probe now measures the device kernel,
-  so FAMILIES_FAST adapts η_w to a weaker kernel); the compile cost of the full set in the replica
-  driver is to be measured. The probe slot costs 1/M of the batch: its GPU cost and that of
-  `SYNC=0` come from H5.
+  so FAMILIES_FAST adapts η_w to a weaker kernel); the operation program with all 35 families
+  compiles in 689 s on the CPU backend (`test_replica_compiled`, login03), the fast families'
+  in 158 s. The probe slot costs 1/M of the batch: its GPU cost and that of `SYNC=0` come from H5.
 - Hand-written fused kernels: a planned option in device.md §7; not started.
 - Device form of the replica sampler: the CPU reference is `src/replicas.jl` (weather process
   with explicit noise, `langevin_update`, `follow_capacities!`; architecture.md §2); it replaces
   the Metropolis capacity pass and the planned `kop` port and per-carrier scales.
-- Re-measure the compile times on a quiet machine (239 s / 149 s were measured under load).
 
 **HPC (PIK cluster, [system/hpc.md](system/hpc.md); campaigns H0–H9 in the ledger):**
 - `cache_dir` key or `ESM_CACHE_DIR`: one shared, content-addressed cache with atomic writes
@@ -279,9 +165,8 @@ both sides; weather first PyPSA's 2013 series, later several PyPSA-Eur years.
   hellmann, project directory coen, Slurm account icone, julia/1.12.2, CUDA 13 → Reactant 13.1, ERA5 at
   /p/projects/climate_data_central/reanalysis/ERA5, clone at /p/projects/coen/esm/ESM-Sampling).
   Model files built on the cluster (`hpc/prepare_data.sh`, `hpc/jobs/data.sbatch`), no manual
-  copy. H0 done except the SIGTERM and snapshot-resume tests (a test bug, fixed in f89c77e):
-  rerun as H0b. Next on the cluster: the data jobs (2902883 small, 2902884 pypsa256), H0b, H10;
-  then H2 with `scripts/lp_reference.jl` (MGA alternatives still to be scripted).
+  copy. H0 and H0b done (the SIGTERM and snapshot-resume tests pass on a compute node); data
+  rebuilt (D1, D2, D4); H10 done; H2, H2b, H4 running (campaigns.md).
 - Device driver checkpoint (after the device agent's work).
 
 **Data:**
@@ -291,11 +176,9 @@ both sides; weather first PyPSA's 2013 series, later several PyPSA-Eur years.
   build of `model.h5` changes exactly the 10 affected columns; the fixed builds of all three
   files (in the session scratchpad) have no scale at 4, every wind series rising with its wind
   speed, and every generator within 0.005 of its target (`model256.h5` offwind mean 0.436,
-  ERA5 0.418). To do: replace the local files
-  once the running agents are done (they read `data/` through their worktree links), and
-  rebuild on the cluster
-  (hpc.md §8.3, D1 and D2). Then recheck the physical conclusions of the experiments (the
-  ledger's note), in particular offwind in E22–E25.
+  ERA5 0.418). Rebuilt locally (2026-11-05) and on the cluster (D1, D2, D4, 2026-11-06); not
+  yet `model256_era5.h5` (`era5.sbatch` before H7). To do: recheck the physical conclusions of
+  the experiments (the ledger's note), in particular offwind in E22–E25 (H4 reruns them).
 
 **Tests and validation:**
 - Move-consistency suite `test/test_moves.jl` built and merged (2026-11-04); it replaces
@@ -418,6 +301,50 @@ both sides; weather first PyPSA's 2013 series, later several PyPSA-Eur years.
   CPU backend compiles 297 s then 29 s; `c1_m4` after `c4_m8` traced in 5 s. So ≈ 430 s of a
   run's start is Julia compilation that package-image workloads could hold; ≈ 32 s of MLIR +
   XLA stays. The A40 run added the A40's entries to the shared autotune cache (306 → 797).
+- **Compile pass, stream B:** `test_residual` (compiled) and `test_langevin_dev` pass;
+  `test_replica_compiled` with every family (4838 s) passed 11 of 12: the operation program
+  chains all 35 families and its round-off grows along the chain (5.6e-12 after `gen0`, 1.5e-9
+  after `tpot` at 1 of 87600 residual entries, 2.05e-9 at the end; guard counts equal after
+  every family), against a 1e-9 limit; every family alone from the same input is ≤ 5.3e-13
+  (stream A). The chain now gets 1e-8 (36f5990 on the branch, not rerun); sa 1.8e-14, lg 8e-12,
+  wu 1.1e-12, pc 0, rebuild 9.1e-13. The compile pass is done.
+- **`device-port` merged into `main`** (local, not pushed); conflicts only in the worklog and the
+  H4/H5 rows of campaigns.md. Next: the CPU suite and the device smoke at the merge commit (a
+  small campaign, CPU in standby, the GPU smoke in `gpupreempt`), then the push (user) and H5.
+
+### 2026-11-05 (device: compiled ≠ arrays with all families in one program — cause and fix)
+
+- The divergence of the all-family operation program (2.6e-2 at a few sites in 5 of 6 rows)
+  was not round-off growth and not an interaction of the trace-time globals or of the compiled
+  loop: localised to `:sxlong` by the one program returning the state after every family
+  (copies: a traced loop rebinds the arrays it carries), every family before it equal to the
+  arrays to ≤ 6e-11, and the arrays run from the compiled input reproducing the array result
+  (no input sensitivity). Cause: the real-candidate count of the slope-jump form, the input of
+  the cap guard, counted spurious roots in the compiled program only: at an argument's own
+  clamp point the value is the bound only to round-off (one fused multiply-add there, two
+  roundings on arrays), so a SoC quantity that is identically 0 beyond the clamp is ±1e-16 at
+  the point and `rootsK` counts a crossing to the exact 0 of the ray (182 of 730 columns of one
+  site; +6 % on the count); a second, smaller source: the balance residual on a ray changes by
+  its injection round-off (1e-11 MW) and a crossing from that slope lands inside `RAYMAX` for
+  small |r|. One `:sxlong` site had counts 2831–2965 on the arrays and 3014–3114 compiled
+  against the cap 2996: guarded (t = 0) in the compiled program, drawn on the arrays.
+- Fix (device.md §3, "Round-off and the sign tests"): the SoC and commitment quantities are 0
+  within 32 ulp of their scale before the sign tests (`zsnap`), a segment with a change below
+  1e-9 of the quantity's magnitude is flat (`flat_tol`), and the residual's rays are flat below
+  256 ulp of |r₀| + Σ(|injection| + |injection at 0|) (`raytol`, `eval_terms(…; absv = true)`),
+  in both forms. After it the guard inputs of all 13 families agree exactly between arrays and
+  compiled on the failing inputs (0 of ~5e5 site-rows), and the all-family program (the
+  per-family form) equals the arrays after every family (≤ 5.9e-11; 2.5e-10 after `:cell2`);
+  `test_jump.jl`, `test_mock.jl`, `test_comp.jl` pass on arrays. Not yet run with the fix: the
+  plain `run_rounds` form of the all-family program (stopped when the machine was needed) and
+  `test_replica_compiled.jl` itself with `ESM_DEVICE_COMPILE=1` (its new per-family `op`).
+- `test_replica_compiled.jl` compares the operation program after every family's loop (the
+  robust form of the combination test); device.md §7 and testing.md updated; the `@trace for`
+  write-back noted among the Reactant constraints.
+- Side results: the chain of per-family compiled programs over 21 families and 8 sweeps with
+  fresh uniforms stayed within 2e-7 of the arrays (no flip): round-off growth alone is slow.
+  The slope-jump cap from the initial state (M3) remains a deviation: `:slong` counts in a
+  later state exceeded their cap (1858 against 1833), guarded identically on both sides.
 
 ### 2026-11-05 (device: storage pairs, site redraws, the compile pass)
 
@@ -441,7 +368,9 @@ both sides; weather first PyPSA's 2013 series, later several PyPSA-Eur years.
 - Compiled replica check (`test_replica_compiled.jl`, my families in groups): equal to the arrays to
   ≤ 1e-10 per group; all 16 families in one sweep differ at a few sites (2.6e-2): round-off grows
   over the rounds of a long sweep until a draw changes (each family and each group alone is
-  equal). The compiled short run of the replica driver (with the site redraws) passes.
+  equal). [Cause found and fixed: the section "cause and fix" above; it was a guard flip of
+  `:sxlong`, not round-off growth.] The compiled short run of the replica driver (with the site
+  redraws) passes.
 - Compiled Langevin section (`test_langevin_dev.jl`) passes on the merged code; the device smoke
   run through `hpc/run.sh` (`device_smoke.toml`, CPU backend): SIGTERM after the first step gave
   the snapshot, exit 75, status `checkpointed`; the same run id resumed (restart 1, step 8/12)

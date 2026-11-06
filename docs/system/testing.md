@@ -53,7 +53,16 @@ prepared moves and the same mock random numbers drive both sides (a mock `Abstra
 CPU, input arrays on the device), for a few rounds; then $t$, node values, caches and costs
 are compared exactly where the arithmetic is the same and to round-off otherwise. Order:
 (1) the device code on plain Julia arrays against the CPU, (2) the same code compiled by
-Reactant on the CPU backend, which must equal (1), (3) the GPU only for timings. No KS tests,
+Reactant on the CPU backend, which must equal (1) to round-off from the same input state, (3) the
+GPU only for timings. Over several rounds the compiled chain may part from the arrays: round-off
+can flip a discrete choice at a site whose draw is ill-conditioned (case G: one `tdir0` site with
+t ≈ −1202 moved by 0.5 after a 4e-11 difference of the state). That is an equally valid sample,
+not a defect: `test_comp.jl` then checks every round compiled alone from the array input (the
+gate) and reports where the chain parts. Even from the same input, round-off can decide a sign
+test so that a guard is set on one side only (case H: one `xpair` site of 2400, the root guard
+set on the arrays, not compiled; the device stays where it is set, a valid outcome): the gate
+admits such guard flips while they are rare (at most 1 in 1000 sites) and requires every other
+site to agree to round-off. No KS tests,
 z-tests or many-chain runs for the port; tests take seconds to minutes. The production device
 RNG is Reactant's own (`ReactantRNG`), whose stream differs from the CPU's, which is why the
 comparison uses given uniforms.
@@ -84,9 +93,9 @@ family needs are listed in [moves/adding_a_move.md](moves/adding_a_move.md) §4.
 | `test_sampler.jl` | term-batch $\Delta C(t)$ = CPU `eval_move!` per family; conflict-freeness of every round; at most two sign changes of every secondary quantity on every site (KS only with `KS=1`) |
 | `test_mock.jl` | the main comparison: every site of two rounds of every plain family with the same uniforms on both sides; $t$ per draw, node values, $r$ and costs after committing; Reactant against Julia arrays |
 | `test_rounds.jl` | one sweep on arrays and traced with the same uniforms; many sweeps in one compiled program: $r$ cache drift and cost of the downloaded state |
-| `test_comp.jl` | compensated families (`:spair`, `:tsocL`, `:tpotL` with all terms; `:tsoc`, `:tpot` without losses and lossy links), storage blocks (`:sblkL2/4`; `:sblk2/4`), cell templates (all levels), and by `CASE` the dense and sparse angle families, aggregates, dispatch shapes, long-range storage and storage pairs (F–O): the same explicit CPU moves and uniforms, $t$ (own points, and the device sampler on the CPU walk's points), the Jacobian decision, node values, $r$ and costs after committing, the guard rate; then Reactant against arrays |
+| `test_comp.jl` | compensated families (`:spair`, `:tsocL`, `:tpotL` with all terms; `:tsoc`, `:tpot` without losses and lossy links), storage blocks (`:sblkL2/4`; `:sblk2/4`), cell templates (all levels), and by `CASE` the dense and sparse angle families, aggregates, dispatch shapes, long-range storage with the level move `:slevel` and storage pairs (F–O): the same explicit CPU moves and uniforms, $t$ (own points, and the device sampler on the CPU walk's points), the Jacobian decision, node values, $r$ and costs after committing, the guard rate; then Reactant against arrays |
 | `test_reactant_fams.jl` | the compile pass: one program per family on the Reactant CPU backend against the arrays, the same rounds and uniforms (CASE A with all terms, B without line losses and lossy links; `FAMS`, `NSITE`, `NROUND`, `H`) |
-| `test_redraw.jl` | the site redraws between device calls (`redraw_tables`): the plan's shapes, conflict-free rounds, new and reproducible draws, few dropped sites, a round on the redrawn tables |
+| `test_redraw.jl` | the site redraws between device calls (`redraw_tables`): the plan's shapes, conflict-free rounds, new and reproducible draws, few dropped sites, a round on the redrawn tables; two plans in one process do not interfere (static data held by the plan) |
 | `test_program.jl` | the merged program (operation sweeps + capacity pass) against the two compiled calls; with `FULL=1` all families in it |
 | `test_jump.jl` | the two forms of the line sampler on every round of the compensated, block and cell families (models with and without losses), Julia arrays: the potential linear between consecutive points of either form (midpoints evaluated directly), the slope-jump potential at its points equal to the direct evaluation, the same $t$ from both forms with the same uniforms, the guard rates |
 | `test_kmove.jl`, `test_kpeak.jl`, `test_kren.jl` | capacity moves against the CPU Metropolis forms with the same proposals |
@@ -95,8 +104,8 @@ family needs are listed in [moves/adding_a_move.md](moves/adding_a_move.md) §4.
 | `test_driver_parts.jl` | device chain parameters = host chain parameters |
 | `test_langevin_dev.jl` | replica sampler: capacity scores = `capacity_scores`; the Langevin step with the same normals and the dispatch following = `langevin_capacities`, `follow_capacities!` (2 chains × 2 replicas); the weather upload = `compensate_weather!`; then compiled against arrays |
 | `test_replica_driver.jl` | the device replica driver on arrays against `run_replicas`: weather paths and gate schedule bitwise, the residual drift of the checkpoints; per step the scores, gates, weights, Langevin step and dispatch following against the CPU functions; the device probe (exact copy, frozen slot, scores against `capacity_scores`, the record against `lag_probe`'s formulas, the adaptation); the residual rebuild against `cost_parts` and the row-wise weather upload against the full one (bitwise); stop and resume; the Float32 build uploads Float32 only |
-| `test_replica_compiled.jl` | the replica driver's six programs compiled against arrays (the probe slots frozen), the HIGHEST precision of the Float32 contractions, and short compiled runs with probes (`ESM_DEVICE_F32=1`: also the Float32 build); only with `ESM_DEVICE_COMPILE=1` |
-| `test_residual.jl` | the residual rebuild on arrays against `cost_parts` (bitwise; FP64 and Float32 drift after a few sweeps); with `ESM_DEVICE_COMPILE=1` compiled against arrays, and a compiled Metropolis run stopped and resumed: the drift per chain and checkpoint recorded and continued |
+| `test_replica_compiled.jl` | the replica driver's six programs compiled against arrays (the probe slots frozen; the operation sweep as one program over all families of `ESM_DEVICE_FAMILIES`, compared after every family's loop, so a difference is localised to the family whose loop first differs; 1e-8 for that chain, which accumulates round-off over the families, 1e-9 for the other programs), the HIGHEST precision of the Float32 contractions, and short compiled runs with probes (`ESM_DEVICE_F32=1`: also the Float32 build); only with `ESM_DEVICE_COMPILE=1` |
+| `test_residual.jl` | the residual rebuild on arrays against `cost_parts` (bitwise; FP64 and Float32 drift after a few sweeps); with `ESM_DEVICE_COMPILE=1` compiled against arrays, and a compiled Metropolis run stopped and resumed: the drift and the guard counts per chain and checkpoint recorded and continued |
 | `test_exact_dev.jl`, `diag_exact_soc.jl` | statistical runs; off unless `RUN_STAT=1` |
 
 Shared setups: `setup40.jl`, `setup_all_terms.jl` (40 nodes, all model terms), `helpers.jl`
@@ -117,6 +126,16 @@ mechanics configuration) with small `mlda_warmup` and `nsamples`.
 Device tests run traced code on Reactant's CPU backend by default. Each fresh Julia process
 costs minutes of start-up and compilation, so iterate in one persistent Julia session and
 compile only once the array version passes.
+
+A batch of device tests (a whole pass, not iteration) runs one fresh process per test file and
+case: all in one session exceeds 17 GB. `device/test/run_devtests.sh <spec> …` does that, a
+spec being a file of `device/test/` with its variables (`test_comp.jl:CASE=G`, short `comp:G`;
+`test_reactant_fams.jl:CASE=A,FAMS=all`); locally each process is niced and capped at 12 GB
+(`DEVTEST_MEM`; case I needs more than 24 GB, 64 GB suffice). On the PIK cluster the tests run on
+login03 (it has the NVIDIA driver; `module load cuda` for GPU work): the CPU compute nodes lack
+`libcuda.so.1`, which Reactant's CUDA build loads even for the CPU backend, also with the cuda
+module. `hpc/jobs/devtest.sbatch <code dir> <spec> …` (standby QOS, 8 cores, 32 GB, 12 h) thus
+works only on a node with the driver; the log is `$ESM_SCRATCH/logs/devtests-<job id>.log`.
 
 > **Status: open.** The capacity part of `test/test_exact.jl` cannot detect invariance
 > violations of the capacity moves (it missed the `kpeak` slice-width bug, and its result
