@@ -117,6 +117,12 @@ average count the 128), so half the machine is 64.
   (`Reactant.set_default_backend("cpu")`), which must equal (1); (3) the GPU only for timings.
   No statistical tests (KS, z-tests, many-chain runs) for the port. Device code uses
   Reactant's own RNG (`ReactantRNG`).
+- **Round-off is not a defect** (2026-11-06, the user: "If the divergence is round off it does
+  not need to be fixed. We are running a stochastic ensemble, round off differences are not
+  worth spending time on."): "must equal (1)" means equal to round-off from the same input
+  state. Chains that diverge over several rounds because round-off flipped a discrete choice
+  (a sign test, a root count, a guard) are equally valid samples: report it, don't chase it. Only
+  a difference from the same input that round-off cannot explain is a bug.
 - Work in one persistent Julia session (the Julia MCP server or a REPL): each fresh process
   costs minutes of start-up and compilation. Compile only once the array version passes.
 
