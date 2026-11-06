@@ -677,7 +677,12 @@ SIGTERM does not stop a Julia process inside the MLIR passes). Then:
   `@compile`) returns the program and the times of tracing, MLIR passes and XLA compile; plain
   `@time` does not separate them. The first trace in a process is mostly Julia compilation of
   the traced code (about 140 s for a template family at 40 nodes, independent of the sizes); a
-  second trace of the same program takes seconds.
+  second trace of the same program takes seconds. For the replica driver at 40 nodes daily
+  (4 chains × 8 replicas, the fast families; the six programs) the first compiles take 297 s on
+  the CPU backend and 321 s on an A40, of which tracing is 264–270 s, MLIR passes 20 s and XLA
+  3 s (CPU) or 17 s (GPU, with autotuning); compiled again in the same process they take 29 s
+  and 40 s (tracing 2.5 s). The host side of the start (data, weather model, start state, first
+  steps) carries another ~160 s of Julia compilation.
 - *Unrolling:* `@code_hlo optimize = false f(args...)` prints the raw module. Its op count should
   not grow with T or the number of sites; a program with traced loops has `stablehlo.while`.
   Plain Julia `for`/`if` over traced data is unrolled or takes the trace-time branch; `@trace for`
@@ -700,7 +705,10 @@ SIGTERM does not stop a Julia process inside the MLIR passes). Then:
 
 `device/scripts/compile_probe.jl` does the first two for one family, with a site count and a
 coarser year (`setup40(; levels = [(10, h), (40, h)])`, T = 8760/h), so a size dependence shows
-between two values of T.
+between two values of T. `device/scripts/compile_split.jl` splits every compile of a short
+driver run (each `ftcompile`) into tracing, MLIR and XLA, runs the driver twice in one process
+(the second run has the Julia side warm) and, given a second configuration, shows how much of
+the Julia compilation one shape serves for another.
 
 **Reactant constraints met so far.** A varargs `cat(xs...)` of traced arrays is inferred by
 Reactant's interpreter at a cost about quadratic in the operand count (minutes at a few hundred
