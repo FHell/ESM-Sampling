@@ -1,0 +1,2 @@
+XLA_REACTANT_GPU_PREALLOCATE=false campaigns/H0c/device_smoke_gpu.toml device
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H0c/device_smoke_gpu.toml device

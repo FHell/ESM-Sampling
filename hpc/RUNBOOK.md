@@ -52,15 +52,14 @@ needs, how to check it, and how results come back. Background: [docs/system/hpc.
           D1 small       D2 pypsa256  D4 pypsa256ts   H2b (PyPSA on its network: needs nothing new)
           │              │            │
           ├─ H0b tests (CPU) ─┐       │
-          ├─ H0b device smoke (GPU)   │
           ├─ H10 stage 1 (LP) │       │
           ├─ H2 list_small    │       │
           │                   ▼       │
           │        H4 (after H0b tests pass)
           │        H10 stage 2 (after H10 stage 1 and H0b tests)
           └────────── H2 list_medium, list_large (after D1, D2, D4)
-                             H5 (GPU throughput): after the device work is merged and
-                             pushed (a later pull) and the H0b device smoke passed
+                             H0c device smoke (GPU), after the device merge (30080d6);
+                             H5 (GPU throughput) after H0c
 ```
 
 | step | needs | QOS / resources | estimate | output |
@@ -70,14 +69,14 @@ needs, how to check it, and how results come back. Background: [docs/system/hpc.
 | D2 `data.sbatch pypsa256` | S0 | io, 4 cores | hours (the PyPSA-Eur build is reused) | `model256.h5` |
 | D4 `data.sbatch pypsa256ts` | S0 (the existing esm256 network) | io, 4 cores | under an hour | `model256_pypsa.h5` (PyPSA's own series) |
 | H0b tests | D1 | standby, 8 cores, requeued | under 1 h | the deterministic suite on a compute node, incl. SIGTERM and snapshot-resume |
-| H0b device smoke | D1 | gpushort, 1 GPU | under 1 h | the device driver through `run.sh`, GPU memory log |
+| H0c device smoke | D1, the device merge | gpupreempt, 1 GPU | under 1 h per line | the device driver through `run.sh` on an H100, the fast families and every family, GPU memory log |
 | H2b | S0 | standby / medium | 1–7 days per line | PyPSA's optimum and MGA envelopes |
 | H10 stage 1 | D1 | standby, build | ≤ 2 h | the reference LP in the shared cache |
 | H10 stage 2 | H10 stage 1, H0b tests | standby | 1–2 h per line | storage-pair mixing |
 | H4 | D1, H0b tests | standby, 8 cores | 6–20 h per line | replica sampler from far starts |
 | H2 list_small | D1 | standby, 4 cores | ≤ 12 h | 40-node daily LPs |
 | H2 list_medium / list_large | D1, D2, D4 | standby / medium | ≤ 2 / ≤ 4 days | 40-node 6 h, 256-node LPs, stacked years |
-| H5 | device merge pulled, H0b device smoke | gpupreempt, 1 GPU | ≤ 12 h per line | GPU throughput, memory, Float32 |
+| H5 | H0c | gpupreempt, 1 GPU | ≤ 12 h per line | GPU throughput, memory, Float32 |
 
 The dependencies are enforced with `--dependency=afterok:<job ids>`, so almost everything is
 submitted in one go (§3). `afterok` on the H0b test job works as a gate: `h0_cpu.sbatch` exits
@@ -106,7 +105,7 @@ sbatch --time=7-00:00:00 --partition=standard --qos=medium --no-requeue --array=
 
 # after D1: the checks and the 40-node work
 T0=$(sbatch --parsable --dependency=afterok:$D1 hpc/jobs/h0_cpu.sbatch H0b)
-sbatch --dependency=afterok:$D1 --time=01:00:00 hpc/jobs/gpu_short.sbatch H0b hpc/configs/device_smoke.toml device
+# the device smoke (H0c) follows the device merge: §5
 L1=$(sbatch --parsable --dependency=afterok:$D1 --time=02:00:00 hpc/jobs/build.sbatch H10 configs/chains40.toml script scripts/lp_reference.jl)
 sbatch --dependency=afterok:$D1 --time=12:00:00 --array=1-23%8 -c 4 --mem-per-cpu=6G hpc/jobs/cpu_array.sbatch H2 campaigns/H2/list_small.txt
 
@@ -138,8 +137,8 @@ the fix.
   `/p/projects/coen/esm/data/processed/PROVENANCE.toml`.
 - **H0b tests:** the log shows every test set passing (the broken markers of `test_moves.jl` and
   `test_bias.jl` are expected), then the smoke run's `run.sh: … finished`.
-- **H0b device smoke:** `run.toml` status `finished`; `gpu_mem.csv` and `summary_device.toml` in the
-  run directory; `run.log` without errors.
+- **H0c device smoke:** in both run directories `run.toml` status `finished`, `gpu_mem.csv` and
+  `summary_device.toml`; `run.log` without errors.
 - **Every campaign run:** `run.toml` (one `[[attempt]]` per attempt, the last with status
   `finished`), `stages.csv` (wall and CPU per stage), the summaries named in its row.
 - **Monitoring:** `squeue -u hellmann`, `sacct -u hellmann -S today --format=JobID,JobName,State,Elapsed,ExitCode`,
@@ -147,12 +146,16 @@ the fix.
 
 ## 5. H5 (GPU throughput), later
 
-After the device work package is merged and pushed and pulled here, and the H0b device smoke
-passed:
+After the device merge (30080d6 on this clone; campaigns are pinned to local commits, so the
+push is not needed for them), first the device smoke H0c, then H5 once both its runs finished:
 
 ```bash
+bash hpc/new_campaign.sh H0c
+sbatch --time=01:00:00 --array=1-2 hpc/jobs/gpu_array.sbatch H0c campaigns/H0c/list.txt
+bash hpc/collect.sh H0c                  # after both runs
+
 bash hpc/new_campaign.sh H5
-sbatch --time=12:00:00 --array=1-12%4 hpc/jobs/gpu_array.sbatch H5 campaigns/H5/list.txt
+sbatch --time=12:00:00 --array=1-13%4 hpc/jobs/gpu_array.sbatch H5 campaigns/H5/list.txt
 ```
 
 Its list lines carry `XLA_REACTANT_GPU_PREALLOCATE=false` (so `gpu_mem.csv` shows the program's
