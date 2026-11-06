@@ -2,7 +2,7 @@
 
 julia_version = "1.12.2"
 manifest_format = "2.0"
-project_hash = "7e5513d6954fe2490bd7e02e5a1adeed42a18bc1"
+project_hash = "f85a621135baa680c6b295bacce35e78e8a0a0a9"
 
 [[deps.Adapt]]
 deps = ["LinearAlgebra"]
@@ -143,10 +143,14 @@ uuid = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
 version = "1.7.0"
 
 [[deps.ESMDevice]]
-deps = ["ESMSampling", "LinearAlgebra", "Random", "Reactant", "Statistics", "Test"]
+deps = ["ESMSampling", "LinearAlgebra", "Printf", "Random", "Reactant", "Statistics", "Test"]
 path = "."
 uuid = "5b1e6c2e-9d1a-4c6b-8f3e-2a7d0c4e9b11"
 version = "0.1.0"
+weakdeps = ["PrecompileTools"]
+
+    [deps.ESMDevice.extensions]
+    ESMDeviceWorkload = "PrecompileTools"
 
 [[deps.ESMSampling]]
 deps = ["HDF5", "HiGHS", "JuMP", "LinearAlgebra", "Printf", "Random", "Serialization", "SparseArrays", "SpecialFunctions", "Statistics", "TOML", "Test"]
