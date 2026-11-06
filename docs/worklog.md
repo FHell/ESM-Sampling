@@ -318,6 +318,34 @@ both sides; weather first PyPSA's 2013 series, later several PyPSA-Eur years.
 
 ## Log
 
+### 2026-11-06 (cluster, login03: model files rebuilt, campaigns submitted, device tests)
+
+- **Model files rebuilt** with the wind-calibration fix: D1 2939801 (`small`, 2 min), D2 2939802
+  (`pypsa256`, 3 min; snakemake had nothing to do), D4 2939813 (`pypsa256ts`, 6 s; its series
+  check max |diff| 3e-8). Every carrier: 0 nodes miss their window target. Not rebuilt:
+  `model256_era5.h5` (4 Nov, before the fix, which `prepare_era5.py` shares): `era5.sbatch`
+  before H7.
+- **Campaigns submitted** at f86d673 (worktrees by `new_campaign.sh`; the data was finished, so
+  no data dependencies): H0b 2940010 (the gate); H10 stage 1 2940011, stage 2 2940014 (after
+  stage 1 and H0b); H4 2940013 (after H0b); H2 `list_small` 2940012, `list_medium` 2940015,
+  `list_large` 2940016; H2b `list` 2940008, `list_6h` 2940009. Left out: the H0b GPU smoke on
+  `main` (its device code is pre-merge; the device smoke follows on `device-port`).
+- **Cluster facts corrected** (hpc.md §1 and §3, RUNBOOK §3, `env.sh`, `prepare_env.sh`):
+  `sacctmgr` limits per user: `io` 2 submitted jobs (pending ones count, so D4 went in after D1),
+  `priority` 10 running jobs and 64 cores, `gpushort` 2 jobs. `login03` has an NVIDIA A40
+  (46 GB, driver 580).
+- **`new_campaign.sh` bug (to fix):** a prepared `campaign.toml` with a placeholder
+  `commit = ""` (H10) stops it from adding the cluster fields (its test is `^commit = `); H10's
+  filled in by hand. Fix: test for a non-empty commit, replace the placeholder.
+- **Device tests** of `device-port` (e3936b2; worktree `/p/projects/coen/esm/devtest/device-port`,
+  67de232 in `…/devtest/pre-67de232`): array jobs 2940045 (`comp` F, H, I, M, N, O) and 2940046
+  (`test_replica_driver`, `test_mock`, `test_jump`, `test_redraw`); case G on login03 (4 threads,
+  nice 19): `comp:G` and `dissect_tdir.jl` (CASE=G, LOOP=1, SKIP1=1) on the branch, `comp:G` at
+  67de232. Results: pending. Two steps of the branch's handover fail as written:
+  `hpc/jobs/devtest.sbatch` exists only on the branch (call `$D/hpc/jobs/devtest.sbatch`), and
+  67de232 has no `run_devtests.sh` (run `test_comp.jl` directly).
+- CLAUDE.md: rules for the PIK login nodes (cores by load, no subagents).
+
 ### 2026-11-05 (device: storage pairs, site redraws, the compile pass)
 
 - Storage pairs on the device (`device/src/storagepair.jl`: `:sxpair`, `:sxpairn`, `:sxlong`,

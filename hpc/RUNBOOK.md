@@ -89,10 +89,11 @@ git diff --stat HEAD@{1} -- Manifest.toml device/Manifest.toml uv.lock   # non-e
 # the campaigns' pinned worktrees (each runs prepare_env on its worktree; light)
 for c in H0b H2 H2b H4 H10; do bash hpc/new_campaign.sh $c; done
 
-# data (io QOS, at most 5 concurrent io jobs)
+# data (io QOS: at most 2 submitted jobs per user, pending ones included, so D4 is submitted
+# once D1 has left the queue; check D1 with sacct first, a dependency cannot hold it back)
 D1=$(sbatch --parsable hpc/jobs/data.sbatch small)
 D2=$(sbatch --parsable hpc/jobs/data.sbatch pypsa256)
-D4=$(sbatch --parsable hpc/jobs/data.sbatch pypsa256ts)
+D4=$(sbatch --parsable hpc/jobs/data.sbatch pypsa256ts)     # after D1 has finished
 
 # independent of the rebuild: PyPSA on its own network
 sbatch --time=5-00:00:00 --array=1-6%6 -c 4 --mem-per-cpu=8G hpc/jobs/cpu_array.sbatch H2b campaigns/H2b/list.txt

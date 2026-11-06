@@ -21,7 +21,8 @@ export JULIA_DEPOT_PATH=${ESM_JULIA_DEPOT:-$ESM_PROJ/env/julia_depot}
 export JULIA_CPU_TARGET=${JULIA_CPU_TARGET:-"generic;znver4,clone_all"}   # login (EPYC 9354) and compute (9554): Zen 4
 export JULIA_HISTORY=$ESM_PROJ/env/julia_history
 # Reactant chooses its XLA runtime variant (CPU only / CUDA) when it is installed, from the GPU it
-# sees; login nodes have none, so the CUDA variant is requested explicitly (prepare_env.sh also
+# sees; the preparing login node need not have one (login03 has an A40, the others are not
+# checked), so the CUDA variant the H100 jobs need is requested explicitly (prepare_env.sh also
 # writes it into device/LocalPreferences.toml). 12.9 for CUDA 12.x drivers, 13.1 for 13.x; the
 # cluster's CUDA module is cuda/13.4.3, so the GPU nodes' driver serves CUDA 13 (H0 checks it with
 # nvidia-smi). Reactant brings its own CUDA runtime: the jobs do not load the cuda module.

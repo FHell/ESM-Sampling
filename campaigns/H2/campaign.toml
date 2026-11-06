@@ -59,3 +59,8 @@ Not planned, would need more than a week or more memory than is sensible (to be 
 user first): 256 x 1 h (~37e6 variables, ~0.5 TB, weeks), 256 x 24 h stacked 10 or 22 years
 (~4 days and 200 GB for 10; 22 years beyond a week), 40 x 6 h stacked 22 years (~280 GB, ~1 week).
 """
+commit = "f86d673623e1d57996b0fba63efb23044608c29d"
+created = "2026-11-06T12:13:56+01:00"
+code = "/p/projects/coen/esm/campaigns/H2/code"
+runs = "/p/tmp/hellmann/esm/runs/H2"
+archive = "/p/projects/coen/esm/archive/H2"

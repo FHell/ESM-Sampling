@@ -1,6 +1,10 @@
 # Campaign H10 (docs/campaigns.md, row H10; ledger E27 in docs/experiments.md; docs/system/hpc.md)
 id = "H10"
-commit = ""          # the commit of the campaign worktree (hpc/new_campaign.sh H10); recorded in every run.toml
+commit = "f86d673623e1d57996b0fba63efb23044608c29d"   # the campaign worktree (hpc/new_campaign.sh H10); recorded in every run.toml
+created = "2026-11-06T12:15:24+01:00"
+code = "/p/projects/coen/esm/campaigns/H10/code"
+runs = "/p/tmp/hellmann/esm/runs/H10"
+archive = "/p/projects/coen/esm/archive/H10"
 question = """
 Do the cross-node storage pairs (sxpair, sxlong; ledger E27, docs/system/moves/storage.md) make
 the seasonal storage relax faster at fixed (k, x) than the E21 kernel (slong, slevel), at equal

@@ -22,7 +22,8 @@ esm_load_julia
 # data: the checkout reads data/ from the project space
 [ -e data ] || ln -s "$ESM_PROJ/data" data
 
-# Reactant: request the CUDA runtime variant (a login node has no GPU to detect)
+# Reactant: request the CUDA runtime variant explicitly (the preparing login node may have no GPU to
+# detect; login03 has an A40, the others are not checked)
 cat > device/LocalPreferences.toml <<EOF
 [Reactant_jll]
 gpu = "$REACTANT_GPU"

@@ -1,0 +1,9 @@
+# Campaign H0b (docs/campaigns.md, row H0b; docs/system/hpc.md)
+id = "H0b"
+commit = "f86d673623e1d57996b0fba63efb23044608c29d"
+created = "2026-11-06T12:13:03+01:00"
+code = "/p/projects/coen/esm/campaigns/H0b/code"
+runs = "/p/tmp/hellmann/esm/runs/H0b"
+archive = "/p/projects/coen/esm/archive/H0b"
+question = "does the deterministic CPU suite pass on a compute node on the rebuilt model files (wind-calibration fix), including the snapshot-resume and SIGTERM tests, and do the stage clock (stages.csv) and the cost table (collect.sh, cost.csv) work"
+design = "hpc/jobs/h0_cpu.sbatch (priority, 8 cores): test/runtests.jl offline with EXACT_SKIP=1, then the smoke run hpc/configs/h0_smoke.toml through hpc/run.sh; then hpc/collect.sh H0b. The gate for H4 and H10 stage 2 (afterok)."

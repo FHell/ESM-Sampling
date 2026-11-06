@@ -15,9 +15,9 @@ list ([../campaigns.md](../campaigns.md)). User `hellmann`, project directory `c
 
 | resource | what | limits that matter here |
 |---|---|---|
-| login nodes `login[01-03]` | 64 cores (EPYC 9354, Zen 4), 768 GB, **internet** | interactive work, compiling, short tests; QOS `io` (partition `io`) runs batch jobs there: 4 cores, 3 days, 5 concurrent jobs |
-| CPU nodes (`standard`, 180; `priority`, 60) | 128 cores (2 × EPYC 9554, Zen 4), 768 GB, no internet | QOS `short` 24 h (default), `medium` 7 days, `long` 30 days but at most 32 cores per job; `priority` 24 h, starts within minutes, at most 64 cores and 5 jobs; `standby` 7 days, preemptible (requeued with `--requeue`) |
-| GPU nodes (`gpu`, 12) | 4 × H100 80 GB, 128 cores, 1.5 TB, `/localscratch` NVMe ~3 TB | QOS `gpushort` 24 h, `gpumedium` 7 days, `gpulong` 30 days, `gpupreempt` 30 days, preemptible; `--gres=gpu:N` |
+| login nodes `login[01-03]` | 64 cores (EPYC 9354, Zen 4; 128 hardware threads), 768 GB, **internet**; `login03` has an NVIDIA A40 (46 GB) | interactive work, compiling, short tests; QOS `io` (partition `io`) runs batch jobs there: 4 cores, 3 days, at most 2 submitted jobs per user (running or pending) |
+| CPU nodes (`standard`, 180; `priority`, 60) | 128 cores (2 × EPYC 9554, Zen 4), 768 GB, no internet | QOS `short` 24 h (default), `medium` 7 days, `long` 30 days but at most 32 cores per job; `priority` 24 h, starts within minutes, at most 64 cores and 10 running jobs per user; `standby` 7 days, preemptible (requeued with `--requeue`) |
+| GPU nodes (`gpu`, 12) | 4 × H100 80 GB, 128 cores, 1.5 TB, `/localscratch` NVMe ~3 TB | QOS `gpushort` 24 h, at most 2 running jobs per user; `gpumedium` 7 days, `gpulong` 30 days, `gpupreempt` 30 days, preemptible; `--gres=gpu:N` |
 | `$HOME` | backed up, small quota | no job I/O |
 | `/p/projects/coen` | backed up | the permanent home of this project on the cluster |
 | `/p/tmp/hellmann` | fast parallel FS, not backed up, **inactive files are deleted** | job working directories |
@@ -74,8 +74,9 @@ overridden before sourcing it); `hpc/prepare_env.sh [<code dir>]` prepares a cod
 2. links `data/` to the project's data;
 3. writes `device/LocalPreferences.toml` with `[Reactant_jll] gpu = "cuda"`, `gpu_version =
    "13.1"`: Reactant picks its XLA runtime (CPU only or CUDA) when it is installed, from the GPU
-   it detects, and a login node has none (`REACTANT_GPU`, `REACTANT_GPU_VERSION` in `env.sh`;
-   12.9 for CUDA 12 drivers);
+   it detects, and the preparing login node need not have one (`login03` has an A40, the others
+   are not checked), so the variant the H100 jobs need is set explicitly (`REACTANT_GPU`,
+   `REACTANT_GPU_VERSION` in `env.sh`; 12.9 for CUDA 12 drivers);
 4. `Pkg.instantiate()` and `Pkg.precompile()` for both projects, with
    `JULIA_CPU_TARGET="generic;znver4,clone_all"` (login and compute nodes are Zen 4) and 8
    precompile tasks;

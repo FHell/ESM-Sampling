@@ -39,3 +39,8 @@ Requests: list.txt standby -c 4 --mem-per-cpu=8G --time=5-00:00:00 (a preempted 
 its finished solves); list_6h.txt QOS medium (guaranteed, 7 days: a single LP restarts from zero
 when preempted) -c 8 --mem-per-cpu=8G --time=7-00:00:00.
 """
+commit = "f86d673623e1d57996b0fba63efb23044608c29d"
+created = "2026-11-06T12:14:40+01:00"
+code = "/p/projects/coen/esm/campaigns/H2b/code"
+runs = "/p/tmp/hellmann/esm/runs/H2b"
+archive = "/p/projects/coen/esm/archive/H2b"
