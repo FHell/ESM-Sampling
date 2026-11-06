@@ -18,11 +18,11 @@ there against the branch), and the branch changed no CPU code (`src/`, `test/`, 
 `hpc/jobs/devtest.sbatch` therefore works only on a node with the driver): the array tests and
 the compile pass pass (`test_reactant_fams` A, B and `test_replica_compiled` with every family,
 `test_residual`, `test_langevin_dev`); round-off differences are reported, not chased (CLAUDE.md).
-The replica driver ran on login03's A40 (`compile_split.jl`). Next: the device smoke on an H100
-through `run.sh` (in `gpupreempt`), then H5 (13 lines).
+The replica driver ran on login03's A40 (`compile_split.jl`). The device smoke on an H100 (H0c)
+and H5 (13 lines, the H100 timings: performance.md §7) are done.
 
-**Campaigns** ([campaigns.md](campaigns.md)): H0b and H10 done; H4, H2 and H2b running; H5
-prepared. **Cost accounting** works: H0b's `cost.csv` agrees with sacct.
+**Campaigns** ([campaigns.md](campaigns.md)): H0b, H10, H0c and H5 done; H4, H2 and H2b
+running. **Cost accounting** works: H0b's `cost.csv` agrees with sacct.
 
 **Compile caching** (roadmap §5): step 1 done (E30: a run's start is mostly Julia compilation);
 step 2 built: the extension `ESMDeviceWorkload` (9fbb382; `ESM_DEVICE_WORKLOAD=fast,all,f32
@@ -134,27 +134,30 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   templates, block aggregates, `adshape`; not the learned `kpeak`, weather moves, fused kernels,
   multi-GPU), then one Reactant compile pass (CPU backend) over all device code (passed on
   login03, 2026-11-06), then a review of the existing and new Reactant code by a Fable agent
-  (device_review.md); GPU timings from H5 on the cluster.
+  (device_review.md); GPU timings from H5 on the cluster (done, performance.md §7).
   The precompile workload stays only if it is a clean win. (Of the port agent's 6.2 h, 3.3 h were
   waits on background compile and timing scripts; few compiles broke.)
 - Fine-level weather moves: not needed any more (the weather moves on the host by a
   prior-reversible pCN process); marked "not planned" in device.md and moves/README.md.
 - All device families are built (storage pairs last); open from the review: the slope-jump cap
   is set from the initial state and later sites exceed it (M3; e.g. `:slong` 1858 against 1833;
-  guard counters per family and a 1.5 × + 16 margin are in, H5 reports the guard rates). The
+  guard counters per family and a 1.5 × + 16 margin are in; in H5 no guard fired in 9 000
+  row-sweeps at 40 nodes daily with every family). The
   compiled ≠ arrays divergence of the all-family program is fixed (sign tests ignore round-off,
   device.md §3).
 - Next device restructuring steps (ledger E28): the slot-point sort of the slope-jump form (a
   payload sort per balance slot, now one of the larger kernels), the per-column evaluation at the
   slot points (columns × slot points), the dense form of the plain families (unchanged).
-- Whether Float32 (`ESMDevice.F32`) is usable: to be tested empirically (user; H5 lines 2, 4, 11).
+- Whether Float32 (`ESMDevice.F32`) is usable: to be tested empirically (user). Its speed on the
+  H100 (H5): 1.6× per sweep with every family, a replica step at 16 × 8 0.56 s against 0.81 s.
   Since 1ea2358 it uploads Float32 throughout (also the replica driver), compiles its
   contractions at HIGHEST precision and rebuilds the residual at every host checkpoint; its drift
   is about 1e-2 MW per sweep (`device/residual_drift`, `replicas/<c>/residual_drift`).
 - Replica device runs with `families = :all` (the device probe now measures the device kernel,
   so FAMILIES_FAST adapts η_w to a weaker kernel); the operation program with all 35 families
   compiles in 689 s on the CPU backend (`test_replica_compiled`, login03), the fast families'
-  in 158 s. The probe slot costs 1/M of the batch: its GPU cost and that of `SYNC=0` come from H5.
+  in 158 s. The probe slot costs 1/M of the batch (H5: the probe 6–10 ms per step); `SYNC=0`
+  was not in H5 and is not measured.
 - Hand-written fused kernels: a planned option in device.md §7; not started.
 - Device form of the replica sampler: the CPU reference is `src/replicas.jl` (weather process
   with explicit noise, `langevin_update`, `follow_capacities!`; architecture.md §2); it replaces
@@ -349,7 +352,12 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   throttle raised from 4 to 10 (all started); tasks 1–4 and H2b `list_6h` (2940009) were already
   running on medium and stay there. 14 standby tasks in all.
 - **H5 line 2** (Float32 family profile, 40 × 6 h) finished at 01ab56c in 70 min, every family
-  profiled; line 4 (256 × 24 h) running.
+  profiled; line 4 (256 × 24 h) the same in 72 min.
+- **H5 collected** (f359b9c, 21 run records with the failed attempts, `cost.csv`): every family per
+  sweep on the H100, FP64 → Float32, 40 × 6 h 1.89 → 1.18 s, 256 × daily 3.18 → 1.93 s; `slong` and
+  the `sblkg` levels dominate; the laptop's run set 26× faster; replica steps 0.08–0.85 s with the
+  fast families, the host side 55–76 % of a step; every family 3.97 s per step; no guard fired.
+  performance.md §7 (two new paragraphs), campaigns.md (H5 done).
 - **Reactant precompile-execute bug: minimal reproduction** (user request) in
   `/p/projects/coen/esm/devtest/ReactantPrecompileRepro` (not in git): a package whose workload
   compiles `x .+ 1` and calls it fails to precompile with the `unsafe_convert` error; the same calls

@@ -323,6 +323,41 @@ compilation), 4–12 s for each further family (laptop: 113–147 s and 4–59 s
 (580.126, CUDA 13.0) runs Reactant's CUDA 13.1 runtime. The full run set (compensated families,
 blocks, cells) and batch scaling are campaign H5.
 
+**Every family on the H100** (campaign H5, 2026-11-06, records in `campaigns/H5/runs/`;
+`profile_families.jl` with `FAMILIES=all ADAPT=1`, 4 chains, 2 sweeps per call, preallocation
+off). Seconds per sweep, FP64 / Float32:
+
+| family | 40 × 6 h ($T$ = 1460) | 256 × daily ($T$ = 365) |
+|---|---|---|
+| fast families (`gen0` … `theta`, 7) | 0.024 / 0.016 | 0.037 / 0.023 |
+| `spair0`, `tsoc`, `tpot` | 0.013, 0.034, 0.093 / 0.008, 0.015, 0.050 | 0.030, 0.049, 0.275 / 0.018, 0.022, 0.142 |
+| `sblk2` … `sblk32` (5) | 0.155 / 0.089 | 0.235 / 0.129 |
+| `sblkg2` … `sblkg32` (5) | 0.752 / 0.431 | 1.558 / 0.971 |
+| cell levels (6) | 0.021 / 0.014 | 0.049 / 0.029 |
+| `tdir`, `tdir0` | 0.008, 0.004 / 0.005, 0.003 | 0.020, 0.014 / 0.011, 0.007 |
+| `xloc`, `xlocc`, `xpair` | 0.010, 0.015, 0.010 / 0.006, 0.009, 0.006 | 0.010, 0.012, 0.028 / 0.005, 0.008, 0.017 |
+| `dshp2` … `dshp32` (5) | 0.006 / 0.005 | 0.006 / 0.005 |
+| `slong`, `slevel` | 0.596, 0.018 / 0.430, 0.013 | 0.736, 0.021 / 0.459, 0.013 |
+| `sxpair`, `sxpairn`, `sxlong`, `sxlongn` | 0.013, 0.005, 0.019, 0.092 / 0.009, 0.003, 0.014, 0.057 | 0.015, 0.004, 0.018, 0.063 / 0.009, 0.004, 0.014, 0.047 |
+| all 42 | 1.89 / 1.18 | 3.18 / 1.93 |
+
+`slong` and the `sblkg` levels are 71 % of the sweep at 40 × 6 h, the `sblkg` levels half of
+it at 256 nodes; their cost per move grows with the block length (`sblkg32` 27 µs per move at
+40 nodes, 316 µs at 256). Float32 gains 1.6× (FP64 runs at half the FP32 rate on this card; the
+program is bound by memory traffic and sorts). The families of the laptop's run set above take
+0.34 s per sweep at 40 × 6 h in FP64 against 8.7 s there (26×). Compile per family 8–21 s (the
+first 25 s, with the precompile workload's image); Float32 9–52 s, the first 108 s (the image
+holds the FP64 tracing only). Peak GPU memory 4.7–4.8 GB of 80.
+
+**Replica driver on the H100** (H5, `run_device` with `device_sampler = "replicas"`, 40 nodes
+daily, the fast families, 10 operation sweeps per step, FP64, per-part timings with
+synchronisation): seconds per step by chains × replicas, 1 × 4 0.077, 1 × 8 0.093, 4 × 4 0.13,
+4 × 8 0.20, 16 × 4 0.40, 16 × 8 0.81 (Float32 0.56); 256 nodes daily, 4 × 8: 0.85. The
+operation sweeps are 15–37 % of a step, the score and the Langevin step under 10 ms; the host
+side (host loop, download of the state, gate, host weather process) is 55–76 %. With every
+family (4 × 8 at 40 daily) a step costs 3.97 s, the operation sweeps 3.36 s, and the operation
+program compiles in 434 s. No cap or root guard fired in any family (9 000 row-sweeps).
+
 ## 8. Offline parts and memory
 
 - **Setup at 256 nodes**: `build_energy_model` with the completion options about 20 s. The
