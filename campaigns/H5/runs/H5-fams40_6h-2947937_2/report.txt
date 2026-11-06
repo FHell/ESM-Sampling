@@ -1,0 +1,3 @@
+per-family profile: /p/tmp/hellmann/esm/runs/H5/H5-fams40_6h-2947937_2/config.toml, backend gpu, 4 chains, T = 1460, N = 40, 2 sweeps per call, jump = auto, Float32
+slope-jump form: cell1 (cap 195), cell2 (cap 79), cellpair1 (cap 283), cellpair2 (cap 123), dshp16 (cap 16), dshp32 (cap 16), dshp8 (cap 16), sblk16 (cap 151), sblk32 (cap 247), sblk4 (cap 79), sblk8 (cap 100), sblkg16 (cap 1773), sblkg2 (cap 598), sblkg32 (cap 3111), sblkg4 (cap 765), sblkg8 (cap 1099), slevel (cap 8776), slong (cap 8361), sxlong (cap 16645), sxlongn (cap 17443), sxpair (cap 706), sxpairn (cap 73), tdir (cap 16), tdir0 (cap 16), tpot (cap 141), xloc (cap 147), xlocc (cap 244), xpair (cap 738)
+family      rounds    sites     moves   compile    s/sweep    µs/move

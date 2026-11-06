@@ -1,0 +1,17 @@
+init = "heuristic"
+nsamples = 6
+measure = "physical"
+mlda_warmup = 2
+device_backend = "gpu"
+out = "/p/tmp/hellmann/esm/runs/H5/H5-fams40_6h-2947323_2/out.h5"
+cache_dir = "/p/tmp/hellmann/esm/cache"
+storage = "soc"
+device_sweeps = 10
+levels = [[10, 24], [40, 24], [40, 6]]
+use_bias = false
+basis = "haar"
+cache_mirror = "/p/projects/coen/esm/cache"
+nchains = 4
+stop_file = "/p/tmp/hellmann/esm/runs/H5/H5-fams40_6h-2947323_2/STOP"
+renewables = "load"
+checkpoint = "/p/tmp/hellmann/esm/runs/H5/H5-fams40_6h-2947323_2/snapshot.h5"

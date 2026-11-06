@@ -1,0 +1,77 @@
+level,run_id,stage,attempts,wall_h,alloc_core_h,cpu_h,gpu_h,energy_kwh,status,note
+campaign,H5,,21,5.8661,93.8578,4.6291,5.8661,4.8417,,21 runs
+run,H5-fams256_24h-2947323_3,,1,0.0008,0.0133,0.0011,0.0008,0.0000,failed,
+run,H5-fams256_24h-2947323_4,,1,0.0011,0.0178,0.0012,0.0011,0.0019,failed,
+run,H5-fams256_24h-2947653_3,,1,1.0697,17.1156,1.2322,1.0697,1.5130,finished,
+run,H5-fams256_24h-2947653_4,,1,0.0083,0.1333,0.0000,0.0083,0.0000,failed,
+run,H5-fams256_24h-2947937_4,,1,0.2297,3.6756,0.4069,0.2297,0.3244,failed,
+run,H5-fams256_24h-2948040_4,,1,1.2039,19.2622,0.0000,1.2039,0.0000,finished,
+run,H5-fams40_6h-2947323_1,,1,0.0011,0.0178,0.0011,0.0011,0.0016,failed,
+run,H5-fams40_6h-2947323_2,,1,0.0011,0.0178,0.0012,0.0011,0.0018,failed,
+run,H5-fams40_6h-2947653_1,,1,1.0300,16.4800,1.1928,1.0300,1.2451,finished,
+run,H5-fams40_6h-2947653_2,,1,0.0108,0.1733,0.0201,0.0108,0.0119,failed,
+run,H5-fams40_6h-2947937_2,,1,0.2217,3.5467,0.4247,0.2217,0.2819,failed,
+run,H5-fams40_6h-2948040_2,,1,1.1672,18.6756,0.0000,1.1672,0.0000,finished,
+run,H5-rep256_c4_m8-2947323_12,,1,0.0889,1.4222,0.1493,0.0889,0.1714,finished,
+device,H5-rep256_c4_m8-2947323_12,compile_copy,,0.0001,0.0009,,0.0001,,,wall of the device compile
+device,H5-rep256_c4_m8-2947323_12,compile_langevin,,0.0024,0.0388,,0.0024,,,wall of the device compile
+device,H5-rep256_c4_m8-2947323_12,compile_operation,,0.0067,0.1066,,0.0067,,,wall of the device compile
+device,H5-rep256_c4_m8-2947323_12,compile_rebuild,,0.0013,0.0215,,0.0013,,,wall of the device compile
+device,H5-rep256_c4_m8-2947323_12,compile_score,,0.0015,0.0235,,0.0015,,,wall of the device compile
+device,H5-rep256_c4_m8-2947323_12,compile_weather,,0.0009,0.0148,,0.0009,,,wall of the device compile
+run,H5-rep40_c16_m4-2947323_9,,1,0.0481,0.7689,0.0945,0.0481,0.0859,finished,
+device,H5-rep40_c16_m4-2947323_9,compile_copy,,0.0001,0.0010,,0.0001,,,wall of the device compile
+device,H5-rep40_c16_m4-2947323_9,compile_langevin,,0.0022,0.0349,,0.0022,,,wall of the device compile
+device,H5-rep40_c16_m4-2947323_9,compile_operation,,0.0067,0.1064,,0.0067,,,wall of the device compile
+device,H5-rep40_c16_m4-2947323_9,compile_rebuild,,0.0011,0.0179,,0.0011,,,wall of the device compile
+device,H5-rep40_c16_m4-2947323_9,compile_score,,0.0014,0.0221,,0.0014,,,wall of the device compile
+device,H5-rep40_c16_m4-2947323_9,compile_weather,,0.0008,0.0135,,0.0008,,,wall of the device compile
+run,H5-rep40_c16_m8-2947323_10,,1,0.0708,1.1333,0.1480,0.0708,0.1391,finished,
+device,H5-rep40_c16_m8-2947323_10,compile_copy,,0.0000,0.0008,,0.0000,,,wall of the device compile
+device,H5-rep40_c16_m8-2947323_10,compile_langevin,,0.0023,0.0371,,0.0023,,,wall of the device compile
+device,H5-rep40_c16_m8-2947323_10,compile_operation,,0.0067,0.1073,,0.0067,,,wall of the device compile
+device,H5-rep40_c16_m8-2947323_10,compile_rebuild,,0.0011,0.0177,,0.0011,,,wall of the device compile
+device,H5-rep40_c16_m8-2947323_10,compile_score,,0.0019,0.0311,,0.0019,,,wall of the device compile
+device,H5-rep40_c16_m8-2947323_10,compile_weather,,0.0009,0.0139,,0.0009,,,wall of the device compile
+run,H5-rep40_c16_m8-2947323_11,,1,0.0575,0.9200,0.0000,0.0575,0.0000,finished,
+device,H5-rep40_c16_m8-2947323_11,compile_copy,,0.0000,0.0007,,0.0000,,,wall of the device compile
+device,H5-rep40_c16_m8-2947323_11,compile_langevin,,0.0027,0.0425,,0.0027,,,wall of the device compile
+device,H5-rep40_c16_m8-2947323_11,compile_operation,,0.0067,0.1073,,0.0067,,,wall of the device compile
+device,H5-rep40_c16_m8-2947323_11,compile_rebuild,,0.0016,0.0251,,0.0016,,,wall of the device compile
+device,H5-rep40_c16_m8-2947323_11,compile_score,,0.0018,0.0286,,0.0018,,,wall of the device compile
+device,H5-rep40_c16_m8-2947323_11,compile_weather,,0.0011,0.0181,,0.0011,,,wall of the device compile
+run,H5-rep40_c1_m4-2947323_5,,1,0.0336,0.5378,0.0000,0.0336,0.0000,finished,
+device,H5-rep40_c1_m4-2947323_5,compile_copy,,0.0001,0.0010,,0.0001,,,wall of the device compile
+device,H5-rep40_c1_m4-2947323_5,compile_langevin,,0.0022,0.0354,,0.0022,,,wall of the device compile
+device,H5-rep40_c1_m4-2947323_5,compile_operation,,0.0079,0.1260,,0.0079,,,wall of the device compile
+device,H5-rep40_c1_m4-2947323_5,compile_rebuild,,0.0011,0.0182,,0.0011,,,wall of the device compile
+device,H5-rep40_c1_m4-2947323_5,compile_score,,0.0014,0.0232,,0.0014,,,wall of the device compile
+device,H5-rep40_c1_m4-2947323_5,compile_weather,,0.0008,0.0131,,0.0008,,,wall of the device compile
+run,H5-rep40_c1_m8-2947323_6,,1,0.0336,0.5378,0.0000,0.0336,0.0000,finished,
+device,H5-rep40_c1_m8-2947323_6,compile_copy,,0.0001,0.0009,,0.0001,,,wall of the device compile
+device,H5-rep40_c1_m8-2947323_6,compile_langevin,,0.0022,0.0348,,0.0022,,,wall of the device compile
+device,H5-rep40_c1_m8-2947323_6,compile_operation,,0.0071,0.1136,,0.0071,,,wall of the device compile
+device,H5-rep40_c1_m8-2947323_6,compile_rebuild,,0.0012,0.0194,,0.0012,,,wall of the device compile
+device,H5-rep40_c1_m8-2947323_6,compile_score,,0.0014,0.0230,,0.0014,,,wall of the device compile
+device,H5-rep40_c1_m8-2947323_6,compile_weather,,0.0009,0.0140,,0.0009,,,wall of the device compile
+run,H5-rep40_c4_m4-2947323_7,,1,0.0378,0.6044,0.0727,0.0378,0.0520,finished,
+device,H5-rep40_c4_m4-2947323_7,compile_copy,,0.0000,0.0008,,0.0000,,,wall of the device compile
+device,H5-rep40_c4_m4-2947323_7,compile_langevin,,0.0022,0.0352,,0.0022,,,wall of the device compile
+device,H5-rep40_c4_m4-2947323_7,compile_operation,,0.0085,0.1367,,0.0085,,,wall of the device compile
+device,H5-rep40_c4_m4-2947323_7,compile_rebuild,,0.0012,0.0197,,0.0012,,,wall of the device compile
+device,H5-rep40_c4_m4-2947323_7,compile_score,,0.0014,0.0223,,0.0014,,,wall of the device compile
+device,H5-rep40_c4_m4-2947323_7,compile_weather,,0.0008,0.0134,,0.0008,,,wall of the device compile
+run,H5-rep40_c4_m8-2947323_13,,1,0.5089,8.1422,0.7911,0.5089,0.9478,finished,
+device,H5-rep40_c4_m8-2947323_13,compile_copy,,0.0001,0.0010,,0.0001,,,wall of the device compile
+device,H5-rep40_c4_m8-2947323_13,compile_langevin,,0.0018,0.0287,,0.0018,,,wall of the device compile
+device,H5-rep40_c4_m8-2947323_13,compile_operation,,0.1205,1.9272,,0.1205,,,wall of the device compile
+device,H5-rep40_c4_m8-2947323_13,compile_rebuild,,0.0008,0.0124,,0.0008,,,wall of the device compile
+device,H5-rep40_c4_m8-2947323_13,compile_score,,0.0013,0.0209,,0.0013,,,wall of the device compile
+device,H5-rep40_c4_m8-2947323_13,compile_weather,,0.0007,0.0108,,0.0007,,,wall of the device compile
+run,H5-rep40_c4_m8-2947323_8,,1,0.0414,0.6622,0.0922,0.0414,0.0641,finished,
+device,H5-rep40_c4_m8-2947323_8,compile_copy,,0.0000,0.0008,,0.0000,,,wall of the device compile
+device,H5-rep40_c4_m8-2947323_8,compile_langevin,,0.0021,0.0342,,0.0021,,,wall of the device compile
+device,H5-rep40_c4_m8-2947323_8,compile_operation,,0.0078,0.1246,,0.0078,,,wall of the device compile
+device,H5-rep40_c4_m8-2947323_8,compile_rebuild,,0.0011,0.0176,,0.0011,,,wall of the device compile
+device,H5-rep40_c4_m8-2947323_8,compile_score,,0.0014,0.0222,,0.0014,,,wall of the device compile
+device,H5-rep40_c4_m8-2947323_8,compile_weather,,0.0009,0.0143,,0.0009,,,wall of the device compile

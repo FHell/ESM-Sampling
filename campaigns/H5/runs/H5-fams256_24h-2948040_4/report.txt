@@ -1,0 +1,256 @@
+per-family profile: /p/tmp/hellmann/esm/runs/H5/H5-fams256_24h-2948040_4/config.toml, backend gpu, 4 chains, T = 365, N = 256, 2 sweeps per call, jump = auto, Float32
+slope-jump form: cell1 (cap 1105), cell2 (cap 388), cellpair1 (cap 1465), cellpair2 (cap 600), dshp16 (cap 16), dshp32 (cap 16), dshp8 (cap 16), sblk16 (cap 148), sblk32 (cap 244), sblk4 (cap 76), sblk8 (cap 100), sblkg16 (cap 10344), sblkg2 (cap 3319), sblkg32 (cap 18291), sblkg4 (cap 4363), sblkg8 (cap 6367), slevel (cap 2206), slong (cap 2230), sxlong (cap 4852), sxlongn (cap 4420), sxpair (cap 685), sxpairn (cap 70), tdir (cap 16), tdir0 (cap 16), tpot (cap 151), xloc (cap 159), xlocc (cap 265), xpair (cap 4267)
+family      rounds    sites     moves   compile    s/sweep    µs/move
+gen0             6    32768    142350      110s     0.0012      0.002
+    input_scatter_fusion                         12 ×     0.019 ms =    0.116 ms per sweep, occupancy 100 %, grid 1024×1×1 × block 128×1×1
+    input_scatter_fusion_1                       12 ×     0.019 ms =    0.114 ms per sweep, occupancy 100 %, grid 1024×1×1 × block 128×1×1
+    loop_concatenate_fusion_2                    12 ×     0.017 ms =    0.099 ms per sweep, occupancy  75 %, grid 1792×1×1 × block 128×1×1
+    fusion_272                                   12 ×     0.016 ms =    0.095 ms per sweep, occupancy  19 %, grid 512×1×1 × block 128×1×1
+    loop_concatenate_fusion                      12 ×     0.008 ms =    0.046 ms per sweep, occupancy  75 %, grid 2048×1×1 × block 128×1×1
+pair0            4    32768     51830       13s     0.0017      0.008
+    sort_1_0                                      8 ×     0.082 ms =    0.327 ms per sweep, occupancy   6 %, grid 131072×1×1 × block 4×1×1
+    input_scatter_fusion_1                       16 ×     0.038 ms =    0.305 ms per sweep, occupancy 100 %, grid 1024×1×1 × block 128×1×1
+    input_scatter_fusion_2                        8 ×     0.038 ms =    0.153 ms per sweep, occupancy 100 %, grid 1024×1×1 × block 128×1×1
+    loop_concatenate_fusion                       8 ×     0.023 ms =    0.093 ms per sweep, occupancy 100 %, grid 2304×1×1 × block 128×1×1
+    loop_concatenate_fusion_1                     8 ×     0.022 ms =    0.090 ms per sweep, occupancy 100 %, grid 2304×1×1 × block 128×1×1
+soc             16    32768    230680       17s     0.0096      0.010
+    sort_2_0                                     32 ×     0.082 ms =    1.312 ms per sweep, occupancy   6 %, grid 131072×1×1 × block 4×1×1
+    sort_3_0                                     32 ×     0.082 ms =    1.309 ms per sweep, occupancy   6 %, grid 131072×1×1 × block 4×1×1
+    input_scatter_fusion_1                       64 ×     0.036 ms =    1.155 ms per sweep, occupancy 100 %, grid 1024×1×1 × block 128×1×1
+    input_scatter_fusion_2                       32 ×     0.034 ms =    0.548 ms per sweep, occupancy 100 %, grid 1024×1×1 × block 128×1×1
+    loop_concatenate_fusion                      32 ×     0.028 ms =    0.449 ms per sweep, occupancy 100 %, grid 2816×1×1 × block 128×1×1
+link             1     1460      1460       11s     0.0003      0.049
+    loop_concatenate_subtract_fusion              2 ×     0.006 ms =    0.006 ms per sweep, occupancy  62 %, grid 411×1×1 × block 128×1×1
+    loop_concatenate_fusion                       2 ×     0.006 ms =    0.006 ms per sweep, occupancy  62 %, grid 457×1×1 × block 128×1×1
+    input_concatenate_fusion_1                    2 ×     0.004 ms =    0.004 ms per sweep, occupancy  75 %, grid 274×1×1 × block 128×1×1
+    input_concatenate_fusion_2                    2 ×     0.003 ms =    0.003 ms per sweep, occupancy 100 %, grid 92×1×1 × block 128×1×1
+    loop_select_fusion_1                          2 ×     0.002 ms =    0.002 ms per sweep, occupancy 100 %, grid 457×1×1 × block 128×1×1
+theta3          10     6570     43435       18s     0.0034      0.020
+    sort_3_0                                     20 ×     0.024 ms =    0.241 ms per sweep, occupancy  12 %, grid 26280×1×1 × block 8×1×1
+    input_scatter_fusion_2                       60 ×     0.007 ms =    0.224 ms per sweep, occupancy 100 %, grid 206×1×1 × block 128×1×1
+    sort_2_0                                     20 ×     0.019 ms =    0.190 ms per sweep, occupancy   6 %, grid 26280×1×1 × block 4×1×1
+    input_scatter_fusion_3                       40 ×     0.006 ms =    0.126 ms per sweep, occupancy 100 %, grid 206×1×1 × block 128×1×1
+    input_reduce_fusion                          20 ×     0.011 ms =    0.113 ms per sweep, occupancy  75 %, grid 4107×1×1 × block 256×1×1
+theta5           9     5840     39420        9s     0.0037      0.023
+    loop_multiply_fusion_1                       18 ×     0.055 ms =    0.494 ms per sweep, occupancy  12 %, grid 1369×1×1 × block 128×1×1
+    input_scatter_fusion_4                       90 ×     0.006 ms =    0.263 ms per sweep, occupancy 100 %, grid 183×1×1 × block 128×1×1
+    input_concatenate_fusion_1                   18 ×     0.024 ms =    0.214 ms per sweep, occupancy 100 %, grid 27375×1×1 × block 128×1×1
+    sort_3_0                                     18 ×     0.021 ms =    0.190 ms per sweep, occupancy  12 %, grid 23360×1×1 × block 8×1×1
+    loop_transpose_fusion_7                      18 ×     0.019 ms =    0.167 ms per sweep, occupancy  56 %, grid 8213×1×1 × block 128×1×1
+theta            5     3650     10585       10s     0.0031      0.073
+    input_transpose_fusion_1                     10 ×     0.151 ms =    0.753 ms per sweep, occupancy  56 %, grid 20532×1×1 × block 128×1×1
+    input_transpose_fusion_2                     10 ×     0.093 ms =    0.467 ms per sweep, occupancy  56 %, grid 12319×1×1 × block 128×1×1
+    input_scatter_fusion_7                       80 ×     0.005 ms =    0.214 ms per sweep, occupancy 100 %, grid 115×1×1 × block 128×1×1
+    input_concatenate_fusion_1                   10 ×     0.030 ms =    0.151 ms per sweep, occupancy 100 %, grid 41063×1×1 × block 128×1×1
+    sort_3_0                                     10 ×     0.022 ms =    0.110 ms per sweep, occupancy  25 %, grid 14600×1×1 × block 16×1×1
+spair0          16    32768    230680       17s     0.0177      0.019
+    sort_5_0                                     32 ×     0.106 ms =    1.690 ms per sweep, occupancy  12 %, grid 131072×1×1 × block 8×1×1
+    sort_4_0                                     32 ×     0.104 ms =    1.672 ms per sweep, occupancy  12 %, grid 131072×1×1 × block 8×1×1
+    sort_3_0                                     32 ×     0.082 ms =    1.311 ms per sweep, occupancy   6 %, grid 131072×1×1 × block 4×1×1
+    input_scatter_fusion_3                       64 ×     0.037 ms =    1.175 ms per sweep, occupancy 100 %, grid 1024×1×1 × block 128×1×1
+    input_scatter_fusion_1                       64 ×     0.036 ms =    1.142 ms per sweep, occupancy 100 %, grid 1024×1×1 × block 128×1×1
+tsoc            20    17108    230680       33s     0.0219      0.024
+    input_scatter_fusion_2                       40 ×     0.129 ms =    2.583 ms per sweep, occupancy 100 %, grid 802×1×1 × block 128×1×1
+    sort_5_0                                     40 ×     0.092 ms =    1.842 ms per sweep, occupancy  25 %, grid 68432×1×1 × block 16×1×1
+    loop_multiply_fusion_1                       40 ×     0.073 ms =    1.467 ms per sweep, occupancy  12 %, grid 5480×1×1 × block 128×1×1
+    input_reduce_fusion                          40 ×     0.065 ms =    1.305 ms per sweep, occupancy  38 %, grid 10960×1×1 × block 256×1×1
+    sort_3_0                                     40 ×     0.060 ms =    1.191 ms per sweep, occupancy  12 %, grid 68432×1×1 × block 8×1×1
+tpot            40     5824     93440       52s     0.1417      0.379
+    sort_0_1                                     80 ×     0.707 ms =   28.269 ms per sweep, occupancy  25 %, grid 209664×1×1 × block 16×1×1
+    sort_1_1                                     80 ×     0.308 ms =   12.307 ms per sweep, occupancy  62 %, grid 23296×1×1 × block 64×1×1
+    input_scatter_fusion_1                       80 ×     0.259 ms =   10.378 ms per sweep, occupancy 100 %, grid 1229×1×1 × block 128×1×1
+    input_transpose_fusion_6                     80 ×     0.184 ms =    7.360 ms per sweep, occupancy  25 %, grid 2912×1×1 × block 128×1×1
+    input_compare_multiply_transpose_fusion      80 ×     0.174 ms =    6.954 ms per sweep, occupancy  31 %, grid 3640×1×1 × block 128×1×1
+sblk2           18     7766    114392       17s     0.0197      0.043
+    loop_multiply_fusion                         36 ×     0.118 ms =    2.132 ms per sweep, occupancy  12 %, grid 4308×1×1 × block 128×1×1
+    loop_add_fusion                              36 ×     0.087 ms =    1.561 ms per sweep, occupancy  19 %, grid 10739×1×1 × block 128×1×1
+    input_scatter_fusion_1                       36 ×     0.084 ms =    1.505 ms per sweep, occupancy 100 %, grid 547×1×1 × block 128×1×1
+    loop_select_fusion_2                         36 ×     0.052 ms =    0.930 ms per sweep, occupancy  38 %, grid 7463×1×1 × block 128×1×1
+    sort_5_0                                     36 ×     0.048 ms =    0.864 ms per sweep, occupancy  50 %, grid 31064×1×1 × block 32×1×1
+sblk4            8    11520     56248       24s     0.0327      0.145
+    sort_1_1                                     16 ×     0.535 ms =    4.283 ms per sweep, occupancy  56 %, grid 46080×1×1 × block 64×1×1
+    sort_0_1                                     16 ×     0.523 ms =    4.187 ms per sweep, occupancy  25 %, grid 230400×1×1 × block 16×1×1
+    input_scatter_fusion                         16 ×     0.229 ms =    1.830 ms per sweep, occupancy 100 %, grid 1350×1×1 × block 128×1×1
+    input_transpose_fusion_3                     16 ×     0.206 ms =    1.645 ms per sweep, occupancy  31 %, grid 4320×1×1 × block 128×1×1
+    sort_3_0                                     16 ×     0.181 ms =    1.448 ms per sweep, occupancy  12 %, grid 230400×1×1 × block 8×1×1
+sblk8            8     5632     27808       15s     0.0275      0.247
+    sort_1_1                                     16 ×     0.544 ms =    4.355 ms per sweep, occupancy  50 %, grid 22528×1×1 × block 128×1×1
+    sort_0_1                                     16 ×     0.457 ms =    3.659 ms per sweep, occupancy  25 %, grid 202752×1×1 × block 16×1×1
+    input_scatter_fusion                         16 ×     0.196 ms =    1.570 ms per sweep, occupancy 100 %, grid 1188×1×1 × block 128×1×1
+    sort_3_0                                     16 ×     0.161 ms =    1.287 ms per sweep, occupancy  12 %, grid 202752×1×1 × block 8×1×1
+    input_transpose_fusion_4                     16 ×     0.136 ms =    1.086 ms per sweep, occupancy  31 %, grid 2816×1×1 × block 128×1×1
+sblk16           8     2816     13904       15s     0.0248      0.446
+    sort_1_1                                     16 ×     0.575 ms =    4.599 ms per sweep, occupancy  38 %, grid 11264×1×1 × block 256×1×1
+    sort_0_1                                     16 ×     0.424 ms =    3.388 ms per sweep, occupancy  25 %, grid 191488×1×1 × block 16×1×1
+    input_scatter_fusion                         16 ×     0.186 ms =    1.485 ms per sweep, occupancy 100 %, grid 1122×1×1 × block 128×1×1
+    sort_3_0                                     16 ×     0.152 ms =    1.217 ms per sweep, occupancy  12 %, grid 191488×1×1 × block 8×1×1
+    loop_reduce_fusion_2                         16 ×     0.105 ms =    0.837 ms per sweep, occupancy  25 %, grid 12342×1×1 × block 128×1×1
+sblk32           8     1280      6320       15s     0.0239      0.947
+    sort_1_1                                     16 ×     0.730 ms =    5.842 ms per sweep, occupancy  25 %, grid 5120×1×1 × block 512×1×1
+    sort_0_1                                     16 ×     0.383 ms =    3.063 ms per sweep, occupancy  25 %, grid 168960×1×1 × block 16×1×1
+    input_scatter_fusion                         16 ×     0.168 ms =    1.342 ms per sweep, occupancy 100 %, grid 990×1×1 × block 128×1×1
+    sort_3_0                                     16 ×     0.135 ms =    1.084 ms per sweep, occupancy  12 %, grid 168960×1×1 × block 8×1×1
+    input_transpose_fusion_13                    16 ×     0.093 ms =    0.745 ms per sweep, occupancy  31 %, grid 1280×1×1 × block 128×1×1
+sblkg2          22      319      6335       16s     0.1819      7.179
+    sort_1_1                                     44 ×     1.116 ms =   24.548 ms per sweep, occupancy  50 %, grid 3828×1×1 × block 1024×1×1
+    sort_1_1__5                                  44 ×     0.936 ms =   20.581 ms per sweep, occupancy  50 %, grid 3828×1×1 × block 1024×1×1
+    sort_1_1__2                                  44 ×     0.930 ms =   20.453 ms per sweep, occupancy  50 %, grid 3828×1×1 × block 1024×1×1
+    sort_0_1                                     44 ×     0.666 ms =   14.659 ms per sweep, occupancy  25 %, grid 317724×1×1 × block 16×1×1
+    input_scatter_fusion                         44 ×     0.386 ms =    8.490 ms per sweep, occupancy 100 %, grid 1862×1×1 × block 128×1×1
+sblkg4          20      180      3150       15s     0.1512     11.999
+    sort_1_1                                     40 ×     0.970 ms =   19.397 ms per sweep, occupancy  50 %, grid 2880×1×1 × block 1024×1×1
+    sort_1_1__5                                  40 ×     0.934 ms =   18.682 ms per sweep, occupancy  50 %, grid 2880×1×1 × block 1024×1×1
+    sort_1_1__2                                  40 ×     0.934 ms =   18.676 ms per sweep, occupancy  50 %, grid 2880×1×1 × block 1024×1×1
+    sort_0_1                                     40 ×     0.654 ms =   13.077 ms per sweep, occupancy  25 %, grid 298800×1×1 × block 16×1×1
+    input_scatter_fusion                         40 ×     0.368 ms =    7.367 ms per sweep, occupancy 100 %, grid 1751×1×1 × block 128×1×1
+sblkg8          16      110      1540       16s     0.1610     26.143
+    sort_1_1                                     32 ×     1.078 ms =   17.253 ms per sweep, occupancy  50 %, grid 3080×1×1 × block 1024×1×1
+    sort_1_1__5                                  32 ×     1.063 ms =   17.008 ms per sweep, occupancy  50 %, grid 3080×1×1 × block 1024×1×1
+    sort_1_1__2                                  32 ×     1.063 ms =   17.003 ms per sweep, occupancy  50 %, grid 3080×1×1 × block 1024×1×1
+    sort_1_1__9                                  32 ×     1.061 ms =   16.981 ms per sweep, occupancy  50 %, grid 3080×1×1 × block 1024×1×1
+    sort_0_1                                     32 ×     0.782 ms =   12.518 ms per sweep, occupancy  25 %, grid 328680×1×1 × block 16×1×1
+sblkg16         16       55       735       17s     0.1843     62.676
+    sort_1_1                                     32 ×     1.044 ms =   16.701 ms per sweep, occupancy  50 %, grid 2860×1×1 × block 1024×1×1
+    sort_1_1__14                                 32 ×     1.035 ms =   16.561 ms per sweep, occupancy  50 %, grid 2860×1×1 × block 1024×1×1
+    sort_1_1__5                                  32 ×     1.033 ms =   16.526 ms per sweep, occupancy  50 %, grid 2860×1×1 × block 1024×1×1
+    sort_1_1__9                                  32 ×     1.033 ms =   16.522 ms per sweep, occupancy  50 %, grid 2860×1×1 × block 1024×1×1
+    sort_1_1__2                                  32 ×     1.031 ms =   16.495 ms per sweep, occupancy  50 %, grid 2860×1×1 × block 1024×1×1
+sblkg32         16       25       350       18s     0.2924    208.889
+    sort_1_1__20                                 32 ×     1.935 ms =   30.961 ms per sweep, occupancy  50 %, grid 2500×1×1 × block 1024×1×1
+    sort_1_1__14                                 32 ×     1.922 ms =   30.753 ms per sweep, occupancy  50 %, grid 2500×1×1 × block 1024×1×1
+    sort_1_1__9                                  32 ×     1.919 ms =   30.702 ms per sweep, occupancy  50 %, grid 2500×1×1 × block 1024×1×1
+    sort_1_1__5                                  32 ×     1.910 ms =   30.566 ms per sweep, occupancy  50 %, grid 2500×1×1 × block 1024×1×1
+    sort_1_1__2                                  32 ×     1.902 ms =   30.431 ms per sweep, occupancy  50 %, grid 2500×1×1 × block 1024×1×1
+cell1            3      182       365       13s     0.0031      2.156
+    sort_1_1                                      6 ×     0.188 ms =    0.565 ms per sweep, occupancy  50 %, grid 728×1×1 × block 1024×1×1
+    sort_0_1                                      6 ×     0.140 ms =    0.421 ms per sweep, occupancy   3 %, grid 186368×1×1 × block 2×1×1
+    input_scatter_fusion                          6 ×     0.063 ms =    0.190 ms per sweep, occupancy 100 %, grid 1456×1×1 × block 128×1×1
+    input_gather_transpose_fusion                 6 ×     0.051 ms =    0.153 ms per sweep, occupancy  25 %, grid 805×1×1 × block 128×1×1
+    input_concatenate_fusion_1                    6 ×     0.049 ms =    0.146 ms per sweep, occupancy  31 %, grid 11648×1×1 × block 128×1×1
+cell2            3     1820      3650       11s     0.0078      0.533
+    sort_0_1                                      6 ×     0.447 ms =    1.342 ms per sweep, occupancy   3 %, grid 604240×1×1 × block 2×1×1
+    sort_1_1                                      6 ×     0.364 ms =    1.093 ms per sweep, occupancy  38 %, grid 7280×1×1 × block 256×1×1
+    input_scatter_fusion                          6 ×     0.246 ms =    0.739 ms per sweep, occupancy 100 %, grid 1181×1×1 × block 128×1×1
+    input_scatter_fusion_1                        6 ×     0.226 ms =    0.679 ms per sweep, occupancy 100 %, grid 1181×1×1 × block 128×1×1
+    input_concatenate_fusion_5                    6 ×     0.199 ms =    0.596 ms per sweep, occupancy  44 %, grid 22068×1×1 × block 128×1×1
+cell3            5    32768     93440        9s     0.0012      0.003
+    input_scatter_fusion_1                       10 ×     0.031 ms =    0.154 ms per sweep, occupancy 100 %, grid 1024×1×1 × block 128×1×1
+    input_scatter_fusion                         10 ×     0.030 ms =    0.149 ms per sweep, occupancy 100 %, grid 1024×1×1 × block 128×1×1
+    loop_concatenate_fusion_2                    10 ×     0.020 ms =    0.098 ms per sweep, occupancy 100 %, grid 2304×1×1 × block 128×1×1
+    loop_concatenate_fusion                      10 ×     0.019 ms =    0.093 ms per sweep, occupancy  62 %, grid 2560×1×1 × block 128×1×1
+    loop_select_fusion_1                         10 ×     0.009 ms =    0.047 ms per sweep, occupancy  50 %, grid 2304×1×1 × block 128×1×1
+cellpair1        3      182       365       13s     0.0042      2.865
+    sort_1_1                                      6 ×     0.270 ms =    0.809 ms per sweep, occupancy  50 %, grid 728×1×1 × block 1024×1×1
+    sort_0_1                                      6 ×     0.166 ms =    0.498 ms per sweep, occupancy   6 %, grid 186368×1×1 × block 4×1×1
+    input_scatter_fusion                          6 ×     0.124 ms =    0.371 ms per sweep, occupancy 100 %, grid 728×1×1 × block 128×1×1
+    input_concatenate_fusion_2                    6 ×     0.077 ms =    0.230 ms per sweep, occupancy  25 %, grid 17472×1×1 × block 128×1×1
+    loop_reduce_fusion                            6 ×     0.071 ms =    0.212 ms per sweep, occupancy  75 %, grid 3276×1×1 × block 128×1×1
+cellpair2        3     1456      2920       11s     0.0111      0.952
+    sort_1_1                                      6 ×     0.459 ms =    1.376 ms per sweep, occupancy  50 %, grid 5824×1×1 × block 256×1×1
+    input_compare_transpose_fusion_1              6 ×     0.415 ms =    1.244 ms per sweep, occupancy  25 %, grid 3458×1×1 × block 128×1×1
+    sort_0_1                                      6 ×     0.403 ms =    1.209 ms per sweep, occupancy   6 %, grid 483392×1×1 × block 4×1×1
+    input_scatter_fusion                          6 ×     0.380 ms =    1.140 ms per sweep, occupancy 100 %, grid 1889×1×1 × block 128×1×1
+    input_scatter_fusion_1                        6 ×     0.174 ms =    0.522 ms per sweep, occupancy 100 %, grid 945×1×1 × block 128×1×1
+cellpair3        3    22932     45990        9s     0.0011      0.006
+    sort_1_0                                      6 ×     0.058 ms =    0.175 ms per sweep, occupancy   6 %, grid 91728×1×1 × block 4×1×1
+    input_scatter_fusion                          6 ×     0.030 ms =    0.091 ms per sweep, occupancy 100 %, grid 1434×1×1 × block 128×1×1
+    loop_concatenate_fusion                       6 ×     0.020 ms =    0.061 ms per sweep, occupancy 100 %, grid 7883×1×1 × block 128×1×1
+    loop_concatenate_fusion_1                     6 ×     0.017 ms =    0.051 ms per sweep, occupancy 100 %, grid 1613×1×1 × block 128×1×1
+    input_scatter_fusion_1                        6 ×     0.016 ms =    0.048 ms per sweep, occupancy 100 %, grid 717×1×1 × block 128×1×1
+tdir             5       91       365       15s     0.0109      7.432
+    sort_0_1                                     10 ×     0.439 ms =    2.195 ms per sweep, occupancy  50 %, grid 93184×1×1 × block 32×1×1
+    sort_1_1                                     10 ×     0.285 ms =    1.423 ms per sweep, occupancy  50 %, grid 728×1×1 × block 1024×1×1
+    input_transpose_fusion_7                     10 ×     0.197 ms =    0.984 ms per sweep, occupancy  25 %, grid 8736×1×1 × block 128×1×1
+    sort_1_1__2                                  10 ×     0.182 ms =    0.909 ms per sweep, occupancy 100 %, grid 728×1×1 × block 1024×1×1
+    input_transpose_fusion_12                    10 ×     0.110 ms =    0.549 ms per sweep, occupancy  75 %, grid 552×1×1 × block 128×1×1
+tdir0            3      182       365       11s     0.0072      4.922
+    sort_0_1                                      6 ×     0.703 ms =    2.109 ms per sweep, occupancy  25 %, grid 186368×1×1 × block 16×1×1
+    sort_1_1                                      6 ×     0.266 ms =    0.797 ms per sweep, occupancy  50 %, grid 728×1×1 × block 1024×1×1
+    input_transpose_fusion_9                      6 ×     0.154 ms =    0.462 ms per sweep, occupancy  25 %, grid 1096×1×1 × block 128×1×1
+    input_concatenate_fusion_8                    6 ×     0.144 ms =    0.432 ms per sweep, occupancy 100 %, grid 155610×1×1 × block 128×1×1
+    input_transpose_fusion_5                      6 ×     0.133 ms =    0.399 ms per sweep, occupancy  25 %, grid 11648×1×1 × block 128×1×1
+xloc             3     1140      2273       17s     0.0050      0.545
+    loop_add_fusion_2                             6 ×     0.316 ms =    0.949 ms per sweep, occupancy  25 %, grid 5273×1×1 × block 128×1×1
+    sort_1_1                                      6 ×     0.238 ms =    0.714 ms per sweep, occupancy  38 %, grid 4560×1×1 × block 256×1×1
+    sort_0_1                                      6 ×     0.197 ms =    0.591 ms per sweep, occupancy  25 %, grid 72960×1×1 × block 16×1×1
+    loop_maximum_transpose_fusion                 6 ×     0.073 ms =    0.218 ms per sweep, occupancy 100 %, grid 42180×1×1 × block 128×1×1
+    input_scatter_fusion_2                       12 ×     0.028 ms =    0.166 ms per sweep, occupancy 100 %, grid 570×1×1 × block 128×1×1
+xlocc            5      563      2251       18s     0.0079      0.877
+    input_transpose_fusion_10                    10 ×     0.353 ms =    1.767 ms per sweep, occupancy  25 %, grid 6756×1×1 × block 128×1×1
+    sort_1_1                                     10 ×     0.190 ms =    0.949 ms per sweep, occupancy  50 %, grid 2252×1×1 × block 256×1×1
+    sort_0_1                                     10 ×     0.155 ms =    0.773 ms per sweep, occupancy  50 %, grid 36032×1×1 × block 32×1×1
+    input_concatenate_fusion_10                  10 ×     0.052 ms =    0.260 ms per sweep, occupancy  44 %, grid 4663×1×1 × block 128×1×1
+    input_transpose_fusion_18                    10 ×     0.051 ms =    0.256 ms per sweep, occupancy  19 %, grid 639×1×1 × block 128×1×1
+xpair            5       89       353       14s     0.0166     11.776
+    loop_add_fusion                              10 ×     0.558 ms =    2.789 ms per sweep, occupancy  12 %, grid 6586×1×1 × block 128×1×1
+    sort_1_1                                     10 ×     0.415 ms =    2.077 ms per sweep, occupancy  50 %, grid 1068×1×1 × block 1024×1×1
+    loop_transpose_fusion_5                      10 ×     0.344 ms =    1.721 ms per sweep, occupancy 100 %, grid 52688×1×1 × block 128×1×1
+    sort_0_1                                     10 ×     0.290 ms =    1.451 ms per sweep, occupancy  25 %, grid 91136×1×1 × block 16×1×1
+    sort_1_1__2                                  10 ×     0.280 ms =    1.402 ms per sweep, occupancy  50 %, grid 1068×1×1 × block 1024×1×1
+dshp2            2    11466     22806       10s     0.0008      0.009
+    sort_3_0                                      4 ×     0.038 ms =    0.076 ms per sweep, occupancy  12 %, grid 45864×1×1 × block 8×1×1
+    sort_2_0                                      4 ×     0.031 ms =    0.061 ms per sweep, occupancy   6 %, grid 45864×1×1 × block 4×1×1
+    input_reduce_fusion                           4 ×     0.012 ms =    0.024 ms per sweep, occupancy 100 %, grid 8242×1×1 × block 256×1×1
+    input_reduce_fusion_1                         4 ×     0.009 ms =    0.017 ms per sweep, occupancy 100 %, grid 4121×1×1 × block 256×1×1
+    loop_compare_reduce_fusion                    4 ×     0.008 ms =    0.017 ms per sweep, occupancy  19 %, grid 359×1×1 × block 128×1×1
+dshp4            2     5670     11340        8s     0.0007      0.016
+    sort_3_0                                      4 ×     0.033 ms =    0.066 ms per sweep, occupancy  25 %, grid 22680×1×1 × block 16×1×1
+    sort_2_0                                      4 ×     0.020 ms =    0.041 ms per sweep, occupancy  12 %, grid 22680×1×1 × block 8×1×1
+    input_reduce_fusion_1                         4 ×     0.017 ms =    0.033 ms per sweep, occupancy 100 %, grid 7620×1×1 × block 256×1×1
+    input_reduce_fusion                           4 ×     0.016 ms =    0.031 ms per sweep, occupancy  62 %, grid 7620×1×1 × block 256×1×1
+    fusion_271                                    4 ×     0.010 ms =    0.020 ms per sweep, occupancy  44 %, grid 712×1×1 × block 128×1×1
+dshp8            2     2898      5670        9s     0.0012      0.051
+    sort_1_1                                      4 ×     0.078 ms =    0.157 ms per sweep, occupancy  50 %, grid 11592×1×1 × block 32×1×1
+    sort_0_1                                      4 ×     0.076 ms =    0.153 ms per sweep, occupancy   6 %, grid 92736×1×1 × block 4×1×1
+    loop_reduce_fusion_1                          4 ×     0.029 ms =    0.058 ms per sweep, occupancy  75 %, grid 725×1×1 × block 128×1×1
+    input_transpose_fusion_5                      4 ×     0.024 ms =    0.048 ms per sweep, occupancy  31 %, grid 1449×1×1 × block 128×1×1
+    loop_reduce_fusion_3                          4 ×     0.023 ms =    0.047 ms per sweep, occupancy  75 %, grid 1631×1×1 × block 128×1×1
+dshp16           2     1386      2772        9s     0.0011      0.098
+    sort_1_1                                      4 ×     0.084 ms =    0.169 ms per sweep, occupancy  56 %, grid 5544×1×1 × block 64×1×1
+    sort_0_1                                      4 ×     0.074 ms =    0.148 ms per sweep, occupancy   6 %, grid 88704×1×1 × block 4×1×1
+    loop_reduce_fusion_1                          4 ×     0.032 ms =    0.063 ms per sweep, occupancy  75 %, grid 693×1×1 × block 128×1×1
+    loop_reduce_fusion_3                          4 ×     0.031 ms =    0.061 ms per sweep, occupancy  75 %, grid 1560×1×1 × block 128×1×1
+    loop_reduce_fusion_2                          4 ×     0.013 ms =    0.025 ms per sweep, occupancy 100 %, grid 1386×1×1 × block 128×1×1
+dshp32           2      630      1260        9s     0.0011      0.209
+    sort_1_1                                      4 ×     0.074 ms =    0.149 ms per sweep, occupancy  50 %, grid 2520×1×1 × block 128×1×1
+    sort_0_1                                      4 ×     0.067 ms =    0.134 ms per sweep, occupancy   6 %, grid 80640×1×1 × block 4×1×1
+    loop_reduce_fusion                            4 ×     0.027 ms =    0.055 ms per sweep, occupancy  75 %, grid 630×1×1 × block 128×1×1
+    loop_reduce_fusion_2                          4 ×     0.027 ms =    0.054 ms per sweep, occupancy  75 %, grid 1418×1×1 × block 128×1×1
+    loop_reduce_fusion_1                          4 ×     0.015 ms =    0.029 ms per sweep, occupancy 100 %, grid 1260×1×1 × block 128×1×1
+slong           96      256     10944       15s     0.4594     10.495
+    sort_9_1                                    192 ×     0.827 ms =   79.372 ms per sweep, occupancy  25 %, grid 373760×1×1 × block 16×1×1
+    sort_10_1                                   192 ×     0.753 ms =   72.316 ms per sweep, occupancy  50 %, grid 2048×1×1 × block 1024×1×1
+    sort_10_1__2                                192 ×     0.544 ms =   52.209 ms per sweep, occupancy 100 %, grid 2048×1×1 × block 1024×1×1
+    sort_8_0                                    192 ×     0.297 ms =   28.547 ms per sweep, occupancy  12 %, grid 373760×1×1 × block 8×1×1
+    input_compare_transpose_fusion_1            192 ×     0.197 ms =   18.876 ms per sweep, occupancy  31 %, grid 2240×1×1 × block 128×1×1
+slevel           3      256       342       14s     0.0130      9.476
+    sort_1_1                                      6 ×     0.794 ms =    2.382 ms per sweep, occupancy  50 %, grid 2048×1×1 × block 1024×1×1
+    sort_1_1__2                                   6 ×     0.534 ms =    1.601 ms per sweep, occupancy 100 %, grid 2048×1×1 × block 1024×1×1
+    sort_0_1                                      6 ×     0.493 ms =    1.480 ms per sweep, occupancy  12 %, grid 373760×1×1 × block 8×1×1
+    sort_3_0                                      6 ×     0.301 ms =    0.902 ms per sweep, occupancy  12 %, grid 373760×1×1 × block 8×1×1
+    input_compare_transpose_fusion                6 ×     0.183 ms =    0.548 ms per sweep, occupancy  44 %, grid 2208×1×1 × block 128×1×1
+sxpair           3      416       816       27s     0.0090      2.758
+    input_concatenate_fusion_2                    6 ×     0.630 ms =    1.889 ms per sweep, occupancy 100 %, grid 23244×1×1 × block 128×1×1
+    sort_1_1                                      6 ×     0.323 ms =    0.969 ms per sweep, occupancy  25 %, grid 1664×1×1 × block 512×1×1
+    loop_add_fusion_1                             6 ×     0.253 ms =    0.758 ms per sweep, occupancy  12 %, grid 7384×1×1 × block 128×1×1
+    sort_0_1                                      6 ×     0.245 ms =    0.735 ms per sweep, occupancy  50 %, grid 53248×1×1 × block 32×1×1
+    loop_transpose_fusion_9                       6 ×     0.137 ms =    0.411 ms per sweep, occupancy 100 %, grid 59072×1×1 × block 128×1×1
+sxpairn          3      661      1284       18s     0.0035      0.675
+    sort_1_1                                      6 ×     0.044 ms =    0.133 ms per sweep, occupancy  56 %, grid 2644×1×1 × block 64×1×1
+    sort_0_1                                      6 ×     0.042 ms =    0.125 ms per sweep, occupancy  50 %, grid 5288×1×1 × block 32×1×1
+    loop_reduce_fusion_2                          6 ×     0.034 ms =    0.102 ms per sweep, occupancy  19 %, grid 971×1×1 × block 128×1×1
+    input_concatenate_fusion_4                    6 ×     0.025 ms =    0.074 ms per sweep, occupancy  56 %, grid 4090×1×1 × block 128×1×1
+    loop_transpose_fusion_9                       6 ×     0.012 ms =    0.035 ms per sweep, occupancy 100 %, grid 7767×1×1 × block 128×1×1
+sxlong           8       14        98       20s     0.0138     35.178
+    sort_9_1                                     16 ×     0.206 ms =    1.644 ms per sweep, occupancy  50 %, grid 42448×1×1 × block 32×1×1
+    sort_10_1                                    16 ×     0.162 ms =    1.293 ms per sweep, occupancy  50 %, grid 336×1×1 × block 1024×1×1
+    sort_10_1__2                                 16 ×     0.113 ms =    0.905 ms per sweep, occupancy  50 %, grid 336×1×1 × block 1024×1×1
+    sort_10_1__5                                 16 ×     0.113 ms =    0.903 ms per sweep, occupancy  50 %, grid 336×1×1 × block 1024×1×1
+    sort_10_1__9                                 16 ×     0.112 ms =    0.899 ms per sweep, occupancy  50 %, grid 336×1×1 × block 1024×1×1
+sxlongn          8       78       592       19s     0.0467     19.727
+    sort_9_1                                     16 ×     0.657 ms =    5.257 ms per sweep, occupancy  50 %, grid 113880×1×1 × block 32×1×1
+    sort_10_1                                    16 ×     0.599 ms =    4.793 ms per sweep, occupancy  50 %, grid 1560×1×1 × block 1024×1×1
+    sort_10_1__2                                 16 ×     0.537 ms =    4.299 ms per sweep, occupancy  50 %, grid 1560×1×1 × block 1024×1×1
+    sort_10_1__5                                 16 ×     0.535 ms =    4.283 ms per sweep, occupancy  50 %, grid 1560×1×1 × block 1024×1×1
+    sort_10_1__9                                 16 ×     0.535 ms =    4.280 ms per sweep, occupancy  50 %, grid 1560×1×1 × block 1024×1×1
+sum of families: 1.9299 s per sweep (4 chains)

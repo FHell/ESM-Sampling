@@ -1,0 +1,87 @@
+guard_row_sweeps = 36000.0
+adapt = "0"
+run_id = "H5-rep40_c16_m8-2947323_11"
+float = "32"
+device_sweeps = 10
+families = "fast"
+levels = [[10, 24], [40, 24]]
+config = "/p/tmp/hellmann/esm/runs/H5/H5-rep40_c16_m8-2947323_11/config.toml"
+replicas = 8
+device_sampler = "replicas"
+sync = "1"
+commit = "0640ca5f6b99fb4637dc400777c88a7cb6814c48"
+nchains = 16
+
+[guards.theta]
+root = 0.0
+root_max_checkpoint = 0.0
+sites_per_row_sweep = 2190
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.theta5]
+root = 0.0
+root_max_checkpoint = 0.0
+sites_per_row_sweep = 7300
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.soc]
+root = 0.0
+root_max_checkpoint = 0.0
+sites_per_row_sweep = 42705
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.gen0]
+root = 300.0
+root_max_checkpoint = 22.0
+sites_per_row_sweep = 25550
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.pair0]
+root = 1159.0
+root_max_checkpoint = 67.0
+sites_per_row_sweep = 11680
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.link]
+root = 0.0
+root_max_checkpoint = 0.0
+sites_per_row_sweep = 2920
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.theta3]
+root = 0.0
+root_max_checkpoint = 0.0
+sites_per_row_sweep = 4745
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[device_profile_seconds]
+compile_score = 6.441387984
+rebuild = 0.011861874660000002
+compile_weather = 4.078107696
+compile_langevin = 9.568928674
+weather_host = 0.040177791595458985
+compile_copy = 0.168529408
+download = 0.122130060288
+operation = 0.10038767070000001
+compile_rebuild = 5.656605264
+langevin = 0.004180820871999999
+score = 0.0016002144400000002
+host = 0.17934383359332323
+gate = 0.0820951910018921
+probe = 0.009455808660000002
+compile_operation = 24.13814235
+weather = 0.005218320256000001

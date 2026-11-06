@@ -1,0 +1,467 @@
+# replica–Langevin run (src/replicas.jl): /p/tmp/hellmann/esm/runs/H5/H5-rep40_c16_m8-2947323_10/out.h5
+# chains 16, replicas 8, steps 25 (warmup 5), λ 0.0, wall 226.0 s, convergence not passed
+# Φ: prior residual load mean 56.7032 GW, sd 3.7047 GW
+
+## chain 1 (low), steps 6–25
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                207.809       653.432       43.8732       256.899       9.94014       1.57976
+k total GW, sd                  24.3566       21.4091        3.5469       3.56359       1.13436       0.38915
+k total GW, last                246.738        613.21       46.7128       258.074       12.2189       2.25826
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean           1.20845      0.978144       1.18102       2.51184       1.03905      0.199647
+probe r ŝ_eq/β_k∂K              1.22796       1.07888       1.26881     -0.101588      0.928623      0.190538
+probe gap/β_k∂K               0.0501578    -0.0239179      -0.03795       3.40677     0.0750827     0.0377069
+probes                    5
+capex €/a                 mean 7.0458e+10  sd 3.37201e+09
+pf cost €/a (replicas)    mean 1.28585e+11  sd 4.35853e+09
+opex €/a (replicas)       mean 6.87321e+10  sd 7.19268e+09
+shed MWh (replicas)       mean 1.08995e+06  sd 665973
+active replicas           mean 3 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       205.355      1.60487
+  cf_onwind                    0.238152    0.0115942
+  cf_solar                     0.104403   0.00180452
+  cf_offwind                   0.396319    0.0119166
+  resload_mean_GW                59.321      2.37277
+  resload_peak_GW               220.741       16.743
+  resload_7step_GW              188.474       11.462
+  regime_1                     0.265993    0.0753115
+  regime_2                     0.237928    0.0931114
+  regime_3                     0.281113    0.0589748
+  regime_4                     0.214966    0.0759292
+  regime_switches               104.963      10.8047
+
+## chain 2 (high), steps 6–25
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                257.951       681.964        59.861       272.796       29.0562       1.98057
+k total GW, sd                  8.04652       57.6465       6.23654       7.29279      0.778835      0.435455
+k total GW, last                271.637       619.956       61.4624       261.852       29.0993       2.63214
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean           1.09139      0.849962       1.13938       2.55945      0.665231      0.325068
+probe r ŝ_eq/β_k∂K              1.02073      0.814036       1.04043    -0.0913311      0.479867      0.231355
+probe gap/β_k∂K                0.109698      0.109157      0.105458       2.79237      0.142009     0.0688986
+probes                    4
+capex €/a                 mean 8.20542e+10  sd 1.05647e+09
+pf cost €/a (replicas)    mean 1.23358e+11  sd 4.68451e+09
+opex €/a (replicas)       mean 5.15914e+10  sd 6.09761e+09
+shed MWh (replicas)       mean 994682  sd 511503
+active replicas           mean 3.3 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       204.465      1.23986
+  cf_onwind                    0.234054    0.0177417
+  cf_solar                     0.105621   0.00202475
+  cf_offwind                   0.393601     0.019449
+  resload_mean_GW               58.3377      3.57652
+  resload_peak_GW               208.461      12.1242
+  resload_7step_GW               182.06      11.5963
+  regime_1                     0.229144    0.0775146
+  regime_2                     0.285908     0.089862
+  regime_3                     0.286747    0.0715489
+  regime_4                     0.198202    0.0752454
+  regime_switches               98.0938      5.56923
+
+## chain 3 (low), steps 6–25
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                200.294       684.166       43.0554       252.994       9.18173       1.48031
+k total GW, sd                  29.1518       30.6128       6.67134       13.9786       1.06334       0.30736
+k total GW, last                240.066       627.216       50.9116       230.073       10.9364       2.09892
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean            1.1719      0.944529       1.22644       2.59804       1.08499      0.237151
+probe r ŝ_eq/β_k∂K              1.20497       1.08562        1.2631    -0.0408148      0.986263      0.176442
+probe gap/β_k∂K               0.0939674    -0.0758129     0.0549952       3.82978      0.149438     0.0305651
+probes                    4
+capex €/a                 mean 7.06614e+10  sd 5.13655e+09
+pf cost €/a (replicas)    mean 1.26762e+11  sd 6.19463e+09
+opex €/a (replicas)       mean 6.79344e+10  sd 1.0959e+10
+shed MWh (replicas)       mean 1.2327e+06  sd 623290
+active replicas           mean 2.1 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       203.813      1.31512
+  cf_onwind                    0.233133     0.015279
+  cf_solar                     0.105532   0.00232363
+  cf_offwind                   0.389384    0.0168893
+  resload_mean_GW               57.7661      3.78374
+  resload_peak_GW               203.755      12.3007
+  resload_7step_GW              170.361      8.33423
+  regime_1                     0.238116    0.0641128
+  regime_2                     0.294281    0.0584863
+  regime_3                     0.280771    0.0495166
+  regime_4                     0.186832    0.0518458
+  regime_switches               99.2313      7.64316
+
+## chain 4 (high), steps 6–25
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                267.479       712.324       55.3118       289.981       30.2314       1.77254
+k total GW, sd                  7.89535       49.3701       2.49488       11.4915      0.959905      0.219754
+k total GW, last                268.653       655.655       53.5013       272.319       31.6491       2.21812
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean           1.25123      0.904922       1.32886       3.46208      0.665284      0.334842
+probe r ŝ_eq/β_k∂K              0.89686      0.681688      0.918279    -0.0299003      0.519684      0.252473
+probe gap/β_k∂K                 0.11653      0.108624      0.127187       2.06968      0.133836     0.0845231
+probes                    5
+capex €/a                 mean 8.4077e+10  sd 2.65401e+09
+pf cost €/a (replicas)    mean 1.22577e+11  sd 4.23657e+09
+opex €/a (replicas)       mean 4.97072e+10  sd 6.21886e+09
+shed MWh (replicas)       mean 1.15898e+06  sd 634781
+active replicas           mean 2.9 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       204.734      1.33413
+  cf_onwind                    0.249274    0.0113251
+  cf_solar                     0.104345   0.00124249
+  cf_offwind                   0.406559    0.0116501
+  resload_mean_GW               56.8167      3.42488
+  resload_peak_GW               203.101      17.1487
+  resload_7step_GW              179.992      17.9737
+  regime_1                     0.228082     0.042205
+  regime_2                     0.249212    0.0472649
+  regime_3                     0.262414    0.0505093
+  regime_4                     0.260291    0.0528084
+  regime_switches                  93.4      4.40868
+
+## chain 5 (low), steps 6–25
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                210.214       705.904       39.7586       258.177        9.3927       1.58939
+k total GW, sd                  31.7217       21.5827       4.64483       11.0321      0.930398      0.281228
+k total GW, last                 248.69       690.742       44.6137       237.512       10.8012        1.8995
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean           1.74518       1.17097       1.72561        6.3389       1.12172      0.306808
+probe r ŝ_eq/β_k∂K              1.36267       1.02828       1.38603      -0.11469      0.958202      0.196737
+probe gap/β_k∂K                 0.24699    -0.0452289        0.2003       4.71611      0.102604     0.0653955
+probes                    2
+capex €/a                 mean 7.20946e+10  sd 4.99941e+09
+pf cost €/a (replicas)    mean 1.26133e+11  sd 5.95269e+09
+opex €/a (replicas)       mean 6.59963e+10  sd 1.00809e+10
+shed MWh (replicas)       mean 1.26439e+06  sd 571984
+active replicas           mean 1.7 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                        204.83      1.61281
+  cf_onwind                    0.248605     0.017197
+  cf_solar                     0.104739   0.00225532
+  cf_offwind                   0.406592    0.0191043
+  resload_mean_GW               56.8385      4.09985
+  resload_peak_GW                208.32       13.626
+  resload_7step_GW              177.131      6.84042
+  regime_1                     0.231901    0.0428437
+  regime_2                     0.247449    0.0692866
+  regime_3                     0.271301    0.0715021
+  regime_4                     0.249349    0.0540529
+  regime_switches                 94.25      11.7832
+
+## chain 6 (high), steps 6–25
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                254.664        712.98       57.6628       265.586       29.1045       1.46661
+k total GW, sd                   10.665       56.2179       2.51532       9.98856      0.770009     0.0919429
+k total GW, last                274.089       631.662        57.527       271.931        29.781       1.68701
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean           1.50987       1.01979       1.78661       4.01001      0.703028      0.325702
+probe r ŝ_eq/β_k∂K             0.936354      0.805296      0.972642    -0.0239736      0.474715      0.252276
+probe gap/β_k∂K                0.267778      0.114768       0.31433       3.20822      0.137893     0.0165055
+probes                    4
+capex €/a                 mean 8.17826e+10  sd 1.48264e+09
+pf cost €/a (replicas)    mean 1.21798e+11  sd 3.47567e+09
+opex €/a (replicas)       mean 5.27707e+10  sd 5.98529e+09
+shed MWh (replicas)       mean 1.34739e+06  sd 681872
+active replicas           mean 2.45 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       204.501      1.11118
+  cf_onwind                    0.240836    0.0146028
+  cf_solar                     0.104234    0.0019919
+  cf_offwind                   0.400743    0.0138584
+  resload_mean_GW               58.0833       3.8464
+  resload_peak_GW               203.188      11.6643
+  resload_7step_GW              172.734      6.10181
+  regime_1                     0.218699    0.0451905
+  regime_2                     0.267688    0.0692595
+  regime_3                     0.300342    0.0308419
+  regime_4                     0.213271     0.045044
+  regime_switches               89.4813       7.6207
+
+## chain 7 (low), steps 6–25
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                203.884        658.18         44.12       247.583       9.29095        1.5607
+k total GW, sd                  29.4135       16.5356       4.57583        6.6841      0.606991      0.436523
+k total GW, last                240.287       647.708       50.7873       251.016       10.5838       2.07142
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean           1.32305       1.04726       1.28848       3.51203        1.0516      0.267133
+probe r ŝ_eq/β_k∂K                1.262       1.07022       1.27264    -0.0416545      0.981665      0.225399
+probe gap/β_k∂K                0.208256       0.15367      0.224251       4.97454      0.136093     0.0753033
+probes                    5
+capex €/a                 mean 6.99119e+10  sd 4.28609e+09
+pf cost €/a (replicas)    mean 1.27377e+11  sd 5.44528e+09
+opex €/a (replicas)       mean 6.81986e+10  sd 1.02723e+10
+shed MWh (replicas)       mean 1.07391e+06  sd 528905
+active replicas           mean 2.5 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       204.258      1.99177
+  cf_onwind                    0.241255    0.0127009
+  cf_solar                     0.104082   0.00216547
+  cf_offwind                   0.396715    0.0114474
+  resload_mean_GW               58.1408       3.7844
+  resload_peak_GW               215.383      10.9849
+  resload_7step_GW              178.627      10.3384
+  regime_1                     0.252363    0.0723918
+  regime_2                     0.250771    0.0554581
+  regime_3                     0.267911    0.0610873
+  regime_4                     0.228955    0.0540979
+  regime_switches               93.9375      11.0537
+
+## chain 8 (high), steps 6–25
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                265.761       686.386       55.3374       271.017       29.2844        1.7029
+k total GW, sd                  7.66204       47.1788       1.79788       7.22238       1.41259      0.354499
+k total GW, last                277.261       636.369       56.2707       264.151       31.5901       2.11453
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean           1.13308      0.904308       1.20778       3.18638      0.641458      0.348352
+probe r ŝ_eq/β_k∂K              0.92523      0.757416      0.961998    -0.0418265      0.527843       0.26534
+probe gap/β_k∂K                0.170596      0.115818      0.202054       2.66089      0.147246      0.142081
+probes                    5
+capex €/a                 mean 8.17517e+10  sd 1.4893e+09
+pf cost €/a (replicas)    mean 1.2184e+11  sd 2.80006e+09
+opex €/a (replicas)       mean 5.02666e+10  sd 5.03255e+09
+shed MWh (replicas)       mean 1.02462e+06  sd 567345
+active replicas           mean 3 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       203.329      1.28421
+  cf_onwind                    0.232792   0.00851757
+  cf_solar                     0.105887   0.00283372
+  cf_offwind                   0.391796    0.0086084
+  resload_mean_GW               57.1954       4.1467
+  resload_peak_GW               207.352      8.99362
+  resload_7step_GW              180.564      6.56693
+  regime_1                     0.248116    0.0447466
+  regime_2                     0.289161    0.0335882
+  regime_3                     0.274041    0.0462881
+  regime_4                     0.188682    0.0359392
+  regime_switches               97.3125      6.32176
+
+## chain 9 (low), steps 6–25
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                208.041       679.824       45.4177       241.186       8.48499       2.05385
+k total GW, sd                  18.3591        20.365       5.75877       4.70656      0.323863      0.586381
+k total GW, last                229.347       650.269       51.7192       244.003       8.97912        3.0146
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean           1.38264       1.08659       1.47539       4.09852       1.11186       0.29046
+probe r ŝ_eq/β_k∂K              1.20092      0.982723       1.21606    -0.0469161       1.04497      0.213588
+probe gap/β_k∂K              -0.0620483    -0.0466021    -0.0467992       2.35937     0.0575345     0.0956137
+probes                    4
+capex €/a                 mean 7.1218e+10  sd 3.11618e+09
+pf cost €/a (replicas)    mean 1.25985e+11  sd 4.58897e+09
+opex €/a (replicas)       mean 6.66861e+10  sd 9.54567e+09
+shed MWh (replicas)       mean 1.26234e+06  sd 704441
+active replicas           mean 2.5 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       204.109      1.90542
+  cf_onwind                    0.240678    0.0146899
+  cf_solar                     0.103998   0.00250486
+  cf_offwind                   0.399463    0.0159653
+  resload_mean_GW               58.0351      3.96825
+  resload_peak_GW               209.239      13.1971
+  resload_7step_GW              181.983      9.30239
+  regime_1                     0.251353    0.0566476
+  regime_2                     0.251678    0.0807492
+  regime_3                     0.256524    0.0680618
+  regime_4                     0.240445    0.0764309
+  regime_switches               97.3125      10.5008
+
+## chain 10 (high), steps 6–25
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                  262.7       722.803       55.1601       265.704       31.5558       1.57338
+k total GW, sd                  14.9729       66.6345       3.51554       9.34052       2.01888       0.30885
+k total GW, last                283.264       656.795       60.1285       264.935       34.9343       2.20613
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean          0.982155      0.792398        0.9969       2.42254      0.601957      0.320212
+probe r ŝ_eq/β_k∂K             0.919103      0.727696      0.939547    -0.0546646      0.470766      0.288406
+probe gap/β_k∂K               0.0643785     0.0673947     0.0304313       2.21477      0.102123     0.0624604
+probes                    5
+capex €/a                 mean 8.28015e+10  sd 1.66015e+09
+pf cost €/a (replicas)    mean 1.21364e+11  sd 4.30404e+09
+opex €/a (replicas)       mean 5.08132e+10  sd 7.39409e+09
+shed MWh (replicas)       mean 1.25135e+06  sd 725368
+active replicas           mean 3.55 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       203.586     0.822394
+  cf_onwind                    0.234793    0.0191577
+  cf_solar                     0.105729   0.00161475
+  cf_offwind                   0.394048    0.0205359
+  resload_mean_GW               57.2593      3.61609
+  resload_peak_GW               204.664      11.9166
+  resload_7step_GW              178.374      12.7483
+  regime_1                     0.188853    0.0679511
+  regime_2                     0.321079    0.0841273
+  regime_3                     0.302312     0.050077
+  regime_4                     0.187757    0.0730468
+  regime_switches               95.7875      9.71376
+
+## chain 11 (low), steps 6–25
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                210.789       679.392       45.1588       239.297       8.81716       1.46273
+k total GW, sd                  29.2576       22.6916       5.56384       5.71566      0.502127      0.366377
+k total GW, last                233.407       665.969       47.0188       234.781       9.02598       2.31232
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean           1.42947       1.11178       1.29488       4.72774        1.1995      0.264237
+probe r ŝ_eq/β_k∂K              1.13509      0.988514       1.16119    -0.0812101       1.08606      0.246335
+probe gap/β_k∂K                 0.28798      0.096644      0.119865       4.49168     0.0485213     0.0177869
+probes                    3
+capex €/a                 mean 7.11907e+10  sd 5.11662e+09
+pf cost €/a (replicas)    mean 1.25974e+11  sd 5.80117e+09
+opex €/a (replicas)       mean 6.59316e+10  sd 1.01628e+10
+shed MWh (replicas)       mean 1.23395e+06  sd 860908
+active replicas           mean 2.05 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       204.081       1.6807
+  cf_onwind                    0.234874    0.0131589
+  cf_solar                     0.105223   0.00258668
+  cf_offwind                   0.393706    0.0138311
+  resload_mean_GW                58.022      4.09507
+  resload_peak_GW               202.581      12.9596
+  resload_7step_GW              172.579      11.0948
+  regime_1                     0.192654    0.0447589
+  regime_2                     0.320753    0.0572134
+  regime_3                     0.292586    0.0418309
+  regime_4                     0.194007    0.0503488
+  regime_switches               91.9125      13.9042
+
+## chain 12 (high), steps 6–25
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                 259.94       722.568       57.3266       271.322        29.548       1.51715
+k total GW, sd                  6.12542        50.716       2.94864       13.1334       1.31094      0.308435
+k total GW, last                262.214       658.914        59.013       261.504       30.4975       1.92792
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean           0.87716      0.719502       0.88317       1.24412      0.533804      0.294856
+probe r ŝ_eq/β_k∂K             0.949279      0.779316      0.990864    -0.0340113      0.481253      0.273476
+probe gap/β_k∂K              0.00502275    -0.0143862    -0.0223616       1.26402     0.0802819     0.0343854
+probes                    5
+capex €/a                 mean 8.29301e+10  sd 2.38707e+09
+pf cost €/a (replicas)    mean 1.22583e+11  sd 4.51269e+09
+opex €/a (replicas)       mean 4.92536e+10  sd 5.14193e+09
+shed MWh (replicas)       mean 919181  sd 459729
+active replicas           mean 3.75 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       204.565      1.12567
+  cf_onwind                     0.23578      0.01301
+  cf_solar                     0.105412    0.0022713
+  cf_offwind                   0.395907    0.0122909
+  resload_mean_GW               58.3192      2.77399
+  resload_peak_GW               203.973      11.7858
+  resload_7step_GW              175.491      11.4388
+  regime_1                     0.225325    0.0377479
+  regime_2                     0.289264    0.0454166
+  regime_3                     0.271764     0.058446
+  regime_4                     0.213647    0.0621051
+  regime_switches               100.725      7.05232
+
+## chain 13 (low), steps 6–25
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                204.691       721.179       40.4224       240.096        9.5465       1.47077
+k total GW, sd                  29.3226       21.3557       3.65513       14.4669       0.84891      0.292171
+k total GW, last                238.045       713.625       41.9228       237.367       10.6368       2.00852
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean           1.14532      0.969949       1.10937       2.88873       1.00624      0.261428
+probe r ŝ_eq/β_k∂K              1.17437      0.988903       1.17057     -0.107129       0.93643      0.194491
+probe gap/β_k∂K                0.436967      0.261245      0.575937        5.2419      0.148592     0.0889991
+probes                    3
+capex €/a                 mean 7.13459e+10  sd 4.14827e+09
+pf cost €/a (replicas)    mean 1.26047e+11  sd 4.60576e+09
+opex €/a (replicas)       mean 6.65019e+10  sd 1.00815e+10
+shed MWh (replicas)       mean 1.1865e+06  sd 916043
+active replicas           mean 2.05 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                        204.31     0.996991
+  cf_onwind                    0.238758    0.0173415
+  cf_solar                     0.105357   0.00219611
+  cf_offwind                   0.390326    0.0181244
+  resload_mean_GW               57.5544      3.36086
+  resload_peak_GW               198.932      10.5908
+  resload_7step_GW              169.013      8.89524
+  regime_1                     0.231216    0.0491329
+  regime_2                     0.273647    0.0398287
+  regime_3                     0.268579    0.0509706
+  regime_4                     0.226558    0.0571783
+  regime_switches                 97.05      8.08353
+
+## chain 14 (high), steps 6–25
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                252.553       696.582       58.9485       266.198       30.9532       1.87974
+k total GW, sd                  7.24293       63.5704       2.80428        16.491       1.09171       0.29143
+k total GW, last                255.258       630.438       63.3823       244.615       32.7105       2.26862
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean           1.22076      0.854803       1.35125       2.93421      0.695855      0.279969
+probe r ŝ_eq/β_k∂K             0.940783      0.746783       0.98592    -0.0163995      0.528415      0.248776
+probe gap/β_k∂K                0.131943     0.0497136      0.156293       2.08814      0.127706      0.041632
+probes                    4
+capex €/a                 mean 8.15658e+10  sd 2.36071e+09
+pf cost €/a (replicas)    mean 1.21282e+11  sd 3.45565e+09
+opex €/a (replicas)       mean 4.9651e+10  sd 5.98883e+09
+shed MWh (replicas)       mean 1.03312e+06  sd 858199
+active replicas           mean 2.6 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       203.573      1.58659
+  cf_onwind                    0.241845    0.0116295
+  cf_solar                     0.105825   0.00149735
+  cf_offwind                   0.402815    0.0106728
+  resload_mean_GW               55.6616      2.53462
+  resload_peak_GW               202.283      11.6824
+  resload_7step_GW              169.059       8.6565
+  regime_1                     0.197757    0.0539365
+  regime_2                     0.292842    0.0715113
+  regime_3                     0.284092    0.0650395
+  regime_4                     0.225308    0.0657574
+  regime_switches               93.5187      6.16234
+
+## chain 15 (low), steps 6–25
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                210.277       639.938       49.1313       239.818       7.98977       1.75268
+k total GW, sd                  19.2436       20.5528       8.41016       7.42287      0.517218      0.293278
+k total GW, last                223.684       612.759       62.9327       231.284       9.12399       2.12457
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean           1.16042       1.02044       1.17258       3.31489       1.24864      0.277533
+probe r ŝ_eq/β_k∂K              1.23183       1.12901       1.27418    -0.0595687       1.20525      0.230513
+probe gap/β_k∂K              -0.0700952     -0.153903     -0.163782       3.36432      0.122551     0.0984176
+probes                    5
+capex €/a                 mean 7.04807e+10  sd 3.37799e+09
+pf cost €/a (replicas)    mean 1.24758e+11  sd 5.64172e+09
+opex €/a (replicas)       mean 6.26633e+10  sd 8.47757e+09
+shed MWh (replicas)       mean 846576  sd 491735
+active replicas           mean 2.25 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       203.832       1.1968
+  cf_onwind                    0.247847    0.0151784
+  cf_solar                     0.105015   0.00235586
+  cf_offwind                   0.406966    0.0157113
+  resload_mean_GW               55.4551      2.90055
+  resload_peak_GW               206.438      9.63488
+  resload_7step_GW              176.407      9.59489
+  regime_1                     0.210942     0.045595
+  regime_2                     0.262072    0.0603249
+  regime_3                     0.281541    0.0691127
+  regime_4                     0.245445    0.0696339
+  regime_switches               95.5438      7.45793
+
+## chain 16 (high), steps 6–25
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                271.974       687.668       50.6406         276.8       30.8516       1.89006
+k total GW, sd                  7.87519       42.1937       2.02655       8.87462       2.00869      0.293316
+k total GW, last                267.759       617.365       51.6417       264.768       29.3545       2.17585
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean           1.13291      0.916932       1.17266       2.82563      0.651625      0.285706
+probe r ŝ_eq/β_k∂K             0.916979      0.758286       1.00743     0.0305905       0.46442      0.218797
+probe gap/β_k∂K                0.129866      0.126001     0.0568265       2.12631      0.111819     0.0240019
+probes                    3
+capex €/a                 mean 8.21858e+10  sd 1.67775e+09
+pf cost €/a (replicas)    mean 1.2375e+11  sd 5.44221e+09
+opex €/a (replicas)       mean 5.11465e+10  sd 6.58117e+09
+shed MWh (replicas)       mean 980939  sd 560208
+active replicas           mean 2.6 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       204.546      1.54213
+  cf_onwind                    0.243335    0.0170838
+  cf_solar                     0.104655   0.00266164
+  cf_offwind                    0.39922    0.0204251
+  resload_mean_GW               57.3916      5.81297
+  resload_peak_GW               205.091      14.2706
+  resload_7step_GW              175.709      13.1734
+  regime_1                     0.246318    0.0463042
+  regime_2                     0.247106    0.0584153
+  regime_3                     0.269589    0.0672598
+  regime_4                     0.236986    0.0703714
+  regime_switches               100.838      5.00174
