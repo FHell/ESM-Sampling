@@ -165,10 +165,13 @@ both sides; weather first PyPSA's 2013 series, later several PyPSA-Eur years.
 
 ## Open to-dos
 
-- **Compile caching** (user, 2026-11-06; roadmap §5): after the device merge, (1) the split of a
-  production compile into tracing and XLA time, (2) a PrecompileTools workload in ESMDevice at
-  production shapes, (3) the GPU kernel cache preference in `prepare_env.sh` after a concurrency
-  check. No Reactant version (0.2.304 to main) caches whole executables.
+- **Compile caching** (user, 2026-11-06; roadmap §5): (1) the split, done: ≈ 430 s of a run's
+  8.5-min start is Julia compilation (tracing 270 s, host 160 s), ≈ 32 s MLIR + XLA; one small
+  shape serves the others. After the device merge: (2) PrecompileTools workloads in ESMDevice
+  (replica driver programs, fast and `:all` families, F32) and ESMSampling (host start), on a
+  small generated system; first check that Reactant's traced code survives a package image;
+  (3) the GPU kernel cache preference in `prepare_env.sh` after a concurrency check. No Reactant
+  version (0.2.304 to main) caches whole executables.
 
 **Sampler design (decided direction, not yet built):**
 - Replica–Langevin sampler in `src/replicas.jl` (`sampler = "replicas"`, sampler.md §11,
@@ -406,6 +409,15 @@ both sides; weather first PyPSA's 2013 series, later several PyPSA-Eur years.
   `devtest.sbatch` standby (d7ffc1b on the local `device-port` branch in
   `/p/projects/coen/esm/devtest/device-port`, not pushed). Compile pass with every family started
   on login03 (two streams, 64 GB caps).
+- **Compile pass, stream A passed:** `test_reactant_fams` A and B with every family (1351 s,
+  1794 s); every family's compiled round equals the arrays to ≤ 5.3e-13.
+- **Compile caching step 1 done** (roadmap §5): `device/scripts/compile_split.jl` (on the device
+  branch, with a device.md note) splits every compile of a short replica-driver run into
+  tracing, MLIR and XLA, two runs in one process. `rep40_c4_m8`: A40 run 1 507 s (tracing 270 s,
+  host 180 s, MLIR 20 s, XLA 17 s), run 2 57 s (tracing 2.5 s, host 17 s, MLIR 22 s, XLA 9.5 s);
+  CPU backend compiles 297 s then 29 s; `c1_m4` after `c4_m8` traced in 5 s. So ≈ 430 s of a
+  run's start is Julia compilation that package-image workloads could hold; ≈ 32 s of MLIR +
+  XLA stays. The A40 run added the A40's entries to the shared autotune cache (306 → 797).
 
 ### 2026-11-05 (device: storage pairs, site redraws, the compile pass)
 
