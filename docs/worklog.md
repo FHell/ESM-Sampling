@@ -349,7 +349,13 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   Fixed (608fb77: `HostFloat` arrays, `ftconv` back; identity in the Float64 build). Every family
   in the Float32 build had never run (the compile pass was Float64). Locally the Float32 setup ran
   15 min on 4 threads without the error (it does not reach the profile in that time); H5's worktree
-  re-pinned to 608fb77 and lines 2 and 4 resubmitted (2947937), past the failure point.
+  re-pinned to 608fb77 and lines 2 and 4 resubmitted (2947937); they failed at the first compile
+  (13 min): seven site-table fields of `xloc`, `xlocc`, `sxpair`, `sxlong` were
+  `Array{AbstractFloat,3}` (host Float64 values mixed with the build's Float32 literals), which
+  Reactant cannot upload. A check of every device table of the Float32 build with every family
+  (`ADAPT=1`, 40 nodes daily, CPU backend; scratch script) found exactly these; `padf` converts
+  to `FT` (01ab56c, identity in Float64); after it every field is a concretely typed device array
+  of the build's float. Lines 2 and 4 again at 01ab56c: 2948040.
 - **Compile caching step 2, the risk checked (E31):** a throwaway package `ESMWarm` with a
   PrecompileTools workload (`replica_device_setup` at 1 × 4 on the CPU backend) keeps Reactant's
   tracing and most of the host start in its image, across processes and shapes: a fresh process
