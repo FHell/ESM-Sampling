@@ -1,0 +1,7 @@
+level,run_id,stage,attempts,wall_h,alloc_core_h,cpu_h,gpu_h,energy_kwh,status,note
+campaign,H0b,,1,0.0300,0.2400,0.0432,0.0000,0.0214,,1 runs
+run,H0b-h0_smoke-2940788,,1,0.0300,0.2400,0.0432,0.0000,0.0214,finished,
+stage,H0b-h0_smoke-2940788,setup,1,0.0018,0.0144,0.0022,0.0000,,,
+stage,H0b-h0_smoke-2940788,level-0 warmup and fine set-up,1,0.0002,0.0020,0.0003,0.0000,,,
+stage,H0b-h0_smoke-2940788,warmup,1,0.0076,0.0610,0.0141,0.0000,,,
+stage,H0b-h0_smoke-2940788,production,1,0.0012,0.0096,0.0061,0.0000,,,
