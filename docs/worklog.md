@@ -323,6 +323,12 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   fast families 7 min (operation compile 141 s, 0.013 s per sweep, 865 MiB); every family 22 min
   (operation compile 670 s, 0.66 s per sweep, host 1.5 s per step against 0.13 s, 5.9 GB). The
   cost table no longer asks sacct for a local run's job id (`cost_table.jl`).
+- **H5 submitted** (2947323 at 0640ca5, gpupreempt, `--array=1-13%4`, 12 h each): created with
+  `ESM_DEVICE_WORKLOAD=fast,all,f32` (the extension's precompile 3146 s, image 1.3 GB, `using
+  ESMDevice` 10.5 s in its worktree). **H4** lines 1 and 2 (40 nodes daily, M = 8, low and high
+  start) finished (5.1 h, 5.3 h): every carrier within about one or two within-run sd of the other
+  start except battery (10.3 GW against 29.1 GW, sd 0.3–0.7: not mixed in 4500 steps);
+  preliminary, H4 is collected when its six lines are done.
 - **Compile caching step 2, the risk checked (E31):** a throwaway package `ESMWarm` with a
   PrecompileTools workload (`replica_device_setup` at 1 × 4 on the CPU backend) keeps Reactant's
   tracing and most of the host start in its image, across processes and shapes: a fresh process
