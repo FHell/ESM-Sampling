@@ -337,6 +337,12 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   operation compile 434 s against 670 s in H0c without the image, 3.4 s per step at 36 rows).
   H5's worktree re-pinned to 78438a7 (no device code changed: the workload image stayed valid,
   `prepare_env` 18 s) and lines 1–4 resubmitted: 2947653.
+- **H2b line 3** (MGA ε 1 % at 24 h, CO₂ cap) killed for memory after 7.3 h, still in its first IPM
+  solve (31.9 of 32 GB; HiGHS had tightened its LU pivot tolerance). The cap LP is far harder than
+  the estimate (6 h, 10 GB per solve): line 2 (CO₂ price) finished in 6.7 h at 6.7 GB, the other
+  cap lines (1, 4, 5, 6) were at 18–28 GB after 7.3 h. Line 3 resubmitted with 64 GB and 7 days
+  (2947905; the partition caps 5.3 GB per core, so Slurm gave it 12 cores); the running cap lines
+  are left to run and resubmitted the same way if they fail. 6 h lines at 24–25 of 64 GB.
 - **Compile caching step 2, the risk checked (E31):** a throwaway package `ESMWarm` with a
   PrecompileTools workload (`replica_device_setup` at 1 × 4 on the CPU backend) keeps Reactant's
   tracing and most of the host start in its image, across processes and shapes: a fresh process
