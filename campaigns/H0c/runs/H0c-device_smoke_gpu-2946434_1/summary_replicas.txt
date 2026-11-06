@@ -1,0 +1,55 @@
+# replica–Langevin run (src/replicas.jl): /p/tmp/hellmann/esm/runs/H0c/H0c-device_smoke_gpu-2946434_1/out.h5
+# chains 2, replicas 2, steps 8 (warmup 3), λ 0.0, wall 328.0 s, convergence not passed
+# Φ: prior residual load mean 56.8864 GW, sd 3.1615 GW
+
+## chain 1 (low), steps 4–8
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                138.398       631.827       25.6611       213.615       7.49144      0.613898
+k total GW, sd                  7.98703       14.8842       1.85516       18.3461      0.110723      0.116598
+k total GW, last                143.684       630.702       27.4166       230.415       7.65696       0.75327
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean           3.29033       1.77116        3.1238        24.692       1.85864      0.491623
+capex €/a                 mean 5.60761e+10  sd 2.53585e+09
+pf cost €/a (replicas)    mean 1.4642e+11  sd 2.65795e+09
+opex €/a (replicas)       mean 1.045e+11  sd 1.6777e+10
+shed MWh (replicas)       mean 3.5176e+06  sd 4.25862e+06
+active replicas           mean 1 of 2
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       206.174     0.791269
+  cf_onwind                    0.252168   0.00879694
+  cf_solar                     0.104099  0.000758823
+  cf_offwind                   0.412505    0.0124512
+  resload_mean_GW               57.6762      1.25067
+  resload_peak_GW               210.043      11.8252
+  resload_7step_GW              188.107      9.21615
+  regime_1                     0.253425    0.0293732
+  regime_2                     0.185205    0.0197649
+  regime_3                     0.303288   0.00696104
+  regime_4                     0.258082     0.033748
+  regime_switches                 103.3      9.03143
+
+## chain 2 (high), steps 4–8
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                243.942       1123.88       54.4367       332.677       27.9505       1.20563
+k total GW, sd                  15.2196       104.239       1.59081       16.2534      0.392881      0.112762
+k total GW, last                232.743       1012.81       56.5209       314.464       28.1497       1.34259
+eta_w, last                      0.0005        0.0005        0.0005        0.0005        0.0005        0.0005
+drift r s̄/β_k∂K, mean          0.578863      0.233316      0.672702      0.548745      0.523944      0.256067
+capex €/a                 mean 1.00178e+11  sd 6.29512e+09
+pf cost €/a (replicas)    mean 1.34742e+11  sd 3.65007e+09
+opex €/a (replicas)       mean 4.75218e+10  sd 2.1658e+09
+shed MWh (replicas)       mean 937700  sd 268815
+active replicas           mean 1 of 2
+replica weather features (all replicas and steps): mean, sd
+  load_GW                        202.91      1.39621
+  cf_onwind                    0.246506   0.00812204
+  cf_solar                     0.106737   0.00127663
+  cf_offwind                   0.412389   0.00695957
+  resload_mean_GW               52.9487      1.13204
+  resload_peak_GW               197.115      12.1418
+  resload_7step_GW              172.083      12.0025
+  regime_1                     0.225753      0.06554
+  regime_2                     0.260274    0.0582044
+  regime_3                      0.32274    0.0852383
+  regime_4                     0.191233    0.0760002
+  regime_switches                  90.1      2.80674

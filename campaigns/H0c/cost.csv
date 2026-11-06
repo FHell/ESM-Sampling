@@ -1,0 +1,23 @@
+level,run_id,stage,attempts,wall_h,alloc_core_h,cpu_h,gpu_h,energy_kwh,status,note
+campaign,H0c,,3,0.4861,7.7778,0.6786,0.4861,0.5298,,3 runs
+run,H0c-device_smoke_gpu-2946434_1,,1,0.1158,1.8533,0.1457,0.1158,0.1381,finished,
+device,H0c-device_smoke_gpu-2946434_1,compile_copy,,0.0002,0.0031,,0.0002,,,wall of the device compile
+device,H0c-device_smoke_gpu-2946434_1,compile_langevin,,0.0120,0.1925,,0.0120,,,wall of the device compile
+device,H0c-device_smoke_gpu-2946434_1,compile_operation,,0.0391,0.6253,,0.0391,,,wall of the device compile
+device,H0c-device_smoke_gpu-2946434_1,compile_rebuild,,0.0078,0.1242,,0.0078,,,wall of the device compile
+device,H0c-device_smoke_gpu-2946434_1,compile_score,,0.0120,0.1925,,0.0120,,,wall of the device compile
+device,H0c-device_smoke_gpu-2946434_1,compile_weather,,0.0025,0.0401,,0.0025,,,wall of the device compile
+run,H0c-device_smoke_gpu-2946434_2,,1,0.3703,5.9244,0.5329,0.3703,0.3917,finished,
+device,H0c-device_smoke_gpu-2946434_2,compile_copy,,0.0002,0.0034,,0.0002,,,wall of the device compile
+device,H0c-device_smoke_gpu-2946434_2,compile_langevin,,0.0129,0.2068,,0.0129,,,wall of the device compile
+device,H0c-device_smoke_gpu-2946434_2,compile_operation,,0.1860,2.9763,,0.1860,,,wall of the device compile
+device,H0c-device_smoke_gpu-2946434_2,compile_rebuild,,0.0081,0.1293,,0.0081,,,wall of the device compile
+device,H0c-device_smoke_gpu-2946434_2,compile_score,,0.0132,0.2119,,0.0132,,,wall of the device compile
+device,H0c-device_smoke_gpu-2946434_2,compile_weather,,0.0026,0.0417,,0.0026,,,wall of the device compile
+run,H0c-local-a40,,1,0.0000,0.0000,0.0000,0.0000,0.0000,finished,attempt 0 without end record
+device,H0c-local-a40,compile_copy,,0.0002,0.0009,,0.0000,,,wall of the device compile
+device,H0c-local-a40,compile_langevin,,0.0149,0.0594,,0.0000,,,wall of the device compile
+device,H0c-local-a40,compile_operation,,0.0488,0.1951,,0.0000,,,wall of the device compile
+device,H0c-local-a40,compile_rebuild,,0.0095,0.0380,,0.0000,,,wall of the device compile
+device,H0c-local-a40,compile_score,,0.0152,0.0609,,0.0000,,,wall of the device compile
+device,H0c-local-a40,compile_weather,,0.0032,0.0128,,0.0000,,,wall of the device compile

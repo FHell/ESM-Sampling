@@ -1,0 +1,42 @@
+[[attempt]]
+run_id = "H0c-local-a40"
+campaign = "H0c"
+config = "campaigns/H0c/device_smoke_gpu.toml"
+config_sha = "b01690c44fbddf1c"
+commit = "d21ea96f84f88ea7fd203d5bd16c8ed411d611be"
+julia = "1.12.2"
+data = "data/processed/model.h5"
+data_sha = "b62cfaec5b0e0efd"
+mode = "device"
+command = "julia --project=device -t 4 device/scripts/run_device.jl /p/tmp/hellmann/esm/runs/H0c/H0c-local-a40/config.toml"
+job_id = "local3288642"
+array_task = ""
+partition = ""
+qos = ""
+nodes = "login03"
+cpus = 4
+threads = "julia 4, blas 1, omp 1, lp 4"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-11-06T17:25:01+01:00"
+end = "2026-11-06T17:33:41+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = ""
+max_rss = ""
+total_cpu = ""
+energy_j = ""
+outputs = [
+    "config.toml 904",
+    "summary_device.toml 1733",
+    "run.toml 769",
+    "config.orig.toml 910",
+    "gpu_mem.csv 2822",
+    "out.h5 82659",
+    "run.log 31294",
+    "summary_replicas.txt 3568",
+]
+
