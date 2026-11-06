@@ -4,7 +4,8 @@
 # Runs the deterministic test suite offline, then a short CPU smoke run through the wrapper.
 #SBATCH --account=icone
 #SBATCH --partition=priority
-#SBATCH --qos=priority
+#SBATCH --qos=standby
+#SBATCH --requeue
 #SBATCH --job-name=esm-h0cpu
 #SBATCH --nodes=1
 #SBATCH --ntasks=1

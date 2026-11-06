@@ -16,7 +16,7 @@ list ([../campaigns.md](../campaigns.md)). User `hellmann`, project directory `c
 | resource | what | limits that matter here |
 |---|---|---|
 | login nodes `login[01-03]` | 64 cores (EPYC 9354, Zen 4; 128 hardware threads), 768 GB, **internet**; `login03` has an NVIDIA A40 (46 GB) | interactive work, compiling, short tests; QOS `io` (partition `io`) runs batch jobs there: 4 cores, 3 days, at most 2 submitted jobs per user (running or pending) |
-| CPU nodes (`standard`, 180; `priority`, 60) | 128 cores (2 × EPYC 9554, Zen 4), 768 GB, no internet | QOS `short` 24 h (default), `medium` 7 days, `long` 30 days but at most 32 cores per job; `priority` 24 h, starts within minutes, at most 64 cores and 10 running jobs per user; `standby` 7 days, preemptible (requeued with `--requeue`) |
+| CPU nodes (`standard`, 180; `priority`, 60) | 128 cores (2 × EPYC 9554, Zen 4), 768 GB, no internet | QOS `short` 24 h (default), `medium` 7 days, `long` 30 days but at most 32 cores per job; `priority` 24 h, starts within minutes, at most 64 cores and 10 running jobs per user, **not used** (CLAUDE.md: always `standby`); `standby` 7 days, preemptible (requeued with `--requeue`), allowed only in the partition `priority` |
 | GPU nodes (`gpu`, 12) | 4 × H100 80 GB, 128 cores, 1.5 TB, `/localscratch` NVMe ~3 TB | QOS `gpushort` 24 h, at most 2 running jobs per user; `gpumedium` 7 days, `gpulong` 30 days, `gpupreempt` 30 days, preemptible; `--gres=gpu:N` |
 | `$HOME` | backed up, small quota | no job I/O |
 | `/p/projects/coen` | backed up | the permanent home of this project on the cluster |
@@ -148,14 +148,14 @@ command line. The run record notes the thread plan.
 | `prepare.sbatch` | 4 cores on a login node | `io` | environment preparation (§3) |
 | `data.sbatch` | 4 cores on a login node, 3 days, requeued | `io` | building the model files that need downloads (§4) |
 | `era5.sbatch` | 4 cores, 48 GB, 24 h, requeued | `standby` | `model256_era5.h5` from the cluster's ERA5 folder (§4) |
-| `h0_cpu.sbatch`, `h0_gpu.sbatch` | 8 cores; 1 H100 + 16 cores | `priority`; `gpushort` | campaign H0: offline load, deterministic tests, a smoke run; Reactant on the H100, a family profile |
+| `h0_cpu.sbatch`, `h0_gpu.sbatch` | 8 cores, requeued; 1 H100 + 16 cores | `standby`; `gpushort` | campaign H0: offline load, deterministic tests, a smoke run; Reactant on the H100, a family profile |
 | `cpu.sbatch` | 8 cores (`-c` to change), 24 h, requeued | `standby` | CPU sampler runs (the default) |
 | `cpu_array.sbatch` | one run per line of a list file, requeued | `standby` | many configurations or seeds (`--array=1-n%k`); a line may start with `NAME=value` environment settings (recorded as `line_env` in run.toml) |
 | `gpu_array.sbatch` | as `cpu_array`, one H100 and 16 cores per task, requeued | `gpupreempt` | many device runs (`--array=1-n%k`); device runs log GPU memory to `gpu_mem.csv` |
 | `build.sbatch` | 16 cores, 12 h, requeued | `standby` | LP solves (e.g. `scripts/lp_reference.jl`), weather-model fits, data preparation, PyPSA-Eur solves; a preempted build starts over, finished cache entries are kept (the MGA sweeps of `lp_baseline.jl` and `pypsa_baseline.py` skip their finished solves) |
 | `gpu.sbatch` | 1 H100, 16 cores, 160 GB, 24 h, requeued | `gpupreempt` | device runs |
 | `cpu_short.sbatch`, `gpu_short.sbatch` | as above, not preempted | `short`, `gpushort` | when preemption would hurt |
-| `analysis.sbatch` | 4 cores, 2 h | `priority` | diagnostics, summaries |
+| `analysis.sbatch` | 4 cores, 2 h, requeued | `standby` | diagnostics, summaries |
 
 Every template calls the wrapper of the campaign's pinned code:
 

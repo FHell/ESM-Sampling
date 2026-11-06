@@ -8,6 +8,9 @@ needs, how to check it, and how results come back. Background: [docs/system/hpc.
 
 ## 0. Rules
 
+- **Queues:** CPU jobs in the preemptible QOS `standby` (`--partition=priority --qos=standby`,
+  the only partition that allows it), GPU jobs in `gpupreempt`; **never the QOS `priority`**
+  (user, 2026-11-06; CLAUDE.md).
 - **Never push.** Commit results in the clone (`hpc/collect.sh` does it); the user reviews and
   pushes. Never copy files from or to another machine: every input is built here by the
   versioned scripts.
@@ -65,7 +68,7 @@ needs, how to check it, and how results come back. Background: [docs/system/hpc.
 | D1 `data.sbatch small` | S0 | io, 4 cores | hours | `model.h5`, `model76.h5` (wind calibration fixed) |
 | D2 `data.sbatch pypsa256` | S0 | io, 4 cores | hours (the PyPSA-Eur build is reused) | `model256.h5` |
 | D4 `data.sbatch pypsa256ts` | S0 (the existing esm256 network) | io, 4 cores | under an hour | `model256_pypsa.h5` (PyPSA's own series) |
-| H0b tests | D1 | priority, 8 cores | under 1 h | the deterministic suite on a compute node, incl. SIGTERM and snapshot-resume |
+| H0b tests | D1 | standby, 8 cores, requeued | under 1 h | the deterministic suite on a compute node, incl. SIGTERM and snapshot-resume |
 | H0b device smoke | D1 | gpushort, 1 GPU | under 1 h | the device driver through `run.sh`, GPU memory log |
 | H2b | S0 | standby / medium | 1–7 days per line | PyPSA's optimum and MGA envelopes |
 | H10 stage 1 | D1 | standby, build | ≤ 2 h | the reference LP in the shared cache |

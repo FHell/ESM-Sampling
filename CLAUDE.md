@@ -54,9 +54,14 @@ The other files in `docs/` are development notes, not a description of the syste
   the campaign or of the data preparation (docs/system/hpc.md §6, §8). No files are copied
   between this machine and the cluster; code goes up through git, results come back through
   git.
+- **Queues** (2026-11-06, the user: "IMPORTANT RULE: Always try to use the preemptible standby
+  queue. NEVER use the priority queue."): CPU jobs run in the QOS `standby`, requeued (Slurm
+  allows it only in the partition `priority`: `--partition=priority --qos=standby`), GPU jobs in
+  `gpupreempt`; never the QOS `priority`, not even for a test or a quick check.
 - Never resubmit or chain jobs to get past a QOS time limit. Each job asks for a `--time` that
-  covers its run's estimate, in a QOS that allows it, preferably preemptible (`standby` up to
-  7 days); runs longer than a week are settled with the user first (docs/system/hpc.md §5).
+  covers its run's estimate, in a QOS that allows it, preemptible (`standby` up to 7 days, see
+  the rule above); runs longer than a week are settled with the user first
+  (docs/system/hpc.md §5).
 - Keep everything inside the project folder (data in `data/`, outputs in `results/`, scratch in
   your scratchpad or `results/`). Install no new external binaries; binaries that Julia packages
   install as part of their normal installation (JLL artifacts, e.g. `Reactant_jll`) don't count.

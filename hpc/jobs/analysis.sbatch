@@ -1,9 +1,10 @@
 #!/bin/bash
-# Short analysis job (fast start in the priority QOS):
+# Short analysis job (preemptible standby QOS, requeued; never the priority QOS, CLAUDE.md):
 #   sbatch hpc/jobs/analysis.sbatch <campaign> <config> script <path> [args...]
 #SBATCH --account=icone
 #SBATCH --partition=priority
-#SBATCH --qos=priority
+#SBATCH --qos=standby
+#SBATCH --requeue
 #SBATCH --job-name=esm-ana
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
