@@ -165,6 +165,11 @@ both sides; weather first PyPSA's 2013 series, later several PyPSA-Eur years.
 
 ## Open to-dos
 
+- **Compile caching** (user, 2026-11-06; roadmap §5): after the device merge, (1) the split of a
+  production compile into tracing and XLA time, (2) a PrecompileTools workload in ESMDevice at
+  production shapes, (3) the GPU kernel cache preference in `prepare_env.sh` after a concurrency
+  check. No Reactant version (0.2.304 to main) caches whole executables.
+
 **Sampler design (decided direction, not yet built):**
 - Replica–Langevin sampler in `src/replicas.jl` (`sampler = "replicas"`, sampler.md §11,
   ensemble.md §4), with deterministic tests (`test/test_replicas.jl`, `:wproc` in

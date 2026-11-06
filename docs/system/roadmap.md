@@ -105,6 +105,27 @@ plan. Also: the array-first offline parts (ADMM, frame projection, principal com
 the device, and a shared random move order per parity class with node colouring within a
 step.
 
+**Compile caching (next, after the device merge; 2026-11-06).** Every process compiles the
+driver's programs again (minutes; e.g. 143 s for one `run_rounds` program as a process's first
+compile, 51 s for a larger second one), which costs every short job and every test cycle. What
+Reactant offers (0.2.304, unchanged in v0.2.306 and on its main branch): (a) the Julia side
+(tracing, inference, native code of ESMDevice and Reactant) can go into ESMDevice's package
+image through a PrecompileTools workload, as Reactant does for its own tracing (`Precompile.jl`:
+a CPU client in `@setup_workload`, `compile` in `@compile_workload`); tracing does not depend on
+the backend, so it serves the GPU compiles too. The workload must use the production shapes or
+the shapes must leave the types: `run_rounds` puts `(C, B, 3)` into a `Val`, the family set is
+`Val(fams)`. (b) XLA's own compilation is not cached as a whole: `PersistentCompileCache` keeps
+only the GPU kernel binaries (preference `persistent_kernel_cache_enabled`, off by default) and
+the GPU autotuning results (on by default), in a scratch directory of the shared depot; nothing
+for the CPU backend. Saving and loading whole executables exists only as raw PJRT C bindings
+(`PJRT_Executable_Serialize`, `DeserializeAndLoad`), used nowhere in Reactant. Steps: (1) split a
+production program's compile into tracing and XLA time, first and second compile in a fresh
+process; (2) if the Julia side dominates, the workload in ESMDevice (PrecompileTools as a direct
+dependency; it is in the Manifest through Reactant) for the driver's programs with the default
+families and `:all`; (3) the GPU kernel cache preference written by `hpc/prepare_env.sh`, after a
+check that concurrent array tasks can share the cache file. Weigh against the run length: a few
+minutes is about 1 % of a 12-hour H5 line, much more for tests and short jobs.
+
 ## 6. Data and scale
 
 - ERA5 weather for full Europe; larger PyPSA-Eur builds (512, 1024 nodes, full); reference
