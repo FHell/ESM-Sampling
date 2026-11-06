@@ -35,9 +35,9 @@ function ngpus(x)
     return length(split(s, ','))
 end
 
-"An attempt's end figures from sacct (by job id and start time), or nothing."
+"An attempt's end figures from sacct (by job id and start time), or nothing (also for a local run: `run.sh` outside Slurm, job id `local<pid>`)."
 function sacct_attempt(jobid, start)
-    (isempty(jobid) || Sys.which("sacct") === nothing) && return nothing
+    (isempty(jobid) || startswith(jobid, "local") || Sys.which("sacct") === nothing) && return nothing
     out = try
         read(`sacct -j $jobid -n -P -X -D --format=Start,Elapsed,TotalCPU,ConsumedEnergyRaw,State`, String)
     catch

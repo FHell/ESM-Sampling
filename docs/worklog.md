@@ -319,7 +319,10 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   `gpushort`: it would have tested the CPU backend on a GPU node; H0c runs it on the GPU backend
   through `gpu_array.sbatch` in `gpupreempt`, fast families and every family. The CPU suite is
   not repeated (the branch changed no CPU code). Line 1 through `run.sh` on login03's A40
-  (`H0c-local-a40`): finished in 524 s. Submitted: array 2946434.
+  (`H0c-local-a40`): finished in 524 s. **H0c passed** (2946434 on an H100, collected 437d2a0):
+  fast families 7 min (operation compile 141 s, 0.013 s per sweep, 865 MiB); every family 22 min
+  (operation compile 670 s, 0.66 s per sweep, host 1.5 s per step against 0.13 s, 5.9 GB). The
+  cost table no longer asks sacct for a local run's job id (`cost_table.jl`).
 - **Compile caching step 2, the risk checked (E31):** a throwaway package `ESMWarm` with a
   PrecompileTools workload (`replica_device_setup` at 1 × 4 on the CPU backend) keeps Reactant's
   tracing and most of the host start in its image, across processes and shapes: a fresh process
@@ -333,7 +336,7 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   fills ESMDevice's module caches, which its own image would keep with the workload's model
   data) and not a separate package (it cannot sit in the device environment without a cycle).
   Without `ESM_DEVICE_WORKLOAD` it is empty (ESMDevice + extension precompile 28 s). Checked in a
-  fresh worktree at 9fbb382 (`/p/projects/coen/esm/devtest/workload`): `ESM_DEVICE_WORKLOAD=fast
+  fresh worktree at 9fbb382 (removed after; logs `/p/projects/coen/esm/devtest/workload-*.log`): `ESM_DEVICE_WORKLOAD=fast
   prepare_env.sh` 585 s (the workload 542 s, image 522 MB); `compile_split.jl` on the A40, fresh
   process: run 1 108 s (tracing 15 s, host 57 s, MLIR + XLA 29 s), as E31. Docs: device.md §7,
   hpc.md §3, config.md, architecture.md, RUNBOOK §5, campaigns.md (H5's command).
