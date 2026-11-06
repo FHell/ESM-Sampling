@@ -79,7 +79,12 @@ overridden before sourcing it); `hpc/prepare_env.sh [<code dir>]` prepares a cod
    `REACTANT_GPU_VERSION` in `env.sh`; 12.9 for CUDA 12 drivers);
 4. `Pkg.instantiate()` and `Pkg.precompile()` for both projects, with
    `JULIA_CPU_TARGET="generic;znver4,clone_all"` (login and compute nodes are Zen 4) and 8
-   precompile tasks;
+   precompile tasks; with `ESM_DEVICE_WORKLOAD` set (`fast`, `all`, `f32`, comma-separated)
+   the device extension `ESMDeviceWorkload` runs the replica driver's setup for those variants
+   while it precompiles, so that its package image holds the Julia side of a device run's
+   start ([device.md](device.md) §7, "Precompile workload"): set it for GPU campaigns, e.g.
+   `ESM_DEVICE_WORKLOAD=fast,all,f32 bash hpc/new_campaign.sh H5` (about 10 minutes per
+   variant, once per worktree; package images are kept per source path);
 5. `uv sync --frozen` for the Python environment;
 6. appends the record to `env/ENVIRONMENT.toml`: commit, Julia version and module, Manifest
    and lock hashes, the Reactant variant, date, host.

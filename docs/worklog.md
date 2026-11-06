@@ -25,8 +25,8 @@ through `run.sh` (in `gpupreempt`), then H5 (13 lines).
 prepared. **Cost accounting** works: H0b's `cost.csv` agrees with sacct.
 
 **Compile caching** (roadmap §5): step 1 done (E30: a run's start is mostly Julia compilation);
-step 2 shown to work with a throwaway workload package (E31: the A40 start 110 s instead of
-501 s), to be built in the repository.
+step 2 built: the extension `ESMDeviceWorkload` (9fbb382; `ESM_DEVICE_WORKLOAD=fast,all,f32
+bash hpc/new_campaign.sh H5`), the A40 start 108 s instead of 501 s.
 
 **Exploratory (not to be merged now):** fused kernels (Fable, branch
 `worktree-agent-ac0e7bbc4dd332da8`, 85d3067, 861bfe6, 3ef7f94; `docs/fused_kernel_exploration.md`
@@ -53,11 +53,12 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   run's 8.5-min start is Julia compilation, ≈ 32 s MLIR + XLA; one small shape serves the
   others. (2) A workload package works (E31: A40 start 110 s instead of 501 s; 554 s of
   precompilation and 498 MB per worktree; no program execution in the workload, a Reactant
-  0.2.304 bug). To build it in the repository: a package next to ESMDevice, inputs from its own
-  worktree, the fast and `:all` families, loaded by `run_device.jl` and the device test scripts,
-  precompiled by `prepare_env.sh`; then E30's probe in a fresh process as its check. (3) The GPU
-  kernel cache preference in `prepare_env.sh` after a concurrency check. No Reactant version
-  (0.2.304 to main) caches whole executables.
+  0.2.304 bug); built as the extension `ESMDeviceWorkload` (9fbb382, device.md §7), on with
+  `ESM_DEVICE_WORKLOAD` in `prepare_env.sh`; H5 is to be created with
+  `ESM_DEVICE_WORKLOAD=fast,all,f32` (the `all` and `f32` precompile times not yet measured).
+  Open: the steps' host code (~40 s) stays out of the image. (3) The GPU kernel cache preference
+  in `prepare_env.sh` after a concurrency check. No Reactant version (0.2.304 to main) caches
+  whole executables.
 
 **Sampler design (decided direction, not yet built):**
 - Replica–Langevin sampler in `src/replicas.jl` (`sampler = "replicas"`, sampler.md §11,
@@ -327,6 +328,15 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   workload and failed at the first program execution: Reactant 0.2.304's execute path while
   precompiling passes a `Ref(Ref(tuple))` to `XLAExecuteSharded`; the setup alone executes
   nothing.
+- **The workload in the repository:** the extension `ESMDeviceWorkload` of ESMDevice (9fbb382;
+  trigger PrecompileTools, which Reactant loads), not a workload in ESMDevice itself (the setup
+  fills ESMDevice's module caches, which its own image would keep with the workload's model
+  data) and not a separate package (it cannot sit in the device environment without a cycle).
+  Without `ESM_DEVICE_WORKLOAD` it is empty (ESMDevice + extension precompile 28 s). Checked in a
+  fresh worktree at 9fbb382 (`/p/projects/coen/esm/devtest/workload`): `ESM_DEVICE_WORKLOAD=fast
+  prepare_env.sh` 585 s (the workload 542 s, image 522 MB); `compile_split.jl` on the A40, fresh
+  process: run 1 108 s (tracing 15 s, host 57 s, MLIR + XLA 29 s), as E31. Docs: device.md §7,
+  hpc.md §3, config.md, architecture.md, RUNBOOK §5, campaigns.md (H5's command).
 
 ### 2026-11-05 (device: compiled ≠ arrays with all families in one program — cause and fix)
 

@@ -124,21 +124,17 @@ workload serves the GPU compiles too. (b) XLA's own compilation is not cached as
 `persistent_kernel_cache_enabled`, off by default) and the GPU autotuning results (on by
 default), in a scratch directory of the shared depot; nothing for the CPU backend. Saving and
 loading whole executables exists only as raw PJRT C bindings (`PJRT_Executable_Serialize`,
-`DeserializeAndLoad`), used nowhere in Reactant. Steps: (1) the split (done, above; ledger E30).
-(2) A workload package, shown to work (E31): a package depending on ESMDevice whose
-PrecompileTools workload runs `replica_device_setup` at 1 × 4 replicas on the CPU backend; with
-it loaded, a fresh process starts the 4 × 8 run on the A40 in 110 s instead of 501 s (tracing
-15.6 s, host 58 s, MLIR + XLA 29 s), on the CPU backend in 165 s instead of 560 s. Its costs:
-554 s of precompilation and a 498 MB image, once per source path (each campaign worktree, in
-`hpc/prepare_env.sh`). The workload cannot execute a program: Reactant 0.2.304's execute path
-while precompiling fails (`XLAExecuteSharded` gets a `Ref(Ref(tuple))`), so the host code of the
-steps (~40 s) stays out. To build: the package in the repository (a separate one, so that
-ESMDevice's own precompile stays short during development), its inputs found from its own
-worktree (configurations, `data/`), the families of the runs (fast, `:all`; F32 only if H5
-keeps it), loaded by `run_device.jl` and the device test scripts when present. (3) The GPU kernel
-cache preference written by `hpc/prepare_env.sh`, after a check that concurrent array tasks can
-share the cache file; at most the remaining ≤ 10 s of XLA. Weigh against the run length: 8 min
-is about 1 % of a 12-hour H5 line, much more for tests and short jobs.
+`DeserializeAndLoad`), used nowhere in Reactant. Done: (1) the split (ledger E30); (2) the
+precompile workload, the extension `ESMDeviceWorkload` ([device.md](device.md) §7; E31; on with
+`ESM_DEVICE_WORKLOAD` in `prepare_env.sh`): a fresh process starts the 4 × 8 run on the A40 in
+108 s instead of 501 s, for 9 minutes of precompilation and 520 MB per worktree and variant
+(measured for `fast`; `all` and `f32` not yet). Open: the host code of the steps (~40 s) stays
+out, since the workload cannot execute a program (Reactant 0.2.304's execute path while
+precompiling passes a `Ref(Ref(tuple))` to `XLAExecuteSharded`; a fix upstream or calling the
+host-side step functions without the device would bring it in); (3) the GPU kernel cache
+preference written by `hpc/prepare_env.sh`, after a check that concurrent array tasks can share
+the cache file, for at most the remaining ≤ 10 s of XLA. Weigh against the run length: 8 min is
+about 1 % of a 12-hour H5 line, much more for tests and short jobs.
 
 ## 6. Data and scale
 

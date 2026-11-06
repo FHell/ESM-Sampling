@@ -63,7 +63,8 @@ families), `cells.jl` (cell templates), `kmove.jl` (`kscale`/`kpeak` Metropolis)
 `bias_dev.jl` (device bias), `driver.jl` (`run_device`), `score.jl` (capacity score),
 `langevin_dev.jl` (Langevin step, dispatch following, replica batch, weather upload),
 `snapshot_dev.jl` (snapshots of the Metropolis driver), `replica_run.jl` (the replica driver,
-`run_replicas_device`).
+`run_replicas_device`). `device/ext/ESMDeviceWorkload.jl`: the precompile workload, an extension
+on with `ESM_DEVICE_WORKLOAD` ([device.md](device.md) §7).
 
 ## 3. Main types
 

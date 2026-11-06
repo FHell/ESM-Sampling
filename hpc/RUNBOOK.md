@@ -154,7 +154,7 @@ bash hpc/new_campaign.sh H0c
 sbatch --time=01:00:00 --array=1-2 hpc/jobs/gpu_array.sbatch H0c campaigns/H0c/list.txt
 bash hpc/collect.sh H0c                  # after both runs
 
-bash hpc/new_campaign.sh H5
+ESM_DEVICE_WORKLOAD=fast,all,f32 bash hpc/new_campaign.sh H5   # ~30 min: the workload image (device.md §7)
 sbatch --time=12:00:00 --array=1-13%4 hpc/jobs/gpu_array.sbatch H5 campaigns/H5/list.txt
 ```
 

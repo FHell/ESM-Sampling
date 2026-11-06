@@ -5,6 +5,11 @@
 #
 #   bash hpc/prepare_env.sh [<code dir>]       (default: $ESM_CODE, the clone)
 #
+# ESM_DEVICE_WORKLOAD=fast,all,f32 (any subset; inherited by the precompile): the device
+# extension ESMDeviceWorkload puts the Julia side of a device run's start into its package image
+# (docs/system/device.md §7, "Precompile workload"; about 10 minutes per variant). For GPU
+# campaigns: ESM_DEVICE_WORKLOAD=fast,all,f32 bash hpc/new_campaign.sh H5.
+#
 # First time: clone the repository (the script does it if $ESM_CODE does not exist).
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

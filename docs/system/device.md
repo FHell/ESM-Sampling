@@ -710,6 +710,23 @@ driver run (each `ftcompile`) into tracing, MLIR and XLA, runs the driver twice 
 (the second run has the Julia side warm) and, given a second configuration, shows how much of
 the Julia compilation one shape serves for another.
 
+**Precompile workload.** The Julia side of a run's start (Reactant's tracing of the programs and
+the host setup) can live in a package image; XLA's compilation cannot (Reactant keeps only GPU
+kernels and autotuning results, roadmap §5). The extension `ESMDeviceWorkload`
+(`device/ext/`, triggered by PrecompileTools, which Reactant loads, so it is always present)
+runs `replica_device_setup` on `hpc/configs/device_smoke.toml` on the CPU backend while it
+precompiles, once per variant listed in `ESM_DEVICE_WORKLOAD` (`fast`: `FAMILIES_FAST`; `all`:
+every family; `f32`: the Float32 build); unset, it is empty. Tracing depends on neither the
+backend nor, beyond a few seconds, the shapes, so the 2 × 2-replica setup serves every run of a
+variant. With it, the start of a 4 × 8-replica run on an A40 takes 110 s instead of 501 s
+(tracing 16 s instead of 270 s; ledger E31); it costs about 10 minutes of precompilation per
+variant and about 500 MB of image per worktree, so it is set for GPU campaigns only
+([hpc.md](hpc.md) §3). It is an extension and not part of ESMDevice because the setup fills
+ESMDevice's module caches (`PROFILES`, `DSHAPES`, the `*_SOURCE` refs), which ESMDevice's own
+image would then keep with the workload model's data. The workload executes no program
+(Reactant 0.2.304 fails to execute one while precompiling), so the host code of the steps
+(~40 s) is compiled at run time.
+
 **Reactant constraints met so far.** A varargs `cat(xs...)` of traced arrays is inferred by
 Reactant's interpreter at a cost about quadratic in the operand count (minutes at a few hundred
 operands; the first `:slong` compile at T = 1460 ran for more than 40 minutes at 15 GB): stack
