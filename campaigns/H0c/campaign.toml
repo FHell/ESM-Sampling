@@ -2,3 +2,8 @@
 id = "H0c"
 question = "does the merged device driver (device-port in main, 30080d6) run on an H100 through hpc/run.sh in device mode, with the fast families and with every family: compile, weather upload, Langevin step, lag probes, snapshot, gpu_mem.csv and summary_device.toml; the gate for H5"
 design = "hpc/jobs/gpu_array.sbatch (partition gpu, QOS gpupreempt, 1 GPU), list.txt: device_smoke_gpu.toml (hpc/configs/device_smoke.toml with device_backend = gpu: replicas sampler, 2 chains x 2 replicas, 40 nodes daily, 32 steps) once with the default families and once with FAMILIES=all; XLA_REACTANT_GPU_PREALLOCATE=false; then hpc/collect.sh H0c. The CPU suite is not repeated: the merge changed no CPU code against H0b (32ec77c)."
+commit = "d21ea96f84f88ea7fd203d5bd16c8ed411d611be"
+created = "2026-11-06T17:24:48+01:00"
+code = "/p/projects/coen/esm/campaigns/H0c/code"
+runs = "/p/tmp/hellmann/esm/runs/H0c"
+archive = "/p/projects/coen/esm/archive/H0c"

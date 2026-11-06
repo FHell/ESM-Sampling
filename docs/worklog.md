@@ -24,9 +24,9 @@ through `run.sh` (in `gpupreempt`), then H5 (13 lines).
 **Campaigns** ([campaigns.md](campaigns.md)): H0b and H10 done; H4, H2 and H2b running; H5
 prepared. **Cost accounting** works: H0b's `cost.csv` agrees with sacct.
 
-**Compile caching** (roadmap §5): step 1 done (a run's start is mostly Julia compilation); step 2
-tried as a separate workload package (`results/compile_split/warm/` in the device worktree, an
-experiment, not in git).
+**Compile caching** (roadmap §5): step 1 done (E30: a run's start is mostly Julia compilation);
+step 2 shown to work with a throwaway workload package (E31: the A40 start 110 s instead of
+501 s), to be built in the repository.
 
 **Exploratory (not to be merged now):** fused kernels (Fable, branch
 `worktree-agent-ac0e7bbc4dd332da8`, 85d3067, 861bfe6, 3ef7f94; `docs/fused_kernel_exploration.md`
@@ -49,13 +49,15 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 
 ## Open to-dos
 
-- **Compile caching** (user, 2026-11-06; roadmap §5): (1) the split, done: ≈ 430 s of a run's
-  8.5-min start is Julia compilation (tracing 270 s, host 160 s), ≈ 32 s MLIR + XLA; one small
-  shape serves the others. After the device merge: (2) PrecompileTools workloads in ESMDevice
-  (replica driver programs, fast and `:all` families, F32) and ESMSampling (host start), on a
-  small generated system; first check that Reactant's traced code survives a package image;
-  (3) the GPU kernel cache preference in `prepare_env.sh` after a concurrency check. No Reactant
-  version (0.2.304 to main) caches whole executables.
+- **Compile caching** (user, 2026-11-06; roadmap §5): (1) the split, done (E30): ≈ 430 s of a
+  run's 8.5-min start is Julia compilation, ≈ 32 s MLIR + XLA; one small shape serves the
+  others. (2) A workload package works (E31: A40 start 110 s instead of 501 s; 554 s of
+  precompilation and 498 MB per worktree; no program execution in the workload, a Reactant
+  0.2.304 bug). To build it in the repository: a package next to ESMDevice, inputs from its own
+  worktree, the fast and `:all` families, loaded by `run_device.jl` and the device test scripts,
+  precompiled by `prepare_env.sh`; then E30's probe in a fresh process as its check. (3) The GPU
+  kernel cache preference in `prepare_env.sh` after a concurrency check. No Reactant version
+  (0.2.304 to main) caches whole executables.
 
 **Sampler design (decided direction, not yet built):**
 - Replica–Langevin sampler in `src/replicas.jl` (`sampler = "replicas"`, sampler.md §11,
@@ -311,6 +313,20 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 - **`device-port` merged into `main`** (local, not pushed); conflicts only in the worklog and the
   H4/H5 rows of campaigns.md. Next: the CPU suite and the device smoke at the merge commit (a
   small campaign, CPU in standby, the GPU smoke in `gpupreempt`), then the push (user) and H5.
+- **H0c** (the device smoke at the merge, d21ea96): the RUNBOOK's smoke ran
+  `hpc/configs/device_smoke.toml`, which says `device_backend = "cpu"` (nothing overrides it), in
+  `gpushort`: it would have tested the CPU backend on a GPU node; H0c runs it on the GPU backend
+  through `gpu_array.sbatch` in `gpupreempt`, fast families and every family. The CPU suite is
+  not repeated (the branch changed no CPU code). Line 1 through `run.sh` on login03's A40
+  (`H0c-local-a40`): finished in 524 s. Submitted: array 2946434.
+- **Compile caching step 2, the risk checked (E31):** a throwaway package `ESMWarm` with a
+  PrecompileTools workload (`replica_device_setup` at 1 × 4 on the CPU backend) keeps Reactant's
+  tracing and most of the host start in its image, across processes and shapes: a fresh process
+  starts the 4 × 8 run on the A40 in 110 s (tracing 15.6 s, host 58 s) instead of 501 s; costs
+  554 s of precompilation and 498 MB per worktree. The first attempt ran the whole driver in the
+  workload and failed at the first program execution: Reactant 0.2.304's execute path while
+  precompiling passes a `Ref(Ref(tuple))` to `XLAExecuteSharded`; the setup alone executes
+  nothing.
 
 ### 2026-11-05 (device: compiled ≠ arrays with all families in one program — cause and fix)
 
