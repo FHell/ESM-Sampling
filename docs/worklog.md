@@ -385,6 +385,10 @@ both sides; weather first PyPSA's 2013 series, later several PyPSA-Eur years.
   2940791 started (H10 stage 1 2940789 again from the cache, 65 s). `collect.sh H0b` (5fbaac3): the
   first `cost.csv`; run wall, allocated core-hours, CPU hours and energy agree with sacct; the
   stages cover 39 of 108 s (the rest is Julia start-up, outside every stage).
+- **H10 done** (2940791 at 32ec77c, collected 2c13c60): storage pairs halve opex τ from the LP
+  start (τ × s/sweep 13.6 s E21, 8.1 s `sx` 8/0.1, 8.9 s `sx` 16/0.2) but leave the slow seasonal
+  units alone (hydro CH, FR, AT, CZ, PHS CH: Q1−Q3 τ ≈ 520–616 sweeps for every kernel, at the
+  limit of 5000-sweep runs); from the heuristic start opex drifts for all kernels. Single runs.
 
 ### 2026-11-05 (device: storage pairs, site redraws, the compile pass)
 
