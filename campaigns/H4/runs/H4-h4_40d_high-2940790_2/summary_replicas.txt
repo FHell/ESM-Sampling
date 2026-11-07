@@ -1,0 +1,32 @@
+# replica–Langevin run (src/replicas.jl): /p/tmp/hellmann/esm/runs/H4/H4-h4_40d_high-2940790_2/out.h5
+# chains 1, replicas 8, steps 4500 (warmup 1500), λ 0.0, wall 19044.0 s, convergence not passed
+# Φ: prior residual load mean 56.7032 GW, sd 3.7047 GW
+
+## chain 1 (high), steps 1501–4500
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                279.452       643.354       71.2823       179.715       29.1028       3.42496
+k total GW, sd                  12.4285       30.6526       1.63201       3.72378      0.688364      0.549916
+k total GW, last                277.534       679.745        68.849       173.051       28.5621       4.37668
+eta_w, last                 0.000430161    0.00126415         2e-05         2e-05         2e-05    0.00098784
+drift r s̄/β_k∂K, mean          0.949308      0.942549      0.907444      0.481647      -2.73848      0.103589
+probe r ŝ_eq/β_k∂K             0.974976      0.921641      0.989069      0.113157    -0.0776021      0.300093
+probe gap/β_k∂K              -0.0237316     0.0661797    -0.0749328      0.431855      -1.29608    -0.0389672
+probes                    129
+capex €/a                 mean 8.07075e+10  sd 1.25568e+09
+pf cost €/a (replicas)    mean 1.10872e+11  sd 3.2649e+09
+opex €/a (replicas)       mean 6.68946e+10  sd 2.40105e+10
+shed MWh (replicas)       mean 2.55051e+06  sd 1.77825e+06
+active replicas           mean 3.49233 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       204.478      1.69009
+  cf_onwind                    0.245479    0.0147545
+  cf_solar                     0.104376   0.00164717
+  cf_offwind                   0.404089     0.013989
+  resload_mean_GW               57.2495      3.90426
+  resload_peak_GW               205.255      12.2668
+  resload_7step_GW              178.287      12.5681
+  regime_1                     0.240217    0.0561016
+  regime_2                     0.255246    0.0545051
+  regime_3                     0.254374    0.0591619
+  regime_4                     0.250163    0.0661683
+  regime_switches                97.914      8.65563
