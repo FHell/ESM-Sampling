@@ -88,13 +88,15 @@ when done, and the affected document is updated in the same change.
 
 ## 5. GPU port
 
-**CPU move kernels (decided 2026-11-04).** `src/` stays as the host library (data, model,
-weather, replica host loop, snapshots, LP). The CPU move kernels and the chains driver are
-frozen as the reference: no new CPU-only move families. They are retired once (1) campaign H5
-shows the GPU path delivers, (2) the exactness checks of `test_moves.jl` run on the device array
-code directly, and (3) CPU nodes no longer need the CPU kernel (enough GPU capacity, or the
-Reactant CPU backend, re-measured after the restructuring, close enough; 5.4·10⁴ against
-1.8·10⁵ line moves/s before). New moves are then written device-first.
+**The device array form is the ground truth (decided 2026-11-07, the user).** The sampler's
+kernels are defined by `device/src` on plain Julia arrays; the compiled form must equal it, and
+production runs are device runs (GPU, or the Reactant CPU backend). `src/` stays as the host
+library (data, model, weather, replica host loop, snapshots, LP). The CPU move kernels and the
+chains driver (decided 2026-11-04: frozen, no new CPU-only families) are no longer the reference:
+they are not extended to match the device and serve as regression checks only while their
+counterparts are unchanged. New and changed kernels are written device-first. Open from this:
+the exactness checks of `test_moves.jl` on the device array code directly, and the retirement
+of the CPU kernels once nothing depends on them.
 
 The remaining parts of [device.md](device.md) §7: scheduling the compensated families and the
 cell templates in the driver; the `kop` capacity move (a Metropolis form with per-carrier

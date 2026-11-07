@@ -3,8 +3,8 @@
 ESM-Sampling is a near-optimal MCMC sampler for an energy-system model built from PyPSA-Eur:
 weather, capacities and dispatch are sampled jointly from a two-temperature ensemble, by
 weather replicas sharing a Langevin capacity step (the learned bias is being retired). `src/`
-is the Julia package `ESMSampling` (CPU reference), `device/` the GPU port `ESMDevice`
-(Reactant.jl).
+is the Julia package `ESMSampling` (the host library and the former CPU reference), `device/` the
+device implementation `ESMDevice` (Reactant.jl), whose array form is the ground truth.
 
 ## Read first
 
@@ -97,8 +97,16 @@ average count the 128), so half the machine is 64.
 
 ## Testing rules
 
-- The CPU move kernels are frozen as the reference: no new CPU-only move families (docs/system/roadmap.md §5).
-- CPU: deterministic checks only (`test/runtests.jl`). The gate for every new or changed move
+- **The device code in its array form is the ground truth implementation** (2026-11-07, the
+  user: "Device/array form is now the ground truth implementation."): the sampler's kernels
+  (operation moves, the capacity step, the dispatch following and its repair, the probes) are
+  defined by `device/src` run on plain Julia arrays; the compiled form must equal it (to
+  round-off). The CPU kernels in `src/` are no longer the reference: they are frozen (no new
+  CPU-only move families, docs/system/roadmap.md §5), not extended to match the device, and kept
+  only as long as their regression checks against the device still serve. New and changed
+  kernels are written device-first. `src/` stays the host library (data, model, weather, the
+  replica host loop, snapshots, LP).
+- CPU: deterministic checks only (`test/runtests.jl`). The gate for every new or changed CPU move
   family is the move-consistency suite `test/test_moves.jl` (about 10 s after its setups): the
   potential linear between the walk's points, incremental = global cost, reversibility of the
   curve (the same discrete choices at the new state, −t returns to the start, inverse
@@ -110,11 +118,13 @@ average count the 128), so half the machine is 64.
   is validated against LP-based results, the optimum and LP-generated near-optimal
   alternatives (docs/system/validation.md). Diagnosing mixing and running chains from far-apart
   starts are the way to judge a change of the sampler.
-- Device work, in this order: (1) the device code on plain Julia arrays against the CPU
-  reference, with the same prepared moves and the same mock random numbers on both sides
-  (`MockRNG` on the CPU, input arrays on the device), compared exactly or to round-off;
-  (2) the same code compiled by Reactant on the CPU backend
-  (`Reactant.set_default_backend("cpu")`), which must equal (1); (3) the GPU only for timings.
+- Device work, in this order: (1) the device code on plain Julia arrays, checked by
+  deterministic tests of its own (exactness and consistency of the moves on the array form;
+  where a CPU counterpart exists and is unchanged, the comparison against it with the same
+  prepared moves and the same mock random numbers, `MockRNG` on the CPU, input arrays on the
+  device, exactly or to round-off, as a regression check); (2) the same code compiled by
+  Reactant on the CPU backend (`Reactant.set_default_backend("cpu")`), which must equal (1);
+  (3) the GPU for timings and production runs.
   No statistical tests (KS, z-tests, many-chain runs) for the port. Device code uses
   Reactant's own RNG (`ReactantRNG`).
 - **Round-off is not a defect** (2026-11-06, the user: "If the divergence is round off it does

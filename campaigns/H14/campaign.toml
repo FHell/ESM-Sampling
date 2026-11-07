@@ -1,0 +1,29 @@
+# Campaign H14 (docs/campaigns.md, row H14; docs/system/hpc.md). Prepared on login03; the commit of
+# the code is the one hpc/new_campaign.sh pins (it is recorded in every run.toml).
+id = "H14"
+question = "Does the replica–Langevin sampler run on the device (H100), in its ground-truth array form compiled, with the step adaptation of E32 and the device's repair pass; do chains from far-apart starts meet there, and at what cost per step, with every family and with the fast families, with and without the repair pass?"
+design = """
+device_sampler = "replicas" (docs/system/device.md §5.2, §6.2) on 40 nodes daily (configs/chains40
+model: haar basis, physical measure, heuristic start, no bias); 4 chains (low ×0.5, high ×2,
+twice) × 8 weather replicas; 1500 warmup + 3000 production steps; a host checkpoint every 10
+steps, a snapshot every 20 minutes; all replica and Langevin keys at their defaults (sampler.md
+§11.2, §11.4: ε 0.02 per field in units of the capex stiffness, the clip 3 noise sd, sweeps per
+step from D̃ ≤ 10, the repair pass of 4 fast-family sweeps on every row after the Langevin step
+and after the weather uploads). Three lines (list.txt):
+  1 rep40.toml, FAMILIES=all         – every family, repair pass on;
+  2 rep40.toml, default (fast)       – the fast families, repair pass on;
+  3 rep40_norep.toml, FAMILIES=all   – every family, replica_repair_rounds = 0.
+Judged as H13 (production means of every carrier from the low and high chains within their
+spread; the production probes' D̃ < 2 and |gap| < 0.1 with SE < 0.05; the sweeps per step and ε at
+the end of the warmup; the cost per step, device_profile_seconds in summary_device.toml), and
+against H13's CPU lines (the same model and starts).
+Cost: H5 (H100, 40 daily, 4 × 8): 0.20 s per step with the fast families and 10 sweeps, 3.97 s
+with every family and 10 sweeps; the local A40 smoke of this config (2 × 4, fast, 40 steps):
+0.93 s per step, the repair pass 0.72 s of it (the A40's FP64 is slow). Estimated per line 0.5–4 s
+per step with every family (1–10 sweeps per step plus the repair pass), well under 1 s with the
+fast ones: 1–5 h for 4500 steps plus 10 min of compilation. The array asks for 1 day on
+gpupreempt, one H100 each, 16 cores; preemptible (resume from the snapshot).
+Results: summary_replicas.txt and summary_device.toml per run (collected), out.h5 in the archive.
+"""
+list = "campaigns/H14/list.txt"
+submit = "sbatch --time=1-00:00:00 --array=1-3 hpc/jobs/gpu_array.sbatch H14 campaigns/H14/list.txt"

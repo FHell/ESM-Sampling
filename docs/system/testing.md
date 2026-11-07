@@ -2,7 +2,9 @@
 
 This document describes how the code is tested: the exactness tests of the CPU sampler, from
 deterministic consistency checks to an end-to-end comparison of kernels, and the
-verification of the device port against the CPU reference with mock random numbers. It lists
+verification of the device implementation, whose array form is the ground truth (decided
+2026-11-07, the user), with its own deterministic checks and, where a CPU counterpart exists,
+against it with mock random numbers. It lists
 what each test file checks and how to run the tests. The validation of results (convergence,
 comparison with PyPSA-Eur) is in [validation.md](validation.md); the code structure in
 [architecture.md](architecture.md).
@@ -48,13 +50,17 @@ against `kscale` + `kpeak`.
 > It needs references that have converged (longer runs, several seeds, or an exact
 > enumeration on a smaller problem; ledger P6, H8). The operation test passes.
 
-**The device port is verified against the CPU reference, not statistically.** The same
-prepared moves and the same mock random numbers drive both sides (a mock `AbstractRNG` on the
-CPU, input arrays on the device), for a few rounds; then $t$, node values, caches and costs
-are compared exactly where the arithmetic is the same and to round-off otherwise. Order:
-(1) the device code on plain Julia arrays against the CPU, (2) the same code compiled by
-Reactant on the CPU backend, which must equal (1) to round-off from the same input state, (3) the
-GPU only for timings. Over several rounds the compiled chain may part from the arrays: round-off
+**The device array form is the ground truth; it is verified deterministically, not
+statistically.** Order: (1) the device code on plain Julia arrays, by checks of its own (the
+consistency and exactness of the moves on the arrays, the properties of the maps such as the
+repair pass leaving the capacities untouched) and, where a CPU counterpart exists and is
+unchanged, against it as a regression check: the same prepared moves and the same mock random
+numbers drive both sides (a mock `AbstractRNG` on the CPU, input arrays on the device), for a
+few rounds; then $t$, node values, caches and costs are compared exactly where the arithmetic is
+the same and to round-off otherwise; (2) the same code compiled by Reactant on the CPU backend,
+which must equal (1) to round-off from the same input state; (3) the GPU for timings and
+production runs. New device kernels have no CPU counterpart and get the checks of (1) on the
+arrays (the exactness checks of `test_moves.jl` on the device array code: open, roadmap §5). Over several rounds the compiled chain may part from the arrays: round-off
 can flip a discrete choice at a site whose draw is ill-conditioned (case G: one `tdir0` site with
 t ≈ −1202 moved by 0.5 after a 4e-11 difference of the state). That is an equally valid sample,
 not a defect: `test_comp.jl` then checks every round compiled alone from the array input (the
@@ -103,8 +109,8 @@ family needs are listed in [moves/adding_a_move.md](moves/adding_a_move.md) §4.
 | `test_kmove_bias.jl`, `test_bias_dev.jl` | not gates: the learned bias is retired (2026-11-06). With the bias lifted to the chains' level: capacity moves with the bias against the CPU Metropolis forms (arrays and compiled); the device bias change of the same proposals against the CPU bias cache (`bias_delta_k`) and against differences of `bias_term`, the aggregates after commits against a fresh pack, and the compiled `delta_bias` against the arrays |
 | `test_driver_parts.jl` | device chain parameters = host chain parameters |
 | `test_langevin_dev.jl` | replica sampler: capacity scores = `capacity_scores`; the Langevin step with the same normals and the dispatch following = `langevin_capacities`, `follow_capacities!` (2 chains × 2 replicas); the weather upload = `compensate_weather!`; then compiled against arrays |
-| `test_replica_driver.jl` | the device replica driver on arrays against `run_replicas`: weather paths and gate schedule bitwise, the residual drift of the checkpoints; per step the scores, gates, weights, Langevin step and dispatch following against the CPU functions; the device probe (exact copy, frozen slot, scores against `capacity_scores`, the record against `lag_probe`'s formulas, the adaptation); the residual rebuild against `cost_parts` and the row-wise weather upload against the full one (bitwise); stop and resume; the Float32 build uploads Float32 only |
-| `test_replica_compiled.jl` | the replica driver's six programs compiled against arrays (the probe slots frozen; the operation sweep as one program over all families of `ESM_DEVICE_FAMILIES`, compared after every family's loop, so a difference is localised to the family whose loop first differs; 1e-8 for that chain, which accumulates round-off over the families, 1e-9 for the other programs), the HIGHEST precision of the Float32 contractions, and short compiled runs with probes (`ESM_DEVICE_F32=1`: also the Float32 build); only with `ESM_DEVICE_COMPILE=1` |
+| `test_replica_driver.jl` | the device replica driver on arrays against `run_replicas`: weather paths and gate schedule bitwise, the residual drift of the checkpoints; per step the scores, gates, weights, Langevin step and dispatch following against the CPU functions; the device probe (exact copy, frozen slot, scores against `capacity_scores`, the record against `lag_probe`'s formulas, the adaptation); the residual rebuild against `cost_parts` and the row-wise weather upload against the full one (bitwise); stop and resume; the Float32 build uploads Float32 only (A–D without the repair pass); the repair pass (the device's definition): capacities untouched, the cost injected by the following lowered |
+| `test_replica_compiled.jl` | the replica driver's six programs compiled against arrays (the probe slots frozen; the operation sweep as one program over all families of `ESM_DEVICE_FAMILIES`, compared after every family's loop, so a difference is localised to the family whose loop first differs; 1e-8 for that chain, which accumulates round-off over the families, 1e-9 for the other programs), the HIGHEST precision of the Float32 contractions, and short compiled runs with probes and the repair pass (its program `rp` runs the operation kernels of the plan's fast families with Reactant's RNG; `ESM_DEVICE_F32=1`: also the Float32 build); only with `ESM_DEVICE_COMPILE=1` |
 | `test_residual.jl` | the residual rebuild on arrays against `cost_parts` (bitwise; FP64 and Float32 drift after a few sweeps); with `ESM_DEVICE_COMPILE=1` compiled against arrays, and a compiled Metropolis run stopped and resumed: the drift and the guard counts per chain and checkpoint recorded and continued |
 | `test_exact_dev.jl`, `diag_exact_soc.jl` | statistical runs; off unless `RUN_STAT=1` |
 

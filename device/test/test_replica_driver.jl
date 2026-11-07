@@ -12,7 +12,10 @@
 #      scores, the adaptation and the per-chain steps uploaded; the residual rebuild against
 #      `rebuild_r`/`cost_parts`; the row-wise weather upload against the full one (bitwise);
 #   C. snapshot, stop (exit 75) and resume in the CPU driver's layout;
-#   D. the Float32 build uploads Float32 only (`ftconv`) and runs a step.
+#   D. the Float32 build uploads Float32 only (`ftconv`) and runs a step;
+#   E. the repair pass (the device's own definition, the ground truth: docs/system/device.md §6.2):
+#      sweeps of the plan's fast families after the following; capacities untouched, the cost the
+#      following injected lowered. A–D compare against the CPU without it (replica_repair_rounds = 0).
 # The compiled programs against these arrays: test_replica_compiled.jl (ESM_DEVICE_COMPILE=1).
 #   julia --project=device -t 8 device/test/test_replica_driver.jl
 using ESMDevice, ESMSampling, Random, Test, Printf
@@ -30,6 +33,7 @@ function testcfg(name)
     cfg.data = joinpath(ROOT, "data", "processed", "model.h5")
     cfg.out = joinpath(OUTD, name, "out.h5"); mkpath(dirname(cfg.out))
     cfg.checkpoint = ""; cfg.stop_file = ""; cfg.verbose = false
+    cfg.replica_repair_rounds = 0              # A–D against the CPU functions without the repair pass (E checks it)
     cfg.mlda_warmup, cfg.nsamples, cfg.device_sweeps = 4, 4, 1      # a host checkpoint every step (8 trace entries, as the CPU)
     return cfg
 end
@@ -300,4 +304,32 @@ end
     @test all(isfinite, R32.dev[:kg]) && all(isfinite, R32.dev[:st].r)
     dr = F.replica_rebuild!(R32)
     @printf("  Float32 build: residual drift after one step %.2e MW (FP64 build ≈ 1e-11)\n", maximum(dr))
+end
+
+# ---------------------------------------------------------------- E. the repair pass (device definition)
+@testset "repair pass: fast-family sweeps after the following; capacities untouched, injected cost lowered" begin
+    cfg = testcfg("repair")
+    cfg.replica_repair_rounds = 3
+    RD = D.replica_device_setup(cfg; families=FAMS, compile=false)
+    dev = RD.dev
+    @test dev[:rp] !== nothing && D.repair_families(dev[:pl].fams) == FAMS
+    rows = [D.slotrow(RD, c, j) for c in 1:RD.nch for j in 1:RD.Mr]
+    cost() = Float64.(D.host(dev[:rb](dev[:st], dev[:kg], dev[:ks], dev[:dn], dev[:cr], dev[:cap])[3]))
+    D.replica_device_step!(RD, 1)
+    for it in 2:4
+        moved, tw = D.replica_device_weather!(RD, it)
+        acc = D.replica_device_operation!(RD)
+        op0 = cost()
+        rp = dev[:rp]; dev[:rp] = nothing                       # the Langevin step and the following, without the repair
+        D.replica_device_capacity!(RD, it, acc, moved, tw)
+        dev[:rp] = rp
+        op1 = cost()
+        caps = (copy(dev[:kg]), copy(dev[:ks]), copy(dev[:RS].kr))
+        D.replica_device_repair!(RD)
+        op2 = cost()
+        @test (dev[:kg], dev[:ks], dev[:RS].kr) == caps         # the repair changes only the dispatch
+        inj, rem = sum(op1[rows] .- op0[rows]), sum(op2[rows] .- op0[rows])
+        @printf("  step %d: cost injected by the following %.4g, after the repair %.4g (€, summed over the replica rows)\n", it, inj, rem)
+        @test inj <= 0 || rem < inj                             # (a following that lowered the cost: nothing to repair)
+    end
 end

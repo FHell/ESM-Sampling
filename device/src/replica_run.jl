@@ -18,8 +18,8 @@
 #      in-flight windows of the probe, the drift weights with the tilt (`drift_weights`);
 #   4. the Langevin step of the shared capacities on the weighted replica scores and the dispatch
 #      following in every replica (`lgv_pass_rng`; per-chain steps η_w = ε/Γ, the clip in noise
-#      units); the probe slots are frozen. Not on the device: the repair pass of the following
-#      (src/replicas.jl `repair_dispatch!`; Status: missing, docs/system/device.md §6.2);
+#      units); the probe slots are frozen; then the repair pass: `replica_repair_rounds` sweeps of
+#      the plan's fast families on every row (`rp`; also after a weather upload; device.md §6.2);
 #   5. every `replica_probe_every` steps, per chain, a lag probe on the device: the candidate
 #      replica is copied into the chain's probe slot (`copy_rows`), which then runs the device's
 #      operation sweeps at frozen (k, x) with weight 0 in the drift; after `replica_probe_len`
@@ -85,7 +85,7 @@ the plain functions on Arrays. `args` holds the arguments of every program to co
 row copy, only with probe slots). Returns (programs as a NamedTuple sw, sa, lg, wu, pc; compile
 seconds). `sw` is the operation sweep with the guard counter: (st, g) → (st, g) (`run_sweeps_g`).
 """
-function replica_programs(fv::Val, dims::Val, ph::Val, comp::Val, kw, args; compile::Bool)
+function replica_programs(fv::Val, dims::Val, ph::Val, comp::Val, kw, args; compile::Bool, rfv=nothing)
     sw(st, g, cp, sp, k, tabs, ns, rng) = run_sweeps_g(st, g, cp, sp, k, tabs, ns, rng, fv)
     sa(st, kg, ks, RS, KP, RP, acc, wt) = score_acc(st, kg, ks, RS, KP, RP, acc, wt, dims, ph; βv=kw.βv, βk=kw.βk)
     lg(st, kg, ks, RS, dn, cr, cap, KP, RP, LP, acc, W, rng, wsh, rg, sg) =
@@ -94,13 +94,14 @@ function replica_programs(fv::Val, dims::Val, ph::Val, comp::Val, kw, args; comp
     wu(st, kg, ks, RS, dn, cr, KP, RP, D0, c0, A, pos, chg, wsh) = weather_rows(st, kg, ks, RS, dn, cr, KP, RP, D0, c0, A, pos, chg, wsh,
                                                                                 dims, comp)
     pc(st, cp, kg, ks, RS, dn, cr, cap, src) = copy_rows(st, cp, kg, ks, RS, dn, cr, cap, src)
-    fns = (; sw, sa, lg, wu, pc)
+    rp(st, cp, sp, k, tabs, ns, rng) = run_sweeps(st, cp, sp, k, tabs, ns, rng, rfv)     # the repair pass (fast families)
+    fns = rfv === nothing ? (; sw, sa, lg, wu, pc, rp=nothing) : (; sw, sa, lg, wu, pc, rp)
     tc = Dict{String,HostFloat}()
     compile || return fns, tc
-    lab = (sw="operation", sa="score", lg="langevin", wu="weather", pc="copy")
+    lab = (sw="operation", sa="score", lg="langevin", wu="weather", pc="copy", rp="repair")
     out = Dict{Symbol,Any}()
     for k in keys(fns)
-        haskey(args, k) || continue
+        (haskey(args, k) && fns[k] !== nothing) || continue
         tc[lab[k]] = @elapsed out[k] = ftcompile(() -> @compile fns[k](args[k]...))
     end
     return NamedTuple{keys(fns)}(Tuple(get(out, k, nothing) for k in keys(fns))), tc
@@ -132,6 +133,26 @@ probe_steps(ctl, inner::Int=ctl.inner) = (cld(ctl.probe_len, inner), cld(ctl.pro
 
 "Operation sweeps per step of the device rows: the largest of the chains' (`R.inner`)."
 device_inner(RD) = maximum(R.inner for R in RD.sets)
+
+"Families of the repair pass: the plan's families among `FAMILIES_FAST` (one time step per site, cheap)."
+repair_families(fams) = Tuple(f for f in fams if f in FAMILIES_FAST)
+
+"""
+    replica_device_repair!(RD)
+
+The repair pass of the dispatch following on the device (docs/system/device.md §6.2): when it is on
+(`replica_repair_rounds` > 0 and the plan has fast families), `replica_repair_rounds` sweeps of the
+plan's fast families on every row (`run_sweeps`; the operation stream; no guard counts). It changes
+only the dispatch. Called after the Langevin step with the following and after a weather upload.
+"""
+function replica_device_repair!(RD)
+    dev = RD.dev
+    dev[:rp] === nothing && return nothing
+    RD.tim["repair"] += @elapsed (dev[:st] = dev[:rp](dev[:st], dev[:cp], dev[:sp], dev[:kk], dev[:tabs], dev[:nrep], dev[:drng]);
+                                  RD.sync && sync!(dev[:st].r))
+    RD.fresh = false
+    return nothing
+end
 
 "State of a device replica run (host and device sides)."
 mutable struct ReplicaDevice
@@ -260,8 +281,12 @@ function replica_device_setup(cfg::ML.Config; families=FAMILIES_FAST, budget=DEN
             wu=(dev[:st], dev[:kg], dev[:ks], dev[:RS], dev[:dn], dev[:cr], dev[:KP], dev[:RP], R(D0h), R(c0h), R(Ah), R(ones(Int, C)),
                 R(zeros(C)), dev[:wsh]))
     np > 0 && (args = merge(args, (; pc=(dev[:st], dev[:cp], dev[:kg], dev[:ks], dev[:RS], dev[:dn], dev[:cr], dev[:cap], R(collect(1:C))))))
-    progs, tc = replica_programs(Val(pl.fams), dims, Val(P.E.measure == :physical), Val(ctl.comp), kw, args; compile=compile)
-    dev[:sw], dev[:sa], dev[:lg], dev[:wu], dev[:pc] = progs.sw, progs.sa, progs.lg, progs.wu, progs.pc
+    rfams = repair_families(pl.fams)                                    # the repair pass: sweeps of the plan's fast families
+    dev[:nrep] = num(ctl.repair_rounds)
+    rfv = (ctl.repair_rounds > 0 && !isempty(rfams)) ? Val(rfams) : nothing
+    rfv === nothing || (args = merge(args, (; rp=(dev[:st], dev[:cp], dev[:sp], dev[:kk], dev[:tabs], dev[:nrep], dev[:drng]))))
+    progs, tc = replica_programs(Val(pl.fams), dims, Val(P.E.measure == :physical), Val(ctl.comp), kw, args; compile=compile, rfv)
+    dev[:sw], dev[:sa], dev[:lg], dev[:wu], dev[:pc], dev[:rp] = progs.sw, progs.sa, progs.lg, progs.wu, progs.pc, progs.rp
     dev[:rb], tcr = rebuild_program(M, rebuild_dims(C, M, ix), R, (dev[:st], dev[:kg], dev[:ks], dev[:dn], dev[:cr], dev[:cap]);
                                     compile=compile)
     compile && (tc["rebuild"] = tcr)
@@ -270,8 +295,8 @@ function replica_device_setup(cfg::ML.Config; families=FAMILIES_FAST, budget=DEN
                             isempty(tc) ? "" : "; compiled: " * join((@sprintf("%s %.0f s", k, v) for (k, v) in tc), ", ")))
     RD = ReplicaDevice(cfg, P, info, ctl, ctlw, LM, F, kref, M, ix, unit_map(P, ix), dims, nch, Mr, Mp, sets, kinds, rr, snap,
                        dev, deepcopy(S), copy(wsh), wb, Any[nothing for _ in 1:nch], falses(nch), true, sync, compile,
-                       Dict(k => 0.0 for k in ("weather_host", "weather", "operation", "score", "gate", "langevin", "probe", "download",
-                                               "rebuild", "host")), tc, 0)
+                       Dict(k => 0.0 for k in ("weather_host", "weather", "operation", "score", "gate", "langevin", "repair", "probe",
+                                               "download", "rebuild", "host")), tc, 0)
     if snap === nothing && cfg.replica_init_sweeps > 0         # the dispatch of the fresh weather at fixed k
         dev[:st], dev[:gc] = dev[:sw](dev[:st], dev[:gc], dev[:cp], dev[:sp], dev[:kk], dev[:tabs], num(cfg.replica_init_sweeps), dev[:drng])
         dev[:gc] = dev[:gz]()                                  # the guard counts cover the steps of the run
@@ -375,6 +400,7 @@ function replica_device_weather!(RD::ReplicaDevice, it::Int)
         tim["weather"] += @elapsed for part in Iterators.partition(cj, RD.wb)
             replica_weather_upload!(RD, part)
         end
+        replica_device_repair!(RD)
     end
     return moved, tw
 end
@@ -463,6 +489,7 @@ function replica_device_capacity!(RD::ReplicaDevice, it::Int, acc, moved, tw)
     end
     dev[:nclip] = diag.nclip                     # read at the host checkpoint (no wait for the step here)
     RD.fresh = false
+    replica_device_repair!(RD)                   # the repair pass of the following
     RD.Mp > RD.Mr && (tim["probe"] += @elapsed replica_device_probes!(RD, it, recs))
     return recs
 end

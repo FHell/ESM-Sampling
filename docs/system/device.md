@@ -1,12 +1,15 @@
-# The GPU port (ESMDevice)
+# The device implementation (ESMDevice)
 
-This document describes the device version of the fine-level sampler in `device/`
+This document describes the device implementation of the fine-level sampler in `device/`
 (package `ESMDevice`, Reactant.jl/XLA): its scope, state layout, move representation and exact
 line sampler, the round schedule, the capacity pass, the host loop, and what is done and what
-remains. The port is under active development; the detailed state of the current phase is
-kept by the device work in `docs/reactant_phase3.md`, and this document must be updated with
-it. The CPU sampler it reproduces is in [sampler.md](sampler.md), the verification rules in
-[testing.md](testing.md).
+remains. **Its array form is the ground truth implementation of the sampler's kernels**
+(decided 2026-11-07, the user: "Device/array form is now the ground truth implementation."):
+`device/src` run on plain Julia arrays defines them, the compiled form must equal it, and
+production runs are device runs. The CPU sampler of [sampler.md](sampler.md) (`src/`), from
+which the port started and against which it was verified, is frozen and no longer the
+reference ([roadmap.md](roadmap.md) §5); where the two differ, this document states the
+definition. The verification rules are in [testing.md](testing.md).
 
 ## 1. Scope
 
@@ -570,10 +573,19 @@ the sweeps queue without waits (the device time then shows in the parts that dow
 > probe waits for the slot). A probe in flight at a snapshot is not saved: a resumed run starts with
 > idle slots.
 >
-> **Status: missing.** The repair pass of the dispatch following and of the weather steps
-> (`repair_dispatch!`, [sampler.md](sampler.md) §11.2) is CPU only: the device has no sweep
-> restricted to chosen time steps, so its replicas rely on the sweeps per step (adapted from
-> $\tilde D$) alone. All rows run the largest sweeps per step of the chains.
+**Repair pass** (`replica_device_repair!`, the definition of the ground truth): after the
+Langevin step with the dispatch following, and after a weather upload when replicas moved,
+`replica_repair_rounds` sweeps of the plan's fast families (`repair_families`: those of
+`FAMILIES_FAST`, one time step per site) on every row (`rp`, `run_sweeps` with the operation
+stream; no guard counts; the probe slots get them too). It changes only the dispatch and takes
+the shedding and box excess that the following and the weather upload inject back toward the
+dispatch equilibrium at the new capacities (experiment E32). It differs from the CPU form
+(`repair_dispatch!`: sweeps restricted to the time steps whose cost rose, with a stopping rule):
+on the device a sweep costs the same whatever the subset (every round is one batch), the CPU
+selected nearly every step anyway (E32, E6), and a stopping rule would need a host
+synchronisation per step; `replica_repair_tol` and `replica_repair_rel` are CPU only. Its
+arithmetic is that of the operation sweeps, whose compiled form is checked against the arrays
+(test_replica_compiled.jl). All rows run the largest sweeps per step of the chains.
 
 **Verification.** `device/test/test_replica_driver.jl` (arrays, against the CPU): the weather paths
 and gate schedules of a run equal those of `run_replicas` bitwise, and the residual drift of its

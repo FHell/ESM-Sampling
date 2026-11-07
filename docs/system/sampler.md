@@ -511,7 +511,9 @@ Then:
    `steps`, the plain families), repeated on the steps still above the tolerance until their
    excess is at most `replica_repair_rel` of the first or `replica_repair_rounds` passes are done.
    It changes only the dispatch. The steps are chosen from the state, so the pass belongs to the
-   following map (a map toward the equilibrium at $k'$), not to the π-invariant operation kernel.
+   following map (a map toward the equilibrium at $k'$), not to the π-invariant operation kernel. This
+   is the CPU form; the device form, which is the ground truth (device.md §6.2), sweeps the fast
+   families on every time step a fixed number of times.
 
 ### 11.3 The gate
 

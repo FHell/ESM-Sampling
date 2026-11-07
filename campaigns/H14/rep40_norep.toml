@@ -1,0 +1,24 @@
+# Campaign H14 (docs/campaigns.md, campaigns/H14/campaign.toml): the replica–Langevin sampler on the
+# device (device_sampler = "replicas", docs/system/device.md §5.2, §6.2) with the step adaptation of
+# E32 (sampler.md §11.2, §11.4) and the device's repair pass: 4 chains (low ×0.5, high ×2, twice)
+# × 8 weather replicas on 40 nodes daily, 1500 warmup + 3000 production steps, a host checkpoint
+# every 10 steps. Without the repair pass (replica_repair_rounds = 0); otherwise the defaults.
+data = "data/processed/model.h5"
+out = "results/h14_rep40_norep.h5"
+basis = "haar"
+storage = "soc"
+renewables = "load"
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+nchains = 4
+chain_starts = ["low", "high"]
+mlda_warmup = 1500
+nsamples = 3000
+device_backend = "gpu"
+device_sweeps = 10              # replica steps per host checkpoint
+device_sampler = "replicas"
+replicas = 8
+checkpoint_minutes = 20
+replica_repair_rounds = 0

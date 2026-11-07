@@ -50,8 +50,8 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 ## Open to-dos
 - **Replica sampler: validate the new step adaptation** (E32, sampler.md §11.2, §11.4): campaign
   H13 (40 nodes daily, `full` / `norep` / `inner1` × low/high). Then H4 at 256 nodes and H11 with
-  the rule that H13 supports. Open from E32: the noise ceiling of the step (not built); the repair
-  pass on the device (Status: missing, device.md §6.2).
+  the rule that H13 supports; on the device H14. Open from E32: the noise ceiling of the step (not
+  built).
 - **Storage states far outside their box that the local moves do not leave** (E32,
   `results/e32_replica_lag/h4_penalty.jl`): H4's stuck replica (daily low, replica 6, penalty
   1.0e12 €) carries 9.7e11 € on the PHS unit at node 38 (830 MW; SoC fraction −1.3e4 … 8.2e4 on 4
@@ -229,6 +229,32 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   nice wrapper as `julia_cmd`; a CLAUDE.md note or a wrapper default would prevent it.
 
 ## Log
+
+### 2026-11-07 (device: ground truth, the repair pass, H14)
+
+- **Decision** (the user: "We need to be able to run on device. Get the device up and running.
+  Record a new decision: Device/array form is now the ground truth implementation."): the device
+  code on plain arrays defines the sampler's kernels, the compiled form must equal it, the CPU
+  kernels are frozen and no longer the reference. Recorded in CLAUDE.md (testing rules, intro;
+  the copy in `/p/projects/coen/esm/CLAUDE.md`, outside git, synced), roadmap.md §5, device.md
+  (intro), testing.md (intro, §1, §6), sampler.md §11.4.
+- **The repair pass on the device** (device.md §6.2): `replica_device_repair!` in
+  `device/src/replica_run.jl`, `replica_repair_rounds` sweeps of the plan's fast families
+  (`repair_families`) on every row, after the Langevin step with the following and after a
+  weather upload, as its own compiled program (`rp`, "repair" in the profile). It is the
+  definition now; the CPU's targeted form (`repair_dispatch!`, only the time steps whose cost
+  rose) is not ported (E6: almost every day is selected at 40 nodes anyway). Test:
+  `device/test/test_replica_driver.jl` testset E (the CPU comparisons run with
+  `replica_repair_rounds = 0`): capacities untouched, the cost the following injected lowered
+  (summed over the replica rows: +1.9e11 € → −4.7e11, +7.1e10 → −1.0e11, +2.8e11 → +8.0e10 at
+  steps 2–4); the whole file 48/48 (15.9 min, 4 threads).
+- **A40 smoke** (login03, `campaigns/H14/rep40.toml` cut to 2 chains × 4 replicas, 20 + 20
+  steps, fast families, GPU): compiled in 7 min (operation 164 s, score 52 s, Langevin 52 s,
+  rebuild 33 s, repair 29 s, weather 11 s), then 0.93 s per step, of it the repair pass 0.72 s
+  (8 fast sweeps; the A40's FP64 is slow), the operation sweep 0.14 s; sweeps per step stayed 1
+  (D̃ 0.8 and 1.9), r drift ≤ 1.4e-10 MW, no guard fired.
+- **H14 prepared** (campaigns/H14: every family with and without the repair pass, the fast
+  families with it; 4 chains × 8 replicas, 1500 + 3000 steps; gpupreempt, 1 day).
 
 ### 2026-11-06 (cluster, login03: model files rebuilt, campaigns submitted, device tests)
 

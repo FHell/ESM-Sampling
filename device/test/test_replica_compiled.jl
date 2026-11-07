@@ -194,6 +194,10 @@ if COMPILE
         end
         LPh = D.lgv_params(res.P, res.RD.M, res.RD.ix; κs=res.RD.ctl.κs, ηw=[R.ηw for R in res.sets])
         @test Array(res.RD.dev[:LP].ηg) == LPh.ηg                # the adapted steps uploaded
+        # the repair pass compiled and run (`rp`: run_sweeps of the plan's fast families, the kernels of
+        # the `op` check above, with Reactant's RNG instead of given uniforms)
+        @printf("  repair pass: compile %.0f s, %.2f s in the run\n", get(res.RD.tc, "repair", NaN), res.RD.tim["repair"])
+        @test res.RD.ctl.repair_rounds > 0 && res.RD.dev[:rp] !== nothing && haskey(res.RD.tc, "repair") && res.RD.tim["repair"] > 0
     end
     if get(ENV, "ESM_DEVICE_F32", "") == "1"
         @testset "the replica driver compiled, Float32 build: a short run" begin

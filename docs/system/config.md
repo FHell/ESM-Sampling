@@ -162,9 +162,9 @@ fine-weather keys are not used.
 | `replica_inner` | 1 | operation sweeps per replica and step at the start (the scores of the last; adapted per chain in the warmup, sampler.md §11.4) |
 | `replica_inner_max` | 10 | ... at most this many |
 | `replica_d_hi`, `replica_d_lo` | 2.0, 0.5 | one more sweep per step when the probes' mean dispatch relaxation $\tilde D$ (nats per operation coordinate) exceeds `replica_d_hi`, one fewer below `replica_d_lo` |
-| `replica_repair_rounds` | 4 | repair passes after the dispatch following and the weather steps (0: off; sampler.md §11.2) |
-| `replica_repair_tol` | 1.0 | ... on the time steps whose cost rose by more than this (MW of shedding over the step, at `c_shed`) |
-| `replica_repair_rel` | 0.05 | ... until their excess is below this fraction of the first |
+| `replica_repair_rounds` | 4 | repair passes after the dispatch following and the weather steps (0: off): on the device sweeps of the fast families on every row (device.md §6.2); on the CPU sweeps of the time steps below (sampler.md §11.2) |
+| `replica_repair_tol` | 1.0 | CPU form: on the time steps whose cost rose by more than this (MW of shedding over the step, at `c_shed`) |
+| `replica_repair_rel` | 0.05 | CPU form: until their excess is below this fraction of the first |
 | `replica_theta` | 0.0 | continuous pCN angle per step (0: off) |
 | `replica_burst_every` | 40 | a pCN burst per replica every this many steps, staggered over the replicas (0: off) |
 | `replica_burst_angle` | 0.3 | the burst angle $\varphi$ |
