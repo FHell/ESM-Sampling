@@ -1,0 +1,8 @@
+# ESM-Sampling: the esm256 configuration (config.esm.yaml) at 40 clusters, as an overlay read after
+# it (snakemake --configfile config/config.esm.yaml config/config.esm40.yaml): the network of the
+# 40-node comparison with PyPSA's own MGA (campaign H11; hpc/prepare_data.sh pypsa40).
+run:
+  name: esm40
+clustering:
+  cluster_network:
+    n_clusters: 40

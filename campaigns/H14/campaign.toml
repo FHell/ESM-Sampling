@@ -27,3 +27,8 @@ Results: summary_replicas.txt and summary_device.toml per run (collected), out.h
 """
 list = "campaigns/H14/list.txt"
 submit = "sbatch --time=1-00:00:00 --array=1-3 hpc/jobs/gpu_array.sbatch H14 campaigns/H14/list.txt"
+commit = "ca6902391a8077e5ad6f3e53c6d750d8dc273a1b"
+created = "2026-11-07T12:13:46+01:00"
+code = "/p/projects/coen/esm/campaigns/H14/code"
+runs = "/p/tmp/hellmann/esm/runs/H14"
+archive = "/p/projects/coen/esm/archive/H14"

@@ -9,6 +9,9 @@
 #   bash hpc/prepare_data.sh all        small, then pypsa256                             [internet: io]
 #   bash hpc/prepare_data.sh pypsa256ts model256_pypsa.h5: the esm256 network with its own time series
 #                                       (2013) as the weather; no internet, needs pypsa256 first
+#   bash hpc/prepare_data.sh pypsa40    the PyPSA-Eur build esm40 (config.esm.yaml at 40 clusters,
+#                                       overlay config.esm40.yaml), then model40_pypsa.h5 (its own
+#                                       series, 2013); reuses the esm256 build's downloads   [io]
 #   bash hpc/prepare_data.sh era5 [years, default 2003,2010,2013,2017]
 #        model256_era5.h5 from the cluster's ERA5 folder: no internet, needs pypsa256 first;
 #        run it on a compute node (hpc/jobs/era5.sbatch, standby). The window year 2013 must be
@@ -20,7 +23,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/env.sh"
 esm_dirs
-what="${1:?usage: prepare_data.sh small|pypsa256|pypsa256ts|all|era5}"
+what="${1:?usage: prepare_data.sh small|pypsa256|pypsa256ts|pypsa40|all|era5}"
 cd "$ESM_CODE"
 [ -e data ] || ln -s "$ESM_PROJ/data" data
 cores="${SLURM_CPUS_PER_TASK:-4}"
@@ -92,6 +95,27 @@ build_pypsa256ts() {
     record data/processed/model256_pypsa.h5 "PyPSA-Eur $rev composed_2050.nc; prepare_data.py --network composed_2050.nc --pypsa-series --out data/processed/model256_pypsa.h5"
 }
 
+build_pypsa40() {
+    local pe="$ESM_PROJ/external/pypsa-eur"
+    local rev; rev=$(cut -d' ' -f1 configs/pypsa-eur/REVISION)
+    [ -d "$pe/.git" ] && [ -x "$pe/.venv/bin/snakemake" ] || { echo "prepare_data.sh pypsa40: run pypsa256 first (the PyPSA-Eur clone and its environment)" >&2; exit 2; }
+    git -C "$pe" checkout -q "$rev"
+    cp configs/pypsa-eur/config.esm.yaml "$pe/config/config.esm.yaml"
+    cp configs/pypsa-eur/config.esm40.yaml "$pe/config/config.esm40.yaml"
+    (
+        cd "$pe"
+        export XDG_CACHE_HOME="$ESM_PROJ/external/cache/xdg" TMPDIR="$ESM_PROJ/external/cache/tmp" \
+               MPLCONFIGDIR="$ESM_PROJ/external/cache/mpl" PATH="$pe/.venv/bin:$PATH"
+        nice -n 10 snakemake resources/esm40/networks/composed_2050.nc --cores "$cores" \
+            --configfile config/config.esm.yaml config/config.esm40.yaml --rerun-incomplete \
+            --storage-cached-http-cache "$ESM_PROJ/external/cache/xdg/snakemake-pypsa-eur"
+    )
+    local net="$pe/resources/esm40/networks/composed_2050.nc"
+    # as pypsa256ts: the network's p_max_pu per generator row and its loads (2013) as the weather
+    py scripts/prepare_data.py --raw data/raw --out data/processed/model40_pypsa.h5 --network "$net" --pypsa-series
+    record data/processed/model40_pypsa.h5 "PyPSA-Eur $rev, snakemake composed_2050.nc (config.esm.yaml + config.esm40.yaml); prepare_data.py --network composed_2050.nc --pypsa-series --out data/processed/model40_pypsa.h5"
+}
+
 build_era5() {
     local years="${1:-2003,2010,2013,2017}"
     local pe="$ESM_PROJ/external/pypsa-eur"
@@ -125,8 +149,9 @@ case "$what" in
     small)    build_small ;;
     pypsa256) build_pypsa256 ;;
     pypsa256ts) build_pypsa256ts ;;
+    pypsa40)  build_pypsa40 ;;
     all)      build_small; build_pypsa256 ;;
     era5)     build_era5 "${2:-}" ;;
-    *)        echo "prepare_data.sh: small, pypsa256, pypsa256ts, all or era5 [years]" >&2; exit 2 ;;
+    *)        echo "prepare_data.sh: small, pypsa256, pypsa256ts, pypsa40, all or era5 [years]" >&2; exit 2 ;;
 esac
 echo "prepare_data.sh: done ($what); provenance in $ESM_PROJ/data/processed/PROVENANCE.toml"

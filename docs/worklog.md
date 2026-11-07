@@ -247,14 +247,23 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   `device/test/test_replica_driver.jl` testset E (the CPU comparisons run with
   `replica_repair_rounds = 0`): capacities untouched, the cost the following injected lowered
   (summed over the replica rows: +1.9e11 € → −4.7e11, +7.1e10 → −1.0e11, +2.8e11 → +8.0e10 at
-  steps 2–4); the whole file 48/48 (15.9 min, 4 threads).
+  steps 2–4); the whole file 48/48 (15.9 min, 4 threads). `test_replica_compiled.jl`
+  (ESM_DEVICE_COMPILE=1, CPU backend) 23/23: the six programs = arrays (operation 1.8e-11, Langevin
+  4.9e-12), the short compiled run with the repair pass (compile 25 s).
 - **A40 smoke** (login03, `campaigns/H14/rep40.toml` cut to 2 chains × 4 replicas, 20 + 20
   steps, fast families, GPU): compiled in 7 min (operation 164 s, score 52 s, Langevin 52 s,
   rebuild 33 s, repair 29 s, weather 11 s), then 0.93 s per step, of it the repair pass 0.72 s
   (8 fast sweeps; the A40's FP64 is slow), the operation sweep 0.14 s; sweeps per step stayed 1
   (D̃ 0.8 and 1.9), r drift ≤ 1.4e-10 MW, no guard fired.
-- **H14 prepared** (campaigns/H14: every family with and without the repair pass, the fast
-  families with it; 4 chains × 8 replicas, 1500 + 3000 steps; gpupreempt, 1 day).
+- **H14 submitted** (campaigns/H14: every family with and without the repair pass, the fast
+  families with it; 4 chains × 8 replicas, 1500 + 3000 steps): `new_campaign.sh H14` at ca69023
+  with the workload `fast,all` (38 min), array 2959725 (gpupreempt, 1 day).
+- **MGA against MCMC sooner** (user: "PyPSA MGA at coarser resolution?"; "Don't do anything on
+  Gurobi. Proceed with the rest"): H11 moves to 40 nodes, on PyPSA-Eur's own network at 40
+  clusters of the same 10 countries (esm40), where PyPSA's LP is about 1/6 of esm256's and the
+  sampler is the configuration of H13/H14. D5 (`prepare_data.sh pypsa40`: the esm40 build, then
+  `model40_pypsa.h5` with the network's own 2013 series). A one-minute standby job (2959715)
+  showed the compute nodes reach neither token.gurobi.com nor PyPI (the login nodes do).
 
 ### 2026-11-06 (cluster, login03: model files rebuilt, campaigns submitted, device tests)
 

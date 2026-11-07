@@ -347,6 +347,7 @@ requeued or resubmitted job continues from its kept downloads and outputs.
 | D2 | `sbatch hpc/jobs/data.sbatch pypsa256` | internet (QOS io); independent of D1 | the PyPSA-Eur build `esm256`, then `model256.h5` (256 nodes, NASA POWER weather) | the longest (limit 3 days) |
 | D3 | `sbatch --dependency=afterok:<job id of D2> hpc/jobs/era5.sbatch [years]` | D2 (`model256.h5` and the `esm256` resources) | `model256_era5.h5` (256 nodes, ERA5 weather) | not measured yet (limit 24 h, continues when requeued) |
 | D4 | `sbatch --dependency=afterok:<job id of D2> hpc/jobs/data.sbatch pypsa256ts` | D2 (the `esm256` network `composed_2050.nc`); no internet | `model256_pypsa.h5` (256 nodes, the network's own series for 2013 as one weather year: renewable `p_max_pu` per generator row and nodal loads; checked against the network) | about 10 s and 0.7 GB locally |
+| D5 | `sbatch hpc/jobs/data.sbatch pypsa40` | D2's PyPSA-Eur clone, environment and downloads (QOS io) | the PyPSA-Eur build `esm40` (`config.esm.yaml` with the overlay `config.esm40.yaml`: 40 clusters of the same 10 countries), then `model40_pypsa.h5` (40 nodes, the network's own series for 2013, as D4) | the `esm256` build's rules sum to 18 min |
 
 D1 and D2 can be submitted together. Files built without the corrected wind calibration
 ([data_sources.md](data_sources.md) §2; their `PROVENANCE.toml` commit has no `smallest_root`
