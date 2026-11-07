@@ -110,7 +110,8 @@ moves touching these terms use the plain evaluation instead of the recorded-term
 - **Nodes.** Coordinates per step grow linearly with $N$. The per-move cost of the local
   families is constant, that of the atoms and the dense families grows with $N$: from 40 to
   256 nodes the plain sweep grows 15 times (0.51 to 7.65 s) for 6.4 times the nodes. The dense
-  families must be localized before full-Europe sizes.
+  families must be localized before full-Europe sizes (the scaling rule of
+  [moves/README.md](moves/README.md): every family at most $O(TN\log(TN))$ per sweep).
 - **Model completion** raises the coordinates per step at 256 nodes from 1 280 to 2 040
   (commitment fields, brownfield fleets).
 

@@ -95,6 +95,18 @@ average count the 128), so half the machine is 64.
 - **No subagents on the login node** (2026-11-06, the user: "no subagents on this machien
   please"). Reviews, audits and plans are done in the main session, and the report says so.
 
+## Design rules
+
+- **Moves scale linearly in T × N** (2026-11-07, the user: "record the rule that the moves we
+  built should be Linear or at most log linear in TxN"): one sweep of every move family costs at
+  most $O(TN\log(TN))$ in the time steps $T$ times the nodes $N$ (per chain): the cost per move is
+  bounded independently of $N$ and $T$ up to logarithmic factors, and the number of moves per sweep
+  is $O(TN)$; a dense move ($O(N)$ per move) is allowed only at $O(T)$ moves per sweep. A new or
+  changed family states its cost per sweep in $T$ and $N$ in its document
+  (docs/system/moves/adding_a_move.md); families outside the rule carry a "Status: deviation" note
+  (docs/system/moves/README.md, "Scaling rule") and are brought within it or replaced before
+  full-Europe sizes.
+
 ## Testing rules
 
 - **The device code in its array form is the ground truth implementation** (2026-11-07, the

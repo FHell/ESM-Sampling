@@ -21,6 +21,25 @@ family name and whether the device port has it.
 
 How to add a family, with its tests and its device port: [adding_a_move.md](adding_a_move.md).
 
+## Scaling rule
+
+One sweep of every family costs at most $O(TN\log(TN))$ in the time steps $T$ times the nodes $N$
+(per chain): a cost per move bounded independently of $N$ and $T$ up to logarithmic factors, and
+$O(TN)$ moves per sweep; a dense move ($O(N)$ per move) only at $O(T)$ moves per sweep (CLAUDE.md,
+design rules; the user, 2026-11-07). Each family's document states its cost per sweep. The
+nested bases are within it: the Haar atoms and the cell levels touch $O(N\log N)$ nodes per
+step over all their coordinates, the dyadic storage blocks $O(T\log T)$ steps per unit.
+
+> **Status: deviation.** Measured against the rule (H100, campaign H5, every family at 40 × 6 h and
+> 256 × daily: 1.6 times the node-steps, so a family within the rule costs about 1.6 times as much
+> per sweep): `tpot` 3.0×, `tdir` 2.5×, `tdir0` 3.5×, `xpair` 2.8×, the cell levels 2.3×, the
+> `sblkg{L}` levels 2.1× (their cost per move 27 µs at 40 nodes, 316 µs at 256: the cell–class
+> groups grow with $N$); on the CPU the basis atoms (the plain sweep 15× for 6.4× the nodes,
+> [../performance.md](../performance.md) §5). The two shapes change $N$ and $T$ together, so
+> the exponents in $N$ alone are not measured; the other families grew at most 1.6×. These
+> families are to be localized (bounded groups, sparse directions, fewer dense moves per sweep)
+> or replaced before full-Europe sizes.
+
 ## Where each family runs
 
 | family | CPU kernel (`fine_kernel`) | device |

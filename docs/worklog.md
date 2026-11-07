@@ -48,6 +48,11 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 100 standby jobs (CLAUDE.md).
 
 ## Open to-dos
+- **Scaling rule audit** (CLAUDE.md design rules, moves/README.md "Scaling rule"): every family
+  document states its cost per sweep in T and N; the deviating families (`tpot`, `tdir`, `tdir0`,
+  `xpair`, cell levels, `sblkg` groups, CPU basis atoms) are localized or replaced before
+  full-Europe sizes. The H5 comparison changes N and T together; the exponent in N alone is not
+  measured.
 - **H11 interim report** (fast families only, since the every-family run needs ~6 h): interim
   eval 2960077 and report 2960078 (the same list lines, no dependency on the device array; they
   see only the finished fast run). After 2960078: rename its eval directories' `samples_*.csv` to
@@ -303,6 +308,11 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   11 min, its dual p* = 43.44977 €/t; the optimum at p*: total 2.077e11 €/a, onwind 122 GW, solar
   443 GW, offwind and gas at their existing floors 25.7 and 82.2 GW, no battery, no H₂; 3.8e5
   variables, 2.2 GB). p* is in H11's configurations.
+- **Design rule** (the user: "record the rule that the moves we built should be Linear or at most
+  log linear in TxN"; after the H100 extrapolation to hourly and full Europe, which put the
+  every-family set at weeks per run at 256 nodes hourly): CLAUDE.md "Design rules", the scaling
+  rule with its deviation note in moves/README.md, adding_a_move.md §5, performance.md §5,
+  roadmap.md §6 (the parent copy of CLAUDE.md synced).
 - **H14 line 2 done** (fast families, repair on; H100, 31 min for 4500 steps of 4 chains × 8
   replicas, 0.35 s per step: repair 0.25 s, operation 0.06 s; compile 23 s with the workload):
   production means (GW), chains low/high/low/high: onwind 285/286/277/290, solar 538/555/554/547,

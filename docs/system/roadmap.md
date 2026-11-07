@@ -146,6 +146,10 @@ functions without the device, would bring it in. Not pursued: the GPU kernel cac
 
 ## 6. Data and scale
 
+- **The scaling rule** (CLAUDE.md, design rules; [moves/README.md](moves/README.md)): every
+  move family at most $O(TN\log(TN))$ per sweep. Bring the families of its deviation note within
+  it (`tpot`, `tdir`, `tdir0`, `xpair`, the cell levels, the `sblkg` groups; the CPU basis atoms)
+  before full-Europe sizes, and audit the others' stated costs.
 - ERA5 weather for full Europe; larger PyPSA-Eur builds (512, 1024 nodes, full); reference
   LPs on the HPC.
 - The first full-resolution run, 256 nodes × hourly with ERA5 weather and all model terms

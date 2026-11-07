@@ -95,6 +95,10 @@ optional diagnostic, not a gate.
 
 ## 5. Document it
 
+State the family's cost per sweep in $T$ and $N$ (moves per sweep × cost per move): it must be
+within the scaling rule, $O(TN\log(TN))$ ([README.md](README.md), CLAUDE.md design rules); a
+family outside it gets a "Status: deviation" note there.
+
 - A section in the move document of its group under `docs/system/moves/` (direction, selection,
   compensation, Jacobian, cost, use, family name and rate, device status) and a row in
   [README.md](README.md).
