@@ -55,15 +55,19 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   730; `tdir` with a flow basis; scatter contention; N alone) and C6 (τ_int of the seasonal storage
   energy at 6 h against daily, with and without ramps) are not scheduled. Each family document
   still has to state its cost per sweep (adding_a_move.md §5).
-- **H11 interim report** (fast families only, since the every-family run needs ~6 h): interim
-  eval 2960077 and report 2960078 (the same list lines, no dependency on the device array; they
-  see only the finished fast run). After 2960078: rename its eval directories' `samples_*.csv` to
-  `interim_samples_*.csv` (H11-compare40-2960077_*), so that the final report 2959944 does not
-  count the fast run's samples twice.
-- **H11 (MGA against MCMC at 40 nodes)**: collect H11b and H11 (`bash hpc/collect.sh H11b`,
-  `H11`), read `report_h11.txt` (the H11 compare run directory); then the 256-node version on
-  esm256 (H2b's envelopes) once H2b is done. Known model difference to report: the sampler's floor
-  is soft (box penalty γk = 10), PyPSA's is hard; samples are priced at their clamped capacities.
+- **H11 (MGA against MCMC at 40 nodes)**: the final evaluation 2959943 (after the every-family run
+  2959942_2) and report 2959944 (against H11b, whose battery maximum is unbounded); then H11c (H11b
+  again with PyPSA-Eur's battery constraint) and its line 10, H11's report against H11c: read that
+  `report_h11.txt`. Collect H11, H11b, H11c (`bash hpc/collect.sh <id>`). Then the 256-node version
+  on esm256 (H2b's envelopes; see the next item). Known model differences to report: the
+  sampler's floor is soft (box penalty γk = 10), PyPSA's is hard (samples are priced at their
+  clamped capacities); PyPSA sizes a battery's store freely, ours has 6 h per MW (validation.md
+  §2.7), so PyPSA's battery maximum bounds ours only loosely.
+- **H2b without the battery constraint** (decision for the user): H2b's lines (2940008, 2940009,
+  2947905, 2948051; created at f86d673) run the script without PyPSA-Eur's charger–discharger
+  ratio: their battery maxima will fail (each failure costs hours of solver time at 256 nodes)
+  and every envelope is solved with a free discharger. Rerun the battery lines, or all of H2b,
+  with the fixed script, depending on H11c: how much the other envelopes move at 40 nodes.
 - **Replica sampler: validate the new step adaptation** (E32, sampler.md §11.2, §11.4): campaign
   H13 (40 nodes daily, `full` / `norep` / `inner1` × low/high). Then H4 at 256 nodes and H11 with
   the rule that H13 supports; on the device H14. Open from E32: the noise ceiling of the step (not
@@ -363,6 +367,21 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   (standby), the sampler on the device 2959942 (2 lines, gpupreempt, both started at once), the
   evaluation 2959943 (8 lines, after both) and the report 2959944 (after the evaluation and
   H11b).
+- **(Evening; resumed after the session was interrupted.) H11 interim report** 2960078 done (as the
+  preview above); its eval directories' `samples_*.csv` renamed `interim_samples_*.csv`
+  (H11-compare40-2960077_*, scratch only), so that the final report does not count the fast run
+  twice. **H11b done** (all 9 lines, 22 min to 3.7 h): every battery maximum
+  infeasible_or_unbounded, and the offwind maximum at 2 % `unknown` on both CO₂ settings (HiGHS's
+  interior point at relative P-D error 1.6e-5; IPX without presolve worse, 0.58).
+- **Battery constraint in `pypsa_baseline.py`**: PyPSA-Eur's `add_battery_constraints` (charger
+  power = 0.98 × discharger power, paired by battery bus) in the optimum and in every MGA model
+  (`optimize_mga` has no `extra_functionality`, so the script runs its steps: the cost model, the
+  constraint, PyPSA's budget, the alternative objective); a third solver attempt, the interior point
+  with crossover. Local smoke on esm40 (30 days): 40 constraint rows of two terms each, every solve
+  optimal, the battery maximum at 5 % 7.6e5 MW (the budget over the charger's 11.9 k€/MW/a: PyPSA
+  sizes the store freely, ours is 6 h per MW at 60.6 k€/MW/a; validation.md §2.7); the crossover
+  attempt optimal with the same offwind maximum. H11c prepared (H11b again, then H11's report
+  against it).
 
 ### 2026-11-06 (cluster, login03: model files rebuilt, campaigns submitted, device tests)
 

@@ -230,13 +230,22 @@ PyPSA (user, 2026-11-04). PyPSA solves the composed network
 of the build (`resources/esm256/networks/composed_2050.nc`, 2013) with HiGHS, configured to our
 scope (§2.2): lines and DC links at their current ratings, a load-shedding generator at every
 bus at our $c_{\rm shed}$, the build's CO₂ cap (or none, or a price), the time series averaged
-over blocks of 24, 6, 3 or 1 h (PyPSA-Eur's `average_every_nhours`). MGA is PyPSA's own
-`n.optimize.optimize_mga` (budget on capex + opex including the fixed cost of the existing
-fleet, taken from the statistics of the network's current solution), called for every extreme
-on a copy of the solved optimum, with our HiGHS options and the IPX fallback as its solver
-arguments; carrier groups
+over blocks of 24, 6, 3 or 1 h (PyPSA-Eur's `average_every_nhours`). Every model carries
+PyPSA-Eur's charger–discharger ratio of the batteries (its `solve_network.py`
+`add_battery_constraints`: charger power = efficiency × discharger power; plain `n.optimize`
+lacks it, and since the discharger has no capital cost in PyPSA-Eur its capacity, and the
+battery maximum of an MGA, are otherwise unbounded). MGA follows PyPSA's own
+`n.optimize.optimize_mga` step by step (the cost model, the budget on capex + opex including the
+fixed cost of the existing fleet, taken from the statistics of the network's current solution,
+the alternative objective), with the battery constraint added to its model, for every extreme on
+a copy of the solved optimum, with our HiGHS options, then IPX without presolve, then the
+interior point with crossover (a solve that stops just short of the tolerances, "unknown") as its
+solver attempts; carrier groups
 mapped to our k fields (onwind; solar and solar-hsat; the three offwind kinds; CCGT and OCGT
-as gas; the battery discharger and the H₂ fuel cell as the storage powers). PyPSA's budget includes the fixed cost of the existing fleet (`total_cost_eur_per_a`), ours does not (greenfield objective), so an ε of H2b corresponds to about ε · total/objective of H2; both numbers are in `summary_pypsa.toml`. The local smoke (14 daily snapshots) ends every MGA solve optimal (PyPSA's unscaled budget), 13–18 s each.
+as gas; the battery discharger and the H₂ fuel cell as the storage powers). PyPSA sizes a
+battery's store freely (a battery without energy costs only its charger, about 11.9 k€/MW/a at
+esm40), ours has a fixed 6 h of energy per MW (about 60.6 k€/MW/a): PyPSA's battery maximum
+bounds our samples (each of them is a PyPSA configuration of the same cost), but loosely. PyPSA's budget includes the fixed cost of the existing fleet (`total_cost_eur_per_a`), ours does not (greenfield objective), so an ε of H2b corresponds to about ε · total/objective of H2; both numbers are in `summary_pypsa.toml`. The local smoke (14 daily snapshots) ends every MGA solve optimal (PyPSA's unscaled budget), 13–18 s each.
 
 **MGA with open solvers: what others report.** PyPSA's `optimize_mga` adds the same kind of
 budget, on `n.statistics` capex + opex with the fixed costs on both sides, and recommends

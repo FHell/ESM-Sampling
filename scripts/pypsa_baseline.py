@@ -2,8 +2,11 @@
 §2.2, §2.7): the composed network of the PyPSA-Eur build (resources/esm256/networks/composed_2050.nc,
 weather year 2013), configured to our scope, solved by PyPSA with HiGHS; then, for each cost slack
 eps, the minimum and the maximum of the total capacity of each carrier group subject to
-cost <= (1 + eps) * C*, by PyPSA's own `n.optimize.optimize_mga` (its budget: capex + opex
-including the fixed costs of the existing fleet), each extreme from a copy of the solved optimum.
+cost <= (1 + eps) * C*, by the steps of PyPSA's own `n.optimize.optimize_mga` (its budget: capex +
+opex including the fixed costs of the existing fleet), each extreme from a copy of the solved optimum.
+Every model (the optimum and each MGA solve) carries PyPSA-Eur's charger–discharger ratio of the
+batteries (its solve_network.py `add_battery_constraints`): the discharger has no capital cost in
+PyPSA-Eur, and without the constraint its capacity is free (the battery maximum unbounded).
 
     python scripts/pypsa_baseline.py <config.toml> [key=value ...]
 
@@ -55,8 +58,11 @@ GROUPS = {
     "battery": [("Link", ["battery discharger"])],
     "H2": [("Link", ["H2 Fuel Cell"])],
 }
-# HiGHS options of the second attempt when a solve does not end optimal (as in src/lp_baseline.jl)
+# HiGHS options of the second attempt when a solve does not end optimal (as in src/lp_baseline.jl),
+# and of the third: the interior point with crossover, for a solve whose interior point stops just
+# short of the tolerances ("unknown"; H11b's offwind maximum at 2 %: relative P-D error 1.6e-5)
 FALLBACK = {"solver": "ipx", "presolve": "off"}
+CROSSOVER = {"solver": "ipm", "run_crossover": "on"}
 NOM = {"Generator": "p_nom", "Link": "p_nom", "StorageUnit": "p_nom", "Store": "e_nom"}
 
 
@@ -126,6 +132,38 @@ def add_co2_price(n, price):
     """A CO2 price (EUR/t) in the generators' marginal costs (emissions per MWh of fuel / efficiency)."""
     em = n.generators.carrier.map(n.carriers.co2_emissions).fillna(0.0)
     n.generators["marginal_cost"] += price * em / n.generators.efficiency
+
+
+def add_battery_constraints(n, snapshots=None):
+    """PyPSA-Eur's charger–discharger ratio (solve_network.py `add_battery_constraints`): for every
+    battery, charger p_nom = efficiency x discharger p_nom. Pairs are matched by their battery bus
+    (the charger's bus1, the discharger's bus0), not by the order of the index."""
+    L = n.links
+    ch = L.index[(L.carrier == "battery charger") & L.p_nom_extendable]
+    dis = L.index[(L.carrier == "battery discharger") & L.p_nom_extendable]
+    if len(ch) == 0 and len(dis) == 0:
+        return
+    by_bus = pd.Series(dis, index=L.loc[dis, "bus0"].values)
+    pair = by_bus.reindex(L.loc[ch, "bus1"].values)
+    if len(ch) != len(dis) or pair.isna().any() or not by_bus.index.is_unique:
+        sys.exit(f"battery constraint: {len(ch)} extendable chargers and {len(dis)} dischargers do not pair by bus")
+    p = n.model["Link-p_nom"]
+    dim = p.dims[0]
+    eff = pd.Series(L.loc[pair.values, "efficiency"].values, index=pd.Index(ch, name=dim)).to_xarray()
+    dterm = (p.loc[pair.values] * 1.0).assign_coords({dim: ch.values})      # the discharger, relabelled
+    n.model.add_constraints(p.loc[ch] - eff * dterm == 0, name="Link-charger_ratio")
+
+
+def mga(n, weights, sense, slack, solver_options):
+    """PyPSA's `optimize_mga` (pypsa 1.4.0) step by step, with the battery constraint in the model:
+    the cost model, the budget objective + fixed <= (1 + slack) x the solved optimum's cost, the
+    alternative objective."""
+    n.optimize.create_model(**pypsa.options.params.optimize.model_kwargs.copy())
+    add_battery_constraints(n)
+    n.optimize._add_near_opt_constraint(False, slack)
+    s = 1 if sense == "min" else -1
+    n.model.objective = n.optimize.build_linexpr_from_weights(weights, model=n.model) * s
+    return n.optimize.solve_model(solver_name="highs", solver_options=solver_options)
 
 
 def scope(n, cfg):
@@ -240,10 +278,13 @@ def main():
     clock.stage("setup")
     tb = time.time()
     def optimum():
-        status, cond = n.optimize(solver_name="highs", solver_options=solver_options)
-        if cond != "optimal":                 # HiPO's tolerance check after postsolve: retry with IPX
-            log(f"optimum: {status} {cond}; repeating with IPX without presolve")
-            status, cond = n.optimize.solve_model(solver_name="highs", solver_options={**solver_options, **FALLBACK})
+        status, cond = n.optimize(solver_name="highs", solver_options=solver_options,
+                                  extra_functionality=add_battery_constraints)
+        for fb, what in ((FALLBACK, "IPX without presolve"), (CROSSOVER, "the interior point with crossover")):
+            if cond == "optimal":             # HiPO's tolerance check after postsolve: retry
+                break
+            log(f"optimum: {status} {cond}; repeating with {what}")
+            status, cond = n.optimize.solve_model(solver_name="highs", solver_options={**solver_options, **fb})
         if cond != "optimal":
             sys.exit(f"optimum: {status} {cond}")
         return status, cond
@@ -339,15 +380,16 @@ def main():
                 if not weights:
                     stt, cc = "ok", "no extendable units"
                 else:
-                    for so in (solver_options, {**solver_options, **FALLBACK}):
+                    tries = [(solver_options, "IPX without presolve"), ({**solver_options, **FALLBACK},
+                             "the interior point with crossover"), ({**solver_options, **CROSSOVER}, None)]
+                    for so, nxt in tries:
                         nm = n_opt.copy()
                         nm._objective, nm._objective_constant = n_opt._objective, n_opt._objective_constant
-                        stt, cc = nm.optimize.optimize_mga(weights=weights, sense=sense, slack=e,
-                                                           solver_name="highs", solver_options=so)
+                        stt, cc = mga(nm, weights, sense, e, so)
                         if cc == "optimal":
                             break
-                        log(f"  eps {e:.3f} {g} {sense}: {stt}:{cc}; repeating with IPX without presolve"
-                            if so is solver_options else f"  eps {e:.3f} {g} {sense}: {stt}:{cc} with IPX too")
+                        log(f"  eps {e:.3f} {g} {sense}: {stt}:{cc}; repeating with {nxt}" if nxt
+                            else f"  eps {e:.3f} {g} {sense}: {stt}:{cc} with every attempt")
                 ok = cc == "optimal" or not weights
                 # the cost of the solution in PyPSA's convention (capex + opex, fixed costs included)
                 if ok and nm is not None:
