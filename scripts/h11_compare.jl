@@ -7,7 +7,8 @@
 # mode=eval: for the production records of the sampler runs (`runs`: a glob of run directories, each
 # with out.h5; records after the warmup, every `thin`-th; this task's share `part`), the exact cost of
 # the sampled capacities: our LP at fixed k (`solve_lp(...; kfixed)`, the nodal capacities
-# `replicas/<c>/knodes`) on the configuration's weather year, the operation optimised. Writes
+# `replicas/<c>/knodes` clamped to their box as in the sampler's energy model) on the
+# configuration's weather year, the operation optimised. Writes
 # samples_<i>.csv next to cfg.out: run, chain, record, step, objective, capex, opex, the carrier totals.
 #
 # mode=report: the samples (`samples`: a glob of samples_*.csv) against our LP optimum on the same file
@@ -121,7 +122,10 @@ if mode == "eval"
     for (r, c, j, step, kn) in mine
         (r, c, j) in done && continue
         off = cumsum(vcat(0, lens))
-        kf = [kn[off[f]+1:off[f+1]] for f in eachindex(lens)]
+        # the physical capacities of the sample: clamped to the box, as in the sampler's energy model
+        # (`energy_cost`: kc = clamp(k, lo, hi), the excess only penalised); below a brownfield floor
+        # the LP's new vintage would be negative (infeasible)
+        kf = [clamp.(kn[off[f]+1:off[f+1]], E.kspecs[f].lo, E.kspecs[f].hi) for f in eachindex(lens)]
         t = @elapsed sol = ML.solve_lp(E, lk, lv, W; kfixed=kf)
         open(io -> println(io, join(vcat([r, string(c), string(j), string(step), string(sol.objective), string(sol.capex),
                                           string(sol.objective - sol.capex)], [string(sum(x)) for x in kf]), ",")), path, "a")
@@ -135,19 +139,24 @@ end
 
 mode == "report" || error("mode=$mode: eval or report")
 # ---- samples (grouped by the sampler run's variant: its run name without the job suffix)
-rows = Dict{String,Vector{Any}}()
-hdr = String[]
-for p in globpaths(opts["samples"])
-    ls = readlines(p)
-    isempty(hdr) && (hdr = split(ls[1], ','))
-    for l in ls[2:end]
-        c = split(l, ',')
-        length(c) == length(hdr) || continue
-        for (h, x) in zip(hdr, c)
-            push!(get!(rows, h, Any[]), h == "run" ? String(x) : parse(Float64, x))
+"The rows of the samples_*.csv files matching `g`, as columns by header name."
+function read_samples(g)
+    rows = Dict{String,Vector{Any}}()
+    hdr = SubString{String}[]
+    for p in globpaths(g)
+        ls = readlines(p)
+        isempty(hdr) && (hdr = split(ls[1], ','))
+        for l in ls[2:end]
+            c = split(l, ',')
+            length(c) == length(hdr) || continue
+            for (h, x) in zip(hdr, c)
+                push!(get!(rows, String(h), Any[]), h == "run" ? String(x) : parse(Float64, x))
+            end
         end
     end
+    return rows
 end
+rows = read_samples(opts["samples"])
 isempty(rows) && error("no samples in $(opts["samples"])")
 variant(r) = replace(r, r"-[0-9]+(_[0-9]+)?$" => "")
 vars = variant.(rows["run"])
