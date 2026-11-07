@@ -30,15 +30,24 @@ design rules; the user, 2026-11-07). Each family's document states its cost per 
 nested bases are within it: the Haar atoms and the cell levels touch $O(N\log N)$ nodes per
 step over all their coordinates, the dyadic storage blocks $O(T\log T)$ steps per unit.
 
-> **Status: deviation.** Measured against the rule (H100, campaign H5, every family at 40 × 6 h and
-> 256 × daily: 1.6 times the node-steps, so a family within the rule costs about 1.6 times as much
-> per sweep): `tpot` 3.0×, `tdir` 2.5×, `tdir0` 3.5×, `xpair` 2.8×, the cell levels 2.3×, the
-> `sblkg{L}` levels 2.1× (their cost per move 27 µs at 40 nodes, 316 µs at 256: the cell–class
-> groups grow with $N$); on the CPU the basis atoms (the plain sweep 15× for 6.4× the nodes,
-> [../performance.md](../performance.md) §5). The two shapes change $N$ and $T$ together, so
-> the exponents in $N$ alone are not measured; the other families grew at most 1.6×. These
-> families are to be localized (bounded groups, sparse directions, fewer dense moves per sweep)
-> or replaced before full-Europe sizes.
+> **Status: deviation** (the classification of [../../move_scaling.md](../../move_scaling.md),
+> experiment E33). **Outside the rule:** only CPU forms, none of which runs on the device: the
+> dense transport families `xpair`, `tmode`, `tline`, `tmode0`, `tline0`, `amode*`, `tmodeL`,
+> `tlineL` (0.12–1.2·NT moves of O(N) per sweep: O(TN²)) and the fine-level weather coordinate
+> moves (retired in favour of the pCN process). **Within the rule's letter, with a per-move
+> cost that grows with a size that grows with N or T** (the bulk of a full-Europe hourly sweep,
+> estimated 200–400 s and 80 s against about 80 s for everything else): `:sblkg{L}` (every
+> cell–class group padded to the largest country's node count: per move 27 µs at 40 nodes, 316 µs
+> at 256 for L = 32) and `:slong`, `:slevel`, `:sxlong` (a site holds every step of the cycle:
+> O(T) per move, and thousands of small rounds at T = 8760). **Within, by design one dense move
+> per step:** `:tdir*`, `:xpair`, `:tcutw`, `:cell1`, `:cellpair1` (large sites, memory). The
+> growth factors measured in H5 (40 × 6 h against 256 × daily) mix these with count effects: the
+> odd T = 365 gives three time classes, one of a single step; H5's `tdir`/`tdir0` rows timed null
+> directions (cap 16: no flow basis or learned modes at plan time); `tpot`'s 1.8× per move is
+> not in its site (entries +7 %) and is not explained yet. **A mixing deficit, not a cost:** the
+> local sparse families `:tcut`, `:xloc`, `:xlocc`, `:sxpair` run at most 8 sites per step,
+> O(T) per sweep, where the rule allows O(TN) (the CPU's rates are about 300 times higher at
+> 4000 nodes). Redesigns and priorities: [../roadmap.md](../roadmap.md) §6.
 
 ## Where each family runs
 

@@ -48,11 +48,13 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 100 standby jobs (CLAUDE.md).
 
 ## Open to-dos
-- **Scaling rule audit** (CLAUDE.md design rules, moves/README.md "Scaling rule"): every family
-  document states its cost per sweep in T and N; the deviating families (`tpot`, `tdir`, `tdir0`,
-  `xpair`, cell levels, `sblkg` groups, CPU basis atoms) are localized or replaced before
-  full-Europe sizes. The H5 comparison changes N and T together; the exponent in N alone is not
-  measured.
+- **Scaling rule** (CLAUDE.md design rules; E33, `docs/move_scaling.md`): the changes of
+  roadmap.md §6 (first-exit long storage sites and ramped ends, bounded `sblkg` groups, sparse
+  counts ∝ N, intermediate spatial levels, `tpot`'s constant). The note's cheap checks C1–C5
+  (plan counts on plain arrays at 40 × daily, 40 × 6 h, 256 × daily; `tpot` at T = 365 against
+  730; `tdir` with a flow basis; scatter contention; N alone) and C6 (τ_int of the seasonal storage
+  energy at 6 h against daily, with and without ramps) are not scheduled. Each family document
+  still has to state its cost per sweep (adding_a_move.md §5).
 - **H11 interim report** (fast families only, since the every-family run needs ~6 h): interim
   eval 2960077 and report 2960078 (the same list lines, no dependency on the device array; they
   see only the finished fast run). After 2960078: rename its eval directories' `samples_*.csv` to
@@ -308,6 +310,16 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   11 min, its dual p* = 43.44977 €/t; the optimum at p*: total 2.077e11 €/a, onwind 122 GW, solar
   443 GW, offwind and gas at their existing floors 25.7 and 82.2 GW, no battery, no H₂; 3.8e5
   variables, 2.2 GB). p* is in H11's configurations.
+- **E33 done** (Fable subagent, at the user's request; ~22 min, reading and one short Julia call):
+  `docs/move_scaling.md`. Strictly outside the scaling rule only CPU forms; on the device
+  `:sblkg` (groups padded to the largest country) and `:slong`/`:slevel`/`:sxlong` (O(T) per
+  site) satisfy the letter but dominate a full-Europe hourly sweep; H5's `tdir` rows timed null
+  directions, its 256-daily factors carry the odd-T third class; `tpot`'s per-move growth is
+  unexplained. The mixing side: two-end storage moves are bounded by the end-step headroom, so
+  seasonal storage relaxes ~600× slower at hourly (ramps of m steps recover it); the device lacks
+  the spatial levels between country and node. Checked by the main session: `tclasses`,
+  `block_umax`, the H5 caps (tdir 16, tpot 141 → 151). The deviation note (moves/README.md),
+  performance.md §7 and roadmap.md §6 corrected and extended.
 - **H11 preview** (the interim samples of the fast run, 2960077: 400 records, 31 min per eval line;
   `h11_compare.jl` mode=report run locally on the finished and partial H11b lines): the samples'
   excess δ = C(k)/C* − 1 is 0.22–0.31 (median 0.26), i.e. about 3.7 % of PyPSA's total T: none lie

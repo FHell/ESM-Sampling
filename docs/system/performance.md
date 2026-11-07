@@ -342,6 +342,10 @@ off). Seconds per sweep, FP64 / Float32:
 | `sxpair`, `sxpairn`, `sxlong`, `sxlongn` | 0.013, 0.005, 0.019, 0.092 / 0.009, 0.003, 0.014, 0.057 | 0.015, 0.004, 0.018, 0.063 / 0.009, 0.004, 0.014, 0.047 |
 | all 42 | 1.89 / 1.18 | 3.18 / 1.93 |
 
+The `tdir` and `tdir0` rows time null directions (cap 16: no flow basis or learned modes at
+plan time, so the direction source is empty), the skeleton of the family only; T = 365 is odd,
+which gives the class-split families a third class of a single step (`tclasses`), so the
+256-daily per-move costs carry a parity effect ([../move_scaling.md](../move_scaling.md) §1.3).
 `slong` and the `sblkg` levels are 71 % of the sweep at 40 × 6 h, the `sblkg` levels half of
 it at 256 nodes; their cost per move grows with the block length (`sblkg32` 27 µs per move at
 40 nodes, 316 µs at 256). Float32 gains 1.6× (FP64 runs at half the FP32 rate on this card; the

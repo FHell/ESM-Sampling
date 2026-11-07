@@ -147,9 +147,24 @@ functions without the device, would bring it in. Not pursued: the GPU kernel cac
 ## 6. Data and scale
 
 - **The scaling rule** (CLAUDE.md, design rules; [moves/README.md](moves/README.md)): every
-  move family at most $O(TN\log(TN))$ per sweep. Bring the families of its deviation note within
-  it (`tpot`, `tdir`, `tdir0`, `xpair`, the cell levels, the `sblkg` groups; the CPU basis atoms)
-  before full-Europe sizes, and audit the others' stated costs.
+  move family at most $O(TN\log(TN))$ per sweep. The device families are within it; two carry
+  per-move costs growing with N or T that dominate a full-Europe hourly sweep. Changes, in the
+  order of [../move_scaling.md](../move_scaling.md) §4 (E33), all exact line moves:
+  1. long storage sites (`:slong`, `:slevel`, `:sxlong`, long plateaus) restricted to the
+     first-exit region (every raised instant inside its box; two masked reductions give the
+     ends, the interior columns go: O(G) per site instead of O(T)); then **ramped plateau
+     ends** of m steps (dyadic m). The ramps are a mixing requirement: a two-end plateau moves at
+     most about k·Δt of energy per draw, so the seasonal energy of hydro, PHS and H₂ relaxes
+     about 600 times slower at hourly than at daily steps (prediction; check C6 of the note);
+  2. `:sblkg` on bounded groups: sub-cells of the Haar tree inside countries, size buckets,
+     the country level thinned per call;
+  3. the local sparse families (`:tcut`, `:xloc`, `:xlocc`, `:sxpair`) at O(N) sites per step
+     instead of 8; drop `:xpair` (the local pairs do its job); `:tdir` at one site per step;
+  4. intermediate spatial levels (cell templates and Haar angle atoms at the binary-tree levels
+     inside countries, size-bucketed): relaxation in polylog instead of O(N) sweeps;
+  5. `:tpot`'s constant (degree buckets, the linear rule, padded columns off column 1) after the
+     checks of the note (odd-T classes, scatter contention);
+  6. full dyadic lengths to T/2, even T, rounds tiled by chain, Float32.
 - ERA5 weather for full Europe; larger PyPSA-Eur builds (512, 1024 nodes, full); reference
   LPs on the HPC.
 - The first full-resolution run, 256 nodes × hourly with ERA5 weather and all model terms

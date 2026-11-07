@@ -59,4 +59,8 @@ The other files are working notes, not a description of the system; where they a
 - [mixing_diagnosis.md](mixing_diagnosis.md): the diagnosis of the sampler's mixing at 40 nodes
   (2026-11-04) and the prototypes and measurements behind `kop` and the z0 block moves.
 - [replica_adaptation.md](replica_adaptation.md): why the replica sampler's step adaptation
-  failed in H4 (experiment E32) and a proposed fix (2026-11-07; not implemented).
+  failed in H4 (experiment E32) and the fix (2026-11-07; built, sampler.md §11.4).
+- [move_scaling.md](move_scaling.md): the cost per sweep of every move family in T and N against
+  the scaling rule, redesigns for the outliers (first-exit long storage sites, ramped plateau
+  ends, bounded aggregate groups, intermediate spatial levels) and the mixing argument
+  (experiment E33, 2026-11-07).
