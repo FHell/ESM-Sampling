@@ -310,6 +310,9 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   11 min, its dual p* = 43.44977 €/t; the optimum at p*: total 2.077e11 €/a, onwind 122 GW, solar
   443 GW, offwind and gas at their existing floors 25.7 and 82.2 GW, no battery, no H₂; 3.8e5
   variables, 2.2 GB). p* is in H11's configurations.
+- **H2 `list_large` line 6** (`lp40_6h`, stacked 2009–2013) optimal in 18.1 h on 40 threads (solve
+  65 062 s, estimate ~14 h; 4.8e6 variables, 5.5e6 constraints, 19 GB): 1.032e11 €/a (capex
+  8.19e10, mean opex 2.14e10).
 - **E33 done** (Fable subagent, at the user's request; ~22 min, reading and one short Julia call):
   `docs/move_scaling.md`. Strictly outside the scaling rule only CPU forms; on the device
   `:sblkg` (groups padded to the largest country) and `:slong`/`:slevel`/`:sxlong` (O(T) per
