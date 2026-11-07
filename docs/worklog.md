@@ -298,6 +298,14 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   11 min, its dual p* = 43.44977 €/t; the optimum at p*: total 2.077e11 €/a, onwind 122 GW, solar
   443 GW, offwind and gas at their existing floors 25.7 and 82.2 GW, no battery, no H₂; 3.8e5
   variables, 2.2 GB). p* is in H11's configurations.
+- **H14 line 2 done** (fast families, repair on; H100, 31 min for 4500 steps of 4 chains × 8
+  replicas, 0.35 s per step: repair 0.25 s, operation 0.06 s; compile 23 s with the workload):
+  production means (GW), chains low/high/low/high: onwind 285/286/277/290, solar 538/555/554/547,
+  offwind 77/78/83/75, gas 162/163/159/163, **battery 31.8/33.5/34.0/31.4** (H4: 10 against 29),
+  H₂ 4.4/4.5/4.3/4.6. Probe gaps |gap| < 0.03 for the renewables, 0.06–0.10 battery and H₂, gas
+  0.74–0.99 (SE 0.05–0.08; its ε shrank to 0.002–0.007), D̃ 0.55–0.63, one sweep per step
+  throughout, no guard fired, residual drift ≤ 1e-9 MW. Lines 1 and 3 (every family, with and
+  without the repair pass) still running.
 - **H11 submitted** (`new_campaign.sh H11` at 5e1bbcf, no precompile workload): our LP 2959941
   (standby), the sampler on the device 2959942 (2 lines, gpupreempt, both started at once), the
   evaluation 2959943 (8 lines, after both) and the report 2959944 (after the evaluation and
