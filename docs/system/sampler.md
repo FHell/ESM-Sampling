@@ -594,6 +594,12 @@ whether the dispatch kept up. The summary lists them per chain.
 > yet run as a campaign (judged by mixing from far-apart starts, [../campaigns.md](../campaigns.md)
 > H13). Not built: the noise ceiling of the step from the drift records, and a gate on the
 > replicas' dispatch level (it would select replicas by their weather beyond `replica_gate_max`).
+> The adaptation can deadlock: it runs only on probes, a probe needs a replica active for
+> `replica_probe_win` steps, and when the dispatch relaxes too slowly for that (H13 `norep`,
+> low start: no repair pass, one sweep per step, 0–1 of 8 replicas active), no probe happens and
+> the sweeps per step never rise; the drift then falls back to all replicas, unrelaxed ones
+> included. Not built: a starvation rule (e.g. one more sweep per step after
+> `replica_probe_every` × `replica_probe_avg` warmup steps without a probe).
 
 ### 11.5 Snapshots and resume
 
