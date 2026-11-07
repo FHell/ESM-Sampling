@@ -358,6 +358,10 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   the `sblkg` levels dominate; the laptop's run set 26× faster; replica steps 0.08–0.85 s with the
   fast families, the host side 55–76 % of a step; every family 3.97 s per step; no guard fired.
   performance.md §7 (two new paragraphs), campaigns.md (H5 done).
+- **H4 line 6** (40 × 6 h, high start) finished in 12.0 h (2.6 GB); line 5 running.
+- **H2b line 1** (PyPSA optimum 24 h, CO₂ cap) optimal in 13.0 h on the 32 GB allocation (peak
+  24.5 GB; 1.8e6 variables): total cost 2.07e11 €/a, CO₂ dual 49 €/t, no shedding. The cap LP
+  takes twice the 6 h of the estimate, the price LP (line 2) 6.7 h.
 - **Reactant precompile-execute bug: minimal reproduction** (user request) in
   `/p/projects/coen/esm/devtest/ReactantPrecompileRepro` (not in git): a package whose workload
   compiles `x .+ 1` and calls it fails to precompile with the `unsafe_convert` error; the same calls
