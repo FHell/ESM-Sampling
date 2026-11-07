@@ -376,6 +376,10 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   `langevin_eta_min` within ~700 steps and the battery freezes. campaigns.md (H4 done),
   sampler.md §11.4 (deviation note). Cost: 2.3 s per daily step with M = 4, 4.1 s with M = 8,
   18–23 s per 6-hourly step, 8 cores.
+- **H2 `list_large` line 10** (`lp256_pypsa_6h`, 2013, our LP on the network's own series) optimal
+  in 7.2 h on 40 threads (solve 26 040 s; 6.2e6 variables, 7.3e6 constraints; peak 45 GB of 192):
+  objective 3.57e10 €/a (capex 1.44e10, opex 2.13e10), no shedding. The comparison with PyPSA's
+  6 h optimum waits for H2b `list_6h`.
 - **Reactant precompile-execute bug: minimal reproduction** (user request) in
   `/p/projects/coen/esm/devtest/ReactantPrecompileRepro` (not in git): a package whose workload
   compiles `x .+ 1` and calls it fails to precompile with the `unsafe_convert` error; the same calls
