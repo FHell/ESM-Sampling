@@ -159,7 +159,12 @@ fine-weather keys are not used.
 | `sampler` | `"chains"` | CPU driver: `"chains"` (`run_chains`) or `"replicas"` (`run_replicas`) |
 | `replicas` | 8 | weather replicas per chain, sharing the capacities |
 | `replica_init_sweeps` | 40 | operation sweeps per replica at fixed $k$ after its first weather draw |
-| `replica_inner` | 1 | operation sweeps per replica and step (scores averaged over them) |
+| `replica_inner` | 1 | operation sweeps per replica and step at the start (the scores of the last; adapted per chain in the warmup, sampler.md §11.4) |
+| `replica_inner_max` | 10 | ... at most this many |
+| `replica_d_hi`, `replica_d_lo` | 2.0, 0.5 | one more sweep per step when the probes' mean dispatch relaxation $\tilde D$ (nats per operation coordinate) exceeds `replica_d_hi`, one fewer below `replica_d_lo` |
+| `replica_repair_rounds` | 4 | repair passes after the dispatch following and the weather steps (0: off; sampler.md §11.2) |
+| `replica_repair_tol` | 1.0 | ... on the time steps whose cost rose by more than this (MW of shedding over the step, at `c_shed`) |
+| `replica_repair_rel` | 0.05 | ... until their excess is below this fraction of the first |
 | `replica_theta` | 0.0 | continuous pCN angle per step (0: off) |
 | `replica_burst_every` | 40 | a pCN burst per replica every this many steps, staggered over the replicas (0: off) |
 | `replica_burst_angle` | 0.3 | the burst angle $\varphi$ |
@@ -174,15 +179,17 @@ fine-weather keys are not used.
 | `replica_probe_every` | 20 | lag probe every this many steps (0: off) |
 | `replica_probe_len`, `replica_probe_tail` | 30, 15 | probe: operation sweeps at frozen $(k,x)$, of which the last `tail` give the equilibrated score |
 | `replica_probe_win` | 10 | in-flight score: mean over this many active steps of the probed replica (a replica needs that many) |
-| `replica_probe_avg` | 3 | probes averaged per step adaptation |
-| `langevin_eta` | 5e-4 | initial Langevin step $\eta_w$ in $w=\log(k+\kappa_s)$, every k field |
-| `langevin_eta_min`, `langevin_eta_max` | 2e-5, 2e-3 | bounds of the adapted step |
-| `langevin_adapt` | `true` | adapt $\eta_w$ per k field from the probes (warmup only; ×0.7 / ×1.2) |
-| `langevin_gap_hi`, `langevin_gap_lo` | 0.10, 0.05 | shrink above, grow below this mean $\lvert$gap$\rvert/\beta_k\partial K$ |
+| `replica_probe_avg` | 6 | probes per adaptation |
+| `langevin_eps` | 0.02 | initial Langevin step per k field in units of its capex stiffness $\Gamma_f$ ($\eta_w = \varepsilon_f/\Gamma_f$ in $w=\log(k+\kappa_s)$; sampler.md §11.2) |
+| `langevin_eps_min`, `langevin_eps_max` | 2e-3, 0.1 | bounds of the adapted $\varepsilon$ |
+| `langevin_adapt` | `true` | adapt $\Gamma$, $\varepsilon$ per k field and the sweeps per step from the probes (warmup only; sampler.md §11.4) |
+| `langevin_gap_hi`, `langevin_gap_lo` | 0.10, 0.05 | guard: shrink $\varepsilon$ (×0.7) above `langevin_gap_hi` and 2 SE, grow (×1.2) below `langevin_gap_lo` by 2 SE (mean $\lvert$gap$\rvert/\beta_k\partial K$ over the settled probes) |
+| `langevin_stall_max` | 2 | ... unanswered shrinks after which $\varepsilon$ holds and the sweeps per step rise instead |
 | `langevin_kappa` | `{}` | $\kappa_s$ per carrier (MW), a TOML table such as `{ gas = 300.0 }`; carriers not given: onwind 500, solar 1000, offwind 200, gas 300, battery 100, H2 100 |
 | `langevin_kappa_default` | 100.0 | $\kappa_s$ of other carriers |
 | `langevin_kmin` | 1.0 | reflection at $k = \kappa_{\min}$ (MW) |
-| `langevin_clip` | 0.02 | drift clip per step in $w$ |
+| `langevin_clip_sd` | 3.0 | drift clip per step in units of the noise sd $\sqrt{2\eta_w}$ (0: `langevin_clip`) |
+| `langevin_clip` | 0.02 | absolute drift clip per step in $w$, used when `langevin_clip_sd` = 0 |
 | `langevin_box` | `true` | reflection at the upper capacity bound |
 | `tilt_functional` | `"resload_mean"` | declared weather functional $\Phi$ of the stress tilt ([ensemble.md](ensemble.md) §4.5); `"none"`: no $\Phi$ |
 | `tilt_lambda` | 0.0 | tilt strength $\lambda$ (0: the untilted drift, bitwise) |
@@ -213,7 +220,7 @@ fine-weather keys are not used.
 |---|---|---|
 | `device_backend` | `"gpu"` | Reactant backend, `"gpu"` or `"cpu"` |
 | `device_sweeps` | 10 | `mh`: operation sweeps per device call (one capacity pass and one host checkpoint after each); `replicas`: replica steps per host checkpoint (monitored quantities, replica records and snapshot boundary; `mlda_warmup` and `nsamples` must be multiples of it) |
-| `device_sampler` | `"mh"` | capacity sampler of the device driver: `"mh"` (Metropolis capacity pass with the bias, [device.md](device.md) §5.1) or `"replicas"` (the replica–Langevin sampler with the batch on the device, §5.2, §6.2; its settings are the keys of the CPU sampler: `replicas`, `replica_*`, `langevin_*`, `tilt_*` above; the lag probe runs in a probe slot on the device, `replica_probe_len` and `replica_probe_tail` rounded up to whole steps of `replica_inner` sweeps) |
+| `device_sampler` | `"mh"` | capacity sampler of the device driver: `"mh"` (Metropolis capacity pass with the bias, [device.md](device.md) §5.1) or `"replicas"` (the replica–Langevin sampler with the batch on the device, §5.2, §6.2; its settings are the keys of the CPU sampler: `replicas`, `replica_*`, `langevin_*`, `tilt_*` above; the lag probe runs in a probe slot on the device, `replica_probe_len` and `replica_probe_tail` rounded up to whole steps of the current sweeps per step; all rows run the largest sweeps per step of the chains; the repair pass is not on the device, device.md §6.2) |
 | `kmove_nprop` | 2 | Metropolis proposals per unit and capacity pass |
 | `kmove_sigma` | 0.3 | scaling-move proposal scale (log capacity) |
 | `kpeak_sigma` | 0.05 | peak-set proposal scale, fraction of the unit's start capacity (at least 100 MW) |

@@ -468,10 +468,13 @@ For every replica $j$ in order:
    FFBS. `weather_process_step` applies them in that order ([moves/weather.md](moves/weather.md)),
    then `compensate_weather!` initialises the dispatch: at every node and step the
    weather-independent dispatchable generators take up the change of the node residual (an
-   increase in proportion to their headroom, a decrease in proportion to their output).
-2. **Operation** (`replica_operation`): `replica_inner` operation sweeps (`operation_sweep!`, the
-   sweep of the fine kernel `fine_kernel`, §2) with the capacity scores (`capacity_scores`) after
-   each, averaged: per k field the node vectors of $\hat s_k$ and of $\beta_k\partial_kK$.
+   increase in proportion to their headroom, a decrease in proportion to their output), and the
+   repair pass of item 6 follows on the time steps whose cost rose.
+2. **Operation** (`replica_operation`): the chain's current number of operation sweeps
+   (`R.inner`, starting at `replica_inner`, adapted in §11.4; `operation_sweep!`, the sweep of the
+   fine kernel `fine_kernel`, §2) and the capacity scores (`capacity_scores`) of the state after
+   the last: per k field the node vectors of $\hat s_k$ and of $\beta_k\partial_kK$. (An average
+   over the sweeps would carry the earlier, less relaxed states; experiment E32.)
 3. **Gate** (`update_gate!`, §11.3) and, if the replica is active, its scores $r\hat s_k$ into its
    in-flight window (the last `replica_probe_win` active steps).
 
@@ -483,16 +486,32 @@ Then:
    normal per node (scalar draws from the chain stream), `langevin_update` with drift
    $-\beta_k\partial_kK + r\bar s_k$, $\bar s_k = \sum_j\omega_j\hat s_k^{(j)}$:
    $w = \log(k+\kappa_s)$, $w' = w + {\rm clamp}(\eta_w((k+\kappa_s)g+1), \pm c) + \sqrt{2\eta_w}\,\xi$
-   ($c$ = `langevin_clip`), reflected at $w_{\min} = \log(\kappa_{\min}+\kappa_s)$ and, with
-   `langevin_box`, at $w_{\max} = \log(\max(\bar k,\kappa_{\min}+1)+\kappa_s)$ when the step crosses
-   it from below. $\kappa_s$ per carrier from `langevin_kappa` (defaults onwind 500, solar 1000,
-   offwind 200, gas 300, battery 100, H₂ 100 MW, else `langevin_kappa_default`); $\eta_w$ per k
-   field, starting at `langevin_eta`.
+   ($c = c_{\rm sd}\sqrt{2\eta_w}$ per field, $c_{\rm sd}$ = `langevin_clip_sd`, or $c$ =
+   `langevin_clip` when $c_{\rm sd} = 0$: `step_clip`), reflected at
+   $w_{\min} = \log(\kappa_{\min}+\kappa_s)$ and, with `langevin_box`, at
+   $w_{\max} = \log(\max(\bar k,\kappa_{\min}+1)+\kappa_s)$ when the step crosses it from below.
+   $\kappa_s$ per carrier from `langevin_kappa` (defaults onwind 500, solar 1000, offwind 200, gas
+   300, battery 100, H₂ 100 MW, else `langevin_kappa_default`). The step per k field is
+   $\eta_w = \varepsilon_f/\Gamma_f$: $\varepsilon_f$ the step in units of the field's **capex
+   stiffness** $\Gamma_f$ = the mean over its interior nodes of $(k+\kappa_s)\beta_k\partial_kK$
+   (`capex_stiffness`; without interior nodes $\kappa_s$ times the mean force), so that one
+   $\varepsilon$ means the same drift per step relative to the capex force for every carrier.
+   $\varepsilon_f$ starts at `langevin_eps`, $\Gamma_f$ at its value at the chain's start; both are
+   adapted in the warmup (§11.4).
 6. **Dispatch following** (`follow_capacities!`) on every replica: dispatchable generators at
    fixed output (`set_dispatchable_capacity!`: utilizations and commitment scaled by
    $c(k)/c(k')$), then every renewable and storage unit along its kop curve at
    $u = \log(k'/k)$ (`kop_prepare`, `kop_commit!`): fixed utilizations, the node's dispatchable
-   generators following share-preservingly. All replicas get bitwise the same $k$.
+   generators following share-preservingly. All replicas get bitwise the same $k$. Where the
+   node's dispatchables have no headroom, the change of the renewables' output becomes shedding
+   and box excess (in H4 about 1e6 MWh per step at 40 nodes daily, E32), so with
+   `replica_repair_rounds` > 0 the **repair pass** (`repair_dispatch!`) follows: the time steps
+   whose level cost (`step_costs`, from the local caches) rose by more than `replica_repair_tol`
+   MW of shedding over the step get an operation sweep restricted to them (`local_sweep!` with
+   `steps`, the plain families), repeated on the steps still above the tolerance until their
+   excess is at most `replica_repair_rel` of the first or `replica_repair_rounds` passes are done.
+   It changes only the dispatch. The steps are chosen from the state, so the pass belongs to the
+   following map (a map toward the equilibrium at $k'$), not to the π-invariant operation kernel.
 
 ### 11.3 The gate
 
@@ -524,34 +543,56 @@ k field on the interior nodes:
 $$
 {\rm gap}_f = \big(\langle r\hat s_{\rm in}\rangle - \langle r\hat s_{\rm eq}\rangle\big)/\langle\beta_k\partial_kK\rangle .
 $$
-Because the probed replica has been active over its whole window, the gap is the lag of the
-dispatch behind the moving capacities, not the relaxation after its weather burst. During the
-warmup (`langevin_adapt`) `adapt_step!` buffers the gaps and, once it holds `replica_probe_avg`
-probes, per k field with mean gap $\bar g$: $\eta_w\leftarrow\max(\eta_{\min}, 0.7\eta_w)$ if
-$|\bar g| >$ `langevin_gap_hi`, $\eta_w\leftarrow\min(\eta_{\max}, 1.2\eta_w)$ if $|\bar g| <$
-`langevin_gap_lo` ($\eta_{\min}, \eta_{\max}$ = `langevin_eta_min`, `langevin_eta_max`); the buffer is
-then emptied. The equilibrated scores of all probes are the **equilibrated-score diagnostics** of
-the run: at the stationary capacities $\langle r\hat s_{\rm eq}\rangle/\langle\beta_k\partial_kK\rangle\approx1$
-for every carrier whose capacity is interior.
+Because the probed replica has been active over its whole window, the gap is not its
+relaxation after the weather burst. It is the bias of the in-flight scores from the dispatch's
+distance to its equilibrium, and that distance is mostly shared by all fields: the following map
+and the weather steps inject it, the sweeps per step and the repair pass remove it (campaign H4,
+experiment E32: with one sweep per step and no repair, the renewables' moves left every replica
+about 1e6 MWh of shedding from equilibrium, the battery's in-flight score was −0.7 against 0.87
+equilibrated whatever the battery's own step, and the former rule, which shrank each field's
+step on its own gap, froze the battery and gas; [../replica_adaptation.md](../replica_adaptation.md)).
+`lag_probe` also returns the probe's **dispatch relaxation**
+$\tilde D = \beta_v(C_{\rm op,in} - C_{\rm op,eq})/n_v$ (nats per operation coordinate,
+`dispatch_relaxation`) and per field whether its tail settled (the means of the tail's two halves
+within `langevin_gap_hi`).
 
-**Status: deviation** (campaign H4, experiment E32; 40 nodes daily): the gap does not measure
-the lag behind the carrier's own step. `follow_capacities!` turns the renewables' capacity moves
-into shedding every step (1–6e6 MWh, against 3e3 at dispatch equilibrium), one operation sweep
-per step repairs only part of it, so every replica's dispatch stays far from equilibrium, and
-the battery's and gas's scores in flight are biased by it (battery −0.7 against 0.87
-equilibrated, gas +0.5) whatever their own step. The rule drove both steps to $\eta_{\min}$
-within about 700 warmup steps and the battery capacity stayed near its start (10 against 29 GW
-from the ×0.5 and ×2 starts). The same in-flight bias acts on the drift itself, so it also
-shifts the stationary capacities. A fix is proposed, not built
-([replica_adaptation.md](../replica_adaptation.md)).
+During the warmup (`langevin_adapt`) `adapt_step!` buffers the probes and, once it holds
+`replica_probe_avg` of them:
+
+1. $\Gamma_f$ is re-estimated at the current state.
+2. **Guard per k field**, from the gaps of the buffered probes whose tail settled for it (at
+   least two), $a = |\bar g|$ with its standard error SE: if $a >$ `langevin_gap_hi` and $a > 2\,$SE,
+   $\varepsilon_f$ shrinks (×0.7, at least `langevin_eps_min`), unless `langevin_stall_max`
+   consecutive shrinks went unanswered ($a$ did not fall by an SE after them): then $\varepsilon_f$
+   holds and the sweeps per step rise instead, because the gap is not driven by this field's step;
+   if $a + 2\,$SE $<$ `langevin_gap_lo`, $\varepsilon_f$ grows (×1.2, at most `langevin_eps_max`); a
+   gap below `langevin_gap_hi` resets the stall count. An unresolved gap (large SE) holds.
+3. **Sweep budget**: one more operation sweep per step (at most `replica_inner_max`) when the
+   mean $\tilde D$ exceeds `replica_d_hi` or a stalled field asks for it, one fewer (at least 1)
+   when it is below `replica_d_lo`.
+4. $\eta_w = \varepsilon/\Gamma$. The buffers are then emptied.
+
+$\varepsilon$, $\Gamma$ and the sweeps per step are frozen in production. The equilibrated scores
+of all probes are the **equilibrated-score diagnostics** of the run: at the stationary
+capacities $\langle r\hat s_{\rm eq}\rangle/\langle\beta_k\partial_kK\rangle\approx1$ for every
+carrier whose capacity is interior; the production probes' $\tilde D$ and gaps (with SE) say
+whether the dispatch kept up. The summary lists them per chain.
+
+> **Status: deviation** (to be validated): the rule above replaced a per-field step control
+> that failed in H4 (E32); it is checked deterministically (`test/test_replicas.jl`) and has not
+> yet run as a campaign (judged by mixing from far-apart starts, [../campaigns.md](../campaigns.md)
+> H13). Not built: the noise ceiling of the step from the drift records, and a gate on the
+> replicas' dispatch level (it would select replicas by their weather beyond `replica_gate_max`).
 
 ### 11.5 Snapshots and resume
 
 The contract of `run_chains` (§9, [hpc.md](hpc.md) §7): with `checkpoint` set, `boundary!` writes a
 snapshot (`write_replica_snapshot`) once after the initialisation, every `checkpoint_minutes` and
 when the stop file exists (then exit code 75). A resumed run (`read_replica_snapshot`) restores
-per chain every replica's state, the Langevin steps $\eta_w$, the gates (steps since the burst, its
-kind, the active flags), the monitored trace and the replica and probe records; it re-seeds every
+per chain every replica's state, the Langevin steps ($\eta_w$, $\varepsilon$, $\Gamma$), the sweeps per
+step and the guard state (`restore_set`), the gates (steps since the burst, its kind, the active
+flags), the monitored trace and the replica and probe records (a snapshot without $\varepsilon$
+takes $\Gamma$ from the state and $\varepsilon = \eta_w\Gamma$); it re-seeds every
 stream from the seed and the restart count and rebuilds the kernels. Not restored: the in-flight
 windows, the gate's indicator buffers and the probe buffer (a resumed replica that was relaxing
 waits for its indicator again).

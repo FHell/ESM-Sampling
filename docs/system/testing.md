@@ -257,18 +257,27 @@ snapshot test:
 - **Dispatch-following maps.** Dispatchable generators alone: their output $c(k)\omega$ unchanged
   at every step and the residuals unchanged; all units: the new capacities exact, the local caches
   equal a rebuild, storage keeps its SoC fractions, the cost of the caches equals the state's;
-  a replica with other weather gets bitwise the same $k$.
+  a replica with other weather gets bitwise the same $k$. `step_costs` sums to `cache_cost`; a
+  sweep restricted to time steps (`local_sweep!` with `steps`) changes only them and the step
+  before; the repair pass leaves the capacities bitwise, keeps the caches equal to a rebuild and
+  does not raise the excess the map added; `repair_dispatch!` respects its rounds.
 - **Schedule, gate, weights, adaptation** (no data): the staggered bursts, the composed angle,
   `categorical`, the relaxation indicator and the gate (indicator, `gate_min`, `gate_max`), the
   weights ($\lambda = 0$ equals the uniform weights bitwise, inactive replicas 0), the step
-  adaptation from the mean of `probe_avg` probes.
+  adaptation on synthetic probe buffers: $\eta = \varepsilon/\Gamma$ with the re-estimated $\Gamma$, a
+  resolved large gap shrinks $\varepsilon$ and a small one grows it, an unresolved one holds, two
+  unanswered shrinks stall the field and raise the sweeps per step instead, a small gap resets the
+  stall, $\tilde D$ above `replica_d_hi` adds a sweep and below `replica_d_lo` removes one, probes
+  whose tail did not settle are left out for that field.
 - **One step**: with $\Phi$ declared at $\lambda = 0$ the step is bitwise the step without $\Phi$;
   at $\lambda = 2$ the weights and $k$ change, the weather paths do not; the bursting replica's
-  gate closes.
+  gate closes; the initial steps are $\varepsilon/\Gamma$ with the clip in noise units, and the rng
+  form of the Langevin step equals `langevin_update` with them.
 - **Snapshots** of `run_replicas` (1 chain, 2 replicas): stopped by the stop file in the warmup
   and in production (exit code 75, the stop file consumed, the restart count), each resume from
   exactly the saved states with the saved Langevin steps, the last run finishing with the records
-  before the stops kept; the chains driver refuses a replica snapshot.
+  before the stops kept; the chains driver refuses a replica snapshot; $\varepsilon$, $\Gamma$, the
+  sweeps per step and the guard state are written and `restore_set` restores them.
 
 `test/test_moves.jl` has the self-contained entry `:wproc` for the weather process on both of its
 setups (pCN reversal and balance identity, the window conditional unchanged at the moved state,

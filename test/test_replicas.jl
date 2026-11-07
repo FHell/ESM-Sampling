@@ -7,7 +7,9 @@
 #   - the capacity score against finite differences of the global log target;
 #   - the Langevin update and its reflections in w with given noise;
 #   - the dispatch-following maps (fixed output, fixed utilizations, k′ exact, caches = rebuild);
-#   - the gate, the schedule, the weights (λ = 0 bitwise untilted), the step adaptation;
+#   - the repair pass of the following (time-step subset sweeps, k untouched, excess down);
+#   - the gate, the schedule, the weights (λ = 0 bitwise untilted), the step adaptation (Γ, ε,
+#     the guard with its stall rule, the sweep budget from D̃, settledness);
 #   - snapshots and resume of `run_replicas`.
 using Test, Random, LinearAlgebra, Statistics, HDF5
 using ESMSampling
@@ -15,8 +17,8 @@ const RP = ESMSampling
 @isdefined(MockRNG) || include(joinpath(@__DIR__, "..", "device", "test", "mockrng.jl"))
 
 @testset "replicas: schedule, gate, weights, adaptation" begin
-    ctl = RP.ReplicaCtl(; M=4, burst_every=8, φ=0.3, gate_min=2, gate_max=5, gate_win=4, gate_tol=0.1, ηw=fill(1e-3, 2),
-                        κs=fill(100.0, 2), probe_avg=2)
+    ctl = RP.ReplicaCtl(; M=4, burst_every=8, φ=0.3, gate_min=2, gate_max=5, gate_win=4, gate_tol=0.1, ε=fill(0.02, 2),
+                        κs=fill(100.0, 2), probe_avg=4)
     # bursts staggered by burst_every ÷ M, every burst_every steps
     @test [findall(it -> RP.weather_schedule(ctl, it, j)[2], 1:16) for j in 1:4] == [[8, 16], [6, 14], [4, 12], [2, 10]]
     @test RP.weather_schedule(ctl, 8, 1) == (0.3, true) && RP.weather_schedule(ctl, 7, 1) == (0.0, false)
@@ -30,7 +32,8 @@ const RP = ESMSampling
     @test RP.relaxation_indicator([[1.0, 2.0]], 4) == Inf
     @test RP.relaxation_indicator([[1.0, 2.0], [1.0, 2.0], [1.5, 2.0], [1.5, 2.2]], 4) ≈ 0.5
     R = RP.ReplicaSet(RP.State[], Any[nothing], [0], [false], [false], [Vector{Float64}[]], [Vector{Vector{Float64}}[]],
-                      copy(ctl.ηw), Vector{Float64}[])
+                      [1e-3, 1e-3], Vector{Float64}[], copy(ctl.ε), [20.0, 20.0], 1, Vector{Bool}[], Float64[], [0, 0], [NaN, NaN],
+                      [false, false])
     ctl.gate_max = 10
     acts = Bool[]
     for g in ([5.0, 1.0], [2.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0])
@@ -48,11 +51,25 @@ const RP = ESMSampling
     w = RP.tilt_weights(2.0, Φs, act)
     @test sum(w) ≈ 1 && w[2] == 0 && w[4] / w[1] ≈ exp(2 * (2.1 - 0.7))
     @test RP.uniform_weights(falses(4)) == fill(0.25, 4)       # no active replica: all of them
-    # step adaptation from the mean of probe_avg probes
-    R.ηw .= [1e-3, 1e-3]
-    @test !RP.adapt_step!(R, [0.5, 0.01], ctl)
-    @test RP.adapt_step!(R, [-0.1, 0.03], ctl)               # means 0.2 (shrink), 0.02 (grow)
-    @test R.ηw ≈ [0.7e-3, 1.2e-3] && isempty(R.gaps)
+    # step adaptation from probe_avg = 4 probes: the guard per field, the sweep budget, η = ε/Γ
+    @test RP.step_eta([0.02, 0.01], [20.0, 0.0]) == [1e-3, 0.01]
+    pr(g, d; ok=[true, true]) = (; gap=g, dtilde=d, settled=ok)
+    feed(gs, d) = [RP.adapt_step!(R, pr(g, d), ctl; Γ=[10.0, 20.0]) for g in gs]
+    @test feed([[0.5, 0.01], [0.52, 0.0], [0.48, 0.02]], 3.0) == [false, false, false]
+    @test RP.adapt_step!(R, pr([0.5, 0.01], 3.0), ctl; Γ=[10.0, 20.0])         # field 1 resolved and large: shrink;
+    @test R.ε ≈ [0.014, 0.024] && R.Γ == [10.0, 20.0] && R.ηw ≈ [0.0014, 0.0012]   # field 2 small within 2 SE: grow
+    @test R.inner == 2 && isempty(R.gaps) && isempty(R.dbuf) && R.shrunk == [true, false]   # D̃ = 3 > d_hi: one more sweep
+    feed([[0.5, 1.0], [0.51, -1.0], [0.49, 0.8], [0.5, -0.6]], 1.0)            # field 1 not answering; field 2 unresolved
+    @test R.ε ≈ [0.0098, 0.024] && R.stall == [1, 0] && R.inner == 2              # second shrink (stall 1 < 2); D̃ in [d_lo, d_hi]
+    feed([[0.5, 0.0], [0.5, 0.01], [0.49, 0.0], [0.51, 0.01]], 1.0)
+    @test R.ε ≈ [0.0098, 0.0288] && R.stall == [2, 0] && R.inner == 3             # stalled: ε holds, the sweeps rise instead
+    feed([[0.05, 0.0], [0.04, 0.01], [0.06, 0.0], [0.05, 0.01]], 0.1)
+    @test R.stall == [0, 0] && R.inner == 2 && R.ε ≈ [0.0098, 0.03456]            # |gap| below gap_hi: stall reset; D̃ < d_lo
+    # probes whose tail did not settle for a field do not count for it; D̃ unknown (NaN) leaves the sweeps
+    for g in ([2.0, 0.0], [2.0, 0.01], [0.0, 0.0], [0.0, 0.01])
+        RP.adapt_step!(R, (; gap=g, settled=[g[1] == 0.0, true]), ctl)
+    end
+    @test R.ε[1] ≈ 0.0098 * 1.2 && R.inner == 2                                   # field 1 from the two settled probes: 0 ± 0
 end
 
 @testset "replicas: the Langevin update in w" begin
@@ -244,6 +261,26 @@ if isfile(joinpath(@__DIR__, "..", "data", "processed", "model.h5"))
         so = RP.make_state(PR, 1, mo, zo, wo, s.k, s.v)
         so1, _ = RP.follow_capacities!(PR, LMR, so, units, Kraw, knew)
         @test so1.k == s1.k
+        # per-step costs from the caches; a sweep restricted to time steps touches only them (and the step before)
+        @test sum(RP.step_costs(PR, LMR, LC1)) ≈ RP.cache_cost(PR, LMR, LC1)
+        K = RP.replica_kernels(PR, s, cfgR, 1, LMR)[1]
+        T = LMR.T
+        sub = [3, 4]
+        st, _ = RP.local_sweep!(MersenneTwister(4), PR, LMR, copy(s1); steps=sub, wsets=K.wsets, extra=K.extra)
+        LCs = RP.LocalCost(PR, LMR, st)
+        moved = [τ for τ in 1:T if any(maximum(abs.(LCs.Y[f][:, τ] .- LC2.Y[f][:, τ]); init=0.0) > 0 for f in eachindex(LCs.Y))]
+        @test !isempty(moved) && moved ⊆ [2, 3, 4]
+        # the repair pass: the same capacities, caches equal a rebuild, the excess the map added does not grow
+        pre = RP.step_costs(PR, LMR, LC0)
+        exc(LC) = sum(max.(RP.step_costs(PR, LMR, LC) .- pre, 0.0))
+        rp = (; rng=MersenneTwister(5), K, rounds=4, tol=0.0, rel=0.05)
+        s1r, LC1r = RP.follow_capacities!(PR, LMR, copy(s), units, Kraw, knew; repair=rp)
+        @test s1r.k == s1.k && exc(LC1r) <= exc(LC1)
+        LC3 = RP.LocalCost(PR, LMR, s1r)
+        @test mx(LC1r.r, LC3.r) < 1e-6 && all(mx(LC1r.Y[f], LC3.Y[f]) < 1e-9 for f in eachindex(LC1r.Y) if f != E.fθ)
+        @test abs(RP.cache_cost(PR, LMR, LC1r) - s1r.parts.op) < 1e-9 * abs(s1r.parts.op)
+        _, _, inf = RP.repair_dispatch!(MersenneTwister(6), PR, LMR, K, copy(s1), deepcopy(LC1), pre; rounds=2, tol=0.0)
+        @test inf.passes <= 2 && inf.ex <= inf.ex0 && inf.swept <= 2T
     end
 
     @testset "replicas: one step; λ = 0 is the untilted step bitwise" begin
@@ -255,8 +292,7 @@ if isfile(joinpath(@__DIR__, "..", "data", "processed", "model.h5"))
         R0 = RP.init_replicas(MersenneTwister(1), PR, Ks, LMR, sR, [MersenneTwister(20 + j) for j in 1:3], ctl, 1)
         Φ = RP.TiltFunctional(PR, RP.knodes(PR, 1, sR.k); rng=MersenneTwister(2), n=20)
         @test isfinite(Φ.μ) && Φ.σ > 0
-        cp(R) = RP.ReplicaSet([copy(s) for s in R.reps], [copy(w) for w in R.wrngs], copy(R.since), copy(R.window), copy(R.active),
-                              deepcopy(R.gbuf), deepcopy(R.hist), copy(R.ηw), deepcopy(R.gaps))
+        cp(R) = deepcopy(R)
         runs = Dict()
         for (lab, Φx, λ) in ((:none, nothing, 0.0), (:zero, Φ, 0.0), (:two, Φ, 2.0))
             R = cp(R0); c = deepcopy(ctl); c.Φ, c.λ = Φx, λ
@@ -275,12 +311,15 @@ if isfile(joinpath(@__DIR__, "..", "data", "processed", "model.h5"))
         _, fk0 = RP.capacity_scores(PR, R0.reps[1])
         kfs = unique(u[4] for u in units)
         zs = randn(MersenneTwister(99), sum(length(Kraw[f]) for f in kfs))
-        ka, _ = RP.langevin_capacities(MockRNG(zs, Float64[]), PR, units, Kraw, sk̄, fk0; ηw=ctl.ηw, κs=ctl.κs, clip=ctl.clip)
+        @test R0.ηw ≈ RP.step_eta(ctl.ε, R0.Γ) && all(>(0), R0.Γ[kfs]) && R0.inner == ctl.inner
+        cl = RP.step_clip(ctl, R0.ηw)
+        @test cl ≈ ctl.clip_sd .* sqrt.(2 .* R0.ηw)
+        ka, _ = RP.langevin_capacities(MockRNG(zs, Float64[]), PR, units, Kraw, sk̄, fk0; ηw=R0.ηw, κs=ctl.κs, clip=cl)
         o = 0
         for f in kfs
             n = length(Kraw[f])
-            kb, _ = RP.langevin_update(Kraw[f], -fk0[f] .+ (PR.βk / PR.βv) .* sk̄[f], zs[o+1:o+n]; η=ctl.ηw[f], κs=ctl.κs[f],
-                                       clip=ctl.clip, hi=PR.E.kspecs[f].hi)
+            kb, _ = RP.langevin_update(Kraw[f], -fk0[f] .+ (PR.βk / PR.βv) .* sk̄[f], zs[o+1:o+n]; η=R0.ηw[f], κs=ctl.κs[f],
+                                       clip=cl[f], hi=PR.E.kspecs[f].hi)
             @test ka[f] == kb
             o += n
         end
@@ -307,6 +346,11 @@ if isfile(joinpath(@__DIR__, "..", "data", "processed", "model.h5"))
         @test length(A.states) == 2 && A.resume_states === nothing
         ηA = copy(A.sets[1].ηw)
         @test h5open(f -> read(f["chains/1/eta_w"]), c.checkpoint) == ηA
+        @test h5open(f -> (read(f["chains/1/eps"]), read(f["chains/1/gamma"]), read(f["chains/1/inner"])), c.checkpoint) ==
+              (A.sets[1].ε, A.sets[1].Γ, A.sets[1].inner)
+        sv = RP.read_replica_snapshot(c.checkpoint, c, PR).sets[1]
+        Rs = RP.restore_set(sv, [MersenneTwister(1), MersenneTwister(2)])
+        @test Rs.ηw == ηA && Rs.ε == A.sets[1].ε && Rs.stall == A.sets[1].stall && Rs.inner == A.sets[1].inner
         @test h5open(f -> (read(f["driver"]), read(f["it"]), read(f["restarts"])), c.checkpoint) == ("replicas", 2, 0)
         @test_throws ErrorException RP.read_snapshot(c.checkpoint, c, PR)             # not a run_chains snapshot
         c = rcfg()

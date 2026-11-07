@@ -11,12 +11,15 @@
 #      moved replicas' load and availability are uploaded (their rows only) and the device sets
 #      their net load, shifts the residual and re-initialises the dispatch compensated
 #      (`weather_rows`);
-#   2. `replica_inner` operation sweeps of every row (`run_sweeps_g`, with the guard counter), the
-#      scores accumulated after each (`score_acc`) and downloaded;
+#   2. the operation sweeps of every row (`run_sweeps_g`, with the guard counter): the largest
+#      sweeps per step of the chains (`R.inner`, adapted per chain on the host); the scores of the
+#      last sweep (`score_acc`), downloaded;
 #   3. on the host: the gate of every replica on its relaxation indicator (`update_gate!`), the
 #      in-flight windows of the probe, the drift weights with the tilt (`drift_weights`);
 #   4. the Langevin step of the shared capacities on the weighted replica scores and the dispatch
-#      following in every replica (`lgv_pass_rng`; per-chain steps η_w); the probe slots are frozen;
+#      following in every replica (`lgv_pass_rng`; per-chain steps η_w = ε/Γ, the clip in noise
+#      units); the probe slots are frozen. Not on the device: the repair pass of the following
+#      (src/replicas.jl `repair_dispatch!`; Status: missing, docs/system/device.md §6.2);
 #   5. every `replica_probe_every` steps, per chain, a lag probe on the device: the candidate
 #      replica is copied into the chain's probe slot (`copy_rows`), which then runs the device's
 #      operation sweeps at frozen (k, x) with weight 0 in the drift; after `replica_probe_len`
@@ -87,7 +90,7 @@ function replica_programs(fv::Val, dims::Val, ph::Val, comp::Val, kw, args; comp
     sa(st, kg, ks, RS, KP, RP, acc, wt) = score_acc(st, kg, ks, RS, KP, RP, acc, wt, dims, ph; βv=kw.βv, βk=kw.βk)
     lg(st, kg, ks, RS, dn, cr, cap, KP, RP, LP, acc, W, rng, wsh, rg, sg) =
         lgv_pass_rng(st, kg, ks, RS, dn, cr, cap, KP, RP, LP, acc, W, rng, wsh, rg, sg, dims;
-                     rr=kw.rr, βk=kw.βk, clip=kw.clip, κmin=kw.κmin, box=kw.box)
+                     rr=kw.rr, βk=kw.βk, clip=kw.clip, κmin=kw.κmin, box=kw.box, clip_sd=get(kw, :clip_sd, 0.0))
     wu(st, kg, ks, RS, dn, cr, KP, RP, D0, c0, A, pos, chg, wsh) = weather_rows(st, kg, ks, RS, dn, cr, KP, RP, D0, c0, A, pos, chg, wsh,
                                                                                 dims, comp)
     pc(st, cp, kg, ks, RS, dn, cr, cap, src) = copy_rows(st, cp, kg, ks, RS, dn, cr, cap, src)
@@ -124,8 +127,11 @@ mutable struct DeviceProbe
     sc::Vector{Vector{Vector{HostFloat}}}    # r ŝ_k of the probe slot after each step since the copy
 end
 
-"Steps of a device probe (`replica_probe_len` sweeps) and of its equilibrated tail (`replica_probe_tail`), in steps of `replica_inner` sweeps."
-probe_steps(ctl) = (cld(ctl.probe_len, ctl.inner), cld(ctl.probe_tail, ctl.inner))
+"Steps of a device probe (`replica_probe_len` sweeps) and of its equilibrated tail (`replica_probe_tail`), in steps of `inner` sweeps."
+probe_steps(ctl, inner::Int=ctl.inner) = (cld(ctl.probe_len, inner), cld(ctl.probe_tail, inner))
+
+"Operation sweeps per step of the device rows: the largest of the chains' (`R.inner`)."
+device_inner(RD) = maximum(R.inner for R in RD.sets)
 
 "State of a device replica run (host and device sides)."
 mutable struct ReplicaDevice
@@ -144,6 +150,7 @@ mutable struct ReplicaDevice
     compile::Bool
     tim::Dict{String,HostFloat}
     tc::Dict{String,HostFloat}
+    isw::Int                       # operation sweeps per row since the last host checkpoint (the guard records' row-sweeps)
 end
 
 "Device row of slot j of chain c (replicas 1 … M, the probe slot M + 1)."
@@ -196,9 +203,7 @@ function replica_device_setup(cfg::ML.Config; families=FAMILIES_FAST, budget=DEN
         for c in 1:nch
             sv = snap.sets[c]
             length(sv.reps) == Mr || error("snapshot $(cfg.checkpoint): $(length(sv.reps)) replicas, replicas = $Mr")
-            R = ML.ReplicaSet(sv.reps, wrngs[c], sv.ηw)
-            R.since .= sv.since; R.window .= sv.window; R.active .= sv.active
-            push!(sets, R)
+            push!(sets, ML.restore_set(sv, wrngs[c]))
         end
     end
     # device rows: per chain its replicas, then (with probes) its probe slot, a copy of replica 1 until the first probe
@@ -242,11 +247,11 @@ function replica_device_setup(cfg::ML.Config; families=FAMILIES_FAST, budget=DEN
     dev[:num] = num
     dev[:one] = num(1)
     dev[:acc0] = R(ScoreAcc(C, Ug, Us, nr))     # zeros, uploaded once (score_acc does not change its input)
-    dev[:wt] = num(1.0 / ctl.inner)
+    dev[:wt] = num(1.0)                          # the scores of the last sweep only
     dev[:nclip] = zeros(nch)
     wb = weather_chunk(ctl, nch, Mr)
     D0h, c0h, Ah = weather_arrays(P, M, slots[1:wb])
-    kw = ftconv((; rr=P.βk / P.βv, P.βk, P.βv, clip=ctl.clip, κmin=ctl.κmin, box=ctl.box))    # scalars of the programs (F32: Float32)
+    kw = ftconv((; rr=P.βk / P.βv, P.βk, P.βv, clip=ctl.clip, clip_sd=ctl.clip_sd, κmin=ctl.κmin, box=ctl.box))   # scalars of the programs (F32: Float32)
     W0 = R(fill(1.0 / Mr, C))
     args = (; sw=(dev[:st], dev[:gc], dev[:cp], dev[:sp], dev[:kk], dev[:tabs], dev[:one], dev[:drng]),
             sa=(dev[:st], dev[:kg], dev[:ks], dev[:RS], dev[:KP], dev[:RP], dev[:acc0], dev[:wt]),
@@ -266,7 +271,7 @@ function replica_device_setup(cfg::ML.Config; families=FAMILIES_FAST, budget=DEN
     RD = ReplicaDevice(cfg, P, info, ctl, ctlw, LM, F, kref, M, ix, unit_map(P, ix), dims, nch, Mr, Mp, sets, kinds, rr, snap,
                        dev, deepcopy(S), copy(wsh), wb, Any[nothing for _ in 1:nch], falses(nch), true, sync, compile,
                        Dict(k => 0.0 for k in ("weather_host", "weather", "operation", "score", "gate", "langevin", "probe", "download",
-                                               "rebuild", "host")), tc)
+                                               "rebuild", "host")), tc, 0)
     if snap === nothing && cfg.replica_init_sweeps > 0         # the dispatch of the fresh weather at fixed k
         dev[:st], dev[:gc] = dev[:sw](dev[:st], dev[:gc], dev[:cp], dev[:sp], dev[:kk], dev[:tabs], num(cfg.replica_init_sweeps), dev[:drng])
         dev[:gc] = dev[:gz]()                                  # the guard counts cover the steps of the run
@@ -394,16 +399,17 @@ function replica_weather_upload!(RD::ReplicaDevice, cj)
     return nothing
 end
 
-"Step part 2: `replica_inner` operation sweeps of every row with the scores accumulated after each. Returns the score sums."
+"Step part 2: `device_inner` operation sweeps of every row and the scores after the last. Returns the scores."
 function replica_device_operation!(RD::ReplicaDevice)
-    ctl, dev, tim = RD.ctl, RD.dev, RD.tim
-    acc = dev[:acc0]
-    for _ in 1:ctl.inner
+    dev, tim = RD.dev, RD.tim
+    inner = device_inner(RD)
+    for _ in 1:inner
         tim["operation"] += @elapsed ((dev[:st], dev[:gc]) = dev[:sw](dev[:st], dev[:gc], dev[:cp], dev[:sp], dev[:kk], dev[:tabs], dev[:one], dev[:drng]);
                                       RD.sync && sync!(dev[:st].r))
-        tim["score"] += @elapsed (acc = dev[:sa](dev[:st], dev[:kg], dev[:ks], dev[:RS], dev[:KP], dev[:RP], acc, dev[:wt]);
-                                  RD.sync && sync!(acc.sg))
     end
+    tim["score"] += @elapsed (acc = dev[:sa](dev[:st], dev[:kg], dev[:ks], dev[:RS], dev[:KP], dev[:RP], dev[:acc0], dev[:wt]);
+                              RD.sync && sync!(acc.sg))
+    RD.isw += inner
     RD.fresh = false
     return acc
 end
@@ -478,7 +484,7 @@ adapts the chain's steps, which are uploaded.
 function replica_device_probes!(RD::ReplicaDevice, it::Int, recs)
     P, ctl, dev = RD.P, RD.ctl, RD.dev
     nch, C = RD.nch, RD.nch * RD.Mp
-    n, nt = probe_steps(ctl)
+    n, nt = probe_steps(ctl, device_inner(RD))
     nt = min(nt, n)
     it % ctl.probe_every == 0 && (RD.due .= true)
     done = [c for c in 1:nch if RD.probes[c] !== nothing && length(RD.probes[c].sc) >= n]
@@ -499,11 +505,18 @@ function replica_device_probes!(RD::ReplicaDevice, it::Int, recs)
         eq = sum(pb.sc[end-nt+1:end]) ./ nt
         inflight = sum(pb.hist) ./ length(pb.hist)
         rs_eq, rs_in = ML.masked_means(eq, pb.mask), ML.masked_means(inflight, pb.mask)
-        pr = (; gap=(rs_in .- rs_eq) ./ pb.fk, rs_eq, rs_in, fk=pb.fk, op_in=pb.op, op_eq=op[p], shed_in=pb.shed, shed_eq=shed[p])
+        na = nt ÷ 2                              # tail settled per field: its halves' means within gap_hi
+        settled = na < 1 ? fill(true, length(pb.fk)) :
+                  [abs(a - b) / f <= ctl.gap_hi for (a, b, f) in zip(ML.masked_means(sum(pb.sc[end-nt+1:end-nt+na]) ./ na, pb.mask),
+                                                                    ML.masked_means(sum(pb.sc[end-nt+na+1:end]) ./ (nt - na), pb.mask), pb.fk)]
+        pr = (; gap=(rs_in .- rs_eq) ./ pb.fk, rs_eq, rs_in, fk=pb.fk, op_in=pb.op, op_eq=op[p], shed_in=pb.shed, shed_eq=shed[p],
+              dtilde=ML.dispatch_relaxation(P, R.reps[1].ℓ, pb.op, op[p]), settled)
+        Kraw = recs[c].Kraw
+        Γ = ML.capex_stiffness(P, Kraw, host_forces(P, Kraw), ML.interior_nodes(P, Kraw), ctl.κs)
         η0 = copy(R.ηw)
-        ad = ctl.adapt && it <= RD.cfg.mlda_warmup && ML.adapt_step!(R, pr.gap, ctl)
+        ad = ctl.adapt && it <= RD.cfg.mlda_warmup && ML.adapt_step!(R, pr, ctl; Γ)
         adapted |= ad
-        recs[c] = merge(recs[c], (; probe=ML.probe_record(pb.it, pb.j, pr, η0, copy(R.ηw), ad)))
+        recs[c] = merge(recs[c], (; probe=ML.probe_record(pb.it, pb.j, pr, η0, R, ad)))
         RD.probes[c] = nothing
     end
     adapted && (dev[:LP] = dev[:R](lgv_params(P, RD.M, RD.ix; κs=ctl.κs, ηw=[R.ηw for R in RD.sets])))
@@ -589,25 +602,30 @@ function run_replicas_device(cfg::ML.Config; families=FAMILIES_FAST, budget=DENS
                 rows = slotrow(RD, c, 1):slotrow(RD, c, RD.Mp)       # the chain's replicas and probe slot
                 push!(get!(rtr[c], "guard_root", Vector{Vector{HostFloat}}()), vec(sum(G[rows, :, 1]; dims=1)))
                 push!(get!(rtr[c], "guard_cap", Vector{Vector{HostFloat}}()), vec(sum(G[rows, :, 2]; dims=1)))
+                push!(get!(rtr[c], "row_sweeps", Vector{Vector{HostFloat}}()), [HostFloat(RD.isw)])
             end
+            RD.isw = 0
             RD.tim["host"] += time() - th
             if (it ÷ spc) % max(1, (nwarm + nprod) ÷ spc ÷ 10) == 0 || it == nwarm + nprod
                 for c in 1:nch
                     R = sets[c]
-                    ML.logmsg(cfg, @sprintf("  step %4d/%d chain %d: k [%s] GW, active %d/%d, op %.4e, shed %.3g MWh, ηw [%s], r drift %.2g MW  [%.0fs]",
+                    ML.logmsg(cfg, @sprintf("  step %4d/%d chain %d: k [%s] GW, active %d/%d, op %.4e, shed %.3g MWh, ε [%s], ηw [%s], inner %d, r drift %.2g MW  [%.0fs]",
                                             it, nwarm + nprod, c, join((@sprintf("%.1f", x / 1e3) for x in rtr[c]["ktot"][end]), ", "),
                                             count(R.active), RD.Mr, ML.mean(s.parts.op for s in R.reps),
-                                            ML.mean(s.parts.shed for s in R.reps), join((@sprintf("%.1e", x) for x in R.ηw), ", "),
+                                            ML.mean(s.parts.shed for s in R.reps), join((@sprintf("%.2g", x) for x in R.ε), ", "),
+                                            join((@sprintf("%.1e", x) for x in R.ηw), ", "), R.inner,
                                             maximum(rtr[c]["residual_drift"][end]), time() - t0))
                 end
             end
             it < nwarm + nprod && ML.boundary!(Ck, cfg, P, :replicas, it, snapdata; writer=ML.write_replica_snapshot)
         end
         nst = nwarm + nprod - it0
-        ML.logmsg(cfg, "device profile per step ($(ctl.inner) operation sweeps, $(nch * RD.Mr) replicas, $(RD.Mp - RD.Mr) probe slot(s) per chain): " *
+        ML.logmsg(cfg, "device profile per step ($(device_inner(RD)) operation sweeps at the end, $(nch * RD.Mr) replicas, $(RD.Mp - RD.Mr) probe slot(s) per chain): " *
                        join((@sprintf("%s %.3f s", k, RD.tim[k] / max(nst, 1)) for k in sort(collect(keys(RD.tim)))), ", "))
         groot, gcap = replica_guard_arrays(rtr, length(RD.dev[:pl].fams))
-        rsw = size(groot, 3) * RD.nch * RD.Mp * ctl.inner * spc          # row-sweeps the records cover
+        rsr = get(rtr[1], "row_sweeps", Vector{HostFloat}[])         # records before it (older snapshots): replica_inner per step
+        rws = sum(first, rsr; init=0.0) + (size(groot, 3) - length(rsr)) * ctl.inner * spc
+        rsw = rws * RD.nch * RD.Mp                                       # row-sweeps the records cover
         guard_log(cfg, RD.dev[:pl].fams, moves_per_sweep(RD.dev[:pl]), groot, gcap, rsw)
         res = ML.chains_report(cfg, P, names, traces, RD.kinds, nothing, nwarm ÷ spc, nprod ÷ spc, t0)
         ML.write_replica_outputs(cfg, P, RD.info, ctl, rtr, ptr, RD.restarts, snap)

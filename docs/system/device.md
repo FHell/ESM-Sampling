@@ -413,8 +413,8 @@ gradient (`energy_cost(…; grad=true)`: `gen_grad` with the vintage kink, `uc_g
 renewables at $y = 1$; the balance through its subgradient
 $\Delta t\,(c_{\rm shed}[r>0] - c_{\rm dump}[r<0])$ at the unit's node, from the residual cache)
 plus `log_measure_grad`; a unit outside its box gets a zero operation score. Elementwise maps, sums
-over the steps and one-hot contractions only. `score_acc` adds the score of every replica after
-each of the `inner` operation sweeps of a step (weight 1/`inner`). In the Langevin coordinates
+over the steps and one-hot contractions only. `score_acc` takes the score of every replica after
+the last operation sweep of a step (as `replica_operation`). In the Langevin coordinates
 the score is $(k+\kappa_s)\,s_k$ (`wscore`).
 
 **Step** (`lgv_w`, `lgv_pass`). Per chain and unit, $w = \log(k+\kappa_s)$ ($\kappa_s$ per carrier,
@@ -426,7 +426,9 @@ $$
 $\bar s_k = \sum_j \omega_j s_k^{(j)}$ with the replica weights $\omega$ (`W`, uploaded per step: the
 CPU's `drift_weights` over the replicas active by their gate, with the tilt). Reflection at
 $k = \kappa_{\min}$ and, with `langevin_box`, at the upper bound of the box (`langevin_update`);
-$\eta_w = 0$ freezes a unit (fixed capacities always). The noise $\xi$ is drawn
+$\eta_w = 0$ freezes a unit (fixed capacities always). The clip is `langevin_clip_sd`$\cdot\sqrt{2\eta_w}$
+per chain and unit (`step_clip`), or `langevin_clip` when `langevin_clip_sd` = 0; $\eta_w = \varepsilon/\Gamma$
+comes from the host's adaptation (sampler.md §11.4). The noise $\xi$ is drawn
 by Reactant's RNG in runs (`lgv_pass_rng`) and passed in for the tests.
 
 **Dispatch following** (`lgv_commit`), in every replica, in the order of `follow_capacities!`:
@@ -521,8 +523,11 @@ and its settings (`replicas`, `replica_*`, `langevin_*`, `tilt_*`; [config.md](c
      upload of the moved replicas' rows and the compensation on the device (§5.2). The host
      `State`s then hold the new weather with the uncompensated operation: they are marked stale
      until the next download;
-   - `replica_device_operation!`: `replica_inner` × (operation sweep, scores) on the device, the
-     score sums from a resident zero (no upload per step);
+   - `replica_device_operation!`: the operation sweeps on the device, as many as the largest
+     sweeps per step of the chains (`device_inner`: `R.inner`, adapted per chain on the host;
+     the other chains get more sweeps than their own), then the scores after the last, from a
+     resident zero (no upload per step); the sweeps per row of the interval are recorded at the
+     host checkpoints (`replicas/<c>/row_sweeps`, the guard rates' denominator);
    - `replica_device_capacity!`: the scores downloaded into the CPU's per-field layout
      (`unit_map`), the gates (`update_gate!`), the probe windows and `drift_weights` on the host,
      the Langevin step on the device (the probe slots frozen, weight 0), then the device probes
@@ -538,11 +543,13 @@ is skipped, as on the CPU), and after the Langevin step of that step (where the 
 replica's rows are copied into the slot on the device (`copy_rows`, exact gathers), together with,
 on the host, its in-flight window, the interior nodes and $\beta_k\partial K$ at the frozen $k$ and
 its cost. The slot then runs the run's operation families at frozen $(k, x)$ with weight 0 in the
-drift; its scores are downloaded with the others. After $n = \lceil$`replica_probe_len`/`replica_inner`$\rceil$
-steps the probe ends: the equilibrated score is the mean of the slot's scores over the last
-$\lceil$`replica_probe_tail`/`replica_inner`$\rceil$ steps, and the gap, the record (`probe/it` = step of
-the copy, replica, adapted) and the costs are those of `lag_probe`; in the warmup (the end step at
-most `mlda_warmup`) `adapt_step!` adapts the chain's steps, which are uploaded. The probe thus
+drift; its scores are downloaded with the others. After $n = \lceil$`replica_probe_len`/inner$\rceil$
+steps (inner the current sweeps per step) the probe ends: the equilibrated score is the mean of
+the slot's scores over the last $\lceil$`replica_probe_tail`/inner$\rceil$ steps, and the gap, the
+dispatch relaxation $\tilde D$, the tail's settledness, the record (`probe/it` = step of the copy,
+replica, adapted) and the costs are those of `lag_probe`; in the warmup (the end step at most
+`mlda_warmup`) `adapt_step!` adapts the chain's steps (Γ from the host forces at the chain's
+current capacities) and sweeps per step; the steps are uploaded. The probe thus
 measures the lag of the kernel in use: the device's own families, whatever `families` is. The
 default family set stays `FAMILIES_FAST`; production runs should use `families = :all`
 (`FAMILIES=all`: transport in time, blocks, cells), which the probe then measures. The slot costs
@@ -562,6 +569,11 @@ the sweeps queue without waits (the device time then shows in the parts that dow
 > slot per chain gives at most one probe every $\max(\texttt{replica\_probe\_every}, n)$ steps (a due
 > probe waits for the slot). A probe in flight at a snapshot is not saved: a resumed run starts with
 > idle slots.
+>
+> **Status: missing.** The repair pass of the dispatch following and of the weather steps
+> (`repair_dispatch!`, [sampler.md](sampler.md) §11.2) is CPU only: the device has no sweep
+> restricted to chosen time steps, so its replicas rely on the sweeps per step (adapted from
+> $\tilde D$) alone. All rows run the largest sweeps per step of the chains.
 
 **Verification.** `device/test/test_replica_driver.jl` (arrays, against the CPU): the weather paths
 and gate schedules of a run equal those of `run_replicas` bitwise, and the residual drift of its

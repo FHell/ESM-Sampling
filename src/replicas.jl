@@ -386,16 +386,17 @@ end
 The Langevin step of every investable k field (in field order; fields with ηw = 0 are frozen
 and draw no noise): drift −fk + r s̄_k from the (replica-averaged) score, one standard normal per
 node from scalar `randn(rng)` calls, `langevin_update` per field (`box`: reflection at the
-upper bound).
+upper bound; `clip` a scalar or one value per k field).
 """
-function langevin_capacities(rng, P::Problem, units, Kraw, sk̄, fk; ηw, κs, κmin::Float64=1.0, clip::Float64=Inf, box::Bool=true)
+function langevin_capacities(rng, P::Problem, units, Kraw, sk̄, fk; ηw, κs, κmin::Float64=1.0, clip=Inf, box::Bool=true)
     r = P.βk / P.βv
     knew = deepcopy(Kraw)
     nclip = 0
     for kf in unique(u[4] for u in units)
         ηw[kf] == 0 && continue
         ξ = [randn(rng) for _ in eachindex(Kraw[kf])]
-        knew[kf], nc = langevin_update(Kraw[kf], -fk[kf] .+ r .* sk̄[kf], ξ; η=ηw[kf], κs=κs[kf], κmin=κmin, clip=clip,
+        knew[kf], nc = langevin_update(Kraw[kf], -fk[kf] .+ r .* sk̄[kf], ξ; η=ηw[kf], κs=κs[kf], κmin=κmin,
+                                       clip=clip isa AbstractVector ? clip[kf] : clip,
                                        hi=box ? P.E.kspecs[kf].hi : nothing)
         nclip += nc
     end
@@ -445,9 +446,10 @@ share-preservingly); a unit below κmin moves its capacity alone. Returns the ev
 its local caches (equal to a rebuild). The same `Kraw`, `knew` give bitwise the same k in every
 replica.
 """
-function follow_capacities!(P::Problem, LM::LocalModel, s::State, units, Kraw, knew; κmin::Float64=1.0)
+function follow_capacities!(P::Problem, LM::LocalModel, s::State, units, Kraw, knew; κmin::Float64=1.0, repair=nothing)
     E = P.E
     LC = LocalCost(P, LM, s)
+    pre = repair === nothing ? nothing : step_costs(P, LM, LC)
     for (kind, gi, i, kf) in units
         kind == :disp || continue
         set_dispatchable_capacity!(P, LM, LC, s, gi, i, Kraw[kf][i], knew[kf][i])
@@ -468,7 +470,38 @@ function follow_capacities!(P::Problem, LM::LocalModel, s::State, units, Kraw, k
         end
         kop_commit!(P, LM, LC, s, mv, log(knew[kf][i] / k0); Kraw=Kr)
     end
-    return evaluate!(P, s), LC
+    repair === nothing && return evaluate!(P, s), LC
+    s, LC, _ = repair_dispatch!(repair.rng, P, LM, repair.K, evaluate!(P, s), LC, pre; rounds=repair.rounds, tol=repair.tol,
+                                rel=repair.rel)
+    return s, LC
+end
+
+"""
+    repair_dispatch!(rng, P, LM, K, s, LC, pre; rounds, tol, rel) -> (s, LC, info)
+
+The repair pass of the dispatch following (docs/system/sampler.md §11.2): the time steps whose
+level cost rose by more than `tol` (€) against `pre` (the per-step costs before the change, from
+`step_costs`) get an operation sweep restricted to them (`local_sweep!` with `steps`, the plain
+families, the kernel's workspaces); repeated, on the steps still above `tol`, until their summed
+excess is at most `rel` × the first one or after `rounds` passes. Capacities and weather are not
+touched. It is part of the following map (a map toward the equilibrium at the new capacities),
+not of the π-invariant operation kernel: the steps are chosen from the state. `info`: passes,
+steps swept, excess before and after (€).
+"""
+function repair_dispatch!(rng, P::Problem, LM::LocalModel, K, s::State, LC::LocalCost, pre::Vector{Float64};
+                          rounds::Int=4, tol::Float64=0.0, rel::Float64=0.05)
+    post = step_costs(P, LM, LC)
+    ex0 = sum(max(post[τ] - pre[τ] - tol, 0.0) for τ in eachindex(pre))
+    ex, passes, swept = ex0, 0, 0
+    while passes < rounds && ex > rel * ex0 && ex > 0.0
+        sel = findall(τ -> post[τ] - pre[τ] > tol, eachindex(pre))
+        isempty(sel) && break
+        s, _ = local_sweep!(rng, P, LM, s; steps=sel, wsets=K.wsets, extra=K.extra, LC=LC)
+        passes += 1; swept += length(sel)
+        post = step_costs(P, LM, LC)
+        ex = sum(max(post[τ] - pre[τ] - tol, 0.0) for τ in eachindex(pre))
+    end
+    return s, LC, (; passes, swept, ex0, ex)
 end
 
 "Interior nodes per k field: capacity above `lo` MW and below the box (the score diagnostics average over them)."
@@ -483,7 +516,7 @@ masked_means(v, mask) = [any(mask[f]) ? mean(v[f][mask[f]]) : NaN for f in eachi
 "Settings of the replica sampler (from `Config`, `ReplicaCtl(cfg, P)`)."
 Base.@kwdef mutable struct ReplicaCtl
     M::Int = 8                            # replicas per chain
-    inner::Int = 1                        # operation sweeps per replica and step
+    inner::Int = 1                        # operation sweeps per replica and step (initial; adapted per chain, see inner_max)
     θ::Float64 = 0.0                      # continuous pCN angle per step (0: off)
     burst_every::Int = 40                 # a pCN burst of angle φ per replica every that many steps, staggered (0: off)
     φ::Float64 = 0.3                      # burst angle
@@ -497,23 +530,31 @@ Base.@kwdef mutable struct ReplicaCtl
     gate_max_window::Int = 60
     gate_win::Int = 8                     # relaxation indicator: halves of the last gate_win steps
     gate_tol::Float64 = 0.3               # ... active when the halves' carrier scores (units of β_k∂K) differ by less
-    ηw::Vector{Float64} = Float64[]       # initial Langevin step per k field
+    ε::Vector{Float64} = Float64[]        # initial Langevin step per k field in units of its capex stiffness: η_f = ε_f/Γ_f
     κs::Vector{Float64} = Float64[]       # offsets of w = log(k + κ_s) per k field (MW)
     κmin::Float64 = 1.0
-    clip::Float64 = 0.02                  # drift clip per step in w
+    clip::Float64 = 0.02                  # drift clip per step in w (absolute; used when clip_sd = 0)
+    clip_sd::Float64 = 3.0                # drift clip per step in units of the noise sd √(2η_f) (0: the absolute clip)
     box::Bool = true                      # reflection at the upper capacity bound
     probe_every::Int = 20                 # lag probe every that many steps (0: off)
     probe_len::Int = 30                   # operation sweeps of a probe at frozen (k, x)
     probe_tail::Int = 15                  # equilibrated score: mean over the last sweeps of the probe
     probe_win::Int = 10                   # in-flight score: mean over the replica's last active steps (a replica needs that many)
-    probe_avg::Int = 3                    # probes averaged per adaptation
-    adapt::Bool = true                    # adapt ηw per carrier from the probes (warmup only)
-    gap_hi::Float64 = 0.10                # |mean gap| (units of β_k∂K) above which the step shrinks
-    gap_lo::Float64 = 0.05                # below which it grows
-    ηmin::Float64 = 2e-5
-    ηmax::Float64 = 2e-3
+    probe_avg::Int = 6                    # probes per adaptation
+    adapt::Bool = true                    # adapt ε per field and the sweeps per step from the probes (warmup only)
+    gap_hi::Float64 = 0.10                # guard: |mean gap| (units of β_k∂K) above which (and above 2 SE) ε shrinks
+    gap_lo::Float64 = 0.05                # ... below which (with 2 SE) it grows
+    eps_min::Float64 = 2e-3
+    eps_max::Float64 = 0.1
     shrink::Float64 = 0.7
     grow::Float64 = 1.2
+    stall_max::Int = 2                    # guard: shrinks without a fall of |gap| by an SE before ε holds and the sweeps rise instead
+    inner_max::Int = 10                   # sweep budget: at most this many operation sweeps per step
+    d_hi::Float64 = 2.0                   # ... one more when the probes' dispatch relaxation D̃ (nats per operation coordinate) exceeds this
+    d_lo::Float64 = 0.5                   # ... one fewer below this
+    repair_rounds::Int = 4                # repair passes of the dispatch following and of the weather steps (0: off)
+    repair_tol::Float64 = 1.0             # ... time steps whose cost rose by more than this (MW of shedding over the step)
+    repair_rel::Float64 = 0.05            # ... until their excess is below this fraction of the first
     λ::Float64 = 0.0                      # stress tilt
     Φ::Any = nothing                      # declared tilt functional (TiltFunctional; nothing: none, untilted)
 end
@@ -533,18 +574,23 @@ function ReplicaCtl(cfg::Config, P::Problem)
                       ffbs=cfg.replica_ffbs, comp=cfg.replica_compensate, gate_min=cfg.replica_gate_min,
                       gate_max=cfg.replica_gate_max, gate_min_window=cfg.replica_gate_min_window,
                       gate_max_window=cfg.replica_gate_max_window, gate_win=cfg.replica_gate_win, gate_tol=cfg.replica_gate_tol,
-                      ηw=fill(cfg.langevin_eta, nk), κs, κmin=cfg.langevin_kmin, clip=cfg.langevin_clip, box=cfg.langevin_box,
-                      probe_every=cfg.replica_probe_every, probe_len=cfg.replica_probe_len, probe_tail=cfg.replica_probe_tail,
-                      probe_win=cfg.replica_probe_win, probe_avg=cfg.replica_probe_avg, adapt=cfg.langevin_adapt,
-                      gap_hi=cfg.langevin_gap_hi, gap_lo=cfg.langevin_gap_lo, ηmin=cfg.langevin_eta_min, ηmax=cfg.langevin_eta_max,
-                      λ=cfg.tilt_lambda)
+                      ε=fill(cfg.langevin_eps, nk), κs, κmin=cfg.langevin_kmin, clip=cfg.langevin_clip, clip_sd=cfg.langevin_clip_sd,
+                      box=cfg.langevin_box, probe_every=cfg.replica_probe_every, probe_len=cfg.replica_probe_len,
+                      probe_tail=cfg.replica_probe_tail, probe_win=cfg.replica_probe_win, probe_avg=cfg.replica_probe_avg,
+                      adapt=cfg.langevin_adapt, gap_hi=cfg.langevin_gap_hi, gap_lo=cfg.langevin_gap_lo, eps_min=cfg.langevin_eps_min,
+                      eps_max=cfg.langevin_eps_max, stall_max=cfg.langevin_stall_max, inner_max=cfg.replica_inner_max,
+                      d_hi=cfg.replica_d_hi, d_lo=cfg.replica_d_lo, repair_rounds=cfg.replica_repair_rounds,
+                      repair_tol=cfg.replica_repair_tol, repair_rel=cfg.replica_repair_rel, λ=cfg.tilt_lambda)
 end
 
 """
 The replicas of one chain: states (sharing k), their weather streams, the gate (steps since
 the last weather burst, whether it had a regime window, active flags, the normalised carrier
 scores since the burst), the in-flight score windows of the probe, the Langevin step per k
-field and the buffer of probe gaps.
+field (ε in units of the capex stiffness Γ, η = ε/Γ), the operation sweeps per step, and the
+adaptation's buffers (probe gaps, their settledness, the dispatch relaxation D̃) and per-field
+guard state (consecutive unanswered shrinks, the last |mean gap|, whether the last adaptation
+shrank).
 """
 mutable struct ReplicaSet
     reps::Vector{State}
@@ -556,10 +602,35 @@ mutable struct ReplicaSet
     hist::Vector{Vector{Vector{Vector{Float64}}}}
     ηw::Vector{Float64}
     gaps::Vector{Vector{Float64}}
+    ε::Vector{Float64}
+    Γ::Vector{Float64}
+    inner::Int
+    settled::Vector{Vector{Bool}}
+    dbuf::Vector{Float64}
+    stall::Vector{Int}
+    gprev::Vector{Float64}
+    shrunk::Vector{Bool}
 end
-ReplicaSet(reps, wrngs, ηw) = (M = length(reps);
-    ReplicaSet(reps, wrngs, fill(10^9, M), falses(M), trues(M), [Vector{Float64}[] for _ in 1:M],
-               [Vector{Vector{Float64}}[] for _ in 1:M], copy(ηw), Vector{Float64}[]))
+function ReplicaSet(reps, wrngs, ε::Vector{Float64}, Γ::Vector{Float64}, inner::Int)
+    M, nk = length(reps), length(ε)
+    return ReplicaSet(reps, wrngs, fill(10^9, M), falses(M), trues(M), [Vector{Float64}[] for _ in 1:M],
+                      [Vector{Vector{Float64}}[] for _ in 1:M], step_eta(ε, Γ), Vector{Float64}[], copy(ε), copy(Γ), inner,
+                      Vector{Bool}[], Float64[], zeros(Int, nk), fill(NaN, nk), falses(nk))
+end
+
+"Langevin steps η_f = ε_f/Γ_f in w (ε_f where Γ_f is not positive)."
+step_eta(ε, Γ) = [Γ[f] > 0 ? ε[f] / Γ[f] : ε[f] for f in eachindex(ε)]
+
+"""
+    capex_stiffness(P, Kraw, fk, mask, κs) -> Γ
+
+Per k field the capex stiffness of the step in w = log(k + κ_s): Γ_f = mean over the interior
+nodes of (k + κ_s)·β_k∂K (`fk` per node, from `capacity_scores`); without interior nodes κ_s times
+the mean of β_k∂K over all nodes. The step in units of it, ε_f = η_f Γ_f, has the same meaning for
+every carrier: the drift per step relative to the capex force (docs/system/sampler.md §11.4).
+"""
+capex_stiffness(P::Problem, Kraw, fk, mask, κs) =
+    [any(mask[f]) ? mean((Kraw[f][mask[f]] .+ κs[f]) .* fk[f][mask[f]]) : κs[f] * mean(fk[f]) for f in eachindex(Kraw)]
 
 """
     weather_schedule(ctl, it, j) -> (θ, burst)
@@ -583,7 +654,8 @@ window move with probability `window_prob` (one uniform of the stream; with a bu
 step in continuous mode), FFBS with `ffbs`, then the compensated initialisation of its
 operation. Resets the gate at a burst.
 """
-function replica_weather!(R::ReplicaSet, j::Int, P::Problem, LM::LocalModel, F::VarFactors, ctl::ReplicaCtl, it::Int)
+function replica_weather!(R::ReplicaSet, j::Int, P::Problem, LM::LocalModel, F::VarFactors, ctl::ReplicaCtl, it::Int;
+                          repair=nothing)
     θ, burst = weather_schedule(ctl, it, j)
     wr = R.wrngs[j]
     regime = (burst || ctl.burst_every == 0) && (ctl.window > 0 || ctl.ffbs)
@@ -599,9 +671,15 @@ function replica_weather!(R::ReplicaSet, j::Int, P::Problem, LM::LocalModel, F::
     end
     (θ > 0 || win || ffbs) || return false
     s = R.reps[j]
-    r0 = ctl.comp ? copy(LocalCost(P, LM, s).r) : nothing
+    LC0 = ctl.comp || repair !== nothing ? LocalCost(P, LM, s) : nothing
+    r0 = ctl.comp ? copy(LC0.r) : nothing
+    pre = repair === nothing ? nothing : step_costs(P, LM, LC0)
     s = weather_process_step(wr, P, F, s, θ; window=win ? ctl.window : 0, ffbs=ffbs)
     r0 === nothing || compensate_weather!(P, LM, r0, s)
+    if repair !== nothing
+        s, _, _ = repair_dispatch!(repair.rng, P, LM, repair.K, s, LocalCost(P, LM, s), pre; rounds=repair.rounds, tol=repair.tol,
+                                   rel=repair.rel)
+    end
     R.reps[j] = s
     return true
 end
@@ -609,17 +687,16 @@ end
 """
     replica_operation(rng, P, K, LM, s, inner) -> (s, sk, fk)
 
-`inner` operation sweeps of a replica (`operation_sweep!`) with the mean of its capacity scores
-after each (`capacity_scores`).
+`inner` operation sweeps of a replica (`operation_sweep!`) and its capacity scores after the
+last (`capacity_scores`): the scores of the state that is nearest to the dispatch equilibrium (an
+average over the sweeps would carry the earlier, less relaxed ones; experiment E32).
 """
 function replica_operation(rng, P::Problem, K::LocalKernel, LM::LocalModel, s::State, inner::Int)
-    acc, fk = nothing, nothing
     for _ in 1:inner
         s = operation_sweep!(rng, P, K, LM, s)
-        sk, fk = capacity_scores(P, s)
-        acc = acc === nothing ? sk ./ inner : acc .+ sk ./ inner
     end
-    return s, acc, fk
+    sk, fk = capacity_scores(P, s)
+    return s, sk, fk
 end
 
 """
@@ -667,11 +744,13 @@ drift_weights(ctl::ReplicaCtl, Φs, active) = ctl.Φ === nothing ? uniform_weigh
     replica_step!(rng, P, Ks, LM, units, F, R, ctl, it) -> NamedTuple
 
 One step of the replica sampler for one chain: per replica (in order) its weather step
-(`replica_weather!`, own stream), its operation sweeps and scores (`replica_operation`, chain
-stream `rng`), its gate; then the drift weights, the replica-weighted score
-s̄_k = Σ_j ω_j ŝ_k^{(j)}, one Langevin step of the shared capacities (`langevin_capacities`, chain
-stream) and the dispatch-following map on every replica (`follow_capacities!`). Returns the
-step's record (scores per replica for the probe windows, weights, Φ, diagnostics).
+(`replica_weather!`, own stream, with the repair pass when `repair_rounds` > 0), its `R.inner`
+operation sweeps and the scores of the last (`replica_operation`, chain stream `rng`), its gate;
+then the drift weights, the replica-weighted score s̄_k = Σ_j ω_j ŝ_k^{(j)}, one Langevin step of
+the shared capacities (`langevin_capacities`, chain stream; per field η_f = ε_f/Γ_f and the clip
+`clip_sd`·√(2η_f)) and the dispatch-following map on every replica (`follow_capacities!`, with the
+repair pass). Returns the step's record (scores per replica for the probe windows, weights, Φ,
+the capex stiffness Γ at this state, diagnostics).
 """
 function replica_step!(rng, P::Problem, Ks, LM::LocalModel, units, F::VarFactors, R::ReplicaSet, ctl::ReplicaCtl, it::Int)
     M = length(R.reps)
@@ -682,9 +761,11 @@ function replica_step!(rng, P::Problem, Ks, LM::LocalModel, units, F::VarFactors
     Kraw = knodes(P, R.reps[1].ℓ, R.reps[1].k)
     mask = interior_nodes(P, Kraw)
     moved = falses(M)
+    rtol = ctl.repair_tol * P.E.c_shed * LM.Δt
+    repair(j) = ctl.repair_rounds > 0 ? (; rng, K=Ks[j], rounds=ctl.repair_rounds, tol=rtol, rel=ctl.repair_rel) : nothing
     tw = @elapsed for j in 1:M
-        moved[j] = replica_weather!(R, j, P, LM, F, ctl, it)
-        R.reps[j], sks[j], fk = replica_operation(rng, P, Ks[j], LM, R.reps[j], ctl.inner)
+        moved[j] = replica_weather!(R, j, P, LM, F, ctl, it; repair=repair(j))
+        R.reps[j], sks[j], fk = replica_operation(rng, P, Ks[j], LM, R.reps[j], R.inner)
         fkm = masked_means(fk, mask)
         update_gate!(R, j, masked_means([r .* x for x in sks[j]], mask) ./ fkm, ctl)
         if R.active[j]
@@ -695,14 +776,18 @@ function replica_step!(rng, P::Problem, Ks, LM::LocalModel, units, F::VarFactors
     Φs = ctl.Φ === nothing ? zeros(M) : [ctl.Φ(P, s.xs[end]) for s in R.reps]
     wts = drift_weights(ctl, Φs, R.active)
     sk̄ = [sum(wts[j] .* sks[j][f] for j in 1:M) for f in 1:nk]
-    knew, nclip = langevin_capacities(rng, P, units, Kraw, sk̄, fk; ηw=R.ηw, κs=ctl.κs, κmin=ctl.κmin, clip=ctl.clip, box=ctl.box)
+    knew, nclip = langevin_capacities(rng, P, units, Kraw, sk̄, fk; ηw=R.ηw, κs=ctl.κs, κmin=ctl.κmin, clip=step_clip(ctl, R.ηw),
+                                      box=ctl.box)
     for j in 1:M
-        R.reps[j], _ = follow_capacities!(P, LM, R.reps[j], units, Kraw, knew; κmin=ctl.κmin)
+        R.reps[j], _ = follow_capacities!(P, LM, R.reps[j], units, Kraw, knew; κmin=ctl.κmin, repair=repair(j))
     end
     all(s -> s.k == R.reps[1].k, R.reps) || error("replica capacities diverged")
     return (; it, sks, wts, Φs, moved, nclip, Kraw, knew, rs=masked_means([r .* x for x in sk̄], mask), fk=masked_means(fk, mask),
-            tw)
+            Γ=capex_stiffness(P, Kraw, fk, mask, ctl.κs), tw)
 end
+
+"Drift clip per k field: `clip_sd`·√(2η_f), or the absolute `clip` when `clip_sd` = 0."
+step_clip(ctl::ReplicaCtl, ηw) = ctl.clip_sd > 0 ? ctl.clip_sd .* sqrt.(2 .* ηw) : ctl.clip
 
 # ======================================================================================
 # 5. the lag probe and the step adaptation
@@ -727,48 +812,95 @@ Freeze (k, x) on a copy of replica `s`, run `probe_len` operation sweeps (stream
 replica is not changed), and compare the mean score of the last `probe_tail` sweeps
 (equilibrated) with the replica's in-flight score (mean of its window `hist`), per k field on
 the interior nodes: gap = ⟨r ŝ_in − r ŝ_eq⟩/⟨β_k∂K⟩. Since the probed replica has been active for
-the whole window, the gap measures the lag of the dispatch behind the moving capacities, not the
-relaxation after its weather burst.
+the whole window, the gap is not the relaxation after its weather burst; it is the bias of the
+in-flight scores from the dispatch's distance to its equilibrium (mostly shared by all fields:
+docs/system/sampler.md §11.4). Also returned: the dispatch relaxation of the probe
+D̃ = β_v (op_in − op_eq)/n_v (nats per operation coordinate; `dispatch_relaxation`) and per field
+whether the tail had settled (the means of its two halves within `gap_hi`).
 """
 function lag_probe(prng, P::Problem, K::LocalKernel, LM::LocalModel, s::State, hist, ctl::ReplicaCtl)
     r = P.βk / P.βv
     c = copy(s)
-    acc, fk = nothing, nothing
+    nt = ctl.probe_tail
+    na = nt ÷ 2
+    acc, acA, acB, fk = nothing, nothing, nothing, nothing
+    add(a, x, w) = a === nothing ? [w .* y for y in x] : a .+ [w .* y for y in x]
     for q in 1:ctl.probe_len
         c = operation_sweep!(prng, P, K, LM, c)
-        if q > ctl.probe_len - ctl.probe_tail
+        qt = q - (ctl.probe_len - nt)                  # position in the tail
+        if qt >= 1
             sk, fk = capacity_scores(P, c)
-            acc = acc === nothing ? [r .* x ./ ctl.probe_tail for x in sk] : acc .+ [r .* x ./ ctl.probe_tail for x in sk]
+            x = [r .* y for y in sk]
+            acc = add(acc, x, 1 / nt)
+            na >= 1 && (qt <= na ? (acA = add(acA, x, 1 / na)) : (acB = add(acB, x, 1 / (nt - na))))
         end
     end
     inflight = sum(hist) ./ length(hist)
     mask = interior_nodes(P, knodes(P, s.ℓ, s.k))
     rs_eq, rs_in, fkm = masked_means(acc, mask), masked_means(inflight, mask), masked_means(fk, mask)
+    settled = acA === nothing || acB === nothing ? fill(true, length(fkm)) :
+              [abs(a - b) / f <= ctl.gap_hi for (a, b, f) in zip(masked_means(acA, mask), masked_means(acB, mask), fkm)]
     return (; gap=(rs_in .- rs_eq) ./ fkm, rs_eq, rs_in, fk=fkm, op_in=s.parts.op, op_eq=c.parts.op, shed_in=s.parts.shed,
-            shed_eq=c.parts.shed)
+            shed_eq=c.parts.shed, dtilde=dispatch_relaxation(P, s.ℓ, s.parts.op, c.parts.op), settled)
 end
 
-"""
-    adapt_step!(R, gap, ctl) -> adapted
+"Dispatch relaxation of a probe: β_v (op_in − op_eq)/n_v, nats per operation coordinate at level ℓ."
+dispatch_relaxation(P::Problem, ℓ::Int, op_in, op_eq) = P.βv * (op_in - op_eq) / P.lv[ℓ+1].n
 
-Add a probe's gaps to the buffer; once it holds `probe_avg` probes, per k field with a finite
-mean gap ḡ: ηw ← max(ηmin, shrink·ηw) if |ḡ| > gap_hi, min(ηmax, grow·ηw) if |ḡ| < gap_lo; the
-buffer is then emptied (every adaptation uses fresh probes).
 """
-function adapt_step!(R::ReplicaSet, gap::Vector{Float64}, ctl::ReplicaCtl)
-    push!(R.gaps, copy(gap))
+    adapt_step!(R, pr, ctl; Γ=nothing) -> adapted
+
+Add a probe `pr` (`lag_probe`: gaps, `dtilde`, `settled`; without the last two D̃ is unknown and
+every field counts as settled) to the buffers; once they hold `probe_avg` probes
+(docs/system/sampler.md §11.4):
+1. the capex stiffness Γ (per field) is replaced by `Γ` when given (the warmup re-estimates it);
+2. the guard per k field, from the gaps of the probes whose tail had settled for it (at least two),
+   with a = |mean gap| and its standard error SE: if a > gap_hi and a > 2 SE, ε shrinks (×shrink,
+   ≥ eps_min) unless `stall_max` consecutive shrinks went unanswered (a did not fall by an SE
+   after them), in which case ε holds and the sweeps per step rise instead (the gap is then not
+   driven by this field's step); if a + 2 SE < gap_lo, ε grows (×grow, ≤ eps_max); a < gap_hi
+   resets the stall count;
+3. the sweep budget: one more operation sweep per step (≤ inner_max) when the mean D̃ exceeds
+   d_hi or a stalled field asks for it, one fewer (≥ 1) when the mean D̃ is below d_lo;
+4. η = ε/Γ. The buffers are then emptied (every adaptation uses fresh probes).
+"""
+function adapt_step!(R::ReplicaSet, pr, ctl::ReplicaCtl; Γ=nothing)
+    push!(R.gaps, copy(pr.gap))
+    push!(R.settled, hasproperty(pr, :settled) ? collect(Bool, pr.settled) : fill(true, length(pr.gap)))
+    push!(R.dbuf, hasproperty(pr, :dtilde) ? Float64(pr.dtilde) : NaN)
     length(R.gaps) >= ctl.probe_avg || return false
-    for f in eachindex(R.ηw)
-        v = [g[f] for g in R.gaps if isfinite(g[f])]
-        isempty(v) && continue
-        ḡ = mean(v)
-        if abs(ḡ) > ctl.gap_hi
-            R.ηw[f] = max(ctl.ηmin, R.ηw[f] * ctl.shrink)
-        elseif abs(ḡ) < ctl.gap_lo
-            R.ηw[f] = min(ctl.ηmax, R.ηw[f] * ctl.grow)
+    Γ === nothing || (R.Γ .= Γ)
+    raise = false
+    for f in eachindex(R.ε)
+        v = [g[f] for (g, ok) in zip(R.gaps, R.settled) if ok[f] && isfinite(g[f])]
+        shrunk = false
+        if length(v) >= 2
+            a, se = abs(mean(v)), std(v) / sqrt(length(v))
+            R.shrunk[f] && (a <= R.gprev[f] - se ? (R.stall[f] = 0) : (R.stall[f] += 1))
+            if a > ctl.gap_hi && a > 2se
+                if R.stall[f] >= ctl.stall_max
+                    raise = true
+                else
+                    R.ε[f] = max(ctl.eps_min, R.ε[f] * ctl.shrink)
+                    shrunk = true
+                end
+            elseif a + 2se < ctl.gap_lo
+                R.ε[f] = min(ctl.eps_max, R.ε[f] * ctl.grow)
+            end
+            a < ctl.gap_hi && (R.stall[f] = 0)
+            R.gprev[f] = a
         end
+        R.shrunk[f] = shrunk
     end
-    empty!(R.gaps)
+    d = filter(isfinite, R.dbuf)
+    D̄ = isempty(d) ? NaN : mean(d)
+    if raise || D̄ > ctl.d_hi
+        R.inner = min(R.inner + 1, ctl.inner_max)
+    elseif D̄ < ctl.d_lo
+        R.inner = max(R.inner - 1, 1)
+    end
+    R.ηw .= step_eta(R.ε, R.Γ)
+    empty!(R.gaps); empty!(R.settled); empty!(R.dbuf)
     return true
 end
 
@@ -783,6 +915,8 @@ M replicas at the capacities and operation of `s0`, each with a fresh exact weat
 its own stream, the compensated initialisation and `nsweeps` operation sweeps at fixed k.
 """
 function init_replicas(rng, P::Problem, Ks, LM::LocalModel, s0::State, wrngs, ctl::ReplicaCtl, nsweeps::Int)
+    Kraw = knodes(P, s0.ℓ, s0.k)
+    Γ = capex_stiffness(P, Kraw, capacity_scores(P, s0)[2], interior_nodes(P, Kraw), ctl.κs)
     r0 = copy(LocalCost(P, LM, s0).r)
     reps = State[]
     for j in eachindex(wrngs)
@@ -793,7 +927,7 @@ function init_replicas(rng, P::Problem, Ks, LM::LocalModel, s0::State, wrngs, ct
         end
         push!(reps, s)
     end
-    return ReplicaSet(reps, wrngs, ctl.ηw)
+    return ReplicaSet(reps, wrngs, copy(ctl.ε), Γ, ctl.inner)
 end
 
 "Operation kernels of a chain's replicas: one shared kernel (local), one per replica (flow, adaptive: their frames follow (k, x)); all share `LM`."
@@ -805,7 +939,7 @@ end
 
 "Names of the per-step replica records (`replica_record`)."
 const REPLICA_TRACE_KEYS = ("ktot", "capex", "op", "shed", "penalty", "pfcost", "weights", "active", "since", "phi", "rs", "fk",
-                            "eta_w", "nclip", "moved", "time", "features")
+                            "eta_w", "eps", "inner", "nclip", "moved", "time", "features")
 
 "Per-step record of a chain's replicas (columns of `replicas/<c>/<key>`; features stacked replica by replica)."
 function replica_record(P::Problem, R::ReplicaSet, st, kref, t)
@@ -814,14 +948,18 @@ function replica_record(P::Problem, R::ReplicaSet, st, kref, t)
                 "op" => [s.parts.op for s in reps], "shed" => [s.parts.shed for s in reps], "penalty" => [s.parts.penalty for s in reps],
                 "pfcost" => [s.parts.capex + s.parts.gen + s.parts.storage for s in reps], "weights" => copy(st.wts),
                 "active" => Float64.(R.active), "since" => Float64.(min.(R.since, 10^6)), "phi" => copy(st.Φs), "rs" => st.rs,
-                "fk" => st.fk, "eta_w" => copy(R.ηw), "nclip" => [Float64(st.nclip)], "moved" => Float64.(st.moved), "time" => [t, st.tw],
+                "fk" => st.fk, "eta_w" => copy(R.ηw), "eps" => copy(R.ε), "inner" => [Float64(R.inner)], "nclip" => [Float64(st.nclip)],
+                "moved" => Float64.(st.moved), "time" => [t, st.tw],
                 "features" => reduce(vcat, [replica_features(P, s, kref) for s in reps]))
 end
 
-"Probe record (columns of `replicas/<c>/probe/<key>`)."
-probe_record(it, j, pr, η0, η1, adapted) =
+"Probe record (columns of `replicas/<c>/probe/<key>`): the probe `pr`, the steps before (η0) and after it, the chain's ε, Γ and sweeps per step."
+probe_record(it, j, pr, η0, R::ReplicaSet, adapted) =
     Dict("it" => [Float64(it), Float64(j), Float64(adapted)], "gap" => pr.gap, "rs_eq" => pr.rs_eq, "rs_in" => pr.rs_in, "fk" => pr.fk,
-         "cost" => [pr.op_in, pr.op_eq, pr.shed_in, pr.shed_eq], "eta_before" => η0, "eta_after" => η1)
+         "cost" => [pr.op_in, pr.op_eq, pr.shed_in, pr.shed_eq], "eta_before" => η0, "eta_after" => copy(R.ηw),
+         "eps" => copy(R.ε), "gamma" => copy(R.Γ), "inner" => [Float64(R.inner)],
+         "dtilde" => [hasproperty(pr, :dtilde) ? Float64(pr.dtilde) : NaN],
+         "settled" => hasproperty(pr, :settled) ? Float64.(pr.settled) : ones(length(pr.gap)))
 
 "Monitored quantities of a chain: the mean of `monitor_quantities` over its replicas (capacities are shared; costs and weather averaged)."
 replica_monitor(P::Problem, LM::LocalModel, R::ReplicaSet) = mean([monitor_quantities(P, s; LM=LM) for s in R.reps])
@@ -895,8 +1033,7 @@ function run_replicas(cfg::Config; hook=nothing)
         for c in 1:nc
             sv = snap.sets[c]
             length(sv.reps) == M || error("snapshot $(cfg.checkpoint): $(length(sv.reps)) replicas, replicas = $M")
-            R = ReplicaSet(sv.reps, wrngs[c], sv.ηw)
-            R.since .= sv.since; R.window .= sv.window; R.active .= sv.active
+            R = restore_set(sv, wrngs[c])
             push!(sets, R)
             push!(Kss, replica_kernels(P, R.reps[1], cfg, M, LM))
         end
@@ -922,8 +1059,8 @@ function run_replicas(cfg::Config; hook=nothing)
                     if j !== nothing
                         pr = lag_probe(prngs[c], P, Kss[c][j], LM, R.reps[j], R.hist[j], ctl)
                         η0 = copy(R.ηw)
-                        ad = ctl.adapt && it <= nwarm && adapt_step!(R, pr.gap, ctl)
-                        for (k, v) in probe_record(it, j, pr, η0, copy(R.ηw), ad)
+                        ad = ctl.adapt && it <= nwarm && adapt_step!(R, pr, ctl; Γ=st.Γ)
+                        for (k, v) in probe_record(it, j, pr, η0, R, ad)
                             push!(get!(ptr[c], k, Vector{Vector{Float64}}()), v)
                         end
                     end
@@ -932,10 +1069,11 @@ function run_replicas(cfg::Config; hook=nothing)
             if it % max(1, (nwarm + nprod) ÷ 20) == 0
                 for c in 1:nc
                     R = sets[c]
-                    logmsg(cfg, @sprintf("  step %4d/%d chain %d: k [%s] GW, active %d/%d, op %.4e, shed %.3g MWh, ηw [%s]  [%.0fs]",
+                    logmsg(cfg, @sprintf("  step %4d/%d chain %d: k [%s] GW, active %d/%d, op %.4e, shed %.3g MWh, ε [%s], ηw [%s], inner %d  [%.0fs]",
                                          it, nwarm + nprod, c, join((@sprintf("%.1f", x / 1e3) for x in rtr[c]["ktot"][end]), ", "),
                                          count(R.active), M, mean(s.parts.op for s in R.reps), mean(s.parts.shed for s in R.reps),
-                                         join((@sprintf("%.1e", x) for x in R.ηw), ", "), time() - t0))
+                                         join((@sprintf("%.2g", x) for x in R.ε), ", "), join((@sprintf("%.1e", x) for x in R.ηw), ", "),
+                                         R.inner, time() - t0))
                 end
             end
             it == nwarm && (stage!(clock, "warmup"); phase[] = "production")
@@ -1017,6 +1155,8 @@ function write_replica_summary(cfg::Config, P::Problem, ctl::ReplicaCtl, rtr, pt
             row(io, "k total GW, mean", vec(mean(K; dims=2))); row(io, "k total GW, sd", vec(std(K; dims=2)))
             row(io, "k total GW, last", K[:, end])
             row(io, "eta_w, last", d["eta_w"][end])
+            haskey(d, "eps") && row(io, "eps_w, last", d["eps"][end])
+            haskey(d, "inner") && println(io, rpad("sweeps per step, last", 26), Int(d["inner"][end][1]))
             rs, fk = M("rs"), M("fk")
             row(io, "drift r s̄/β_k∂K, mean", [fmean(rs[f, :] ./ fk[f, :]) for f in eachindex(cars)])
             pr = ptr[c]
@@ -1027,6 +1167,13 @@ function write_replica_summary(cfg::Config, P::Problem, ctl::ReplicaCtl, rtr, pt
                 eq, fkp, gp = record_matrix(pr["rs_eq"])[:, sel], record_matrix(pr["fk"])[:, sel], record_matrix(pr["gap"])[:, sel]
                 fm(A) = [fmean(A[f, :]) for f in axes(A, 1)]
                 row(io, "probe r ŝ_eq/β_k∂K", fm(eq ./ fkp)); row(io, "probe gap/β_k∂K", fm(gp))
+                fse(A) = [(u = filter(isfinite, A[f, :]); length(u) > 1 ? std(u) / sqrt(length(u)) : NaN) for f in axes(A, 1)]
+                row(io, "probe gap SE", fse(gp))
+                haskey(pr, "gamma") && row(io, "capex stiffness Γ", record_matrix(pr["gamma"])[:, sel[end]])
+                if haskey(pr, "dtilde")
+                    dt = record_matrix(pr["dtilde"])[1, sel]
+                    println(io, rpad("probe dispatch D̃", 26), "mean ", fmt(fmean(dt)), "  (nats per operation coordinate)")
+                end
                 println(io, rpad("probes", 26), length(sel))
             end
             for (k, lab) in (("capex", "capex €/a"), ("pfcost", "pf cost €/a (replicas)"), ("op", "opex €/a (replicas)"),
@@ -1098,6 +1245,12 @@ function write_replica_snapshot(C::Checkpointer, cfg::Config, P::Problem, data::
                 f["$g/start"] = data.kinds[c]
                 f["$g/replicas"] = length(R.reps)
                 f["$g/eta_w"] = R.ηw
+                f["$g/eps"] = R.ε
+                f["$g/gamma"] = R.Γ
+                f["$g/inner"] = R.inner
+                f["$g/stall"] = R.stall
+                f["$g/gprev"] = R.gprev
+                f["$g/shrunk"] = Int.(R.shrunk)
                 f["$g/since"] = R.since
                 f["$g/window"] = Int.(R.window)
                 f["$g/active"] = Int.(R.active)
@@ -1158,10 +1311,36 @@ function read_replica_snapshot(path::String, cfg::Config, P::Problem)
                     error("snapshot $path: replica $j of chain $c does not fit the problem at level $ℓ")
                 push!(reps, make_state(P, ℓ, m, z0, [read(f["$h/w/$i"]) for i in 1:ℓ], k, vv))
             end
-            push!(sets, (; reps, ηw=read(f["$g/eta_w"]), since=read(f["$g/since"]), window=Bool.(read(f["$g/window"])),
-                         active=Bool.(read(f["$g/active"]))))
+            ηw = read(f["$g/eta_w"])
+            if haskey(f, "$g/eps")                         # the step in units of the capex stiffness and the adaptation state
+                ad = (; ε=read(f["$g/eps"]), Γ=read(f["$g/gamma"]), inner=read(f["$g/inner"]), stall=read(f["$g/stall"]),
+                      gprev=read(f["$g/gprev"]), shrunk=Bool.(read(f["$g/shrunk"])))
+            else                                           # older snapshots: Γ from the state, ε = η Γ (the same steps)
+                Kr = knodes(P, reps[1].ℓ, reps[1].k)
+                κs = [get(cfg.langevin_kappa, kcarrier(sp), get(LANGEVIN_KAPPA, kcarrier(sp), cfg.langevin_kappa_default))
+                      for sp in P.E.kspecs]
+                Γ = capex_stiffness(P, Kr, capacity_scores(P, reps[1])[2], interior_nodes(P, Kr), κs)
+                ad = (; ε=ηw .* Γ, Γ, inner=1, stall=zeros(Int, length(ηw)), gprev=fill(NaN, length(ηw)), shrunk=falses(length(ηw)))
+            end
+            push!(sets, (; reps, ηw, since=read(f["$g/since"]), window=Bool.(read(f["$g/window"])), active=Bool.(read(f["$g/active"])),
+                         ad...))
         end
         return (; it=read(f["it"]), restarts=read(f["restarts"]), where_=read(f["where"]), written=read(f["written"]),
                 co2=read(f["co2_price"]), sets, kinds, traces, rtraces, ptraces)
     end
+end
+
+"""
+    restore_set(sv, wrngs) -> ReplicaSet
+
+A chain's replica set from its snapshot entry (`read_replica_snapshot`) with the streams `wrngs`:
+the states, the steps (η as written), the gates and the adaptation state. Not restored: the
+in-flight windows, the gate's indicator buffers and the probe buffers.
+"""
+function restore_set(sv, wrngs)
+    R = ReplicaSet(sv.reps, wrngs, collect(Float64, sv.ε), collect(Float64, sv.Γ), Int(sv.inner))
+    R.ηw .= sv.ηw
+    R.since .= sv.since; R.window .= sv.window; R.active .= sv.active
+    R.stall .= sv.stall; R.gprev .= sv.gprev; R.shrunk .= sv.shrunk
+    return R
 end

@@ -61,7 +61,8 @@ checkpoint (`mh`) or per step (`replicas`) of every timed part, `rebuild` the re
 `replicas/<c>/probe/it` with the step of the copy, [device.md](device.md) §6.2),
 `replicas/<c>/residual_drift` (replica × host checkpoint, as above), `replicas/<c>/guard_root`,
 `replicas/<c>/guard_cap` (host checkpoint × family: the chain's guarded sites in the interval, as
-below), `replicas/record_every` (= `device_sweeps`) and `replicas/probe_slots` (probe slots per
+below), `replicas/<c>/row_sweeps` (host checkpoint: the operation sweeps per device row in the
+interval; the sweeps per step adapt), `replicas/record_every` (= `device_sweeps`) and `replicas/probe_slots` (probe slots per
 chain on the device, 0 or 1). Both drivers: the guard counts of the operation sweeps
 ([device.md](device.md) §3), `device/guard_families`, `device/guard_sites` (real sites per row and
 sweep of each family), `device/guard_root` and `device/guard_cap` (family × chain × host
@@ -97,11 +98,13 @@ replica mean of the monitored quantities per step (no `post/*`), then (`write_re
 | `replicas/<c>/capex`, `op`, `shed`, `penalty`, `pfcost` | capex per step; per replica (replica × step) opex, shed (MWh), penalty and penalty-free cost (capex + generation + storage) |
 | `replicas/<c>/weights`, `active`, `since`, `phi`, `moved` | per replica and step: drift weight $\omega_j$, active flag, steps since its last burst, $\Phi(x_j)$, whether its weather moved |
 | `replicas/<c>/rs`, `fk` | per k field and step: interior-node means of the drift score $r\bar s_k$ and of $\beta_k\partial_kK$ |
-| `replicas/<c>/eta_w`, `nclip`, `time` | Langevin step per k field, clipped drifts, (wall time, time of the replica loop) per step |
+| `replicas/<c>/eta_w`, `eps`, `inner`, `nclip`, `time` | Langevin step η per k field, the step ε in units of the capex stiffness, the operation sweeps per step, clipped drifts, (wall time, time of the replica loop) per step |
 | `replicas/<c>/features` | replica weather features per step, stacked replica by replica (feature × replica, step): annual mean load, capacity factors, residual load at the start capacities (mean, peak step, worst 7-step mean; GW), regime frequencies, regime switches |
 | `replicas/<c>/probe/it` | per probe: (step, replica, adapted 0/1) |
 | `replicas/<c>/probe/gap`, `rs_eq`, `rs_in`, `fk` | per k field and probe: gap/$\beta_k\partial K$, equilibrated and in-flight $r\hat s_k$, $\beta_k\partial K$ (interior means) |
 | `replicas/<c>/probe/cost`, `eta_before`, `eta_after` | (opex, opex at equilibrium, shed, shed at equilibrium) of the probed replica; the step before and after the probe |
+| `replicas/<c>/probe/dtilde`, `settled` | the probe's dispatch relaxation D̃ (nats per operation coordinate); per k field whether its tail settled (1/0) |
+| `replicas/<c>/probe/eps`, `gamma`, `inner` | after the probe: ε and the capex stiffness Γ per k field, the sweeps per step |
 | `weather/transition`, `calibration/beta`, `config/levels`, `run/restarts`, `run/resumed_at_sweep` | as for the chains driver (the step counter of the last resume) |
 
 `summary_replicas.txt` next to `out` (collected by `hpc/collect.sh`): over the production
@@ -151,6 +154,7 @@ driver resumes from the other's snapshots; `read_snapshot` of the chains driver 
 | `phase`, `it`, `where`, `restarts`, `written`, `co2_price`, `config/seed`, `config/levels`, `nchains` | as above; `phase = "replicas"`, `it` the replica steps completed (above `mlda_warmup` is production; 0: after the initialisation) |
 | `chains/<c>/start`, `replicas`, `Q` | start kind, number of replicas, the monitored trace so far |
 | `chains/<c>/eta_w`, `since`, `window`, `active` | Langevin step per k field; per replica steps since its last burst, whether it had a regime window, active flag |
+| `chains/<c>/eps`, `gamma`, `inner`, `stall`, `gprev`, `shrunk` | the step in units of the capex stiffness and Γ per k field, the sweeps per step, the guard state per k field (unanswered shrinks, last \|mean gap\|, whether the last adaptation shrank); absent in older snapshots |
 | `chains/<c>/trace/<key>`, `chains/<c>/probe/<key>` | the replica and probe records so far (the keys of `replicas/<c>/...` above) |
 | `chains/<c>/replica/<j>/level`, `m`, `z0`, `w/<i>`, `k`, `v` | the state of replica j |
 

@@ -1,0 +1,6 @@
+campaigns/H13/h13_full_low.toml cpu
+campaigns/H13/h13_full_high.toml cpu
+campaigns/H13/h13_norep_low.toml cpu
+campaigns/H13/h13_norep_high.toml cpu
+campaigns/H13/h13_inner1_low.toml cpu
+campaigns/H13/h13_inner1_high.toml cpu

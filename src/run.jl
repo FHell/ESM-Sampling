@@ -83,7 +83,13 @@ Base.@kwdef mutable struct Config
     sampler::String = "chains"      # CPU driver: "chains" (run_chains, finest-level chains) or "replicas" (run_replicas)
     replicas::Int = 8               # weather replicas per chain, sharing the capacities
     replica_init_sweeps::Int = 40   # operation sweeps per replica at fixed k after its first weather draw
-    replica_inner::Int = 1          # operation sweeps per replica and step
+    replica_inner::Int = 1          # operation sweeps per replica and step (initial; adapted from the probes, ≤ replica_inner_max)
+    replica_inner_max::Int = 10     # ... at most this many
+    replica_d_hi::Float64 = 2.0     # ... one more when the probes' dispatch relaxation D̃ (nats per operation coordinate) exceeds this
+    replica_d_lo::Float64 = 0.5     # ... one fewer below this
+    replica_repair_rounds::Int = 4  # repair passes after the dispatch following and the weather steps (0: off)
+    replica_repair_tol::Float64 = 1.0   # ... on the time steps whose cost rose by more than this (MW of shedding over the step)
+    replica_repair_rel::Float64 = 0.05  # ... until their excess is below this fraction of the first
     replica_theta::Float64 = 0.0    # continuous pCN angle per step (0: off)
     replica_burst_every::Int = 40   # a pCN burst per replica every that many steps, staggered over the replicas (0: off)
     replica_burst_angle::Float64 = 0.3   # ... its angle φ
@@ -101,17 +107,19 @@ Base.@kwdef mutable struct Config
     replica_probe_len::Int = 30     # ... operation sweeps at frozen (k, x)
     replica_probe_tail::Int = 15    # ... equilibrated score: mean of the last this many
     replica_probe_win::Int = 10     # ... in-flight score: mean over this many active steps of the replica
-    replica_probe_avg::Int = 3      # probes averaged per step adaptation
-    langevin_eta::Float64 = 5e-4    # initial Langevin step in w = log(k + κ_s), every k field
-    langevin_eta_min::Float64 = 2e-5
-    langevin_eta_max::Float64 = 2e-3
-    langevin_adapt::Bool = true     # adapt the step per k field from the probes (warmup only)
-    langevin_gap_hi::Float64 = 0.10 # ... shrink when the mean |gap| / β_k∂K exceeds this
-    langevin_gap_lo::Float64 = 0.05 # ... grow when it is below this
+    replica_probe_avg::Int = 6      # probes per adaptation
+    langevin_eps::Float64 = 0.02    # initial Langevin step per k field in units of its capex stiffness Γ_f (η_f = ε_f/Γ_f)
+    langevin_eps_min::Float64 = 2e-3
+    langevin_eps_max::Float64 = 0.1
+    langevin_adapt::Bool = true     # adapt ε per k field and the sweeps per step from the probes (warmup only)
+    langevin_gap_hi::Float64 = 0.10 # ... guard: shrink ε when the mean |gap| / β_k∂K exceeds this and 2 SE
+    langevin_gap_lo::Float64 = 0.05 # ... grow when it is below this by 2 SE
+    langevin_stall_max::Int = 2     # ... unanswered shrinks before ε holds and the sweeps per step rise instead
     langevin_kappa::Dict{String,Float64} = Dict{String,Float64}()   # κ_s per carrier (MW); missing carriers: built-in table, else the default
     langevin_kappa_default::Float64 = 100.0
     langevin_kmin::Float64 = 1.0    # reflection at k = κmin (MW)
-    langevin_clip::Float64 = 0.02   # drift clip per step in w
+    langevin_clip::Float64 = 0.02   # drift clip per step in w (absolute; used when langevin_clip_sd = 0)
+    langevin_clip_sd::Float64 = 3.0 # drift clip per step in units of the noise sd √(2η_f)
     langevin_box::Bool = true       # reflection at the upper capacity bound
     tilt_functional::String = "resload_mean"   # declared weather functional Φ of the stress tilt ("none": no Φ)
     tilt_lambda::Float64 = 0.0      # tilt strength λ (0: the untilted drift, bitwise)

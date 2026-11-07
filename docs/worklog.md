@@ -48,17 +48,11 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 100 standby jobs (CLAUDE.md).
 
 ## Open to-dos
-- **The replica sampler's dispatch does not follow its capacity moves** (H4, E32; sampler.md
-  §11.4, [replica_adaptation.md](replica_adaptation.md)): `follow_capacities!` turns the
-  renewables' moves into ~1e6 MWh of shedding per step, one sweep per step leaves every replica
-  far from dispatch equilibrium, the battery's and gas's scores (and so the drift and the
-  stationary capacities) are biased, and the per-carrier step rule froze them. To decide with
-  the user before H4 at 256 nodes and before H11: which fix (proposal: steps per carrier in units
-  of the capex stiffness; the sweep budget, about 5 per step at 40 nodes daily, or a repair pass
-  inside the follow; last-sweep scores; the gaps only as a guard), then a validation campaign
-  (40 nodes daily, low/high starts). Also open: one H4 replica stuck with a penalty of 1.0e12 €
-  (a unit outside its box that no local move leaves); every replica carries 1.5–3e10 € of penalty
-  in flight.
+- **Replica sampler: validate the new step adaptation** (E32, sampler.md §11.2, §11.4): campaign
+  H13 (40 nodes daily, `full` / `norep` / `inner1` × low/high). Then H4 at 256 nodes and H11 with
+  the rule that H13 supports. Open from E32: one H4 replica stuck with a penalty of 1.0e12 € (a
+  unit outside its box that no local move leaves); the noise ceiling of the step (not built);
+  the repair pass on the device (Status: missing, device.md §6.2).
 
 - **Compile caching** (user, 2026-11-06; roadmap §5): (1) the split, done (E30): ≈ 430 s of a
   run's 8.5-min start is Julia compilation, ≈ 32 s MLIR + XLA; one small shape serves the
@@ -389,6 +383,25 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   experiments.md E32, the analysis and proposal in `docs/replica_adaptation.md`, data and scripts
   in `results/e32_replica_lag/` (cluster clone); sampler.md §11.4's deviation note now states the
   mechanism. The subagent edited nothing in the repository and ran two Julia calls under a minute.
+- **The fix built** (user: "Proposed fix sounds good, proceed in any order you like"):
+  `src/replicas.jl`: the repair pass (`repair_dispatch!`, after `follow_capacities!` and after the
+  weather steps; `local_sweep!` got a time-step subset, `step_costs` the per-step cache cost), the
+  steps in units of the capex stiffness (`capex_stiffness`, η = ε/Γ, the clip in noise sd),
+  last-sweep scores, `adapt_step!` rewritten (Γ re-estimated, the guard with SE and stall rule,
+  the sweeps per step from D̃), `lag_probe` with D̃ and the tail settledness, the records, summary
+  and snapshot (`restore_set`; older snapshots resume with ε = ηΓ); config keys `langevin_eps*`,
+  `langevin_clip_sd`, `langevin_stall_max`, `replica_inner_max`, `replica_d_hi/lo`,
+  `replica_repair_*` (the `langevin_eta*` keys removed; no configuration used them),
+  `replica_probe_avg` 6. Device: the per-unit clip, last-sweep scores, the largest sweeps per step
+  of the chains with their row-sweeps recorded, D̃/settledness/Γ in the device probe; no repair pass.
+  E6 (the repair pass prototyped from the H4 snapshot) in experiments.md E32. Tests:
+  `test_replicas.jl` 461/461 (new checks for all of it), `test_moves.jl` 883 pass (the 1 known
+  broken), `device/test/test_replica_driver.jl` 41/41 (the probe-length bookkeeping read the sweeps
+  per step after the probe's own adaptation: fixed; one utilization of −836.6 differed by 2.5e-11
+  relative: the comparison is now relative to max(1, |value|)), `test_replica_compiled.jl`
+  (ESM_DEVICE_COMPILE=1, CPU backend): the six programs = arrays (Langevin step 2.7e-10). The H13
+  smoke test (`full`, 4 replicas, 36 steps): sweeps per step rose to 2, D̃ 1.45, in-flight
+  shedding 2.5e5 MWh (H4: 1.8e6), battery η 0.018 (H4: 2e-5), ~14 s per step on 4 threads.
 - **H2 `list_large` line 10** (`lp256_pypsa_6h`, 2013, our LP on the network's own series) optimal
   in 7.2 h on 40 threads (solve 26 040 s; 6.2e6 variables, 7.3e6 constraints; peak 45 GB of 192):
   objective 3.57e10 €/a (capex 1.44e10, opex 2.13e10), no shedding. The comparison with PyPSA's

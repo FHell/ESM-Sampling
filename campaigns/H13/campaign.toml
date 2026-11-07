@@ -1,0 +1,29 @@
+# Campaign H13 (docs/campaigns.md, row H13; docs/system/hpc.md). Prepared on login03; the commit of
+# the code is the one hpc/new_campaign.sh pins (it is recorded in every run.toml).
+id = "H13"
+question = "With the step adaptation of experiment E32 (repair pass of the dispatch following, sweeps per step adapted from the probes' dispatch relaxation, steps in units of the capex stiffness, last-sweep scores), do chains of the replica–Langevin sampler from far-apart starts reach the same capacities for every carrier, battery and gas included, at 40 nodes daily; which of the two dispatch levers does it need, and at what cost per step?"
+design = """
+H4's daily setup (40 nodes, configs/chains40 model: haar basis, physical measure, heuristic
+start, no bias; one chain per run, low (heuristic ×0.5) and high (×2) starts; M = 8 replicas;
+1500 warmup + 3000 production steps) with the sampler of docs/system/sampler.md §11.2, §11.4
+(E32, docs/replica_adaptation.md). Three variants × two starts (list.txt):
+  full   – all defaults: repair pass after the following and the weather steps (4 rounds,
+           1 MW tolerance), sweeps per step adapted from D̃ (≤ 10), ε per field (0.02 at the
+           start) in units of the capex stiffness, the clip 3 noise sd, last-sweep scores,
+           the per-field guard with 6 probes per adaptation;
+  norep  – the sweep budget alone (replica_repair_rounds = 0);
+  inner1 – the repair pass alone (replica_inner_max = 1).
+Judged by mixing from far-apart starts (CLAUDE.md, testing rules): per variant the production
+means of every carrier from the two starts within their spread (H4: battery 10 against 29 GW);
+the production probes' D̃ (< 2) and gaps with their SE (|gap| < 0.1, SE < 0.05); the
+equilibrated scores r ŝ_eq/β_k∂K ≈ 1 for interior carriers; the sweeps per step and ε at the end
+of the warmup; the cost per step.
+Cost: H4's daily lines took 4.1 s per step on 8 cores; the local prototype (E32, E6) adds about
+1.5 sweeps per replica step for the repair pass, the sweeps per step may rise to 5–10 without it:
+estimated 10–25 s per step (full, inner1), up to 50 s (norep): 12–60 h per line. The array asks
+for 4 days on standby, above the longest estimate. 8 cores each, preemptible (resume from the
+snapshot).
+Results: summary_replicas.txt per run (collected), out.h5 in the archive.
+"""
+list = "campaigns/H13/list.txt"
+submit = "sbatch --time=4-00:00:00 --array=1-6%6 hpc/jobs/cpu_array.sbatch H13 campaigns/H13/list.txt"

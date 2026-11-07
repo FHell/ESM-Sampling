@@ -1927,7 +1927,7 @@ updated in parallel (a move at τ reads τ±1 only). Returns the updated state
 function local_sweep!(rng, P::Problem, LM::LocalModel, s::State;
                       extra::Float64=4.0, families=nothing,
                       atoms::Bool=true, wsets=nothing, LC=nothing, check::Bool=false, frames=nothing, adapt=nothing,
-                      sxpair::Float64=0.0)
+                      sxpair::Float64=0.0, steps=nothing)
     E = P.E
     lv = P.lv[LM.ℓ+1]
     T = lv.T
@@ -1946,6 +1946,10 @@ function local_sweep!(rng, P::Problem, LM::LocalModel, s::State;
     fams::Vector{Symbol} = first.(fl)
     wts = cumsum(last.(fl)); wts ./= wts[end]
     classes = isodd(T) ? [collect(1:2:T-1), collect(2:2:T-1), [T]] : [collect(1:2:T), collect(2:2:T)]
+    if steps !== nothing                                       # only these time steps (the parity classes kept)
+        sel = falses(T); sel[steps] .= true
+        classes = filter!(!isempty, [c[sel[c]] for c in classes])
+    end
     nf = length(fams) + 1
     stats = zeros(nf, 2)
     for cls in shuffle(rng, classes)
@@ -2062,12 +2066,16 @@ function local_sweep!(rng, P::Problem, LM::LocalModel, s::State;
 end
 
 "Total level cost from the caches (for checks): Σ_τ cost_τ in €."
-function cache_cost(P::Problem, LM::LocalModel, LC::LocalCost)
+cache_cost(P::Problem, LM::LocalModel, LC::LocalCost) = sum(step_costs(P, LM, LC))
+
+"Level cost per time step τ from the caches (€; lines, links, generators, storage, priced balance)."
+function step_costs(P::Problem, LM::LocalModel, LC::LocalCost)
     E = P.E
     sys = E.sys
     Δt, cv, κ0, T = LM.Δt, E.c_viol, E.κ0, LM.T
-    c = 0.0
+    cs = zeros(T)
     for τ in 1:T
+        c = 0.0
         τ1 = mod(τ, T) + 1
         for e in eachindex(sys.line_s)
             c += cv * Δt * line_eval(E.lines, e, sys.line_s[e], LC.F[e, τ])[1]
@@ -2093,8 +2101,9 @@ function cache_cost(P::Problem, LM::LocalModel, LC::LocalCost)
             nc = LM.ncell[cl]
             c += Δt * nc * φbal(E, LC.S[cl, τ] / nc)
         end
+        cs[τ] = c
     end
-    return c
+    return cs
 end
 
 # ---------------------------------------------------------------------------

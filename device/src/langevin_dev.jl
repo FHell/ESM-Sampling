@@ -5,7 +5,9 @@
 # Per investable unit, in w = log(k + κ_s) (κ_s per carrier):
 #     w' = w + clip(η_w ((k + κ_s) g + 1)) + √(2η_w) ξ,   g = −β_k ∂K + r s̄_k,  r = β_k/β_v,
 # reflected at k = κ_min and (box = true) at the upper bound of the capacity box, s̄_k the
-# weighted mean of the replicas' scores (`cap_score`). η_w = 0 freezes a unit.
+# weighted mean of the replicas' scores (`cap_score`). η_w = 0 freezes a unit. The clip is
+# `clip_sd`·√(2η_w) per unit (as `step_clip` of src/replicas.jl), or the absolute `clip` when
+# `clip_sd` = 0.
 #
 # The dispatch follows the step in every replica, in the order of the prototype:
 #   1. dispatchable units at fixed output: utilizations and commitment scaled by c(k0)/c(k1)
@@ -52,13 +54,14 @@ end
 The Langevin step of one unit class (C, U): scores s (r s̄ enters as `rr .* s`), forces f = β_k ∂K,
 noise ξ ~ N(0, 1). Elementwise (`lgv_knew` of the prototype).
 """
-function lgv_w(k, s, f, κs, η, hi, ξ; rr, clip, κmin, box::Bool)
+function lgv_w(k, s, f, κs, η, hi, ξ; rr, clip, κmin, box::Bool, clip_sd=0.0)
     κ, ηr = reshape(κs, 1, :), η                          # η: (1 or C/M, U)
     g = -f .+ rr .* s
     w = log.(k .+ κ)
     dw0 = ηr .* ((k .+ κ) .* g .+ 1)
-    nclip = sum(Float64.(abs.(dw0) .> clip); dims=2)
-    w1 = w .+ clamp.(dw0, -clip, clip) .+ sqrt.(2 .* ηr) .* ξ
+    cl = clip_sd > 0 ? clip_sd .* sqrt.(2 .* ηr) : clip   # per unit in noise units, or absolute (trace-time choice)
+    nclip = sum(Float64.(abs.(dw0) .> cl); dims=2)
+    w1 = w .+ clamp.(dw0, -cl, cl) .+ sqrt.(2 .* ηr) .* ξ
     wmin = log.(κmin .+ κ)
     w1 = ifelse.(w1 .< wmin, 2 .* wmin .- w1, w1)
     if box
@@ -221,7 +224,7 @@ end
 
 """
     lgv_pass(st, kg, ks, RS, dnet, cren, capren, KP, RP, LP, acc, W, ξg, ξs, ξr, wsh, rgroups, sgroups, Val(dims);
-             rr, βk, clip, κmin, box) -> (st, kg, ks, cp, RS, dnet, cren, capren, diag)
+             rr, βk, clip, κmin, box, clip_sd) -> (st, kg, ks, cp, RS, dnet, cren, capren, diag)
 
 The Langevin step of the shared capacities of every chain and the dispatch following it in every
 replica. `acc` holds the replicas' scores (`score_acc`), `W` (C,) the replica weights (they sum to
@@ -233,7 +236,7 @@ residual and net load kept). The capacity-dependent chain parameters are recompu
 the number of clipped drifts (nclip, per chain).
 """
 function lgv_pass(st::FlatState, kg, ks, RS, dnet, cren, capren, KP, RP, LP::LgvParams, acc::ScoreAcc, W, ξg, ξs, ξr, wsh,
-                  rgroups, sgroups, dv::Val{dims}; rr, βk, clip, κmin, box::Bool) where {dims}
+                  rgroups, sgroups, dv::Val{dims}; rr, βk, clip, κmin, box::Bool, clip_sd=0.0) where {dims}
     C, M = dims[1], dims[7]
     vm = Val(M)
     ω, uc, e, r = node_arrays(st, dv)
@@ -242,9 +245,9 @@ function lgv_pass(st::FlatState, kg, ks, RS, dnet, cren, capren, KP, RP, LP::Lgv
     fg = capex_force(kgc, clamp_cap(kgc, KP.ginv, KP.glo, KP.ghi, KP.gkfix), KP.ginv, KP.gcap, KP.γk, βk)
     fs = capex_force(ksc, clamp_cap(ksc, KP.sinv, KP.slo, KP.shi, KP.skfix), KP.sinv, KP.scap, KP.γk, βk)
     fr = βk .* reshape(RP.cap, 1, :) .* (1 .+ RP.γk .* sign.(krc .- clamp.(krc, reshape(RP.lo, 1, :), reshape(RP.hi, 1, :))))
-    kg1, ncg = lgv_w(kgc, sg, fg, LP.κg, LP.ηg, LP.hg, ξg; rr, clip, κmin, box)
-    ks1, ncs = lgv_w(ksc, ss, fs, LP.κs, LP.ηs, LP.hs, ξs; rr, clip, κmin, box)
-    kr1, ncr = lgv_w(krc, sr, fr, LP.κr, LP.ηr, LP.hr, ξr; rr, clip, κmin, box)
+    kg1, ncg = lgv_w(kgc, sg, fg, LP.κg, LP.ηg, LP.hg, ξg; rr, clip, κmin, box, clip_sd)
+    ks1, ncs = lgv_w(ksc, ss, fs, LP.κs, LP.ηs, LP.hs, ξs; rr, clip, κmin, box, clip_sd)
+    kr1, ncr = lgv_w(krc, sr, fr, LP.κr, LP.ηr, LP.hr, ξr; rr, clip, κmin, box, clip_sd)
     out = lgv_commit(KP, RP, ω, uc, e, kg, ks, r, rep_bcast(kg1, vm), rep_bcast(ks1, vm), rep_bcast(kr1, vm), RS, dnet, cren,
                      capren, rgroups, sgroups; κmin)
     nf = length(dims) >= 8 ? dims[8] : 0

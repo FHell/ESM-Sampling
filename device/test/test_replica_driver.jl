@@ -67,6 +67,7 @@ cfg.replica_probe_every = 3                  # replica 1 is active at steps 1–
 cfg.mlda_warmup = 8                          # the probe of step 3 ends at step 3 + probe_len = 7, in the warmup: it adapts
 RD = D.replica_device_setup(cfg; families=FAMS, compile=false)
 P, ctl, LM = RD.P, RD.ctl, RD.LM
+Γ0 = [copy(R.Γ) for R in RD.sets]
 units = ML.capacity_units(P, LM)
 nch, Mr = RD.nch, RD.Mr
 rr = P.βk / P.βv
@@ -99,6 +100,7 @@ end
 PRB = Dict{Int,Any}()
 "One device step in its parts, checked against the CPU functions on the downloaded states."
 function check_step(RD, it)
+    inner0 = D.device_inner(RD)                               # the sweeps per step of this step (the probe may adapt them)
     moved, tw = D.replica_device_weather!(RD, it)
     acc = D.replica_device_operation!(RD)
     D.replica_download!(RD)
@@ -134,7 +136,7 @@ function check_step(RD, it)
         e[:weights] = max(e[:weights], maximum(abs.(wts .- recs[c].wts)))
         sk̄ = [sum(wts[j] .* scs[j][1][f] for j in 1:Mr) for f in eachindex(fk)]
         knew, _ = ML.langevin_capacities(MockRNG(zs[c], Float64[]), P, units, Kraw, sk̄, fk; ηw=R.ηw, κs=ctl.κs, κmin=ctl.κmin,
-                                         clip=ctl.clip, box=ctl.box)
+                                         clip=ML.step_clip(ctl, R.ηw), box=ctl.box)
         cpu = [ML.follow_capacities!(P, LM, copy(s), units, Kraw, knew; κmin=ctl.κmin)[1] for s in R.reps]
         devs = RD.sets[c].reps
         Sc, Sd = D.to_device(P, RD.M, RD.ix, cpu), D.to_device(P, RD.M, RD.ix, devs)
@@ -142,7 +144,7 @@ function check_step(RD, it)
         # the coefficient vectors relative to their scale (per entry, near-zero Haar coefficients carry the
         # cancellation of their node values: up to 2e-12 relative after a few steps)
         e[:kc] = max(e[:kc], maximum(maximum(abs.(a.k .- b.k)) / max(1.0, maximum(abs.(b.k))) for (a, b) in zip(devs, cpu)))
-        e[:ω] = max(e[:ω], maximum(abs.(Sd.ω .- Sc.ω)), maximum(abs.(Sd.uc .- Sc.uc)))
+        e[:ω] = max(e[:ω], rel(Sd.ω, Sc.ω), rel(Sd.uc, Sc.uc))   # relative to max(1, |value|): utilizations far outside their box occur
         e[:e] = max(e[:e], maximum(abs.(Sd.e .- Sc.e)))
         e[:r] = max(e[:r], maximum(abs.(D.rebuild_r(RD.M, Sd) .- D.rebuild_r(RD.M, Sc))))
         # the device probe of chain c
@@ -154,7 +156,7 @@ function check_step(RD, it)
             pb.kmoved[] |= RD.dev[:kg][D.slotrow(RD, c, 1), :] != pb.v0.kg
             if haskey(recs[c], :probe)                              # ended: the record against lag_probe's formulas
                 rec = recs[c].probe
-                n, nt = D.probe_steps(ctl)
+                n, nt = D.probe_steps(ctl, inner0)
                 probe_ok &= length(pb.cpu) == n
                 eq = sum(pb.cpu[end-nt+1:end]) ./ nt
                 mk = ML.interior_nodes(P, ML.knodes(P, pb.tmpl.ℓ, pb.tmpl.k))
@@ -182,15 +184,17 @@ function check_step(RD, it)
     end
     return e, gates_ok, probe_ok, recs
 end
-# ω, uc: absolute differences of values of order 1; round-off of the step after the box-bound start
-# reached 1.4e-9 (step 2, rebuilt model files), later steps ≤ 1.5e-10 (round-off is not a defect, CLAUDE.md)
+# ω, uc: differences relative to max(1, |value|); round-off of the step after the box-bound start
+# reached 1.4e-9 (step 2, rebuilt model files), later steps ≤ 1.5e-10; with the steps in units of the
+# capex stiffness (larger η) one utilization of −836.6 (a 6.6 MW unit far outside its box) differed by
+# 2.1e-8, i.e. 2.5e-11 relative (round-off is not a defect, CLAUDE.md)
 okstep(e) = e[:score] < 1e-9 && e[:weights] < 1e-14 && e[:k] < 1e-12 && e[:kc] < 1e-12 && e[:ω] < 1e-8 && e[:e] == 0 && e[:r] < 1e-6 && e[:probe] < 1e-9
 @testset "steps on arrays = capacity_scores, update_gate!, drift_weights, langevin_capacities, follow_capacities!; the device probe" begin
     # step 1 unchecked: the "high" starts put capacities exactly on their box bound, where the strict
     # inside test of the device (node values) and of the CPU (coefficients, one round trip) can
     # disagree by one ulp; the Langevin step moves them off the bound
     D.replica_device_step!(RD, 1)
-    n, _ = D.probe_steps(ctl)
+    n, _ = D.probe_steps(ctl, D.device_inner(RD))
     nprobe = 0
     for it in 2:ctl.probe_every+n
         e, gok, pok, recs = check_step(RD, it)
@@ -202,7 +206,8 @@ okstep(e) = e[:score] < 1e-9 && e[:weights] < 1e-14 && e[:k] < 1e-12 && e[:kc] <
     @test nprobe > 0                                              # a probe ended (and was checked)
     LPh = D.lgv_params(P, RD.M, RD.ix; κs=ctl.κs, ηw=[R.ηw for R in RD.sets])
     @test RD.dev[:LP].ηg == LPh.ηg && RD.dev[:LP].ηs == LPh.ηs && RD.dev[:LP].ηr == LPh.ηr
-    @test any(R.ηw != ctl.ηw for R in RD.sets)                     # adapted (probe_avg = 1, in the warmup)
+    @test any(R.Γ != Γ0[c] for (c, R) in enumerate(RD.sets))      # adapted (probe_avg = 1, in the warmup: Γ re-estimated, η = ε/Γ)
+    @test all(R.ηw ≈ ML.step_eta(R.ε, R.Γ) for R in RD.sets)
     println("  η_w per chain after the probes ", [round.(R.ηw; sigdigits=3) for R in RD.sets])
 end
 

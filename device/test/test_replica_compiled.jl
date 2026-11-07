@@ -46,7 +46,7 @@ fv = Val(dev[:pl].fams)                                   # the families with si
 println("operation families ($(length(dev[:pl].fams))): ", join(dev[:pl].fams, ", "))
 dims, ph, comp = RD.dims, Val(P.E.measure == :physical), Val(RD.ctl.comp)
 @assert RD.Mp == RD.Mr + 1 && typeof(dims).parameters[1][8] == 1                            # with a probe slot per chain (frozen in lgv_pass)
-kw = (; rr=P.βk / P.βv, βk=P.βk, clip=RD.ctl.clip, κmin=RD.ctl.κmin, box=RD.ctl.box)
+kw = (; rr=P.βk / P.βv, βk=P.βk, clip=RD.ctl.clip, clip_sd=RD.ctl.clip_sd, κmin=RD.ctl.κmin, box=RD.ctl.box)
 rng = MersenneTwister(77)
 U = NamedTuple{keys(dev[:tabs])}(Tuple(rand(rng, C, size(t.on, 1), 3, size(t.on, 2)) for t in values(dev[:tabs])))
 ξ = (randn(rng, nch, size(dev[:kg], 2)), randn(rng, nch, size(dev[:ks], 2)), randn(rng, nch, size(dev[:RS].kr, 2)))
@@ -186,10 +186,10 @@ if COMPILE
             # the guard counts per host checkpoint (device/guard_*, replicas/<c>/guard_*)
             gf, gr, gcp = read(f["device/guard_families"]), read(f["device/guard_root"]), read(f["device/guard_cap"])
             nck = (cr.mlda_warmup + cr.nsamples) ÷ cr.device_sweeps
-            @test gf == string.(res.RD.dev[:pl].fams)
+            @test gf == collect(string.(res.RD.dev[:pl].fams))       # (fams is a tuple with the default families)
             @test size(gr) == (length(gf), res.RD.nch, nck) && size(gcp) == size(gr)
             @test size(read(f["replicas/1/guard_cap"])) == (length(gf), nck)
-            @test read(f["device/guard_row_sweeps"]) == nck * res.RD.nch * res.RD.Mp * res.RD.ctl.inner * cr.device_sweeps
+            @test read(f["device/guard_row_sweeps"]) == sum(read(f["replicas/1/row_sweeps"])) * res.RD.nch * res.RD.Mp   # the sweeps per step adapt
             println("  guards (root, cap) per family: ", join(("$x $(Int(sum(gr[i, :, :])))/$(Int(sum(gcp[i, :, :])))" for (i, x) in enumerate(gf)), ", "))
         end
         LPh = D.lgv_params(res.P, res.RD.M, res.RD.ix; κs=res.RD.ctl.κs, ηw=[R.ηw for R in res.sets])
