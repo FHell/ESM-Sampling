@@ -308,6 +308,21 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   11 min, its dual p* = 43.44977 €/t; the optimum at p*: total 2.077e11 €/a, onwind 122 GW, solar
   443 GW, offwind and gas at their existing floors 25.7 and 82.2 GW, no battery, no H₂; 3.8e5
   variables, 2.2 GB). p* is in H11's configurations.
+- **H11 preview** (the interim samples of the fast run, 2960077: 400 records, 31 min per eval line;
+  `h11_compare.jl` mode=report run locally on the finished and partial H11b lines): the samples'
+  excess δ = C(k)/C* − 1 is 0.22–0.31 (median 0.26), i.e. about 3.7 % of PyPSA's total T: none lie
+  within PyPSA's 1 % or 2 % budgets (7 % and 14 % of ours), all within 5 % and 10 %; there **no
+  sample lies outside PyPSA's envelope** for onwind, solar, offwind, gas (cap and dual lines) and H₂
+  (cap 10 %); the samples span 10–16 % of the envelope's width at 5 % (the envelope's extremes put the
+  whole budget into one carrier; typical samples spread it over 217 capacity coordinates). The
+  temperature sets the excess (n_k/β_k ≈ 5e9 €/a ≈ 18 % of C*); tighter budgets need a colder
+  ensemble.
+- **PyPSA's battery maximum is unbounded in pypsa_baseline.py** (H11b cap line at 10 %: `battery max`
+  infeasible_or_unbounded with HiPO and IPX after 25 min): our group `battery` is the discharger
+  link, which carries no capital cost in PyPSA-Eur; PyPSA-Eur ties charger and discharger capacities
+  by a constraint of its own solve script, which plain `n.optimize` lacks. H2b's lines will meet the
+  same. To do: add the charger–discharger ratio constraint (or group the battery by its charger or
+  store) before H11b/H2b are rerun; until then the battery has no maximum in the reference.
 - **Design rule** (the user: "record the rule that the moves we built should be Linear or at most
   log linear in TxN"; after the H100 extrapolation to hourly and full Europe, which put the
   every-family set at weeks per run at 256 nodes hourly): CLAUDE.md "Design rules", the scaling
