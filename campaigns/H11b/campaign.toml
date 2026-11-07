@@ -21,12 +21,18 @@ Outputs per run: summary_pypsa.toml, capacity_pypsa.csv; with eps mga_pypsa.csv,
 mga_capacity_pypsa.csv, summary_mga_pypsa.toml (docs/system/data.md §6).
 """
 resources = """
-LP size about 1/6 of esm256's (40 of 256 clusters). H2b at 256 x 24 h (1.8e6 variables): the
-optimum 6.7 h (price) and 13 h (cap) on 8 threads, an MGA solve 4-7 h; with time about size^1.8-2
-(H2b's local fits) about 30 times less here: the optimum 15-30 min, an MGA solve about 10 min, an
-MGA line (optimum, in the dual lines twice, + 12 solves) 2-4 h; memory a few GB. Requests:
-standby, -c 8 --mem-per-cpu=4G (32 GB), --time=1-00:00:00 (a preempted MGA line keeps its finished
-solves). The local smoke test (14 daily snapshots) is in the worklog.
+Local smoke (login03, 4 HiGHS threads, 14 daily snapshots, co2 = "dual", eps 5 % for onwind and
+gas): 1.5e4 variables, the cap optimum 3 s, the price optimum 3 s, each MGA solve 3 s, all optimal,
+1.5 GB; the cap does not bind on 14 days (dual 0). The full year: about 3.9e5 variables, 1/5 of
+esm256's 1.8e6 (H2b: the optimum 6.7 h at the price, 13 h at the cap, an MGA solve 4-7 h on 8
+threads); with time about size^1.8-2 about 15-25 times less: the optimum 20-50 min, an MGA solve
+10-20 min, an MGA line 3-5 h; memory a few GB. Requests: standby, -c 8 --mem-per-cpu=4G (32 GB),
+--time=1-00:00:00 (a preempted MGA line keeps its finished solves).
 """
 list = "campaigns/H11b/list.txt"
 submit = "sbatch --time=1-00:00:00 -c 8 --mem-per-cpu=4G --array=1-9 hpc/jobs/cpu_array.sbatch H11b campaigns/H11b/list.txt"
+commit = "844864bad5236e8a8602821afb68a8d5c977fb33"
+created = "2026-11-07T12:31:39+01:00"
+code = "/p/projects/coen/esm/campaigns/H11b/code"
+runs = "/p/tmp/hellmann/esm/runs/H11b"
+archive = "/p/projects/coen/esm/archive/H11b"
