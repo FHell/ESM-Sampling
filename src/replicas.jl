@@ -504,8 +504,14 @@ function repair_dispatch!(rng, P::Problem, LM::LocalModel, K, s::State, LC::Loca
     return s, LC, (; passes, swept, ex0, ex)
 end
 
-"Interior nodes per k field: capacity above `lo` MW and below the box (the score diagnostics average over them)."
-interior_nodes(P::Problem, Kr; lo::Float64=50.0) = [(Kr[f] .> lo) .& (Kr[f] .< P.E.kspecs[f].hi .- 1) for f in eachindex(Kr)]
+"""
+Interior nodes per k field: capacity above `lo` MW and strictly inside the box (more than 1 MW above
+its floor, the brownfield existing capacity, and below its upper bound); the score diagnostics and
+the capex stiffness average over them. At and beyond a bound the capex gradient carries the box
+penalty (`energy_cost`: cap·(1 ± γk)), of either sign at a node sitting on its floor.
+"""
+interior_nodes(P::Problem, Kr; lo::Float64=50.0) =
+    [(Kr[f] .> max.(lo, P.E.kspecs[f].lo .+ 1)) .& (Kr[f] .< P.E.kspecs[f].hi .- 1) for f in eachindex(Kr)]
 "Mean of a node vector per field over the masked nodes (NaN where none)."
 masked_means(v, mask) = [any(mask[f]) ? mean(v[f][mask[f]]) : NaN for f in eachindex(v)]
 
@@ -630,11 +636,12 @@ step_eta(ε, Γ) = [Γ[f] > 0 ? ε[f] / Γ[f] : ε[f] for f in eachindex(ε)]
 
 Per k field the capex stiffness of the step in w = log(k + κ_s): Γ_f = mean over the interior
 nodes of (k + κ_s)·β_k∂K (`fk` per node, from `capacity_scores`); without interior nodes κ_s times
-the mean of β_k∂K over all nodes. The step in units of it, ε_f = η_f Γ_f, has the same meaning for
-every carrier: the drift per step relative to the capex force (docs/system/sampler.md §11.4).
+the mean of the box-free force β_k·capex′ over all nodes (at the bounds `fk` carries the box
+penalty). The step in units of it, ε_f = η_f Γ_f, has the same meaning for every carrier: the drift
+per step relative to the capex force (docs/system/sampler.md §11.4).
 """
 capex_stiffness(P::Problem, Kraw, fk, mask, κs) =
-    [any(mask[f]) ? mean((Kraw[f][mask[f]] .+ κs[f]) .* fk[f][mask[f]]) : κs[f] * mean(fk[f]) for f in eachindex(Kraw)]
+    [any(mask[f]) ? mean((Kraw[f][mask[f]] .+ κs[f]) .* fk[f][mask[f]]) : κs[f] * P.βk * mean(f_capex(P.E, f)) for f in eachindex(Kraw)]
 
 """
     weather_schedule(ctl, it, j) -> (θ, burst)

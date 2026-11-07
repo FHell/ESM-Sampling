@@ -34,9 +34,9 @@ mode = get(opts, "mode", "eval")
 out = dirname(cfg.out)
 mkpath(out)
 
-"Expand `${VAR}` from the environment."
+"Expand `\${VAR}` from the environment."
 expandenv(s::AbstractString) = replace(s, r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}" => m -> get(ENV, m[3:end-1], ""))
-"Paths matching a glob (`*` within path components, any number of them; `${VAR}` expanded)."
+"Paths matching a glob (`*` within path components, any number of them; `\${VAR}` expanded)."
 function globpaths(g::AbstractString)
     g = expandenv(g)
     parts = split(g, '/'; keepempty=true)

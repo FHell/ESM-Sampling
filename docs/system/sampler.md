@@ -500,7 +500,8 @@ Then:
    300, battery 100, H₂ 100 MW, else `langevin_kappa_default`). The step per k field is
    $\eta_w = \varepsilon_f/\Gamma_f$: $\varepsilon_f$ the step in units of the field's **capex
    stiffness** $\Gamma_f$ = the mean over its interior nodes of $(k+\kappa_s)\beta_k\partial_kK$
-   (`capex_stiffness`; without interior nodes $\kappa_s$ times the mean force), so that one
+   (`capex_stiffness`; without interior nodes $\kappa_s$ times the mean box-free force
+   $\beta_k\,\mathrm{capex}'$), so that one
    $\varepsilon$ means the same drift per step relative to the capex force for every carrier.
    $\varepsilon_f$ starts at `langevin_eps`, $\Gamma_f$ at its value at the chain's start; both are
    adapted in the warmup (§11.4).
@@ -530,7 +531,9 @@ on (`replica_gate_min_window` after a burst with a regime window), once the **re
 indicator** is below `replica_gate_tol`, and in any case from `replica_gate_max`
 (`replica_gate_max_window`) steps on. The indicator (`relaxation_indicator`) is the largest
 difference over the k fields between the mean normalised carrier score
-$\langle r\hat s_k\rangle/\langle\beta_k\partial_kK\rangle$ (interior nodes: above 50 MW and below the box) of
+$\langle r\hat s_k\rangle/\langle\beta_k\partial_kK\rangle$ (interior nodes: above 50 MW and strictly inside the box, more than 1 MW above the floor, the
+brownfield existing capacity, and below the upper bound; at a bound $\beta_k\partial_kK$ carries the
+box penalty, of either sign at a node on its floor) of
 the last `replica_gate_win`/2 steps and of the half before. Active stays active until the next
 burst. With bursts every $n_b$ steps and relaxations of $n_r$ steps about $M(1 - n_r/n_b)$ replicas
 are active, so $M$ is chosen larger than the number that should enter the drift (8 replicas for
