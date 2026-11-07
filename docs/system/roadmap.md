@@ -50,7 +50,10 @@ when done, and the affected document is updated in the same change.
   modes keep updating), and add the weight-ESS condition to the verdict.
 - **Comparison with PyPSA-Eur** ([validation.md](validation.md) §2): the time-series import mode
   of the extractor, PyPSA-Eur solves on the imported networks, the low-temperature limit,
-  single-year and stacked multi-year optima, MGA envelopes, the resolution ladder.
+  single-year and stacked multi-year optima, MGA envelopes, the resolution ladder. The LP
+  baselines are slow at scale (HiGHS's interior point: 13 h per 256 × 24 h optimum, hours per MGA
+  solve, stalling maximisations at 40 nodes); a decomposition solver that reuses Benders cuts
+  across the MGA extremes is an exploration idea ([../experiments.md](../experiments.md) P7).
 - **Weather model validation** on held-out years ([weather_model.md](weather_model.md) §7).
 
 ## 3. Model and formulation
