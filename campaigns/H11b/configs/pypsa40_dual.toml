@@ -1,0 +1,9 @@
+# Campaign H11b: as pypsa40.toml, with the CO2 cap replaced by its dual as a price (co2 = "dual":
+# the cap optimum, then the optimum at its dual price, then the MGA there): PyPSA's near-optimal
+# space at the price our LP and sampler use (H11; validation.md §2.7, the user 2026-11-05).
+network = "${ESM_PYPSA_EUR}/resources/esm40/networks/composed_2050.nc"
+out = "results/h11b/pypsa40_dual/out.h5"
+resolution = "24h"
+co2 = "dual"
+load_shedding = 3000.0
+line_expansion = false

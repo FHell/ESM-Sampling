@@ -18,6 +18,9 @@ Configuration keys (TOML; `out` is set by hpc/run.sh, the outputs go to its dire
                  ${ESM_PYPSA_EUR}/resources/esm256/networks/composed_2050.nc)
     resolution   default time step ("24h")
     co2          "cap": keep PyPSA-Eur's CO2Limit (its dual is the CO2 price);
+                 "dual": solve with the cap, then replace it by its dual as a price (in the marginal
+                 costs) and solve again: the optimum and the MGA at the cap's price, as our side
+                 (validation.md §2.7; the cap solution's cost and the dual in the summary);
                  "none": drop it; a number: drop it and add that price (EUR/t) to the marginal costs
     load_shedding  EUR/MWh of a shedding generator at every bus (0: none; default 3000, our c_shed)
     line_expansion false: AC lines and DC links at their current ratings (our scope)
@@ -119,6 +122,12 @@ def average_every_nhours(n, offset):
     return m
 
 
+def add_co2_price(n, price):
+    """A CO2 price (EUR/t) in the generators' marginal costs (emissions per MWh of fuel / efficiency)."""
+    em = n.generators.carrier.map(n.carriers.co2_emissions).fillna(0.0)
+    n.generators["marginal_cost"] += price * em / n.generators.efficiency
+
+
 def scope(n, cfg):
     """Configure the composed network to our scope (validation.md §2.2)."""
     if not cfg.get("line_expansion", False):
@@ -126,11 +135,10 @@ def scope(n, cfg):
         dc = n.links.carrier == "DC"
         n.links.loc[dc, "p_nom_extendable"] = False
     co2 = cfg.get("co2", "cap")
-    if co2 != "cap" and "CO2Limit-upper" in n.global_constraints.index:
+    if co2 not in ("cap", "dual") and "CO2Limit-upper" in n.global_constraints.index:
         n.remove("GlobalConstraint", "CO2Limit-upper")
     if isinstance(co2, (int, float)) and not isinstance(co2, bool):
-        em = n.generators.carrier.map(n.carriers.co2_emissions).fillna(0.0)
-        n.generators["marginal_cost"] += co2 * em / n.generators.efficiency
+        add_co2_price(n, co2)
     cs = float(cfg.get("load_shedding", 3000.0))
     if cs > 0:
         n.add("Carrier", "load shedding")
@@ -231,19 +239,35 @@ def main():
     # ---- the optimum
     clock.stage("setup")
     tb = time.time()
-    status, cond = n.optimize(solver_name="highs", solver_options=solver_options)
-    if cond != "optimal":                     # HiPO's tolerance check after postsolve: retry with IPX
-        log(f"optimum: {status} {cond}; repeating with IPX without presolve")
-        status, cond = n.optimize.solve_model(solver_name="highs", solver_options={**solver_options, **FALLBACK})
+    def optimum():
+        status, cond = n.optimize(solver_name="highs", solver_options=solver_options)
+        if cond != "optimal":                 # HiPO's tolerance check after postsolve: retry with IPX
+            log(f"optimum: {status} {cond}; repeating with IPX without presolve")
+            status, cond = n.optimize.solve_model(solver_name="highs", solver_options={**solver_options, **FALLBACK})
+        if cond != "optimal":
+            sys.exit(f"optimum: {status} {cond}")
+        return status, cond
+    status, cond = optimum()
+    dual = {}
+    if cfg.get("co2", "cap") == "dual":       # the cap's dual as the price, then the optimum at that price
+        p = float(-n.global_constraints.mu["CO2Limit-upper"])
+        st0 = n.statistics
+        dual = {"co2_dual_eur_per_t": p, "cap_total_cost_eur_per_a": float(st0.capex().sum() + st0.opex().sum()),
+                "cap_objective_eur_per_a": float(n.objective + n.objective_constant), "seconds_cap_optimum": time.time() - tb}
+        log(f"co2 dual: the cap optimum's CO2 price {p:.4f} EUR/t (total {dual['cap_total_cost_eur_per_a']:.6e} EUR/a, "
+            f"{dual['seconds_cap_optimum']:.0f} s); solving again with that price instead of the cap")
+        n.remove("GlobalConstraint", "CO2Limit-upper")
+        add_co2_price(n, p)
+        status, cond = optimum()
     t_opt = time.time() - tb
     clock.stage("optimum")
-    if cond != "optimal":
-        sys.exit(f"optimum: {status} {cond}")
     st = n.statistics
     capex, opex = float(st.capex().sum()), float(st.opex().sum())
     fixed = float(st.installed_capex().sum())
     total = capex + opex                       # PyPSA's MGA reference cost
     co2p = float(-n.global_constraints.mu.get("CO2Limit-upper", np.nan)) if "mu" in n.global_constraints else np.nan
+    if dual:
+        co2p = dual["co2_dual_eur_per_t"]
     tot, byc = capacities(n)
     m = n.model
     gen = n.generators_t.p.T.groupby(n.generators.carrier).sum().T
@@ -263,6 +287,7 @@ def main():
         "seconds_setup": tb - t0, "seconds_optimum": t_opt,
         "maxrss_MB": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024,
         "capacity": {g: {"total_MW": tot[g], "by_country_MW": byc[g]} for g in GROUPS},
+        **dual,
     }
     toml_dump(summ, os.path.join(out, "summary_pypsa.toml"))
     with open(os.path.join(out, "capacity_pypsa.csv"), "w") as f:

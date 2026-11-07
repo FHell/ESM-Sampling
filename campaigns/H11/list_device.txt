@@ -1,0 +1,2 @@
+XLA_REACTANT_GPU_PREALLOCATE=false campaigns/H11/configs/fixed40_fast.toml device
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H11/configs/fixed40_all.toml device

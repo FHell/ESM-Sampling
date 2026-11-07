@@ -10,7 +10,9 @@
 #   - the repair pass of the following (time-step subset sweeps, k untouched, excess down);
 #   - the gate, the schedule, the weights (λ = 0 bitwise untilted), the step adaptation (Γ, ε,
 #     the guard with its stall rule, the sweep budget from D̃, settledness);
-#   - snapshots and resume of `run_replicas`.
+#   - snapshots and resume of `run_replicas`;
+#   - the fixed historical weather (`weather_year`: the inverse detail map, the LP's weather of the
+#     year, no weather steps).
 using Test, Random, LinearAlgebra, Statistics, HDF5
 using ESMSampling
 const RP = ESMSampling
@@ -368,6 +370,39 @@ if isfile(joinpath(@__DIR__, "..", "data", "processed", "model.h5"))
             @test size(read(f["replicas/1/features"]), 1) == 2 * length(read(f["replicas/feature_names"]))
             @test size(read(f["replicas/1/eta_w"]), 2) == 6 && read(f["replicas/1/probe/it"])[2, :] ⊆ [1.0, 2.0]
             @test haskey(f, "replicas/1/probe/gap") && read(f["run/restarts"]) == 2 && read(f["run/resumed_at_sweep"]) == 4
+        end
+    end
+
+    @testset "replicas: fixed historical weather (weather_year)" begin
+        yr = 2013
+        y = findfirst(==(yr), PR.E.sys.years)
+        hw = RP.historical_weather_state(WR, PR.E.sys.years, 1, yr)
+        x = RP.weather_at_level(WR, 1, hw...)
+        @test maximum(abs.(x .- WR.data[2][y])) < 1e-9 * max(1.0, maximum(abs.(WR.data[2][y])))   # the inverse detail map
+        Xh = RP.historical_weather(PR.E, PR.lv[2], yr)                         # the LP's weather of that year
+        Xn = RP.weather_nodes(WR, 1, x)
+        @test all(maximum(abs.(a .- b)) < 1e-8 * max(1.0, maximum(abs.(b))) for (a, b) in zip(Xn, Xh))
+        @test_throws ErrorException RP.historical_weather_state(WR, PR.E.sys.years, 1, 1900)
+        d = mktempdir()
+        c = deepcopy(cfgR)
+        c.sampler, c.out, c.weather_year = "replicas", joinpath(d, "fixed.h5"), yr
+        c.nchains, c.chain_starts, c.replicas, c.replica_init_sweeps = 1, ["low"], 2, 1
+        c.mlda_warmup, c.nsamples, c.replica_burst_every, c.replica_theta = 2, 2, 2, 0.1   # the schedule is switched off
+        c.replica_probe_every, c.tilt_samples, c.checkpoint, c.stop_file = 0, 5, "", ""
+        ctl = RP.ReplicaCtl(c, PR)
+        @test ctl.year == yr && ctl.θ == 0 && ctl.burst_every == 0 && ctl.window == 0 && !ctl.ffbs
+        A = RP.run(c)
+        @test A.exitcode == 0
+        for s in A.sets[1].reps                                                # every replica at that year, unchanged by the steps
+            @test s.m == hw[1] && s.z0 == hw[2] && s.ws == hw[3] && s.xs[end] == A.sets[1].reps[1].xs[end]
+        end
+        @test h5open(f -> all(==(0.0), read(f["replicas/1/moved"])), c.out)
+        h5open(c.out) do f                                                     # the nodal capacities per step (the fixed-k LP's input)
+            K, kt = read(f["replicas/1/knodes"]), read(f["replicas/1/ktot"])
+            lens = [RP.nsupport(s.B) for s in PR.E.kspecs]
+            @test size(K) == (sum(lens), size(kt, 2))
+            off = cumsum(vcat(0, lens))
+            @test all(sum(K[off[g]+1:off[g+1], j]) ≈ kt[g, j] for g in eachindex(lens), j in axes(K, 2))
         end
     end
 end

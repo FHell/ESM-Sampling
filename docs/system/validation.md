@@ -209,11 +209,19 @@ LP of `solve_lp` (`src/lp.jl`), built by `lp_build` from one operation block per
   (user, 2026-11-04). The common weather source of H2 and H2b is the network's own series
   (`model256_pypsa.h5`, below). The CO₂ treatment is matched by a price on both sides at the
   dual of the build's cap: PyPSA solves with the cap, and our LP, PyPSA's price run and the
-  sampler use that dual as `co2_price` (user, 2026-11-05). The sampler is first compared at
-  fixed weather on this one year; several PyPSA-Eur weather years follow (§2.4).
+  sampler use that dual as `co2_price` (user, 2026-11-05). `pypsa_baseline.py` with
+  `co2 = "dual"` solves with the cap, then at its dual as a price, and runs the MGA there: PyPSA's
+  near-optimal space at the price our side uses. The sampler is first compared at fixed weather
+  on this one year (`weather_year`, [config.md](config.md)), at 40 nodes on the network esm40
+  (40 clusters of the esm256 region and configuration, `model40_pypsa.h5`: campaigns H11b, the
+  PyPSA side, and H11, ours: our LP, the sampler on the device, and `scripts/h11_compare.jl`,
+  which prices every thinned sample by our LP at its fixed capacities, $C(k)$, and places the
+  samples within each budget against PyPSA's envelope; PyPSA's slack ε is relative to its total
+  cost $T$, the same absolute slack is $\varepsilon T/C^\ast$ of ours); then at 256 nodes;
+  several PyPSA-Eur weather years follow (§2.4).
 
-  > **Status: deviation.** The price runs are configured at the file's 150 €/t (our LP,
-  > H2b's `pypsa256_co2price.toml`), not yet at the cap's dual.
+  > **Status: deviation.** H2's and H2b's price runs at 256 nodes are configured at the file's
+  > 150 €/t (our LP, H2b's `pypsa256_co2price.toml`), not at the cap's dual (49.4 €/t at 24 h).
 
 **PyPSA-Eur's** (`scripts/pypsa_baseline.py`, campaign H2b). PyPSA is upstream: our model files
 are imported from PyPSA networks (and, once built, their time series), and the PyPSA reference is

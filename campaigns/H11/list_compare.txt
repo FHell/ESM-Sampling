@@ -1,0 +1,9 @@
+campaigns/H11/configs/compare40.toml script scripts/h11_compare.jl mode=eval runs=${ESM_SCRATCH}/runs/H11/H11-fixed40_*-* part=1/8 thin=3
+campaigns/H11/configs/compare40.toml script scripts/h11_compare.jl mode=eval runs=${ESM_SCRATCH}/runs/H11/H11-fixed40_*-* part=2/8 thin=3
+campaigns/H11/configs/compare40.toml script scripts/h11_compare.jl mode=eval runs=${ESM_SCRATCH}/runs/H11/H11-fixed40_*-* part=3/8 thin=3
+campaigns/H11/configs/compare40.toml script scripts/h11_compare.jl mode=eval runs=${ESM_SCRATCH}/runs/H11/H11-fixed40_*-* part=4/8 thin=3
+campaigns/H11/configs/compare40.toml script scripts/h11_compare.jl mode=eval runs=${ESM_SCRATCH}/runs/H11/H11-fixed40_*-* part=5/8 thin=3
+campaigns/H11/configs/compare40.toml script scripts/h11_compare.jl mode=eval runs=${ESM_SCRATCH}/runs/H11/H11-fixed40_*-* part=6/8 thin=3
+campaigns/H11/configs/compare40.toml script scripts/h11_compare.jl mode=eval runs=${ESM_SCRATCH}/runs/H11/H11-fixed40_*-* part=7/8 thin=3
+campaigns/H11/configs/compare40.toml script scripts/h11_compare.jl mode=eval runs=${ESM_SCRATCH}/runs/H11/H11-fixed40_*-* part=8/8 thin=3
+campaigns/H11/configs/compare40.toml script scripts/h11_compare.jl mode=report samples=${ESM_SCRATCH}/runs/H11/H11-compare40-*/samples_*.csv lp=${ESM_SCRATCH}/runs/H11/H11-lp40_pypsa_24h-* pypsa=${ESM_SCRATCH}/runs/H11b/H11b-pypsa40*-*

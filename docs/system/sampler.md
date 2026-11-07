@@ -443,7 +443,13 @@ as moves (it uses their maps).
 2. Per chain (`nchains`, starts cycled from `chain_starts`: `low` ×0.5, `high` ×2, or as set up):
    `init_replicas` draws a fresh exact weather year per replica from its own stream, compensates
    the start dispatch to it (`compensate_weather!`) and runs `replica_init_sweeps` operation
-   sweeps at fixed $k$.
+   sweeps at fixed $k$. With `weather_year` > 0 every replica gets the weather of that
+   historical year instead (`historical_weather_state`: z0 and the detail innovations of the
+   weather model's training data of the year, through the inverse of the detail map, and the
+   regime path of its largest responsibilities; at a spatially complete level the LP's weather
+   of the year to round-off), and no weather step moves it (the schedule is off): the sampler at
+   fixed weather, for the comparison with the LP and MGA ([validation.md](validation.md) §2.7).
+   The replicas then differ only in their dispatch, whose noise they average in the drift.
 3. `mlda_warmup` + `nsamples` steps of `replica_step!` per chain, with a lag probe every
    `replica_probe_every` steps. The Langevin step adapts from the probes during the warmup and is
    frozen in production; the probes continue in production as diagnostics.

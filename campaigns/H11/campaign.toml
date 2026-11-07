@@ -1,0 +1,45 @@
+# Campaign H11 (docs/campaigns.md, row H11; docs/system/hpc.md). Prepared on login03; the commit of
+# the code is the one hpc/new_campaign.sh pins (it is recorded in every run.toml).
+id = "H11"
+question = """
+Does the replica–Langevin sampler at fixed weather reproduce PyPSA's optimum and MGA envelopes on
+the same network and weather (validation.md §2.1, §2.7): do its samples within a cost budget stay
+inside PyPSA's envelope at that budget, how much of the envelope do they span, and how far is our
+LP's optimum from PyPSA's on the same network?
+"""
+design = """
+model40_pypsa.h5 (D5: PyPSA-Eur's esm40 network, 40 clusters of the esm256 region, with its own 2013
+series), brownfield as the PyPSA network, the comparison settings (no losses, hard line limits, no
+link losses, no commitment), CO2 at the dual p* of the build's cap from H11b line 1 (configs: the
+value replaces CO2_DUAL before the campaign is created). Three parts:
+  list_lp.txt (1, CPU)      our LP optimum on the file at p* (scripts/lp_baseline.jl, 2013): C*
+  list_device.txt (2, GPU)  the sampler on the device at fixed weather (weather_year = 2013):
+                            4 chains (low x0.5, high x2, twice) x 4 replicas, 1500 + 3000 steps,
+                            the fast families (fixed40_fast) and every family (fixed40_all)
+  list_compare.txt (stage 2, CPU, after the three above and H11b)
+                            lines 1-8: scripts/h11_compare.jl mode=eval, one eighth of the thinned
+                            production records each (every 3rd host checkpoint: 100 per chain, 800
+                            in all): C(k) by our LP at the sample's fixed capacities;
+                            line 9: mode=report (after 1-8): the samples' excess δ = C(k)/C* - 1
+                            and, per H11b MGA line and carrier, the samples within the same
+                            absolute budget against PyPSA's min and max.
+Judged by: no sample within a budget outside PyPSA's envelope beyond the model difference (our LP
+against PyPSA's optimum per carrier), the span of the envelope reached per carrier, the chains
+from the two starts agreeing (H13's criteria), and our optimum's distance to PyPSA's.
+"""
+resources = """
+Our LP at 40 x 24 h: about 5 min and 4 GB (H2 list_small). The sampler on an H100: H5 0.20 s per
+step with the fast families (4 x 8, 10 sweeps), 3.97 s with every family; with the repair pass
+and 1-10 sweeps per step about 0.3-1 s (fast) and 0.5-4 s (all) per step: 1-5 h for 4500 steps.
+A fixed-capacity LP at 40 x 24 h: a few minutes (the expansion LP's 5 min an upper bound): 100
+samples per eval line in about 2-5 h on 8 cores.
+Requests: list_lp standby -c 8 --time=04:00:00; list_device gpupreempt --time=1-00:00:00;
+list_compare standby -c 8 --time=1-00:00:00 (resumable: finished samples are kept).
+"""
+list = "campaigns/H11/list_device.txt"
+submit = """
+sbatch --time=04:00:00 --array=1 hpc/jobs/cpu_array.sbatch H11 campaigns/H11/list_lp.txt
+sbatch --time=1-00:00:00 --array=1-2 hpc/jobs/gpu_array.sbatch H11 campaigns/H11/list_device.txt
+sbatch --time=1-00:00:00 --dependency=afterok:<lp>:<device> --array=1-8 hpc/jobs/cpu_array.sbatch H11 campaigns/H11/list_compare.txt
+sbatch --time=02:00:00 --dependency=afterok:<eval>:<H11b> --array=9 hpc/jobs/cpu_array.sbatch H11 campaigns/H11/list_compare.txt
+"""

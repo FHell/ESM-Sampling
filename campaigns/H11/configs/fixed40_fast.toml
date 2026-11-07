@@ -1,0 +1,30 @@
+# Campaign H11 (docs/campaigns.md): the replica–Langevin sampler on the device at the fixed historical
+# weather of PyPSA-Eur's esm40 network (model40_pypsa.h5: 40 nodes, the network's own 2013 series;
+# hpc/prepare_data.sh pypsa40), compared with PyPSA's optimum and MGA envelopes on that network
+# (H11b) and with our LP on the same file (lp40_pypsa_24h.toml). Brownfield as the PyPSA network;
+# the comparison settings of validation.md §2.7 (no losses, hard line limits, no link losses, no
+# commitment: the defaults); CO2 at the dual of the build's cap (H11b line 1). 4 chains (low ×0.5,
+# high ×2, twice) × 4 replicas (one weather: they average the dispatch noise of the drift).
+# The fast families (the list line's default).
+data = "data/processed/model40_pypsa.h5"
+out = "results/h11/fixed40_fast/out.h5"
+basis = "haar"
+storage = "soc"
+renewables = "load"
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+brownfield = true
+co2_price = CO2_DUAL            # EUR/t: the dual of the cap at H11b line 1 (filled in when it is known)
+weather_year = 2013
+tilt_functional = "none"
+nchains = 4
+chain_starts = ["low", "high"]
+mlda_warmup = 1500
+nsamples = 3000
+device_backend = "gpu"
+device_sweeps = 10              # replica steps per host checkpoint
+device_sampler = "replicas"
+replicas = 4
+checkpoint_minutes = 20

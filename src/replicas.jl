@@ -557,6 +557,7 @@ Base.@kwdef mutable struct ReplicaCtl
     repair_rel::Float64 = 0.05            # ... until their excess is below this fraction of the first
     λ::Float64 = 0.0                      # stress tilt
     Φ::Any = nothing                      # declared tilt functional (TiltFunctional; nothing: none, untilted)
+    year::Int = 0                         # > 0: the weather fixed at this historical year (no weather steps; `weather_year`)
 end
 
 "Default offsets κ_s of w = log(k + κ_s) per carrier (MW); other carriers `langevin_kappa_default`."
@@ -569,9 +570,11 @@ kcarrier(sp::FieldSpec) = (n = String(sp.name); startswith(n, "k_") ? n[3:end] :
 function ReplicaCtl(cfg::Config, P::Problem)
     nk = length(P.E.kspecs)
     κs = [get(cfg.langevin_kappa, kcarrier(sp), get(LANGEVIN_KAPPA, kcarrier(sp), cfg.langevin_kappa_default)) for sp in P.E.kspecs]
-    return ReplicaCtl(; M=cfg.replicas, inner=cfg.replica_inner, θ=cfg.replica_theta, burst_every=cfg.replica_burst_every,
-                      φ=cfg.replica_burst_angle, window=cfg.replica_window, window_prob=cfg.replica_window_prob,
-                      ffbs=cfg.replica_ffbs, comp=cfg.replica_compensate, gate_min=cfg.replica_gate_min,
+    fixed = cfg.weather_year > 0                   # fixed historical weather: no pCN, bursts, windows or FFBS
+    return ReplicaCtl(; M=cfg.replicas, inner=cfg.replica_inner, θ=fixed ? 0.0 : cfg.replica_theta,
+                      burst_every=fixed ? 0 : cfg.replica_burst_every,
+                      φ=cfg.replica_burst_angle, window=fixed ? 0 : cfg.replica_window, window_prob=cfg.replica_window_prob,
+                      ffbs=fixed ? false : cfg.replica_ffbs, comp=cfg.replica_compensate, gate_min=cfg.replica_gate_min,
                       gate_max=cfg.replica_gate_max, gate_min_window=cfg.replica_gate_min_window,
                       gate_max_window=cfg.replica_gate_max_window, gate_win=cfg.replica_gate_win, gate_tol=cfg.replica_gate_tol,
                       ε=fill(cfg.langevin_eps, nk), κs, κmin=cfg.langevin_kmin, clip=cfg.langevin_clip, clip_sd=cfg.langevin_clip_sd,
@@ -580,7 +583,8 @@ function ReplicaCtl(cfg::Config, P::Problem)
                       adapt=cfg.langevin_adapt, gap_hi=cfg.langevin_gap_hi, gap_lo=cfg.langevin_gap_lo, eps_min=cfg.langevin_eps_min,
                       eps_max=cfg.langevin_eps_max, stall_max=cfg.langevin_stall_max, inner_max=cfg.replica_inner_max,
                       d_hi=cfg.replica_d_hi, d_lo=cfg.replica_d_lo, repair_rounds=cfg.replica_repair_rounds,
-                      repair_tol=cfg.replica_repair_tol, repair_rel=cfg.replica_repair_rel, λ=cfg.tilt_lambda)
+                      repair_tol=cfg.replica_repair_tol, repair_rel=cfg.replica_repair_rel, λ=cfg.tilt_lambda,
+                      year=cfg.weather_year)
 end
 
 """
@@ -912,15 +916,18 @@ end
     init_replicas(rng, P, K, LM, s0, wrngs, ctl, nsweeps) -> ReplicaSet
 
 M replicas at the capacities and operation of `s0`, each with a fresh exact weather draw from
-its own stream, the compensated initialisation and `nsweeps` operation sweeps at fixed k.
+its own stream (with `ctl.year` > 0 the weather of that historical year, the same for every
+replica: `historical_weather_state`), the compensated initialisation and `nsweeps` operation
+sweeps at fixed k.
 """
 function init_replicas(rng, P::Problem, Ks, LM::LocalModel, s0::State, wrngs, ctl::ReplicaCtl, nsweeps::Int)
     Kraw = knodes(P, s0.ℓ, s0.k)
     Γ = capex_stiffness(P, Kraw, capacity_scores(P, s0)[2], interior_nodes(P, Kraw), ctl.κs)
     r0 = copy(LocalCost(P, LM, s0).r)
     reps = State[]
+    hw = ctl.year > 0 ? historical_weather_state(P.W, P.E.sys.years, s0.ℓ, ctl.year) : nothing
     for j in eachindex(wrngs)
-        m, z0, ws = sample_weather(wrngs[j], P.W, s0.ℓ)
+        m, z0, ws = hw === nothing ? sample_weather(wrngs[j], P.W, s0.ℓ) : hw
         s = compensate_weather!(P, LM, r0, make_state(P, s0.ℓ, m, z0, ws, s0.k, s0.v))
         for _ in 1:nsweeps
             s = operation_sweep!(rng, P, Ks[j], LM, s)
@@ -938,13 +945,14 @@ function replica_kernels(P::Problem, s::State, cfg::Config, M::Int, LM::LocalMod
 end
 
 "Names of the per-step replica records (`replica_record`)."
-const REPLICA_TRACE_KEYS = ("ktot", "capex", "op", "shed", "penalty", "pfcost", "weights", "active", "since", "phi", "rs", "fk",
+const REPLICA_TRACE_KEYS = ("ktot", "knodes", "capex", "op", "shed", "penalty", "pfcost", "weights", "active", "since", "phi", "rs", "fk",
                             "eta_w", "eps", "inner", "nclip", "moved", "time", "features")
 
 "Per-step record of a chain's replicas (columns of `replicas/<c>/<key>`; features stacked replica by replica)."
 function replica_record(P::Problem, R::ReplicaSet, st, kref, t)
     reps = R.reps
-    return Dict("ktot" => [sum(k) for k in knodes(P, reps[1].ℓ, reps[1].k)], "capex" => [reps[1].parts.capex],
+    kn = knodes(P, reps[1].ℓ, reps[1].k)
+    return Dict("ktot" => [sum(k) for k in kn], "knodes" => reduce(vcat, kn), "capex" => [reps[1].parts.capex],
                 "op" => [s.parts.op for s in reps], "shed" => [s.parts.shed for s in reps], "penalty" => [s.parts.penalty for s in reps],
                 "pfcost" => [s.parts.capex + s.parts.gen + s.parts.storage for s in reps], "weights" => copy(st.wts),
                 "active" => Float64.(R.active), "since" => Float64.(min.(R.since, 10^6)), "phi" => copy(st.Φs), "rs" => st.rs,

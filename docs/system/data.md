@@ -95,6 +95,7 @@ replica mean of the monitored quantities per step (no `post/*`), then (`write_re
 | `replicas/carriers`, `replicas/feature_names`, `replicas/M`, `replicas/kappa_s` | carrier names of the k fields, names of the replica weather features, replicas per chain, $\kappa_s$ per k field |
 | `replicas/tilt` | $(\lambda, \mu_\Phi, \sigma_\Phi)$ (NaN without a declared $\Phi$) |
 | `replicas/<c>/ktot` | carrier totals of the shared capacities per step (MW; k field × step) |
+| `replicas/<c>/knodes` | the shared capacities per node and step (MW; the k fields' support nodes stacked field by field × step: the input of a fixed-capacity LP, `solve_lp(...; kfixed)`) |
 | `replicas/<c>/capex`, `op`, `shed`, `penalty`, `pfcost` | capex per step; per replica (replica × step) opex, shed (MWh), penalty and penalty-free cost (capex + generation + storage) |
 | `replicas/<c>/weights`, `active`, `since`, `phi`, `moved` | per replica and step: drift weight $\omega_j$, active flag, steps since its last burst, $\Phi(x_j)$, whether its weather moved |
 | `replicas/<c>/rs`, `fk` | per k field and step: interior-node means of the drift score $r\bar s_k$ and of $\beta_k\partial_kK$ |
@@ -178,7 +179,9 @@ older single-LP `summary_lp.toml` of the sampled-weather reference LP in the sam
 
 **`scripts/pypsa_baseline.py`** (PyPSA on its network): `summary_pypsa.toml` (resolution,
 snapshots, `total_cost_eur_per_a` = capex + opex in PyPSA's statistics, `objective_eur_per_a`,
-`fixed_capex_eur_per_a` of the existing fleet, `co2_price_eur_per_t` = the cap's dual,
+`fixed_capex_eur_per_a` of the existing fleet, `co2_price_eur_per_t` = the cap's dual (with
+`co2 = "dual"` the price the optimum and the MGA were solved at; then also `co2_dual_eur_per_t`,
+`cap_total_cost_eur_per_a`, `cap_objective_eur_per_a`, `seconds_cap_optimum` of the cap solution),
 `shed_MWh`, `energy_MWh` per carrier, `capacity.<group>.total_MW`, `.by_country_MW`, LP size,
 times, memory), `capacity_pypsa.csv`, and with ε `mga_pypsa.csv`
 (`eps, target, sense, status, cost_eur, cost_rel_excess, total_MW, seconds`),

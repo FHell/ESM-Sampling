@@ -1,0 +1,9 @@
+campaigns/H11b/configs/pypsa40_dual.toml python scripts/pypsa_baseline.py resolution=24h
+campaigns/H11b/configs/pypsa40_dual.toml python scripts/pypsa_baseline.py resolution=24h eps=0.01
+campaigns/H11b/configs/pypsa40_dual.toml python scripts/pypsa_baseline.py resolution=24h eps=0.02
+campaigns/H11b/configs/pypsa40_dual.toml python scripts/pypsa_baseline.py resolution=24h eps=0.05
+campaigns/H11b/configs/pypsa40_dual.toml python scripts/pypsa_baseline.py resolution=24h eps=0.1
+campaigns/H11b/configs/pypsa40.toml python scripts/pypsa_baseline.py resolution=24h eps=0.01
+campaigns/H11b/configs/pypsa40.toml python scripts/pypsa_baseline.py resolution=24h eps=0.02
+campaigns/H11b/configs/pypsa40.toml python scripts/pypsa_baseline.py resolution=24h eps=0.05
+campaigns/H11b/configs/pypsa40.toml python scripts/pypsa_baseline.py resolution=24h eps=0.1

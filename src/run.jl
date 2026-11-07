@@ -83,6 +83,7 @@ Base.@kwdef mutable struct Config
     sampler::String = "chains"      # CPU driver: "chains" (run_chains, finest-level chains) or "replicas" (run_replicas)
     replicas::Int = 8               # weather replicas per chain, sharing the capacities
     replica_init_sweeps::Int = 40   # operation sweeps per replica at fixed k after its first weather draw
+    weather_year::Int = 0           # > 0: the replicas' weather fixed at this historical year of the data file (no weather steps)
     replica_inner::Int = 1          # operation sweeps per replica and step (initial; adapted from the probes, ≤ replica_inner_max)
     replica_inner_max::Int = 10     # ... at most this many
     replica_d_hi::Float64 = 2.0     # ... one more when the probes' dispatch relaxation D̃ (nats per operation coordinate) exceeds this

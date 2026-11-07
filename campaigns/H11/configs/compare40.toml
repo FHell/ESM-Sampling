@@ -1,0 +1,12 @@
+# Campaign H11, stage 2 (scripts/h11_compare.jl): the model of the sampler runs (fixed40_*.toml), for
+# the cost of every thinned sample's capacities by our LP at fixed k on the same file and weather
+# year, and the report against our LP optimum and PyPSA's envelopes (H11b). The script checks that
+# every run it reads has these model keys.
+data = "data/processed/model40_pypsa.h5"
+out = "results/h11/compare/out.h5"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+brownfield = true
+co2_price = CO2_DUAL
+weather_year = 2013

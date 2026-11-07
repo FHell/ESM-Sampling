@@ -395,6 +395,75 @@ function details_from_w(D::DetailModel, specs, lc::Layout, lf::Layout, tr::Trans
     return ξ
 end
 
+"""
+    w_from_details(D, specs, lc, lf, tr, zc, m, ξ, h0) -> w
+
+Inverse of `details_from_w` in w: the innovations that give the detail coordinates ξ from the
+coarse state zc and the regime path m (forward substitution in the lower-triangular factors).
+"""
+function w_from_details(D::DetailModel, specs, lc::Layout, lf::Layout, tr::Transfer, zc, m, ξ, h0)
+    w = zeros(tr.n)
+    r, P = D.r, D.P
+    for (f, s) in enumerate(specs)
+        Zc = fieldview(zc, lc, specs, f)
+        ξT, ξS = detail_views(ξ, tr, lc, lf, specs, f)
+        wT, wS = detail_views(w, tr, lc, lf, specs, f)
+        mc, mf = lc.m[f], lf.m[f]
+        for j in 1:lc.T
+            τ0 = ancestor(j, lc.h, h0)
+            g = groupindex(m[τ0], season(τ0, h0), phase(j, lc.h), P)
+            if r > 1
+                for i in 1:mc
+                    ρ = (1.0, Zc[i, max(j - 1, 1)], Zc[i, j], Zc[i, min(j + 1, lc.T)])
+                    A = view(D.AT[f], :, :, i, g)
+                    L = view(D.LT[f], :, :, i, g)
+                    for a in 1:r-1
+                        acc = ξT[i, a, j] - (A[a, 1] * ρ[1] + A[a, 2] * ρ[2] + A[a, 3] * ρ[3] + A[a, 4] * ρ[4])
+                        for b in 1:a-1
+                            acc -= L[a, b] * wT[i, b, j]
+                        end
+                        wT[i, a, j] = acc / L[a, a]
+                    end
+                end
+            end
+            for i in 1:mf-mc
+                A = view(D.AS[f], :, :, i, g)
+                L = view(D.LS[f], :, :, i, g)
+                for a in 1:r
+                    acc = ξS[i, a, j] - (A[a, 1] + A[a, 2] * Zc[1, j])
+                    for b in 1:a-1
+                        acc -= L[a, b] * wS[i, b, j]
+                    end
+                    wS[i, a, j] = acc / L[a, a]
+                end
+            end
+        end
+    end
+    return w
+end
+
+"""
+    historical_weather_state(W, years, ℓ, year) -> (m, z0, ws)
+
+The weather coordinates of a historical year of the data file (`years`: the file's calendar years,
+the order of the fit) at level ℓ: z0 and the innovations w₁…w_ℓ of the weather model's training
+data of that year (`W.data`, through `split_state` and `w_from_details`), and the regime path of
+its largest responsibilities (`W.γ`). `weather_at_level(W, ℓ, m, z0, ws)` returns `W.data[ℓ+1][y]`
+to round-off.
+"""
+function historical_weather_state(W::WeatherModel, years, ℓ::Int, year::Int)
+    y = findfirst(==(year), years)
+    y === nothing && error("weather_year = $year is not in the data file (years $(first(years))–$(last(years)))")
+    m = [argmax(view(W.γ[y], :, τ)) for τ in axes(W.γ[y], 2)]
+    h0 = W.lays[1].h
+    ws = Vector{Float64}[]
+    for j in 1:ℓ
+        _, ξ = split_state(W.trs[j], W.lays[j], W.lays[j+1], W.specs, W.data[j+1][y])
+        push!(ws, w_from_details(W.details[j], W.specs, W.lays[j], W.lays[j+1], W.trs[j], W.data[j][y], m, ξ, h0))
+    end
+    return m, copy(W.data[1][y]), ws
+end
+
 "Standardized anomalies at level ℓ from (m, z0, w₁…w_ℓ)."
 function weather_at_level(W::WeatherModel, ℓ::Int, m, z0, ws)
     x = z0

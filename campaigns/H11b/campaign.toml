@@ -1,0 +1,32 @@
+# Campaign H11b (docs/campaigns.md, row H11b; docs/system/hpc.md). Prepared on login03; the commit of
+# the code is the one hpc/new_campaign.sh pins (it is recorded in every run.toml).
+id = "H11b"
+question = """
+PyPSA-Eur's own optimum and MGA envelopes on its network at 40 clusters (esm40), the reference for
+the sampler at fixed weather (H11): at the build's CO2 cap (PyPSA-Eur's own setting, as H2b) and at
+the cap's dual as a price (the price our LP and sampler use; validation.md §2.7).
+"""
+design = """
+scripts/pypsa_baseline.py (run.sh python mode, the root project's uv environment) on
+${ESM_PYPSA_EUR}/resources/esm40/networks/composed_2050.nc (D5: config.esm.yaml at 40 clusters of the
+same 10 countries, 2013), configured to our scope as H2b: AC lines and DC links at their ratings,
+load shedding at 3000 EUR/MWh, time series averaged over 24 h; MGA by PyPSA's optimize_mga per
+extreme from a copy of the solved optimum (budget on capex + opex incl. the existing fleet), groups
+onwind, solar, offwind, gas, battery, H2.
+  list.txt (9)  1    co2 = "dual", optimum only: the cap optimum, its dual p*, the optimum at p*
+                     (the price of H11's configurations)
+                2-5  co2 = "dual", MGA at p*, one line per eps (1, 2, 5, 10 %; 12 solves each)
+                6-9  co2 = "cap", MGA at the cap, one line per eps (H2b's setting)
+Outputs per run: summary_pypsa.toml, capacity_pypsa.csv; with eps mga_pypsa.csv,
+mga_capacity_pypsa.csv, summary_mga_pypsa.toml (docs/system/data.md §6).
+"""
+resources = """
+LP size about 1/6 of esm256's (40 of 256 clusters). H2b at 256 x 24 h (1.8e6 variables): the
+optimum 6.7 h (price) and 13 h (cap) on 8 threads, an MGA solve 4-7 h; with time about size^1.8-2
+(H2b's local fits) about 30 times less here: the optimum 15-30 min, an MGA solve about 10 min, an
+MGA line (optimum, in the dual lines twice, + 12 solves) 2-4 h; memory a few GB. Requests:
+standby, -c 8 --mem-per-cpu=4G (32 GB), --time=1-00:00:00 (a preempted MGA line keeps its finished
+solves). The local smoke test (14 daily snapshots) is in the worklog.
+"""
+list = "campaigns/H11b/list.txt"
+submit = "sbatch --time=1-00:00:00 -c 8 --mem-per-cpu=4G --array=1-9 hpc/jobs/cpu_array.sbatch H11b campaigns/H11b/list.txt"
