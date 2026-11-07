@@ -534,12 +534,16 @@ then emptied. The equilibrated scores of all probes are the **equilibrated-score
 the run: at the stationary capacities $\langle r\hat s_{\rm eq}\rangle/\langle\beta_k\partial_kK\rangle\approx1$
 for every carrier whose capacity is interior.
 
-**Status: deviation** (campaign H4, 40 nodes): for battery and gas the gap does not fall with the
-step. It stays at −0.9 to −1.4 (battery) and about 0.5 (gas) with $\eta_w$ at $\eta_{\min}$, so
-it is not the lag behind the moving capacities that the rule assumes; the rule drives their
-steps to $\eta_{\min}$ within about 700 warmup steps and the battery capacity stays near its
-start (10 against 29 GW from the ×0.5 and ×2 starts, daily). The source of that gap (the dispatch
-lagging the continuous weather moves, or a probe too short for the storage dispatch) is open.
+**Status: deviation** (campaign H4, experiment E32; 40 nodes daily): the gap does not measure
+the lag behind the carrier's own step. `follow_capacities!` turns the renewables' capacity moves
+into shedding every step (1–6e6 MWh, against 3e3 at dispatch equilibrium), one operation sweep
+per step repairs only part of it, so every replica's dispatch stays far from equilibrium, and
+the battery's and gas's scores in flight are biased by it (battery −0.7 against 0.87
+equilibrated, gas +0.5) whatever their own step. The rule drove both steps to $\eta_{\min}$
+within about 700 warmup steps and the battery capacity stayed near its start (10 against 29 GW
+from the ×0.5 and ×2 starts). The same in-flight bias acts on the drift itself, so it also
+shifts the stationary capacities. A fix is proposed, not built
+([replica_adaptation.md](../replica_adaptation.md)).
 
 ### 11.5 Snapshots and resume
 

@@ -58,3 +58,5 @@ The other files are working notes, not a description of the system; where they a
   the slong compile cause, the schedule drawn once per run, Float32 and driver findings.
 - [mixing_diagnosis.md](mixing_diagnosis.md): the diagnosis of the sampler's mixing at 40 nodes
   (2026-11-04) and the prototypes and measurements behind `kop` and the z0 block moves.
+- [replica_adaptation.md](replica_adaptation.md): why the replica sampler's step adaptation
+  failed in H4 (experiment E32) and a proposed fix (2026-11-07; not implemented).

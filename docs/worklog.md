@@ -48,12 +48,17 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 100 standby jobs (CLAUDE.md).
 
 ## Open to-dos
-- **The replica sampler's step adaptation fails for battery (and gas)** (H4, sampler.md §11.4):
-  the probe gap does not fall with η_w, so the shrink rule drives their steps to the floor and
-  the battery does not mix. To settle with the user before H4 at 256 nodes: what that gap is (a
-  probe with a longer `replica_probe_len`, and with the weather frozen in the replica's window,
-  separate the two candidate causes) and how the rule should react (e.g. shrink only while the
-  gap falls with the step, or a floor per carrier).
+- **The replica sampler's dispatch does not follow its capacity moves** (H4, E32; sampler.md
+  §11.4, [replica_adaptation.md](replica_adaptation.md)): `follow_capacities!` turns the
+  renewables' moves into ~1e6 MWh of shedding per step, one sweep per step leaves every replica
+  far from dispatch equilibrium, the battery's and gas's scores (and so the drift and the
+  stationary capacities) are biased, and the per-carrier step rule froze them. To decide with
+  the user before H4 at 256 nodes and before H11: which fix (proposal: steps per carrier in units
+  of the capex stiffness; the sweep budget, about 5 per step at 40 nodes daily, or a repair pass
+  inside the follow; last-sweep scores; the gaps only as a guard), then a validation campaign
+  (40 nodes daily, low/high starts). Also open: one H4 replica stuck with a penalty of 1.0e12 €
+  (a unit outside its box that no local move leaves); every replica carries 1.5–3e10 € of penalty
+  in flight.
 
 - **Compile caching** (user, 2026-11-06; roadmap §5): (1) the split, done (E30): ≈ 430 s of a
   run's 8.5-min start is Julia compilation, ≈ 32 s MLIR + XLA; one small shape serves the
@@ -376,6 +381,14 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   `langevin_eta_min` within ~700 steps and the battery freezes. campaigns.md (H4 done),
   sampler.md §11.4 (deviation note). Cost: 2.3 s per daily step with M = 4, 4.1 s with M = 8,
   18–23 s per 6-hourly step, 8 cores.
+- **E32: the H4 step adaptation diagnosed** (user request: a Fable subagent on the theory, the
+  main session running cheap experiments in parallel; the user allowed the subagent on login03
+  for this task). Per-probe records of H4; from the daily-low end snapshot: long probes, and
+  instrumented replica steps (weather frozen, capacities frozen, only renewables, renewables
+  frozen, 3 and 5 sweeps per step), all on 4 threads, niced, 9–11 min each. Result in
+  experiments.md E32, the analysis and proposal in `docs/replica_adaptation.md`, data and scripts
+  in `results/e32_replica_lag/` (cluster clone); sampler.md §11.4's deviation note now states the
+  mechanism. The subagent edited nothing in the repository and ran two Julia calls under a minute.
 - **H2 `list_large` line 10** (`lp256_pypsa_6h`, 2013, our LP on the network's own series) optimal
   in 7.2 h on 40 threads (solve 26 040 s; 6.2e6 variables, 7.3e6 constraints; peak 45 GB of 192):
   objective 3.57e10 €/a (capex 1.44e10, opex 2.13e10), no shedding. The comparison with PyPSA's
