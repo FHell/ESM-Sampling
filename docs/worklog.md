@@ -50,9 +50,18 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 ## Open to-dos
 - **Replica sampler: validate the new step adaptation** (E32, sampler.md §11.2, §11.4): campaign
   H13 (40 nodes daily, `full` / `norep` / `inner1` × low/high). Then H4 at 256 nodes and H11 with
-  the rule that H13 supports. Open from E32: one H4 replica stuck with a penalty of 1.0e12 € (a
-  unit outside its box that no local move leaves); the noise ceiling of the step (not built);
-  the repair pass on the device (Status: missing, device.md §6.2).
+  the rule that H13 supports. Open from E32: the noise ceiling of the step (not built); the repair
+  pass on the device (Status: missing, device.md §6.2).
+- **Storage states far outside their box that the local moves do not leave** (E32,
+  `results/e32_replica_lag/h4_penalty.jl`): H4's stuck replica (daily low, replica 6, penalty
+  1.0e12 €) carries 9.7e11 € on the PHS unit at node 38 (830 MW; SoC fraction −1.3e4 … 8.2e4 on 4
+  days) and 2.8e10 € on the 1.6 MW battery at the same node (SoC fraction −3.8e5 … 2.1e5 on 204
+  days); 120 sweeps do not move it. Likely a following map that divides by a small capacity (the
+  share-preserving follow: y = σP/κ) and no collective move for batteries (no `slevel`). The
+  ordinary in-flight penalty of every replica (1.5e10 €) is run-of-river and nuclear above
+  capacity (utilization up to 3.3) and small H₂ stores (6–19 MW, SoC fraction ±20–30): the
+  following map's injection, which the repair pass now removes. To do: find where node 38's
+  states left the box, and a guard in the following map for units near κmin.
 
 - **Compile caching** (user, 2026-11-06; roadmap §5): (1) the split, done (E30): ≈ 430 s of a
   run's 8.5-min start is Julia compilation, ≈ 32 s MLIR + XLA; one small shape serves the
