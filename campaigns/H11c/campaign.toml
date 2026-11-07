@@ -32,3 +32,8 @@ submit = """
 sbatch --time=1-00:00:00 -c 8 --mem-per-cpu=4G --array=1-9 hpc/jobs/cpu_array.sbatch H11c campaigns/H11c/list.txt
 sbatch --time=02:00:00 --dependency=afterok:<lines 1-9>:<H11 eval> --array=10 hpc/jobs/cpu_array.sbatch H11c campaigns/H11c/list.txt
 """
+commit = "12e66da53b911e1f66e923fb6698ba0038843859"
+created = "2026-11-07T17:47:17+01:00"
+code = "/p/projects/coen/esm/campaigns/H11c/code"
+runs = "/p/tmp/hellmann/esm/runs/H11c"
+archive = "/p/projects/coen/esm/archive/H11c"

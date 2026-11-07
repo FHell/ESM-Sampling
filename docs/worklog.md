@@ -72,6 +72,10 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   H13 (40 nodes daily, `full` / `norep` / `inner1` × low/high). Then H4 at 256 nodes and H11 with
   the rule that H13 supports; on the device H14. Open from E32: the noise ceiling of the step (not
   built).
+- **The adaptation's bootstrap deadlock** (H13 line 3; sampler.md §11.4): without probes the
+  sweep budget never rises. A starvation rule would close it, e.g. one more sweep per step when
+  no probe was possible for `probe_every × probe_avg` warmup steps (the host loop, shared by the
+  device driver); decide after H13's `norep` high line and H14 line 3 are done.
 - **Storage states far outside their box that the local moves do not leave** (E32,
   `results/e32_replica_lag/h4_penalty.jl`): H4's stuck replica (daily low, replica 6, penalty
   1.0e12 €) carries 9.7e11 € on the PHS unit at node 38 (830 MW; SoC fraction −1.3e4 … 8.2e4 on 4
@@ -380,8 +384,20 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   with crossover. Local smoke on esm40 (30 days): 40 constraint rows of two terms each, every solve
   optimal, the battery maximum at 5 % 7.6e5 MW (the budget over the charger's 11.9 k€/MW/a: PyPSA
   sizes the store freely, ours is 6 h per MW at 60.6 k€/MW/a; validation.md §2.7); the crossover
-  attempt optimal with the same offwind maximum. H11c prepared (H11b again, then H11's report
-  against it).
+  attempt optimal with the same offwind maximum. **H11c submitted** (12e66da: lines 1–9 2961481,
+  standby; line 10, H11's report against it, 2961482 after them and H11's evaluation 2959943).
+- **H13 line 3 (`norep`, low start) done** (5.2 h): its step adaptation never ran. ε stayed at 0.02
+  for every field, one sweep per step, a single production probe; the chain ran away to an
+  overbuilt state (production means onwind 368, solar 891, gas 226 GW; at the end 411/932/244)
+  with opex 4.5e11 ± 4.7e11 €/a, shed 1.0e7 MWh, D̃ 11.6, R̂ 2.09. The other H13 lines sit at about
+  260/560/150 GW with opex ~3e10. Cause: a probe needs a replica active (relaxed after its weather
+  burst) for `probe_win` steps; without the repair pass at one sweep per step the replicas
+  rarely stay active that long (active 0–1 of 8), so no probes, no adaptation, the sweeps per step
+  never rise: a bootstrap deadlock. With no active replica the drift weights fall back to all
+  replicas, unrelaxed ones included (`uniform_weights`), whose following-map injection pushes
+  the capacities up. `norep` from the high start (line 4) and H14's device `norep` line did adapt
+  (7–8 sweeps per step by step 900), so the deadlock depends on the start. The default (`full`,
+  with the repair pass) is not affected.
 
 ### 2026-11-06 (cluster, login03: model files rebuilt, campaigns submitted, device tests)
 
