@@ -43,3 +43,8 @@ sbatch --time=1-00:00:00 --array=1-2 hpc/jobs/gpu_array.sbatch H11 campaigns/H11
 sbatch --time=1-00:00:00 --dependency=afterok:<lp>:<device> --array=1-8 hpc/jobs/cpu_array.sbatch H11 campaigns/H11/list_compare.txt
 sbatch --time=02:00:00 --dependency=afterok:<eval>:<H11b> --array=9 hpc/jobs/cpu_array.sbatch H11 campaigns/H11/list_compare.txt
 """
+commit = "5e1bbcf740ca494b982b128e7d148e36e3c48e57"
+created = "2026-11-07T12:55:31+01:00"
+code = "/p/projects/coen/esm/campaigns/H11/code"
+runs = "/p/tmp/hellmann/esm/runs/H11"
+archive = "/p/projects/coen/esm/archive/H11"

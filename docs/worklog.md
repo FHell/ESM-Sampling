@@ -48,6 +48,10 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 100 standby jobs (CLAUDE.md).
 
 ## Open to-dos
+- **H11 (MGA against MCMC at 40 nodes)**: collect H11b and H11 (`bash hpc/collect.sh H11b`,
+  `H11`), read `report_h11.txt` (the H11 compare run directory); then the 256-node version on
+  esm256 (H2b's envelopes) once H2b is done. Known model difference to report: the sampler's floor
+  is soft (box penalty γk = 10), PyPSA's is hard; samples are priced at their clamped capacities.
 - **Replica sampler: validate the new step adaptation** (E32, sampler.md §11.2, §11.4): campaign
   H13 (40 nodes daily, `full` / `norep` / `inner1` × low/high). Then H4 at 256 nodes and H11 with
   the rule that H13 supports; on the device H14. Open from E32: the noise ceiling of the step (not
@@ -294,6 +298,10 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   11 min, its dual p* = 43.44977 €/t; the optimum at p*: total 2.077e11 €/a, onwind 122 GW, solar
   443 GW, offwind and gas at their existing floors 25.7 and 82.2 GW, no battery, no H₂; 3.8e5
   variables, 2.2 GB). p* is in H11's configurations.
+- **H11 submitted** (`new_campaign.sh H11` at 5e1bbcf, no precompile workload): our LP 2959941
+  (standby), the sampler on the device 2959942 (2 lines, gpupreempt, both started at once), the
+  evaluation 2959943 (8 lines, after both) and the report 2959944 (after the evaluation and
+  H11b).
 
 ### 2026-11-06 (cluster, login03: model files rebuilt, campaigns submitted, device tests)
 
