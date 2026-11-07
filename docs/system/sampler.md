@@ -534,6 +534,13 @@ then emptied. The equilibrated scores of all probes are the **equilibrated-score
 the run: at the stationary capacities $\langle r\hat s_{\rm eq}\rangle/\langle\beta_k\partial_kK\rangle\approx1$
 for every carrier whose capacity is interior.
 
+**Status: deviation** (campaign H4, 40 nodes): for battery and gas the gap does not fall with the
+step. It stays at −0.9 to −1.4 (battery) and about 0.5 (gas) with $\eta_w$ at $\eta_{\min}$, so
+it is not the lag behind the moving capacities that the rule assumes; the rule drives their
+steps to $\eta_{\min}$ within about 700 warmup steps and the battery capacity stays near its
+start (10 against 29 GW from the ×0.5 and ×2 starts, daily). The source of that gap (the dispatch
+lagging the continuous weather moves, or a probe too short for the storage dispatch) is open.
+
 ### 11.5 Snapshots and resume
 
 The contract of `run_chains` (§9, [hpc.md](hpc.md) §7): with `checkpoint` set, `boundary!` writes a

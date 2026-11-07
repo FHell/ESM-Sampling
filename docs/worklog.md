@@ -21,8 +21,8 @@ the compile pass pass (`test_reactant_fams` A, B and `test_replica_compiled` wit
 The replica driver ran on login03's A40 (`compile_split.jl`). The device smoke on an H100 (H0c)
 and H5 (13 lines, the H100 timings: performance.md §7) are done.
 
-**Campaigns** ([campaigns.md](campaigns.md)): H0b, H10, H0c and H5 done; H4, H2 and H2b
-running. **Cost accounting** works: H0b's `cost.csv` agrees with sacct.
+**Campaigns** ([campaigns.md](campaigns.md)): H0b, H10, H0c, H5 and H4 done (H4: the battery
+does not mix, the step adaptation is the cause; open to-do); H2 and H2b running. **Cost accounting** works: H0b's `cost.csv` agrees with sacct.
 
 **Compile caching** (roadmap §5): step 1 done (E30: a run's start is mostly Julia compilation);
 step 2 built: the extension `ESMDeviceWorkload` (9fbb382; `ESM_DEVICE_WORKLOAD=fast,all,f32
@@ -48,6 +48,12 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 100 standby jobs (CLAUDE.md).
 
 ## Open to-dos
+- **The replica sampler's step adaptation fails for battery (and gas)** (H4, sampler.md §11.4):
+  the probe gap does not fall with η_w, so the shrink rule drives their steps to the floor and
+  the battery does not mix. To settle with the user before H4 at 256 nodes: what that gap is (a
+  probe with a longer `replica_probe_len`, and with the weather frozen in the replica's window,
+  separate the two candidate causes) and how the rule should react (e.g. shrink only while the
+  gap falls with the step, or a floor per carrier).
 
 - **Compile caching** (user, 2026-11-06; roadmap §5): (1) the split, done (E30): ≈ 430 s of a
   run's 8.5-min start is Julia compilation, ≈ 32 s MLIR + XLA; one small shape serves the
@@ -362,6 +368,14 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 - **H2b line 1** (PyPSA optimum 24 h, CO₂ cap) optimal in 13.0 h on the 32 GB allocation (peak
   24.5 GB; 1.8e6 variables): total cost 2.07e11 €/a, CO₂ dual 49 €/t, no shedding. The cap LP
   takes twice the 6 h of the estimate, the price LP (line 2) 6.7 h.
+- **H4 done** (line 5 in 15.1 h; collected): the low and high starts agree within their spread
+  in onwind, solar, offwind, gas and H2 at daily resolution, not in the battery (10 against 29 GW
+  with M = 8, 9 against 26 with M = 4); at 6 h (1 600 production steps) onwind and solar are apart
+  too and the high chain's battery still rises. Cause found in the run logs (ηw every 225 steps):
+  the probe gap of battery and gas does not shrink with the step, `adapt_step!` drives both to
+  `langevin_eta_min` within ~700 steps and the battery freezes. campaigns.md (H4 done),
+  sampler.md §11.4 (deviation note). Cost: 2.3 s per daily step with M = 4, 4.1 s with M = 8,
+  18–23 s per 6-hourly step, 8 cores.
 - **Reactant precompile-execute bug: minimal reproduction** (user request) in
   `/p/projects/coen/esm/devtest/ReactantPrecompileRepro` (not in git): a package whose workload
   compiles `x .+ 1` and calls it fails to precompile with the `unsafe_convert` error; the same calls
