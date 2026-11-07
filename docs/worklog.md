@@ -5,6 +5,25 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## Handover (2026-11-07, 17:55: session ended on the user's request, no watchers running)
+
+**Repository.** `main` at the commit of this handover, not pushed (the user pushes). Working tree
+clean; no uncommitted work.
+
+**Jobs in flight** (state at 17:53; nothing watches them, check with `sacct`):
+- H11: the every-family device run 2959942_2 (5 h of ~6 h), then the final evaluation 2959943
+  (8 lines, ~1 h) and report 2959944 (against H11b, battery maximum unbounded there).
+- H11c: lines 1–9 2961481 running (started 17:48; H11b took 22 min to 3.7 h per line), then line
+  10 2961482 (H11's report against H11c). Read its `report_h11.txt` first: it is the H11 result.
+- H14: line 1 (every family, repair on) at step 4050/4500; line 3 (`norep`) at 900/4500 with 7
+  sweeps per step (~17 h in all, 1-day limit). Line 2 done.
+- H13: lines 1, 2, 4, 5, 6 running (4-day limit); line 3 done (the adaptation deadlock, open to-dos).
+- H2 / H2b: the long LP and MGA lines (2940008, 2940009, 2940016, 2947905, 2948051); H2b's battery
+  maxima will fail (open to-dos: the decision on rerunning H2b).
+
+**Next:** collect and record H11 (both reports), H11c, H14 and H13 as they finish
+(`bash hpc/collect.sh <id>`, campaigns.md rows, this log); then the open to-dos below.
+
 ## Handover (2026-11-06, evening: device port merged, campaigns running)
 
 **Repository.** `device-port` (36f5990) is merged into `main` on the cluster clone, not pushed
