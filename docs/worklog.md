@@ -402,6 +402,7 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   (ESM_DEVICE_COMPILE=1, CPU backend): the six programs = arrays (Langevin step 2.7e-10). The H13
   smoke test (`full`, 4 replicas, 36 steps): sweeps per step rose to 2, D̃ 1.45, in-flight
   shedding 2.5e5 MWh (H4: 1.8e6), battery η 0.018 (H4: 2e-5), ~14 s per step on 4 threads.
+- **H13 submitted:** `new_campaign.sh H13` at 897cc99; array 2957470 (6 lines, standby, 4 days, 8 cores).
 - **H2 `list_large` line 10** (`lp256_pypsa_6h`, 2013, our LP on the network's own series) optimal
   in 7.2 h on 40 threads (solve 26 040 s; 6.2e6 variables, 7.3e6 constraints; peak 45 GB of 192):
   objective 3.57e10 €/a (capex 1.44e10, opex 2.13e10), no shedding. The comparison with PyPSA's

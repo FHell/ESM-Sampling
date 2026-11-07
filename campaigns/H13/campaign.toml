@@ -27,3 +27,8 @@ Results: summary_replicas.txt per run (collected), out.h5 in the archive.
 """
 list = "campaigns/H13/list.txt"
 submit = "sbatch --time=4-00:00:00 --array=1-6%6 hpc/jobs/cpu_array.sbatch H13 campaigns/H13/list.txt"
+commit = "897cc9996252bb38fdeafd28849265fb4a91215b"
+created = "2026-11-07T10:55:56+01:00"
+code = "/p/projects/coen/esm/campaigns/H13/code"
+runs = "/p/tmp/hellmann/esm/runs/H13"
+archive = "/p/projects/coen/esm/archive/H13"
