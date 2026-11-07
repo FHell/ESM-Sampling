@@ -48,6 +48,11 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 100 standby jobs (CLAUDE.md).
 
 ## Open to-dos
+- **H11 interim report** (fast families only, since the every-family run needs ~6 h): interim
+  eval 2960077 and report 2960078 (the same list lines, no dependency on the device array; they
+  see only the finished fast run). After 2960078: rename its eval directories' `samples_*.csv` to
+  `interim_samples_*.csv` (H11-compare40-2960077_*), so that the final report 2959944 does not
+  count the fast run's samples twice.
 - **H11 (MGA against MCMC at 40 nodes)**: collect H11b and H11 (`bash hpc/collect.sh H11b`,
   `H11`), read `report_h11.txt` (the H11 compare run directory); then the 256-node version on
   esm256 (H2b's envelopes) once H2b is done. Known model difference to report: the sampler's floor
@@ -306,6 +311,14 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   0.74–0.99 (SE 0.05–0.08; its ε shrank to 0.002–0.007), D̃ 0.55–0.63, one sweep per step
   throughout, no guard fired, residual drift ≤ 1e-9 MW. Lines 1 and 3 (every family, with and
   without the repair pass) still running.
+- **H11 first results**: our LP at p* in 2.5 min: C* = 2.931e10 €/a; against PyPSA's optimum at
+  p*: onwind 127 / 122 GW, solar 380 / 443 GW (as H2's 256-node check, 322 / 369), offwind and gas
+  at their floors on both sides, no battery or H₂. PyPSA's ε is relative to its total 2.08e11 €/a
+  (incl. the sunk fleet): 1 % of it is 7.1 % of our C*. The fast sampler run (40 min on an H100):
+  production means (GW, low/high/low/high) onwind 150/162/148/161 (the starts still apart by
+  ~3 sd), solar 421/404/436/422, offwind 28.9, gas 102–104, battery 23.0–23.8, H₂ 3.1–3.3; probe
+  gaps |gap| ≤ 0.08, D̃ 0.13–0.18. The every-family run compiled in 13 min (operation 670 s
+  without the workload) and needs ~6 h.
 - **H11 submitted** (`new_campaign.sh H11` at 5e1bbcf, no precompile workload): our LP 2959941
   (standby), the sampler on the device 2959942 (2 lines, gpupreempt, both started at once), the
   evaluation 2959943 (8 lines, after both) and the report 2959944 (after the evaluation and
