@@ -264,6 +264,36 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   sampler is the configuration of H13/H14. D5 (`prepare_data.sh pypsa40`: the esm40 build, then
   `model40_pypsa.h5` with the network's own 2013 series). A one-minute standby job (2959715)
   showed the compute nodes reach neither token.gurobi.com nor PyPI (the login nodes do).
+- **D5 done** (2959729, 13 min): esm40 (40 buses of the 10 countries, 79 lines, 4 DC links) and
+  `model40_pypsa.h5` (series equal the network's to 3e-8).
+- **Fixed historical weather** (`weather_year`; 844864b): `historical_weather_state` (z0 and the
+  detail innovations of the weather model's training data of the year, through the new inverse
+  `w_from_details`; regimes of the largest responsibilities); every replica at that year, no
+  weather steps (the schedule off). The replica records add `knodes` (the shared capacities per
+  node, the input of a fixed-capacity LP). `test_replicas.jl` 471/471 (the inverse to 1e-9, the
+  LP's weather of the year, no moves, knodes = ktot).
+- **`pypsa_baseline.py` co2 = "dual"**: the cap optimum, its dual as a price, the optimum and the
+  MGA at that price (the matching of 2026-11-05 in one job). Local smoke on esm40 (14 days): all
+  solves optimal in 3 s (the cap does not bind on 14 days).
+- **Found and fixed (fbb51da): the capex stiffness with brownfield.** On model40_pypsa.h5 the CPU
+  smoke ran onwind, offwind and gas at η = ε = 0.02 (~15 % per step): many nodes sit on their
+  brownfield floor, where β_k∂K carries the box penalty cap(1 ± γk) (γk = 10), of either sign by
+  round-off, so Γ came out negative (onwind −13, gas −6.5 at the low start). Interior nodes now
+  lie strictly inside the box (more than 1 MW above the floor); without interior nodes Γ uses the
+  box-free force. After the fix Γ = 8–28 for the renewables and gas, the steps 1e-3–2.5e-3.
+- **`scripts/h11_compare.jl`** (stage 2 of H11): eval (C(k) of thinned production records by our
+  LP at the samples' clamped capacities: below a floor the LP's new vintage is infeasible, and the
+  sampler's physical capacity is the clamped one) and report (δ = C(k)/C* − 1; per PyPSA MGA line
+  and carrier the samples within the same absolute budget εT/C* against PyPSA's min and max; per
+  variant). Checked locally on a 6-step CPU smoke run at 50 €/t: our LP on model40_pypsa.h5
+  150 s (C* 2.95e10 €/a), fixed-k LPs 40 s each, the report.
+- **A40 smoke of H11's device config** (fixed40_fast at 50 €/t, 2 × 2 replicas, 20 + 20 steps):
+  compiled in 7 min, 0.6 s per step (repair 0.68 s of it), no weather cost, r drift ≤ 1e-10 MW, no
+  guard fired, knodes written per host checkpoint.
+- **H11b submitted** (844864b, 2959774, 9 lines, standby): line 1 done in 22 min (the cap optimum
+  11 min, its dual p* = 43.44977 €/t; the optimum at p*: total 2.077e11 €/a, onwind 122 GW, solar
+  443 GW, offwind and gas at their existing floors 25.7 and 82.2 GW, no battery, no H₂; 3.8e5
+  variables, 2.2 GB). p* is in H11's configurations.
 
 ### 2026-11-06 (cluster, login03: model files rebuilt, campaigns submitted, device tests)
 

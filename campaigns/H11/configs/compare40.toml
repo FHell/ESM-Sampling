@@ -8,5 +8,5 @@ levels = [[10, 24], [40, 24]]
 init = "heuristic"
 use_bias = false
 brownfield = true
-co2_price = CO2_DUAL
+co2_price = 43.44977498673408   # EUR/t: the dual of the cap at H11b line 1 (2959774_1)
 weather_year = 2013
