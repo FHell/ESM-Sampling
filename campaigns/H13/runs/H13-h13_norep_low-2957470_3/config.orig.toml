@@ -1,0 +1,18 @@
+# Campaign H13 (docs/campaigns.md, campaigns/H13/campaign.toml): the replica–Langevin sampler with
+# the step adaptation of experiment E32 (docs/system/sampler.md §11.2, §11.4), 40 nodes daily as H4,
+# low start (heuristic capacities ×0.5), 8 replicas. Variant norep: the sweep budget alone: as full, without the repair pass (replica_repair_rounds = 0).
+data = "data/processed/model.h5"
+out = "results/h13_norep_low.h5"
+sampler = "replicas"
+basis = "haar"
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+nchains = 1
+chain_starts = ["low"]
+replicas = 8
+mlda_warmup = 1500
+nsamples = 3000
+checkpoint_minutes = 20
+replica_repair_rounds = 0

@@ -1,0 +1,37 @@
+# replica–Langevin run (src/replicas.jl): /p/tmp/hellmann/esm/runs/H13/H13-h13_norep_low-2957470_3/out.h5
+# chains 1, replicas 8, steps 4500 (warmup 1500), λ 0.0, wall 18653.0 s, convergence not passed
+# Φ: prior residual load mean 56.7032 GW, sd 3.7047 GW
+
+## chain 1 (low), steps 1501–4500
+                                 onwind         solar       offwind           gas       battery            H2
+k total GW, mean                367.957       891.066       49.4009       226.179       23.7888       2.99334
+k total GW, sd                  19.1239       49.7263       5.99252       10.8393       4.87404      0.502158
+k total GW, last                411.392       932.435       44.8599       244.253       18.2523       3.86283
+eta_w, last                  0.00179889    0.00099744    0.00208856    0.00305892     0.0298579    0.00871929
+eps_w, last                        0.02          0.02          0.02          0.02          0.02          0.02
+sweeps per step, last     1
+drift r s̄/β_k∂K, mean           1.24033      0.980407       1.09037      -26.3422      -552.977      -16.6443
+probe r ŝ_eq/β_k∂K              1.51533       1.37862       1.51002    -0.0100347      0.610436      0.143437
+probe gap/β_k∂K              -0.0268521     -0.111098     -0.116896       2.34708     -0.297248     0.0972725
+probe gap SE                        NaN           NaN           NaN           NaN           NaN           NaN
+capex stiffness Γ               11.1179       20.0513       9.57599       6.53826       0.66984       2.29377
+probe dispatch D̃          mean 11.6244  (nats per operation coordinate)
+probes                    1
+capex €/a                 mean 9.75096e+10  sd 3.26271e+09
+pf cost €/a (replicas)    mean 1.2201e+11  sd 4.00857e+09
+opex €/a (replicas)       mean 4.48823e+11  sd 4.68159e+11
+shed MWh (replicas)       mean 1.02238e+07  sd 6.36585e+06
+active replicas           mean 0.997667 of 8
+replica weather features (all replicas and steps): mean, sd
+  load_GW                       204.478      1.69009
+  cf_onwind                    0.245479    0.0147545
+  cf_solar                     0.104376   0.00164717
+  cf_offwind                   0.404089     0.013989
+  resload_mean_GW               57.2495      3.90426
+  resload_peak_GW               205.255      12.2668
+  resload_7step_GW              178.287      12.5681
+  regime_1                     0.240217    0.0561016
+  regime_2                     0.255246    0.0545051
+  regime_3                     0.254374    0.0591619
+  regime_4                     0.250163    0.0661683
+  regime_switches                97.914      8.65563

@@ -1,0 +1,17 @@
+# Campaign H13 (docs/campaigns.md, campaigns/H13/campaign.toml): the replica–Langevin sampler with
+# the step adaptation of experiment E32 (docs/system/sampler.md §11.2, §11.4), 40 nodes daily as H4,
+# low start (heuristic capacities ×0.5), 8 replicas. Variant full: the fix complete: repair pass after the following and the weather steps, sweeps per step adapted from D̃, ε per field in units of the capex stiffness, last-sweep scores (all defaults).
+data = "data/processed/model.h5"
+out = "results/h13_full_low.h5"
+sampler = "replicas"
+basis = "haar"
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+nchains = 1
+chain_starts = ["low"]
+replicas = 8
+mlda_warmup = 1500
+nsamples = 3000
+checkpoint_minutes = 20

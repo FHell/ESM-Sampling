@@ -1,0 +1,41 @@
+[[attempt]]
+run_id = "H13-h13_full_high-2957470_2"
+campaign = "H13"
+config = "campaigns/H13/h13_full_high.toml"
+config_sha = "e2a79d894f095935"
+commit = "897cc9996252bb38fdeafd28849265fb4a91215b"
+julia = "1.12.2"
+data = "data/processed/model.h5"
+data_sha = "b62cfaec5b0e0efd"
+mode = "cpu"
+command = "julia --project=. -t 8 scripts/run.jl /p/tmp/hellmann/esm/runs/H13/H13-h13_full_high-2957470_2/config.toml"
+job_id = "2957472"
+array_task = "2"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c04"
+cpus = 8
+threads = "julia 8, blas 1, omp 1, lp 8"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-11-07T10:56:25+01:00"
+end = "2026-11-08T09:07:40+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "22:11:14"
+max_rss = "2901936K"
+total_cpu = "5-11:59:15"
+energy_j = "47449880"
+outputs = [
+    "config.toml 580",
+    "stages.csv 342",
+    "run.toml 818",
+    "config.orig.toml 755",
+    "out.h5 10443775",
+    "run.log 14309",
+    "summary_replicas.txt 2624",
+]
+
