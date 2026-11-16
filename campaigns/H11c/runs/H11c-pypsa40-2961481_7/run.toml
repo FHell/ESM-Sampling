@@ -1,0 +1,44 @@
+[[attempt]]
+run_id = "H11c-pypsa40-2961481_7"
+campaign = "H11c"
+config = "campaigns/H11c/configs/pypsa40.toml"
+config_sha = "5d485e09875219b7"
+commit = "12e66da53b911e1f66e923fb6698ba0038843859"
+julia = "1.12.2"
+data = "/p/projects/coen/esm/external/pypsa-eur/resources/esm40/networks/composed_2050.nc"
+data_sha = "cbcdbfa84dd87aeb"
+mode = "python"
+command = "uv run --frozen python scripts/pypsa_baseline.py /p/tmp/hellmann/esm/runs/H11c/H11c-pypsa40-2961481_7/config.toml resolution=24h eps=0.02"
+job_id = "2961489"
+array_task = "7"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c03"
+cpus = 8
+threads = "julia 8, blas 1, omp 1, lp 8"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-11-07T17:47:47+01:00"
+end = "2026-11-07T20:17:08+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "02:29:21"
+max_rss = "7117284K"
+total_cpu = "02:28:45"
+energy_j = "5218840"
+outputs = [
+    "config.toml 452",
+    "stages.csv 1208",
+    "mga_capacity_pypsa.csv 29245",
+    "run.toml 906",
+    "mga_pypsa.csv 1134",
+    "config.orig.toml 792",
+    "run.log 241847",
+    "summary_pypsa.toml 3224",
+    "summary_mga_pypsa.toml 1081",
+    "capacity_pypsa.csv 1670",
+]
+

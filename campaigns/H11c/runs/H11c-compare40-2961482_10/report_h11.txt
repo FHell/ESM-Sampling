@@ -1,0 +1,151 @@
+H11: fixed weather 2013; our LP optimum C* = 2.931353e+10 €/a
+carrier          our LP H11c-pypsa40-2 H11c-pypsa40-2 H11c-pypsa40-2 H11c-pypsa40-2 H11c-pypsa40_d H11c-pypsa40_d H11c-pypsa40_d H11c-pypsa40_d H11c-pypsa40_d
+onwind           126928         122029         122029         122029         122029         122029         122029         122029         122029         122029
+solar            380252         442654         442654         442654         442654         442654         442654         442654         442654         442654
+offwind           25715          25715          25715          25715          25715          25715          25715          25715          25715          25715
+gas               82232          82232          82232          82232          82232          82232          82232          82232          82232          82232
+battery               0              0              0              0              0              0              0              0              0              0
+H2                    0              0              0              0              0              0              0              0              0              0
+PyPSA H11c-pypsa40-2961481_6: co2 cap, price 43.450 €/t, total T = 2.055330e+11 €/a
+PyPSA H11c-pypsa40-2961481_7: co2 cap, price 43.450 €/t, total T = 2.055330e+11 €/a
+PyPSA H11c-pypsa40-2961481_8: co2 cap, price 43.450 €/t, total T = 2.055330e+11 €/a
+PyPSA H11c-pypsa40-2961481_9: co2 cap, price 43.450 €/t, total T = 2.055330e+11 €/a
+PyPSA H11c-pypsa40_dual-2961481_1: co2 dual, price 43.450 €/t, total T = 2.077055e+11 €/a
+PyPSA H11c-pypsa40_dual-2961481_2: co2 dual, price 43.450 €/t, total T = 2.077055e+11 €/a
+PyPSA H11c-pypsa40_dual-2961481_3: co2 dual, price 43.450 €/t, total T = 2.077055e+11 €/a
+PyPSA H11c-pypsa40_dual-2961481_4: co2 dual, price 43.450 €/t, total T = 2.077055e+11 €/a
+PyPSA H11c-pypsa40_dual-2961481_5: co2 dual, price 43.450 €/t, total T = 2.077055e+11 €/a
+
+== H11-fixed40_all: 400 samples; excess δ = C(k)/C* − 1: min 0.2132, 5% 0.2354, median 0.2685, 95% 0.3069, max 0.3347
+   chain means (MW): 1: onwind 156485 solar 446317 offwind 29121 gas 104160 battery 23254 H2 3195; 2: onwind 161608 solar 466630 offwind 29586 gas 104916 battery 23435 H2 3363; 3: onwind 148565 solar 464602 offwind 28987 gas 104610 battery 23731 H2 3322; 4: onwind 158088 solar 470251 offwind 29437 gas 103210 battery 24085 H2 3375
+   PyPSA H11c-pypsa40-2961481_6 ε 0.010 (ours 0.0701): 0 samples within the budget
+     carrier       PyPSA min    PyPSA max |  samples min       median          max  outside     span
+     onwind           118070       191953 |          NaN          NaN          NaN        0      NaN
+     solar            218095       672113 |          NaN          NaN          NaN        0      NaN
+     offwind           25715        44030 |          NaN          NaN          NaN        0      NaN
+     gas               82232       118213 |          NaN          NaN          NaN        0      NaN
+     battery               0       172737 |          NaN          NaN          NaN        0      NaN
+     H2                    0        19995 |          NaN          NaN          NaN        0      NaN
+   PyPSA H11c-pypsa40-2961481_7 ε 0.020 (ours 0.1402): 0 samples within the budget
+     carrier       PyPSA min    PyPSA max |  samples min       median          max  outside     span
+     onwind           118070       230991 |          NaN          NaN          NaN        0      NaN
+     solar            140968       774487 |          NaN          NaN          NaN        0      NaN
+     offwind           25715        58962 |          NaN          NaN          NaN        0      NaN
+     gas               82232       154194 |          NaN          NaN          NaN        0      NaN
+     battery               0       345474 |          NaN          NaN          NaN        0      NaN
+     H2                    0        39990 |          NaN          NaN          NaN        0      NaN
+   PyPSA H11c-pypsa40-2961481_8 ε 0.050 (ours 0.3506): 400 samples within the budget
+     carrier       PyPSA min    PyPSA max |  samples min       median          max  outside     span
+     onwind           118070       322180 |       140259       156738       175146        0    0.171
+     solar             86804      1010790 |       391949       464757       521404        0    0.140
+     offwind           25715        94562 |        27149        29136        33416        0    0.091
+     gas               82232       262137 |        95527       104035       116234        0    0.115
+     battery               0       863686 |        16783        23345        33961        0    0.020
+     H2                    0        99976 |         2114         3317         4709        0    0.026
+   PyPSA H11c-pypsa40-2961481_9 ε 0.100 (ours 0.7012): 400 samples within the budget
+     carrier       PyPSA min    PyPSA max |  samples min       median          max  outside     span
+     onwind           118070       449279 |       140259       156738       175146        0    0.105
+     solar             86804      1337308 |       391949       464757       521404        0    0.104
+     offwind           25715       139335 |        27149        29136        33416        0    0.055
+     gas               82232       442042 |        95527       104035       116234        0    0.058
+     battery               0      1727371 |        16783        23345        33961        0    0.010
+     H2                    0       199952 |         2114         3317         4709        0    0.013
+   PyPSA H11c-pypsa40_dual-2961481_2 ε 0.010 (ours 0.0709): 0 samples within the budget
+     carrier       PyPSA min    PyPSA max |  samples min       median          max  outside     span
+     onwind           118070       193708 |          NaN          NaN          NaN        0      NaN
+     solar            202072       681901 |          NaN          NaN          NaN        0      NaN
+     offwind           25715        44377 |          NaN          NaN          NaN        0      NaN
+     gas               82232       118594 |          NaN          NaN          NaN        0      NaN
+     battery               0       174563 |          NaN          NaN          NaN        0      NaN
+     H2                    0        20207 |          NaN          NaN          NaN        0      NaN
+   PyPSA H11c-pypsa40_dual-2961481_3 ε 0.020 (ours 0.1417): 0 samples within the budget
+     carrier       PyPSA min    PyPSA max |  samples min       median          max  outside     span
+     onwind           118070       233601 |          NaN          NaN          NaN        0      NaN
+     solar            101810       787912 |          NaN          NaN          NaN        0      NaN
+     offwind           25715        59536 |          NaN          NaN          NaN        0      NaN
+     gas               82232       154955 |          NaN          NaN          NaN        0      NaN
+     battery               0       349126 |          NaN          NaN          NaN        0      NaN
+     H2                    0        40413 |          NaN          NaN          NaN        0      NaN
+   PyPSA H11c-pypsa40_dual-2961481_4 ε 0.050 (ours 0.3543): 400 samples within the budget
+     carrier       PyPSA min    PyPSA max |  samples min       median          max  outside     span
+     onwind           118070       326135 |       140259       156738       175146        0    0.168
+     solar             86804      1040411 |       391949       464757       521404        0    0.136
+     offwind           25715        95796 |        27149        29136        33416        0    0.089
+     gas               82232       264039 |        95527       104035       116234        0    0.114
+     battery               0       872815 |        16783        23345        33961        0    0.020
+     H2                    0       101033 |         2114         3317         4709        0    0.026
+   PyPSA H11c-pypsa40_dual-2961481_5 ε 0.100 (ours 0.7086): 400 samples within the budget
+     carrier       PyPSA min    PyPSA max |  samples min       median          max  outside     span
+     onwind           118070       455136 |       140259       156738       175146        0    0.104
+     solar             86804      1381276 |       391949       464757       521404        0    0.100
+     offwind           25715       141449 |        27149        29136        33416        0    0.054
+     gas               82232       445845 |        95527       104035       116234        0    0.057
+     battery               0      1745630 |        16783        23345        33961        0    0.010
+     H2                    0       202065 |         2114         3317         4709        0    0.013
+
+== H11-fixed40_fast: 400 samples; excess δ = C(k)/C* − 1: min 0.2219, 5% 0.2362, median 0.2611, 95% 0.2905, max 0.3098
+   chain means (MW): 1: onwind 150187 solar 421479 offwind 28970 gas 102489 battery 23053 H2 3161; 2: onwind 162391 solar 404298 offwind 29100 gas 103327 battery 23045 H2 3300; 3: onwind 147915 solar 435392 offwind 28927 gas 105433 battery 23407 H2 3276; 4: onwind 161921 solar 420854 offwind 29462 gas 103422 battery 23776 H2 3344
+   PyPSA H11c-pypsa40-2961481_6 ε 0.010 (ours 0.0701): 0 samples within the budget
+     carrier       PyPSA min    PyPSA max |  samples min       median          max  outside     span
+     onwind           118070       191953 |          NaN          NaN          NaN        0      NaN
+     solar            218095       672113 |          NaN          NaN          NaN        0      NaN
+     offwind           25715        44030 |          NaN          NaN          NaN        0      NaN
+     gas               82232       118213 |          NaN          NaN          NaN        0      NaN
+     battery               0       172737 |          NaN          NaN          NaN        0      NaN
+     H2                    0        19995 |          NaN          NaN          NaN        0      NaN
+   PyPSA H11c-pypsa40-2961481_7 ε 0.020 (ours 0.1402): 0 samples within the budget
+     carrier       PyPSA min    PyPSA max |  samples min       median          max  outside     span
+     onwind           118070       230991 |          NaN          NaN          NaN        0      NaN
+     solar            140968       774487 |          NaN          NaN          NaN        0      NaN
+     offwind           25715        58962 |          NaN          NaN          NaN        0      NaN
+     gas               82232       154194 |          NaN          NaN          NaN        0      NaN
+     battery               0       345474 |          NaN          NaN          NaN        0      NaN
+     H2                    0        39990 |          NaN          NaN          NaN        0      NaN
+   PyPSA H11c-pypsa40-2961481_8 ε 0.050 (ours 0.3506): 400 samples within the budget
+     carrier       PyPSA min    PyPSA max |  samples min       median          max  outside     span
+     onwind           118070       322180 |       138695       155123       171783        0    0.162
+     solar             86804      1010790 |       367820       420711       478821        0    0.120
+     offwind           25715        94562 |        27153        29016        33895        0    0.098
+     gas               82232       262137 |        93249       103503       117178        0    0.133
+     battery               0       863686 |        16148        23085        33112        0    0.020
+     H2                    0        99976 |         2101         3268         4642        0    0.025
+   PyPSA H11c-pypsa40-2961481_9 ε 0.100 (ours 0.7012): 400 samples within the budget
+     carrier       PyPSA min    PyPSA max |  samples min       median          max  outside     span
+     onwind           118070       449279 |       138695       155123       171783        0    0.100
+     solar             86804      1337308 |       367820       420711       478821        0    0.089
+     offwind           25715       139335 |        27153        29016        33895        0    0.059
+     gas               82232       442042 |        93249       103503       117178        0    0.067
+     battery               0      1727371 |        16148        23085        33112        0    0.010
+     H2                    0       199952 |         2101         3268         4642        0    0.013
+   PyPSA H11c-pypsa40_dual-2961481_2 ε 0.010 (ours 0.0709): 0 samples within the budget
+     carrier       PyPSA min    PyPSA max |  samples min       median          max  outside     span
+     onwind           118070       193708 |          NaN          NaN          NaN        0      NaN
+     solar            202072       681901 |          NaN          NaN          NaN        0      NaN
+     offwind           25715        44377 |          NaN          NaN          NaN        0      NaN
+     gas               82232       118594 |          NaN          NaN          NaN        0      NaN
+     battery               0       174563 |          NaN          NaN          NaN        0      NaN
+     H2                    0        20207 |          NaN          NaN          NaN        0      NaN
+   PyPSA H11c-pypsa40_dual-2961481_3 ε 0.020 (ours 0.1417): 0 samples within the budget
+     carrier       PyPSA min    PyPSA max |  samples min       median          max  outside     span
+     onwind           118070       233601 |          NaN          NaN          NaN        0      NaN
+     solar            101810       787912 |          NaN          NaN          NaN        0      NaN
+     offwind           25715        59536 |          NaN          NaN          NaN        0      NaN
+     gas               82232       154955 |          NaN          NaN          NaN        0      NaN
+     battery               0       349126 |          NaN          NaN          NaN        0      NaN
+     H2                    0        40413 |          NaN          NaN          NaN        0      NaN
+   PyPSA H11c-pypsa40_dual-2961481_4 ε 0.050 (ours 0.3543): 400 samples within the budget
+     carrier       PyPSA min    PyPSA max |  samples min       median          max  outside     span
+     onwind           118070       326135 |       138695       155123       171783        0    0.159
+     solar             86804      1040411 |       367820       420711       478821        0    0.116
+     offwind           25715        95796 |        27153        29016        33895        0    0.096
+     gas               82232       264039 |        93249       103503       117178        0    0.132
+     battery               0       872815 |        16148        23085        33112        0    0.019
+     H2                    0       101033 |         2101         3268         4642        0    0.025
+   PyPSA H11c-pypsa40_dual-2961481_5 ε 0.100 (ours 0.7086): 400 samples within the budget
+     carrier       PyPSA min    PyPSA max |  samples min       median          max  outside     span
+     onwind           118070       455136 |       138695       155123       171783        0    0.098
+     solar             86804      1381276 |       367820       420711       478821        0    0.086
+     offwind           25715       141449 |        27153        29016        33895        0    0.058
+     gas               82232       445845 |        93249       103503       117178        0    0.066
+     battery               0      1745630 |        16148        23085        33112        0    0.010
+     H2                    0       202065 |         2101         3268         4642        0    0.013

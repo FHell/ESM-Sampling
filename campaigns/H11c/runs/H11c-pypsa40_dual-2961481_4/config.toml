@@ -1,0 +1,10 @@
+resolution = "24h"
+load_shedding = 3000.0
+network = "${ESM_PYPSA_EUR}/resources/esm40/networks/composed_2050.nc"
+out = "/p/tmp/hellmann/esm/runs/H11c/H11c-pypsa40_dual-2961481_4/out.h5"
+cache_dir = "/p/tmp/hellmann/esm/cache"
+line_expansion = false
+cache_mirror = "/p/projects/coen/esm/cache"
+checkpoint = "/p/tmp/hellmann/esm/runs/H11c/H11c-pypsa40_dual-2961481_4/snapshot.h5"
+co2 = "dual"
+stop_file = "/p/tmp/hellmann/esm/runs/H11c/H11c-pypsa40_dual-2961481_4/STOP"

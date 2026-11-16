@@ -1,0 +1,11 @@
+# Campaign H11c (docs/campaigns.md; H11b again, with PyPSA-Eur's battery constraint): PyPSA-Eur's own
+# optimum and MGA on its composed network esm40 (40 clusters of the 10-country region of esm256,
+# weather year 2013; hpc/prepare_data.sh pypsa40), configured to our scope as H2b
+# (scripts/pypsa_baseline.py; validation.md §2.2, §2.7). The build's CO2 cap, as H2b's
+# pypsa256.toml: the reference envelope in PyPSA-Eur's own setting.
+network = "${ESM_PYPSA_EUR}/resources/esm40/networks/composed_2050.nc"
+out = "results/h11c/pypsa40/out.h5"
+resolution = "24h"
+co2 = "cap"               # PyPSA-Eur's CO2Limit of the build (co2_budget 2050: 5e7 t); its dual is the CO2 price
+load_shedding = 3000.0    # our c_shed
+line_expansion = false    # AC lines and DC links at their current ratings
