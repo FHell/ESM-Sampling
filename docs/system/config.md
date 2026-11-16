@@ -62,7 +62,7 @@ the 256-node network.
 | `ESM_DEVICE_WORKLOAD` | read when ESMDevice's extension `ESMDeviceWorkload` is precompiled (not at run time): `fast`, `all`, `f32`, comma-separated, the replica-driver variants whose start goes into its package image ([device.md](device.md) §7, "Precompile workload"); unset: none |
 | `ESM_PYPSA_EUR` | the PyPSA-Eur clone with its build (default `$ESM_PROJ/external/pypsa-eur`); `${ESM_PYPSA_EUR}` in the `network` key of an H2b configuration |
 
-**LP baselines.** `scripts/lp_baseline.jl` reads the usual keys (`data`, `levels`: its LP is at the reference level, the first spatially complete level; the model terms; `out`: its outputs go to `dirname(out)`); the cases are arguments `years=`, `eps=`, `carriers=`, `time_limit=` ([validation.md](validation.md) §2.7). `scripts/pypsa_baseline.py` reads its own TOML keys (`network`, `resolution`, `co2`, `load_shedding`, `line_expansion`, `snapshots`, `out`), documented in the script and in `campaigns/H2b/configs/`.
+**LP baselines.** `scripts/lp_baseline.jl` reads the usual keys (`data`, `levels`: its LP is at the reference level, the first spatially complete level; the model terms; `out`: its outputs go to `dirname(out)`); the cases are arguments `years=`, `eps=`, `carriers=`, `time_limit=` ([validation.md](validation.md) §2.7). `scripts/pypsa_baseline.py` reads its own TOML keys (`network`, `resolution`, `co2`, `load_shedding`, `line_expansion`, `snapshots`, `out`), documented in the script and in `campaigns/H2b/configs/`; its cases are arguments `resolution=`, `eps=`, `carriers=`, `senses=` (`min`, `max` or both, the default), `time_limit=`.
 
 **Hierarchy and bases.**
 

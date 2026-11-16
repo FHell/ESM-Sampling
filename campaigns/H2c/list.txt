@@ -1,0 +1,1 @@
+campaigns/H2c/configs/pypsa256.toml python scripts/pypsa_baseline.py resolution=24h eps=0.05,0.1 carriers=battery senses=max

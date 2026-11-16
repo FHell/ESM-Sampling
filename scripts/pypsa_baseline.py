@@ -14,6 +14,7 @@ PyPSA-Eur, and without the constraint its capacity is free (the battery maximum 
                                      (PyPSA-Eur's `average_every_nhours`; default from the config)
     eps=0.01,0.02,0.05,0.1          MGA cost slacks (default: none, optimum only)
     carriers=all | onwind,solar,... MGA carrier groups (default all: onwind solar offwind gas battery H2)
+    senses=min,max | min | max      MGA extremes to solve (default both)
     time_limit=<s>                  HiGHS time limit per LP
 
 Configuration keys (TOML; `out` is set by hpc/run.sh, the outputs go to its directory):
@@ -245,8 +246,8 @@ def main():
     opts = {}
     for a in sys.argv[2:]:
         k, _, v = a.partition("=")
-        if k not in ("resolution", "eps", "carriers", "time_limit") or not v:
-            sys.exit(f"argument {a}: expected resolution=, eps=, carriers= or time_limit=")
+        if k not in ("resolution", "eps", "carriers", "senses", "time_limit") or not v:
+            sys.exit(f"argument {a}: expected resolution=, eps=, carriers=, senses= or time_limit=")
         opts[k] = v
     out = os.path.dirname(cfg.get("out", "results/pypsa/out.h5")) or "."
     os.makedirs(out, exist_ok=True)
@@ -258,6 +259,9 @@ def main():
     for g in groups:
         if g not in GROUPS:
             sys.exit(f"carrier group {g}: one of {list(GROUPS)}")
+    senses = opts.get("senses", "min,max").split(",")
+    if not senses or any(x not in ("min", "max") for x in senses):
+        sys.exit(f"senses={opts['senses']}: min, max or min,max")
     solver_options = {"solver": "ipm", "run_crossover": "off"}
     if os.environ.get("ESM_LP_THREADS"):
         solver_options["threads"] = int(os.environ["ESM_LP_THREADS"])
@@ -372,7 +376,7 @@ def main():
             for comp, idx in group_index(n_opt, g, True):
                 if len(idx):
                     weights.setdefault(comp, {})[NOM[comp]] = pd.Series(1.0, index=idx)
-            for sense in ("min", "max"):
+            for sense in senses:
                 if (e, g, sense) in done:
                     continue
                 tb = time.time()
@@ -417,8 +421,8 @@ def main():
                     return 75
     env = {}
     for e in eps:
-        env[f"eps_{e:g}"] = {g: {"min_MW": float(rows[(e, g, "min")][6]), "max_MW": float(rows[(e, g, "max")][6]),
-                                 "optimum_MW": tot[g], "status": [rows[(e, g, "min")][3], rows[(e, g, "max")][3]]}
+        env[f"eps_{e:g}"] = {g: {**{f"{x}_MW": float(rows[(e, g, x)][6]) for x in senses},
+                                 "optimum_MW": tot[g], "status": [rows[(e, g, x)][3] for x in senses]}
                              for g in groups}
     toml_dump({"total_cost_eur_per_a": total, "eps": eps, "resolution": res, "envelope": env,
                "seconds_total": time.time() - t0,

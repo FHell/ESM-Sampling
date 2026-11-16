@@ -102,6 +102,8 @@ D4=$(sbatch --parsable hpc/jobs/data.sbatch pypsa256ts)     # after D1 has finis
 sbatch --time=5-00:00:00 --array=1-6%6 -c 4 --mem-per-cpu=8G hpc/jobs/cpu_array.sbatch H2b campaigns/H2b/list.txt
 sbatch --time=7-00:00:00 --partition=standard --qos=medium --no-requeue --array=1-2 -c 8 --mem-per-cpu=8G \
        hpc/jobs/cpu_array.sbatch H2b campaigns/H2b/list_6h.txt
+# H2c: only the battery maxima H2b lacks (eps 5 and 10 %, with the battery constraint)
+sbatch --time=4-00:00:00 -c 4 --mem-per-cpu=16G --array=1 hpc/jobs/cpu_array.sbatch H2c campaigns/H2c/list.txt
 
 # after D1: the checks and the 40-node work
 T0=$(sbatch --parsable --dependency=afterok:$D1 hpc/jobs/h0_cpu.sbatch H0b)

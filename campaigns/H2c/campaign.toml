@@ -1,0 +1,30 @@
+# Campaign H2c (docs/campaigns.md, row H2c; docs/system/hpc.md). Filled in by hpc/new_campaign.sh on
+# the cluster: commit, created, code, runs, archive.
+id = "H2c"
+question = """
+The battery maxima of PyPSA's MGA envelopes at 256 x 24 h, which H2b could not give: H2b ran without
+PyPSA-Eur's charger-discharger ratio (solve_network.py add_battery_constraints), so its battery
+maximum was unbounded. H11c showed at 40 nodes that the constraint changes nothing else (every
+other envelope and the optimum equal to 1e-8), so only the battery maxima are rerun (the user,
+2026-11-16: "Only rerun the minimum of what is needed").
+"""
+design = """
+scripts/pypsa_baseline.py with the battery constraint (as H11c) on H2b's network and settings
+(configs/pypsa256.toml = H2b's, CO2 cap, 24 h), one line: the optimum, then the battery maximum at
+eps 5 % and 10 % (senses=max; H2b's battery minimum is 0 at both). Only the slacks where H2b has the
+other envelopes: eps 1 % and 2 % failed in H2b for memory and time (not rerun; HiGHS-specific
+problems are left until Gurobi is available, the user, 2026-11-16).
+  list.txt (1)
+Combined with H2b line 5 (eps 5 %) and line 6 (eps 10 %), the full 256-node reference envelope.
+"""
+resources = """
+H2b line 1 (the same optimum): 13.0 h on 32 GB; H2b line 5 needed 64 GB for its MGA solves; the MGA
+solves at 256 x 24 h took 1-7 h (battery max at 40 nodes was the fastest group, ~4 min). Local smoke
+(14 daily snapshots, 4 threads): optimum ~25 s, each battery max 12 s, 1.8 GB.
+Request: standby, -c 4 --mem-per-cpu=16G, --time=4-00:00:00 (a preemption during the optimum
+restarts it; a finished MGA solve is kept).
+"""
+list = "campaigns/H2c/list.txt"
+submit = """
+sbatch --time=4-00:00:00 -c 4 --mem-per-cpu=16G --array=1 hpc/jobs/cpu_array.sbatch H2c campaigns/H2c/list.txt
+"""
