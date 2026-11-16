@@ -1,0 +1,8 @@
+levels = [[10, 24], [256, 6]]
+init = "lp"
+out = "/p/tmp/hellmann/esm/runs/H2/H2-lp256_6h-2940016_9/out.h5"
+cache_dir = "/p/tmp/hellmann/esm/cache"
+data = "data/processed/model256.h5"
+cache_mirror = "/p/projects/coen/esm/cache"
+checkpoint = "/p/tmp/hellmann/esm/runs/H2/H2-lp256_6h-2940016_9/snapshot.h5"
+stop_file = "/p/tmp/hellmann/esm/runs/H2/H2-lp256_6h-2940016_9/STOP"

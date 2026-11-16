@@ -1,0 +1,139 @@
+capex_eur_per_a = 8.481614733308817e10
+n_k_free = 65
+objective_eur_per_a = 1.0806224110268979e11
+seconds_setup = 16.70386815071106
+T = 1460
+weights = [1.0]
+opex_by_year_eur = [2.3246093769724186e10]
+lp_threads = "16"
+data = "data/processed/model.h5"
+level = [40, 6]
+status = "OPTIMAL"
+run_id = "H2-lp40_6h-2940015_10"
+lp_constraints = 1103760
+args = "years=2010"
+data_sha = "b62cfaec5b0e0efd"
+opex_eur_per_a = 2.3246093769724186e10
+ignored_model_terms = []
+config = "/p/tmp/hellmann/esm/runs/H2/H2-lp40_6h-2940015_10/config.toml"
+years = [2010]
+seconds_optimum = 1089.8629159927368
+maxrss_MB = 4025.9609375
+n_v_total = [341640]
+nodes = 40
+julia_threads = 16
+sampler_cost_eur_per_a = 1.0810060119136726e11
+commit = "f86d673623e1d57996b0fba63efb23044608c29d"
+n_v_free = [236039]
+n_k_total = 219
+lp_variables = 957979
+
+[mean_stats]
+co2_t = 8.759106290867184e7
+cycling_cost_eur = 3.836008867747164e7
+energy_MWh_PHS = 4.981647401652263e7
+shed_MWh = 0.006548831261463167
+curtail_cost_eur = 0.0
+energy_MWh_battery = 2.124362574450936e8
+energy_MWh_nuclear = 3.9138699542478494e7
+storage_cycling_MWh = 1.1868512311888012e8
+energy_MWh_gas = 1.857992243517282e8
+energy_MWh_solar = 5.149224684775897e8
+energy_MWh_offwind = 4.006517798761183e8
+curtail_MWh = 0.0
+cycling_loss_MWh = 7.672017735494328e6
+energy_MWh_onwind = 7.441687102127218e8
+energy_MWh_hydro = 4.707550209554139e7
+energy_MWh_H2 = 1.0756104798922002e7
+dump_MWh = 7.325454745701435e7
+energy_MWh_ror = 5.7225595410270855e7
+
+[capacity.k_gas]
+total_MW = 110742.8357089987
+
+    [capacity.k_gas.by_country_MW]
+    BE = 19137.784428383435
+    AT = 0.036609206519440954
+    LU = 1997.2321253128669
+    CZ = 6500.568099969189
+    CH = 0.012114059748501145
+    FR = 39601.820179991584
+    PL = 0.4902739151521669
+    DE = 36654.336454953256
+    DK = 0.34929000174349417
+    NL = 6850.206133205195
+
+[capacity.k_onwind]
+total_MW = 311320.2105308265
+
+    [capacity.k_onwind.by_country_MW]
+    BE = 6190.706141727915
+    AT = 4.8254084164027087e-8
+    LU = 1218.5861590368863
+    CZ = 2.287510316221999e-6
+    CH = 7.55966253527678e-9
+    FR = 147098.53038083384
+    PL = 76375.60840344553
+    DE = 32537.756567925142
+    DK = 29375.941281211333
+    NL = 18523.081594302552
+
+[capacity.k_offwind]
+total_MW = 96616.28346448424
+
+    [capacity.k_offwind.by_country_MW]
+    BE = 3650.6640169421016
+    AT = 0.0
+    LU = 0.0
+    CZ = 0.0
+    CH = 0.0
+    FR = 10865.483296577322
+    PL = 1.7693512303905352e-8
+    DE = 23072.403669875235
+    DK = 30351.739025141556
+    NL = 28675.993455930336
+
+[capacity.k_battery]
+total_MW = 93971.870839444
+
+    [capacity.k_battery.by_country_MW]
+    BE = 0.0008703878139921174
+    AT = 9187.09024246284
+    LU = 0.000435763320981346
+    CZ = 0.0004772399338235962
+    CH = 10728.472011640051
+    FR = 47324.51466079954
+    PL = 10979.765425613432
+    DE = 2056.075965988472
+    DK = 9528.493617900414
+    NL = 4167.457131648193
+
+[capacity.k_H2]
+total_MW = 6225.843866446505
+
+    [capacity.k_H2.by_country_MW]
+    BE = 1.3093120512637396e-5
+    AT = 5.2336782635429405e-6
+    LU = 6.880385988395917e-6
+    CZ = 5.022752448769902e-6
+    CH = 7.435889514721681e-6
+    FR = 9.631315241014689e-5
+    PL = 9.444524786619435e-5
+    DE = 0.000350991939646385
+    DK = 6225.843131113907
+    NL = 0.00015591643020515633
+
+[capacity.k_solar]
+total_MW = 512864.1907864173
+
+    [capacity.k_solar.by_country_MW]
+    BE = 2.866225341008762e-5
+    AT = 79745.27557788913
+    LU = 2.9641119001775077e-6
+    CZ = 1.4391630388774699e-5
+    CH = 99727.34871993719
+    FR = 141483.0898684619
+    PL = 61826.86680503642
+    DE = 117156.79883649992
+    DK = 1.2219738952213882e-7
+    NL = 12924.810932452485

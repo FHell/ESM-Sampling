@@ -1,0 +1,42 @@
+[[attempt]]
+run_id = "H2-lp256_pypsa_6h-2940016_10"
+campaign = "H2"
+config = "campaigns/H2/configs/lp256_pypsa_6h.toml"
+config_sha = "3062aaf31ee2539b"
+commit = "f86d673623e1d57996b0fba63efb23044608c29d"
+julia = "1.12.2"
+data = "data/processed/model256_pypsa.h5"
+data_sha = "1ffa270d74a824dc"
+mode = "script"
+command = "julia --project=. -t 40 scripts/lp_baseline.jl /p/tmp/hellmann/esm/runs/H2/H2-lp256_pypsa_6h-2940016_10/config.toml years=2013 time_limit=240000"
+job_id = "2940016"
+array_task = "10"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c18"
+cpus = 40
+threads = "julia 40, blas 1, omp 1, lp 40"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-11-06T21:33:11+01:00"
+end = "2026-11-07T04:47:35+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "07:14:24"
+max_rss = "47286888K"
+total_cpu = "22:00:55"
+energy_j = "12518640"
+outputs = [
+    "config.toml 418",
+    "summary_lp.toml 3913",
+    "capacity.csv 1773",
+    "stages.csv 194",
+    "run.toml 879",
+    "config.orig.toml 543",
+    "years.csv 882",
+    "run.log 297",
+]
+

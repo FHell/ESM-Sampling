@@ -1,0 +1,42 @@
+[[attempt]]
+run_id = "H2-lp40_6h-2940015_8"
+campaign = "H2"
+config = "campaigns/H2/configs/lp40_6h.toml"
+config_sha = "02c7e6cd89fc5f05"
+commit = "f86d673623e1d57996b0fba63efb23044608c29d"
+julia = "1.12.2"
+data = "data/processed/model.h5"
+data_sha = "b62cfaec5b0e0efd"
+mode = "script"
+command = "julia --project=. -t 16 scripts/lp_baseline.jl /p/tmp/hellmann/esm/runs/H2/H2-lp40_6h-2940015_8/config.toml years=2008"
+job_id = "2940042"
+array_task = "8"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c24"
+cpus = 16
+threads = "julia 16, blas 1, omp 1, lp 16"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-11-06T12:18:48+01:00"
+end = "2026-11-06T12:59:37+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "00:40:48"
+max_rss = "5011844K"
+total_cpu = "41:02.677"
+energy_j = "1433040"
+outputs = [
+    "config.toml 366",
+    "summary_lp.toml 3649",
+    "capacity.csv 1798",
+    "stages.csv 192",
+    "run.toml 827",
+    "config.orig.toml 518",
+    "years.csv 657",
+    "run.log 285",
+]
+

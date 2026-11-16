@@ -1,0 +1,9 @@
+levels = [[10, 24], [256, 6]]
+init = "lp"
+brownfield = true
+out = "/p/tmp/hellmann/esm/runs/H2/H2-lp256_pypsa_6h-2940016_10/out.h5"
+cache_dir = "/p/tmp/hellmann/esm/cache"
+data = "data/processed/model256_pypsa.h5"
+cache_mirror = "/p/projects/coen/esm/cache"
+checkpoint = "/p/tmp/hellmann/esm/runs/H2/H2-lp256_pypsa_6h-2940016_10/snapshot.h5"
+stop_file = "/p/tmp/hellmann/esm/runs/H2/H2-lp256_pypsa_6h-2940016_10/STOP"
