@@ -5,24 +5,17 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
-## Handover (2026-11-07, 17:55: session ended on the user's request, no watchers running)
+## Handover (2026-11-16, login03)
 
-**Repository.** `main` at the commit of this handover, not pushed (the user pushes). Working tree
-clean; no uncommitted work.
+**Repository.** `main` pushed up to d578786 (`hpc/GUIDANCE.md`, the user: "Commit and push
+guidance"); the collections and records after it are committed, not pushed.
 
-**Jobs in flight** (state at 17:53; nothing watches them, check with `sacct`):
-- H11: the every-family device run 2959942_2 (5 h of ~6 h), then the final evaluation 2959943
-  (8 lines, ~1 h) and report 2959944 (against H11b, battery maximum unbounded there).
-- H11c: lines 1–9 2961481 running (started 17:48; H11b took 22 min to 3.7 h per line), then line
-  10 2961482 (H11's report against H11c). Read its `report_h11.txt` first: it is the H11 result.
-- H14: line 1 (every family, repair on) at step 4050/4500; line 3 (`norep`) at 900/4500 with 7
-  sweeps per step (~17 h in all, 1-day limit). Line 2 done.
-- H13: lines 1, 2, 4, 5, 6 running (4-day limit); line 3 done (the adaptation deadlock, open to-dos).
-- H2 / H2b: the long LP and MGA lines (2940008, 2940009, 2940016, 2947905, 2948051); H2b's battery
-  maxima will fail (open to-dos: the decision on rerunning H2b).
+**Jobs in flight:** H14 line 3 (`norep`, every family) resumed from its snapshot at step 3070/4500
+as 3274916_3 (gpupreempt, 2 days; ~14 h of steps left). Nothing watches it: when it ends,
+`bash hpc/collect.sh H14`, the H14 row, this log.
 
-**Next:** collect and record H11 (both reports), H11c, H14 and H13 as they finish
-(`bash hpc/collect.sh <id>`, campaigns.md rows, this log); then the open to-dos below.
+**Next:** the decisions listed under the open to-dos (H2b's battery maxima and failed lines, H2's
+unsolved large LPs, the gas lag in H13/H14); the 256-node H11 waits on H2b.
 
 ## Handover (2026-11-06, evening: device port merged, campaigns running)
 
@@ -74,23 +67,29 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   730; `tdir` with a flow basis; scatter contention; N alone) and C6 (τ_int of the seasonal storage
   energy at 6 h against daily, with and without ramps) are not scheduled. Each family document
   still has to state its cost per sweep (adding_a_move.md §5).
-- **H11 (MGA against MCMC at 40 nodes)**: the final evaluation 2959943 (after the every-family run
-  2959942_2) and report 2959944 (against H11b, whose battery maximum is unbounded); then H11c (H11b
-  again with PyPSA-Eur's battery constraint) and its line 10, H11's report against H11c: read that
-  `report_h11.txt`. Collect H11, H11b, H11c (`bash hpc/collect.sh <id>`). Then the 256-node version
-  on esm256 (H2b's envelopes; see the next item). Known model differences to report: the
+- **H11 at 256 nodes** (H11/H11c done at 40 nodes, campaigns.md): the samples sit 21–33 % above
+  our C*, inside PyPSA's 5 and 10 % envelopes but spanning only 2–17 % of them; the next questions
+  are a colder ensemble for the 1–2 % budgets, and the 256-node version on esm256 against H2b's
+  envelopes. Known model differences to report: the
   sampler's floor is soft (box penalty γk = 10), PyPSA's is hard (samples are priced at their
   clamped capacities); PyPSA sizes a battery's store freely, ours has 6 h per MW (validation.md
   §2.7), so PyPSA's battery maximum bounds ours only loosely.
-- **H2b without the battery constraint** (decision for the user): H2b's lines (2940008, 2940009,
-  2947905, 2948051; created at f86d673) run the script without PyPSA-Eur's charger–discharger
-  ratio: their battery maxima will fail (each failure costs hours of solver time at 256 nodes)
-  and every envelope is solved with a free discharger. Rerun the battery lines, or all of H2b,
-  with the fixed script, depending on H11c: how much the other envelopes move at 40 nodes.
-- **Replica sampler: validate the new step adaptation** (E32, sampler.md §11.2, §11.4): campaign
-  H13 (40 nodes daily, `full` / `norep` / `inner1` × low/high). Then H4 at 256 nodes and H11 with
-  the rule that H13 supports; on the device H14. Open from E32: the noise ceiling of the step (not
-  built).
+- **H2b's rerun** (decision for the user): H11c shows at 40 nodes that PyPSA-Eur's battery
+  constraint changes only the battery maximum (every other envelope equal to 1e-8, the optimum
+  unchanged), so the rerun needs only the four battery-max solves (ε 1/2/5/10 %) with the fixed
+  script, not all of H2b. Separately, H2b's lines that failed for resources need a decision: ε 1 %
+  OOM at 64 GB after 6 days, ε 2 % at its 5-day limit, ε 5 % two maxima `unknown`, both 6 h optima
+  OOM at 64 GB. Each MGA solve at 256 × 24 h takes hours to days; P7 (custom LP) is the long-term
+  answer.
+- **H2's unsolved large LPs** (40 × 1 h single years, the 22-year stack at 40 × 24 h, the 10-year
+  stack at 40 × 6 h, the 5-year stack at 256 × 24 h, 256 × 6 h): HiGHS's IPM ends `OTHER_ERROR`,
+  then IPX without presolve runs into the 240000 s limit. To look at: why the IPM fails (it solves
+  the 5-year 40 × 6 h stack in 18 h), crossover off, or a looser tolerance, before any rerun.
+- **Replica sampler, gas lags its dispatch** (H13 `full`, H14): with the step adaptation every
+  carrier's level meets from both starts (H13 CPU, H14 device), but the gas probe gap stays +0.5 to
+  +1.0 β_k∂K and the device's two family sets disagree on gas by 22 GW (offwind 15 GW); on the
+  CPU the battery's drift ratio is −6 to −9. Next: H4 at 256 nodes and H11 with the `full` rule;
+  the noise ceiling of the step (E32, not built).
 - **The adaptation's bootstrap deadlock** (H13 line 3; sampler.md §11.4): without probes the
   sweep budget never rises. A starvation rule would close it, e.g. one more sweep per step when
   no probe was possible for `probe_every × probe_avg` warmup steps (the host loop, shared by the
@@ -272,6 +271,19 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   nice wrapper as `julia_cmd`; a CLAUDE.md note or a wrapper default would prevent it.
 
 ## Log
+
+### 2026-11-16 (collected H2, H2b, H11, H11c, H13, H14; H14 line 3 resumed)
+
+- `hpc/GUIDANCE.md` committed and pushed (d578786; the push carried the 74 earlier commits).
+- Collected (`hpc/collect.sh`): H11 95a575d, H11c f307a69, H13 1a85f02, H14 549f17f, H2 a702d2e,
+  H2b d3b7cca; results in the campaigns.md rows. In short: H11c, the sampler's samples lie inside
+  PyPSA's 5/10 % envelopes but 21–33 % above C*; H13, `full` brings every carrier together from
+  both starts, neither lever alone does; H14, the device chains meet at 1 sweep per step, gas lags;
+  H2, every single-year optimum solved, the large LPs time out in IPX; H2b, half the MGA lines
+  failed for memory or time, the battery constraint changes only the battery maximum (H11b against
+  H11c).
+- H14 line 3 (`norep`) had stopped at its 1-day limit with a snapshot (step 3070/4500); resumed
+  with a 2-day limit and its run id, 3274916_3 (the user: "Give H14 a longer time window").
 
 ### 2026-11-07 (device: ground truth, the repair pass, H14)
 

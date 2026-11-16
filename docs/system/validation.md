@@ -213,8 +213,8 @@ LP of `solve_lp` (`src/lp.jl`), built by `lp_build` from one operation block per
   `co2 = "dual"` solves with the cap, then at its dual as a price, and runs the MGA there: PyPSA's
   near-optimal space at the price our side uses. The sampler is first compared at fixed weather
   on this one year (`weather_year`, [config.md](config.md)), at 40 nodes on the network esm40
-  (40 clusters of the esm256 region and configuration, `model40_pypsa.h5`: campaigns H11b, the
-  PyPSA side, and H11, ours: our LP, the sampler on the device, and `scripts/h11_compare.jl`,
+  (40 clusters of the esm256 region and configuration, `model40_pypsa.h5`: campaigns H11c, the
+  PyPSA side with PyPSA-Eur's battery constraint, and H11, ours: our LP, the sampler on the device, and `scripts/h11_compare.jl`,
   which prices every thinned sample by our LP at its fixed capacities, $C(k)$, and places the
   samples within each budget against PyPSA's envelope; PyPSA's slack ε is relative to its total
   cost $T$, the same absolute slack is $\varepsilon T/C^\ast$ of ours); then at 256 nodes;
