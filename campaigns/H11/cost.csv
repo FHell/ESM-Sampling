@@ -1,0 +1,39 @@
+level,run_id,stage,attempts,wall_h,alloc_core_h,cpu_h,gpu_h,energy_kwh,status,note
+campaign,H11,,21,18.3281,195.8222,22.5458,6.1497,19.8433,,21 runs
+run,H11-compare40-2959943_1,,1,1.0842,8.6733,1.3011,0.0000,0.7098,finished,
+run,H11-compare40-2959943_2,,1,0.9561,7.6489,1.1947,0.0000,0.5906,finished,
+run,H11-compare40-2959943_3,,1,1.0131,8.1044,1.1836,0.0000,0.6287,finished,
+run,H11-compare40-2959943_4,,1,0.9833,7.8667,1.2019,0.0000,0.6073,finished,
+run,H11-compare40-2959943_5,,1,0.9794,7.8356,1.2297,0.0000,0.6049,finished,
+run,H11-compare40-2959943_6,,1,0.9550,7.6400,1.2103,0.0000,0.5906,finished,
+run,H11-compare40-2959943_7,,1,0.9619,7.6956,1.2222,0.0000,0.5931,finished,
+run,H11-compare40-2959943_8,,1,0.9861,7.8889,1.2025,0.0000,0.6098,finished,
+run,H11-compare40-2959944_9,,1,0.0075,0.0600,0.0077,0.0000,0.0051,finished,
+run,H11-compare40-2960077_1,,1,0.5339,4.2711,0.6534,0.0000,0.2985,finished,
+run,H11-compare40-2960077_2,,1,0.5181,4.1444,0.6454,0.0000,0.2901,finished,
+run,H11-compare40-2960077_3,,1,0.5322,4.2578,0.6322,0.0000,0.2976,finished,
+run,H11-compare40-2960077_4,,1,0.5214,4.1711,0.6652,0.0000,0.3979,finished,
+run,H11-compare40-2960077_5,,1,0.5378,4.3022,0.6754,0.0000,0.4108,finished,
+run,H11-compare40-2960077_6,,1,0.5136,4.1089,0.6480,0.0000,0.3942,finished,
+run,H11-compare40-2960077_7,,1,0.5372,4.2978,0.6721,0.0000,0.4108,finished,
+run,H11-compare40-2960077_8,,1,0.5097,4.0778,0.6417,0.0000,0.2973,finished,
+run,H11-compare40-2960078_9,,1,0.0067,0.0533,0.0070,0.0000,0.0033,finished,
+run,H11-fixed40_all-2959942_2,,1,5.4836,87.7378,6.6925,5.4836,10.7383,finished,
+device,H11-fixed40_all-2959942_2,compile_copy,,0.0002,0.0033,,0.0002,,,wall of the device compile
+device,H11-fixed40_all-2959942_2,compile_langevin,,0.0130,0.2075,,0.0130,,,wall of the device compile
+device,H11-fixed40_all-2959942_2,compile_operation,,0.1862,2.9785,,0.1862,,,wall of the device compile
+device,H11-fixed40_all-2959942_2,compile_rebuild,,0.0082,0.1314,,0.0082,,,wall of the device compile
+device,H11-fixed40_all-2959942_2,compile_repair,,0.0102,0.1637,,0.0102,,,wall of the device compile
+device,H11-fixed40_all-2959942_2,compile_score,,0.0129,0.2071,,0.0129,,,wall of the device compile
+device,H11-fixed40_all-2959942_2,compile_weather,,0.0024,0.0385,,0.0024,,,wall of the device compile
+run,H11-fixed40_fast-2959942_1,,1,0.6661,10.6578,0.7846,0.6661,1.3410,finished,
+device,H11-fixed40_fast-2959942_1,compile_copy,,0.0002,0.0031,,0.0002,,,wall of the device compile
+device,H11-fixed40_fast-2959942_1,compile_langevin,,0.0127,0.2029,,0.0127,,,wall of the device compile
+device,H11-fixed40_fast-2959942_1,compile_operation,,0.0399,0.6383,,0.0399,,,wall of the device compile
+device,H11-fixed40_fast-2959942_1,compile_rebuild,,0.0080,0.1279,,0.0080,,,wall of the device compile
+device,H11-fixed40_fast-2959942_1,compile_repair,,0.0071,0.1136,,0.0071,,,wall of the device compile
+device,H11-fixed40_fast-2959942_1,compile_score,,0.0121,0.1941,,0.0121,,,wall of the device compile
+device,H11-fixed40_fast-2959942_1,compile_weather,,0.0025,0.0405,,0.0025,,,wall of the device compile
+run,H11-lp40_pypsa_24h-2959941_1,,1,0.0411,0.3289,0.0745,0.0000,0.0234,finished,
+stage,H11-lp40_pypsa_24h-2959941_1,setup,1,0.0047,0.0378,0.0051,0.0000,,,
+stage,H11-lp40_pypsa_24h-2959941_1,optimum,1,0.0350,0.2800,0.0677,0.0000,,,

@@ -1,0 +1,39 @@
+[[attempt]]
+run_id = "H11-compare40-2960077_4"
+campaign = "H11"
+config = "campaigns/H11/configs/compare40.toml"
+config_sha = "17993be355d9b324"
+commit = "5e1bbcf740ca494b982b128e7d148e36e3c48e57"
+julia = "1.12.2"
+data = "data/processed/model40_pypsa.h5"
+data_sha = "fee6b4c046d36e77"
+mode = "script"
+command = "julia --project=. -t 8 scripts/h11_compare.jl /p/tmp/hellmann/esm/runs/H11/H11-compare40-2960077_4/config.toml mode=eval runs=${ESM_SCRATCH}/runs/H11/H11-fixed40_*-* part=4/8 thin=3"
+job_id = "2960082"
+array_task = "4"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c03"
+cpus = 8
+threads = "julia 8, blas 1, omp 1, lp 8"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-11-07T13:39:40+01:00"
+end = "2026-11-07T14:10:57+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "00:31:17"
+max_rss = "1930252K"
+total_cpu = "39:54.632"
+energy_j = "1432550"
+outputs = [
+    "config.toml 479",
+    "run.toml 902",
+    "config.orig.toml 610",
+    "run.log 4828",
+    "samples_4.csv 10827",
+]
+

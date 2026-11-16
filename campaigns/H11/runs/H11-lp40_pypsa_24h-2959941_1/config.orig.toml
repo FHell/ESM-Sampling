@@ -1,0 +1,9 @@
+# Campaign H11: our LP on model40_pypsa.h5 (the esm40 network with its own 2013 series), brownfield as
+# the PyPSA network, CO2 at the dual of the cap of H11b line 1: the model difference between our LP
+# and PyPSA's on the same network and weather, at the sampler's settings (scripts/lp_baseline.jl).
+data = "data/processed/model40_pypsa.h5"
+out = "results/h11/lp40_pypsa_24h/out.h5"
+levels = [[10, 24], [40, 24]]
+init = "lp"
+brownfield = true
+co2_price = 43.44977498673408   # EUR/t: the dual of the cap at H11b line 1 (2959774_1)

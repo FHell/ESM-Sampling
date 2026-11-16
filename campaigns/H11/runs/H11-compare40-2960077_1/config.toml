@@ -1,0 +1,12 @@
+init = "heuristic"
+data = "data/processed/model40_pypsa.h5"
+weather_year = 2013
+out = "/p/tmp/hellmann/esm/runs/H11/H11-compare40-2960077_1/out.h5"
+cache_dir = "/p/tmp/hellmann/esm/cache"
+levels = [[10, 24], [40, 24]]
+use_bias = false
+cache_mirror = "/p/projects/coen/esm/cache"
+brownfield = true
+co2_price = 43.44977498673408
+stop_file = "/p/tmp/hellmann/esm/runs/H11/H11-compare40-2960077_1/STOP"
+checkpoint = "/p/tmp/hellmann/esm/runs/H11/H11-compare40-2960077_1/snapshot.h5"

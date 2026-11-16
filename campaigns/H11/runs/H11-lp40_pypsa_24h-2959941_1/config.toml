@@ -1,0 +1,10 @@
+levels = [[10, 24], [40, 24]]
+init = "lp"
+brownfield = true
+out = "/p/tmp/hellmann/esm/runs/H11/H11-lp40_pypsa_24h-2959941_1/out.h5"
+co2_price = 43.44977498673408
+data = "data/processed/model40_pypsa.h5"
+cache_dir = "/p/tmp/hellmann/esm/cache"
+cache_mirror = "/p/projects/coen/esm/cache"
+checkpoint = "/p/tmp/hellmann/esm/runs/H11/H11-lp40_pypsa_24h-2959941_1/snapshot.h5"
+stop_file = "/p/tmp/hellmann/esm/runs/H11/H11-lp40_pypsa_24h-2959941_1/STOP"
