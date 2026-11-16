@@ -1,0 +1,45 @@
+total_cost_eur_per_a = 207346091626.1408
+eps = [0.05]
+resolution = "24h"
+seconds_total = 549031.5818858147
+maxrss_MB = 60874.96484375
+
+[envelope]
+
+[envelope."eps_0.05"]
+
+[envelope."eps_0.05".onwind]
+min_MW = 118069.68590120442
+max_MW = nan
+optimum_MW = 125221.41690898714
+status = ["ok:optimal", "ok:unknown"]
+
+[envelope."eps_0.05".solar]
+min_MW = 86803.63664031646
+max_MW = 1022829.2782575695
+optimum_MW = 432764.2712533582
+status = ["ok:optimal", "ok:optimal"]
+
+[envelope."eps_0.05".offwind]
+min_MW = 25714.54300027798
+max_MW = nan
+optimum_MW = 25714.543020275094
+status = ["ok:optimal", "ok:unknown"]
+
+[envelope."eps_0.05".gas]
+min_MW = 82232.27205300082
+max_MW = 263875.7159558561
+optimum_MW = 82232.27205312373
+status = ["ok:optimal", "ok:optimal"]
+
+[envelope."eps_0.05".battery]
+min_MW = 0.0
+max_MW = nan
+optimum_MW = 0.00042487629510993554
+status = ["ok:optimal", "warning:infeasible_or_unbounded"]
+
+[envelope."eps_0.05".H2]
+min_MW = 0.0
+max_MW = 100857.7167459137
+optimum_MW = 5.327826779539191e-05
+status = ["ok:optimal", "ok:optimal"]

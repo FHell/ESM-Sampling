@@ -1,0 +1,10 @@
+resolution = "24h"
+load_shedding = 3000.0
+network = "${ESM_PYPSA_EUR}/resources/esm256/networks/composed_2050.nc"
+out = "/p/tmp/hellmann/esm/runs/H2b/H2b-pypsa256-2940008_3/out.h5"
+cache_dir = "/p/tmp/hellmann/esm/cache"
+line_expansion = false
+cache_mirror = "/p/projects/coen/esm/cache"
+checkpoint = "/p/tmp/hellmann/esm/runs/H2b/H2b-pypsa256-2940008_3/snapshot.h5"
+co2 = "cap"
+stop_file = "/p/tmp/hellmann/esm/runs/H2b/H2b-pypsa256-2940008_3/STOP"
