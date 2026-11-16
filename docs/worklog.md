@@ -10,12 +10,13 @@ concrete next steps. Update it at the end of every work session.
 **Repository.** `main` pushed up to d578786 (`hpc/GUIDANCE.md`, the user: "Commit and push
 guidance"); the collections and records after it are committed, not pushed.
 
-**Jobs in flight:** H14 line 3 (`norep`, every family) resumed from its snapshot at step 3070/4500
+**Jobs in flight:** H2c (3275282_1, standby, 4 days: H2b's battery maxima at ε 5 and 10 %).
+H14 line 3 (`norep`, every family) resumed from its snapshot at step 3070/4500
 as 3274916_3 (gpupreempt, 2 days; ~14 h of steps left). Nothing watches it: when it ends,
 `bash hpc/collect.sh H14`, the H14 row, this log.
 
-**Next:** the decisions listed under the open to-dos (H2b's battery maxima and failed lines, H2's
-unsolved large LPs, the gas lag in H13/H14); the 256-node H11 waits on H2b.
+**Next:** collect H2c and H14 when done; the 256-node H11 waits on H2c; the gas lag in H13/H14;
+H2/H2b's failed LPs wait for Gurobi.
 
 ## Handover (2026-11-06, evening: device port merged, campaigns running)
 
@@ -74,17 +75,16 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   sampler's floor is soft (box penalty γk = 10), PyPSA's is hard (samples are priced at their
   clamped capacities); PyPSA sizes a battery's store freely, ours has 6 h per MW (validation.md
   §2.7), so PyPSA's battery maximum bounds ours only loosely.
-- **H2b's rerun** (decision for the user): H11c shows at 40 nodes that PyPSA-Eur's battery
-  constraint changes only the battery maximum (every other envelope equal to 1e-8, the optimum
-  unchanged), so the rerun needs only the four battery-max solves (ε 1/2/5/10 %) with the fixed
-  script, not all of H2b. Separately, H2b's lines that failed for resources need a decision: ε 1 %
-  OOM at 64 GB after 6 days, ε 2 % at its 5-day limit, ε 5 % two maxima `unknown`, both 6 h optima
-  OOM at 64 GB. Each MGA solve at 256 × 24 h takes hours to days; P7 (custom LP) is the long-term
-  answer.
-- **H2's unsolved large LPs** (40 × 1 h single years, the 22-year stack at 40 × 24 h, the 10-year
-  stack at 40 × 6 h, the 5-year stack at 256 × 24 h, 256 × 6 h): HiGHS's IPM ends `OTHER_ERROR`,
-  then IPX without presolve runs into the 240000 s limit. To look at: why the IPM fails (it solves
-  the 5-year 40 × 6 h stack in 18 h), crossover off, or a looser tolerance, before any rerun.
+- **H2b's battery maxima: H2c** (submitted 3275282_1): the user, 2026-11-16: "Only rerun the
+  minimum of what is needed, and don't worry too much about HiGHS specific stuff right now. I will
+  try to get Gurobi up and running again at some point." So only the battery maxima at ε 5 and 10 %
+  (H11c: the constraint changes no other envelope). When done: collect H2c; with H2b lines 5–6 it is
+  the 256-node reference envelope for H11 at 256 nodes.
+- **Waiting for Gurobi** (the user, same day): H2b's failed lines (ε 1 % OOM at 64 GB, ε 2 % at its
+  5-day limit, ε 5 % onwind and offwind max `unknown`, both 6 h optima OOM at 64 GB) and H2's
+  unsolved large LPs (40 × 1 h single years, the 22-year stack at 40 × 24 h, the 10-year stack at
+  40 × 6 h, the 5-year stack at 256 × 24 h, 256 × 6 h; HiGHS's IPM `OTHER_ERROR`, then IPX at the
+  240000 s limit). No HiGHS-specific work and no rerun until Gurobi is available.
 - **Replica sampler, gas lags its dispatch** (H13 `full`, H14): with the step adaptation every
   carrier's level meets from both starts (H13 CPU, H14 device), but the gas probe gap stays +0.5 to
   +1.0 β_k∂K and the device's two family sets disagree on gas by 22 GW (offwind 15 GW); on the
@@ -284,6 +284,9 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   H11c).
 - H14 line 3 (`norep`) had stopped at its 1-day limit with a snapshot (step 3070/4500); resumed
   with a 2-day limit and its run id, 3274916_3 (the user: "Give H14 a longer time window").
+- `scripts/pypsa_baseline.py`: `senses=` (only the minima or maxima of the MGA); campaign H2c, the
+  battery maxima H2b lacks at 256 × 24 h (ε 5, 10 %), smoke-tested on 14 snapshots (both optimal,
+  bounded), pinned at 1f8cc56, submitted 3275282_1. H2/H2b's other failures left for Gurobi.
 
 ### 2026-11-07 (device: ground truth, the repair pass, H14)
 

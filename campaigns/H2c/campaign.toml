@@ -28,3 +28,8 @@ list = "campaigns/H2c/list.txt"
 submit = """
 sbatch --time=4-00:00:00 -c 4 --mem-per-cpu=16G --array=1 hpc/jobs/cpu_array.sbatch H2c campaigns/H2c/list.txt
 """
+commit = "1f8cc560750d98ab328ad67f70103930f762b632"
+created = "2026-11-16T12:56:49+01:00"
+code = "/p/projects/coen/esm/campaigns/H2c/code"
+runs = "/p/tmp/hellmann/esm/runs/H2c"
+archive = "/p/projects/coen/esm/archive/H2c"
