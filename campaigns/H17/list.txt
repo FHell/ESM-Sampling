@@ -1,0 +1,3 @@
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all FAMTIME=1 campaigns/H15/t40_24h.toml script device/scripts/opmix_device.jl heuristic 4000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all FAMTIME=1 campaigns/H15/t40_1h.toml script device/scripts/opmix_device.jl heuristic 300
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all FAMTIME=1 campaigns/H15/n256_24h.toml script device/scripts/opmix_device.jl heuristic 1000

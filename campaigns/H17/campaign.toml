@@ -1,0 +1,13 @@
+# Campaign H17 (docs/campaigns.md, row H17; ledger E34, docs/move_scaling.md §7)
+id = "H17"
+question = """After the cell–class aggregate storage blocks moved onto the partition tree with size buckets
+and a fixed budget (:sblkg{L}u{U}; commits 5be0a67, 2041e8e): what do a sweep and each family cost on
+the H100 at 40 nodes daily and hourly and at 256 nodes daily, how long do plan, compile and the host
+redraw take with 30–40 aggregate families instead of 5, and does the larger number of rounds
+(40 → 98 at 40 nodes daily) eat the gain? A cost check against H16 (40 nodes) and H15's 256-node
+line, not a mixing measurement."""
+design = """H15's driver, configs and starts at the new commit; every family, per-family timing at the end
+(FAMTIME=1): daily 4000 sweeps, hourly 300 sweeps, 256 nodes daily 1000 sweeps. Compare with
+H16-t40_24h (0.39 s device per sweep, the five :sblkg lengths 0.17 s of the 0.34 s the families sum
+to), H16-t40_1h (6.2 s; 3.8 s of 5.9 s) and H15's n256_24h line (FAMTIME at its end). Created without
+the precompile workload."""
