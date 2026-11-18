@@ -23,8 +23,15 @@ grows as $N$. The work, in this order, each step measured before the next is bui
    counts of every family (check C1 of the note). Run on a ladder: $T$ = 365, 730, 1460, 2920,
    8760 at 40 nodes; $N$ = 10, 40, 76, 256 at daily steps. The result is the exponent of the
    slowest relaxation in $T$ and in $N$ for the present families, and which scales are slow.
-2. **The hierarchy in time**: long storage sites on the first-exit region, ramped plateau ends
-   with dyadic ramp lengths, block lengths to $T/2$ (§6, item 1). Measured on the $T$ ladder.
+2. **The hierarchy in time**: long storage sites on the first-exit region (built 2026-11-18:
+   a site no longer grows with $T$, [../move_scaling.md](../move_scaling.md) §6; open: the box guard
+   holds 9–26 % of these sites at $t = 0$ ten to thirty sweeps after the H15 start, because the box
+   is soft and the `:soc` atoms leave about 1 % of the instants outside it; campaign H16 measures
+   the rate after relaxation, and the remedy if it matters is the region with up to $K$ exits,
+   Redesign A′ of the note), then ramped plateau ends with dyadic ramp lengths and block lengths to
+   $T/2$ (§6, item 1; the form of the ramps waits for the baseline: a plain ramp stops at the same
+   zero-discharge walls as the two-end move, a profile that scales the discharge inside a window
+   keeps zeros at zero). Measured on the $T$ ladder.
 3. **The hierarchy in space**: the intermediate levels of the partition tree for the cell
    templates, the Haar angle atoms and the aggregate storage blocks (bounded groups), and the
    local sparse families at $O(N)$ sites per step (§6, items 2–4). Measured on the $N$ ladder.
@@ -182,10 +189,11 @@ functions without the device, would bring it in. Not pursued: the GPU kernel cac
   move family at most $O(TN\log(TN))$ per sweep. The device families are within it; two carry
   per-move costs growing with N or T that dominate a full-Europe hourly sweep. Changes, in the
   order of [../move_scaling.md](../move_scaling.md) §4 (E33), all exact line moves:
-  1. long storage sites (`:slong`, `:slevel`, `:sxlong`, long plateaus) restricted to the
-     first-exit region (every raised instant inside its box; two masked reductions give the
-     ends, the interior columns go: O(G) per site instead of O(T)); then **ramped plateau
-     ends** of m steps (dyadic m). The ramps are a mixing requirement: a two-end plateau moves at
+  1. long storage sites restricted to the first-exit region (every raised instant inside its
+     box; two masked reductions give the ends, the interior columns go: O(G) entries per site
+     instead of O(T)): built for `:slong`, `:slongL`, `:slevel`, `:sxlong`, `:sxlongn`
+     ([moves/storage.md](moves/storage.md)), not yet for the plateau profile of long `:sblk`
+     blocks; then **ramped plateau ends** of m steps (dyadic m). The ramps are a mixing requirement: a two-end plateau moves at
      most about k·Δt of energy per draw, so the seasonal energy of hydro, PHS and H₂ relaxes
      about 600 times slower at hourly than at daily steps (prediction; check C6 of the note);
   2. `:sblkg` on bounded groups: sub-cells of the Haar tree inside countries, size buckets,
@@ -197,6 +205,11 @@ functions without the device, would bring it in. Not pursued: the GPU kernel cac
   5. `:tpot`'s constant (degree buckets, the linear rule, padded columns off column 1) after the
      checks of the note (odd-T classes, scatter contention);
   6. full dyadic lengths to T/2, even T, rounds tiled by chain, Float32.
+- **Host work per device call must scale too.** The redraw of the random sites between device
+  calls (`redraw_tables`) takes 8 s per call at 40 nodes daily and 231 s at hourly with every
+  family (H15 smoke): at hourly it is slower than the ten sweeps it serves. To do: profile it per
+  family after the first-exit change (the long storage sites carried tables of $T$ columns), and
+  bring what remains to $O(\text{sites})$ per call or onto the device.
 - ERA5 weather for full Europe; larger PyPSA-Eur builds (512, 1024 nodes, full); reference
   LPs on the HPC.
 - The first full-resolution run, 256 nodes × hourly with ERA5 weather and all model terms

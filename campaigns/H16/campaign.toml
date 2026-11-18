@@ -1,0 +1,14 @@
+# Campaign H16 (docs/campaigns.md, row H16; ledger E34, docs/mixing_ladder.md, docs/move_scaling.md §6)
+id = "H16"
+question = """After the first-exit region of the long-range storage moves (:slong, :slongL, :slevel,
+:sxlong, :sxlongn; commits 55fac46, 90e87b5): what do a sweep and each family cost on the H100 at
+40 nodes daily and hourly, what does the host's site redraw cost, and which fraction of the sites
+does the box guard hold at t = 0 once the operation has relaxed from the H15 starts? A cost and
+guard-rate check against H15's smoke and main lines, not a mixing measurement (too short for it)."""
+design = """H15's driver, configs (campaigns/H15/t40_24h.toml, t40_1h.toml: weather year 2013, heuristic
+capacities) and starts at the new commit; every family, per-family timing at the end (FAMTIME=1):
+line 1 daily 4000 sweeps (about 1 h of sweeps), line 2 hourly 300 sweeps (about 1.5 h). Read:
+summary_opmix.toml (device_s_per_sweep, redraw_s_per_call, guards: box and box_rate per family),
+family_cost.csv, the scalars' trend. Compare with H15-t40_24h-3311264_1 (0.68 s device per sweep,
+slong 0.135 s, redraw 8.0 s per call), H15-t40_1h-3311264_2 (18.1 s, redraw 231 s per call) and
+H15's main lines. Created without the precompile workload (two lines; the tracing compiles in the job)."""
