@@ -1,0 +1,13 @@
+# Campaign H15 (docs/campaigns.md, campaigns/H15/campaign.toml; ledger E34, docs/mixing_ladder.md):
+# operation mixing at fixed (k, x) on the device, 76 nodes daily (N ladder); model keys as
+# configs/chains40.toml; run by device/scripts/opmix_device.jl through hpc/run.sh (script mode).
+out = "results/h15_n76_24h.h5"
+data = "data/processed/model76.h5"
+basis = "haar"
+measure = "physical"
+levels = [[10, 24], [76, 24]]
+init = "heuristic"
+use_bias = false
+nchains = 4
+device_backend = "gpu"
+checkpoint_minutes = 20.0

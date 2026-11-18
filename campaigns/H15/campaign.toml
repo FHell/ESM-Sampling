@@ -1,0 +1,81 @@
+# Campaign H15 (docs/campaigns.md, row H15; ledger E34 in docs/experiments.md; docs/mixing_ladder.md;
+# docs/system/hpc.md). Prepared on login01; the commit of the code is the one hpc/new_campaign.sh pins
+# (it is recorded in every run.toml).
+id = "H15"
+question = """
+How does the operation's mixing at fixed (k, x) scale with T and N for the present device families:
+the exponent of the slowest relaxation in T (40 nodes; 24, 12, 6, 3, 1 h) and in N (daily; 40, 76,
+256 nodes), and which scales (dyadic blocks in time × the levels of the partition's Haar basis in
+space, per field) are slow; with every family (`all`) against the plain fast families (`fast`), in
+sweeps and in GPU seconds. The baseline for the hierarchy changes of roadmap.md "Current focus"."""
+design = """
+Driver device/scripts/opmix_device.jl through hpc/run.sh (script mode, device project) on
+gpu_array.sbatch (one H100, 16 cores, gpupreempt, requeued); docs/mixing_ladder.md describes the
+protocol. Operation sweeps only (no capacity or weather moves, no host adaptation), 4 chains in one
+batch: chains 1-2 from start A, 3-4 from start B (make_starts!: the long storage's state of charge in
+opposite seasonal phase, the dispatchable units of the two halves of the partition's first country
+contrast redispatched against each other with the flows that carry it), the same k and x in every
+chain, independent device streams; the random sites redrawn every 10 sweeps. Observables per sweep
+(tier A: the cost parts, the capacity scores per k field, per scale class the mean square and one
+coefficient) and every B_EVERY = sweeps/2000 sweeps (tier B: at most 16 coefficients per class), the
+class = field (stored energy per storage class, generation per dispatchable class, line export,
+shed, dump) × time depth of the year's bisection × space level of the field's Haar basis.
+Self-contained (hpc.md §6): the cluster's model files model.h5 (D1), model76.h5 (D1), model256.h5
+(D2); the start states made in each run from its config and seed. Capacities: `heuristic` (the
+set-up's heuristic capacities) on every line; `lp` (the reference LP at 40 nodes daily, solved by
+stage 1 into the shared cache; H10's LP: the same configuration keys) on the T ladder with every
+family (list_lp.txt). The capacities of every T come from the network's daily reference level
+(opmix_problem), so the T ladder samples at one k; the weather x is each configuration's own set-up
+draw (the same seed; the hourly draw is not the refinement of the daily one).
+The 10-node rung of the N ladder is dropped: no 10-node model file exists (prepare_data.py has no
+clustering option; the [10, 24] level of the configs is a coarse level, not a complete one, and the
+device runs only a complete level).
+Lines (list.txt, 14 tasks; list_lp.txt, 5 tasks), sweeps chosen from the cost estimates of
+docs/mixing_ladder.md §7 so that a line takes 1-30 h (estimates, H100, 4 chains; device + host):
+  all, heuristic: t40_24h 40000 (6 h), t40_12h 40000 (12 h), t40_6h 30000 (17 h), t40_3h 20000 (23 h),
+                  t40_1h 8000 (27 h), n76_24h 40000 (11 h), n256_24h 20000 (19 h);
+  fast, heuristic (A_EVERY = 4: a tier-A record every 4 sweeps, 4x the sweeps of the all line):
+                  t40_24h 160000 (1 h), t40_12h 160000 (2 h), t40_6h 120000 (2 h), t40_3h 80000 (3 h),
+                  t40_1h 32000 (3 h), n76_24h 160000 (1 h), n256_24h 80000 (2 h);
+  all, lp: the five T lines of `all, heuristic` (85 h together).
+About 210 GPU-hours in all, plus 10-30 min per line of set-up, compile and (FAMTIME=1, heuristic lines)
+the per-family timing at the end. The array asks for 3 days per task (2.5x the longest estimate);
+preemptible: snapshots every 20 minutes and at the stop file, resume from them (hpc.md §7). Archive:
+about 1-1.5 GB of record per line (opmix/*.h5), 20-25 GB in all; summaries to git.
+Resolution: a class is resolved when its window closes and the run after the starts' meeting is at
+least 50 tau long; the daily 40-node lines resolve tau up to about 700 sweeps (H10: 500-600 sweeps
+for the seasonal shapes of some units on the CPU kernels); where a finer step makes the seasonal
+classes slower than the run can resolve, the line reports lower bounds, flagged unresolved."""
+predictions = """
+P1 (move_scaling.md §3.1, check C6): the seasonal storage contrasts (stored_hydro, stored_PHS,
+stored_H2 at time depths 0-2, i.e. blocks of 1.5-6 months, space levels net and c*) relax as
+(Δt)^-2 with the present two-end plateau moves (slong, sxlong, the sblk lengths <= 32 steps): the
+exponent of their slowest tau against T on the T ladder is about 2 (16x from 24 h to 6 h). Falsified
+if the fitted exponent over the resolved rungs is below 1 with a standard error below 0.3, or if the
+6 h tau is less than 4x the daily one; then the walls of the end steps are not what limits the
+seasonal storage. If only 24 h and 12 h resolve, the lower bounds of the finer rungs must still be
+consistent with 2 (a resolved 6 h tau below 4x daily falsifies).
+P2 (move_scaling.md §3.2): the long-wavelength spatial contrasts (export and gen_gas at space levels
+net, c0, c1, time mean and depths 0-3) relax as N with the nodal moves the device has (no
+intermediate partition levels between country and node): exponent about 1 on the N ladder
+(40, 76, 256, daily). Falsified if the exponent is below 0.5 with a standard error below 0.25 (the
+country-level cells and the sparse families already act as a hierarchy) or above 1.5 (worse than
+the nodal diffusion picture).
+P3: every family is worth its cost: the slowest seasonal and long-range classes have a smaller tau
+in GPU seconds with `all` than with `fast` at every rung. Falsified if `fast` is not slower in GPU
+seconds at the daily rung.
+P4 (move_scaling.md §3.1): no slow battery mode at hourly steps: the battery's slowest class at 1 h
+within 2x of its slowest class at 24 h (in sweeps)."""
+list = "campaigns/H15/list.txt campaigns/H15/list_lp.txt"
+create = "ESM_DEVICE_WORKLOAD=fast,all bash hpc/new_campaign.sh H15"
+stage1 = "sbatch --time=02:00:00 hpc/jobs/build.sbatch H15 campaigns/H15/t40_24h.toml script scripts/lp_reference.jl"
+stage2 = "sbatch --time=3-00:00:00 --array=1-14%7 hpc/jobs/gpu_array.sbatch H15 campaigns/H15/list.txt"
+stage2_lp = "sbatch --time=3-00:00:00 --dependency=afterok:<job id of stage 1> --array=1-5%5 hpc/jobs/gpu_array.sbatch H15 campaigns/H15/list_lp.txt"
+collect = "bash hpc/collect.sh H15"
+analysis = """
+Per run the driver writes summary_opmix.toml, summary_scales.csv, summary_scalars.csv (and
+family_cost.csv); scripts/mixing/opmix_scales.jl run <run dir> re-analyses a record from the archive.
+After collect: julia --project=. scripts/mixing/opmix_scales.jl ladder campaigns/H15/ladder
+campaigns/H15/runs/* (the T and N ladders per capacities and family set: tau in sweeps and GPU
+seconds per scale key, the fitted exponents with their standard errors, unresolved rungs as lower
+bounds out of the fit)."""

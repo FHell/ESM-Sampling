@@ -1,0 +1,15 @@
+# Campaign H15 (docs/campaigns.md, campaigns/H15/campaign.toml; ledger E34, docs/mixing_ladder.md):
+# operation mixing at fixed (k, x) on the device, 40 nodes, 3 h steps (T ladder). The model keys
+# are those of configs/chains40.toml (so the daily reference configuration, whose capacities every
+# T of the ladder uses, is H10's: the same LP cache entry); run by device/scripts/opmix_device.jl
+# through hpc/run.sh (script mode), which sets out, checkpoint, stop_file and the caches.
+out = "results/h15_t40_3h.h5"
+data = "data/processed/model.h5"
+basis = "haar"
+measure = "physical"
+levels = [[10, 24], [40, 24], [40, 3]]
+init = "heuristic"
+use_bias = false
+nchains = 4
+device_backend = "gpu"
+checkpoint_minutes = 20.0

@@ -1,0 +1,13 @@
+# Campaign H15: the local smoke configuration of device/scripts/opmix_device.jl through hpc/run.sh
+# (40 nodes daily as t40_24h.toml, on Reactant's CPU backend; docs/mixing_ladder.md §6). Not a line
+# of the campaign.
+out = "results/h15_smoke_cpu.h5"
+data = "data/processed/model.h5"
+basis = "haar"
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+nchains = 4
+device_backend = "cpu"
+checkpoint_minutes = 20.0

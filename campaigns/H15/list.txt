@@ -1,0 +1,14 @@
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all FAMTIME=1 campaigns/H15/t40_24h.toml script device/scripts/opmix_device.jl heuristic 40000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all FAMTIME=1 campaigns/H15/t40_12h.toml script device/scripts/opmix_device.jl heuristic 40000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all FAMTIME=1 campaigns/H15/t40_6h.toml script device/scripts/opmix_device.jl heuristic 30000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all FAMTIME=1 campaigns/H15/t40_3h.toml script device/scripts/opmix_device.jl heuristic 20000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all FAMTIME=1 campaigns/H15/t40_1h.toml script device/scripts/opmix_device.jl heuristic 8000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all FAMTIME=1 campaigns/H15/n76_24h.toml script device/scripts/opmix_device.jl heuristic 40000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all FAMTIME=1 campaigns/H15/n256_24h.toml script device/scripts/opmix_device.jl heuristic 20000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=fast A_EVERY=4 FAMTIME=1 campaigns/H15/t40_24h.toml script device/scripts/opmix_device.jl heuristic 160000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=fast A_EVERY=4 FAMTIME=1 campaigns/H15/t40_12h.toml script device/scripts/opmix_device.jl heuristic 160000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=fast A_EVERY=4 FAMTIME=1 campaigns/H15/t40_6h.toml script device/scripts/opmix_device.jl heuristic 120000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=fast A_EVERY=4 FAMTIME=1 campaigns/H15/t40_3h.toml script device/scripts/opmix_device.jl heuristic 80000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=fast A_EVERY=4 FAMTIME=1 campaigns/H15/t40_1h.toml script device/scripts/opmix_device.jl heuristic 32000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=fast A_EVERY=4 FAMTIME=1 campaigns/H15/n76_24h.toml script device/scripts/opmix_device.jl heuristic 160000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=fast A_EVERY=4 FAMTIME=1 campaigns/H15/n256_24h.toml script device/scripts/opmix_device.jl heuristic 80000

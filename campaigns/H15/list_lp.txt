@@ -1,0 +1,5 @@
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H15/t40_24h.toml script device/scripts/opmix_device.jl lp 40000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H15/t40_12h.toml script device/scripts/opmix_device.jl lp 40000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H15/t40_6h.toml script device/scripts/opmix_device.jl lp 30000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H15/t40_3h.toml script device/scripts/opmix_device.jl lp 20000
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H15/t40_1h.toml script device/scripts/opmix_device.jl lp 8000
