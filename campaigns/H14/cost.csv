@@ -1,5 +1,5 @@
 level,run_id,stage,attempts,wall_h,alloc_core_h,cpu_h,gpu_h,energy_kwh,status,note
-campaign,H14,,2,6.3592,101.7467,7.4925,6.3592,11.5707,,2 runs
+campaign,H14,,4,44.0003,704.0044,46.0998,44.0003,68.9250,,3 runs
 run,H14-rep40-2959725_1,,1,5.8364,93.3822,6.7500,5.8364,10.6581,finished,
 device,H14-rep40-2959725_1,compile_copy,,0.0001,0.0009,,0.0001,,,wall of the device compile
 device,H14-rep40-2959725_1,compile_langevin,,0.0018,0.0285,,0.0018,,,wall of the device compile
@@ -16,3 +16,10 @@ device,H14-rep40-2959725_2,compile_rebuild,,0.0008,0.0130,,0.0008,,,wall of the 
 device,H14-rep40-2959725_2,compile_repair,,0.0057,0.0919,,0.0057,,,wall of the device compile
 device,H14-rep40-2959725_2,compile_score,,0.0011,0.0179,,0.0011,,,wall of the device compile
 device,H14-rep40-2959725_2,compile_weather,,0.0006,0.0099,,0.0006,,,wall of the device compile
+run,H14-rep40_norep-2959725_3,,2,37.6411,602.2578,38.6072,37.6411,57.3542,finished,
+device,H14-rep40_norep-2959725_3,compile_copy,,0.0001,0.0009,,0.0001,,,wall of the device compile
+device,H14-rep40_norep-2959725_3,compile_langevin,,0.0018,0.0285,,0.0018,,,wall of the device compile
+device,H14-rep40_norep-2959725_3,compile_operation,,0.1232,1.9711,,0.1232,,,wall of the device compile
+device,H14-rep40_norep-2959725_3,compile_rebuild,,0.0008,0.0123,,0.0008,,,wall of the device compile
+device,H14-rep40_norep-2959725_3,compile_score,,0.0012,0.0198,,0.0012,,,wall of the device compile
+device,H14-rep40_norep-2959725_3,compile_weather,,0.0007,0.0105,,0.0007,,,wall of the device compile
