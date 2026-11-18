@@ -1,0 +1,21 @@
+total_cost_eur_per_a = 207346091637.30765
+eps = [0.05, 0.1]
+resolution = "24h"
+seconds_total = 64371.40072584152
+maxrss_MB = 14624.41015625
+
+[envelope]
+
+[envelope."eps_0.05"]
+
+[envelope."eps_0.05".battery]
+max_MW = 871748.8918138628
+optimum_MW = 0.0010934128349489528
+status = ["ok:optimal"]
+
+[envelope."eps_0.1"]
+
+[envelope."eps_0.1".battery]
+max_MW = 1743053.4890847707
+optimum_MW = 0.0010934128349489528
+status = ["ok:optimal"]

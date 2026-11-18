@@ -1,0 +1,122 @@
+[[attempt]]
+run_id = "H2c-pypsa256-3275282_1"
+campaign = "H2c"
+config = "campaigns/H2c/configs/pypsa256.toml"
+config_sha = "6acca46570a2a6bc"
+commit = "1f8cc560750d98ab328ad67f70103930f762b632"
+julia = "1.12.2"
+data = "/p/projects/coen/esm/external/pypsa-eur/resources/esm256/networks/composed_2050.nc"
+data_sha = "db509f6020f7f10e"
+mode = "python"
+command = "uv run --frozen python scripts/pypsa_baseline.py /p/tmp/hellmann/esm/runs/H2c/H2c-pypsa256-3275282_1/config.toml resolution=24h eps=0.05,0.1 carriers=battery senses=max"
+job_id = "3275282"
+array_task = "1"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c02"
+cpus = 12
+threads = "julia 12, blas 1, omp 1, lp 12"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-11-16T12:56:58+01:00"
+end = "2026-11-16T23:04:26+01:00"
+exit = 143
+status = "preempted"
+signal = "TERM"
+elapsed = "10:07:28"
+max_rss = "19654000K"
+total_cpu = "10:04:29"
+energy_j = "24422850"
+outputs = [
+    "config.toml 450",
+    "stages.csv 116",
+    "run.toml 949",
+    "config.orig.toml 688",
+    "run.log 17912",
+]
+
+[[attempt]]
+run_id = "H2c-pypsa256-3275282_1"
+campaign = "H2c"
+config = "campaigns/H2c/configs/pypsa256.toml"
+config_sha = "6acca46570a2a6bc"
+commit = "1f8cc560750d98ab328ad67f70103930f762b632"
+julia = "1.12.2"
+data = "/p/projects/coen/esm/external/pypsa-eur/resources/esm256/networks/composed_2050.nc"
+data_sha = "db509f6020f7f10e"
+mode = "python"
+command = "uv run --frozen python scripts/pypsa_baseline.py /p/tmp/hellmann/esm/runs/H2c/H2c-pypsa256-3275282_1/config.toml resolution=24h eps=0.05,0.1 carriers=battery senses=max"
+job_id = "3275282"
+array_task = "1"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c02"
+cpus = 12
+threads = "julia 12, blas 1, omp 1, lp 12"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 1
+start = "2026-11-16T23:07:29+01:00"
+end = "2026-11-16T23:43:27+01:00"
+exit = 143
+status = "preempted"
+signal = "TERM"
+elapsed = "00:35:57"
+max_rss = "6537136K"
+total_cpu = "35:46.964"
+energy_j = "1510270"
+outputs = [
+    "config.toml 450",
+    "stages.csv 182",
+    "run.toml 2014",
+    "config.orig.toml 688",
+    "run.log 25386",
+]
+
+[[attempt]]
+run_id = "H2c-pypsa256-3275282_1"
+campaign = "H2c"
+config = "campaigns/H2c/configs/pypsa256.toml"
+config_sha = "6acca46570a2a6bc"
+commit = "1f8cc560750d98ab328ad67f70103930f762b632"
+julia = "1.12.2"
+data = "/p/projects/coen/esm/external/pypsa-eur/resources/esm256/networks/composed_2050.nc"
+data_sha = "db509f6020f7f10e"
+mode = "python"
+command = "uv run --frozen python scripts/pypsa_baseline.py /p/tmp/hellmann/esm/runs/H2c/H2c-pypsa256-3275282_1/config.toml resolution=24h eps=0.05,0.1 carriers=battery senses=max"
+job_id = "3275282"
+array_task = "1"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c01"
+cpus = 12
+threads = "julia 12, blas 1, omp 1, lp 12"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 2
+start = "2026-11-16T23:46:30+01:00"
+end = "2026-11-17T17:39:29+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "17:52:59"
+max_rss = "15334608K"
+total_cpu = "17:47:54"
+energy_j = "41693580"
+outputs = [
+    "config.toml 450",
+    "stages.csv 509",
+    "mga_capacity_pypsa.csv 5241",
+    "run.toml 3074",
+    "mga_pypsa.csv 251",
+    "config.orig.toml 688",
+    "run.log 112563",
+    "summary_pypsa.toml 3253",
+    "summary_mga_pypsa.toml 431",
+    "capacity_pypsa.csv 1673",
+]
+
