@@ -12,3 +12,8 @@ summary_opmix.toml (device_s_per_sweep, redraw_s_per_call, guards: box and box_r
 family_cost.csv, the scalars' trend. Compare with H15-t40_24h-3311264_1 (0.68 s device per sweep,
 slong 0.135 s, redraw 8.0 s per call), H15-t40_1h-3311264_2 (18.1 s, redraw 231 s per call) and
 H15's main lines. Created without the precompile workload (two lines; the tracing compiles in the job)."""
+commit = "3f0374e664ed5be6277c2ce9ec067e3ae2ad4712"
+created = "2026-11-18T17:16:56+01:00"
+code = "/p/projects/coen/esm/campaigns/H16/code"
+runs = "/p/tmp/hellmann/esm/runs/H16"
+archive = "/p/projects/coen/esm/archive/H16"
