@@ -1,0 +1,291 @@
+# Operation mixing on a ladder of T and N: the instrument (E34) and campaign H15
+
+> Development note of experiment E34 ([experiments.md](experiments.md)), 2026-11-18: the
+> instrument that measures how the operation's mixing at fixed (k, x) scales with the time steps T
+> and the nodes N, built by the implementation subagent on login01 for the main session (the
+> question: [system/roadmap.md](system/roadmap.md) "Current focus", item 1), and the campaign H15
+> that runs it on the ladder. The cost side of the question is [move_scaling.md](move_scaling.md);
+> its check C1 (plan counts) is §5 here. Numbers marked "estimate" are not measurements.
+
+## 0. What is measured
+
+At fixed capacities k and weather x, the operation (dispatch, states of charge, angles, links) is a
+target of its own; its mixing under the device's operation families is what every capacity step
+consumes (the scores). The instrument runs the operation sweeps of a device program from two
+far-apart starts and records, per sweep, observables ordered by scale: dyadic blocks in time ×
+the levels of the partition's Haar basis in space, per field. Per (field, time scale, space level)
+it reports the integrated autocorrelation time τ in sweeps, the lag-1 decorrelation, the sweep at
+which the two starts meet, and the stationary spread; across runs, the exponent of the slowest τ
+against T and against N. A τ that the run cannot resolve is reported as unresolved (a lower
+bound), never as a number to fit.
+
+## 1. Protocol (`device/scripts/opmix_device.jl`)
+
+- **Kernel.** The plan's families (`FAMILIES=all`: `device_families` without host adaptation, 35
+  families at every rung of the ladder — the plain, compensated, block, aggregate, cell, sparse,
+  long-storage and storage-pair families; `:tdir*`, `:tcut*` and `:dshp*` have no source without
+  the adaptation and are dropped by `plan`; `FAMILIES=fast`: `FAMILIES_FAST`, 7 families), run by
+  `run_sweeps_g` exactly as in the drivers. No capacity or weather moves, no host adaptation: the
+  kernel is fixed during a run. The random sites of the sparse, aggregate, storage-pair, long-storage,
+  `:spair` and cell families are redrawn every `REDRAW_EVERY` = 10 sweeps (the drivers redraw at
+  every host checkpoint, `device_sweeps` = 10), each redraw computed on a host thread during the
+  device calls before it; the kernel is then a fixed mixture over the draws.
+- **Chains.** One batch of `nchains` = 4: chains 1–2 from start A, 3–4 from start B, the same k and x
+  in all four, independent device streams (Reactant's RNG draws a uniform per chain and site).
+- **Capacities** (`opmix_problem`). "heuristic" (the set-up's heuristic capacities) or "lp" (the
+  reference LP), H10's two configurations, taken from the network's *reference configuration*: the
+  run's config with its levels cut after the first complete level (the daily level in every
+  ladder config) and `init` = the capacity choice. A daily run is its own reference; a finer run
+  sets up with `init = "heuristic"` (no LP at the fine levels) and takes k (node values) from a
+  second set-up of the reference configuration. This is needed: the hourly set-up's own heuristic
+  capacities differ from the daily ones by up to 195 MW (gas) and 9.8 MW (battery), because the
+  weather model and draw depend on the level set. The weather x of a run is its own set-up draw
+  (same seed): the hourly x is not the refinement of the daily one. The 40-node "lp" LP is H10's
+  (same configuration keys, the same cache entry; solved locally: objective 8.4454·10¹⁰ €/a, capex
+  6.8013·10¹⁰ €/a, as H10's stage 1).
+- **Base dispatch.** The reference state's dispatch refined in time: utilizations, angles and links
+  constant within a reference step, states of charge interpolated linearly (cyclic), so the powers
+  are kept. For "heuristic" that is the interior centre (utilizations and states of charge ½,
+  angles 0), for "lp" the LP's dispatch.
+- **Record** (§3) after every device call of `A_EVERY` sweeps (default 1): the state downloaded, the
+  residual cache rebuilt on the device (as the drivers at their checkpoints), the observables
+  computed on the host from the plain arrays (`cost_parts`, `cap_score`: the ground truth). The
+  record is written in segments at every snapshot.
+- **Preemption.** As the other device runs through `hpc/run.sh`: the stop file is checked after
+  every call; a snapshot (its own layout: the node arrays of every chain and the counters, data.md
+  §7) is written every `checkpoint_minutes` and at the stop file, which then ends the run with exit
+  75. A resumed run rebuilds the problem, the starts and the plan from the config (the plan from the
+  *starts*, so the slope-jump caps — probed from the initial sites — are those of the first attempt),
+  replaces the node arrays from the snapshot and rebuilds the residual cache. Restored: the states,
+  the sweep counter, the record, the timing and guard totals. Not restored: Reactant's stream and
+  the redraw stream (re-seeded from seed and restart count, as the drivers), the pending redraw,
+  the records after the last snapshot (recomputed). Segments written after the snapshot (a crash
+  between the two writes) are removed.
+- **Cost.** Device seconds per sweep (the operation program, the rebuild and the download sync),
+  host seconds per record, the compile time, `stages.csv`; with `FAMTIME=1` every family compiled
+  and timed alone after the run (`family_cost.csv`, as `profile_families.jl` without the profiler).
+  The guard counts per family (root guard, slope-jump cap) and the cap rate per line move are in
+  the summary: a cap rate of more than a per cent means the kernel measured is not the intended one.
+
+## 2. The two starts (`make_starts!`)
+
+The coordinates expected to be slow are the seasonal pattern of the long storage and the regional
+dispatch shares with the long-range flows that carry them. Both starts differ from the base only
+there, as mirror images, so their distance is in exactly those coordinates; everything else (the
+fast coordinates) starts from the same base. Deterministic (no random numbers), at every shape,
+without an LP at that shape.
+
+- **Seasonal storage.** For every unit with at least `storage_long_hours` = 24 h (hydro, PHS ≥ 24 h,
+  H₂; the units of `:slong`): e(τ) = ½ ± a cos(2π(τ − ½)/T − π/4), A full in mid-February and empty
+  in mid-August, B the reverse. The phase π/4 gives the halves and the quarters of the year nonzero
+  contrasts (a plain cosine has none at the first bisection). The amplitude
+  a = min(0.45, ½ · TΔt/(2πh)) keeps the charging power of the swing within half the rating; a unit
+  that cannot charge (ηin ≤ 0: reservoir hydro) rises only with its inflow, so ½ × inflow instead
+  of ½. At 40 nodes: H₂ and the long PHS 0.45; the 16 hydro reservoirs (805–105 263 h) 0.002–0.26.
+  The battery keeps the base. The swing is the largest one the units can follow at their rating:
+  for a reservoir of 10⁵ h the seasonal swing is physically a few per mille of its energy.
+- **Regional redispatch and flows.** The first country contrast of the node basis (`tilt_sign`:
+  the Haar vector that splits the network's countries into two halves along the Fiedler order of
+  their quotient graph) splits the nodes into "+" and "−". In every step and AC component, start A
+  raises the dispatchable units of the "+" half by a common fraction of their headroom and lowers
+  those of the "−" half by the same power (B the reverse), X = 0.8 · min(headroom raised, output
+  lowered); the angles take Δθ = L⁺Δp (L the susceptance Laplacian of the component), so the flows
+  carry the change and the nodal residuals stay those of the base. Per step the change is scaled
+  down so that no line exceeds max(0.9 × rating, its base loading). Commitment is raised to cover
+  the output where a unit is committable (none in the ladder's model).
+- **Validity** (40 nodes daily, heuristic): both starts have finite cost and no box penalty; they
+  inherit the base's imbalance (the interior centre is far from equilibrium in the fast
+  coordinates): operation cost 4.84·10¹¹ (A) and 4.70·10¹¹ € (B), shed 1.10·10⁸ and 1.08·10⁸ MWh,
+  dump 9.88·10⁸ and 9.86·10⁸ MWh, penalty 0. The redispatch is 46 GW per step on average; the line
+  limits scale it down in every step (mean scale 0.87). The seasonal swing is not compensated: its
+  storage power changes the nodal residuals (by up to 1.4 GW at a node); the test checks that the
+  redispatch leaves the residual of the base with the starts' states of charge unchanged.
+- **With the LP capacities** (40 × 6 h, the daily LP's dispatch refined in time on the 6 h weather
+  draw): the base is further from equilibrium (operation cost 1.40·10¹² €, shed 4.6·10⁸ MWh: the
+  daily LP's dispatch does not fit the 6 h draw), and the LP's flows sit near their limits, so the
+  line limits scale the redispatch to 0.28 on average (2.6 GW per step instead of 46 GW with the
+  heuristic capacities): the two LP starts are far apart in the seasonal storage but less so in
+  the regional shares. The capacities of the 6 h set-up equal the daily LP's to 10⁻¹¹ MW.
+- **What they do not cover.** The battery and the intra-day storage pattern, the links, and spatial
+  patterns other than the first country contrast start equal in A and B; their mixing is still
+  measured (τ, 1 − ρ₁), but their meeting sweep is trivially early.
+
+## 3. Observables
+
+- **Fields** (node values T × support): the stored energy (MWh) of every storage class (battery, H₂,
+  PHS, hydro); the generation (MW) of every dispatchable class (nuclear, ror, gas: the classes with a
+  utilization field); the nodal export over the AC lines (MW, Σ_e D_ne b(θ_a − θ_b): what the flows
+  transport); the shed and dump (MW, from the residual). 10 fields at every rung.
+- **Time scales.** The Haar basis of the path of T steps by balanced bisection, the bisection of
+  `haar_basis` with singleton cells (`PathHaar`): the annual mean, then per depth d the contrasts of
+  the two halves of every block of depth d (first half ⌊n/2⌋ steps). It is orthonormal and complete
+  for any T — T not a power of two is handled by uneven halves, never by padding. Depth d has
+  block lengths ≈ T/2^(d+1) steps, i.e. the same length in hours at every T (8760/2^(d+1) h):
+  depth 0 the half-years, 1 the quarters, …, 8 the days (at T = 365 the deepest, with blocks of 1–2
+  days), 13 the hours (T = 8760). The coefficients are computed by prefix sums, O(T) per column.
+- **Space levels.** Per field the model's own basis of its support, `haar_basis(E.parts, support;
+  edges)` (equal to the field bases of the model, tested): the field total ("net"), the contrasts
+  between countries in their balanced binary tree ("c0" the first split, "c1", …), the contrasts
+  between nodes inside a country ("n0", …). The depth of a vector is the number of vectors of its
+  partition level whose support strictly contains its own. At 40 nodes c0–c4 and n0–n3; at 256
+  nodes n0–n6.
+- **Scale classes and the stored subsample.** Two-way coefficients C = U_tᵀ X U_s per field and
+  chain. A class is (field, time depth, space level), with n = (time vectors at that depth) × (space
+  vectors at that level) coefficients. Stored per sweep (tier A): per class the mean square of all
+  its n coefficients (the power, a complete aggregate) and its first subsample coefficient; every
+  `B_EVERY` sweeps (tier B, default sweeps/2000): the subsample, all coefficients of a class with at
+  most 16, else 16 drawn by MersenneTwister(seed · 1 000 003 + 7919 field + 97(depth + 2) + level
+  index) — fixed by the configuration. The coarse classes are thus stored whole, the fine ones as a
+  fixed seeded sample. Float32.
+- **Scalars** per sweep: operation cost and its parts (generation, storage, shed and dump in MWh,
+  box penalty, CO₂), the capacity score summed over the units of every k field (`cap_score` at the
+  state: what the capacity step consumes), the residual cache drift.
+- **Sizes** (4 chains): 890 classes at 40 × 24 h, 1068 at 6 h, 1157 at 3 h, 1335 at 1 h, 1040 at 76
+  nodes, 1180 at 256 nodes; a tier-A record 29–43 kB, a tier-B record 166–280 kB. A 40-node daily run of 40 000
+  sweeps: 1.2 GB tier A + 0.3 GB tier B; an hourly run of 8000 sweeps about 0.9 GB (estimate).
+  Host time of a record with 4 threads on login01: 0.09 s (40 × 24 h), 0.33 s (6 h), 0.46 s (3 h),
+  0.94 s (1 h), 0.10 s (76 nodes), 0.37 s (256 nodes).
+
+## 4. Estimators and their limits (`scripts/mixing/scale_lib.jl`)
+
+- **τ_int**: Sokal's automatic window (c = 5) on the autocovariance pooled over the four chains
+  around their common mean (FFT, radix 2), in sweeps (records × lag). The common mean makes chains
+  that have not met keep ρ(t) high. **Unresolved** when the window does not close before n/3 lags,
+  when the starts have not met, or when the analysed segment is shorter than 50 τ. Checked on seeded
+  AR(1) series (4 chains × 2·10⁵): τ = 3.02 and 18.1 against 3 and 19 (within 7 %), 1 − ρ₁ within
+  0.01; a random walk comes out unresolved.
+- **1 − ρ₁**: from tier A, at the tier-A lag (1 sweep, or `A_EVERY`); how much one sweep moves a
+  coefficient relative to its stationary spread.
+- **Meeting sweep**: blocks of max(5, n/100) records; a block agrees when the two starts' means
+  differ by at most the within-start spread (the pooled sd of the values of each start in the
+  block); the meeting block is the first agreeing block from which ≥ 90 % of the blocks agree, and
+  "not met" when that tail is shorter than 10 % of the run. On a synthetic pair with an offset
+  D e^{−t/λ} (D = 40 sd, λ = 300) it meets near λ ln(D/s) ≈ 1100, a constant offset of 3 sd never
+  meets, equal starts meet in the first block.
+- **Segment and sd**: the records after max(meeting, n/10) (the second half when not met); the
+  stationary sd is the pooled sd there.
+- **Per class** (`summary_scales.csv`): the worst τ over the tier-B subsample, its median, the
+  number unresolved, the smallest and median 1 − ρ₁ (tier A), the latest meeting sweep and the
+  number not met, the median sd; the same statistics of the class power.
+- **Ladder** (`opmix_scales.jl ladder`): per ladder (T ladder at fixed N, capacities and family set;
+  N ladder at fixed T) and scale key — every (field, depth, level) present at every rung, and per
+  field the slowest class, the slowest per depth and per space kind — the least-squares slope of
+  log τ on log T (log N) over the resolved rungs, with its standard error; τ also in device seconds
+  (τ × device seconds per sweep). Unresolved rungs are listed as lower bounds and stay out of the fit.
+- **Limits.** The subsample can miss the slowest coefficient of a fine class (the class power
+  covers all of them, as one nonlinear statistic). τ_int of linear coefficients misses modes that
+  are slow only in nonlinear functionals (a variance, a wall occupancy) except through the power.
+  The meeting rule depends on the block length and the 1-sd threshold; with the stationary spread
+  of a fine coefficient large against the starts' difference, the starts "meet" at once. A class
+  whose sd is 0 in both starts (a unit with k = 0, shed at equilibrium) has τ NaN. τ of a run that
+  has not met is not reported as a number. The sd is pooled over chains and so includes the
+  between-chain spread of an unmet coordinate.
+
+## 5. Plan counts (check C1 of move_scaling.md §4.2)
+
+`device/scripts/plan_counts.jl` on plain arrays (no compile), `families = :all` without adaptation
+(so no `:tdir*`, `:tcut*`, `:dshp*`: their sources come from the host adaptation), heuristic
+capacities, the starts of §2, 4 chains, 256 MB budget, the GPU's jump-form choice. Full tables:
+`campaigns/H15/plan_counts/plan_counts_<config>.csv`, made by
+`FAMILIES=all nice -n 19 julia --project=device -t 4 device/scripts/plan_counts.jl <out dir> campaigns/H15/t40_24h.toml …`.
+
+Shapes: 40 nodes (79 lines, 8 links, 70 dispatchable and 117 storage units), 76 nodes (130 lines,
+27 links, 141 and 243 units, 27 countries), 256 nodes (480 lines, 4 links, 390 and 632 units).
+`gmax` = 3 at every shape (nuclear, ror and gas at some nodes; the note's table §0 says 2 — ror has a
+utilization field), `family_degree` 7 (40, 76) and 8 (256), `block_umax` 14 (40, 76) and 83 (256),
+cells per level [1, 10, 40], [1, 27, 76], [1, 10, 256] with largest cells [N, 14, 1] and
+[256, 83, 1], distance-2 colours 9 (40, 76) and 10 (256), time classes [182, 182, 1] at T = 365 and
+two even classes otherwise. Plan time (host, login01, 4 threads, after the first): 62 s (40 × 24 h),
+120 s (12 h), 184 s (6 h), 281 s (3 h), 625 s (1 h; 12.7 GB resident in the session), 130 s (76), 387 s (256): every
+shape of the ladder builds on the login node, the hourly one in about 10 minutes (each hourly run
+builds it again at its start).
+
+Moves per chain and sweep over T·N, slope-jump cap and entries per site (before the cap) of the
+families that carry the scaling questions:
+
+| family | 40 × 24 h | 40 × 6 h | 40 × 3 h | 40 × 1 h | 76 × 24 h | 256 × 24 h | prediction (note §4.2) | verdict |
+|---|---|---|---|---|---|---|---|---|
+| `gen0`, `soc`, `tsoc`, `spair0` (moves/TN) | 1.75, 2.93, 2.93, 2.93 | same | same | same | –, 3.20, 3.20, – | –, 2.47, 2.47, – | sites ∝ NT | holds (∝ units per node) |
+| `tpot` moves/TN; cap; entries | 0.975; 141; 181 | 0.975; 141; 181 | 0.975; 141; 181 | 0.975; 141; 181 | 0.961; 156; 181 | 1.000; 151; 204 | entries +7 % from 40 to 256 | cap +7 %, entries +13 % |
+| `xpair` entries | 1369 | 1369 | 1369 | 1369 | 2593 | 9737 | ∝ N | 7.1× for 6.4× N |
+| `cell1` entries | 321 | 321 | 321 | 321 | 609 | 2049 | ∝ N | 6.4× |
+| `sblkg2` / `sblkg32` entries | 1513 / 16 633 | same | same | same | same | 8965 / 98 605 | ∝ U_max (14 → 83) | 5.9× |
+| `slong` cap; entries; cap/T | 2185; 7696; 6.0 | 8658; 30 691; 5.9 | 17 445; 61 351; 6.0 | 51 907; 183 991; 5.9 | 2230; 7696; 6.1 | 2299; 7696; 6.3 | ≈ 5.7 T | holds (raw entries 21 T) |
+| `slong` sites per sweep | 1888 | 1888 | 1888 | 1888 | 4448 | 10 944 | 32 S_long | holds |
+| `sxlong` cap; entries | 4087; 22 715 | 17 449; 86 225 | 33 436; 170 905 | 105 388; 509 625 | 4636; 22 715 | 4915; 22 843 | ∝ T | holds |
+| `xloc` moves per sweep | 978 (2.7 T) | 3972 (2.7 T) | 7925 (2.7 T) | 23 684 (2.7 T) | 1586 (4.3 T) | 2273 (6.2 T) | 3–8 T, independent of N | ∝ T; grows slowly with N within `sparse_pack` |
+| `sxpair` moves per sweep | 326 | 1314 | 2646 | 7886 | 668 | 817 | ≤ 8 T | 0.9–2.2 T |
+
+Rounds per sweep: the plain and compensated families 3–12 at 40 × 24 h and up to 24–28 at 3 h
+(`tsoc`, `sblk2`, `sblkg2/4` split by the 256 MB budget), `tpot` 27 (365, odd T), 18 (730, 1460),
+26 (2920), 60 (8760), 40 (256 nodes), `slong` 96 at every shape (32 plateaus × 3 storage slots per
+node), not split up to 3 h at 40 nodes (40 sites per round) and split at 1 h into 128 rounds of 20
+sites (2.9·10⁵ elements per site); at 1 h `sxlongn` 28 rounds of 5 sites (1.6·10⁶ elements per site),
+`tsoc` 64, `sblk2` and `sblkg2` 76 rounds. The record at 1 h: 1335 classes, a tier-A record 43 kB, a
+tier-B record 280 kB, 0.94 s of host time per record with 4 threads. The predictions of the note's §4.2 C1 hold;
+`tpot`'s entries grow 13 % from 40 to 256 nodes (the note: +7 %, its cap), so its measured 1.8× per
+move between H5's shapes stays unexplained by the site size, as the note says.
+
+## 6. Smoke tests (local, login01)
+
+- **Arrays** (`COMPILE=0`, 40 × 24 h, heuristic): fast families 7.1 s per sweep, every family
+  275 s per sweep (the array form is the reference, not fast); a run of 8 sweeps resumed to 12 from
+  its final snapshot continued the record in a second segment. Operation cost after 3 sweeps of
+  every family: A 1.05·10¹¹, B 5.7·10¹⁰ €; after 12 fast sweeps A 9.6·10¹⁰, B 5.7·10¹⁰ (the two
+  starts' redispatch costs differ: the "+" half's gas is the dearer to raise).
+- **Compiled** (Reactant CPU backend, fast families, through `hpc/run.sh` in script mode from a
+  local campaign directory with a worktree at the final commit 7bed7f2,
+  `campaigns/H15/smoke_cpu.toml`, 120 sweeps): set-up 111 s, compile 156 s (operation sweeps) + 55 s
+  (rebuild); the stop file at sweep 26 gave the snapshot, exit 75 and the run status `checkpointed`;
+  the second attempt resumed at sweep 26 (restart 1), finished the 120 sweeps (0.74 s device and
+  0.42 s host per sweep; 5·10⁻⁵ s in all spent waiting for a redraw; the XLA CPU backend used about
+  8 cores) and wrote the summaries (`finished`, archived without the snapshot). The device's
+  residual rebuild and the host's `cost_parts` of the same downloaded states agree to 1.0·10⁻¹⁴
+  (relative, operation cost): the compiled cost evaluation equals the array form. 120 sweeps
+  resolve nothing: every class and scalar is flagged unresolved, as it must be. A and B have not
+  met in the operation cost (6.96·10¹⁰ against 4.84·10¹⁰ €) nor in the seasonal storage and
+  regional gas classes; the classes in which the starts are equal by construction (the annual mean
+  of the country contrast of stored energy) "meet" at once. The analysis re-run from the archived
+  record in the root project (`opmix_scales.jl run`) reproduces the driver's table exactly.
+- **Not done locally**: a compiled run of every family (its program is the one the replica driver
+  compiled and ran on the H100 in H14 lines 1 and 3, `run_sweeps_g` over `device_families`; on the
+  CPU backend it compiles for 30–60 minutes, H5); a GPU run (login01's A40 was busy).
+
+## 7. Campaign H15
+
+Configurations `campaigns/H15/t40_{24,12,6,3,1}h.toml`, `n76_24h.toml`, `n256_24h.toml` (the model
+keys of `configs/chains40.toml`), lines in `list.txt` (14: every family and the fast families,
+heuristic capacities, on both ladders) and `list_lp.txt` (5: every family, LP capacities, T ladder);
+`campaign.toml` holds the question, the design, the predictions and how each would be falsified,
+and the commands. Per-line estimates (H100, 4 chains; estimates from H5's per-family costs scaled
+∝ T, and the host times of §3 at 16 threads taken as half the 4-thread times):
+
+| line | sweeps | device s/sweep | host s/record | estimate |
+|---|---|---|---|---|
+| all, 40 × 24 h | 40 000 | 0.5 | 0.05 | 6 h |
+| all, 40 × 12 h | 40 000 | 1.0 | 0.1 | 12 h |
+| all, 40 × 6 h | 30 000 | 1.9 (H5: 1.89) | 0.17 | 17 h |
+| all, 40 × 3 h | 20 000 | 3.8 | 0.25 | 23 h |
+| all, 40 × 1 h | 8 000 | 11.5 | 0.7 | 27 h |
+| all, 76 × 24 h | 40 000 | 0.9 | 0.05 | 11 h |
+| all, 256 × 24 h | 20 000 | 3.2 (H5: 3.18) | 0.2 | 19 h |
+| fast (A_EVERY = 4), 40 × 24 h … 1 h | 160 000, 160 000, 120 000, 80 000, 32 000 | 0.008–0.15 | as above, per 4 sweeps | 1–3 h each |
+| fast, 76 and 256 × 24 h | 160 000, 80 000 | 0.012, 0.035 | 0.05, 0.2 | 1, 2 h |
+| all, LP capacities, the five T rungs | as the heuristic lines | | | 85 h together |
+
+About 210 GPU-hours; `--time=3-00:00:00` per task. What the campaign shows: per rung and class the
+relaxation of the present families (resolved or a lower bound), the exponents in T and N of the
+slowest seasonal, long-range and dispatch-share classes, the meeting sweeps of the two starts, and
+the cost per sweep and per family at every rung (`family_cost.csv`); the comparison of every
+family against the fast ones in GPU seconds. Expected outcome (estimate, from the note's §3): the
+daily rungs resolve, the seasonal storage classes stop resolving at 6 h or below (lower bounds
+16–600× the daily τ), the long-range classes grow with N.
+
+## 8. Not verified
+
+- No GPU run: the device and host costs per sweep of §7 are estimates.
+- A compiled run of every family through this driver (see §6).
+- The "lp" capacity path was checked on arrays only (`opmix_problem` at 24 h and 6 h: the reference
+  LP solved locally in 210 s into a local cache, the 6 h capacities equal to the daily ones, the
+  daily states of charge kept at the day starts, the starts built); no run with LP capacities.
+- The 76- and 256-node starts and observables were built (plan counts, record sizes), not run.

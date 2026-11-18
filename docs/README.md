@@ -64,3 +64,7 @@ The other files are working notes, not a description of the system; where they a
   the scaling rule, redesigns for the outliers (first-exit long storage sites, ramped plateau
   ends, bounded aggregate groups, intermediate spatial levels) and the mixing argument
   (experiment E33, 2026-11-07).
+- [mixing_ladder.md](mixing_ladder.md): the instrument for the operation's mixing at fixed (k, x)
+  on a ladder of T and N (two far-apart starts, observables ordered by time and partition scale,
+  τ_int, decorrelation, meeting sweep), the plan counts of every family (check C1 of
+  move_scaling.md) and campaign H15 (experiment E34, 2026-11-18).

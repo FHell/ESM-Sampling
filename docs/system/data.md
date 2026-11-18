@@ -188,6 +188,25 @@ times, memory), `capacity_pypsa.csv`, and with ε `mga_pypsa.csv`
 `mga_capacity_pypsa.csv`, `summary_mga_pypsa.toml`. Groups: `onwind`, `solar`, `offwind`,
 `gas`, `battery`, `H2` as in [validation.md](validation.md) §2.7.
 
+## 7. Operation-mixing records (campaign H15)
+
+`device/scripts/opmix_device.jl` ([device.md](device.md) §6.4, [../mixing_ladder.md](../mixing_ladder.md))
+writes next to `out` (`dirname(out)`):
+
+| file | content |
+|---|---|
+| `opmix/meta.h5` | `fields`, `field_support`, `scalar_names`; per scale class (field × time depth × space level) `class_field`, `class_tdepth` (−1 the annual mean, d ≥ 0 the bisection depth: block length ≈ T/2^(d+1) steps), `class_slevel` (`net`, `c<d>` between countries, `n<d>` between nodes of a country), `class_count` (coefficients in the class), `class_hours` (mean block length), `class_nodes` (median support of its spatial vectors), `class_offA`, `class_nA`, `class_offB`, `class_nB` (its rows in `coefA`, `coefB`); `coef_time`, `coef_space` (the basis indices of every tier-B coefficient); attributes `T`, `N`, `dt_hours`, the config, capacities, families, `A_EVERY`, `B_EVERY`, `KA`, `KB` |
+| `opmix/seg_<k>.h5` | the records since the previous segment (written at every snapshot and at the end): `sweep` (the sweep after which a tier-A record was taken), `scalars` (scalar × chain × record: `op`, `gen`, `storage`, `shed` and `dump` in MWh, `penalty`, `co2`, `score_<k field>` (the capacity score summed over the field's units), `drift` (residual cache drift, MW)), `power` (class × chain × record, Float32: the mean square of all the class's coefficients), `coefA` (the first `KA` subsample coefficients of every class), `dt`, `ns` (device seconds and sweeps per call); `bsweep`, `coefB` (every `B_EVERY` sweeps: the whole subsample, at most `KB` per class) |
+| `summary_opmix.toml` | the run (config, capacities and their source, families, T, N, chains, sweeps, restarts, the record settings), the starts (`starts.A`, `starts.B`: operation cost, shed, dump, box penalty, generation and storage cost; the redispatched power and how often the line limits scaled it), `device_s_per_sweep`, `host_s_per_record`, `compile_s`, `op_device_vs_host_rel_max` (device residual rebuild against `cost_parts` on the downloaded state), `moves_per_chain_sweep`, `guards` (root and cap counts per family, the cap rate per line move), `jump_caps`, `family_s_per_sweep` (with `FAMTIME=1`), `analysis` (records, lags, the slowest class per field, per scalar τ, meeting sweep, sd) |
+| `summary_scales.csv` | per scale class: `field, tdepth, block_hours, slevel, nodes, ncoef, nsub`, over the tier-B subsample `tau_max, tau_med` (sweeps), `n_unresolved`, from tier A `dec1_min, dec1_med` (1 − ρ at the tier-A lag), `meet_max` (the latest meeting sweep of the subsample, −1 none), `n_notmet`, `sd_med`; the class power's `pow_tau, pow_unresolved, pow_dec1, pow_meet`; `tierA_tau_max, tierA_unresolved` |
+| `summary_scalars.csv` | per scalar: `tau, unresolved, dec1, meet_sweep, sd, drift`, the two starts' means over the last tenth |
+| `family_cost.csv` | (`FAMTIME=1`) per family alone: rounds, sites per round, moves per chain and sweep, compile seconds, seconds per sweep, µs per move |
+| `snapshot.h5` | (`checkpoint`, not archived) `theta`, `omega`, `uc`, `e`, `u` (chain × step × item) and `counters/` (`sweep`, `nseg`, `restarts`, `device_s`, `host_s`, `guards`) |
+
+`scripts/mixing/opmix_scales.jl ladder` writes `ladder.csv` (per ladder, scale key and run: x,
+τ in sweeps and device seconds, unresolved, the fitted exponent and its standard error) and
+`ladder.toml` (per ladder the slowest class per field).
+
 ## Run records of the cluster runs
 
 | file | content |

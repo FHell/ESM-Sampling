@@ -645,6 +645,27 @@ operation family alone: rounds, sites, time per sweep and per move, its five mos
 kernels with occupancy). The profiler needs programs compiled with `sync = true` and
 `donated_args = :none`.
 
+**Operation mixing at fixed (k, x)** (ledger E34, campaign H15; [../mixing_ladder.md](../mixing_ladder.md)).
+`device/scripts/opmix_device.jl <config> <heuristic|lp> <sweeps>` runs the operation sweeps of a
+device program (`run_sweeps_g` over `device_families` or `FAMILIES_FAST`, no capacity or weather
+moves, no host adaptation; the random sites redrawn every `REDRAW_EVERY` sweeps, on a host thread)
+from two far-apart dispatch starts in one batch (chains 1…C/2 and C/2+1…C; `make_starts!` in
+`device/scripts/opmix_lib.jl`: the seasonal state of charge of the long storage in opposite phase,
+and the dispatchable units of the two halves of the partition's first country contrast
+redispatched against each other with the flows that carry it), with the capacities of the
+configuration's daily reference level (`opmix_problem`: the same k at every time step of one
+network). After every call it downloads the state and records, on the host, the cost parts, the
+capacity scores per k field (`cap_score` on the arrays) and per observed field (stored energy per
+storage class, generation per dispatchable class, nodal line export, shed, dump) the two-way Haar
+coefficients: the bisection of the year (`PathHaar`, any T) times the field's own spatial basis
+(`haar_basis` of the partition on its support), per scale class the mean square and a seeded
+subsample. `COMPILE=0` runs the plain-array form. Snapshots in its own layout (the node arrays and
+the counters; [data.md](data.md) §7), the stop file and exit 75 as the drivers; the plan is rebuilt
+from the starts on resume, so the slope-jump caps are those of the first attempt.
+`scripts/mixing/opmix_scales.jl` (root project) analyses a run's record (`run`) and fits the
+ladder exponents across runs (`ladder`); `device/scripts/plan_counts.jl` prints the plan counts
+of every family per shape (check C1 of [../move_scaling.md](../move_scaling.md) §4.2).
+
 ## 7. Status
 
 | part | state |
