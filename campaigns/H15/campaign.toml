@@ -93,3 +93,8 @@ After collect: julia --project=. scripts/mixing/opmix_scales.jl ladder campaigns
 campaigns/H15/runs/* (the T and N ladders per capacities and family set: tau in sweeps and GPU
 seconds per scale key, the fitted exponents with their standard errors, unresolved rungs as lower
 bounds out of the fit)."""
+commit = "c2d6b8cbc922541d318fea5f6f318dadb4384bb5"
+created = "2026-11-18T14:29:47+01:00"
+code = "/p/projects/coen/esm/campaigns/H15/code"
+runs = "/p/tmp/hellmann/esm/runs/H15"
+archive = "/p/projects/coen/esm/archive/H15"
