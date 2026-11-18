@@ -10,7 +10,7 @@
 #   FAMILIES   all (every device family the model admits without host adaptation, `device_families`;
 #              the default) or fast (FAMILIES_FAST);
 #   COMPILE    1 (default): Reactant on cfg.device_backend; 0: the plain-array form (tiny shapes, tests);
-#   KA, KB     coefficients per scale class in tier A (every A_EVERY sweeps, default 2) and tier B
+#   KA, KB     coefficients per scale class in tier A (every A_EVERY sweeps, default 1) and tier B
 #              (every B_EVERY sweeps, default 16);
 #   A_EVERY    sweeps per device call and tier-A record (default 1);
 #   B_EVERY    sweeps between tier-B records (default: max(A_EVERY, sweeps ÷ 2000) rounded to A_EVERY);
@@ -53,7 +53,7 @@ mkpath(recdir)
 clock = ML.StageClock(outdir)
 fset = get(ENV, "FAMILIES", "all")
 compile = get(ENV, "COMPILE", "1") != "0"
-ka, kb = parse(Int, get(ENV, "KA", "2")), parse(Int, get(ENV, "KB", "16"))
+ka, kb = parse(Int, get(ENV, "KA", "1")), parse(Int, get(ENV, "KB", "16"))
 aev = parse(Int, get(ENV, "A_EVERY", "1"))
 bev = haskey(ENV, "B_EVERY") ? parse(Int, ENV["B_EVERY"]) : max(aev, aev * max(1, (nsweeps ÷ 2000) ÷ aev))
 bev % aev == 0 || error("B_EVERY = $bev must be a multiple of A_EVERY = $aev")

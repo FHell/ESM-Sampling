@@ -120,7 +120,9 @@ Turn the C identical base chains of the device state S (host arrays) into two fa
 chains 1…C/2 start A, the rest start B. Deterministic (no random numbers).
 
 * **Seasonal storage** (units with at least `hmin` hours, the long storage of `:slong`): the state
-  of charge e(τ) = ½ ± a cos(2π(τ − ½)/T) (A: +, full in January and empty in July; B: −), with
+  of charge e(τ) = ½ ± a cos(2π(τ − ½)/T − π/4) (A: +, full in mid-February and empty in mid-August;
+  B: −; the phase π/4 gives the halves and the quarters of the year nonzero contrasts, which a
+  plain cosine would not at the first bisection), with
   a = min(0.45, amp · T Δt / (2π h)): the largest seasonal swing whose charging power stays within
   `amp` of the rating (`amp` × the inflow for units that cannot charge, ηin ≤ 0: reservoir hydro,
   whose rise is its inflow); hydro reservoirs of 10³–10⁵ h get a few per mille to a few per cent,
@@ -154,7 +156,7 @@ function make_starts!(S, P::ML.Problem, M, ix; hmin::Real=24.0, amp::Real=0.5, t
         up = M.sηin[q] > 0 ? amp : amp * max(M.sqt[q], 0.0)
         a = min(0.45, up * T * M.Δt / (2π * h))
         for c in 1:C, τ in 1:T
-            S.e[c, τ, q] = 0.5 + sgn(c) * a * cos(2π * (τ - 0.5) / T)
+            S.e[c, τ, q] = 0.5 + sgn(c) * a * cos(2π * (τ - 0.5) / T - π / 4)
         end
     end
     # regional redispatch with the flows that carry it
@@ -272,7 +274,7 @@ of which the first `ka` are tier A. The subsample of a class is drawn with
 MersenneTwister(seed · 1 000 003 + 7919 field + 97 (depth + 2) + level index): fixed by the
 configuration and its seed.
 """
-function obs_classes(F::Vector{OField}, H::PathHaar, Δt::Real; seed::Int=1, ka::Int=2, kb::Int=16)
+function obs_classes(F::Vector{OField}, H::PathHaar, Δt::Real; seed::Int=1, ka::Int=1, kb::Int=16)
     tdepths = sort(unique(H.depth))
     tidx = Dict(d => findall(==(d), H.depth) for d in tdepths)
     thours = Dict(d => (d < 0 ? H.T * Δt : mean((H.b[j] - H.a[j] + 1) / 2 for j in tidx[d]) * Δt) for d in tdepths)
@@ -337,7 +339,7 @@ struct ObsSpec
     βk::Float64
 end
 
-function ObsSpec(P::ML.Problem, M, ix, chains::Vector{ML.State}; seed::Int=1, ka::Int=2, kb::Int=16)
+function ObsSpec(P::ML.Problem, M, ix, chains::Vector{ML.State}; seed::Int=1, ka::Int=1, kb::Int=16)
     F = obs_fields(P, M, ix)
     H = PathHaar(M.T)
     cls, nA, nB = obs_classes(F, H, M.Δt; seed, ka, kb)

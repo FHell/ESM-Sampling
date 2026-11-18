@@ -166,10 +166,10 @@ if get(ENV, "OPMIX_DRIVER", "0") == "1" && isfile(MODEL)
         script = joinpath(root, "device", "scripts", "opmix_device.jl")
         env = ("COMPILE" => "0", "FAMILIES" => "fast", "B_EVERY" => "1")
         touch(joinpath(dir, "STOP"))
-        p1 = run(ignorestatus(setenv(`$jl --project=$(joinpath(root, "device")) $script $cfgp heuristic 3`, merge(copy(ENV), Dict(env...)); dir=root)))
+        p1 = Base.run(ignorestatus(setenv(`$jl --project=$(joinpath(root, "device")) $script $cfgp heuristic 3`, merge(copy(ENV), Dict(env...)); dir=root)))
         @test p1.exitcode == 75
         @test isfile(joinpath(dir, "snapshot.h5")) && !isfile(joinpath(dir, "STOP"))
-        p2 = run(ignorestatus(setenv(`$jl --project=$(joinpath(root, "device")) $script $cfgp heuristic 3`, merge(copy(ENV), Dict(env...)); dir=root)))
+        p2 = Base.run(ignorestatus(setenv(`$jl --project=$(joinpath(root, "device")) $script $cfgp heuristic 3`, merge(copy(ENV), Dict(env...)); dir=root)))
         @test p2.exitcode == 0
         R = read_record(joinpath(dir, "opmix"))
         @test R.sweep == [1, 2, 3]

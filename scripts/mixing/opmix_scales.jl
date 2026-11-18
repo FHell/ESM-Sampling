@@ -102,9 +102,9 @@ function ladder_mode(out, dirs)
     end
     open(io -> foreach(r -> println(io, r), csv), joinpath(out, "ladder.csv"), "w")
     open(io -> SL_TOML.print(io, summ; sorted=true), joinpath(out, "ladder.toml"), "w")
-    for (ln, s) in sort(collect(summ))
+    for (ln, s) in sort(collect(summ); by=first)
         println(ln, ": x = ", s["x"], ", s/sweep ", [round(x; sigdigits=3) for x in s["device_s_per_sweep"]])
-        for (k, v) in sort(collect(s["slowest"]))
+        for (k, v) in sort(collect(s["slowest"]); by=first)
             @printf("  %-28s τ %s  exponent %s ± %s\n", k, join((u ? ">" * fmtg(t) : fmtg(t) for (t, u) in zip(v["tau"], v["unresolved"])), " "),
                     fmtg(v["slope"]), fmtg(v["se"]))
         end

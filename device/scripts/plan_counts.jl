@@ -23,7 +23,7 @@ nch = parse(Int, get(ENV, "NCHAINS", "4"))
 budget = parse(Float64, get(ENV, "BUDGET_MB", "256")) * 2.0^20
 backend = get(ENV, "BACKEND", "gpu")
 
-for cpath in ARGS[2:end]
+function plan_counts(cpath)
     t0 = time()
     cfg = ML.load_config(cpath); cfg.verbose = false
     cfg.nchains = nch
@@ -75,5 +75,10 @@ for cpath in ARGS[2:end]
         println(io, "# ", head)
         foreach(r -> println(io, r), rows)
     end
+    return nothing
+end
+
+for cpath in ARGS[2:end]
+    plan_counts(cpath)
     GC.gc()
 end
