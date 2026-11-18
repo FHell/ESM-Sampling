@@ -42,10 +42,10 @@ for L in D.DSHAPE_LENGTHS
     Φ = randn(MersenneTwister(100 + L), L, 3); Φ .-= sum(Φ; dims=1) ./ L
     D.set_dshapes!(L, Φ)
 end
-deffams = CASE == "A" ? (:spair, :tsocL, :tpotL, :sblkL2, :sblkL8, :sblkgL2, :tdirL, :tdir0, :tcutL, :tcutLw, :xloc, :xpair, :dshp4, :slongL,
+deffams = CASE == "A" ? (:spair, :tsocL, :tpotL, :sblkL2, :sblkL8, :sblkgL2u4, :sblkgL8u32, :tdirL, :tdir0, :tcutL, :tcutLw, :xloc, :xpair, :dshp4, :slongL,
                          :slevel) :
           (:gen0, :pair0, :soc, :link, :theta3, :theta5, :theta, :gen, :uc, :pair, :spair0, :spair, :tsoc, :tpot, :sblk2, :sblk4, :sblk8,
-           :sblk16, :sblk32, :sblkg2, :sblkg8, :tdir, :tdir0, :tcut, :tcutw, :xloc, :xlocc, :xpair, :dshp2, :dshp8, :slong, :slevel,
+           :sblk16, :sblk32, :sblkg2u2, :sblkg8u16, :sblkg32u64, :tdir, :tdir0, :tcut, :tcutw, :xloc, :xlocc, :xpair, :dshp2, :dshp8, :slong, :slevel,
            :sxpair, :sxpairn, :sxlong, :sxlongn, :cell1, :cellu1, :cell2, :cellu2, :cell3, :cellpairu2, :cellpairu3, :cellpairu1)
 allfams() = Tuple(unique((D.FAMILIES..., D.device_families(M, ci; dshapes=true)...)))     # FAMS=all: the full device kernel of the case
 fams = !haskey(ENV, "FAMS") ? deffams : ENV["FAMS"] == "all" ? allfams() : Tuple(Symbol.(split(ENV["FAMS"], ",")))

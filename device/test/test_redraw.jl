@@ -12,7 +12,7 @@ LM = ML.LocalModel(P, ss[1].ℓ)
 ci = D.cell_info(P, LM, ix)
 D.set_sources!(P, LM, ix)
 cls = zeros(2, M.T * M.N)
-fams = (:spair, :sblk2, :sblkg2, :slong, :xloc, :xpair, :sxpair, :sxpairn, :sxlong, :cell1, :cellpairu2)
+fams = (:spair, :sblk2, :sblkg2u2, :sblkg8u32, :slong, :xloc, :xpair, :sxpair, :sxpairn, :sxlong, :cell1, :cellpairu2)
 pl = D.plan(M, S, P.βv; families=fams, cls=cls, cells=ci, rng=MersenneTwister(11))
 
 @testset "site redraws between device calls" begin

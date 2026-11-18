@@ -35,13 +35,13 @@ step over all their coordinates, the dyadic storage blocks $O(T\log T)$ steps pe
 > dense transport families `xpair`, `tmode`, `tline`, `tmode0`, `tline0`, `amode*`, `tmodeL`,
 > `tlineL` (0.12–1.2·NT moves of O(N) per sweep: O(TN²)) and the fine-level weather coordinate
 > moves (retired in favour of the pCN process). **Within the rule's letter, with a per-move
-> cost that grows with a size that grows with N or T** (the bulk of a full-Europe hourly sweep,
-> estimated 200–400 s against about 80 s for everything else): `:sblkg{L}` (every
-> cell–class group padded to the largest country's node count: per move 27 µs at 40 nodes, 316 µs
-> at 256 for L = 32). The long-range storage families `:slong`, `:slongL`, `:slevel`, `:sxlong`,
-> `:sxlongn` are within the rule since they draw in their first-exit region (a site holds its two
-> end steps and the two ends of the region from masked reductions over its instants;
-> [storage.md](storage.md)). **Within, by design one dense move
+> cost that grows with a size that grows with N or T:** none on the device since the two former
+> items were redesigned. The long-range storage families `:slong`, `:slongL`, `:slevel`, `:sxlong`,
+> `:sxlongn` draw in their first-exit region (a site holds its two end steps and the two ends of
+> the region from masked reductions over its instants), and the aggregate blocks
+> `:sblkg{L}u{U}`, `:sblkgL{L}u{U}` run on the cells of the partition tree in size buckets at a
+> budget of about twice the one-unit blocks per sweep, the widest bucket (a class's whole network)
+> at O(T) sites per sweep ([storage.md](storage.md)). **Within, by design one dense move
 > per step:** `:tdir*`, `:xpair`, `:tcutw`, `:cell1`, `:cellpair1` (large sites, memory). The
 > growth factors measured in H5 (40 × 6 h against 256 × daily) mix these with count effects: the
 > odd T = 365 gives three time classes, one of a single step; H5's `tdir`/`tdir0` rows timed null
@@ -64,7 +64,7 @@ step over all their coordinates, the dyadic storage blocks $O(T\log T)$ steps pe
 | `cell`, `cellpair` | all | `:cell{q}`, `:cellpair{q}` (level-bucketed cell templates) |
 | `tpot`, `tmode`, `tline`, `tcut`, `tmode0`, `tline0`, `tsoc` | flow, adaptive | `:tpot`, `:tsoc` (no requirement tracking); `tmode`, `tline` as `:tdir` and `tmode0`, `tline0` as `:tdir0` (dense angle directions drawn on the host); `tcut` as `:tcut`, `:tcutw` (Haar atoms) |
 | `tpotL`, `tmodeL`, `tlineL`, `tcutL`, `tsocL` | adaptive | `:tpotL`, `:tsocL`; `tmodeL`, `tlineL` as `:tdirL`; coefficients learned on the host (`run_device(…; adapt=true)`); `tcutL` as `:tcutL`, `:tcutLw` |
-| storage plateau and shape | all | `:sblk{L}`, `:sblkL{L}` (one unit), `:sblkg{L}`, `:sblkgL{L}` (cell–class groups) |
+| storage plateau and shape | all | `:sblk{L}`, `:sblkL{L}` (one unit), `:sblkg{L}u{U}`, `:sblkgL{L}u{U}` (cell–class groups on every level of the partition tree, bucket width U; the CPU: countries only) |
 | `slong`, `slevel` | all, with `storage_long > 0` (SoC form, complete level) | `:slong`, `:slongL` (L ≥ 2), `:slevel`; in the first-exit region |
 | `sxpair` | all, with `storage_xpair > 0` (SoC form, complete level) | `:sxpair` (cross-node), `:sxpairn` (same node); no requirement tracking |
 | `sxlong` | all, in the long-range storage sweep with `storage_xlong > 0` | `:sxlong`, `:sxlongn`; no requirement tracking; in the first-exit region |
@@ -79,12 +79,12 @@ step over all their coordinates, the dyadic storage blocks $O(T\log T)$ steps pe
 | joint $z_0$ blocks | all, with `fine_weather > 0` and `fine_weather_blocks > 0` | not planned (as above) |
 | level-0 moves (weather slice and shear, FFBS, capacity slice, carrier scaling) | level-0 warmup chain | not ported (host side) |
 
-The device driver schedules the compensated, block, cell and dense angle families with
-`families = :all` (`device_families`); the default is the plain families. The dense angle families
-have sites only with the host adaptation (`adapt = true`), which draws their directions. The
-sparse angle, aggregate, dispatch-shape, long-range storage and storage-pair families run when
-listed (`families = (…)`); the driver sets their host sources and redraws their sites between
-device calls ([../device.md](../device.md) §3, §6).
+The device driver schedules every family the model admits with `families = :all`
+(`device_families`); the default is the plain families. The dense angle families have sites only
+with the host adaptation (`adapt = true`), which draws their directions, and the dispatch shapes
+are scheduled only with it (it learns them). The driver sets the host sources of the sparse angle,
+aggregate block and storage-pair families and redraws their sites between device calls
+([../device.md](../device.md) §3, §6).
 
 ## Common vocabulary
 

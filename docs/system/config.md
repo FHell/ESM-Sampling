@@ -127,6 +127,7 @@ the 256-node network.
 | `storage_xlong` | 8 | interval storage pairs `sxlong` per storage unit in the long-range storage sweep |
 | `storage_xpair_hops` | 1 | storage pairs: partner units at the unit's own node or at nodes within this many hops |
 | `storage_xpair_ball` | 1 | ... flow re-routed on the nodes within this many hops of the pair (the leak beyond is compensated pro rata) |
+| `storage_group_budget` | 2.0 | device: budget ratio of the cell–class aggregate blocks `:sblkg{L}u{U}`; per block length they hold about this many times the padded unit-blocks of the one-unit blocks `:sblk{L}` per sweep, split equally among the size buckets (`plan(…; group_budget)`; [moves/storage.md](moves/storage.md)) |
 | `fine_weather` | 0.0 | fraction of the weather coordinates moved per fine step (0: weather fixed at the fine level) |
 | `fine_weather_blocks` | 1.0 | with `fine_weather > 0`: joint $z_0$ block moves (16, 64, 365 level-0 steps) per fine step, in expectation ([moves/weather.md](moves/weather.md)) |
 | `fine_weather_block_steps` | 600 | ... only of the lengths whose window spans at most this many finest-level steps: all three daily, 16 and 64 at 3 h and 6 h, 16 at 1 h |

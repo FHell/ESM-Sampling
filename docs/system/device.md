@@ -247,7 +247,7 @@ and $r$.
 | `:tdir`, `:tdirL`, `:tdir0` | `tmode`, `tline`, `amode` and their `…L` and `…0` variants (`prep_tdir!`, `prep_tline!`, `prep_amode!`): one dense angle direction per step | share-preserving, linear, none |
 | `:tcut`, `:tcutw`, `:tcutL`, `:tcutLw` | `tcut`, `acut`, `tcutL`, `acutL` (`prep_tsparse!`): one Haar atom, small (≤ `SPARSE_NS` node slots) or wide | share-preserving, linear |
 | `:xloc`, `:xlocc`, `:xpair` | `xloc`, `xlocc` (`prep_xloc!`), `xpair` (global re-routing): a generator pair at two nodes with re-routed flows | none, share-preserving (leak), none |
-| `:sblkg{L}`, `:sblkgL{L}` | storage blocks of a cell–class group (`prep_storage_ms!` with the group's units) | share-preserving, linear |
+| `:sblkg{L}u{U}`, `:sblkgL{L}u{U}` | storage blocks of a cell–class group (`prep_storage_ms!` with the group's units): the units of one class in one cell of the partition tree, every level, padded to the bucket width U (a power of two), thinned to a budget | share-preserving, linear |
 | `:dshp{L}` | learned dispatch shapes of a generator pair at one node (`prep_adshape!`) | none (balanced) |
 | `:slong`, `:slongL` | `slong`, `slevel` (`prep_slong!`): a cyclic plateau of one unit, or its level | share-preserving, linear |
 | `:sxpair`, `:sxpairn` | `sxpair` (`sxpair_move!`): two storage units at one instant, across nodes on the ball template or at one node | share-preserving (leak, `sx_qloss`) |
@@ -267,10 +267,11 @@ shapes (`tdir_refresh`), so the program is not recompiled.
 
 **Host sources and redraws** (`device/src/sources.jl`). The sparse angle sites (`SPARSE_SOURCE`:
 the Haar pieces of the flow basis's transport modes and, with the host adaptation, the learned
-pieces), the cell–class groups (`BLOCK_GROUPS`) and the storage pairs (`SX_SOURCE`) are set by
+pieces), the cell–class groups of the partition tree (`BLOCK_GROUPS`, `block_groups`) and the
+storage pairs (`SX_SOURCE`) are set by
 `set_sources!` in `device_setup` and `replica_device_setup`. Between device calls `redraw_tables` draws the sites of every
 family with random sites again (sparse angle, storage pairs, `:slong` instants and lengths, block
-offsets and profiles, dispatch shapes, `:spair` partners, cell carriers) into tables of the plan's
+offsets and profiles, the thinned aggregate block sites, dispatch shapes, `:spair` partners, cell carriers) into tables of the plan's
 shapes (both drivers, at every host checkpoint; the replica driver in `replica_redraw!`): every drawn round cut to
 the plan's B sites, the rest into spare rounds, sites beyond the shape dropped (well below 1 % at
 40 nodes); a redraw that does not fit keeps the old table. The commitment columns of these
@@ -285,6 +286,21 @@ $O(N + n_{lines})$ per move the families run at a low rate in the design).
 
 **Cell families.** They are bucketed by level and padded to the level's largest cell. Level q
 gets rounds ∝ (cells)^(cell_power−1), which reproduces the CPU's level probabilities.
+
+**Aggregate block families** (`device/src/blocks.jl`, `device/src/hier.jl`;
+[moves/storage.md](moves/storage.md), "Device: cell–class aggregates on the partition tree"). The
+groups are the cells of every storage class's tree at every level (pairs of nodes inside a country
+up to the class's whole network), bucketed by size: one family per block length and bucket width U
+(the smallest power of two at or above the group size), each site padded to U units. Per length
+the families together hold `group_budget` × S × (blocks of L) padded unit-blocks per sweep
+(`plan(…; group_budget)`, the configuration's `storage_group_budget`, default 2: about twice the
+one-unit blocks), split equally among the buckets (`group_sites`). The sites are (group, block)
+pairs drawn uniformly on the host and packed first-fit into rounds without a shared node in the same
+or adjacent blocks (`pack_thinned`); the round shape (R, B) of a family is fixed at plan time by trial
+packings with fixed seeds and a 10 % headroom (`thinned_shape`, kept in the plan's context
+`tp.ctx.gshape`), so the redraws keep it. 6 buckets at 40 nodes (30 families per form), 7 at 76, 8
+at 256; 2–5 rounds per family, 82–98 per sweep for the whole set (the former five country families:
+40 at 40 nodes daily, 90 at 256).
 
 **Sparse angle families** (`device/src/sparse.jl`). A site is one step with a sparse angle
 direction: its node slots (the nodes whose angle moves and the far ends of the lines that move; a
@@ -354,7 +370,8 @@ admits (LINEAR variants with requirement tracking, i.e. line losses or lossy lin
 * `:spair0`, `:spair`;
 * `:tsoc`, `:tpot` (`:tsocL`, `:tpotL` with requirement tracking);
 * the storage blocks of `BLOCK_SCHED` ($L$ = 2, 4, 8, 16, 32; `:sblk…`, or `:sblkL…` with tracking)
-  and their cell–class aggregates (`:sblkg…`, `:sblkgL…`);
+  and their cell–class aggregates per bucket width (`:sblkg{L}u{U}`, `:sblkgL{L}u{U}`; the buckets
+  of the group table, `group_families`);
 * the cell families of the partition;
 * the dense angle directions `:tdir` (`:tdirL`) and `:tdir0` (sites only with the host
   adaptation, which provides their source);
@@ -704,7 +721,7 @@ of every family per shape (check C1 of [../move_scaling.md](../move_scaling.md) 
 | static data of the families held by the plan (`meta`, `tp.ctx`; no trace-time module globals) | in code, not yet tested (`test_redraw.jl`: two plans in one process) |
 | storage pairs `sxpair`, `sxlong` (`:sxpair`, `:sxpairn`, `:sxlong`, `:sxlongn`: ball templates, leak and `sx_qloss` compensation, footprint rounds; the interval form in the first-exit region) | `:sxpair`, `:sxpairn` verified on arrays against the CPU (`test_comp.jl` O, with the CPU walk extended to 2000 nats: its 40-nat stop truncates 11 % of these lines, whose potential falls again further out); `:sxlong`, `:sxlongn` by `test_firstexit.jl` (as the long-range moves); B uniform among the partner slot's units (the CPU: ∝ min(k_A, k_B)); share-preserving only; compiled (CPU backend) against arrays |
 | host sources and redraw of the random sites between device calls (`set_sources!`, `redraw_tables`) | done (`test_redraw.jl`: plan shapes, conflict-free, new and reproducible draws, under 0.01 % of the sites dropped); the plan's own draw and the redraws come from restart-seeded streams |
-| one compile pass over every family (Reactant CPU backend against arrays, `test_reactant_fams.jl` A and B, 2 rounds × 60 sites) | done: every family equal to the arrays to ≤ 1e-13 relative; 4–52 s per family once the process has compiled the traced code (the first compile in a process adds 100–150 s of Julia compilation); peak 4.8–8.3 GB per test process; `:cellpairu1` 125 s with the first Julia compilation. The replica programs (`test_replica_compiled.jl`, 40 nodes daily, 6 device rows) equal the arrays, the operation sweep per family (the state after every family's loop of the one program) with the plain families and `:spair`, `:tsoc`, `:sblkg2`, `:xloc`, `:dshp4`, `:slong`, `:sxpair`, `:sxlong`, `:cell2` in one sweep; the guard inputs (real-candidate counts, root guards) of every family agree exactly on the same input since the sign tests ignore round-off (§3) |
+| one compile pass over every family (Reactant CPU backend against arrays, `test_reactant_fams.jl` A and B, 2 rounds × 60 sites) | done: every family equal to the arrays to ≤ 1e-13 relative; 4–52 s per family once the process has compiled the traced code (the first compile in a process adds 100–150 s of Julia compilation); peak 4.8–8.3 GB per test process; `:cellpairu1` 125 s with the first Julia compilation. The replica programs (`test_replica_compiled.jl`, 40 nodes daily, 6 device rows) equal the arrays, the operation sweep per family (the state after every family's loop of the one program) with the plain families and `:spair`, `:tsoc`, `:sblkg2` (the former country aggregates; the tree aggregates `:sblkg2u2`, `:sblkg8u16`, `:sblkg32u64` with `:sblk2` in a later run), `:xloc`, `:dshp4`, `:slong`, `:sxpair`, `:sxlong`, `:cell2` in one sweep; the guard inputs (real-candidate counts, root guards) of every family agree exactly on the same input since the sign tests ignore round-off (§3) |
 | memory cap of a round (`DENSE_BUDGET`) | done |
 | slope-jump form of the line sampler, per-family choice (`JUMP_RATIO`) | done; verified on arrays against the CPU and the dense form, Reactant (CPU backend) against arrays |
 | term axis (program size independent of the term count); stacked builders (one gather per field) for the compensated, block, cell and dense angle families | done |
@@ -719,7 +736,7 @@ of every family per shape (check C1 of [../move_scaling.md](../move_scaling.md) 
 | snapshots and resume of both drivers, exit code 75 | done; smoke-tested through `hpc/run.sh` (device mode, CPU backend) |
 | sparse angle templates: Haar atoms of the proxy and learned modes (`:tcut`, `:tcutw`, `:tcutL`, `:tcutLw` for `tcut`, `acut`, `tcutL`, `acutL`) | verified on arrays against the CPU (`test_comp.jl` H, I) and compiled |
 | local re-routing templates (`:xloc`, `:xlocc`, `:xpair`; `tline` as `:tdir`) | verified on arrays against the CPU (`test_comp.jl` H, I); generator units only (the CPU draws any unit of `LM.units`, which are the generators); compiled |
-| block aggregates (cell–class groups: `:sblkg{L}`, `:sblkgL{L}`) | verified on arrays against the CPU (`test_comp.jl` K, L) and compiled |
+| block aggregates on the partition tree (`:sblkg{L}u{U}`, `:sblkgL{L}u{U}`: cell–class groups of every tree level, size buckets, thinned to `storage_group_budget`) | verified on arrays by checks of their own (`test_sblkg.jl`: group tree, buckets, thinning and rounds, redraws; incremental = global cost, reversibility and the exact draw for every bucket at 40 nodes × 24 h and × 6 h, 76 and 256 nodes × 24 h; equal to the former country sites), against the CPU (`test_comp.jl` K, L, buckets 2–64) and compiled (CPU backend) against arrays (L = 2 of every bucket, 11–20 s per family; `test_reactant_fams.jl`; the replica operation sweep of `test_replica_compiled.jl` with `:sblkg2u2`, `:sblkg8u16`, `:sblkg32u64`); the GPU cost per sweep not yet measured |
 | learned storage shapes (profile columns per season class) | done |
 | learned dispatch shapes (`adshape`: `:dshp{L}`) | verified on arrays against the CPU (`test_comp.jl` J) and compiled |
 | dense angle directions `:tdir`, `:tdirL`, `:tdir0` (`tmode`, `tline`, `amode` and variants) | verified on arrays against the CPU (`test_comp.jl` cases F, G) and compiled; scheduled with `families = :all` and `adapt = true` |

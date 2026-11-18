@@ -81,12 +81,13 @@ starts = make_starts!(S, P, M, ix; hmin=cfg.storage_long_hours)
 S_start = deepcopy(S)
 LM = ML.LocalModel(P, L; cell_power=cfg.cell_level_power, xr_partner=cfg.xloc_partner_hops, xr_ball=cfg.xloc_ball_hops)
 ci = DV.cell_info(P, LM, ix)
-fams = fset == "all" ? DV.device_families(M, ci; dshapes=false) : fset == "fast" ? DV.FAMILIES_FAST : error("FAMILIES = $fset")
-wsh = DV.load_shares(P, chains)
 src = DV.host_sources(P, LM, ix; chains=C)
+fams = fset == "all" ? DV.device_families(M, ci; dshapes=false, groups=src.groups) : fset == "fast" ? DV.FAMILIES_FAST : error("FAMILIES = $fset")
+wsh = DV.load_shares(P, chains)
 tplan = @elapsed pl = DV.plan(M, S, P.βv; cls=DV.proxy_class(S.dnet, wsh), families=fams, cells=ci, budget=budget, jump=jump,
              backend=cfg.device_backend, rng=MersenneTwister(ML.restart_seed(cfg, 0) + 303), sources=src,
-             tables=DV.host_tables(nothing), slong_moves=cfg.storage_long_moves, slong_hours=cfg.storage_long_hours)
+             tables=DV.host_tables(nothing), slong_moves=cfg.storage_long_moves, slong_hours=cfg.storage_long_hours,
+             group_budget=cfg.storage_group_budget)
 mv = DV.moves_per_sweep(pl)
 O = ObsSpec(P, M, ix, chains; seed=cfg.seed, ka=ka, kb=kb)
 say(@sprintf("opmix: %s, weather year %d, capacities %s (at the reference level %s), T = %d, N = %d, %d chains (two starts), families %s (%d), %s; %d classes, tier A %d, tier B %d coefficients; setup %.0f s",

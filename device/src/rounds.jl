@@ -155,7 +155,7 @@ function topo(M::DeviceModel; ctx=sched_ctx())
 end
 
 """
-    sched_ctx(; families, cells, sources, tables, slong_moves, slong_hours, sx_moves, sparse_pack) -> NamedTuple
+    sched_ctx(; families, cells, sources, tables, slong_moves, slong_hours, sx_moves, sparse_pack, group_budget) -> NamedTuple
 
 Schedule context of a plan (the field `ctx` of its `Topo`), read by the schedule, the host tables
 and the redraws of that plan only:
@@ -169,16 +169,20 @@ and the redraws of that plan only:
   `set_profiles!`, `set_dshapes!`): mutable Dicts, which the host adaptation updates in place;
 * schedule options: `slong_moves` plateaus per unit and sweep of `:slong` (the CPU's
   `storage_long_moves`), `slong_hours` (`storage_long_hours`), `sx_moves` rounds of `:sxlong`,
-  `sparse_pack` sites drawn per step and round of the sparse families and `:sxpair`.
+  `sparse_pack` sites drawn per step and round of the sparse families and `:sxpair`, `group_budget`
+  the budget ratio of the aggregate blocks (`GROUP_BUDGET`, `group_sites`);
+* `gshape`: the round shapes (R, B) of the thinned aggregate families, filled at plan time
+  (`thinned_shape`) and read by the redraws.
 The module-level defaults are read only here (at plan time); a plan never reads them later.
 """
 function sched_ctx(; families=(), cells=nothing, sources=nothing, tables=nothing, slong_moves::Int=SLONG_MOVES[],
-                   slong_hours::Real=SLONG_HOURS[], sx_moves::Int=SX_MOVES[], sparse_pack::Int=SPARSE_PACK[])
+                   slong_hours::Real=SLONG_HOURS[], sx_moves::Int=SX_MOVES[], sparse_pack::Int=SPARSE_PACK[],
+                   group_budget::Real=GROUP_BUDGET[])
     src = sources === nothing ? default_sources() : merge(default_sources(), sources)
     tb = tables === nothing ? default_tables() : merge(default_tables(), tables)
     return (families=Tuple(families), cells=cells, sparse=src.sparse, groups=src.groups, sx=src.sx, tdir=src.tdir, chains=src.chains,
             profiles=tb.profiles, dshapes=tb.dshapes, dpairs=tb.dpairs, slong_moves=slong_moves, slong_hours=Float64(slong_hours),
-            sx_moves=sx_moves, sparse_pack=sparse_pack)
+            sx_moves=sx_moves, sparse_pack=sparse_pack, group_budget=Float64(group_budget), gshape=Dict{Tuple{Int,Int},Tuple{Int,Int}}())
 end
 
 "The module-level default host sources (`set_sources!`, or set by a test), read by `sched_ctx` at plan time."
@@ -1007,7 +1011,7 @@ split); the probe (rounds built on host arrays) costs a few seconds of compilati
 const DENSE_BUDGET = Ref(2.0^28)
 
 """
-    plan(M, S, β; families, cells, sources, tables, slong_moves, slong_hours, jump, backend, cap_margin, …)
+    plan(M, S, β; families, cells, sources, tables, slong_moves, slong_hours, group_budget, jump, backend, cap_margin, …)
 
 Everything the device loop needs for model M and device state S (host Arrays). `jump` selects the
 line-sampler form of the compensated, cell and block families: `:auto` (`JUMP_RATIO`), `:none`
@@ -1023,8 +1027,9 @@ arguments. Two plans in one process do not interfere.
 function plan(M::DeviceModel, S::DeviceState, β; κmin=1.0, families=FAMILIES, bmax=Dict{Symbol,Int}(), bdefault=1 << 15,
               cpumap::Bool=false, cls=nothing, rng=MersenneTwister(1), cells=nothing, budget=DENSE_BUDGET[], jump=:auto,
               backend::AbstractString="cpu", sources=nothing, tables=nothing, slong_moves::Int=SLONG_MOVES[],
-              slong_hours::Real=SLONG_HOURS[], cap_margin=JUMP_MARGIN)
-    ctx = sched_ctx(; families=families, cells=cells, sources=sources, tables=tables, slong_moves=slong_moves, slong_hours=slong_hours)
+              slong_hours::Real=SLONG_HOURS[], group_budget::Real=GROUP_BUDGET[], cap_margin=JUMP_MARGIN)
+    ctx = sched_ctx(; families=families, cells=cells, sources=sources, tables=tables, slong_moves=slong_moves, slong_hours=slong_hours,
+                    group_budget=group_budget)
     tp = topo(M; ctx=ctx)
     sch = schedule(tp, M; families=families, bmax=bmax, bdefault=bdefault, rng=rng)
     fams = Tuple(f for f in families if haskey(sch, f) && !isempty(sch[f]))

@@ -31,6 +31,7 @@ Base.@kwdef mutable struct Config
     storage_xlong::Int = 8          # interval storage pairs sxlong per storage unit in the long-range storage sweep
     storage_xpair_hops::Int = 1     # storage pairs: partner nodes within this many hops (and the unit's own node)
     storage_xpair_ball::Int = 1     # ... flow re-routed on the nodes within this many hops of the pair
+    storage_group_budget::Float64 = 2.0  # device: the cell–class aggregate blocks (:sblkg{L}u{U}) cost about this many times the one-unit blocks per sweep
     measure::String = "utilization" # reference measure of dispatchable units: "utilization" or "physical" (MW); open choice
     storage::String = "soc"         # storage form: "soc" (state-of-charge trajectory; the only form)
     renewables::String = "load"     # renewables: "load" (output A·k; curtailment = nodal dump; the only form)

@@ -104,14 +104,15 @@ end
 const BLOCK_SCHED = BLOCK_LENGTHS
 
 """
-    device_families(M, ci; dshapes=false) -> Tuple
+    device_families(M, ci; dshapes=false, groups=nothing) -> Tuple
 
 Operation families of a device run (`families = :all`): every device family that the model admits
 (LINEAR variants where it needs requirement tracking, i.e. line losses or lossy links):
 * the plain families (`FAMILIES_FAST`);
 * the compensated families `:spair0`, `:spair`, `:tsoc`/`:tsocL`, `:tpot`/`:tpotL`;
 * the storage blocks of `BLOCK_SCHED`, one unit (`:sblk…` or `:sblkL…`) and the cell–class
-  aggregates (`:sblkg…` or `:sblkgL…`);
+  aggregates per bucket width (`:sblkg{L}u{U}` or `:sblkgL{L}u{U}`: the buckets of the group table
+  `groups`, every bucket bound without one);
 * the level-bucketed cell templates of `ci`;
 * the dense angle directions `:tdir`/`:tdirL` and `:tdir0` (sites only with a direction source:
   the host adaptation of the Metropolis driver);
@@ -122,14 +123,14 @@ Operation families of a device run (`families = :all`): every device family that
 * the storage pairs `:sxpair`, `:sxpairn`, `:sxlong`, `:sxlongn` (share-preserving only: not with tracking).
 A family without sites (no source, no long-range units, …) is dropped by `plan`.
 """
-function device_families(M::DeviceModel, ci; dshapes::Bool=false)
+function device_families(M::DeviceModel, ci; dshapes::Bool=false, groups=nothing)
     tr = tracking(M)
     cells = ci === nothing ? () : Tuple(cell_families(ci))
     sparse = tr ? (:tcutL, :tcutLw, :xloc, :xpair) : (:tcut, :tcutw, :xloc, :xlocc, :xpair)
     dsh = dshapes ? Tuple(dshsym(L) for L in DSHAPE_LENGTHS) : ()
     sx = tr ? () : (:sxpair, :sxpairn, :sxlong, :sxlongn)
     return (FAMILIES_FAST..., :spair0, :spair, (tr ? (:tsocL, :tpotL) : (:tsoc, :tpot))...,
-            (blksym(L, tr) for L in BLOCK_SCHED)..., (blkgsym(L, tr) for L in BLOCK_SCHED)..., cells...,
+            (blksym(L, tr) for L in BLOCK_SCHED)..., group_families(tr, groups; lengths=BLOCK_SCHED)..., cells...,
             (tr ? :tdirL : :tdir), :tdir0, sparse..., dsh..., (tr ? :slongL : :slong), :slevel, sx...)
 end
 
@@ -249,13 +250,13 @@ function device_setup(cfg::ML.Config; families=FAMILIES_FAST, budget=DENSE_BUDGE
     HA = adapt ? host_adapt(P, LM, ix, chains, L) : nothing
     src = host_sources(P, LM, ix; HA=HA, chains=K)  # sparse atoms, cell–class groups, storage pairs, dense angle directions (sources.jl)
     ci = cell_info(P, LM, ix)
-    fams = families === :all ? device_families(M, ci; dshapes=adapt) : families      # dispatch shapes: learned by the adaptation
+    fams = families === :all ? device_families(M, ci; dshapes=adapt, groups=src.groups) : families      # dispatch shapes: learned by the adaptation
     # `only`: plan only these families (and the plain and :spair families, whose split rules read the list)
     only === nothing || (fams = Tuple(f for f in fams if f in only || f in FAMILIES_FAST || f in (:spair0, :spair)))
     pl = plan(M, S, P.βv; cls=proxy_class(S.dnet, wsh), families=fams, cells=ci, budget=budget, jump=jump,
               rng=MersenneTwister(ML.restart_seed(cfg, restarts) + 303),     # host choices of the schedule (redrawn later)
               backend=cfg.device_backend, sources=src, tables=host_tables(HA),
-              slong_moves=cfg.storage_long_moves, slong_hours=cfg.storage_long_hours)
+              slong_moves=cfg.storage_long_moves, slong_hours=cfg.storage_long_hours, group_budget=cfg.storage_group_budget)
     T, N = M.T, M.N
     Ug, Us, Ul = length(ix.gidx), length(ix.sidx), length(M.kcap)
     dims = Val((K, T, N, Ug, Us, Ul, max(1, round(Int, 0.05 * T))))    # last: peak-set size (q = 0.05, as the CPU)

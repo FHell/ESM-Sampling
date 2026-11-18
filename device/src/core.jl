@@ -324,7 +324,8 @@ include("rounds.jl")
 include("stack.jl")          # term batches built in the stacked form (one gather per field)
 include("comp.jl")         # phase 3: compensated moves (spair, tsocL/tsoc, tpotL/tpot)
 include("cells.jl")        # phase 3: cell templates (cell, cellpair)
-include("blocks.jl")       # phase 3: storage block moves (plateau, shapes)
+include("hier.jl")         # spatial hierarchy of the site choices: tree cells, size buckets, thinned packing
+include("blocks.jl")       # phase 3: storage block moves (plateau, shapes; one unit and the aggregates)
 include("tdir.jl")         # dense angle directions: tmode, tline, amode (and …0, …L)
 include("sparse.jl")       # sparse angle directions: tcut, acut, xloc, xlocc, xpair
 include("dshape.jl")       # learned dispatch shapes (adshape)

@@ -52,7 +52,7 @@ function cpu_move(P, LM, LC, ix, fam, site; κmin=1.0, jac=NTuple{5,Float64}[], 
         return bm
     end
     if startswith(sf, "sblk")                                  # storage block (plateau or shape profile)
-        L = parse(Int, replace(sf, "sblkgL" => "", "sblkg" => "", "sblkL" => "", "sblk" => ""))
+        L = D.blkinfo(fam)[1]
         s, b0, p = site
         us = [ix.sidx[x] for x in (s isa Integer ? [s] : s)]     # one unit, or a cell–class group
         wss = [ML.MoveWS(P) for _ in 1:L+2]

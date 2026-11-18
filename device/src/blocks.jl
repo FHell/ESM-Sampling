@@ -1,5 +1,6 @@
 # Phase 3, part 3: storage multiscale block moves (CPU `prep_storage_ms!`, `storage_ms_sweep!`:
-# splateau and sshape, SoC form), one storage unit per site.
+# splateau and sshape, SoC form), one storage unit per site (`:sblk{L}`), or the units of one storage
+# class in one cell of the partition tree (`:sblkg{L}u{U}`, below; docs/system/moves/storage.md).
 #
 # A site moves the state of charge of one unit at the instants b0+j, j = 0 … L, by w_j·t with a
 # profile w (w_0 = 0): the plateau w = (0, 1, …, 1) moves energy from step b0 to step b0+L; a shape
@@ -14,6 +15,12 @@
 # Rounds: blocks of one parity (start offset o, stride L, every other block) × one storage slot per
 # node; families are bucketed by L (`:sblk2`, `:sblk4`, … and `:sblkL2`, … for LINEAR), each with
 # its own profile table (plateau and shapes as rows).
+#
+# Aggregates: the groups are the cells of the class's tree (`block_groups`, hier.jl `tree_cells`) at
+# every level, from pairs of nodes to the class's whole network; families per length and bucket width
+# U (a power of two, `size_bucket`), each site padded to U units; per length the families together
+# hold about `group_budget` × the one-unit family's unit-blocks per sweep (`group_sites`), drawn as
+# (group, block) pairs on the host and packed into rounds of a fixed shape (`pack_thinned`).
 
 const BLOCK_LENGTHS = (2, 4, 8, 16, 32)
 "Module-level default profile tables, L → (L+1, P), column 1 the plateau (`set_profiles!`; a plan copies them, `sched_ctx`)."
@@ -129,58 +136,146 @@ function block_cols(tp::Topo, site, L::Int, U::Int=1)
 end
 
 """
-Cell–class groups of the storage units for the aggregate block moves (`:sblkg{L}`): per cell the
-groups (device storage units of one class at the cell's nodes, at distinct nodes; `block_groups`).
-A plan holds its own (`tp.ctx.groups`, from `plan(…; sources)` or this default, set by
-`set_sources!` or a test). Round j takes the j-th group of every cell.
+Cell–class groups of the storage units for the aggregate block moves (`:sblkg{L}u{U}`, `:sblkgL{L}u{U}`;
+`block_groups`): the units of one storage class at the nodes of one cell of the partition tree, at
+every level of the tree (move_scaling.md §2.2). Fields per group g: `units[g]` (device storage units,
+ascending), `nodes[g]` (their nodes, one unit per node), `class[g]` (index into `E.stors`), `level[g]`
+and `depth[g]` (`tree_cells`: 1 the top cell, 2 between countries, 3 a country, 4 inside a country),
+`bucket[g]` (padded width, `size_bucket`); `buckets` the bucket widths present, `nunits` the device
+storage units S (the reference of the budget).
 """
-const BLOCK_GROUPS = Ref{Any}(nothing)
-block_umax(groups) = maximum((length(g) for c in groups for g in c); init=1)
-
-"Cell–class groups of a problem (the CPU's `storage_ms_sweep!` groups: cell of the flow basis or partition level 2)."
-function block_groups(P::ML.Problem, ix::DeviceIndex)
-    E = P.E
-    cellof = E.flow === nothing ? E.parts[2] : E.flow.cell
-    groups = Dict{Tuple{Int,Int},Vector{Int}}()
-    for (q, (si, i)) in enumerate(ix.sidx)
-        push!(get!(groups, (cellof[E.stors[si].bus[i]], si), Int[]), q)
-    end
-    cells = sort(unique(first.(keys(groups))))
-    return [[groups[k] for k in sort([k for k in keys(groups) if k[1] == c])] for c in cells]
+struct BlockGroups
+    units::Vector{Vector{Int}}
+    nodes::Vector{Vector{Int}}
+    class::Vector{Int}
+    level::Vector{Int}
+    depth::Vector{Int}
+    bucket::Vector{Int}
+    buckets::Vector{Int}
+    nunits::Int
 end
 
-function block_group_rounds(L::Int, tp::Topo, rng; h=nothing)
+"""
+The default cell–class groups of a plan made without `sources` (`set_sources!`, or a test): a plan
+holds its own (`tp.ctx.groups`, from `plan(…; sources)` or this default).
+"""
+const BLOCK_GROUPS = Ref{Any}(nothing)
+
+"""
+    block_groups(P, ix; bounds=GROUP_BUCKETS) -> BlockGroups
+
+The groups of the aggregate blocks: for every storage class, the tree of its own utilization field's
+Haar basis (the partition `E.parts` restricted to the class's nodes, children ordered along the
+Fiedler order of the transfer graph, `tree_cells`), every cell with at least two units as one group
+of the class's units in that cell. A single unit is the `:sblk` move. The groups of one level and
+class partition the class's units of the cells of that level; groups of different levels nest. They
+depend on the network, the partition and the storage classes only.
+"""
+function block_groups(P::ML.Problem, ix::DeviceIndex; bounds=GROUP_BUCKETS)
+    E = P.E
+    edges = ML.transfer_edges(E.sys)
+    unitat = Dict{Tuple{Int,Int},Int}()                       # (class, node) → device unit
+    for (q, (si, i)) in enumerate(ix.sidx)
+        key = (si, E.stors[si].bus[i])
+        haskey(unitat, key) && error("two units of storage class $si at node $(key[2]): the groups need one per node")
+        unitat[key] = q
+    end
+    units, nodes, class, level, depth = Vector{Vector{Int}}(), Vector{Vector{Int}}(), Int[], Int[], Int[]
+    for si in sort(unique(first.(ix.sidx)))
+        sup = sort([n for ((s, n), _) in unitat if s == si])
+        for c in tree_cells(E.parts, sup; edges=edges)
+            us = sort([unitat[(si, n)] for n in c.nodes])
+            push!(units, us); push!(nodes, sort(c.nodes)); push!(class, si); push!(level, c.level); push!(depth, c.depth)
+        end
+    end
+    bk = [size_bucket(length(u), bounds) for u in units]
+    return BlockGroups(units, nodes, class, level, depth, bk, sort(unique(bk)), length(ix.sidx))
+end
+
+"""
+The default ratio of the aggregate blocks' budget (`plan(…; group_budget)`, the configuration's
+`storage_group_budget`): per block length L the aggregate families together hold about this many
+times the padded unit-blocks of the single-unit family `:sblk{L}` (S units × the blocks of L), split
+equally among the buckets present.
+"""
+const GROUP_BUDGET = Ref(2.0)
+
+"Blocks of length L of a T-step year at offset o: starts b0 with steps b0−1 … b0+L+1 inside the year."
+block_starts(T::Int, L::Int, o::Int) = filter(b -> b >= 2, collect(1+o:L:T-L-1))
+"The fewest blocks of length L over the offsets (the reference of the site counts: the same for every draw)."
+min_blocks(T::Int, L::Int) = minimum(length(block_starts(T, L, o)) for o in 0:L-1)
+
+"""
+    group_sites(groups, U, nb, ρ) -> Int
+
+Sites per sweep of the aggregate family of bucket width U with nb blocks: the budget ρ·S·nb padded
+unit-blocks of the length split equally among the buckets present, ⌊ρ S nb / (n_buckets U)⌉, at
+least one, at most every (group, block) pair of the bucket. Larger groups get proportionally fewer
+sites; the families of one length together hold at most ρ S nb padded unit-blocks.
+"""
+function group_sites(gr::BlockGroups, U::Int, nb::Int, ρ::Real)
+    ng = count(==(U), gr.bucket)
+    (ng == 0 || nb <= 0) && return 0
+    return clamp(round(Int, ρ * gr.nunits * nb / (length(gr.buckets) * U)), 1, ng * nb)
+end
+
+"""
+Rounds of the aggregate family of length L and bucket width U: a random offset, `group_sites` of the
+bucket's (group, block) pairs drawn uniformly and packed into the family's fixed round shape
+(`thinned_shape`, cached in the plan's context: the same for the plan and every redraw), so that no
+two sites of a round share a node in the same or adjacent blocks; a profile per site (its block's
+season or any). Every choice is a host draw independent of the state.
+"""
+function block_group_rounds(L::Int, U::Int, tp::Topo, rng; h=nothing)
+    gr = tp.ctx.groups
+    gr === nothing && return Vector{Vector{Tuple}}()
+    gs = findall(==(U), gr.bucket)
     T = tp.T
+    nbmin = min_blocks(T, L)
+    n = isempty(gs) ? 0 : group_sites(gr, U, nbmin, tp.ctx.group_budget)
+    n == 0 && return Vector{Vector{Tuple}}()
+    gnodes = gr.nodes[gs]
+    R, B = get!(tp.ctx.gshape, (L, U)) do
+        thinned_shape(gnodes, nbmin, n, tp.N; seed=1000 * L + U)
+    end
     o = rand(rng, 0:L-1)
-    starts = filter(b -> b >= 2, collect(1+o:L:T-L-1))
+    starts = block_starts(T, L, o)
     np = size(profiles(tp, L), 2)
     seas = profile_seasons(tp, L)
     compat(b0) = h === nothing ? collect(1:np) : findall(s -> s == 0 || s == ML.season(b0, h), seas)
-    gr = tp.ctx.groups
-    rounds = Vector{Vector{Tuple}}()
-    for j in 1:maximum(length.(gr); init=0), par in (1, 2)
-        sites = Tuple[]
-        for (bi, b0) in enumerate(starts)
-            isodd(bi) == (par == 1) || continue
-            for c in gr
-                length(c) >= j && push!(sites, (c[j], b0, rand(rng, compat(b0))))
-            end
-        end
-        push!(rounds, sites)
-    end
-    return rounds
+    packed = pack_thinned(rng, gnodes, length(starts), n, R, B, tp.N)
+    return [Tuple[(gr.units[gs[g]], starts[i], rand(rng, compat(starts[i]))) for (g, i) in r] for r in packed]
 end
 
-blkgsym(L, lin) = Symbol(lin ? :sblkgL : :sblkg, L)
-for L in BLOCK_LENGTHS, lin in (false, true), grp in (false, true)
-    nm = grp ? blkgsym(L, lin) : blksym(L, lin)
-    rounds_ = grp ? :(block_group_rounds($L, tp, rng; h=round(Int, M.Δt))) : :(block_rounds($L, tp, rng; h=round(Int, M.Δt)))
-    cols_ = grp ? :(block_cols(tp, site, $L, block_umax(tp.ctx.groups))) : :(block_cols(tp, site, $L))
+"Family of the aggregate blocks of length L and bucket width U (`:sblkg{L}u{U}`, LINEAR `:sblkgL{L}u{U}`)."
+blkgsym(L, U, lin) = Symbol(lin ? :sblkgL : :sblkg, L, :u, U)
+"""
+The aggregate families of the bucket widths `buckets` (every bound of `GROUP_BUCKETS` without a group
+table; `groups.buckets` with one), share-preserving or LINEAR (`lin`), all block lengths.
+"""
+group_families(lin::Bool, groups=nothing; lengths=BLOCK_LENGTHS) =
+    Tuple(blkgsym(L, U, lin) for L in lengths for U in (groups === nothing ? GROUP_BUCKETS : groups.buckets))
+"""
+    blkinfo(f) -> (L, U, lin) or nothing
+
+Block length, bucket width (1 for the one-unit `:sblk{L}`) and the LINEAR flag of a block family.
+"""
+function blkinfo(f::Symbol)
+    m = match(r"^sblk(g?)(L?)(\d+)(?:u(\d+))?$", string(f))
+    m === nothing && return nothing
+    (m[1] == "g") == (m[4] !== nothing) || return nothing
+    return (parse(Int, m[3]), m[4] === nothing ? 1 : parse(Int, m[4]), m[2] == "L")
+end
+
+for L in BLOCK_LENGTHS, lin in (false, true), U in (1, GROUP_BUCKETS...)
+    grp = U > 1
+    nm = grp ? blkgsym(L, U, lin) : blksym(L, lin)
+    rounds_ = grp ? :(block_group_rounds($L, $U, tp, rng; h=round(Int, M.Δt))) : :(block_rounds($L, tp, rng; h=round(Int, M.Δt)))
     @eval begin
         family_rounds(::Val{$(QuoteNode(nm))}, tp::Topo, M::DeviceModel, cls, rng) =
             ($lin || !tracking(M) || error("block T2 needs a model without requirement tracking (use :sblkL…)");
-             ($grp && tp.ctx.groups === nothing) ? Vector{Vector{Tuple}}() : $rounds_)
-        site_cols(::Val{$(QuoteNode(nm))}, tp::Topo, site, D::Int) = $cols_
+             $rounds_)
+        site_cols(::Val{$(QuoteNode(nm))}, tp::Topo, site, D::Int) = block_cols(tp, site, $L, $U)
         device_extra(::Val{$(QuoteNode(nm))}, ht, tp) = (gon=Float64.(ht.gq .> 0), W=copy(tp === nothing ? profiles($L) : profiles(tp, $L)))
         build(::Val{$(QuoteNode(nm))}, st::FlatState, cp::ChainParams, sp::StaticParams, tab, r, k::Consts) =
             build_block(st, cp, sp, tab, r, k, Val($L), Val($lin), $(QuoteNode(nm)))
@@ -189,6 +284,10 @@ for L in BLOCK_LENGTHS, lin in (false, true), grp in (false, true)
     end
     FOOT[nm] = [(:cew, :e, true), (:cer, :e, false), (:cr, :r, true), (:gw, :ω, true), (:gw, :uc, true),
                 (:grd, :ω, false), (:grd, :uc, false)]
+    # LINEAR aggregates (models with line losses): six kept roots per secondary quantity. With four, the root
+    # guard held 0.3–6 % of the sites at 40 nodes × 6 h, more the wider the group (a site is held when any
+    # of its U(L+1) slots bends more often); with six none, at 1.29× the slope-jump entries
+    (grp && lin) && @eval nroots(::Val{$(QuoteNode(nm))}) = Val(6)
 end
 
 "Profile weights w_1 … w_L of the sites' profile ids (1, B, 1, L) (w_0 = w_{L+1} = 0 are static)."

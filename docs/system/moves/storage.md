@@ -68,10 +68,93 @@ one storage unit (`device/src/blocks.jl`).
 * *Compensation.* It runs at every step whose power changes.
 * *Rounds.* Blocks of one parity × one storage slot per node.
 
-The cell–class aggregates are `:sblkg{L}` and `:sblkgL{L}` (the units of one class in one cell,
-`BLOCK_GROUPS`); the learned shapes are profile columns per season class (`learned_profile_table`, in the plan's
-tables). The driver schedules the one-unit blocks and the aggregates with `families = :all` and redraws the block offsets and
-profiles between device calls ([../device.md](../device.md) §6.1).
+* *Cost per sweep.* $S\,T/L$ sites of $L+1$ SoC terms, $L+1$ balance slots and $O(LG)$ generator
+  and commitment columns: $O(TSG)$ per length, $O(TSG\log)$ with the payload sort of the
+  slope-jump form, within the scaling rule ($S = O(N)$).
+
+The cell–class aggregates are `:sblkg{L}u{U}` and `:sblkgL{L}u{U}` (the units of one class in one
+cell of the partition tree, below); the learned shapes are profile columns per season class
+(`learned_profile_table`, in the plan's tables). The driver schedules the one-unit blocks and the
+aggregates with `families = :all` and redraws the block offsets, profiles and aggregate sites
+between device calls ([../device.md](../device.md) §6.1).
+
+### Device: cell–class aggregates on the partition tree
+
+**Groups** (`block_groups`, `device/src/blocks.jl`; `tree_cells`, `device/src/hier.jl`). For
+every storage class the tree of its own utilization field's Haar basis
+([../model.md](../model.md) §2.2): the partition `E.parts` (network → countries → nodes) restricted
+to the nodes with a unit of the class, the children of every cell ordered along the Fiedler vector
+of their quotient transfer graph and bisected into halves of similar size, recursively. Every cell
+of that tree with at least two units is a group, the class's units in that cell: the class's whole
+network, the bisections between countries, each country, the bisections inside a country down to
+pairs of nodes (a single unit is the `:sblk` move). The cells are read off the basis itself: every
+column of `ML.haar_basis(E.parts, support; edges)` lives on one cell, so the distinct column supports
+are the tree's cells. One unit per class and node, so a group holds one unit per node. Of one class
+two groups are nested or disjoint and every group splits into two children (groups or single
+units); the groups of one tree level partition the class's units of that level's cells; the country
+groups are the former country groups of two or more units (the CPU's groups of
+`storage_ms_sweep!`). At 40 nodes there are 113 groups (4 whole-network, 26 between countries, 19
+countries, 64 inside countries), at 76 nodes 239, at 256 nodes 628.
+
+**Buckets.** A group of $U'$ units is padded to its bucket width $U$, the smallest power of two
+$\ge U'$, so the padding is below 2× per group (1.0–1.7 per bucket at 40, 76 and 256 nodes, the
+padded columns of a bucket over its units). One family per block length and bucket,
+`:sblkg{L}u{U}` (LINEAR `:sblkgL{L}u{U}`): $\lceil\log_2 U_{\max}\rceil$ buckets for the largest
+group $U_{\max}$ (a class's whole network), 6 at 40 nodes, 7 at 76, 8 at 256, about 12 at 4000.
+
+**Budget and thinning** (`group_sites`, `pack_thinned`, `thinned_shape`). Per block length $L$ the
+aggregate families together hold $\rho\,S\,n_L$ padded unit-blocks per sweep, $\rho$ =
+`storage_group_budget` (default 2, [../config.md](../config.md)), $S$ the storage units and $n_L$
+the fewest blocks of length $L$ over the offsets: about $\rho$ times the one-unit family `:sblk{L}`.
+The budget is split equally among the buckets present, so bucket $U$ gets
+$n_U = \mathrm{round}(\rho\,S\,n_L/(n_{\rm buckets}\,U))$ sites per sweep (at least one, at most
+every (group, block) pair of the bucket): every level gets sites every sweep, larger groups
+proportionally fewer. The sites are (group, block) pairs drawn uniformly without repetition on the
+host, packed first-fit into $R$ rounds of at most $B$ sites such that no two sites of a round share a
+node in the same or in adjacent blocks (a site writes its units' instants $b_0+1 \dots b_0+L$ and
+its nodes' balance slots and generator columns at the steps $b_0 \dots b_0+L$, and reads one
+instant and one generator step beyond each end); a pair that fits nowhere is passed over and the
+next one drawn. The shape is fixed per family: the smallest $R$ for which four trial packings with
+fixed seeds place $1.1\,n_U$ sites (a headroom) in rounds of $1.1\,n_U/R$, and
+$B = \lceil 1.02\,n_U/R\rceil$; so the plan and every redraw share it (2–5 rounds per family, 82–98
+rounds per sweep for the whole set at 40 to 256 nodes). A draw may miss a site of the $n_U$ (3 of
+541 410 in ten draws of every family at 256 nodes daily, none at 40 and 76). Thinning shortens the
+tables (fewer sites, static shapes); no round is masked off, since masked rounds would still pay
+their gathers and sorts.
+
+**Why the kernel keeps the target invariant.** A site (group $g$, block $b_0$, profile $p$) raises
+the state of charge of every unit of $g$ by $w_j t$ at the instants $b_0 + j$ (an equal utilization
+change), and every step whose power changes is compensated at each unit's node, pro rata with the
+nominal requirement and the Jacobian step or with the learned coefficients: the one-unit
+construction applied per unit, with one unit of the group per node. The direction depends on $g$
+(the partition, the transfer graph's line and link capacities and which nodes hold a unit of the
+class: fixed data of the model), on $b_0$ and $p$ (host draws), not on the state or the capacities;
+so the curve through $s(t)$ is the curve through $s$ (the same kinks, inverse Jacobians), and the
+exact line draw with the Jacobian step satisfies detailed balance for each site. The LINEAR
+aggregates keep six roots per secondary quantity instead of four (with four the root guard held
+0.3–6 % of their sites in the model with line losses, more the wider the group; with six none, at
+1.29× the slope-jump entries). The sites of a
+round have disjoint footprints (`check_conflicts`), so a round is a product of invariant site
+kernels, and a sweep a composition of rounds. Which sites a table holds (the thinning, the offsets,
+the profiles, the packing and its misses) is drawn on the host from an RNG that never reads the
+state, at plan time and between device calls: each device call is a mixture over these draws of
+invariant kernels. Padded units and padded sites carry zero changes. The root guard and the
+slope-jump cap are properties of the line, as for every family. `test_sblkg.jl` checks the
+construction on arrays and compiled ([../testing.md](../testing.md)).
+
+**Cost per sweep.** A site of width $U$ and length $L$ holds $U(L+1)$ SoC terms and balance slots
+and $O(ULG)$ generator and commitment columns, $O(ULG\log)$ with the payload sort; per length the
+families hold $\rho\,S\,n_L$ padded unit-blocks, so per length $O(\rho\,T S G\log)$ and over the five
+lengths about $\rho$ times the one-unit blocks: $O(TNG\log(TN))$ per sweep with $S = O(N)$, whatever
+the size of the largest group, within the scaling rule. The cost per move is bounded by the bucket
+width; the widest buckets ($U \propto N$, a class's whole network) are dense moves and get
+$n_U \propto S\,T/(L\,n_{\rm buckets}\,U) = O(T)$ sites per sweep, as the rule allows. At a fixed
+$\rho$ each bucket's share falls as $1/n_{\rm buckets} \propto 1/\log N$: a logarithmic factor in the
+rate of each level.
+
+> **Status: deviation.** The frozen CPU kernel draws its aggregates per country only (with
+> probability `p_agg` per move); the device draws them on every level of the tree, at the budget
+> above.
 
 ## `slong` and `slevel`: long-range plateaus and the level of a trajectory
 
@@ -130,11 +213,10 @@ are host draws, redrawn between device calls. The device draws in the first-exit
 Every raised instant of a plateau moves by the same $t$, so a step with both instants raised
 changes neither its power nor its cost (nor its balance slot) as long as every raised instant stays
 in its box $[0,1]$, i.e. for
-$$t \in R(s) = ig[-\min_j e_j,\; 1 - \max_j e_jig]$$
+$$t \in R(s) = \big[-\min_j e_j,\; 1 - \max_j e_j\big]$$
 over the raised instants $j$. The device draws $t$ from the line conditional restricted to $R(s)$,
 and leaves a site at $t = 0$ when some raised instant is outside its box at the current state (then
-$0 
-otin$ that interval; the **box guard**, counted per family as the third guard of the drivers'
+$0 \notin$ that interval; the **box guard**, counted per family as the third guard of the drivers'
 counter, [../device.md](../device.md) §3). Inside $R$ the potential is that of the two end steps
 alone, so a site holds:
 
@@ -158,10 +240,10 @@ $t' \in R(s)$, and at every other point of the line some raised instant is outsi
 the whole set of the line's points with every raised instant inside, an interval). The kernel is therefore, on each line, the Gibbs draw of the line
 conditional restricted to the line-invariant set $R$ for states in $R$, and the identity for the
 other states of the line; both satisfy detailed balance for the line target (the normaliser
-$\int_{R} e^{-eta\Delta C}$ is the same from every point of $R$). This holds for the compensated
+$\int_{R} e^{-\beta\Delta C}$ is the same from every point of $R$). This holds for the compensated
 curve as well, because nothing that defines the curve reads an interior step:
 
-* *share-preserving rule*: the requirement at each end step is $	ilde Q = r + \sum\kappa\,\mathrm{clamp}(\omega) + $ `soc_qadj4`,
+* *share-preserving rule*: the requirement at each end step is $\tilde Q = r + \sum\kappa\,\mathrm{clamp}(\omega) + $ `soc_qadj4`,
   with the SoC term of that end step only; along the curve it changes by exactly $\pm\kappa_s t$
   (the end step's actual storage injection enters $r$ and `soc_qadj4` with opposite signs, and
   inside $R$ no interior step injects anything), so the active kinks, the shares $x = \omega/P$, the
@@ -174,18 +256,14 @@ curve as well, because nothing that defines the curve reads an interior step:
 The guards of the line (the root guard, the slope-jump cap) count over the whole line as before
 (properties of the line); a site held by the box guard is counted there only. What the restriction
 gives up: a draw never pushes an interior instant out of its box (the penalty slope
-$eta c_{viol} w h$ beyond the first exit makes that mass negligible near equilibrium); a site with
+$\beta c_{viol} w h$ beyond the first exit makes that mass negligible near equilibrium); a site with
 an instant already outside waits until the `:soc` coordinates have brought it back. The frozen CPU
 kernel (`storage_long.jl`) evaluates the interior beyond $R$ and draws on the whole line.
 
 **Cost per sweep.** Per site $O(G)$ columns and entries (two SoC terms, two balance slots, $2G$
 kinked generator columns and their commitment terms, two hard bounds) plus $O(L)$ elementwise reads
-and writes of the raised instants; $32\,S_{
-m long}$ plateaus and $S_{
-m long}$ level moves per
-sweep, so $O(S_{
-m long}(G + T))$ per sweep with $S_{
-m long} = O(N)$: within the scaling rule,
+and writes of the raised instants; $32\,S_{\rm long}$ plateaus and $S_{\rm long}$ level moves per
+sweep, so $O(S_{\rm long}(G + T))$ per sweep with $S_{\rm long} = O(N)$: within the scaling rule,
 $O(TN)$, and the per-move term evaluation is bounded independently of $T$.
 
 > **Status: deviation.** The device draws $L$ on 2 … T−1; the CPU includes $L = 1$, which is the

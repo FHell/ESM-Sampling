@@ -23,14 +23,19 @@ weyl(n, off) = [mod(0.5 + (off + k) * 0.6180339887498949, 1.0) for k in 1:n]
 const ROOT_CHUNK = parse(Int, get(ENV, "ROOT_CHUNK", "100"))
 
 "The rows `rows` of a device table (every per-site field; the rest shared)."
-rows_table(tab, rows) = (B = size(tab.on, 1);
-    NamedTuple{keys(tab)}(Tuple(x isa AbstractArray && size(x, 1) == B ? copy(selectdim(x, 1, rows)) : x for x in values(tab))))
+rows_table(tab, rows) = D.site_rows(tab, rows)
 
-"Largest sign-change count of a secondary quantity over the sites of round r of family f (`root_count`), in chunks of sites."
+"""
+Largest sign-change count of a secondary quantity over the sites of round r of family f (`root_count`), in chunks of
+at most ROOT_CHUNK sites and at most 2e7 dense elements (chains × sites × points × columns: the aggregate blocks of
+64 units hold 10⁷ per site and chain).
+"""
 function chunked_root_count(f, st, pl, tab, r)
     B = size(tab.on, 1)
     m = 0.0
-    for rows in Iterators.partition(1:B, ROOT_CHUNK)
+    np, nc = D.dense_size(D.build(Val(f), st, pl.cp, pl.sp, rows_table(tab, [1]), r, pl.k)[1], pl.k; K=D.nroots(Val(f)))
+    chunk = clamp(floor(Int, 2e7 / (size(st.θ, 1) * np * nc)), 1, ROOT_CHUNK)
+    for rows in Iterators.partition(1:B, chunk)
         sub = rows_table(tab, collect(rows))
         any(sub.on[:, r] .> 0) || continue
         m = max(m, maximum(D.root_count(D.build(Val(f), st, pl.cp, pl.sp, sub, r, pl.k)[1], pl.k)))
@@ -38,7 +43,7 @@ function chunked_root_count(f, st, pl, tab, r)
     return m
 end
 
-function comp_case(name; tracking_model::Bool, fams, C=2, nround=2, cells=false)
+function comp_case(name; tracking_model::Bool, fams, C=2, nround=2, cells=false, nsite=Dict{Symbol,Int}())
     for L in D.BLOCK_LENGTHS                     # block profiles: the plateau and two shapes with zero ends
         D.set_profiles!(L, hcat([vcat(0.0, rand(MersenneTwister(L + j), L - 1) .- 0.3, 0.0) for j in 1:2]...))
     end
@@ -78,9 +83,9 @@ function comp_case(name; tracking_model::Bool, fams, C=2, nround=2, cells=false)
     Hθ = ML.haar_theta(E)
     Dm = randn(MersenneTwister(5), E.sys.N, 4); Dm .-= sum(Dm; dims=1) ./ E.sys.N
     D.SPARSE_SOURCE[] = D.sparse_source(P, LM, ix; atoms=() -> Any[(Hθ, ML.localize(Dm, Hθ))])
-    D.BLOCK_GROUPS[] = D.block_groups(P, ix)                   # cell–class groups of the aggregate blocks
+    D.BLOCK_GROUPS[] = D.block_groups(P, ix)                   # cell–class groups of the aggregate blocks (the partition tree)
     D.SX_SOURCE[] = D.sx_source(P, LM, ix)                      # storage pairs
-    pl = D.plan(M, S, β; families=fams, cpumap=true, cls=cls, bmax=Dict(f => NSITE for f in fams), cells=ci)
+    pl = D.plan(M, S, β; families=fams, cpumap=true, cls=cls, bmax=Dict(f => min(NSITE, get(nsite, f, NSITE)) for f in fams), cells=ci)
     qof = Dict(ix.gidx[q] => q for q in eachindex(ix.gidx))
     for n in eachindex(AM.runits), (j, (f, i)) in enumerate(AM.runits[n])
         g = findfirst(gg -> gg.vf == f, E.gens)
@@ -235,11 +240,17 @@ end
 if get(ENV, "CASE", "ABC") in ("M", "N")
     error("cases M and N are retired: the long-range storage families are checked by test_firstexit.jl")
 end
+# The cell–class aggregates on the partition tree (`:sblkg{L}u{U}`): the CPU's `prep_storage_ms!` takes any
+# unit list, so the comparison covers groups of every level (pairs inside a country, countries, groups
+# across countries) in buckets from 2 to 64 units; fewer sites of the wide buckets (a CPU walk and the
+# dense root count of a 40-unit site take seconds).
 if get(ENV, "CASE", "ABC") in ("K",)
-    comp_case("K (no losses; storage blocks and cell–class aggregates, T2)"; tracking_model=false, fams=(:sblk2, :sblkg2, :sblkg4))
+    comp_case("K (no losses; storage blocks and cell–class aggregates, T2)"; tracking_model=false,
+              fams=(:sblk2, :sblkg2u2, :sblkg2u16, :sblkg4u4, :sblkg4u64), nsite=Dict(:sblkg2u16 => 40, :sblkg4u64 => 8))
 end
 if get(ENV, "CASE", "ABC") in ("L",)
-    comp_case("L (all terms; cell–class aggregates, LINEAR)"; tracking_model=true, fams=(:sblkgL2, :sblkgL8))
+    comp_case("L (all terms; cell–class aggregates, LINEAR)"; tracking_model=true, fams=(:sblkgL2u8, :sblkgL8u2, :sblkgL8u32),
+              nsite=Dict(:sblkgL8u32 => 16))
 end
 if get(ENV, "CASE", "ABC") in ("J",)
     comp_case("J (all terms; dispatch shapes)"; tracking_model=true, fams=(:dshp2, :dshp8))
