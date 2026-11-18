@@ -8,6 +8,7 @@ measure = "physical"
 levels = [[10, 24], [40, 24]]
 init = "heuristic"
 use_bias = false
+weather_year = 2013             # the historical year of every rung (opmix_problem)
 nchains = 4
 device_backend = "cpu"
 checkpoint_minutes = 20.0

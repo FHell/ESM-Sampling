@@ -1,8 +1,8 @@
 # Campaign H15 (docs/campaigns.md, campaigns/H15/campaign.toml; ledger E34, docs/mixing_ladder.md):
-# operation mixing at fixed (k, x) on the device, 40 nodes, 6 h steps (T ladder). The model keys
-# are those of configs/chains40.toml (so the daily reference configuration, whose capacities every
-# T of the ladder uses, is H10's: the same LP cache entry); run by device/scripts/opmix_device.jl
-# through hpc/run.sh (script mode), which sets out, checkpoint, stop_file and the caches.
+# operation mixing at fixed (k, x) on the device, 40 nodes, 6 h steps (T ladder). Model keys as configs/chains40.toml;
+# the weather is the historical year weather_year at every rung, the capacities those of that year
+# at the daily reference level (opmix_problem); run by device/scripts/opmix_device.jl through
+# hpc/run.sh (script mode), which sets out, checkpoint, stop_file and the caches.
 out = "results/h15_t40_6h.h5"
 data = "data/processed/model.h5"
 basis = "haar"
@@ -10,6 +10,7 @@ measure = "physical"
 levels = [[10, 24], [40, 24], [40, 6]]
 init = "heuristic"
 use_bias = false
+weather_year = 2013             # the historical year of every rung (opmix_problem)
 nchains = 4
 device_backend = "gpu"
 checkpoint_minutes = 20.0
