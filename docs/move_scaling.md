@@ -584,3 +584,72 @@ outside are small ones (168 h, $\eta_{in}$ = 0.8, 2–13 MW of capacity, up to 3
 the box penalty's slope $\beta c_{viol}(k + \kappa_0) h$ per unit of $e$ is weak for a unit of a few
 MW. A plateau over such a unit is skipped whenever its interval holds one of these instants. Whether this matters for mixing is a question for the runs (the large hydro and
 PHS units carry the seasonal modes); A′ above (up to $K$ instants outside) is the remedy if it does.
+
+## 7. Redesign of §2.2 built (2026-11-18)
+
+§2.2 is in the device code: the cell–class aggregate blocks run on the cells of every storage class's
+partition tree, in size buckets, at a budget. Description in
+[system/moves/storage.md](system/moves/storage.md) ("Device: cell–class aggregates on the partition
+tree") and [system/device.md](system/device.md) §4; checks in `device/test/test_sblkg.jl`.
+
+- **Levels.** Per storage class the tree of its own field basis (`haar_basis(E.parts, support; edges)`
+  on the class's nodes): every cell with at least two units, from pairs of nodes inside a country up
+  to the class's whole network, including the bisections between countries above the country level
+  (the tree has them: the partition's top cell is the network, its children the countries, bisected
+  along the Fiedler order). At 40 nodes 113 groups (4 whole-network, 26 between countries, 19
+  countries, 64 inside), at 76 nodes 239 (4, 84, 37, 114), at 256 nodes 628 (4, 27, 32, 565). The
+  country groups are the former groups of two or more units (checked).
+- **Buckets.** Widths the powers of two; padding per bucket 1.00–1.60 at 40 nodes, 1.00–1.68 at 76,
+  1.00–1.52 at 256 (below 2× per group by construction, so also at 4 000 nodes). Families per form:
+  6 buckets × 5 lengths = 30 at 40 nodes, 35 at 76, 40 at 256, about 60 at 4 000 (widest group a
+  class's whole network, 4 096). Compile on the CPU backend 11–20 s per family once the process has
+  compiled the traced code (the first 185–196 s); before 5 families.
+- **Budget.** `storage_group_budget` ρ = 2: per length the aggregates hold ρ·S·(blocks) padded
+  unit-blocks, split equally among the buckets. Sites per sweep at 40 × 24 h, L = 2: 3 510, 1 755,
+  878, 439, 219, 110 for widths 2 … 64; at L = 32: 195 … 6. The widest bucket gets O(T) sites.
+- **Rounds.** First-fit packing of the drawn (group, block) pairs, no shared node in the same or
+  adjacent blocks, the shape fixed per family by trial packings with a 10 % headroom: 2–5 rounds per
+  family. A first version without the headroom missed up to 5 % of the sites of single-round
+  families at 256 nodes in later draws; with it 3 of 541 410 in ten draws per family.
+- **A latent bug found on the way.** `probe_rows` (and the row slicers of `test_comp.jl`,
+  `test_firstexit.jl`, `test_jump.jl`) sliced every table field whose first dimension equals the
+  site count, so a family with B = L + 1 sites per round got its profile table W cut to L rows
+  (`:sblkg32u4` with 33 sites); fixed by `site_rows`, which skips the static tables.
+- **Root guard of the LINEAR aggregates.** With four kept roots the root guard held 0.3–6 % of the
+  sites at 40 × 6 h with all terms, more the wider the group (the former country sites 0.04–0.17 %);
+  the LINEAR aggregates keep six (`nroots`), none held, at 1.29× the entries. The share-preserving
+  aggregates held none with four.
+
+**Plan counts** (`device/scripts/plan_counts.jl`, `FAMILIES=blocks`, the H15 starts and configs,
+heuristic capacities, 4 chains, 256 MB, the GPU's form choice; before: `campaigns/H15/plan_counts/` at
+c2d6b8c). Sites × slope-jump entries per chain and sweep of the aggregates against the one-unit
+`:sblk{L}` set, in parentheses weighted by the cap instead of the entries, and the rounds per sweep:
+
+| shape | one-unit `:sblk` | aggregates before | after | rounds before → after |
+|---|---|---|---|---|
+| 40 × 24 h | 8.8·10⁶ | 3.55·10⁷: 3.97× (2.39×) | 1.74·10⁷: 1.98× (1.05×) | 40 → 98 |
+| 40 × 6 h | 3.66·10⁷ | 1.48·10⁸: 4.06× (2.39×) | 7.26·10⁷: 1.99× (1.05×) | 68 → 95 |
+| 40 × 1 h | 2.21·10⁸ | 8.95·10⁸: 4.05× (2.33×) | 4.40·10⁸: 1.99× (1.06×) | 316 → 210 |
+| 76 × 24 h | 1.84·10⁷ | 9.75·10⁷: 5.26× (3.10×) | 3.62·10⁷: 1.97× (1.01×) | 48 → 93 |
+| 256 × 24 h | 4.87·10⁷ | 2.17·10⁸: 4.55× (2.57×) | 9.41·10⁷: 1.93× (1.07×) | 90 → 82 |
+
+Entries per site after: 217 per 2 units at L = 2 (the one-unit site 109), up to 6 913 (64 units,
+L = 2) and 76 033 (64, L = 32) at 40 nodes, 304 129 (256 units, L = 32, cap 56 458, 6 sites per
+sweep) at 256 nodes; before the largest was 16 633 at 40 nodes and 98 605 at 256 (the country groups
+padded to 14 and 83 units). The entries per padded unit-step equal the one-unit site's, so the
+after-ratio is the budget ρ whatever N and T.
+
+**Extrapolation to 4 000 nodes hourly** (S ≈ 11 000, 33 countries, the largest 600 nodes; scaled
+from 256 × 24 h: one-unit sites ∝ S·T, former sites ∝ country–class groups (35 → 132) × T, former
+entries ∝ the largest country (83 → 600)): one-unit set 2.0·10¹⁰ sites × entries per chain and sweep;
+the former aggregates 1.4·10¹¹ (7.0×, padded to 600 units, per move O(N)); after 4.1·10¹⁰ (2.0×, by
+construction; cap-weighted about 1.05×), per move bounded by the bucket width, the dense buckets at
+O(T) sites. With §1.4's 25 s per sweep for the one-unit blocks at full Europe, the aggregates come to
+about 25–50 s (cap- and entry-weighted) instead of 200–400 s.
+
+**Seconds per sweep on plain arrays** (login01, 4 threads, 4 chains, the H15 start of 40 × 24 h, the
+GPU's forms and caps, one sweep after a warm-up): the former five country families 79.4 s (40
+rounds), the tree aggregates 35.9 s (30 families, 98 rounds), for reference the one-unit set 34.8 s.
+The GPU time per sweep is not measured: the round count rose from 40 to 98 at 40 nodes (and fell
+from 90 to 82 at 256), and the per-round floor of the device loop may take part of the gain at the
+small sizes.
