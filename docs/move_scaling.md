@@ -35,6 +35,10 @@ nothing in the repository was changed. Where a statement is an extrapolation it 
 | $K_s$ | storage classes | 4 | 4 | 4 |
 | $C$, $B$ | chains per program; sites per round | 4; ≤ 32 768 | | |
 
+> Correction (2026-11-18, check C1 in [mixing_ladder.md](mixing_ladder.md) §5): `gmax` is 3, not 2,
+> at 40 and at 256 nodes — run-of-river has a utilization field, so nuclear, ror and gas meet at
+> some nodes.
+
 Units of work: a device site costs about (term columns) × (local points per column) ≈ the
 slope-jump *entries* of the site, plus one sort of the entries (a log factor), plus the
 gathers/scatter of its columns. The plain families use the dense form (points × columns, both

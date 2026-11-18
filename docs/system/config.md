@@ -159,7 +159,7 @@ fine-weather keys are not used.
 | `sampler` | `"chains"` | CPU driver: `"chains"` (`run_chains`) or `"replicas"` (`run_replicas`) |
 | `replicas` | 8 | weather replicas per chain, sharing the capacities |
 | `replica_init_sweeps` | 40 | operation sweeps per replica at fixed $k$ after its first weather draw |
-| `weather_year` | 0 | > 0: the weather of every replica fixed at this historical year of the data file (the weather model's training data of the year, `historical_weather_state`; no pCN, bursts, windows or FFBS): the sampler at the LP's weather ([validation.md](validation.md) §2.7) |
+| `weather_year` | 0 | > 0: the weather of every replica fixed at this historical year of the data file (the weather model's training data of the year, `historical_weather_state`; no pCN, bursts, windows or FFBS): the sampler at the LP's weather ([validation.md](validation.md) §2.7). `device/scripts/opmix_device.jl` requires it: the weather of every rung and of the reference capacities ([../mixing_ladder.md](../mixing_ladder.md) §1) |
 | `replica_inner` | 1 | operation sweeps per replica and step at the start (the scores of the last; adapted per chain in the warmup, sampler.md §11.4) |
 | `replica_inner_max` | 10 | ... at most this many |
 | `replica_d_hi`, `replica_d_lo` | 2.0, 0.5 | one more sweep per step when the probes' mean dispatch relaxation $\tilde D$ (nats per operation coordinate) exceeds `replica_d_hi`, one fewer below `replica_d_lo` |

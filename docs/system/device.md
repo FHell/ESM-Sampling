@@ -652,9 +652,9 @@ moves, no host adaptation; the random sites redrawn every `REDRAW_EVERY` sweeps,
 from two far-apart dispatch starts in one batch (chains 1…C/2 and C/2+1…C; `make_starts!` in
 `device/scripts/opmix_lib.jl`: the seasonal state of charge of the long storage in opposite phase,
 and the dispatchable units of the two halves of the partition's first country contrast
-redispatched against each other with the flows that carry it), with the capacities of the
-configuration's daily reference level (`opmix_problem`: the same k at every time step of one
-network). After every call it downloads the state and records, on the host, the cost parts, the
+redispatched against each other with the flows that carry it), with the historical weather year `weather_year` at every resolution and the capacities of that year
+at the configuration's daily reference level (`opmix_problem`, `scripts/mixing/opmix_problem.jl`:
+one physical year and the same k at every time step of one network). After every call it downloads the state and records, on the host, the cost parts, the
 capacity scores per k field (`cap_score` on the arrays) and per observed field (stored energy per
 storage class, generation per dispatchable class, nodal line export, shed, dump) the two-way Haar
 coefficients: the bisection of the year (`PathHaar`, any T) times the field's own spatial basis
@@ -663,7 +663,8 @@ subsample. `COMPILE=0` runs the plain-array form. Snapshots in its own layout (t
 the counters; [data.md](data.md) §7), the stop file and exit 75 as the drivers; the plan is rebuilt
 from the starts on resume, so the slope-jump caps are those of the first attempt.
 `scripts/mixing/opmix_scales.jl` (root project) analyses a run's record (`run`) and fits the
-ladder exponents across runs (`ladder`); `device/scripts/plan_counts.jl` prints the plan counts
+ladder exponents across runs (`ladder`); `scripts/mixing/opmix_lp.jl` (root project) solves the
+reference LP of the "lp" capacities into the cache (a CPU stage before the runs); `device/scripts/plan_counts.jl` prints the plan counts
 of every family per shape (check C1 of [../move_scaling.md](../move_scaling.md) §4.2).
 
 ## 7. Status

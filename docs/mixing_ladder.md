@@ -32,21 +32,34 @@ bound), never as a number to fit.
   device calls before it; the kernel is then a fixed mixture over the draws.
 - **Chains.** One batch of `nchains` = 4: chains 1–2 from start A, 3–4 from start B, the same k and x
   in all four, independent device streams (Reactant's RNG draws a uniform per chain and site).
-- **Capacities** (`opmix_problem`). "heuristic" (the set-up's heuristic capacities) or "lp" (the
-  reference LP), H10's two configurations, taken from the network's *reference configuration*: the
-  run's config with its levels cut after the first complete level (the daily level in every
-  ladder config) and `init` = the capacity choice. A daily run is its own reference; a finer run
-  sets up with `init = "heuristic"` (no LP at the fine levels) and takes k (node values) from a
-  second set-up of the reference configuration. This is needed: the hourly set-up's own heuristic
-  capacities differ from the daily ones by up to 195 MW (gas) and 9.8 MW (battery), because the
-  weather model and draw depend on the level set. The weather x of a run is its own set-up draw
-  (same seed): the hourly x is not the refinement of the daily one. The 40-node "lp" LP is H10's
-  (same configuration keys, the same cache entry; solved locally: objective 8.4454·10¹⁰ €/a, capex
-  6.8013·10¹⁰ €/a, as H10's stage 1).
-- **Base dispatch.** The reference state's dispatch refined in time: utilizations, angles and links
-  constant within a reference step, states of charge interpolated linearly (cyclic), so the powers
-  are kept. For "heuristic" that is the interior centre (utilizations and states of charge ½,
-  angles 0), for "lp" the LP's dispatch.
+- **Weather** (`opmix_problem`, `scripts/mixing/opmix_problem.jl`). The historical year
+  `weather_year` (2013 in H15) of the data file at every rung (`historical_weather_state`: the model
+  coordinates of that year's training data at the run's finest level). A rung of step h sees that
+  year's hourly series aggregated to h, so every rung of a T ladder sees the same physical year:
+  the daily means of a finer rung's net load are the daily rung's net load to round-off (measured:
+  max 3.3·10⁻¹⁵ relative at 6 h, 3.8·10⁻¹⁵ at 1 h; the renewable availabilities to 6·10⁻¹⁶), and a
+  finer rung adds the intra-day detail of the same year, nothing else. The set-up's own random draw
+  would not do this: its regime path and z0 are drawn from the weather model fitted for the run's
+  level set (the transition matrices of the 24 h and 6 h fits differ by up to 0.06, the scales by up
+  to 29), so with the same seed the level-1 anomalies differed by 0.61 rms (against an rms of 0.99)
+  and the daily means of the 6 h draw differed from the daily draw by 3 % (load), 12 % (solar),
+  27 % (offwind) and 36 % (onwind) on average. (The first version of this note used the set-up draw;
+  checked and replaced on the review, 2026-11-18.)
+- **Capacities** (`opmix_reference`). "heuristic" or "lp", H10's two kinds, at the network's
+  *reference level* (the first spatially complete level: the daily level in every ladder config)
+  and the same historical year aggregated to it: "heuristic" is `heuristic_start` at that weather
+  (proxy renewables, gas at the nodal peak load, batteries at 5 % of it, no H₂), "lp" the
+  zero-temperature LP at that weather (`solve_lp_cached`, cached under a key of the data, the
+  reference level, the year and the cost and model keys; stage 1 of H15,
+  `scripts/mixing/opmix_lp.jl`, fills the shared cache). The run's own `setup` takes `init =
+  "heuristic"` (no LP at the fine levels) and its capacities are replaced: the same k at every T of
+  one network (tested). The 40-node, 2013 LP solved locally: objective 9.7555·10¹⁰ €/a, capex
+  7.9219·10¹⁰ €/a (H10's LP was at the set-up draw, not this one).
+- **Base dispatch.** The reference solution's dispatch (0.98 × the solution + 0.02 × the interior
+  centre, as `setup`) refined in time: utilizations, angles and links constant within a reference
+  step, states of charge interpolated linearly (cyclic), so the reference powers are kept — and a
+  finer rung's base has no intra-day cycle. For "heuristic" that is the interior centre
+  (utilizations and states of charge ½, angles 0), for "lp" the LP's daily dispatch.
 - **Record** (§3) after every device call of `A_EVERY` sweeps (default 1): the state downloaded, the
   residual cache rebuilt on the device (as the drivers at their checkpoints), the observables
   computed on the host from the plain arrays (`cost_parts`, `cap_score`: the ground truth). The
@@ -93,19 +106,27 @@ without an LP at that shape.
   carry the change and the nodal residuals stay those of the base. Per step the change is scaled
   down so that no line exceeds max(0.9 × rating, its base loading). Commitment is raised to cover
   the output where a unit is committable (none in the ladder's model).
-- **Validity** (40 nodes daily, heuristic): both starts have finite cost and no box penalty; they
-  inherit the base's imbalance (the interior centre is far from equilibrium in the fast
-  coordinates): operation cost 4.84·10¹¹ (A) and 4.70·10¹¹ € (B), shed 1.10·10⁸ and 1.08·10⁸ MWh,
-  dump 9.88·10⁸ and 9.86·10⁸ MWh, penalty 0. The redispatch is 46 GW per step on average; the line
-  limits scale it down in every step (mean scale 0.87). The seasonal swing is not compensated: its
+- **Validity** (40 nodes daily, heuristic, 2013): both starts have finite cost and no box penalty;
+  they inherit the base's imbalance (the interior centre is far from equilibrium in the fast
+  coordinates): operation cost 6.47·10¹¹ (A) and 6.31·10¹¹ € (B), shed 1.67·10⁸ and 1.64·10⁸ MWh,
+  dump 8.23·10⁸ and 8.20·10⁸ MWh, penalty 0. The redispatch is 44 GW per step on average; the line
+  limits scale it down in every step (mean scale 0.90). The seasonal swing is not compensated: its
   storage power changes the nodal residuals (by up to 1.4 GW at a node); the test checks that the
   redispatch leaves the residual of the base with the starts' states of charge unchanged.
-- **With the LP capacities** (40 × 6 h, the daily LP's dispatch refined in time on the 6 h weather
-  draw): the base is further from equilibrium (operation cost 1.40·10¹² €, shed 4.6·10⁸ MWh: the
-  daily LP's dispatch does not fit the 6 h draw), and the LP's flows sit near their limits, so the
-  line limits scale the redispatch to 0.28 on average (2.6 GW per step instead of 46 GW with the
-  heuristic capacities): the two LP starts are far apart in the seasonal storage but less so in
-  the regional shares. The capacities of the 6 h set-up equal the daily LP's to 10⁻¹¹ MW.
+- **With the LP capacities** (2013 weather): the daily base is the LP dispatch (shed 9.0·10⁶ MWh,
+  dump 1.5·10⁸ MWh, operation cost 4.7·10¹⁰ €). At a finer step the same daily dispatch, flat within
+  the day, meets the intra-day cycle of load and solar of the same year: at 6 h shed 4.0·10⁸ MWh and
+  dump 5.4·10⁸ MWh (operation cost 1.23·10¹² €), the shed in the night and evening steps (141 and
+  159 TWh in the first and fourth 6 h step of the day against 59 and 42 TWh at midday) and the dump at
+  midday (225 and 161 TWh against 84 and 69); at 1 h shed 4.6·10⁸ MWh, 26–29 TWh per hour of the day
+  from 18 h to 3 h against 7.4 TWh at 14 h, dump 66 TWh at 11 h against 7.7 at 17 h. With the storage
+  held at its daily values the 6 h shed is 4.4·10⁸ MWh: the linear interpolation of the states of
+  charge is not the cause; the missing intra-day cycle of the dispatch is. The fast families take
+  this out within the first sweeps (the meeting and drift rules see it as transient). The LP's flows
+  sit near their limits, so the line limits scale the redispatch of the starts to 0.36 on average
+  (3.0 GW per step against 44 GW with the heuristic capacities; 40 × 6 h, the starts' operation cost
+  1.26·10¹² and 1.25·10¹² €, shed 4.1·10⁸ MWh each, penalty 0):
+  the two LP starts are far apart in the seasonal storage, less so in the regional shares.
 - **What they do not cover.** The battery and the intra-day storage pattern, the links, and spatial
   patterns other than the first country contrast start equal in A and B; their mixing is still
   measured (τ, 1 − ρ₁), but their meeting sweep is trivially early.
@@ -151,7 +172,8 @@ without an LP at that shape.
 - **τ_int**: Sokal's automatic window (c = 5) on the autocovariance pooled over the four chains
   around their common mean (FFT, radix 2), in sweeps (records × lag). The common mean makes chains
   that have not met keep ρ(t) high. **Unresolved** when the window does not close before n/3 lags,
-  when the starts have not met, or when the analysed segment is shorter than 50 τ. Checked on seeded
+  when the starts have not met, when the analysed segment is shorter than 50 τ, or when the segment
+  drifts (below). Checked on seeded
   AR(1) series (4 chains × 2·10⁵): τ = 3.02 and 18.1 against 3 and 19 (within 7 %), 1 − ρ₁ within
   0.01; a random walk comes out unresolved.
 - **1 − ρ₁**: from tier A, at the tier-A lag (1 sweep, or `A_EVERY`); how much one sweep moves a
@@ -164,8 +186,18 @@ without an LP at that shape.
   meets, equal starts meet in the first block.
 - **Segment and sd**: the records after max(meeting, n/10) (the second half when not met); the
   stationary sd is the pooled sd there.
+- **Drift** (`drifting`, part of `unresolved`): d = mean of the last third − mean of the first third
+  of the segment, all chains pooled, against its standard error with the estimated τ (records),
+  SE = σ √(6τ/(C m)) (each third holds C m/(3τ) effective samples; the two thirds taken as
+  independent), σ² the pooled variance; drifting when |d| > 3 SE. It catches what the meeting rule
+  cannot: in a coordinate where A and B start equal, the starts meet at once and then drift together
+  through the transient of the common base (the operation cost starts at 4.8·10¹¹ € against about
+  5·10¹⁰ € after the transient). Checked: four chains with one common linear trend of 0.3 sd over
+  2·10⁴ records plus AR(1) noise (τ = 3) meet at once, close the window (τ = 3.2) and are long enough
+  (m ≫ 50 τ), but give z = −10.6 and come out drifting; the same noise without the trend gives
+  z = 0.29.
 - **Per class** (`summary_scales.csv`): the worst τ over the tier-B subsample, its median, the
-  number unresolved, the smallest and median 1 − ρ₁ (tier A), the latest meeting sweep and the
+  number unresolved and the number drifting, the smallest and median 1 − ρ₁ (tier A), the latest meeting sweep and the
   number not met, the median sd; the same statistics of the class power.
 - **Ladder** (`opmix_scales.jl ladder`): per ladder (T ladder at fixed N, capacities and family set;
   N ladder at fixed T) and scale key — every (field, depth, level) present at every rung, and per
@@ -228,6 +260,13 @@ move between H5's shapes stays unexplained by the site size, as the note says.
 
 ## 6. Smoke tests (local, login01)
 
+The arrays and compiled smokes below ran before the review's changes (the weather was then the
+set-up draw, `unresolved` did not include the drift); after them, `test_opmix.jl` A, B and C (the
+driver on arrays, stopped by the stop file and resumed, in fresh processes) were run again (§4, and
+the commit of the change). The plan counts of §5 were made with the set-up draw too: the counts and
+entries do not depend on the weather, the slope-jump caps (probed from the start state) may move a
+little.
+
 - **Arrays** (`COMPILE=0`, 40 × 24 h, heuristic): fast families 7.1 s per sweep, every family
   275 s per sweep (the array form is the reference, not fast); a run of 8 sweeps resumed to 12 from
   its final snapshot continued the record in a second segment. Operation cost after 3 sweeps of
@@ -252,6 +291,16 @@ move between H5's shapes stays unexplained by the site size, as the note says.
   CPU backend it compiles for 30–60 minutes, H5); a GPU run (login01's A40 was busy).
 
 ## 7. Campaign H15
+
+**Gate: the GPU smoke** (`campaigns/H15/list_smoke.txt`, two lines: 40 × 24 h every family with
+`FAMTIME=1`, 300 sweeps; 40 × 1 h every family, 30 sweeps; `sbatch --time=02:00:00 --array=1-2
+hpc/jobs/gpu_array.sbatch H15 campaigns/H15/list_smoke.txt`). It measures what the estimates below
+assume: `device_s_per_sweep`, `compile_s`, `plan_s`, `redraw_s_per_call`,
+`host_download_s_per_record`, `host_observe_s_per_record`, `peak_host_memory_GB`,
+`family_s_per_sweep` (summary_opmix.toml) and the GPU memory (`gpu_mem.csv`). The sweep counts of
+`list.txt` and `list_lp.txt` are re-set from it before the main arrays go in. Stage 1 (the 2013
+reference LP into the shared cache): `sbatch --time=02:00:00 hpc/jobs/build.sbatch H15
+campaigns/H15/t40_24h.toml script scripts/mixing/opmix_lp.jl`.
 
 Configurations `campaigns/H15/t40_{24,12,6,3,1}h.toml`, `n76_24h.toml`, `n256_24h.toml` (the model
 keys of `configs/chains40.toml`), lines in `list.txt` (14: every family and the fast families,
@@ -285,7 +334,8 @@ daily rungs resolve, the seasonal storage classes stop resolving at 6 h or below
 
 - No GPU run: the device and host costs per sweep of §7 are estimates.
 - A compiled run of every family through this driver (see §6).
-- The "lp" capacity path was checked on arrays only (`opmix_problem` at 24 h and 6 h: the reference
-  LP solved locally in 210 s into a local cache, the 6 h capacities equal to the daily ones, the
-  daily states of charge kept at the day starts, the starts built); no run with LP capacities.
+- The "lp" capacity path was checked on arrays only (`opmix_problem` at 24 h, 6 h and 1 h with the
+  2013 weather: the reference LP solved locally into a local cache, the finer capacities equal to
+  the daily ones, the starts built); no run with LP capacities, and `opmix_lp.jl` (stage 1) not run
+  (it calls the same `opmix_reference`).
 - The 76- and 256-node starts and observables were built (plan counts, record sizes), not run.
