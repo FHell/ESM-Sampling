@@ -7,9 +7,12 @@
 #
 # A  the time basis (any T) equals `haar_basis` on the path, orthonormal; the fast coefficients;
 #    the FFT lag sums; τ_int and 1 − ρ₁ of seeded AR(1) series within 7 % (τ = 3, 19) and 0.01;
-#    an unresolved random walk; the meeting rule on synthetic pairs (a decaying offset meets near
+#    an unresolved random walk; a common slow trend on four chains flagged drifting (unresolved) and
+#    the same noise without it not; the meeting rule on synthetic pairs (a decaying offset meets near
 #    λ ln(D/s), a constant offset of 3 sd never, equal starts at once); the log-log fit.
-# B  (needs data/processed/model.h5) 40 nodes daily, heuristic capacities: the field bases are the
+# B  (needs data/processed/model.h5) 40 nodes daily, weather year 2013, heuristic capacities: a 12 h
+#    rung has the daily rung's capacities and its net load's daily means equal the daily rung's (one
+#    physical year at every resolution); the field bases are the
 #    model's own (`vspecs` of the storage fields), their level labels; the starts: chains of one
 #    start equal, the two starts mirror images in the seasonal storage, states of charge inside
 #    [0.05, 0.95], no box penalty, the nodal residual of both starts equal to that of the base with
@@ -50,6 +53,15 @@ ar1(rng, φ, C, n) = (X = zeros(C, n); for c in 1:C
     end
     rw = cumsum(randn(MersenneTwister(5), 4, 5000); dims=2)                 # a random walk: never resolved
     @test series_stats(rw).unresolved
+    # drift: four chains with the same slow trend (the starts equal in this coordinate, so they meet at
+    # once) plus AR(1) noise: the window closes and the segment is long, but the trend must block
+    # "resolved"; the same noise without the trend must not
+    Z0 = ar1(MersenneTwister(31), 0.5, 4, 20_000)
+    trend = [0.3 * (1 - i / 20_000) for i in 1:20_000]
+    sd_ = series_stats(Z0 .+ trend')
+    @test sd_.met && sd_.closed && sd_.drifting && sd_.unresolved
+    s0_ = series_stats(Z0)
+    @test s0_.met && s0_.closed && !s0_.drifting && !s0_.unresolved
     # meeting: offsets ±D/2 e^{−t/λ} on AR(1) noise (τ = 3, sd 1): the means differ by D e^{−t/λ}
     λ, D, n = 300.0, 40.0, 6000
     Z = ar1(MersenneTwister(21), 0.5, 4, n)
@@ -75,9 +87,18 @@ if isfile(MODEL)
         cd(joinpath(@__DIR__, "..", ".."))
         cfg = ML.load_config("configs/chains40.toml"); cfg.verbose = false
         cfg.cache_dir = mktempdir()
+        cfg.weather_year = 2013
         pr = opmix_problem(cfg, "heuristic")
         P, s0 = pr.P, pr.s0
-        @test pr.src == :own
+        # the T ladder shares the physical year: a 12 h rung's daily means are the daily rung's
+        # weather, its capacities the daily rung's
+        cfg12 = deepcopy(cfg); cfg12.levels = [(10, 24), (40, 24), (40, 12)]
+        pr12 = opmix_problem(cfg12, "heuristic")
+        M24, ix24 = DV.pack(P, ML.nlevels(P) - 1); S24 = DV.to_device(P, M24, ix24, [s0])
+        M12, ix12 = DV.pack(pr12.P, ML.nlevels(pr12.P) - 1); S12 = DV.to_device(pr12.P, M12, ix12, [pr12.s0])
+        @test S12.kg == S24.kg && S12.ks == S24.ks
+        dm12 = (S12.dnet[:, 1:2:end, :] .+ S12.dnet[:, 2:2:end, :]) ./ 2
+        @test maximum(abs, dm12 .- S24.dnet) < 1e-9 * maximum(abs, S24.dnet)
         L = ML.nlevels(P) - 1
         C = 4
         M, ix = DV.pack(P, L)
@@ -156,6 +177,7 @@ if get(ENV, "OPMIX_DRIVER", "0") == "1" && isfile(MODEL)
             levels = [[10, 24], [40, 24]]
             init = "heuristic"
             use_bias = false
+            weather_year = 2013
             nchains = 4
             device_backend = "cpu"
             checkpoint = "$(dir)/snapshot.h5"

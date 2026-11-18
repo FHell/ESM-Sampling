@@ -4,8 +4,10 @@
 #
 #   nice -n 19 julia --project=device -t 4 device/scripts/opmix_device.jl <config.toml> <capacities> <sweeps>
 #
-# <capacities>: "heuristic" or "lp" (H10's two configurations, from the config's daily reference
-# level: opmix_problem in opmix_lib.jl). Through hpc/run.sh in script mode the config is the run's
+# <capacities>: "heuristic" or "lp" (H10's two kinds) at the config's daily reference level and the
+# historical weather year `weather_year` (required), which is also the weather of the run at its own
+# step (opmix_problem, scripts/mixing/opmix_problem.jl: one physical year at every resolution; the
+# "lp" LP from the cache, filled by scripts/mixing/opmix_lp.jl). Through hpc/run.sh in script mode the config is the run's
 # (out, checkpoint, stop_file set to the run directory). Environment:
 #   FAMILIES   all (every device family the model admits without host adaptation, `device_families`;
 #              the default) or fast (FAMILIES_FAST);
@@ -28,8 +30,10 @@
 # Outputs next to `out` (dirname(cfg.out)):
 #   opmix/meta.h5, opmix/seg_*.h5   the record (scalars, class powers, tier A every A_EVERY sweeps,
 #                                   tier B every B_EVERY sweeps; scripts/mixing/scale_lib.jl reads it);
-#   summary_opmix.toml               the run, the starts (cost, shed, penalty), the cost per sweep, the
-#                                    guard counts per family, the per-run analysis (analyze_run);
+#   summary_opmix.toml               the run, the starts (cost, shed, penalty), the cost per sweep (device;
+#                                    host split into download and observables; plan, compile, redraw
+#                                    per call, peak host memory), the guard counts per family, the
+#                                    per-run analysis (analyze_run);
 #   summary_scales.csv, summary_scalars.csv   the per-scale and scalar tables (analyze_run);
 #   family_cost.csv                  (FAMTIME=1) seconds per sweep of every family alone;
 #   stages.csv                       wall and CPU time per stage.
@@ -80,13 +84,14 @@ ci = DV.cell_info(P, LM, ix)
 fams = fset == "all" ? DV.device_families(M, ci; dshapes=false) : fset == "fast" ? DV.FAMILIES_FAST : error("FAMILIES = $fset")
 wsh = DV.load_shares(P, chains)
 src = DV.host_sources(P, LM, ix; chains=C)
-pl = DV.plan(M, S, P.βv; cls=DV.proxy_class(S.dnet, wsh), families=fams, cells=ci, budget=budget, jump=jump,
+tplan = @elapsed pl = DV.plan(M, S, P.βv; cls=DV.proxy_class(S.dnet, wsh), families=fams, cells=ci, budget=budget, jump=jump,
              backend=cfg.device_backend, rng=MersenneTwister(ML.restart_seed(cfg, 0) + 303), sources=src,
              tables=DV.host_tables(nothing), slong_moves=cfg.storage_long_moves, slong_hours=cfg.storage_long_hours)
 mv = DV.moves_per_sweep(pl)
 O = ObsSpec(P, M, ix, chains; seed=cfg.seed, ka=ka, kb=kb)
-say(@sprintf("opmix: %s, capacities %s (%s), T = %d, N = %d, %d chains (two starts), families %s (%d), %s; %d classes, tier A %d, tier B %d coefficients; setup %.0f s",
-             cfgpath, capacities, pr.src, M.T, M.N, C, fset, length(pl.fams), compile ? cfg.device_backend : "arrays", length(O.cls), O.nA, O.nB, time() - t0))
+say(@sprintf("opmix: %s, weather year %d, capacities %s (at the reference level %s), T = %d, N = %d, %d chains (two starts), families %s (%d), %s; %d classes, tier A %d, tier B %d coefficients; setup %.0f s",
+             cfgpath, cfg.weather_year, capacities, string(cfg.levels[pr.ref.ref]), M.T, M.N, C, fset, length(pl.fams), compile ? cfg.device_backend : "arrays", length(O.cls), O.nA, O.nB, time() - t0))
+say(@sprintf("plan built in %.0f s", tplan))
 say("starts: " * join((@sprintf("%s op %.4e shed %.4e MWh dump %.4e MWh penalty %.4e", k, starts[k]["op"], starts[k]["shed_MWh"],
                                 starts[k]["dump_MWh"], starts[k]["penalty"]) for k in ("A", "B")), "; ") *
     @sprintf("; steps scaled by line limits %d", starts["steps_scaled_by_line_limits"]))
@@ -131,7 +136,14 @@ ML.stage!(clock, "compile")
 
 # ---- loop -------------------------------------------------------------------------------------
 sr = MersenneTwister(ML.restart_seed(cfg, restarts) + 202)    # site redraws (sources.jl)
-redraw = Threads.@spawn DV.redraw_tables(pl, M, sr)            # the next redraw, on a host thread during the device calls
+function timed_redraw()                                       # (redraw, its host seconds)
+    t = time()
+    x = DV.redraw_tables(pl, M, sr)
+    return (x, time() - t)
+end
+redraw = Threads.@spawn timed_redraw()                         # the next redraw, on a host thread during the device calls
+tredraw, nredraw = 0.0, 0                                      # host seconds of the redraws themselves (overlapped), their count
+tdown, tobs = 0.0, 0.0                                         # host seconds of the downloads and of the observables
 twait = 0.0                                                    # host time spent waiting for a redraw
 Sh = deepcopy(S)
 B = RecBuf()
@@ -156,9 +168,9 @@ end
 lastlog = time()
 oprel = 0.0                       # largest relative difference of the operation cost: device rebuild vs host cost_parts
 while done < nsweeps
-    global st, gd, tabs, done, tdev, thost, lastlog, redraw, twait
+    global st, gd, tabs, done, tdev, thost, lastlog, redraw, twait, tredraw, nredraw, tdown, tobs
     global oprel
-    local sc, pw, cA, cB, dr, opd, g, rd, rdt, td, th
+    local sc, pw, cA, cB, dr, opd, g, rd, rdt, td, th, drh, oph, t1
     td = @elapsed begin
         st, gd = swc(st, gd, cp, sp, kk, tabs, nsa, drng)
         st, dr, opd, _ = rb(st, kgd, ksd, dn, crd, cap)
@@ -167,20 +179,28 @@ while done < nsweeps
     tdev += td
     th = @elapsed begin
         done += aev
+        t1 = time()                                               # (no @elapsed around assignments: it opens a scope)
         DV.unflat!(Sh, st)
         g = Array(gd); gd = gz()
+        drh = Float64.(Array(dr)); oph = Float64.(Array(opd))
+        tdown += time() - t1
         gsum .+= dropdims(sum(g; dims=1); dims=1)
-        sc, pw, cA, cB = observe(O, Sh, M, Float64.(Array(dr)))
-        oprel = max(oprel, maximum(abs.(Float64.(Array(opd)) .- sc[1, :]) ./ abs.(sc[1, :])))   # device rebuild against host cost_parts
+        t1 = time()
+        sc, pw, cA, cB = observe(O, Sh, M, drh)
+        tobs += time() - t1
+        oprel = max(oprel, maximum(abs.(oph .- sc[1, :]) ./ abs.(sc[1, :])))   # device rebuild against host cost_parts
         push!(B.sweep, done); push!(B.scal, sc); push!(B.pw, pw); push!(B.cA, cA); push!(B.dt, td); push!(B.ns, aev)
         if done % bev == 0
             push!(B.bsweep, done); push!(B.cB, cB)
         end
         if done % rev == 0                                      # new random sites, same shapes (computed meanwhile)
-            twait += @elapsed (rdt = fetch(redraw))
-            rd = rdt[1]
+            t1 = time()
+            rdt = fetch(redraw)
+            twait += time() - t1
+            rd = rdt[1][1]
             isempty(rd) || (tabs = merge(tabs, R(rd)))
-            redraw = Threads.@spawn DV.redraw_tables(pl, M, sr)
+            tredraw += rdt[2]; nredraw += 1
+            redraw = Threads.@spawn timed_redraw()
         end
     end
     thost += th
@@ -226,12 +246,17 @@ end
 an = analyze_run(recdir; out=outdir)
 ML.stage!(clock, "analysis")
 rsw = C * done
+nrec = (done - (cnt === nothing ? 0 : Int(cnt["sweep"]))) ÷ aev          # records of this attempt (the split timings are per attempt)
 summ = Dict{String,Any}("run_id" => get(ENV, "ESM_RUN_ID", ""), "commit" => get(ENV, "ESM_COMMIT", ""), "config" => cfgpath,
-    "data" => cfg.data, "data_sha" => get(ENV, "ESM_DATA_SHA", ""), "capacities" => capacities, "capacity_source" => string(pr.src),
+    "data" => cfg.data, "data_sha" => get(ENV, "ESM_DATA_SHA", ""), "capacities" => capacities, "capacity_source" => "daily reference level, weather year " * string(cfg.weather_year),
     "families" => fset, "fams" => string.(collect(pl.fams)), "backend" => compile ? cfg.device_backend : "arrays",
     "T" => M.T, "N" => M.N, "dt_hours" => M.Δt, "nchains" => C, "seed" => cfg.seed, "sweeps" => done, "restarts" => restarts,
     "A_EVERY" => aev, "B_EVERY" => bev, "KA" => ka, "KB" => kb, "classes" => length(O.cls),
     "device_s_per_sweep" => tdev / max(done, 1), "host_s_per_record" => thost / max(done ÷ aev, 1), "compile_s" => tcomp, "op_device_vs_host_rel_max" => oprel,
+    "weather_year" => cfg.weather_year, "reference_level" => collect(cfg.levels[pr.ref.ref]), "plan_s" => tplan,
+    "redraw_s_per_call" => tredraw / max(nredraw, 1), "redraws" => nredraw,
+    "host_download_s_per_record" => tdown / max(nrec, 1), "host_observe_s_per_record" => tobs / max(nrec, 1),
+    "peak_host_memory_GB" => Sys.maxrss() / 2^30,
     "REDRAW_EVERY" => rev, "redraw_wait_s" => twait,
     "moves_per_chain_sweep" => Dict(string(f) => mv[f] for f in pl.fams),
     "starts" => starts,

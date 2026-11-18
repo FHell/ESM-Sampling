@@ -12,62 +12,9 @@ include(joinpath(@__DIR__, "..", "..", "scripts", "mixing", "scale_lib.jl"))
 # problem, capacities, base dispatch
 # ---------------------------------------------------------------------------------------------
 
-"""
-    opmix_problem(cfg, capacities) -> NamedTuple (P, s0, src, info)
-
-The run's problem (`ML.setup` of `cfg`) and its base state s0 at the finest level: the run's own
-weather x (the set-up draw of `cfg` and its seed), the capacities of `capacities` and a base dispatch.
-
-`capacities` ("heuristic" or "lp", H10's two configurations) are taken from the *reference
-configuration*: `cfg` with its levels cut after the first spatially complete level (the daily level
-of the network in every ladder config) and `init = capacities`, so that every time resolution of
-one network samples at the same k. When the run's levels are that configuration (the daily runs),
-it is the run's own set-up; otherwise the run sets up with `init = "heuristic"` (no LP at the fine
-levels; its own k replaced) and the reference configuration is set up once more. "lp" reads the
-reference LP from the cache (`cache_dir`/`cache_mirror`; scripts/lp_reference.jl makes it) or
-solves it. The base dispatch is the reference state's (the LP dispatch, or the interior centre
-of the heuristic start), refined in time: utilizations, angles and links constant within a
-reference step, states of charge interpolated linearly (cyclic), so the reference powers are kept.
-"""
-function opmix_problem(cfg::ML.Config, capacities::AbstractString)
-    capacities in ("heuristic", "lp") || error("capacities = $capacities: heuristic or lp")
-    ref = findfirst(l -> l[1] >= cfg.levels[end][1], cfg.levels)
-    cfgk = deepcopy(cfg)
-    cfgk.levels = cfg.levels[1:ref]
-    cfgk.init = capacities
-    own = cfgk.levels == cfg.levels
-    if own
-        P, sL, info = ML.setup(cfgk; rng=MersenneTwister(cfg.seed))
-        return (; P, s0=sL, src=:own, info, cfgk)
-    end
-    Pk, sk, infok = ML.setup(cfgk; rng=MersenneTwister(cfg.seed))
-    cfgr = deepcopy(cfg)
-    cfgr.init = "heuristic"
-    P, sL, info = ML.setup(cfgr; rng=MersenneTwister(cfg.seed))
-    E, Ek = P.E, Pk.E
-    s0 = copy(sL)
-    lk, lkk = P.lk[sL.ℓ+1], Pk.lk[sk.ℓ+1]
-    for (f, sp) in enumerate(E.kspecs)                  # the reference k, node values (same complete spatial basis)
-        kn = ML.nodevals(sk.k, lkk, Ek.kspecs, f)
-        ML.fieldview(s0.k, lk, E.kspecs, f) .= ML.cols(sp.B, lk.m[f])' * kn
-    end
-    lv, lvk = P.lv[sL.ℓ+1], Pk.lv[sk.ℓ+1]
-    socf = Set(st.fe for st in E.stors)
-    for f in eachindex(E.vspecs)                        # the reference dispatch, refined in time
-        Yk = ML.nodevals(sk.v, lvk, Ek.vspecs, f)
-        Tk, T = size(Yk, 2), lv.T
-        r = T ÷ Tk
-        r * Tk == T || error("opmix_problem: T = $T is not a refinement of $Tk")
-        Y = zeros(size(Yk, 1), T)
-        for d in 1:Tk, j in 1:r
-            τ = (d - 1) * r + j
-            Y[:, τ] .= f in socf ? Yk[:, d] .+ (j - 1) / r .* (Yk[:, mod1(d + 1, Tk)] .- Yk[:, d]) : Yk[:, d]
-        end
-        ML.fieldview(s0.v, lv, E.vspecs, f) .= ML.cols(E.vspecs[f].B, lv.m[f])' * Y
-    end
-    s0 = ML.evaluate!(P, s0)
-    return (; P, s0, src=:reference, info=(; info..., ref_setup=infok), cfgk)
-end
+# opmix_problem, opmix_reference: scripts/mixing/opmix_problem.jl (one historical year at every
+# resolution, the capacities of that year at the daily reference level)
+include(joinpath(@__DIR__, "..", "..", "scripts", "mixing", "opmix_problem.jl"))
 
 # ---------------------------------------------------------------------------------------------
 # the two starts

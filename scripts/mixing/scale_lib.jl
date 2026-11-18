@@ -7,7 +7,8 @@
 # Estimators (all over the chains of one run; chains 1..C/2 from start A, the rest from start B):
 #   * τ_int: Sokal's automatic window (c = 5) on the autocovariance pooled over the chains around
 #     their common mean (a chain that has not met the others keeps ρ(t) high), computed by FFT;
-#     "unresolved" when the window does not close before n/3 lags or when n < 50 τ;
+#     "unresolved" when the window does not close before n/3 lags, when n < 50 τ, or when the
+#     segment drifts (last third against first third beyond 3 standard errors computed with τ);
 #   * 1 − ρ₁: one minus the lag-1 autocorrelation of the same pooled estimate;
 #   * the meeting record: the record from which the two starts' means agree within the
 #     within-start spread in ≥ 90 % of the later blocks (block length max(5, n/100) records),
@@ -216,31 +217,43 @@ end
 # ---------------------------------------------------------------------------------------------
 
 """
-    series_stats(X; lag=1, resolve=50) -> NamedTuple
+    series_stats(X; lag=1, resolve=50, zdrift=3) -> NamedTuple
 
 Statistics of one observable (X: chains × records, record i taken after sweep i·lag): the meeting
 sweep (−1: not met), the analysis segment (records after max(meeting, n/10); the second half when not met),
-τ_int in sweeps, closed window, 1 − ρ(1 record), the pooled sd, the drift of the segment (last third
-minus first third over the sd), and `unresolved` = not met, or window not closed, or the segment
-shorter than `resolve` τ.
+τ_int in sweeps, closed window, 1 − ρ(1 record), the pooled sd, the drift of the segment and its
+z-score, and the flags:
+
+* `drifting`: the segment is not stationary. d = (mean of the last third − mean of the first third)
+  of the segment, all chains pooled; its standard error from the estimated τ (in records),
+  SE = σ √(2 τ / (C m/3)) = σ √(6τ/(C m)) (two thirds of m/3 records of C chains, each with
+  C m/(3τ) effective samples, taken as independent), σ² the pooled variance; drifting when
+  |d| > `zdrift` SE. This catches what the meeting rule cannot: chains whose starts are equal in a
+  coordinate meet at once, and then drift together through the transient of the common base;
+* `unresolved` = not met, or window not closed, or the segment shorter than `resolve` τ, or drifting.
+`drift` is d/σ (in units of the sd), `zdrift` d/SE.
 """
-function series_stats(X::AbstractMatrix; lag::Int=1, resolve::Real=50)
+function series_stats(X::AbstractMatrix; lag::Int=1, resolve::Real=50, zdrift::Real=3)
     C, n = size(X)
     mrec, met = meeting(X)
     s0 = met ? max(mrec, n ÷ 10 + 1) : n ÷ 2 + 1
     Y = X[:, s0:n]
     m = size(Y, 2)
     if m < 4
-        return (; meet_sweep=met ? mrec * lag : -1, met, tau=NaN, closed=false, rho1=NaN, sd=NaN, drift=NaN,
-                unresolved=true, nseg=m)
+        return (; meet_sweep=met ? mrec * lag : -1, met, tau=NaN, closed=false, rho1=NaN, sd=NaN, drift=NaN, zdrift=NaN,
+                drifting=false, unresolved=true, nseg=m)
     end
     ρ, γ0 = pooled_acf(Y)
     τ, _, closed = tau_int(ρ)
     third = max(1, m ÷ 3)
-    dr = γ0 > 0 ? (mean(Y[:, end-third+1:end]) - mean(Y[:, 1:third])) / sqrt(γ0) : 0.0
-    unres = !met || !closed || !(m >= resolve * τ)
+    d = mean(Y[:, end-third+1:end]) - mean(Y[:, 1:third])
+    σ = sqrt(max(γ0, 0.0))
+    se = σ * sqrt(6 * max(τ, 1.0) / (C * m))
+    z = se > 0 ? d / se : (d == 0 ? 0.0 : Inf)
+    drifting = abs(z) > zdrift
+    unres = !met || !closed || !(m >= resolve * τ) || drifting
     return (; meet_sweep=met ? mrec * lag : -1, met, tau=τ * lag, closed, rho1=isnan(ρ[1]) ? NaN : 1 - ρ[min(2, m)],
-            sd=sqrt(max(γ0, 0.0)), drift=dr, unresolved=unres, nseg=m)
+            sd=σ, drift=σ > 0 ? d / σ : 0.0, zdrift=z, drifting, unresolved=unres, nseg=m)
 end
 
 "Least-squares slope of log y on log x with its standard error (NaN with fewer than 3 points)."
@@ -303,7 +316,7 @@ fmtg(x) = isnan(x) ? "NaN" : isinf(x) ? "Inf" : @sprintf("%.4g", x)
 Per-run analysis of the record in `dir` (its `opmix/` subdirectory or the directory itself):
 writes `summary_scales.csv` (one row per field × time depth × space level: coefficients in the
 class and in the subsample, per subsample coefficient the worst τ, its median, the number
-unresolved, the smallest and median 1 − ρ₁, the latest meeting sweep and the number not met, the
+unresolved (drifting included) and the number drifting, the smallest and median 1 − ρ₁, the latest meeting sweep and the number not met, the
 median sd; the same statistics of the class power), `summary_scalars.csv` (the global scalars) and
 returns the summary Dict (written by the caller into summary_opmix.toml).
 """
@@ -321,8 +334,8 @@ function analyze_run(dir::AbstractString; out::AbstractString=dir)
     fields = m["fields"]
     rows = String[]
     push!(rows, join(["field", "tdepth", "block_hours", "slevel", "nodes", "ncoef", "nsub",
-                      "tau_max", "tau_med", "n_unresolved", "dec1_min", "dec1_med", "meet_max", "n_notmet", "sd_med",
-                      "pow_tau", "pow_unresolved", "pow_dec1", "pow_meet", "tierA_tau_max", "tierA_unresolved"], ","))
+                      "tau_max", "tau_med", "n_unresolved", "n_drifting", "dec1_min", "dec1_med", "meet_max", "n_notmet", "sd_med",
+                      "pow_tau", "pow_unresolved", "pow_drifting", "pow_dec1", "pow_meet", "tierA_tau_max", "tierA_unresolved"], ","))
     slow = Dict{String,Any}()
     for j in eachindex(cls_field)
         # tier B: the whole subsample, every lagB sweeps
@@ -337,10 +350,10 @@ function analyze_run(dir::AbstractString; out::AbstractString=dir)
         meets = [s.meet_sweep for s in stB if s.met]
         τA = filter(isfinite, [s.tau for s in stA])
         push!(rows, join(Any[fields[cls_field[j]], cls_td[j], fmtg(cls_hours[j]), cls_sl[j], fmtg(cls_nodes[j]), cls_n[j], nBc[j],
-                             fmtg(τmax), fmtg(isempty(fin) ? NaN : median(fin)), count(s -> s.unresolved, stB),
+                             fmtg(τmax), fmtg(isempty(fin) ? NaN : median(fin)), count(s -> s.unresolved, stB), count(s -> s.drifting, stB),
                              fmtg(isempty(d1) ? NaN : minimum(d1)), fmtg(isempty(d1) ? NaN : median(d1)),
                              isempty(meets) ? -1 : maximum(meets), count(s -> !s.met, stB),
-                             fmtg(median([s.sd for s in stB])), fmtg(sp.tau), sp.unresolved, fmtg(sp.rho1), sp.met ? sp.meet_sweep : -1,
+                             fmtg(median([s.sd for s in stB])), fmtg(sp.tau), sp.unresolved, sp.drifting, fmtg(sp.rho1), sp.met ? sp.meet_sweep : -1,
                              fmtg(isempty(τA) ? NaN : maximum(τA)), count(s -> s.unresolved, stA)], ","))
         f = fields[cls_field[j]]
         cur = get(slow, f, nothing)
@@ -353,7 +366,7 @@ function analyze_run(dir::AbstractString; out::AbstractString=dir)
     open(io -> foreach(r -> println(io, r), rows), joinpath(out, "summary_scales.csv"), "w")
     # global scalars
     snames = m["scalar_names"]
-    srows = [join(["scalar", "tau", "unresolved", "dec1", "meet_sweep", "sd", "drift", "mean_A_last", "mean_B_last"], ",")]
+    srows = [join(["scalar", "tau", "unresolved", "drifting", "zdrift", "dec1", "meet_sweep", "sd", "drift", "mean_A_last", "mean_B_last"], ",")]
     sdict = Dict{String,Any}()
     for (i, nm) in enumerate(snames)
         X = Float64.(R.scalars[i, :, :])
@@ -361,9 +374,9 @@ function analyze_run(dir::AbstractString; out::AbstractString=dir)
         C = size(X, 1)
         tl = max(1, size(X, 2) ÷ 10)
         mA, mB = mean(X[1:C÷2, end-tl+1:end]), mean(X[C÷2+1:end, end-tl+1:end])
-        push!(srows, join(Any[nm, fmtg(st.tau), st.unresolved, fmtg(st.rho1), st.met ? st.meet_sweep : -1, fmtg(st.sd), fmtg(st.drift),
+        push!(srows, join(Any[nm, fmtg(st.tau), st.unresolved, st.drifting, fmtg(st.zdrift), fmtg(st.rho1), st.met ? st.meet_sweep : -1, fmtg(st.sd), fmtg(st.drift),
                               fmtg(mA), fmtg(mB)], ","))
-        sdict[nm] = Dict("tau" => st.tau, "unresolved" => st.unresolved, "meet_sweep" => st.met ? st.meet_sweep : -1, "sd" => st.sd)
+        sdict[nm] = Dict("tau" => st.tau, "unresolved" => st.unresolved, "drifting" => st.drifting, "meet_sweep" => st.met ? st.meet_sweep : -1, "sd" => st.sd)
     end
     open(io -> foreach(r -> println(io, r), srows), joinpath(out, "summary_scalars.csv"), "w")
     sweeps = nA == 0 ? 0 : R.sweep[end]
