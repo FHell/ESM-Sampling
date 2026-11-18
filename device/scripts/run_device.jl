@@ -21,18 +21,20 @@ else
 end
 # a small text summary next to `out` (collected into git by hpc/collect.sh): the device timings
 # of the run (the group `device_profile` of `out`), the guard counts per family (`device/guard_*`:
-# sites held at t = 0 by the root guard and by the slope-jump cap, totals over chains and host
+# sites held at t = 0 by the root guard, by the slope-jump cap and by the box guard, totals over chains and host
 # checkpoints, the largest count of one checkpoint, the cap rate per line move) and the build
 "Guard counts of the run per family (docs/system/data.md §3), or an empty Dict."
 function guard_summary(f)
     (haskey(f, "device") && haskey(f["device"], "guard_families")) || return Dict{String,Any}()
     fams, sites = read(f["device/guard_families"]), read(f["device/guard_sites"])
     root, cap, rsw = read(f["device/guard_root"]), read(f["device/guard_cap"]), Float64(read(f["device/guard_row_sweeps"]))
+    box = haskey(f["device"], "guard_box") ? read(f["device/guard_box"]) : zero(root)
     perck(A, i) = size(A, 3) == 0 ? 0.0 : maximum(sum(A[i, :, j]) for j in axes(A, 3))
+    rate(A, i) = rsw * sites[i] > 0 ? sum(A[i, :, :]; init=0.0) / (rsw * sites[i]) : 0.0
     return Dict{String,Any}(fams[i] => Dict{String,Any}("sites_per_row_sweep" => Int(sites[i]), "root" => sum(root[i, :, :]; init=0.0),
                                                         "cap" => sum(cap[i, :, :]; init=0.0), "cap_max_checkpoint" => perck(cap, i),
-                                                        "root_max_checkpoint" => perck(root, i),
-                                                        "cap_rate" => rsw * sites[i] > 0 ? sum(cap[i, :, :]; init=0.0) / (rsw * sites[i]) : 0.0)
+                                                        "root_max_checkpoint" => perck(root, i), "cap_rate" => rate(cap, i),
+                                                        "box" => sum(box[i, :, :]; init=0.0), "box_rate" => rate(box, i))
                             for i in eachindex(fams))
 end
 if res.exitcode == 0 && isfile(cfg.out)

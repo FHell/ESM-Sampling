@@ -108,7 +108,8 @@ end
 cnt === nothing && for f in segfiles(recdir); rm(joinpath(recdir, f)); end
 tdev = cnt === nothing ? 0.0 : Float64(cnt["device_s"])
 thost = cnt === nothing ? 0.0 : Float64(cnt["host_s"])
-gsum = cnt === nothing ? zeros(length(pl.fams), 2) : Float64.(cnt["guards"])
+gsum = zeros(length(pl.fams), 3)                                # root, cap, box guard per family
+cnt === nothing || (gp = Float64.(cnt["guards"]); gsum[:, 1:size(gp, 2)] .= gp)
 cnt === nothing || say(@sprintf("resumed from %s at sweep %d (restart %d, %d segments)", snapfile, done, restarts, nseg))
 isfile(joinpath(recdir, "meta.h5")) || write_meta(joinpath(recdir, "meta.h5"), O, M,
     Dict("config" => cfgpath, "capacities" => capacities, "families" => fset, "nchains" => C, "seed" => cfg.seed,
@@ -260,9 +261,10 @@ summ = Dict{String,Any}("run_id" => get(ENV, "ESM_RUN_ID", ""), "commit" => get(
     "REDRAW_EVERY" => rev, "redraw_wait_s" => twait,
     "moves_per_chain_sweep" => Dict(string(f) => mv[f] for f in pl.fams),
     "starts" => starts,
-    "guards" => Dict(string(f) => Dict("root" => gsum[i, 1], "cap" => gsum[i, 2],
-                                       "cap_rate" => mv[pl.fams[i]] > 0 ? gsum[i, 2] / (rsw * mv[pl.fams[i]]) : 0.0)
-                     for (i, f) in enumerate(pl.fams) if gsum[i, 1] + gsum[i, 2] > 0),
+    "guards" => Dict(string(f) => Dict("root" => gsum[i, 1], "cap" => gsum[i, 2], "box" => gsum[i, 3],
+                                       "cap_rate" => mv[pl.fams[i]] > 0 ? gsum[i, 2] / (rsw * mv[pl.fams[i]]) : 0.0,
+                                       "box_rate" => mv[pl.fams[i]] > 0 ? gsum[i, 3] / (rsw * mv[pl.fams[i]]) : 0.0)
+                     for (i, f) in enumerate(pl.fams) if gsum[i, 1] + gsum[i, 2] + gsum[i, 3] > 0),
     "jump_caps" => Dict(string(f) => DV.jumpcap(pl, f) for f in pl.fams if DV.jumpform(pl, f)),
     "family_s_per_sweep" => fcost, "analysis" => an)
 open(io -> ML.TOML.print(io, summ; sorted=true), joinpath(outdir, "summary_opmix.toml"), "w")

@@ -61,6 +61,7 @@ relnan(a, b) = (isnan.(a) == isnan.(b) || return Inf; f = .!isnan.(b); rel(a[f],
         @test read(f["device/guard_families"]) == ["gen0", "soc"]
         @test size(read(f["device/guard_root"])) == (2, length(rd.sets), nck) && size(read(f["device/guard_cap"])) == (2, length(rd.sets), nck)
         @test size(read(f["replicas/1/guard_root"])) == (2, nck) && all(isfinite, read(f["device/guard_root"]))
+        @test size(read(f["device/guard_box"])) == (2, length(rd.sets), nck) && size(read(f["replicas/1/guard_box"])) == (2, nck)
         @test read(f["device/guard_sites"]) == collect(values(D.moves_per_sweep(rd.RD.dev[:pl])))
     end
 end

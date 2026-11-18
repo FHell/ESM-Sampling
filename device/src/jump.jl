@@ -340,6 +340,12 @@ function jump_parts(tb::TermBatch, k::Consts; K::Val{NR}=Val(4), sz=nothing) whe
         over = over .| (rs(maximum(cn; dims=(1, 4)), C, B, 1) .> NR)
         push!(gP, permutedims(rts, (2, 3, 1, 4))); push!(gJ, permutedims(jr, (2, 3, 1, 4)))
     end
+    lim = linelim(tb)
+    if lim !== nothing                                  # the hard bounds: two points without a jump
+        P = cat(lim.lo, lim.hi; dims=3)
+        nz0 = nz0 .+ sum(ifelse.(P .== 0.0, 1.0, 0.0); dims=3)   # counted at 0 too (the count stays line-invariant)
+        push!(gP, rs(P, C, B, 2, 1)); push!(gJ, rs(0.0 .* P, C, B, 2, 1))
+    end
     for (P, J) in zip(gP, gJ)
         push!(pts, flat3(P)); push!(jmp, flat3(J))
     end
@@ -509,9 +515,10 @@ end
 """
 Inverse-CDF draw from the potential βΔC given at the sorted extended points pe (n, C, B), values c
 (linear between the points and on the two end segments, which stand for the rays); u1, u2 (1, C, B).
-The same arithmetic as `sample_core` (entry axis first). Returns t (1, C, B).
+The same arithmetic as `sample_core` (entry axis first), with the hard bounds `lim` (lo, hi (1, C, B))
+in the same way. Returns t (1, C, B).
 """
-function sample_core1(k::Consts, pe, c, u1, u2)
+function sample_core1(k::Consts, pe, c, u1, u2, lim=nothing)
     n = size(pe, 1)
     ca, cb = c[1:n-1, :, :], c[2:n, :, :]
     pa, pb = pe[1:n-1, :, :], pe[2:n, :, :]
@@ -531,7 +538,11 @@ function sample_core1(k::Consts, pe, c, u1, u2)
     lml = .-cb .- log.(ifelse.(gl .> 0.0, gl, 1.0))
     lmr = .-ca .- log.(ifelse.(gr .> 0.0, gr, 1.0))
     lm = ifelse.(isl, lml, ifelse.(isr, lmr, lmf))
+    if lim !== nothing
+        lm, improper = bounded_mass(lm, pa, pb, lim.lo, lim.hi)
+    end
     lmx = maximum(lm; dims=1)
+    lim === nothing || (lmx = ifelse.(isfinite.(lmx), lmx, 0.0))
     w = exp.(lm .- lmx)
     cum = cumsum1(w)
     tgt = u1 .* cum[n-1:n-1, :, :]
@@ -546,6 +557,7 @@ function sample_core1(k::Consts, pe, c, u1, u2)
     tr = ja .+ e ./ ifelse.(gr .> 0.0, gr, 1.0)
     tf = ifelse.((jg .< 0.0) .& (absd.(jg .* jL) .>= 1e-10), jb .+ trexp_end.(u2, jg, jL, k.cpumap), ja .+ trexp_d.(u2, jg, jL, k.cpumap))
     t = ifelse.(jl, tl, ifelse.(jr, tr, tf))
+    lim === nothing || (t = min.(max.(t, lim.lo), lim.hi))
     return ifelse.(improper .| .!isfinite.(t), 0.0, t)
 end
 
@@ -576,7 +588,8 @@ function sample_jump(tb::TermBatch, k::Consts, u1, u2; K::Val=Val(4), cap::Int=0
     ocap = cap > 0 ? elast(cnt) .> cap - 1 : nothing
     ocap === nothing || (over = over .| ocap)
     pe, c = jump_values1(q, J, eone(s0), k.β, eone(s0abs), J0abs)
-    t = elast(sample_core1(k, pe, c, eone(u1), eone(u2)))
+    lim = linelim(tb)
+    t = elast(sample_core1(k, pe, c, eone(u1), eone(u2), lim === nothing ? nothing : (lo=eone(lim.lo), hi=eone(lim.hi))))
     return ifelse.(over, 0.0, t), over, ocap, oroot
 end
 

@@ -319,15 +319,16 @@ function replica_guards!(RD::ReplicaDevice)
 end
 
 """
-The guard records of a replica run (`rtr[c]["guard_root"]`, `"guard_cap"`: per chain and host
-checkpoint a vector over the families) as two arrays family × chain × checkpoint (`write_guards`);
-chains with fewer records (a resume from a snapshot without them) are padded with zeros at the start.
+The guard records of a replica run (`rtr[c]["guard_root"]`, `"guard_cap"`, `"guard_box"`: per chain
+and host checkpoint a vector over the families) as three arrays family × chain × checkpoint
+(`write_guards`); chains with fewer records (a resume from a snapshot without them) are padded with
+zeros at the start.
 """
 function replica_guard_arrays(rtr, nf::Int)
     n = maximum((length(get(d, "guard_root", ())) for d in rtr); init=0)
-    root, cap = zeros(HostFloat, nf, length(rtr), n), zeros(HostFloat, nf, length(rtr), n)
+    root, cap, box = zeros(HostFloat, nf, length(rtr), n), zeros(HostFloat, nf, length(rtr), n), zeros(HostFloat, nf, length(rtr), n)
     for (c, d) in enumerate(rtr)
-        for (key, A) in (("guard_root", root), ("guard_cap", cap))
+        for (key, A) in (("guard_root", root), ("guard_cap", cap), ("guard_box", box))
             v = get(d, key, Vector{Vector{HostFloat}}())
             o = n - length(v)
             for (j, x) in enumerate(v)
@@ -335,7 +336,7 @@ function replica_guard_arrays(rtr, nf::Int)
             end
         end
     end
-    return root, cap
+    return root, cap, box
 end
 
 "Download the device state and write every replica's capacities and operation into its host `State` (the probe slots stay on the device)."
@@ -629,6 +630,7 @@ function run_replicas_device(cfg::ML.Config; families=FAMILIES_FAST, budget=DENS
                 rows = slotrow(RD, c, 1):slotrow(RD, c, RD.Mp)       # the chain's replicas and probe slot
                 push!(get!(rtr[c], "guard_root", Vector{Vector{HostFloat}}()), vec(sum(G[rows, :, 1]; dims=1)))
                 push!(get!(rtr[c], "guard_cap", Vector{Vector{HostFloat}}()), vec(sum(G[rows, :, 2]; dims=1)))
+                push!(get!(rtr[c], "guard_box", Vector{Vector{HostFloat}}()), vec(sum(G[rows, :, 3]; dims=1)))
                 push!(get!(rtr[c], "row_sweeps", Vector{Vector{HostFloat}}()), [HostFloat(RD.isw)])
             end
             RD.isw = 0
@@ -649,11 +651,11 @@ function run_replicas_device(cfg::ML.Config; families=FAMILIES_FAST, budget=DENS
         nst = nwarm + nprod - it0
         ML.logmsg(cfg, "device profile per step ($(device_inner(RD)) operation sweeps at the end, $(nch * RD.Mr) replicas, $(RD.Mp - RD.Mr) probe slot(s) per chain): " *
                        join((@sprintf("%s %.3f s", k, RD.tim[k] / max(nst, 1)) for k in sort(collect(keys(RD.tim)))), ", "))
-        groot, gcap = replica_guard_arrays(rtr, length(RD.dev[:pl].fams))
+        groot, gcap, gbox = replica_guard_arrays(rtr, length(RD.dev[:pl].fams))
         rsr = get(rtr[1], "row_sweeps", Vector{HostFloat}[])         # records before it (older snapshots): replica_inner per step
         rws = sum(first, rsr; init=0.0) + (size(groot, 3) - length(rsr)) * ctl.inner * spc
         rsw = rws * RD.nch * RD.Mp                                       # row-sweeps the records cover
-        guard_log(cfg, RD.dev[:pl].fams, moves_per_sweep(RD.dev[:pl]), groot, gcap, rsw)
+        guard_log(cfg, RD.dev[:pl].fams, moves_per_sweep(RD.dev[:pl]), groot, gcap, rsw; box=gbox)
         res = ML.chains_report(cfg, P, names, traces, RD.kinds, nothing, nwarm ÷ spc, nprod ÷ spc, t0)
         ML.write_replica_outputs(cfg, P, RD.info, ctl, rtr, ptr, RD.restarts, snap)
         ML.write_replica_summary(cfg, P, ctl, rtr, ptr, RD.kinds, nwarm ÷ spc, res.passed, time() - t0; probe_warm=nwarm)
@@ -666,7 +668,7 @@ function run_replicas_device(cfg::ML.Config; families=FAMILIES_FAST, budget=DENS
             end
             f["replicas/record_every"] = spc
             f["replicas/probe_slots"] = RD.Mp - RD.Mr
-            write_guards(f, RD.dev[:pl].fams, values(moves_per_sweep(RD.dev[:pl])), groot, gcap, rsw)
+            write_guards(f, RD.dev[:pl].fams, values(moves_per_sweep(RD.dev[:pl])), groot, gcap, rsw; box=gbox)
         end
         return (; res..., P, sets, RD, status=:finished, exitcode=0, restarts=RD.restarts)
     catch e

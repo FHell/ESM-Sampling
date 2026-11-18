@@ -63,10 +63,11 @@ skinks(z4; Q, g, P, e, nm, on) = (Q=Q .+ z4, g=g .+ z4, P=P .+ z4, e=e .+ z4, nm
 
 """
 A term batch from stacked parts (`sgen`, `suc`, `sline`, `ssoc`, `skinks`; `nothing` where absent) and
-the balance-slot residuals r0 (C, B, 1, R) (`nothing`: no slots). z: (C, B, 1) zeros.
+the balance-slot residuals r0 (C, B, 1, R) (`nothing`: no slots). z: (C, B, 1) zeros. `lim`: hard
+bounds of the line (`linelim`), or `nothing`.
 """
-function TermBatchS(z; gen=nothing, uc=nothing, link=nothing, line=nothing, soc=nothing, kk=nothing, r0=nothing)
-    st = (z=z, gen=gen, uc=uc, link=link, line=line, soc=soc, kk=kk, r0=r0, nr=r0 === nothing ? 0 : size(r0, 4))
+function TermBatchS(z; gen=nothing, uc=nothing, link=nothing, line=nothing, soc=nothing, kk=nothing, r0=nothing, lim=nothing)
+    st = (z=z, gen=gen, uc=uc, link=link, line=line, soc=soc, kk=kk, r0=r0, nr=r0 === nothing ? 0 : size(r0, 4), lim=lim)
     return TermBatch(nothing, nothing, nothing, nothing, nothing, Any[], kk === nothing ? nothing : :stacked, st)
 end
 

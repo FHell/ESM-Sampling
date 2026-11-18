@@ -12,8 +12,8 @@
 #   ESM_DEVICE_COMPILE=1 nice -n 19 julia --project=device -t 8 device/test/test_replica_compiled.jl
 # ESM_DEVICE_FAMILIES (comma-separated) sets the operation families (default: the plain ones; `all`:
 # `families = :all`, every device family of the replica driver). The operation check compares, per
-# family, the state and the guard counts (`run_rounds_g`: sites held at t = 0 by the root guard and the
-# slope-jump cap) exactly. The array side against the CPU is test_replica_driver.jl.
+# family, the state and the guard counts (`run_rounds_g`: sites held at t = 0 by the root guard, the
+# slope-jump cap and the box guard) exactly. The array side against the CPU is test_replica_driver.jl.
 using ESMDevice, ESMSampling, Random, Test, Printf, Reactant
 const ML = ESMSampling
 const D = ESMDevice
@@ -83,7 +83,7 @@ wu(st, kg, ks, RS, dn, cr, KP, RP, D0, c0, A, pos, chg, wsh) = D.weather_rows(st
 pc(st, cp, kg, ks, RS, dn, cr, cap, src) = D.copy_rows(st, cp, kg, ks, RS, dn, cr, cap, src)
 rb(st, kg, ks, dn, cr, cap, M) = D.rebuild_flat(st, kg, ks, dn, cr, cap, M, D.rebuild_dims(C, RD.M, RD.ix))
 acc1 = sa(dev[:st], dev[:kg], dev[:ks], dev[:RS], dev[:KP], dev[:RP], dev[:acc0], 1.0)
-args = (; op=(dev[:st], zeros(C, 1, 2), dev[:cp], dev[:sp], dev[:kk], dev[:tabs], U),
+args = (; op=(dev[:st], D.guard_zeros(C, 1), dev[:cp], dev[:sp], dev[:kk], dev[:tabs], U),
         sa=(dev[:st], dev[:kg], dev[:ks], dev[:RS], dev[:KP], dev[:RP], dev[:acc0], 1.0),
         lg=(dev[:st], dev[:kg], dev[:ks], dev[:RS], dev[:dn], dev[:cr], dev[:cap], dev[:KP], dev[:RP], dev[:LP], acc1, W, ξ..., dev[:wsh],
             dev[:rg], dev[:sg]),
@@ -119,7 +119,7 @@ function compile_check(k)
             di = maxrel(o[1][i], outs[k][1][i])
             gc_, ga = Array(o[2][i]), outs[k][2][i]
             geq &= gc_ == ga
-            @printf("    after %-8s %.2e; guards (root, cap) arrays %s, compiled %s%s\n", f, di, string(Int.(vec(sum(ga; dims=(1, 2))))),
+            @printf("    after %-8s %.2e; guards (root, cap, box) arrays %s, compiled %s%s\n", f, di, string(Int.(vec(sum(ga; dims=(1, 2))))),
                     string(Int.(vec(sum(gc_; dims=(1, 2))))), di > 1e-9 ? "  <- first beyond 1e-9" : gc_ != ga ? "  <- guard counts differ" : "")
             di > 1e-9 && (where_differs(o[1][i], outs[k][1][i]); break)
         end
@@ -185,12 +185,13 @@ if COMPILE
             @test size(pit, 2) >= 1 && any(pit[3, :] .== 1)
             # the guard counts per host checkpoint (device/guard_*, replicas/<c>/guard_*)
             gf, gr, gcp = read(f["device/guard_families"]), read(f["device/guard_root"]), read(f["device/guard_cap"])
+            gbx = read(f["device/guard_box"])
             nck = (cr.mlda_warmup + cr.nsamples) ÷ cr.device_sweeps
             @test gf == collect(string.(res.RD.dev[:pl].fams))       # (fams is a tuple with the default families)
-            @test size(gr) == (length(gf), res.RD.nch, nck) && size(gcp) == size(gr)
-            @test size(read(f["replicas/1/guard_cap"])) == (length(gf), nck)
+            @test size(gr) == (length(gf), res.RD.nch, nck) && size(gcp) == size(gr) && size(gbx) == size(gr)
+            @test size(read(f["replicas/1/guard_cap"])) == (length(gf), nck) && size(read(f["replicas/1/guard_box"])) == (length(gf), nck)
             @test read(f["device/guard_row_sweeps"]) == sum(read(f["replicas/1/row_sweeps"])) * res.RD.nch * res.RD.Mp   # the sweeps per step adapt
-            println("  guards (root, cap) per family: ", join(("$x $(Int(sum(gr[i, :, :])))/$(Int(sum(gcp[i, :, :])))" for (i, x) in enumerate(gf)), ", "))
+            println("  guards (root, cap, box) per family: ", join(("$x $(Int(sum(gr[i, :, :])))/$(Int(sum(gcp[i, :, :])))/$(Int(sum(gbx[i, :, :])))" for (i, x) in enumerate(gf)), ", "))
         end
         LPh = D.lgv_params(res.P, res.RD.M, res.RD.ix; κs=res.RD.ctl.κs, ηw=[R.ηw for R in res.sets])
         @test Array(res.RD.dev[:LP].ηg) == LPh.ηg                # the adapted steps uploaded

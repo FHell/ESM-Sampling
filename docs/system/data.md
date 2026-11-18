@@ -60,17 +60,19 @@ checkpoint (`mh`) or per step (`replicas`) of every timed part, `rebuild` the re
 `run/*`; the replica records at the host checkpoints only; the probes those of the device probe,
 `replicas/<c>/probe/it` with the step of the copy, [device.md](device.md) §6.2),
 `replicas/<c>/residual_drift` (replica × host checkpoint, as above), `replicas/<c>/guard_root`,
-`replicas/<c>/guard_cap` (host checkpoint × family: the chain's guarded sites in the interval, as
-below), `replicas/<c>/row_sweeps` (host checkpoint: the operation sweeps per device row in the
+`replicas/<c>/guard_cap`, `replicas/<c>/guard_box` (host checkpoint × family: the chain's guarded
+sites in the interval, as below), `replicas/<c>/row_sweeps` (host checkpoint: the operation sweeps per device row in the
 interval; the sweeps per step adapt), `replicas/record_every` (= `device_sweeps`) and `replicas/probe_slots` (probe slots per
 chain on the device, 0 or 1). Both drivers: the guard counts of the operation sweeps
 ([device.md](device.md) §3), `device/guard_families`, `device/guard_sites` (real sites per row and
-sweep of each family), `device/guard_root` and `device/guard_cap` (family × chain × host
-checkpoint: sites held at $t = 0$ by the root guard and by the slope-jump cap in the interval up to
-that checkpoint, summed over the chain's rows) and `device/guard_row_sweeps` (rows × sweeps the
+sweep of each family), `device/guard_root`, `device/guard_cap` and `device/guard_box` (family ×
+chain × host checkpoint: sites held at $t = 0$ by the root guard, by the slope-jump cap and by the
+box guard of the long-range storage families, a raised instant outside its box, in the interval up
+to that checkpoint, summed over the chain's rows) and `device/guard_row_sweeps` (rows × sweeps the
 counts cover; the rate of a guard is its count / (`guard_row_sweeps` × `guard_sites`)).
 `device/scripts/run_device.jl` writes these per family into the `guards` table of
-`summary_device.toml` (totals, the largest count of one checkpoint, the cap rate per line move).
+`summary_device.toml` (totals, the largest count of one checkpoint, the cap and box rates per line
+move).
 
 **CPU driver only** (`write_run_outputs`, appended to the same file):
 
@@ -144,7 +146,7 @@ every write. Vectors are the coefficient vectors of the state at its level (the 
 | `sampler/sigma_scale`, `sampler/gibbs/{wv,wz,wk}` | level-0 phase: carrier-scaling step sizes and slice widths |
 | `device/driver` | device runs of the Metropolis driver (`device_sampler = "mh"`): `"mh"`; `it` counts host checkpoints |
 | `device/residual_drift` | the same runs: the residual drift so far (chain × host checkpoint), continued after a resume |
-| `device/guard_root`, `device/guard_cap` | the same runs: the guard counts so far (family × chain × host checkpoint), continued after a resume (dropped if the family count changed) |
+| `device/guard_root`, `device/guard_cap`, `device/guard_box` | the same runs: the guard counts so far (family × chain × host checkpoint), continued after a resume (dropped if the family count changed) |
 
 **Replica driver** (`write_replica_snapshot`, also of the device replica driver, so either
 driver resumes from the other's snapshots; `read_snapshot` of the chains driver refuses it):
@@ -197,7 +199,7 @@ writes next to `out` (`dirname(out)`):
 |---|---|
 | `opmix/meta.h5` | `fields`, `field_support`, `scalar_names`; per scale class (field × time depth × space level) `class_field`, `class_tdepth` (−1 the annual mean, d ≥ 0 the bisection depth: block length ≈ T/2^(d+1) steps), `class_slevel` (`net`, `c<d>` between countries, `n<d>` between nodes of a country), `class_count` (coefficients in the class), `class_hours` (mean block length), `class_nodes` (median support of its spatial vectors), `class_offA`, `class_nA`, `class_offB`, `class_nB` (its rows in `coefA`, `coefB`); `coef_time`, `coef_space` (the basis indices of every tier-B coefficient); attributes `T`, `N`, `dt_hours`, the config, capacities, families, `A_EVERY`, `B_EVERY`, `KA`, `KB` |
 | `opmix/seg_<k>.h5` | the records since the previous segment (written at every snapshot and at the end): `sweep` (the sweep after which a tier-A record was taken), `scalars` (scalar × chain × record: `op`, `gen`, `storage`, `shed` and `dump` in MWh, `penalty`, `co2`, `score_<k field>` (the capacity score summed over the field's units), `drift` (residual cache drift, MW)), `power` (class × chain × record, Float32: the mean square of all the class's coefficients), `coefA` (the first `KA` subsample coefficients of every class), `dt`, `ns` (device seconds and sweeps per call); `bsweep`, `coefB` (every `B_EVERY` sweeps: the whole subsample, at most `KB` per class) |
-| `summary_opmix.toml` | the run (config, capacities and their source, `weather_year`, `reference_level`, families, T, N, chains, sweeps, restarts, the record settings), the starts (`starts.A`, `starts.B`: operation cost, shed, dump, box penalty, generation and storage cost; the redispatched power and how often the line limits scaled it), `device_s_per_sweep`, `host_s_per_record` (this attempt's records split into `host_download_s_per_record` and `host_observe_s_per_record`), `compile_s`, `plan_s`, `redraw_s_per_call` (host seconds of a redraw, overlapped with the device calls), `redraws`, `redraw_wait_s`, `peak_host_memory_GB` (`Sys.maxrss`), `op_device_vs_host_rel_max` (device residual rebuild against `cost_parts` on the downloaded state), `moves_per_chain_sweep`, `guards` (root and cap counts per family, the cap rate per line move), `jump_caps`, `family_s_per_sweep` (with `FAMTIME=1`), `analysis` (records, lags, the slowest class per field, per scalar τ, meeting sweep, sd) |
+| `summary_opmix.toml` | the run (config, capacities and their source, `weather_year`, `reference_level`, families, T, N, chains, sweeps, restarts, the record settings), the starts (`starts.A`, `starts.B`: operation cost, shed, dump, box penalty, generation and storage cost; the redispatched power and how often the line limits scaled it), `device_s_per_sweep`, `host_s_per_record` (this attempt's records split into `host_download_s_per_record` and `host_observe_s_per_record`), `compile_s`, `plan_s`, `redraw_s_per_call` (host seconds of a redraw, overlapped with the device calls), `redraws`, `redraw_wait_s`, `peak_host_memory_GB` (`Sys.maxrss`), `op_device_vs_host_rel_max` (device residual rebuild against `cost_parts` on the downloaded state), `moves_per_chain_sweep`, `guards` (root, cap and box counts per family, the cap and box rates per line move), `jump_caps`, `family_s_per_sweep` (with `FAMTIME=1`), `analysis` (records, lags, the slowest class per field, per scalar τ, meeting sweep, sd) |
 | `summary_scales.csv` | per scale class: `field, tdepth, block_hours, slevel, nodes, ncoef, nsub`, over the tier-B subsample `tau_max, tau_med` (sweeps), `n_unresolved` (drifting ones included), `n_drifting`, from tier A `dec1_min, dec1_med` (1 − ρ at the tier-A lag), `meet_max` (the latest meeting sweep of the subsample, −1 none), `n_notmet`, `sd_med`; the class power's `pow_tau, pow_unresolved, pow_drifting, pow_dec1, pow_meet`; `tierA_tau_max, tierA_unresolved` |
 | `summary_scalars.csv` | per scalar: `tau, unresolved, drifting, zdrift` (the drift over its standard error), `dec1, meet_sweep, sd, drift`, the two starts' means over the last tenth |
 | `family_cost.csv` | (`FAMTIME=1`) per family alone: rounds, sites per round, moves per chain and sweep, compile seconds, seconds per sweep, µs per move |

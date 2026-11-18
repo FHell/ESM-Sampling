@@ -268,8 +268,21 @@ function stack_terms(gen, uc, link, line, soc, r0, kk)
     K = kk === nothing ? nothing :
         (Q=S(kk.Q), g=S(kk.g), P=S(kk.P), e=S(kk.e), nm=S(kk.nm), on=S(kk.on), n=length(kk.Q))
     R = isempty(r0) ? nothing : S(r0)
-    return (z=z, gen=G, uc=U, link=Lk, line=Ln, soc=So, kk=K, r0=R, nr=length(r0))
+    return (z=z, gen=G, uc=U, link=Lk, line=Ln, soc=So, kk=K, r0=R, nr=length(r0), lim=nothing)
 end
+
+"""
+Hard bounds of the line of every site, or `nothing` (the whole line): `(lo, hi, box)`, (C, B, 1) each,
+`lo ≤ 0 ≤ hi`. The draw is the line conditional restricted to [lo, hi] (zero mass outside, normalised
+inside: the two bounds are points of both forms of the sampler, the segments outside get no mass and
+the rays none); `hi ≤ lo` (a degenerate interval, also the identity of a site set by its builder)
+gives t = 0. `box` marks the sites a builder held at t = 0 that way because the state is outside the
+region whose component the bounds describe (the box guard, counted by the drivers: `run_rounds_g`).
+The bounds must be a property of the line (the same set of states from every point on it), as the
+first-exit region of the long storage moves (`slong.jl`, `storagepair.jl`): then the restricted draw
+keeps the line target invariant (docs/system/device.md §3).
+"""
+linelim(tb::TermBatch) = get(tb.st, :lim, nothing)
 
 "Columns `cols` (a static index vector) of a stacked array (all columns: the array itself)."
 cols4(X, cols) = X === nothing ? nothing : (cols == 1:size(X, 4) ? X : X[:, :, :, cols])
@@ -473,6 +486,8 @@ function primaries(tb::TermBatch, k::Consts)
             push!(P, flat3(sdiv.(0.0 .- X0, A)), flat3(sdiv.(1.0 .- X0, A)))
         end
     end
+    lim = linelim(tb)
+    lim === nothing || push!(P, lim.lo, lim.hi)                # the hard bounds of the line
     return P
 end
 
@@ -640,14 +655,15 @@ end
 function sample_points(tb::TermBatch, k::Consts, pts, u1, u2)
     pe = extend(pts)
     c, _, _ = eval_terms(tb, k, pe; sec=false)
-    return sample_core(k, pe, c, u1, u2)
+    return sample_core(k, pe, c, u1, u2, linelim(tb))
 end
 
 """
 Inverse-CDF draw from the potential βΔC given at the sorted extended points pe (C, B, n), values
-c (linear between the points and on the two end segments, which stand for the rays).
+c (linear between the points and on the two end segments, which stand for the rays). With hard
+bounds `lim` (`linelim`; lo and hi among the points) only the segments inside [lo, hi] carry mass.
 """
-function sample_core(k::Consts, pe, c, u1, u2)
+function sample_core(k::Consts, pe, c, u1, u2, lim=nothing)
     n = size(pe, 3)
     ca, cb = c[:, :, 1:n-1], c[:, :, 2:n]
     pa, pb = pe[:, :, 1:n-1], pe[:, :, 2:n]
@@ -671,7 +687,11 @@ function sample_core(k::Consts, pe, c, u1, u2)
     lml = .-cb .- log.(ifelse.(gl .> 0.0, gl, 1.0))
     lmr = .-ca .- log.(ifelse.(gr .> 0.0, gr, 1.0))
     lm = ifelse.(isl, lml, ifelse.(isr, lmr, lmf))
+    if lim !== nothing
+        lm, improper = bounded_mass(lm, pa, pb, lim.lo, lim.hi)
+    end
     lmx = maximum(lm; dims=3)
+    lim === nothing || (lmx = ifelse.(isfinite.(lmx), lmx, 0.0))
     w = exp.(lm .- lmx)
     cum = cumsum(w; dims=3)
     tgt = u1 .* cum[:, :, n-1:n-1]
@@ -688,7 +708,19 @@ function sample_core(k::Consts, pe, c, u1, u2)
     # a + (L − s′), which cancels for long segments (L ≫ s′)
     tf = ifelse.((jg .< 0.0) .& (absd.(jg .* jL) .>= 1e-10), jb .+ trexp_end.(u2, jg, jL, k.cpumap), ja .+ trexp_d.(u2, jg, jL, k.cpumap))
     t = ifelse.(jl, tl, ifelse.(jr, tr, tf))
+    lim === nothing || (t = min.(max.(t, lim.lo), lim.hi))
     return ifelse.(improper .| .!isfinite.(t), 0.0, t)
+end
+
+"""
+Segment log-masses lm restricted to the hard bounds [lo, hi] of the line (segments [pa, pb]; lo and hi
+are points, so every segment lies inside or outside): −Inf outside (the rays included), and the
+improper flag of a bounded line, hi ≤ lo (no interval: t = 0). A bounded line is never improper
+otherwise (its mass is finite). The arrays of either layout (sites last or entries first).
+"""
+function bounded_mass(lm, pa, pb, lo, hi)
+    inside = (pa .>= lo) .& (pb .<= hi)
+    return ifelse.(inside, lm, -Inf), hi .<= lo
 end
 
 "For g < 0 (|gL| ≥ 1e-10): the offset measured from the right end, s − L ≤ 0 (no cancellation for L ≫ s − L)."

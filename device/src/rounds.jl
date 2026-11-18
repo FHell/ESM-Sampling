@@ -784,15 +784,23 @@ end
 """
 One round: term batch, exact line draws in the family's form (`fammeta(tab)`), Jacobian step (T2
 families), commit. u: (C, B, 3) uniforms (u1 segment, u2 offset, u3 Jacobian). Returns (state, t,
-guards), guards = (root guard, cap guard or `nothing`), (C, B, 1) each: the sites the guards kept at
-t = 0 (`run_rounds_g` counts them).
+guards), guards = (root guard, cap guard or `nothing`, box guard or `nothing`), (C, B, 1) each: the
+sites the guards kept at t = 0 (`run_rounds_g` counts them). The box guard (`linelim`: a site of a
+first-exit family with a raised instant outside its box) takes precedence: a site it holds is not
+counted by the other two.
 """
 function do_round(f::Val, st::FlatState, cp, sp, k::Consts, tab, r, u)
     tb, aux = build(f, st, cp, sp, tab, r, k)
     t, _, ocap, oroot = line_draw(f, tb, k, u[:, :, 1:1], u[:, :, 2:2], fammeta(tab))
     t = pin(jac_accept(tb, t, u[:, :, 3:3]))
     dr = slot_changes(tb, k, t)
-    return commit_tb(f, st, tab, r, t, dr, aux, tb), t, (oroot, ocap)
+    lim = linelim(tb)
+    obox = lim === nothing ? nothing : lim.box
+    if obox !== nothing
+        oroot = oroot .& .!obox
+        ocap === nothing || (ocap = ocap .& .!obox)
+    end
+    return commit_tb(f, st, tab, r, t, dr, aux, tb), t, (oroot, ocap, obox)
 end
 
 # ---------------------------------------------------------------------------
@@ -852,32 +860,35 @@ moves_per_sweep(pl) = NamedTuple{pl.fams}(Tuple(Int(sum(pl.host[f].on)) for f in
 # ---------------------------------------------------------------------------
 
 """
-Guard counter of the loop (`run_sweeps_g`): zeros (C, nf, 2) in the module's float type; entry
+Guard counter of the loop (`run_sweeps_g`): zeros (C, nf, 3) in the module's float type; entry
 (c, i, 1) counts the sites of row c and family i held at t = 0 by the root guard, (c, i, 2) those
-held by the slope-jump cap (real candidates beyond `cap`). Exact as long as a count stays below
-2^24 (Float32) between two resets; the drivers read and reset it at every host checkpoint.
+held by the slope-jump cap (real candidates beyond `cap`), (c, i, 3) those held by the box guard (a
+raised instant outside its box: the first-exit families `:slong`, `:slongL`, `:slevel`, `:sxlong`,
+`:sxlongn`). Exact as long as a count stays below 2^24 (Float32) between two resets; the drivers
+read and reset it at every host checkpoint.
 """
-guard_zeros(C::Int, nf::Int) = zeros(C, nf, 2)
+guard_zeros(C::Int, nf::Int) = zeros(C, nf, 3)
 
 "Sites per row of a guard mask (C, B, 1): (C, 1, 1)."
 guard_sites(x) = sum(ifelse.(x, 1.0, 0.0); dims=(2, 3))
 
-"The counter g (C, nf, 2) plus the guards (root, cap or `nothing`) of one round of family i of nf."
+"The counter g (C, nf, 3) plus the guards (root, cap or `nothing`, box or `nothing`) of one round of family i of nf."
 function add_guards(g, gd, ::Val{i}, ::Val{nf}) where {i,nf}
-    oroot, ocap = gd
+    oroot, ocap, obox = gd
     e = reshape(Float64.((1:nf) .== i), 1, nf, 1)
     z = 0.0 .* e
-    g = g .+ guard_sites(oroot) .* cat(e, z; dims=3)
-    ocap === nothing || (g = g .+ guard_sites(ocap) .* cat(z, e; dims=3))
+    g = g .+ guard_sites(oroot) .* cat(e, z, z; dims=3)
+    ocap === nothing || (g = g .+ guard_sites(ocap) .* cat(z, e, z; dims=3))
+    obox === nothing || (g = g .+ guard_sites(obox) .* cat(z, z, e; dims=3))
     return g
 end
 
 """
     run_rounds_g(st, g, cp, sp, k, tabs, nsweeps, rng, U, Val(fams)) -> (st, g)
 
-`run_rounds` with the guard counter g (C, nf, 2) carried through the device loops (`guard_zeros`,
+`run_rounds` with the guard counter g (C, nf, 3) carried through the device loops (`guard_zeros`,
 nf = the number of families of `fams`): every round adds the sites its guards kept at t = 0, per
-row, family and guard (root guard, slope-jump cap). The draws are those of `run_rounds`.
+row, family and guard (root guard, slope-jump cap, box guard). The draws are those of `run_rounds`.
 """
 function run_rounds_g(st::FlatState, gcnt, cp, sp, k::Consts, tabs, nsweeps::Int, rng, U, ::Val{fams}) where {fams}
     θ, ω, uc, e, u, r = st.θ, st.ω, st.uc, st.e, st.u, st.r
@@ -922,47 +933,52 @@ function run_sweeps_g(st::FlatState, gcnt, cp, sp, k::Consts, tabs, ns, rng, fv:
 end
 
 """
-Guard records of the host checkpoints: per checkpoint the counter (rows, nf, 2) reduced to the
-records' rows (chains), as two arrays (nf, rows, checkpoints): the root-guard and the cap counts.
+Guard records of the host checkpoints: per checkpoint the counter (rows, nf, 3) reduced to the
+records' rows (chains), as three arrays (nf, rows, checkpoints): the root-guard, the cap and the
+box-guard counts (a record with two guards, from before the box guard, counts 0 there).
 """
 function guard_arrays(recs::AbstractVector, nf::Int)
     n = length(recs)
     nr = n == 0 ? 0 : size(recs[1], 1)
-    root, cap = zeros(HostFloat, nf, nr, n), zeros(HostFloat, nf, nr, n)
+    root, cap, box = zeros(HostFloat, nf, nr, n), zeros(HostFloat, nf, nr, n), zeros(HostFloat, nf, nr, n)
     for (j, G) in enumerate(recs)
         root[:, :, j] .= permutedims(G[:, :, 1]); cap[:, :, j] .= permutedims(G[:, :, 2])
+        size(G, 3) >= 3 && (box[:, :, j] .= permutedims(G[:, :, 3]))
     end
-    return root, cap
+    return root, cap, box
 end
 
-"Log line of the guard counts of a run: per family with guarded sites its totals and the rate of the cap guard per line move."
-function guard_log(cfg, fams, sites, root, cap, row_sweeps)
+"Log line of the guard counts of a run: per family with guarded sites its totals and the rates of the cap and the box guard per line move."
+function guard_log(cfg, fams, sites, root, cap, row_sweeps; box=nothing)
     parts = String[]
     for (i, f) in enumerate(fams)
         nr, nc = sum(root[i, :, :]; init=0.0), sum(cap[i, :, :]; init=0.0)
-        (nr > 0 || nc > 0) || continue
+        nb = box === nothing ? 0.0 : sum(box[i, :, :]; init=0.0)
+        (nr > 0 || nc > 0 || nb > 0) || continue
         n = row_sweeps * sites[i]
-        push!(parts, @sprintf("%s root %d, cap %d (%.2g of the moves)", f, round(Int, nr), round(Int, nc), n > 0 ? nc / n : 0.0))
+        push!(parts, @sprintf("%s root %d, cap %d (%.2g of the moves)", f, round(Int, nr), round(Int, nc), n > 0 ? nc / n : 0.0) *
+                     (nb > 0 ? @sprintf(", box %d (%.2g of the moves)", round(Int, nb), n > 0 ? nb / n : 0.0) : ""))
     end
     ML.logmsg(cfg, isempty(parts) ? "guards: no site held at t = 0 by a guard" : "guards (sites held at t = 0): " * join(parts, "; "))
     return nothing
 end
 
 """
-    write_guards(f, fams, sites, root, cap, row_sweeps)
+    write_guards(f, fams, sites, root, cap, row_sweeps; box)
 
 The guard counts of a device run into the open HDF5 file f (docs/system/data.md §3):
 `device/guard_families`, `device/guard_sites` (real sites per row and sweep of the plan),
-`device/guard_root`, `device/guard_cap` (family × chain × host checkpoint: sites held at t = 0 by
-the root guard and by the slope-jump cap in the interval up to that checkpoint, summed over the
-chain's rows) and `device/guard_row_sweeps` (rows × sweeps the counts cover: the denominator of a
-rate together with `guard_sites`).
+`device/guard_root`, `device/guard_cap`, `device/guard_box` (family × chain × host checkpoint: sites
+held at t = 0 by the root guard, by the slope-jump cap and by the box guard in the interval up to
+that checkpoint, summed over the chain's rows) and `device/guard_row_sweeps` (rows × sweeps the
+counts cover: the denominator of a rate together with `guard_sites`).
 """
-function write_guards(f, fams, sites, root, cap, row_sweeps)
+function write_guards(f, fams, sites, root, cap, row_sweeps; box=nothing)
     f["device/guard_families"] = [string(x) for x in fams]
     f["device/guard_sites"] = collect(Int, sites)
     f["device/guard_root"] = root
     f["device/guard_cap"] = cap
+    f["device/guard_box"] = box === nothing ? zero(root) : box
     f["device/guard_row_sweeps"] = HostFloat(row_sweeps)
     return nothing
 end

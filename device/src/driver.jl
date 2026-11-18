@@ -429,8 +429,8 @@ function run_device(cfg::ML.Config; merged::Bool=false, families=FAMILIES_FAST, 
     ML.logmsg(cfg, "device profile per call (" * string(cfg.device_sweeps) * " operation sweeps, " * string(K) * " chains): " *
                    join((@sprintf("%s %.3f s", k, tim[k] / ncall) for k in ("operation", "capacity", "rebuild", "draws", "download", "host")), ", "))
     isempty(drift) || ML.logmsg(cfg, @sprintf("residual cache drift before the rebuilds: max %.3g MW", maximum(maximum, drift)))
-    groot, gcap = guard_arrays(guards, nf)
-    guard_log(cfg, pl.fams, moves_per_sweep(pl), groot, gcap, length(guards) * K * cfg.device_sweeps)
+    groot, gcap, gbox = guard_arrays(guards, nf)
+    guard_log(cfg, pl.fams, moves_per_sweep(pl), groot, gcap, length(guards) * K * cfg.device_sweeps; box=gbox)
     res = ML.chains_report(cfg, P, names, traces, kinds, PB, nwarm, nprod, t0)
     ML.HDF5.h5open(cfg.out, "r+") do f
         for (k, v) in tim
@@ -438,7 +438,7 @@ function run_device(cfg::ML.Config; merged::Bool=false, families=FAMILIES_FAST, 
         end
         f["device_profile/compile_operation"] = tc1; f["device_profile/compile_capacity"] = tc2; f["device_profile/compile_rebuild"] = tc3
         f["device/residual_drift"] = drift_matrix(drift)
-        write_guards(f, pl.fams, values(moves_per_sweep(pl)), groot, gcap, length(guards) * K * cfg.device_sweeps)
+        write_guards(f, pl.fams, values(moves_per_sweep(pl)), groot, gcap, length(guards) * K * cfg.device_sweeps; box=gbox)
         f["run/restarts"] = rr
         f["run/resumed_at_checkpoint"] = snap === nothing ? -1 : snap.it
     end
