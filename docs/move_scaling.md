@@ -531,3 +531,56 @@ C7. **After 1.–2.**: the full-Europe memory plan per family from C1's entries 
 - **Missing for mixing at full Europe hourly, independent of cost:** ramped ends for the
   seasonal storage moves (the headroom-bounded random walk, ×600 at hourly), and the
   intermediate spatial levels (polylog against $O(N)$ relaxation).
+
+## 6. Redesign A built (2026-11-18)
+
+§2.1's Redesign A is in the device code: `:slong`, `:slongL`, `:slevel`, `:sxlong`, `:sxlongn` draw
+in the first-exit region $R$, a site holds its two end steps and the two ends of $R$ (masked
+reductions over the raised instants), a site with a raised instant outside its box stays at
+$t = 0$ and is counted by a third guard (`box`). The line sampler takes hard bounds per site in both
+forms (`linelim`); the description is in [system/moves/storage.md](system/moves/storage.md)
+("Device: the first-exit region") and [system/device.md](system/device.md) §3; the checks in
+`device/test/test_firstexit.jl`. Ramped ends (B) and A′ are not built.
+
+**Plan counts** (`device/scripts/plan_counts.jl`, heuristic capacities, the H15 starts, 4 chains,
+256 MB, the GPU's form choice; before: `campaigns/H15/plan_counts/` at c2d6b8c with every family,
+after: `FAMILIES=slong,slevel,sxpair,sxlong,sxlongn`). Entries per site before the cap / cap, or the
+dense form's points × columns where `plan` now chooses it:
+
+| family | 40 × 24 h | 40 × 6 h | 40 × 1 h | 256 × 24 h |
+|---|---|---|---|---|
+| `slong` before | 7 696 / 2 185, 96 rounds × 40 | 30 691 / 8 658, 96 × 40 | 183 991 / 51 907, **128 × 20** (split) | 7 696 / 2 299, 96 × 256 |
+| `slong` after | 75 entries; dense 65 × 10 (650 elements), 96 × 40 | the same | the same, 96 × 40 | the same, 96 × 256 |
+| `slevel` before → after | 7 666 / 2 239 → 3 (dense 5 × 0: uniform on R) | 30 661 → 3 | 183 961 → 3 | 7 666 → 3 |
+| `sxlong` before → after | 22 715 / 4 087 → 1 663 / 690 | 86 225 / 17 449 → 1 663 / 661 | 509 625 / 105 388 → 1 663 / 643 | 22 843 / 4 915 → 1 791 / 666 |
+| `sxlongn` before → after | 19 067 / 4 321 → 193 / 75 | 76 007 / 17 545 → 193 / 76 | 455 607 / 93 982, **28 × 5** → 193 / 79, 8 × 16 | 19 075 / 4 558 → 201 / 76 |
+
+The entries no longer depend on $T$; `sxpair` is unchanged (1 661). What remains of an `:sxlong`
+site is the pair's ball template at two steps (16 node slots × lines and generators), bounded in
+$T$ and $N$.
+
+**Seconds per sweep of `:slong`** (Julia arrays, login01, 4 threads, 4 chains, the H15 start, 96
+rounds × 40 sites): 40 × 24 h 40.2 s → 1.67 s; 40 × 6 h 148.5 s → 2.28 s. Before: the full-cycle
+sites (`device/test/firstexit_ref.jl`) built, drawn in the slope-jump form with the H15 cap,
+Jacobian step and slot changes; after: `do_round` with the commit. The remaining growth with $T$
+is the $O(L)$ reads and writes of the raised instants.
+
+**Box-guard rate** (sites held at $t = 0$ by the box guard / sites, 4 chains, the H15 start, the
+fast families and the five, arrays, no redraws):
+
+| shape, sweep | `slong` | `slevel` | `sxlong` | `sxlongn` |
+|---|---|---|---|---|
+| 40 × 24 h, sweep 1 | 35 % | 50 % | 46 % | 51 % |
+| 40 × 24 h, sweep 10 | 9 % | 17 % | 16 % | 9 % |
+| 40 × 24 h, sweep 30 | 12 % | 21 % | 22 % | 15 % |
+| 40 × 6 h, sweep 1 | 19 % | 31 % | 24 % | 21 % |
+| 40 × 6 h, sweep 10 | 16 % | 26 % | 24 % | 17 % |
+
+The start has no instant outside its box; the `:soc` atoms of the first sweep put them there (the
+fast families alone leave 2 022 of 170 820 instants outside after 10 sweeps at 40 × 24 h; with the
+long families 1 821; 1.1 % of all storage instants, outside by a median 0.5 % of the energy
+capacity, 90 % quantile 2 %, largest 11 %). Among the long-range units those with the most instants
+outside are small ones (168 h, $\eta_{in}$ = 0.8, 2–13 MW of capacity, up to 36 of 1 460 chain-instants):
+the box penalty's slope $\beta c_{viol}(k + \kappa_0) h$ per unit of $e$ is weak for a unit of a few
+MW. A plateau over such a unit is skipped whenever its interval holds one of these instants. Whether this matters for mixing is a question for the runs (the large hydro and
+PHS units carry the seasonal modes); A′ above (up to $K$ instants outside) is the remedy if it does.
