@@ -55,8 +55,7 @@ function op_of(M, S, st)
 end
 
 "The rows `rows` of a device table (every per-site field), as `rows_table` of test_comp.jl."
-subrows(tab, rows) = (B = size(tab.on, 1);
-    NamedTuple{keys(tab)}(Tuple(x isa AbstractArray && size(x, 1) == B ? copy(selectdim(x, 1, rows)) : x for x in values(tab))))
+subrows(tab, rows) = D.site_rows(tab, rows)
 
 "log ∫₀ᴸ e^{−x s/L} ds (independent of the sampler's `logseg_d`)."
 logint(L, x) = L <= 0 ? -Inf : abs(x) < 1e-8 ? log(L) - x / 2 : x > 0 ? log(L) + log(-expm1(-x)) - log(x) : log(L) - x + log(-expm1(x)) - log(-x)

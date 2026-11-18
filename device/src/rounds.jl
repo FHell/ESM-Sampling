@@ -762,16 +762,26 @@ end
 "Sites of a round probed by `plan` for the slope-jump cap (spread over the round; memory of the probe)."
 const PROBE_SITES = 4096
 
+"Fields of a device table that are not per site: the profile and shape tables `W` of the block and dispatch-shape families."
+const TABLE_STATIC = (:W,)
+
+"""
+The rows `rows` of a device table: every per-site field (first dimension the site axis; not the
+static tables `TABLE_STATIC`, whose first dimension may equal the site count by chance) sliced, the
+rest shared.
+"""
+site_rows(tab, rows) = (B = size(tab.on, 1);
+    NamedTuple{keys(tab)}(Tuple(x isa AbstractArray && size(x, 1) == B && !(k in TABLE_STATIC) ? copy(selectdim(x, 1, rows)) : x
+                                for (k, x) in pairs(tab))))
+
 """
 Rows of the host-side device table `tab` for probing round r: at most n of its real sites, evenly
-spread (every field whose first dimension is the site axis; the shapes per site are those of the
-whole table).
+spread (`site_rows`; the shapes per site are those of the whole table).
 """
 function probe_rows(tab, r, n)
-    B = size(tab.on, 1)
     real = findall(tab.on[:, r] .> 0)
     rows = length(real) <= n ? (isempty(real) ? [1] : real) : real[round.(Int, range(1, length(real); length=n))]
-    return NamedTuple{keys(tab)}(Tuple(x isa AbstractArray && size(x, 1) == B ? copy(selectdim(x, 1, rows)) : x for x in values(tab)))
+    return site_rows(tab, rows)
 end
 
 "Elements per site of the largest tensor of a round of family f (`dense_size`, or `jump_size` in the slope-jump form)."

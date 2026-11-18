@@ -14,10 +14,7 @@ using Test, Random
 const NSITE = parse(Int, get(ENV, "NSITE", "100"))
 
 "Rows `rows` of a device table (fields whose first dimension is the site axis)."
-function subtab(tab, rows)
-    B = size(tab.on, 1)
-    NamedTuple{keys(tab)}(Tuple(x isa AbstractArray && size(x, 1) == B ? copy(selectdim(x, 1, rows)) : x for x in values(tab)))
-end
+subtab(tab, rows) = D.site_rows(tab, rows)
 
 "Largest deviation from linearity of βΔC between consecutive distinct points q (C, B, N), in nats beyond round-off."
 function nonlinearity(tb, k, q)
