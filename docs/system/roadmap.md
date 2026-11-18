@@ -5,6 +5,38 @@ intended system, and planned experiments, grouped by area. It is the place where
 lives; each item links to the document that describes the affected part. Items are removed
 when done, and the affected document is updated in the same change.
 
+## Current focus: does the sampler scale (2026-11-18)
+
+The question that decides the project (the user, 2026-11-18; CLAUDE.md, design rules): is there a
+hierarchy of moves whose sweep costs $O(TN\log(TN))$ **and** that mixes, i.e. whose number of
+sweeps to an independent sample grows at most by logarithmic factors in $T$ and $N$? The cost half
+is §6 (the scaling rule and the redesigns of [../move_scaling.md](../move_scaling.md)). The mixing
+half has no measurement yet: at 40 nodes daily the seasonal storage shapes of 12–15 units already
+need 500–600 sweeps (H10), the prediction for the two-end storage moves is a relaxation that grows
+as $(\Delta t)^{-2}$ (16 times at 6 h, about 600 times at 1 h), and for the nodal moves one that
+grows as $N$. The work, in this order, each step measured before the next is built:
+
+1. **The instrument** (ledger E34, campaign H15): operation mixing at fixed $(k, x)$ on the device,
+   from two far-apart dispatch starts, with observables ordered by scale (dyadic block contrasts in
+   time × the Haar levels of the partition in space, per field) and per scale the integrated
+   autocorrelation time, the lag-1 decorrelation and the sweep at which the starts meet; the plan
+   counts of every family (check C1 of the note). Run on a ladder: $T$ = 365, 730, 1460, 2920,
+   8760 at 40 nodes; $N$ = 10, 40, 76, 256 at daily steps. The result is the exponent of the
+   slowest relaxation in $T$ and in $N$ for the present families, and which scales are slow.
+2. **The hierarchy in time**: long storage sites on the first-exit region, ramped plateau ends
+   with dyadic ramp lengths, block lengths to $T/2$ (§6, item 1). Measured on the $T$ ladder.
+3. **The hierarchy in space**: the intermediate levels of the partition tree for the cell
+   templates, the Haar angle atoms and the aggregate storage blocks (bounded groups), and the
+   local sparse families at $O(N)$ sites per step (§6, items 2–4). Measured on the $N$ ladder.
+4. The verdict: the fitted exponents with the hierarchy, cost per sweep and sweeps to an
+   independent sample, and from them the cost of full Europe hourly; if a scale stays slow, which
+   wall holds it (walls replace the quadratic picture in which a hierarchy is known to work:
+   [../move_scaling.md](../move_scaling.md) §3.2).
+
+Waiting behind it: H11 at 256 nodes (its reference envelope is complete with H2c, but H11 at 40
+nodes says the comparison at 5–10 % budgets needs a colder ensemble first), the retirement of the
+bias code, the starvation rule of the step adaptation (decided, small), the Gurobi reruns.
+
 ## 1. Correctness of the ensemble
 
 - **The replica–Langevin sampler** ([ensemble.md](ensemble.md) §4, [sampler.md](sampler.md) §11;

@@ -5,18 +5,37 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
-## Handover (2026-11-16, login03)
+## Handover (2026-11-18, login01)
 
-**Repository.** `main` pushed up to d578786 (`hpc/GUIDANCE.md`, the user: "Commit and push
-guidance"); the collections and records after it are committed, not pushed.
+**Repository.** `main` pushed up to 4459967; the commits after it (the collections c3c15f4 and
+22bf9c3, the records of this session) are committed, not pushed (the user pushes).
 
-**Jobs in flight:** H2c (3275282_1, standby, 4 days: H2b's battery maxima at ε 5 and 10 %).
-H14 line 3 (`norep`, every family) resumed from its snapshot at step 3070/4500
-as 3274916_3 (gpupreempt, 2 days; ~14 h of steps left). Nothing watches it: when it ends,
-`bash hpc/collect.sh H14`, the H14 row, this log.
+**Jobs in flight:** none. H2c and H14 line 3 finished on 2026-11-17 and are collected
+(campaigns.md).
 
-**Next:** collect H2c and H14 when done; the 256-node H11 waits on H2c; the gas lag in H13/H14;
-H2/H2b's failed LPs wait for Gurobi.
+**Rules of the day** (the user, CLAUDE.md): implementation work goes to one Opus subagent at a
+time (replaces "no subagents on the login node"); the focus is whether a hierarchy of moves at
+O(TN log TN) per sweep mixes (roadmap.md, "Current focus").
+
+**Decisions taken from the evidence now in** (2026-11-18, the main session, at the user's request
+"take the decisions that have evidence now"):
+- The repair pass stays on in every production run. H14 line 3 (device, no repair): the chains
+  meet, but the sweep budget saturates at 10 with D̃ = 11–20 (with the repair: 0.6 at one sweep) at
+  6.5 times the cost; `replica_repair_rounds = 0` is a diagnostic setting (sampler.md §11.4).
+- The starvation rule of the step adaptation is to be built, with a warning in the summary: the
+  deadlock appeared in 1 of 6 chains without the repair and in none of 10 with it, so it is rare,
+  but the chain it leaves is wrong without a sign. Small, in the shared host loop; behind the
+  scaling work.
+- Gas gets no step of its own. Its level falls as the dispatch is equilibrated better (H14: 161 GW
+  with the fast families, 138 with every family, 130 at ten sweeps per step; probe gap +0.56–0.99
+  → +0.24–0.47), so what remains is an operation-mixing bias, the subject of the scaling work.
+- The 256-node reference envelope is taken as complete for ε 5 and 10 % with H2b lines 5–6 and H2c
+  (battery maxima 872 and 1743 GW); the missing pieces (ε 1 and 2 %, the onwind and offwind maxima
+  at 5 %) wait for Gurobi. H11 at 256 nodes is unblocked but not scheduled: H11 at 40 nodes puts
+  the samples 21–33 % above C*, so the comparison at 5–10 % needs a colder ensemble first, and it
+  waits behind the scaling work.
+
+**Next:** the scaling work, step 1: the mixing instrument and its ladder (E34, campaign H15).
 
 ## Handover (2026-11-06, evening: device port merged, campaigns running)
 
@@ -61,39 +80,35 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 100 standby jobs (CLAUDE.md).
 
 ## Open to-dos
-- **Scaling rule** (CLAUDE.md design rules; E33, `docs/move_scaling.md`): the changes of
-  roadmap.md §6 (first-exit long storage sites and ramped ends, bounded `sblkg` groups, sparse
-  counts ∝ N, intermediate spatial levels, `tpot`'s constant). The note's cheap checks C1–C5
-  (plan counts on plain arrays at 40 × daily, 40 × 6 h, 256 × daily; `tpot` at T = 365 against
-  730; `tdir` with a flow basis; scatter contention; N alone) and C6 (τ_int of the seasonal storage
-  energy at 6 h against daily, with and without ramps) are not scheduled. Each family document
-  still has to state its cost per sweep (adding_a_move.md §5).
-- **H11 at 256 nodes** (H11/H11c done at 40 nodes, campaigns.md): the samples sit 21–33 % above
-  our C*, inside PyPSA's 5 and 10 % envelopes but spanning only 2–17 % of them; the next questions
-  are a colder ensemble for the 1–2 % budgets, and the 256-node version on esm256 against H2b's
-  envelopes. Known model differences to report: the
+- **Scaling, the focus** (roadmap.md "Current focus"; E33, `docs/move_scaling.md`; E34): (1) the
+  mixing instrument and its ladder in T and N (campaign H15), with the plan counts (C1); (2) the
+  hierarchy in time (first-exit long storage sites, ramped ends, block lengths to T/2); (3) the
+  hierarchy in space (intermediate partition levels for cells, Haar angle atoms and aggregate
+  blocks; sparse counts ∝ N); (4) the verdict from the fitted exponents. The note's checks C2–C5
+  (`tpot` at T = 365 against 730, `tdir` with a flow basis, scatter contention, N alone) concern
+  constants and come after; C6 is part of the ladder. Each family document still has to state its
+  cost per sweep (adding_a_move.md §5).
+- **H11 at 256 nodes** (H11/H11c done at 40 nodes, campaigns.md; unblocked, not scheduled): the
+  samples sit 21–33 % above our C*, inside PyPSA's 5 and 10 % envelopes but spanning only 2–17 % of
+  them; the next questions are a colder ensemble for the tighter budgets, and the 256-node version
+  on esm256 against the envelopes of H2b lines 5–6 and H2c. Known model differences to report: the
   sampler's floor is soft (box penalty γk = 10), PyPSA's is hard (samples are priced at their
   clamped capacities); PyPSA sizes a battery's store freely, ours has 6 h per MW (validation.md
   §2.7), so PyPSA's battery maximum bounds ours only loosely.
-- **H2b's battery maxima: H2c** (submitted 3275282_1): the user, 2026-11-16: "Only rerun the
-  minimum of what is needed, and don't worry too much about HiGHS specific stuff right now. I will
-  try to get Gurobi up and running again at some point." So only the battery maxima at ε 5 and 10 %
-  (H11c: the constraint changes no other envelope). When done: collect H2c; with H2b lines 5–6 it is
-  the 256-node reference envelope for H11 at 256 nodes.
 - **Waiting for Gurobi** (the user, same day): H2b's failed lines (ε 1 % OOM at 64 GB, ε 2 % at its
   5-day limit, ε 5 % onwind and offwind max `unknown`, both 6 h optima OOM at 64 GB) and H2's
   unsolved large LPs (40 × 1 h single years, the 22-year stack at 40 × 24 h, the 10-year stack at
   40 × 6 h, the 5-year stack at 256 × 24 h, 256 × 6 h; HiGHS's IPM `OTHER_ERROR`, then IPX at the
   240000 s limit). No HiGHS-specific work and no rerun until Gurobi is available.
-- **Replica sampler, gas lags its dispatch** (H13 `full`, H14): with the step adaptation every
-  carrier's level meets from both starts (H13 CPU, H14 device), but the gas probe gap stays +0.5 to
-  +1.0 β_k∂K and the device's two family sets disagree on gas by 22 GW (offwind 15 GW); on the
-  CPU the battery's drift ratio is −6 to −9. Next: H4 at 256 nodes and H11 with the `full` rule;
-  the noise ceiling of the step (E32, not built).
-- **The adaptation's bootstrap deadlock** (H13 line 3; sampler.md §11.4): without probes the
-  sweep budget never rises. A starvation rule would close it, e.g. one more sweep per step when
-  no probe was possible for `probe_every × probe_avg` warmup steps (the host loop, shared by the
-  device driver); decide after H13's `norep` high line and H14 line 3 are done.
+- **Replica sampler, gas lags its dispatch** (H13 `full`, H14): the levels meet from both starts,
+  but the gas probe gap stays positive and the gas level depends on how well the dispatch is
+  equilibrated (decision above: no gas step; it is an operation-mixing bias). After the scaling
+  work: H4 at 256 nodes and H11 with the `full` rule; the noise ceiling of the step (E32, not
+  built). On the CPU the battery's drift ratio is −6 to −9.
+- **The adaptation's starvation rule** (sampler.md §11.4; decided 2026-11-18, to be built): one
+  more sweep per step when no probe was possible for `probe_every × probe_avg` warmup steps, and
+  a warning in the summary when a warmup ends with fewer probes than one adaptation needs (the
+  host loop, shared by the device driver).
 - **Storage states far outside their box that the local moves do not leave** (E32,
   `results/e32_replica_lag/h4_penalty.jl`): H4's stuck replica (daily low, replica 6, penalty
   1.0e12 €) carries 9.7e11 € on the PHS unit at node 38 (830 MW; SoC fraction −1.3e4 … 8.2e4 on 4

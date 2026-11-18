@@ -592,16 +592,26 @@ whether the dispatch kept up. The summary lists them per chain.
 > **Status: deviation** (to be validated): the rule above replaced a per-field step control
 > that failed in H4 (E32); it is checked deterministically (`test/test_replicas.jl`). In H13 (CPU)
 > and H14 (device; [../campaigns.md](../campaigns.md)) chains from far-apart starts reach the same
-> capacity levels for every carrier with the repair pass and the adaptive sweep budget together
-> (neither alone), but gas lags its dispatch (probe gap +0.5 to +1.0 β_k∂K) and on the CPU the
-> battery's drift ratio stays at −6 to −9. Not built: the noise ceiling of the step from the drift records, and a gate on the
-> replicas' dispatch level (it would select replicas by their weather beyond `replica_gate_max`).
+> capacity levels for every carrier with the repair pass, which is the default: it keeps the
+> dispatch relaxation at $\tilde D\approx0.6$ with one sweep per step (H14). Without it the sweep
+> budget alone also brings the chains together where it rises (H13 `norep` high, H14 line 3), but
+> it saturates at `replica_inner_max` with $\tilde D$ = 11–20 and costs about 6.5 times as much per
+> step; `replica_repair_rounds = 0` is a diagnostic setting, not one for production. Gas lags its
+> dispatch: its probe gap is +0.5 to +1.0 β_k∂K with the repair and one sweep, +0.24 to +0.47 at ten
+> sweeps, and its level falls as the dispatch is equilibrated better (161 → 138 → 130 GW over H14's
+> three lines), so the level still carries an operation-mixing bias. On the CPU the battery's drift
+> ratio stays at −6 to −9. Not built: the noise ceiling of the step from the drift records, and a
+> gate on the replicas' dispatch level (it would select replicas by their weather beyond
+> `replica_gate_max`).
 > The adaptation can deadlock: it runs only on probes, a probe needs a replica active for
-> `replica_probe_win` steps, and when the dispatch relaxes too slowly for that (H13 `norep`,
-> low start: no repair pass, one sweep per step, 0–1 of 8 replicas active), no probe happens and
-> the sweeps per step never rise; the drift then falls back to all replicas, unrelaxed ones
-> included. Not built: a starvation rule (e.g. one more sweep per step after
-> `replica_probe_every` × `replica_probe_avg` warmup steps without a probe).
+> `replica_probe_win` steps, and when the dispatch relaxes too slowly for that, no probe happens
+> and the sweeps per step never rise; the drift then falls back to all replicas, unrelaxed ones
+> included. Seen once, without the repair pass (H13 `norep`, low start: one sweep per step, 0–1 of
+> 8 replicas active; not in the other 5 chains without it, nor in the 10 with it), but the chain
+> it leaves is wrong without a sign in its summary. Not built (decided 2026-11-18: to be built,
+> in the host loop that both drivers share): a starvation rule, one more sweep per step after
+> `replica_probe_every` × `replica_probe_avg` warmup steps without a probe, and a warning in the
+> summary when a warmup ends with fewer probes than one adaptation needs.
 
 ### 11.5 Snapshots and resume
 

@@ -92,11 +92,23 @@ average count the 128), so half the machine is 64.
     threads in all (a reading of "considerably lower"). Compiles one after another (a
     bisection, repeated precompiles) and hour-long builds (PyPSA-Eur) are sustained use.
   - Once the others' load reaches 64: 4 threads, one job at a time.
-- **No subagents on the login node** (2026-11-06, the user: "no subagents on this machien
-  please"). Reviews, audits and plans are done in the main session, and the report says so.
+- **One Opus subagent for implementation work** (2026-11-18, the user: "Always use only one
+  Opus subagent for implementation work."; it replaces the rule of 2026-11-06, "no subagents on
+  this machien please"). Implementation (code, tests, scripts, campaign preparation) goes to a
+  single subagent on the Opus model: one at a time, never several side by side, and no other
+  subagents. The main session plans, takes the decisions, reviews the subagent's work against
+  the code, submits the jobs and keeps the documents; the subagent works under the rules of this
+  file, and its use of the machine counts as the session's own.
 
 ## Design rules
 
+- **Scaling decides the project** (2026-11-18, the user: "The next goal we want to focus on is
+  to figure out if we can get a (hierarchy) of moves that scale like (TxN)log(TxN) and that
+  achieve mixing. The entire projects viability essentially hinges on achieving good scaling.").
+  Both halves count: the cost of a sweep (the rule below) and the number of sweeps to an
+  independent sample, which then may grow at most by logarithmic factors in $T$ and $N$ (a reading
+  of "achieve mixing" at that scaling). Work that does not serve this question waits
+  (docs/system/roadmap.md, "Current focus").
 - **Moves scale linearly in T × N** (2026-11-07, the user: "record the rule that the moves we
   built should be Linear or at most log linear in TxN"): one sweep of every move family costs at
   most $O(TN\log(TN))$ in the time steps $T$ times the nodes $N$ (per chain): the cost per move is
