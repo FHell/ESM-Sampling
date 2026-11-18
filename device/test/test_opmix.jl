@@ -1,0 +1,181 @@
+# Deterministic checks of the operation-mixing instrument (ledger E34, docs/mixing_ladder.md;
+# device/scripts/opmix_device.jl, opmix_lib.jl, scripts/mixing/scale_lib.jl). A check of the
+# instrument, not a statistical test of the sampler: seeded synthetic series with known answers,
+# exact identities of the bases and the starts.
+#
+#   cd device && nice -n 19 julia --project=. -t 4 test/test_opmix.jl
+#
+# A  the time basis (any T) equals `haar_basis` on the path, orthonormal; the fast coefficients;
+#    the FFT lag sums; τ_int and 1 − ρ₁ of seeded AR(1) series within 7 % (τ = 3, 19) and 0.01;
+#    an unresolved random walk; the meeting rule on synthetic pairs (a decaying offset meets near
+#    λ ln(D/s), a constant offset of 3 sd never, equal starts at once); the log-log fit.
+# B  (needs data/processed/model.h5) 40 nodes daily, heuristic capacities: the field bases are the
+#    model's own (`vspecs` of the storage fields), their level labels; the starts: chains of one
+#    start equal, the two starts mirror images in the seasonal storage, states of charge inside
+#    [0.05, 0.95], no box penalty, the nodal residual of both starts equal to that of the base with
+#    the starts' states of charge (the redispatch is carried by the flows); the observables: Parseval per field (class powers ×
+#    counts = ‖X‖²), the subsample equal to the direct two-way transform; the record written and
+#    read back.
+# C  (OPMIX_DRIVER=1; two fresh processes, minutes) the driver on plain arrays with the fast
+#    families: a run stopped by the stop file at its first boundary (exit 75, snapshot) and resumed
+#    to its end (3 sweeps), the record continuous over the two attempts, the summaries written.
+using Test, Random, Statistics, LinearAlgebra
+include(joinpath(@__DIR__, "..", "scripts", "opmix_lib.jl"))
+
+ar1(rng, φ, C, n) = (X = zeros(C, n); for c in 1:C
+                         x = randn(rng)
+                         for i in 1:n; x = φ * x + sqrt(1 - φ^2) * randn(rng); X[c, i] = x; end
+                     end; X)
+
+@testset "A estimators" begin
+    for T in (1, 2, 3, 7, 8, 13, 365)
+        H = PathHaar(T)
+        U = path_matrix(H)
+        Ur, _, _ = ML.haar_basis([ones(Int, T), collect(1:T)])
+        @test U ≈ Matrix(Ur) atol = 1e-14
+        @test U' * U ≈ I atol = 1e-12
+        X = randn(MersenneTwister(T), T, 3)
+        @test time_coefs(H, X) ≈ U' * X atol = 1e-12
+        T >= 2 && @test count(==(0), H.depth) == 1
+    end
+    y = randn(MersenneTwister(3), 1000)
+    @test lagsums(y) ≈ [sum(y[1:end-t] .* y[1+t:end]) for t in 0:999] rtol = 1e-10
+    for φ in (0.5, 0.9)
+        X = ar1(MersenneTwister(11), φ, 4, 200_000)
+        ρ, _ = pooled_acf(X)
+        τ, _, closed = tau_int(ρ)
+        @test closed
+        @test abs(τ / ((1 + φ) / (1 - φ)) - 1) < 0.07
+        @test abs((1 - ρ[2]) - (1 - φ)) < 0.01
+    end
+    rw = cumsum(randn(MersenneTwister(5), 4, 5000); dims=2)                 # a random walk: never resolved
+    @test series_stats(rw).unresolved
+    # meeting: offsets ±D/2 e^{−t/λ} on AR(1) noise (τ = 3, sd 1): the means differ by D e^{−t/λ}
+    λ, D, n = 300.0, 40.0, 6000
+    Z = ar1(MersenneTwister(21), 0.5, 4, n)
+    off = [D / 2 * exp(-t / λ) for t in 1:n]
+    X = vcat(Z[1:2, :] .+ off', Z[3:4, :] .- off')
+    m, met = meeting(X)
+    @test met
+    @test abs(m - λ * log(D / 1.0)) < 0.25 * λ * log(D)                     # ≈ λ ln(D/s), s ≈ 1
+    Xc = vcat(Z[1:2, :] .+ 1.5, Z[3:4, :] .- 1.5)                           # 3 sd apart for good
+    @test !meeting(Xc)[2]
+    m0, met0 = meeting(Z)
+    @test met0 && m0 == 1
+    st = series_stats(X)
+    @test st.met && !st.unresolved && abs(st.tau / 3 - 1) < 0.3
+    f = loglog_fit([1.0, 2, 4, 8], [3.0, 12, 48, 192])
+    @test f.slope ≈ 2 atol = 1e-12
+    @test f.se < 1e-10
+end
+
+const MODEL = joinpath(@__DIR__, "..", "..", "data", "processed", "model.h5")
+if isfile(MODEL)
+    @testset "B starts and observables (40 nodes daily)" begin
+        cd(joinpath(@__DIR__, "..", ".."))
+        cfg = ML.load_config("configs/chains40.toml"); cfg.verbose = false
+        cfg.cache_dir = mktempdir()
+        pr = opmix_problem(cfg, "heuristic")
+        P, s0 = pr.P, pr.s0
+        @test pr.src == :own
+        L = ML.nlevels(P) - 1
+        C = 4
+        M, ix = DV.pack(P, L)
+        chains = [s0 for _ in 1:C]
+        S = DV.to_device(P, M, ix, chains)
+        S0 = deepcopy(S)
+        st = make_starts!(S, P, M, ix; hmin=cfg.storage_long_hours)
+        r1, p1 = DV.cost_parts(M, S)
+        S0.e .= S.e                                                         # the base with the starts' storage only
+        r0, _ = DV.cost_parts(M, S0)
+        for X in (S.θ, S.ω, S.e)
+            @test X[1, :, :] == X[2, :, :] && X[3, :, :] == X[4, :, :]
+            @test X[1, :, :] != X[3, :, :]
+        end
+        long = [q for q in axes(S.e, 3) if M.sh[q] >= 24]
+        @test S.e[1, :, long] .- 0.5 ≈ -(S.e[3, :, long] .- 0.5) atol = 1e-12
+        @test all(0.05 - 1e-12 .<= S.e[:, :, long] .<= 0.95 + 1e-12)
+        @test all(p1.penalty .== 0)
+        @test maximum(abs, r1 .- r0) < 1e-6 * maximum(abs, r0)              # the flows carry the redispatch (the storage change is not compensated)
+        @test st["redispatch_MW_mean"] > 0
+        # bases: the model's own field bases, labels
+        O = ObsSpec(P, M, ix, chains; seed=cfg.seed)
+        E = P.E
+        for (si, stg) in enumerate(E.stors)
+            F = O.F[findfirst(f -> f.name == "stored_" * stg.carrier, O.F)]
+            @test Matrix(F.U) ≈ Matrix(E.vspecs[stg.fe].B.U) atol = 1e-14
+            @test count(==("net"), F.slevel) == 1
+            @test F.snodes[findfirst(==("net"), F.slevel)] == length(F.support)
+        end
+        # observables: Parseval per field and chain, the subsample against the direct transform
+        sc, pw, cA, cB = observe(O, S, M, zeros(C))
+        rr, _ = DV.cost_parts(M, S)
+        kgc, _ = DV.capacities(M, S.kg, M.glo, M.ghi, M.gkfix, M.ginv, M.gcap)
+        ksc, _ = DV.capacities(M, S.ks, M.slo, M.shi, M.skfix, M.sinv, M.scap)
+        fx = DV.tmulT(DV.tmul(S.θ, M.Dl) .* reshape(M.lb, 1, 1, :), M.Dl)
+        Ut = path_matrix(O.H)
+        for (fi, F) in enumerate(O.F), c in (1, 3)
+            X = field_values(F, S, M, c, rr, kgc, ksc, fx)
+            Cd = Ut' * X * Matrix(F.U)
+            js = findall(k -> k.field == fi, O.cls)
+            @test sum(Float64(pw[j, c]) * O.cls[j].count for j in js) ≈ sum(abs2, X) rtol = 1e-5
+            for j in js, (i, (it, is)) in enumerate(O.cls[j].pairs)
+                @test cB[O.cls[j].offB+i, c] ≈ Float32(Cd[it, is]) rtol = 1e-5 atol = 1e-6 * max(1.0, maximum(abs, Cd))
+            end
+        end
+        @test sc[1, :] ≈ p1.op
+        # record round trip
+        dir = mktempdir()
+        write_meta(joinpath(dir, "meta.h5"), O, M, Dict("test" => 1))
+        B = RecBuf()
+        for i in 1:3
+            push!(B.sweep, i); push!(B.scal, sc .+ i); push!(B.pw, pw); push!(B.cA, cA); push!(B.dt, 0.1); push!(B.ns, 1)
+            push!(B.bsweep, i); push!(B.cB, cB)
+        end
+        @test flush_segment!(dir, 1, B)
+        @test isempty(B.sweep)
+        R = read_record(dir)
+        @test R.sweep == [1, 2, 3] && size(R.coefB) == (O.nB, C, 3)
+        @test R.scalars[:, :, 2] == sc .+ 2
+        @test R.meta["class_count"] == [k.count for k in O.cls]
+    end
+else
+    @info "test_opmix.jl B skipped: no $MODEL"
+end
+
+if get(ENV, "OPMIX_DRIVER", "0") == "1" && isfile(MODEL)
+    @testset "C driver on arrays: stop, resume" begin
+        root = abspath(joinpath(@__DIR__, "..", ".."))
+        dir = mktempdir()
+        cfgp = joinpath(dir, "t.toml")
+        write(cfgp, """
+            out = "$(dir)/out.h5"
+            data = "$(root)/data/processed/model.h5"
+            basis = "haar"
+            measure = "physical"
+            levels = [[10, 24], [40, 24]]
+            init = "heuristic"
+            use_bias = false
+            nchains = 4
+            device_backend = "cpu"
+            checkpoint = "$(dir)/snapshot.h5"
+            stop_file = "$(dir)/STOP"
+            cache_dir = "$(dir)/cache"
+            """)
+        jl = Base.julia_cmd()
+        script = joinpath(root, "device", "scripts", "opmix_device.jl")
+        env = ("COMPILE" => "0", "FAMILIES" => "fast", "B_EVERY" => "1")
+        touch(joinpath(dir, "STOP"))
+        p1 = run(ignorestatus(setenv(`$jl --project=$(joinpath(root, "device")) $script $cfgp heuristic 3`, merge(copy(ENV), Dict(env...)); dir=root)))
+        @test p1.exitcode == 75
+        @test isfile(joinpath(dir, "snapshot.h5")) && !isfile(joinpath(dir, "STOP"))
+        p2 = run(ignorestatus(setenv(`$jl --project=$(joinpath(root, "device")) $script $cfgp heuristic 3`, merge(copy(ENV), Dict(env...)); dir=root)))
+        @test p2.exitcode == 0
+        R = read_record(joinpath(dir, "opmix"))
+        @test R.sweep == [1, 2, 3]
+        @test length(segfiles(joinpath(dir, "opmix"))) == 2
+        @test isfile(joinpath(dir, "summary_opmix.toml")) && isfile(joinpath(dir, "summary_scales.csv"))
+        s = ML.TOML.parsefile(joinpath(dir, "summary_opmix.toml"))
+        @test s["restarts"] == 1 && s["sweeps"] == 3
+    end
+end
