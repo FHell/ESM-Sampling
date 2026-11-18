@@ -653,3 +653,110 @@ rounds), the tree aggregates 35.9 s (30 families, 98 rounds), for reference the 
 The GPU time per sweep is not measured: the round count rose from 40 to 98 at 40 nodes (and fell
 from 90 to 82 at 256), and the per-round floor of the device loop may take part of the gain at the
 small sizes.
+
+## 8. Host work per device call: the site redraws (2026-11-18, profile only)
+
+**Status: profiled, fix not built** (the session was wound down after the profile). Between device
+calls the drivers redraw the sites of every family with random sites (`DV.redraw_tables`,
+`device/src/sources.jl`: `family_rounds`, then `host_table` with `site_cols` per site, then
+`device_table`) and upload them; `opmix_device.jl` computes the redraw on a host thread during the
+device calls, converts and uploads it on the main thread (`R(rd)`), every `REDRAW_EVERY` = 10 sweeps.
+H16 (at 3f0374e, before the tree aggregates) measured 4.6 s per call daily and 112 s hourly at 40
+nodes on the GPU node, against 62 s of device time for the ten hourly sweeps a call serves.
+
+**Measurement.** `device/scripts/redraw_profile.jl` (set-up path of `opmix_device.jl`; a copy of
+`plan` and of the loop of `redraw_tables` with timings per family and stage, the same stream
+consumption): login01, plain arrays, 4 threads, at b77dc71 (the code of f348935, with the tree
+aggregates), the H15 configs `t40_24h`, `t40_6h`, every family the model admits (`device_families`,
+60 and 62 families, 50 of them redrawn), heuristic capacities, 4 chains, 256 MB, the GPU's form
+choice. One warm-up redraw, then the measured one. 40 × 1 h and 256 × 24 h were not measured.
+
+| per redraw call | 40 × 24 h | 40 × 6 h | ratio |
+|---|---|---|---|
+| sites redrawn | 134 450 | 535 190 | 3.98 |
+| drawing (`family_rounds`) | 0.21 s | 0.86 s | 4.1 |
+| shuffle and chunking | 0.002 s | 0.006 s | |
+| `host_table` (`site_cols` per site) | 1.92 s | 8.13 s | 4.2 |
+| shape and commitment check | 0.004 s | 0.009 s | |
+| `device_table` | 0.04 s | 0.11 s | |
+| sum of the stages | 2.18 s | 9.12 s | 4.2 |
+| `redraw_tables` itself, warm / first call for a new plan | 2.2 s / 7.3 s | 9.5 s / 14.8 s | |
+| allocation | 2.2 GB | 8.7 GB | 4.0 |
+| device tables (the upload) | 178 MB | 630 MB | 3.5 |
+
+By family group (all stages; µs per site at 6 h; the share is the same at both shapes within 2 %):
+
+| group | 40 × 24 h | 40 × 6 h | share | µs per site | upload 6 h | columns per site |
+|---|---|---|---|---|---|---|
+| one-unit blocks `sblk2` … `sblk32` | 0.72 s | 3.07 s | 34 % | 19 | 147 MB | 54–354 |
+| cell carriers `cell1–3`, `cellpair1–3` | 0.47 s | 1.91 s | 21 % | 15 | 44 MB | 8–481 |
+| tree aggregates `sblkg{L}u{U}` (30) | 0.38 s | 1.74 s | 19 % | 32 | 225 MB | 106–22 530 |
+| `spair0` | 0.33 s | 1.44 s | 16 % | 8 | 30 MB | 16 |
+| `xloc`, `xlocc`, `xpair` | 0.13 s | 0.54 s | 6 % | 58 (draw 25) | 68 MB | 747–1 851 |
+| `sxpair`, `sxpairn`, `sxlong`, `sxlongn` | 0.08 s | 0.31 s | 3 % | 49 | 25 MB | 88–8 413 |
+| `slong` | 0.05 s | 0.11 s | 1 % | 58 | 91 MB | 770 → 2 960 (2T + 40) |
+
+The single largest families at 6 h: `sblk2` 1.52 s (85 176 sites), `spair0` 1.44 s (170 820),
+`cellpair3` 0.89 s (of it 0.33 s drawing: the pair list is built per site), `sblk4` 0.80 s,
+`cell3` 0.53 s.
+
+**Reading.**
+
+- The guess that the $O(T)$ per-site tables of the long-range storage families dominate is wrong at
+  these shapes: `slong` and `sx*` are 1–4 % of the time (`slong` at 1 h: about 0.6 s). They are
+  the largest tables per site (`slong` 91 MB at 6 h, 14 % of the upload, about 550 MB at 1 h) and
+  the only ones whose bytes per site grow with $T$; that matters for the upload, not for the time.
+- The time is the generic table path: `host_table` is 89 % at both shapes, at a constant 15–30 µs
+  and about 16 KB of allocation per site (a `NamedTuple` of vectors per site from `site_cols`, a
+  `Dict` of arrays, type-unstable `Vector{Vector{Tuple}}` rounds). The redraw is already linear in
+  the sites (4.0× the sites, 4.2× the time from 24 h to 6 h), but the families that redraw every
+  site — one site per (unit, step) or (unit, block): `sblk{L}`, `spair0`, `cell{q}`,
+  `cellpair{q}`, and the aggregates at about twice the one-unit unit-blocks — redraw $O(TN)$ sites
+  per call. Extrapolated to 40 × 1 h (6× the sites of 6 h): about 55 s per call on 4 login-node
+  threads; H16 measured 112 s in the driver (the 24 h figure is also about 2× the bench: the driver's
+  heap of 26–66 GB makes the allocation per call (8.7 GB at 6 h, about 50 GB extrapolated to 1 h) expensive to collect, and the redraw thread
+  shares the host threads with the threaded observables). The target of a few seconds per call at
+  1 h therefore needs the constant per site down by about 10×, to 1–2 µs, and no allocation per site.
+- The draws are cheap (9 %) except where a source does $O(N)$ work per drawn site: `sparse_source`
+  (`:xloc`, `:xlocc`) and `sx_source` loop over every line per site to collect the far ends of the
+  moving lines (25 µs per site at 40 nodes; grows with the line count at 256 nodes and beyond), and
+  `cell_rounds` builds the carrier pair list per site. These break the scaling rule on the host.
+- The upload is about 1.2 KB per site (Int64 index columns): 178 MB daily, 630 MB at 6 h, about
+  3.8 GB per call extrapolated to 1 h. Its conversion and transfer (`R(rd)` in `opmix_device.jl`,
+  on the main thread, not overlapped) were not timed here; the GPU campaign should.
+- The first call of `redraw_tables` for a new plan costs about 5 s more (compilation of the
+  50-field result types, whose `meta` type parameters hold the plan's caps); once per run.
+
+**Plan build** (6 h, process warm: the families' array kernels were compiled by the 24 h plan
+before it): 232 s, 553 GB allocated. `jump_cap` 168 s (73 %: the slope-jump entries of up to
+`PROBE_SITES` = 4 096 sites in three rounds per family on host arrays, 3–10 s per family; the
+widest aggregates, `xloc`, `xlocc`, `sxpair`, `tpot` the largest), the form probe (`build` of 64
+sites, `dense_size`, `jump_size`) 43 s (19 %, 1–4 s per wide aggregate), `host_table` 15 s, the
+memory split 4 s, the schedule 1 s (that run scheduled family by family, which gives `:gen` and
+`:pair` their unsplit unit lists; the committed script makes one schedule call, as `plan`). At 24 h: 358 s as the first plan in the process, 66 s warm
+(`jump_cap` 43 s, the form probe 19 s, `host_table` 3 s; 161 GB allocated), so about 290 s of the
+first is compilation of the families' array kernels (H16: 50 s with the precompile workload). The
+plan's compute grows about 3.5× from 24 h to 6 h, mostly in `jump_cap`. Host memory after the 6 h plan: live
+heap 2.2 GB, maxrss 6.9 GB; the plan's host tables 0.79 GB and device tables 0.87 GB, both ∝ $T$
+(about 5 GB each at 1 h); the redrawn tables 0.63 GB per call at 6 h. What brings the hourly opmix
+driver to 66 GB was not measured (the observables and the GC headroom of the allocation per redraw
+are the suspects).
+
+**What to do first** (in this order; each keeps the drawn sites bitwise, the draw stage and its
+stream consumption unchanged):
+
+1. Per-family table fillers for the redrawn families in place of `host_table`/`site_cols`: write the
+   index columns of each site directly into preallocated (B, ·, R) arrays kept with the plan and
+   reused across calls, from concretely typed site lists, no allocation per site. Start with
+   `block_cols` (`sblk{L}`, `sblkg{L}u{U}`: 53 % together), `spair0`/`spair`, `cell_cols`,
+   `cellpair_cols` (21 %). Check: the tables bitwise equal to `host_table`'s for the same rounds
+   (keep the old path in the test), `check_conflicts`, `test_redraw.jl`, `test_sblkg.jl`.
+2. Build the tables of the families in parallel after the sequential draws: the draws consume the
+   stream family by family, the table build reads no random numbers, so the sites stay the same.
+3. Precompute the node slots and far ends per (node, partner) of `sparse_source` and `sx_source`
+   once (they depend on the network only), and the carrier pairs per cell in `cell_rounds`.
+4. Only then the upload: Int32 index columns, or (the option of computing on the device) the
+   columns of the block and long-range families from their O(1) site data — block columns are
+   colτ(b0 + j, s), `slong`'s `ce0`/`wa` follow from (s, a, L) — which removes the host work and the
+   upload of those families; the array form stays the definition, and the old tables are kept in a
+   test as the reference.
