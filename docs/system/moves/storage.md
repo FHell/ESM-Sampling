@@ -121,9 +121,72 @@ totals and patterns from 20–90 to 5–15 (ledger E21).
 > zero-discharge wall, which is intrinsic to a two-step move. Carrying the change to a
 > neighbour's generators through the `xlocc` templates gave smaller steps and was not kept.
 
-**Device.** `:slong` (share-preserving, with the nominal requirement) and `:slongL` (linear),
-`device/src/slong.jl`: one site per storage unit and round holds the whole cycle; the instant a
-and the length are host draws, redrawn between device calls.
+**Device.** `:slong` (share-preserving, with the nominal requirement), `:slongL` (linear) and
+`:slevel`, `device/src/slong.jl`: one site per storage unit and round; the instant a and the length
+are host draws, redrawn between device calls. The device draws in the first-exit region below.
+
+### Device: the first-exit region
+
+Every raised instant of a plateau moves by the same $t$, so a step with both instants raised
+changes neither its power nor its cost (nor its balance slot) as long as every raised instant stays
+in its box $[0,1]$, i.e. for
+$$t \in R(s) = ig[-\min_j e_j,\; 1 - \max_j e_jig]$$
+over the raised instants $j$. The device draws $t$ from the line conditional restricted to $R(s)$,
+and leaves a site at $t = 0$ when some raised instant is outside its box at the current state (then
+$0 
+otin$ that interval; the **box guard**, counted per family as the third guard of the drivers'
+counter, [../device.md](../device.md) §3). Inside $R$ the potential is that of the two end steps
+alone, so a site holds:
+
+* the SoC terms of the two end steps: step $a$ (its end instant $a+1$ raised) and step $b$ (its
+  start instant $a+L$ raised), with their box terms;
+* the node's balance slot at each end step and its $G$ compensation columns with their commitment
+  terms (share-preserving pro rata with the nominal requirement `soc_qadj4` and the kinks, or the
+  linear rule), as before;
+* the two ends of $R$ as hard bounds of the line (`plateau_lim`): two masked reductions, the minimum
+  and the maximum of $e$ over the raised instants. They are elementwise reads of the unit's
+  instants, no term evaluation and no slope-jump entries.
+
+The raised instants (the start instant of every step of the cycle with the site's 0/1 profile) are
+read for the two reductions and written by the commit (one scatter-add). `:slevel` raises every
+instant: inside $R$ no step changes, the site holds no term and the draw is uniform on $R$ (the
+former full site was flat there too; it drew exponential tails beyond $R$ from the box penalties).
+
+**Why the restricted kernel keeps the target invariant.** $R$ is a property of the set of states on
+the line, not of the point: every raised instant moves by $t'$, so $R(s(t')) = R(s) - t'$ for
+$t' \in R(s)$, and at every other point of the line some raised instant is outside its box ($R$ is
+the whole set of the line's points with every raised instant inside, an interval). The kernel is therefore, on each line, the Gibbs draw of the line
+conditional restricted to the line-invariant set $R$ for states in $R$, and the identity for the
+other states of the line; both satisfy detailed balance for the line target (the normaliser
+$\int_{R} e^{-eta\Delta C}$ is the same from every point of $R$). This holds for the compensated
+curve as well, because nothing that defines the curve reads an interior step:
+
+* *share-preserving rule*: the requirement at each end step is $	ilde Q = r + \sum\kappa\,\mathrm{clamp}(\omega) + $ `soc_qadj4`,
+  with the SoC term of that end step only; along the curve it changes by exactly $\pm\kappa_s t$
+  (the end step's actual storage injection enters $r$ and `soc_qadj4` with opposite signs, and
+  inside $R$ no interior step injects anything), so the active kinks, the shares $x = \omega/P$, the
+  kink points $-Q/g$ and the Jacobian factors at $s(t')$ are those of the same curve, shifted by
+  $t'$; the Jacobian step is unchanged (the restricted normaliser cancels as the full one did);
+* *linear rule*: the coefficients depend on the class of the end steps' nodes, not on the state;
+* *selection*: unit, $a$ and $L$ are host draws; the mask $\kappa_s \ge \kappa_{\min}$ depends on
+  the capacity only.
+
+The guards of the line (the root guard, the slope-jump cap) count over the whole line as before
+(properties of the line); a site held by the box guard is counted there only. What the restriction
+gives up: a draw never pushes an interior instant out of its box (the penalty slope
+$eta c_{viol} w h$ beyond the first exit makes that mass negligible near equilibrium); a site with
+an instant already outside waits until the `:soc` coordinates have brought it back. The frozen CPU
+kernel (`storage_long.jl`) evaluates the interior beyond $R$ and draws on the whole line.
+
+**Cost per sweep.** Per site $O(G)$ columns and entries (two SoC terms, two balance slots, $2G$
+kinked generator columns and their commitment terms, two hard bounds) plus $O(L)$ elementwise reads
+and writes of the raised instants; $32\,S_{
+m long}$ plateaus and $S_{
+m long}$ level moves per
+sweep, so $O(S_{
+m long}(G + T))$ per sweep with $S_{
+m long} = O(N)$: within the scaling rule,
+$O(TN)$, and the per-move term evaluation is bounded independently of $T$.
 
 > **Status: deviation.** The device draws $L$ on 2 … T−1; the CPU includes $L = 1$, which is the
 > `tsoc` move.
@@ -142,7 +205,8 @@ $c = \pm\kappa_A$ ($\kappa_A = E_A/\Delta t$).
   $\tau$ ($c = +\kappa_A$); a family of the local sweep (linked two-step move).
 - **`sxlong`** (interval): the cyclic instants $a+1,\dots,a+L$, $1\le L\le T-1$, end steps $a$
   ($c=-\kappa_A$) and $b = a+L$ ($c = +\kappa_A$); built as `slong`, with the interior steps of both
-  units as compact terms (exactly zero cost change while their instants stay in the box).
+  units as compact terms (exactly zero cost change while their instants stay in the box) on the
+  CPU, and in the first-exit region of `slong` on the device (below).
 
 **Partners and selection.** Only units with at least `storage_long_hours` hours of storage
 (`LM.sxunits`; κ ≥ κ_min). A is uniform among them (`sxpair`) or every one of them gets
@@ -205,10 +269,20 @@ longer runs, also from the low start, are campaign H10.
 `:sxlongn` (the interval form), share-preserving, `device/src/storagepair.jl`: a site holds the
 pair's two units, the node slots of the ball template at the two end steps (A's and B's node, the
 ball, the far ends of the moving lines, the leak nodes) with the line ends, G compensation columns
-per slot and step, the leak and `sx_qloss` as requirement changes, and for the interval form the
-SoC terms of every step of the cycle. The sites are host draws (`SX_SOURCE`), packed into rounds
-of disjoint node sets over the steps τ−2 … τ+1 (pair) or the whole cycle (interval), and redrawn
-between device calls.
+per slot and step, the leak and `sx_qloss` as requirement changes, and the two units' SoC terms
+at the two end steps. The sites are host draws (`SX_SOURCE`), packed into rounds of disjoint node
+sets over the steps τ−2 … τ+1 (pair) or the whole cycle (interval), and redrawn between device
+calls.
+
+The interval form draws in the first-exit region of `:slong` (above): A's raised instants move by
+$t$ and B's by $-\rho t$, so $R$ is the intersection of
+$[-\min_j e^A_j,\ 1-\max_j e^A_j]$ and $[(\max_j e^B_j - 1)/\rho,\ \min_j e^B_j/\rho]$ (four masked
+reductions), and a site with a raised instant of A or B outside its box stays at $t = 0$ (box
+guard). The invariance argument is that of `:slong`: the leak and loss requirements (`sx_qloss`
+from the end steps' SoC terms), the ball's angle changes and the kinks are evaluated at the two end
+steps only. Cost per site: the pair template at the two end steps ($O(N_s(\Delta + G))$ columns,
+$N_s \le 16$ node slots) plus $O(L)$ reads and writes of the two units' instants; `sx_moves` rounds
+of at most $2N$ sites per sweep: $O(TN)$, within the scaling rule.
 
 > **Status: deviation.** The device draws B uniformly among the eligible units of A's partner
 > slot; the CPU draws B ∝ min(k_A, k_B). Both choices are state-independent at fixed capacities;

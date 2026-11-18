@@ -8,17 +8,23 @@
 #   :slongL  plateaus, linear
 #   :slevel  the level move (any model: no compensation)
 #
-# A plateau site holds every step of the cycle, in the order a, b, then the other steps from a+1 on:
-# the SoC term of each step (its instants raised by the 0/1 profile of the site, host data `wa`,
-# `wb`), the node's balance slot at each step (static slot k for the k-th column), and at the two end
-# steps the node's G compensation columns (slots 1, 2) with their commitment terms. A level site
-# holds the SoC terms and balance slots of every step only (steps 1 … T; every instant raised). The
-# device draws L uniformly on 2 … T−1 (the CPU on 1 … T−1: L = 1 is the `tsoc` move), a uniformly on
-# 1 … T, per unit and sweep one level move and `slong_moves` plateaus (the plan's `tp.ctx`, the CPU's
-# `storage_long_moves`), one storage slot per node and round, for the units with at least
-# `slong_hours` hours of storage (`storage_long_hours`; κ_s ≥ κ_min per chain). Interior steps cost
-# nothing while their instants stay in the box: their columns are exact zeros there, as the CPU's
-# compact terms.
+# First-exit region (docs/system/moves/storage.md, "Device: the first-exit region"). Every raised
+# instant moves by the same t, so a step with both instants raised changes neither its power nor its
+# cost while every raised instant stays in its box [0, 1]: for t in R = [−min_j e_j, 1 − max_j e_j]
+# over the raised instants j. The line draw is restricted to R (hard bounds of the line, `linelim`),
+# and a site with a raised instant outside the box stays at t = 0 (the box guard). R is a property of
+# the line (R at s(t′) is R − t′), so the restricted draw keeps the line target invariant. A plateau
+# site then holds only its two end steps: their SoC terms (step a with its end instant raised, step b
+# with its start instant raised), the node's balance slot at each, the node's G compensation columns
+# (slots 1, 2) with their commitment terms; and the two ends of R, from two masked reductions (min and
+# max of e over the raised instants: elementwise reads, no terms, no slope-jump entries). The raised
+# instants (every step's start instant, in the order a, b, then the other steps from a+1 on, with the
+# 0/1 profile `wa`) are read for the reductions and written by the commit (one scatter-add). A level
+# site holds the instants of every step and no term: inside R its potential is flat, the draw uniform
+# on R. The device draws L uniformly on 2 … T−1 (the CPU on 1 … T−1: L = 1 is the `tsoc` move), a
+# uniformly on 1 … T, per unit and sweep one level move and `slong_moves` plateaus (the plan's
+# `tp.ctx`, the CPU's `storage_long_moves`), one storage slot per node and round, for the units with at
+# least `slong_hours` hours of storage (`storage_long_hours`; κ_s ≥ κ_min per chain).
 
 "Defaults of a plan's `slong_hours` and `slong_moves` (`plan`; the drivers pass the configuration's `storage_long_hours`, `storage_long_moves`)."
 const SLONG_HOURS = Ref(24.0)
@@ -68,18 +74,47 @@ function slong_cols(tp::Topo, site)
     raised(τ) = L == T || mod(τ - a - 1, T) < L                # instant τ ∈ {a+1, …, a+L}
     gq, gcm, gc, gc1 = gencols(tp, n, steps[1], G)
     _, gcmb, gcb, gc1b = gencols(tp, n, steps[2], G)
-    return (s=s, ce0=[colτ(T, τ, s) for τ in steps], ce1=[colτ(T, τ + 1, s) for τ in steps],
-            wa=[Float64(raised(τ)) for τ in steps], wb=[Float64(raised(mod1(τ + 1, T))) for τ in steps],
-            cr=[colτ(T, τ, n) for τ in steps], gq=vcat(gq, gq), gcm=vcat(gcm, gcmb), gc=vcat(gc, gcb), gc1=vcat(gc1, gc1b),
+    ends = steps[1:2]
+    return (s=s, ce0=[colτ(T, τ, s) for τ in steps], ce1=[colτ(T, τ + 1, s) for τ in ends],
+            wa=[Float64(raised(τ)) for τ in steps], wb=[Float64(raised(mod1(τ + 1, T))) for τ in ends],
+            cr=[colτ(T, τ, n) for τ in ends], gq=vcat(gq, gq), gcm=vcat(gcm, gcmb), gc=vcat(gc, gcb), gc1=vcat(gc1, gc1b),
             cc=[colτ(T, steps[1], n), colτ(T, steps[2], n)])
 end
 
-"Columns of a level site (s, a, T): the instants and the node's balance slot at every step 1 … T."
+"Columns of a level site (s, a, T): the instants of every step 1 … T."
 function slevel_cols(tp::Topo, site)
     T = tp.T
     s = site[1]
-    n = tp.snode[s]
-    return (s=s, ce0=[colτ(T, τ, s) for τ in 1:T], ce1=[colτ(T, τ + 1, s) for τ in 1:T], cr=[colτ(T, τ, n) for τ in 1:T])
+    return (s=s, ce0=[colτ(T, τ, s) for τ in 1:T])
+end
+
+"""
+    plateau_lim(z, ok, parts) -> (lo, hi, box)
+
+Hard bounds of a plateau line (`linelim`): the component of t = 0 of the set where every raised
+instant is inside its box, for `parts` = (E, m, w) per unit: E (C, B, 1, n) the unit's instants of
+the site, m (1|C, B, 1, n) > 0 where an instant is raised, w (C|1, B, 1, 1) > 0 its weight (the
+instants move by +w t) or < 0 (by −|w| t). Two masked reductions per unit (min and max of e over the
+raised instants), elementwise. `ok` (C, B, 1): the real sites with a moving direction; elsewhere the
+bounds are [0, 0] (t = 0). A real site with a raised instant outside the box has [0, 0] and `box` set.
+"""
+function plateau_lim(z, ok, parts)
+    lo, hi = z .- Inf, z .+ Inf
+    for (E, m, w) in parts
+        sel = m .> 0.0
+        mn = rs(minimum(ifelse.(sel, E, Inf); dims=4), size(z)...)
+        mx = rs(maximum(ifelse.(sel, E, -Inf); dims=4), size(z)...)
+        wp = rs(w .+ 0.0 .* c4(z), size(z)...)
+        aw = ifelse.(wp .!= 0.0, absd.(wp), 1.0)
+        pos = wp .> 0.0
+        # e + w t ∈ [0, 1] for every raised e: w > 0: t ∈ [−mn, 1 − mx]/w; w < 0: t ∈ [mx − 1, mn]/|w|
+        l = ifelse.(pos, .-mn ./ aw, (mx .- 1.0) ./ aw)
+        h = ifelse.(pos, (1.0 .- mx) ./ aw, mn ./ aw)
+        lo, hi = max.(lo, l), min.(hi, h)
+    end
+    inbox = (lo .<= 0.0) .& (hi .>= 0.0)
+    use = ok .& inbox
+    return (lo=ifelse.(use, lo, 0.0), hi=ifelse.(use, hi, 0.0), box=ok .& .!inbox)
 end
 
 for (f, lin) in ((:slong, false), (:slongL, true))
@@ -99,7 +134,7 @@ family_rounds(::Val{:slevel}, tp::Topo, M::DeviceModel, cls, rng) = slevel_round
 site_cols(::Val{:slevel}, tp::Topo, site, D::Int) = slevel_cols(tp, site)
 build(::Val{:slevel}, st::FlatState, cp::ChainParams, sp::StaticParams, tab, r, k::Consts) = build_slevel(st, cp, sp, tab, r, k)
 commit_tb(::Val{:slevel}, st, tab, r, t, dr, aux, tb) = commit_slevel(st, tab, r, t, dr, aux, tb)
-FOOT[:slevel] = [(:ce0, :e, true), (:cr, :r, true)]
+FOOT[:slevel] = [(:ce0, :e, true)]
 
 function build_slong(st, cp, sp, tab, r, k, ::Val{lin}, fam::Symbol) where {lin}
     on = m3(tab.on[:, r])
@@ -109,12 +144,15 @@ function build_slong(st, cp, sp, tab, r, k, ::Val{lin}, fam::Symbol) where {lin}
     z = 0.0 .* κs
     z4 = c4(z)
     m4 = c4(ifelse.(okm, 1.0, 0.0))
-    T = size(tab.ce0, 2)
-    wa, wb = M4(tab.wa[:, :, r]) .* m4, M4(tab.wb[:, :, r]) .* m4
-    rep(x) = c4(x) .+ zeros(1, 1, 1, T)                          # a broadcast: a splat of T arguments takes minutes to trace
-    soc = ssoc(z4, T; e0=G4(st.e, tab.ce0[:, :, r]), ae=wa, e10=G4(st.e, tab.ce1[:, :, r]), ae1=wb,
+    wa = M4(tab.wa[:, :, r]) .* m4                               # every raised instant (the start instant of its step)
+    E = G4(st.e, tab.ce0[:, :, r])
+    lim = plateau_lim(z, okm, ((E, wa, 1.0),))
+    wb = M4(tab.wb[:, :, r]) .* m4
+    rep(x) = c4(x) .+ zeros(1, 1, 1, 2)
+    # the SoC terms of the two end steps (a: its end instant raised; b: its start instant raised)
+    soc = ssoc(z4, 2; e0=E[:, :, :, 1:2], ae=wa[:, :, :, 1:2], e10=G4(st.e, tab.ce1[:, :, r]), ae1=wb,
                k=rep(g3(cp.ks, s)), w=rep(g3(cp.ws, s)), h=rep(s3(sp.sh, s)), ηin=rep(s3(sp.sηin, s)), ηout=rep(s3(sp.sηout, s)),
-               qt=rep(s3(sp.sqt, s)), mc=rep(s3(sp.smc, s)), slot=collect(1:T))
+               qt=rep(s3(sp.sqt, s)), mc=rep(s3(sp.smc, s)), slot=[1, 2])
     r0 = G4(st.r, tab.cr[:, :, r])
     comp = c4(okm)
     κs4 = c4(κs)
@@ -128,9 +166,7 @@ function build_slong(st, cp, sp, tab, r, k, ::Val{lin}, fam::Symbol) where {lin}
     if !lin
         ω = G4(st.ω, gc)
         v = gon .& (absd.(κ) .>= k.κmin)
-        sq = (k=soc.k[:, :, :, 1:2], h=soc.h[:, :, :, 1:2], ηin=soc.ηin[:, :, :, 1:2], ηout=soc.ηout[:, :, :, 1:2], qt=soc.qt[:, :, :, 1:2],
-              e0=soc.e0[:, :, :, 1:2], e10=soc.e10[:, :, :, 1:2])
-        d = prorata4(κ, ω, v, r0[:, :, :, 1:2], dg, 2; qadj=soc_qadj4(k.Δt, sq.k, sq.h, sq.ηin, sq.ηout, sq.qt, sq.e0, sq.e10))
+        d = prorata4(κ, ω, v, r0, dg, 2; qadj=soc_qadj4(k.Δt, soc.k, soc.h, soc.ηin, soc.ηout, soc.qt, soc.e0, soc.e10))
         kk = skinks(z4; Q=d.Q, g=ifelse.(d.act, dg, 0.0), P=d.P, e=d.e, nm=d.nm, on=ifelse.(d.act, 1.0, 0.0))
         x = ifelse.(d.act[:, :, :, sl] .& v, ω ./ ifelse.(d.act[:, :, :, sl], d.P[:, :, :, sl], 1.0), 0.0)
         gen = gen4(st, cp, sp, z4, q, gc, sl; ak=x, kid=sl)
@@ -152,7 +188,7 @@ function build_slong(st, cp, sp, tab, r, k, ::Val{lin}, fam::Symbol) where {lin}
                 (cy=gcm[:, uj], y=nothing, ky=nothing, cu=gcm[:, uj], u=nothing, ku=nothing, cu1=gc[:, uj], u1=xu .* ucq, ku1=ku)]
         uc = uc4s(st, cp, sp, z4, q[:, uj], ucq, sets, !lin)
     end
-    tb = TermBatchS(z; gen=gen, uc=uc, soc=soc, kk=kk, r0=r0)
+    tb = TermBatchS(z; gen=gen, uc=uc, soc=soc, kk=kk, r0=r0, lim=lim)
     return tb, (wa, x, ucq, uj, G, lin, m4)
 end
 
@@ -163,14 +199,14 @@ function commit_slong(st, tab, r, t, dr, aux, tb)
     Δ = unitΔ(x, tb, t, slotmap(G, 2), !lin)
     ω = scadd4(st.ω, gc, Δ)
     uc = ucq === nothing ? st.uc : scadd4(st.uc, gc[:, uj], Δ[:, :, :, uj] .* ucq)
-    rr = scadd4(st.r, tab.cr[:, :, r], msk(dr4(dr), m4 .+ 0.0 .* c4(t)))
+    rr = scadd4(st.r, tab.cr[:, :, r], msk(dr4(dr), m4 .+ 0.0 .* c4(t)))   # the balance slots of the two end steps
     return FlatState(st.θ, ω, uc, e, st.u, rr)
 end
 
 """
-Term batch of a level site: the SoC terms of every step with both instants raised (slopes 1 on a
-unit with κ_s ≥ κ_min, else 0) and the node's balance slot at every step; no compensation, no
-generator or commitment terms (the level move changes no power inside the box).
+Term batch of a level site: no term. Every instant is raised, so inside the first-exit region R (the
+hard bounds of the line, `plateau_lim`) no step changes its power or its cost: the potential is flat
+and the draw uniform on R. A unit with κ_s < κ_min (or a padded site) has R = [0, 0] (t = 0).
 """
 function build_slevel(st, cp, sp, tab, r, k)
     on = m3(tab.on[:, r])
@@ -178,21 +214,16 @@ function build_slevel(st, cp, sp, tab, r, k)
     κs = g3(cp.ks, s) .* s3(sp.sh, s) ./ k.Δt
     okm = (on .> 0.0) .& (κs .>= k.κmin)
     z = 0.0 .* κs
-    z4 = c4(z)
     m4 = c4(ifelse.(okm, 1.0, 0.0))
-    T = size(tab.ce0, 2)
-    rep(x) = c4(x) .+ zeros(1, 1, 1, T)                          # a broadcast: a splat of T arguments takes minutes to trace
-    w = m4 .+ zeros(1, 1, 1, T)                                  # every instant raised (0 on a masked site)
-    soc = ssoc(z4, T; e0=G4(st.e, tab.ce0[:, :, r]), ae=w, e10=G4(st.e, tab.ce1[:, :, r]), ae1=w,
-               k=rep(g3(cp.ks, s)), w=rep(g3(cp.ws, s)), h=rep(s3(sp.sh, s)), ηin=rep(s3(sp.sηin, s)), ηout=rep(s3(sp.sηout, s)),
-               qt=rep(s3(sp.sqt, s)), mc=rep(s3(sp.smc, s)), slot=collect(1:T))
-    tb = TermBatchS(z; soc=soc, r0=G4(st.r, tab.cr[:, :, r]))
-    return tb, (w, m4)
+    E = G4(st.e, tab.ce0[:, :, r])
+    lim = plateau_lim(z, okm, ((E, m4, 1.0),))
+    tb = TermBatchS(z; lim=lim)
+    return tb, (m4,)
 end
 
 function commit_slevel(st, tab, r, t, dr, aux, tb)
-    w, m4 = aux
-    e = scadd4(st.e, tab.ce0[:, :, r], w .* c4(t))              # every instant once (the start instant of its step)
-    rr = scadd4(st.r, tab.cr[:, :, r], msk(dr4(dr), m4 .+ 0.0 .* c4(t)))
-    return FlatState(st.θ, st.ω, st.uc, e, st.u, rr)
+    m4, = aux
+    T = size(tab.ce0, 2)
+    e = scadd4(st.e, tab.ce0[:, :, r], (m4 .+ zeros(1, 1, 1, T)) .* c4(t))   # every instant once (the start instant of its step)
+    return FlatState(st.θ, st.ω, st.uc, e, st.u, st.r)
 end

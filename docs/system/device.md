@@ -189,11 +189,28 @@ on the GPU: slope-jump for `:tpot`, `:sblk4` … `:sblk32`, `:cell1`, `:cell2`, 
   sit at exactly 0. The count includes every entry $\neq 0$ and every real candidate at 0
   (denominator $\neq 0$).
 
-Both counts are properties of the whole line, so the guards keep the target invariant. The tests
-report how often they act, and the drivers count them: `do_round` returns both guard masks, and
-the device loop of the drivers (`run_sweeps_g`, `run_rounds_g`) carries a counter (row × family ×
-guard, `guard_zeros`) that the host reads and resets at every checkpoint (outputs `device/guard_*`
-and `replicas/<c>/guard_*`, [data.md](data.md); the `guards` table of `summary_device.toml`).
+Both counts are properties of the whole line, so the guards keep the target invariant.
+
+**Hard bounds of the line.** A builder may restrict the line to an interval $[lo, hi] \ni 0$ per
+site (`TermBatchS(…; lim)`, `linelim`): the long-range storage families draw in their first-exit
+region, the set of $t$ where every raised instant stays in its box
+([moves/storage.md](moves/storage.md), "Device: the first-exit region"). Both bounds are points of
+both forms (primaries of the dense form; two entries without a jump in the slope-jump form, counted
+as real candidates also at 0, so the count stays line-invariant). The inverse CDF then gives no
+mass to the segments outside $[lo, hi]$ (the rays included: log-mass $-\infty$, `bounded_mass`),
+normalises over the segments inside, and clamps the drawn $t$ into $[lo, hi]$ (only the
+measure-zero draw $u_1 = 0$ could select an outside segment). A bounded line is never improper: its
+mass is finite; the largest log-mass is finite whenever $hi > lo$, and $hi \le lo$ gives $t = 0$
+(no overflow, no NaN: an all-masked site has its maximum set to 0 before the exponentials). The
+restriction keeps the line target invariant when the interval is a property of the line (the same
+set of states from every point on it) and the kernel is the identity at the line's other states;
+a builder marks the real sites it holds at $t = 0$ that way in `lim.box`, the **box guard**.
+
+The tests report how often the guards act, and the drivers count them: `do_round` returns the
+guard masks (root, cap, box; a site held by the box guard is counted there only), and the device
+loop of the drivers (`run_sweeps_g`, `run_rounds_g`) carries a counter (row × family × guard,
+`guard_zeros`) that the host reads and resets at every checkpoint (outputs `device/guard_*` and
+`replicas/<c>/guard_*`, [data.md](data.md); the `guards` table of `summary_device.toml`).
 
 **Static data of a family.** Everything a compiled program bakes in besides its argument shapes is
 held by the plan and carried by the family's device tables as the type parameter of the field
@@ -277,16 +294,19 @@ each, `sline(…; wc)`), so the balance slots are static. The sites come from a 
 (`SPARSE_SOURCE`, `sparse_source`: atoms ∝ c² of the frames' and the learned pieces, `xloc`
 partners and units, `xpair` pairs) and are packed per step into rounds of disjoint node slots.
 
-**Long-range storage moves** (`device/src/slong.jl`). A site holds every step of the cycle in the
-order a, b, then the others: the SoC term of each step with the site's 0/1 profile of raised
-instants (host data), the node's balance slot at each step, and the G compensation columns at the
-two end steps with the nominal requirement (`soc_qadj4`). The level move uses the same template
-without compensation as a family of its own, `:slevel` (any model): the SoC terms of every
-step with every instant raised and the node's balance slot at every step, no generator or
-commitment columns (the level move changes no power inside the box). Per unit and sweep
-`slong_moves` plateaus (the CPU's `storage_long_moves`, 32 by default) and one level move, for the
-units with at least `storage_long_hours` hours of storage; with the redraw between device calls
-every call gets new instants and lengths.
+**Long-range storage moves** (`device/src/slong.jl`). The draw is restricted to the first-exit
+region $R$ (hard bounds of the line, above; [moves/storage.md](moves/storage.md)), so a site holds
+the two end steps only: their SoC terms, the node's balance slot at each, and the G compensation
+columns with the nominal requirement (`soc_qadj4`), plus the bounds of $R$ from two masked
+reductions over the raised instants (the start instant of every step of the cycle with the site's
+0/1 profile, host data; read for the reductions, written by the commit). A site with a raised
+instant outside its box stays at $t = 0$ (box guard). The level move is a family of its own,
+`:slevel` (any model): every instant raised, no term (inside $R$ no step changes), a uniform draw on
+$R$. The storage pairs `:sxlong`, `:sxlongn` draw in the same region of their two units
+(`device/src/storagepair.jl`). Per unit and sweep `slong_moves` plateaus (the CPU's
+`storage_long_moves`, 32 by default) and one level move, for the units with at least
+`storage_long_hours` hours of storage; with the redraw between device calls every call gets new
+instants and lengths.
 
 **Block profiles.** The profile table holds the plateau and optional shapes with zero ends
 (`set_profiles!`), each with a season class (0: any). A site draws its profile among those of its
@@ -363,6 +383,8 @@ At 40 nodes daily with 4 chains, per site:
 | `:tpot` | 520 × 87 | 1 478 (360) | 1 274 |
 | `:sblk2`, `:sblk4`, `:sblk8`, `:sblk16`, `:sblk32` | 227 × 27, 395 × 43, 731 × 75, 1 403 × 139, 2 747 × 267 | 473, 743, 1 283, 2 363, 4 523 (123, 143, 183, 263, 423) | 3 640, 1 800, 920, 440, 200 |
 | `:cellpair1` | 403 × 80 | 842 (395) | 182 |
+| `:slong` (every T: two end steps and the bounds of R) | 65 × 10 | 75 (dense form) | 40 |
+| `:sxlong`, `:sxlongn` (every T) | 1 277 × 356, 167 × 26 | 1 663 (690), 193 (75) | 2, 15 |
 
 The slope-jump families are not split at this size. The plain families stay below 40 points ×
 7 columns.
@@ -677,10 +699,10 @@ of every family per shape (check C1 of [../move_scaling.md](../move_scaling.md) 
 | cell templates (all partition levels) | verified on arrays and compiled; scheduled with `families = :all` |
 | storage blocks, one unit (plateau, shapes) | verified on arrays ($L$ = 2–32) and compiled; scheduled with `families = :all` |
 | nominal storage requirement of the share-preserving `:tsoc`, `:sblk{L}` (CPU `soc_qadj`, [moves/storage.md](moves/storage.md)) | done (`soc_qadj4`); verified on arrays against the CPU |
-| long-range storage moves `slong`, `slevel` (`:slong`, `:slongL`, `:slevel`) | verified on arrays against the CPU (`test_comp.jl` M, N) and compiled (14 s `:slong`, 16 s `:slongL` at T = 1460, after removing the varargs concatenates below); L drawn on 2 … T−1 (the CPU includes L = 1, the `tsoc` move); `slong_moves` plateaus per unit and sweep as the CPU; `:slevel` as its own family (SoC terms only) since the last tests |
-| guard counters (sites held at t = 0 per row, family and guard; both drivers, snapshots) | in code, not yet tested |
+| long-range storage moves `slong`, `slevel` (`:slong`, `:slongL`, `:slevel`) in the first-exit region (two end steps and the hard bounds of the line, box guard) | verified on arrays by checks of their own (`test_firstexit.jl`, 40 nodes × 24 h and × 6 h: incremental = global cost, reversibility, the restricted draw in both forms, the box guard, equal to the former full-cycle sites on R) and compiled (CPU backend) against arrays (8–168 s per family); no CPU comparison (the frozen CPU kernel draws on the whole line); L drawn on 2 … T−1 (the CPU includes L = 1, the `tsoc` move); `slong_moves` plateaus per unit and sweep as the CPU |
+| guard counters (sites held at t = 0 per row, family and guard: root, cap, box; both drivers, snapshots) | the counter of `run_rounds_g` checked for the box guard (arrays and compiled, `test_firstexit.jl`); the drivers' records not yet tested |
 | static data of the families held by the plan (`meta`, `tp.ctx`; no trace-time module globals) | in code, not yet tested (`test_redraw.jl`: two plans in one process) |
-| storage pairs `sxpair`, `sxlong` (`:sxpair`, `:sxpairn`, `:sxlong`, `:sxlongn`: ball templates, leak and `sx_qloss` compensation, footprint rounds) | verified on arrays against the CPU (`test_comp.jl` O, with the CPU walk extended to 2000 nats: its 40-nat stop truncates 11 % of these lines, whose potential falls again further out); B uniform among the partner slot's units (the CPU: ∝ min(k_A, k_B)); share-preserving only; compiled (CPU backend) against arrays |
+| storage pairs `sxpair`, `sxlong` (`:sxpair`, `:sxpairn`, `:sxlong`, `:sxlongn`: ball templates, leak and `sx_qloss` compensation, footprint rounds; the interval form in the first-exit region) | `:sxpair`, `:sxpairn` verified on arrays against the CPU (`test_comp.jl` O, with the CPU walk extended to 2000 nats: its 40-nat stop truncates 11 % of these lines, whose potential falls again further out); `:sxlong`, `:sxlongn` by `test_firstexit.jl` (as the long-range moves); B uniform among the partner slot's units (the CPU: ∝ min(k_A, k_B)); share-preserving only; compiled (CPU backend) against arrays |
 | host sources and redraw of the random sites between device calls (`set_sources!`, `redraw_tables`) | done (`test_redraw.jl`: plan shapes, conflict-free, new and reproducible draws, under 0.01 % of the sites dropped); the plan's own draw and the redraws come from restart-seeded streams |
 | one compile pass over every family (Reactant CPU backend against arrays, `test_reactant_fams.jl` A and B, 2 rounds × 60 sites) | done: every family equal to the arrays to ≤ 1e-13 relative; 4–52 s per family once the process has compiled the traced code (the first compile in a process adds 100–150 s of Julia compilation); peak 4.8–8.3 GB per test process; `:cellpairu1` 125 s with the first Julia compilation. The replica programs (`test_replica_compiled.jl`, 40 nodes daily, 6 device rows) equal the arrays, the operation sweep per family (the state after every family's loop of the one program) with the plain families and `:spair`, `:tsoc`, `:sblkg2`, `:xloc`, `:dshp4`, `:slong`, `:sxpair`, `:sxlong`, `:cell2` in one sweep; the guard inputs (real-candidate counts, root guards) of every family agree exactly on the same input since the sign tests ignore round-off (§3) |
 | memory cap of a round (`DENSE_BUDGET`) | done |

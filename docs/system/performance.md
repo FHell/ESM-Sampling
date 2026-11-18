@@ -326,7 +326,9 @@ blocks, cells) and batch scaling are campaign H5.
 
 **Every family on the H100** (campaign H5, 2026-11-06, records in `campaigns/H5/runs/`;
 `profile_families.jl` with `FAMILIES=all ADAPT=1`, 4 chains, 2 sweeps per call, preallocation
-off). Seconds per sweep, FP64 / Float32:
+off). Seconds per sweep, FP64 / Float32 (the `slong`, `slevel`, `sxlong`, `sxlongn` rows are of the
+full-cycle sites before the first-exit region, [moves/storage.md](moves/storage.md); their sites
+are now $O(G)$, [../move_scaling.md](../move_scaling.md) §6):
 
 | family | 40 × 6 h ($T$ = 1460) | 256 × daily ($T$ = 365) |
 |---|---|---|

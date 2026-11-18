@@ -36,10 +36,12 @@ step over all their coordinates, the dyadic storage blocks $O(T\log T)$ steps pe
 > `tlineL` (0.12–1.2·NT moves of O(N) per sweep: O(TN²)) and the fine-level weather coordinate
 > moves (retired in favour of the pCN process). **Within the rule's letter, with a per-move
 > cost that grows with a size that grows with N or T** (the bulk of a full-Europe hourly sweep,
-> estimated 200–400 s and 80 s against about 80 s for everything else): `:sblkg{L}` (every
+> estimated 200–400 s against about 80 s for everything else): `:sblkg{L}` (every
 > cell–class group padded to the largest country's node count: per move 27 µs at 40 nodes, 316 µs
-> at 256 for L = 32) and `:slong`, `:slevel`, `:sxlong` (a site holds every step of the cycle:
-> O(T) per move, and thousands of small rounds at T = 8760). **Within, by design one dense move
+> at 256 for L = 32). The long-range storage families `:slong`, `:slongL`, `:slevel`, `:sxlong`,
+> `:sxlongn` are within the rule since they draw in their first-exit region (a site holds its two
+> end steps and the two ends of the region from masked reductions over its instants;
+> [storage.md](storage.md)). **Within, by design one dense move
 > per step:** `:tdir*`, `:xpair`, `:tcutw`, `:cell1`, `:cellpair1` (large sites, memory). The
 > growth factors measured in H5 (40 × 6 h against 256 × daily) mix these with count effects: the
 > odd T = 365 gives three time classes, one of a single step; H5's `tdir`/`tdir0` rows timed null
@@ -63,9 +65,9 @@ step over all their coordinates, the dyadic storage blocks $O(T\log T)$ steps pe
 | `tpot`, `tmode`, `tline`, `tcut`, `tmode0`, `tline0`, `tsoc` | flow, adaptive | `:tpot`, `:tsoc` (no requirement tracking); `tmode`, `tline` as `:tdir` and `tmode0`, `tline0` as `:tdir0` (dense angle directions drawn on the host); `tcut` as `:tcut`, `:tcutw` (Haar atoms) |
 | `tpotL`, `tmodeL`, `tlineL`, `tcutL`, `tsocL` | adaptive | `:tpotL`, `:tsocL`; `tmodeL`, `tlineL` as `:tdirL`; coefficients learned on the host (`run_device(…; adapt=true)`); `tcutL` as `:tcutL`, `:tcutLw` |
 | storage plateau and shape | all | `:sblk{L}`, `:sblkL{L}` (one unit), `:sblkg{L}`, `:sblkgL{L}` (cell–class groups) |
-| `slong`, `slevel` | all, with `storage_long > 0` (SoC form, complete level) | `:slong`, `:slongL` (L ≥ 2) |
+| `slong`, `slevel` | all, with `storage_long > 0` (SoC form, complete level) | `:slong`, `:slongL` (L ≥ 2), `:slevel`; in the first-exit region |
 | `sxpair` | all, with `storage_xpair > 0` (SoC form, complete level) | `:sxpair` (cross-node), `:sxpairn` (same node); no requirement tracking |
-| `sxlong` | all, in the long-range storage sweep with `storage_xlong > 0` | `:sxlong`, `:sxlongn`; no requirement tracking |
+| `sxlong` | all, in the long-range storage sweep with `storage_xlong > 0` | `:sxlong`, `:sxlongn`; no requirement tracking; in the first-exit region |
 | `amode`, `amode0`, `amodeL` | adaptive | as `:tdir`, `:tdir0`, `:tdirL` (modes learned on the host) |
 | `acut`, `acutL` | adaptive | atoms of the learned pieces in `:tcut…` |
 | learned storage shapes | adaptive | profile columns of `:sblk{L}` per season class, learned on the host |

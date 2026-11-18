@@ -9,7 +9,7 @@
 #
 #   nice -n 19 julia --project=device -t 4 device/scripts/plan_counts.jl <out dir> <config> [<config> ...]
 #
-# Environment: FAMILIES (all, the default, or fast), CAPACITIES (heuristic, the default, or lp), NCHAINS
+# Environment: FAMILIES (all, the default, fast, or a comma-separated list of families), CAPACITIES (heuristic, the default, or lp), NCHAINS
 # (default 4; the memory split of a round depends on it), BUDGET_MB (256), BACKEND (gpu: the jump-form
 # choice of the GPU runs, `JUMP_RATIO`). Writes <out dir>/plan_counts_<config>.csv and prints the tables.
 using ESMSampling, ESMDevice, Random, Statistics, LinearAlgebra, Printf
@@ -36,7 +36,7 @@ function plan_counts(cpath)
     make_starts!(S, P, M, ix; hmin=cfg.storage_long_hours)
     LM = ML.LocalModel(P, L; cell_power=cfg.cell_level_power, xr_partner=cfg.xloc_partner_hops, xr_ball=cfg.xloc_ball_hops)
     ci = DV.cell_info(P, LM, ix)
-    fams = fset == "all" ? DV.device_families(M, ci; dshapes=false) : DV.FAMILIES_FAST
+    fams = fset == "all" ? DV.device_families(M, ci; dshapes=false) : fset == "fast" ? DV.FAMILIES_FAST : Tuple(Symbol.(split(fset, ",")))
     tsetup = time() - t0
     tplan = @elapsed pl = DV.plan(M, S, P.βv; cls=DV.proxy_class(S.dnet, DV.load_shares(P, chains)), families=fams, cells=ci,
                                   budget=budget, backend=backend, rng=MersenneTwister(ML.restart_seed(cfg, 0) + 303),

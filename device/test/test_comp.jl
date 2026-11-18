@@ -10,7 +10,7 @@
 # the CPU (prep_node!, prorata!, prep_tpot!(…; n), compensate_learned! via `learn`), the same (u1,
 # u2, u3) per site (MockRNG for sample_line!, u3 for the Jacobian step); both sides commit the
 # device's t; then states, r and cost; then Reactant (CPU backend) against the Julia-array run.
-# Run: cd device && nice -n 19 julia --project=. -t 4 test/test_comp.jl   (CASE=A|B|C|D|E, SKIP=fam1,fam2 leaves families out)
+# Run: cd device && nice -n 19 julia --project=. -t 4 test/test_comp.jl   (CASE=A|B|C|D|E|F…L|O, SKIP=fam1,fam2 leaves families out)
 include("setup40.jl")
 include("helpers.jl")
 using Test, Random
@@ -102,7 +102,7 @@ function comp_case(name; tracking_model::Bool, fams, C=2, nround=2, cells=false)
     # exactness of the dense form with kinked and LINEAR entries: ≤ 2 sign changes per secondary quantity
     # (a dense diagnostic: chains × sites × points × columns at once is tens of GB for the dense angle
     # directions, so it runs on chunks of ROOT_CHUNK sites; too large for the long-range moves)
-    maxroots = Dict(f => f in (:slong, :slongL, :slevel, :sxlong, :sxlongn) ? NaN :
+    maxroots = Dict(f => f in (:slong, :slongL, :slevel, :sxlong, :sxlongn) ? NaN :     # (not compared here: test_firstexit.jl)
                          maximum(chunked_root_count(f, st0, pl, tabs[f], r) for r in 1:size(tabs[f].on, 2)) for f in pl.fams)
     t0 = time()
     stJ, stats, scpu = mock_compare(pl, st0, LCs, ss, pl.fams, rounds, tabs, U, cpumove; P=P, β=β)
@@ -226,19 +226,14 @@ end
 if get(ENV, "CASE", "ABC") in ("O",)
     # the CPU walk reaches far beyond its 40-nat stop here: the pairs' potential falls again further out
     CPU_MAXNATS[] = 2000.0
-    comp_case("O (no losses; storage pairs)"; tracking_model=false, fams=(:sxpair, :sxpairn, :sxlong, :sxlongn))
+    comp_case("O (no losses; single-instant storage pairs)"; tracking_model=false, fams=(:sxpair, :sxpairn))
     CPU_MAXNATS[] = 40.0
 end
-if get(ENV, "CASE", "ABC") in ("M",)
-    # as O: the long plateaus' and the level move's potential falls again beyond the CPU walk's 40-nat stop
-    CPU_MAXNATS[] = 2000.0
-    comp_case("M (no losses; long-range storage moves, T2, and the level move)"; tracking_model=false, fams=(:slong, :slevel))
-    CPU_MAXNATS[] = 40.0
-end
-if get(ENV, "CASE", "ABC") in ("N",)
-    CPU_MAXNATS[] = 2000.0                                     # as M and O
-    comp_case("N (all terms; long-range storage moves, LINEAR)"; tracking_model=true, fams=(:slongL,))
-    CPU_MAXNATS[] = 40.0
+# The long-range storage families (:slong, :slongL, :slevel, :sxlong, :sxlongn; formerly cases M, N and
+# part of O) draw in their first-exit region on the device and on the whole line in the frozen CPU
+# kernel: no CPU comparison by construction. Their checks: test_firstexit.jl.
+if get(ENV, "CASE", "ABC") in ("M", "N")
+    error("cases M and N are retired: the long-range storage families are checked by test_firstexit.jl")
 end
 if get(ENV, "CASE", "ABC") in ("K",)
     comp_case("K (no losses; storage blocks and cell–class aggregates, T2)"; tracking_model=false, fams=(:sblk2, :sblkg2, :sblkg4))

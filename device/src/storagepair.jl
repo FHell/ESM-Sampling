@@ -12,8 +12,12 @@
 #
 # Template of a site: two end steps × node slots (A's node, B's node, the ball, the far ends of the
 # moving lines, the leak nodes; the same-node families have the one node), line ends per slot (as
-# `sparse.jl`), G compensation columns per slot and step, the two units' SoC terms (the end steps,
-# and for `:sxlong` every other step of the cycle with its own balance slot per unit node). The
+# `sparse.jl`), G compensation columns per slot and step, the two units' SoC terms at the two end
+# steps. `:sxlong` draws in the first-exit region of `:slong` (`slong.jl`): R is the set of t where
+# every raised instant of A (moving by t) and of B (by −ρ t) stays in its box, the intersection of
+# the two units' intervals, two masked reductions per unit over its instants of every step of the
+# cycle (read for them and written by the commit); a site with a raised instant outside stays at
+# t = 0 (the box guard). Inside R the interior steps change nothing, so they hold no term. The
 # sites come from a host source (the plan's `tp.ctx.sx`, `sx_source`): A uniformly among the units with at least
 # the pair hours, B uniformly among the eligible units of A's partner slots (the CPU draws B
 # ∝ min(k_A, k_B), a function of k; the device's choice is state-independent too), packed into rounds
@@ -74,7 +78,6 @@ function sx_cols(fam::Symbol, tp::Topo, site)
     Ns, Dm = sx_ns(fam, tp), sparse_dm(tp)
     a, L, (sA, sB, nodes, d, gl) = site
     steps = long ? slong_steps(T, a, L) : [mod1(a, T), mod1(a + 1, T)]
-    Tn = length(steps)
     raised(τ) = mod(τ - a - 1, T) < L
     dof = Dict(n => d[j] for (j, n) in enumerate(nodes))
     lnv, cfv, ddv = zeros(Int, 2Ns * Dm), zeros(Int, 2Ns * Dm), zeros(Ns * Dm)
@@ -100,11 +103,9 @@ function sx_cols(fam::Symbol, tp::Topo, site)
             dv=padf(d), gv=padf(gl), ln=lnv, cf=cfv, dd=ddv,
             gq=reduce(vcat, [c[1] for c in gcs]), gcm=reduce(vcat, [c[2] for c in gcs]), gc=reduce(vcat, [c[3] for c in gcs]),
             gc1=reduce(vcat, [c[4] for c in gcs]),
-            ceA0=[colτ(T, τ, sA) for τ in steps], ceA1=[colτ(T, τ + 1, sA) for τ in steps],
-            ceB0=[colτ(T, τ, sB) for τ in steps], ceB1=[colτ(T, τ + 1, sB) for τ in steps],
-            wa=[Float64(raised(τ)) for τ in steps], wb=[Float64(raised(mod1(τ + 1, T))) for τ in steps],
-            crA=[colτ(T, τ, nA) for τ in steps], crB=[colτ(T, τ, nB) for τ in steps],
-            criA=[colτ(T, τ, nA) for τ in steps[3:end]], criB=same ? Int[] : [colτ(T, τ, nB) for τ in steps[3:end]],
+            ceA0=[colτ(T, τ, sA) for τ in steps], ceA1=[colτ(T, τ + 1, sA) for τ in steps[1:2]],
+            ceB0=[colτ(T, τ, sB) for τ in steps], ceB1=[colτ(T, τ + 1, sB) for τ in steps[1:2]],
+            wa=[Float64(raised(τ)) for τ in steps], wb=[Float64(raised(mod1(τ + 1, T))) for τ in steps[1:2]],
             cew=vcat([raised(τ) ? colτ(T, τ, sA) : 0 for τ in steps], [raised(τ) ? colτ(T, τ, sB) : 0 for τ in steps]))
 end
 
@@ -120,7 +121,7 @@ for (f, (long, same)) in SX_FAMILIES
     end
     FOOT[f] = [(:cθ, :θ, true), (:cθ, :r, true), (:cf, :θ, false), (:gc, :ω, true), (:gc, :uc, true), (:gcm, :ω, false),
                (:gcm, :uc, false), (:gc1, :uc, false), (:cew, :e, true), (:ceA0, :e, false), (:ceB0, :e, false),
-               (:ceA1, :e, false), (:ceB1, :e, false), (:criA, :r, true), (:criB, :r, true)]
+               (:ceA1, :e, false), (:ceB1, :e, false)]
 end
 
 "Loss share λ of a storage unit (1 − η_out for a unit that only discharges), (C|1, B, 1, 1) of a unit table."
@@ -139,24 +140,26 @@ function build_sx(st, cp, sp, tab, r, k, ::Val{long}, ::Val{same}, fam::Symbol) 
     ρ = c4(ifelse.(okm, EA ./ ifelse.(okm, EB, 1.0), 0.0))
     Ns = size(tab.cθ, 2) ÷ 2
     Dm = size(tab.dd, 2) ÷ Ns
-    Tn = size(tab.ceA0, 2)
     G = size(tab.gq, 2) ÷ (2Ns)
     c4A = c4(κA)
     cs = (-c4A .* m4, c4A .* m4)                              # nominal change per unit t at A: step a, step b
-    # SoC terms of both units at every column step (end steps a, b first)
-    wa, wb = M4(tab.wa[:, :, r]) .* m4, M4(tab.wb[:, :, r]) .* m4
-    rep(x) = c4(x) .+ zeros(1, 1, 1, Tn)                         # a broadcast, not a splat of Tn arguments (trace time)
+    wa = M4(tab.wa[:, :, r]) .* m4                             # the raised instants of every column step (end steps a, b first)
+    eA, eB = G4(st.e, tab.ceA0[:, :, r]), G4(st.e, tab.ceB0[:, :, r])
+    # `:sxlong`: the first-exit region (A's instants move by t, B's by −ρ t); `:sxpair`: the whole line
+    lim = long ? plateau_lim(z, okm, ((eA, wa, 1.0), (eB, wa, .-ρ))) : nothing
+    # SoC terms of both units at the two end steps
+    wa2, wb = wa[:, :, :, 1:2], M4(tab.wb[:, :, r]) .* m4
+    rep(x) = c4(x) .+ zeros(1, 1, 1, 2)
     par(f) = cat(rep(f(sA)), rep(f(sB)); dims=4)
-    slA = vcat(1, Ns + 1, 2Ns .+ (1:Tn-2))
-    slB = same ? slA : vcat(2, Ns + 2, 2Ns + Tn - 2 .+ (1:Tn-2))
-    soc = ssoc(z4, 2Tn; e0=cat(G4(st.e, tab.ceA0[:, :, r]), G4(st.e, tab.ceB0[:, :, r]); dims=4), ae=cat(wa, .-ρ .* wa; dims=4),
+    slA = [1, Ns + 1]
+    slB = same ? slA : [2, Ns + 2]
+    soc = ssoc(z4, 4; e0=cat(eA[:, :, :, 1:2], eB[:, :, :, 1:2]; dims=4), ae=cat(wa2, .-ρ .* wa2; dims=4),
                e10=cat(G4(st.e, tab.ceA1[:, :, r]), G4(st.e, tab.ceB1[:, :, r]); dims=4), ae1=cat(wb, .-ρ .* wb; dims=4),
                k=par(s -> g3(cp.ks, s)), w=par(s -> g3(cp.ws, s)), h=par(s -> s3(sp.sh, s)), ηin=par(s -> s3(sp.sηin, s)),
                ηout=par(s -> s3(sp.sηout, s)), qt=par(s -> s3(sp.sqt, s)), mc=par(s -> s3(sp.smc, s)), slot=vcat(slA, slB))
     cθ = tab.cθ[:, :, r]
-    rint = Tn > 2 ? (same ? G4(st.r, tab.crA[:, 3:Tn, r]) : cat(G4(st.r, tab.crA[:, 3:Tn, r]), G4(st.r, tab.crB[:, 3:Tn, r]); dims=4)) : nothing
     rend = G4(st.r, cθ)
-    r0 = rint === nothing ? rend : cat(rend, rint; dims=4)
+    r0 = rend
     # flows: the ball template times the nominal change, at both end steps
     θ = G4(st.θ, cθ)
     dv = M4(tab.dv[:, :, r])
@@ -174,7 +177,7 @@ function build_sx(st, cp, sp, tab, r, k, ::Val{long}, ::Val{same}, fam::Symbol) 
     gm = cat(gl .* cs[1], gl .* cs[2]; dims=4)
     # their requirement shifts (`sx_qloss`) from the units' SoC terms at the end steps
     function qloss(u, sidx, lam)                               # unit u's column of end step sidx
-        c = (u - 1) * Tn + sidx
+        c = (u - 1) * 2 + sidx
         kk_, h_, ηi, ηo, qt, e0, e1_ = (soc.k[:, :, :, c:c], soc.h[:, :, :, c:c], soc.ηin[:, :, :, c:c], soc.ηout[:, :, :, c:c],
                                          soc.qt[:, :, :, c:c], soc.e0[:, :, :, c:c], soc.e10[:, :, :, c:c])
         return .-soc_j.(soc_d.(k.Δt, e0, e1_, h_, qt), kk_, ηi, ηo) .+ (1.0 .- lam) .* kk_ .* h_ .* (e1_ .- e0) ./ k.Δt
@@ -223,23 +226,17 @@ function build_sx(st, cp, sp, tab, r, k, ::Val{long}, ::Val{same}, fam::Symbol) 
             isempty(j2) && (uj = Int[])
         end
     end
-    tb = TermBatchS(z; gen=gen, uc=uc, line=line, soc=soc, kk=kk, r0=r0)
-    return tb, (wa, ρ, d, x, ucq, uj, G, Ns, Tn, same, m4)
+    tb = TermBatchS(z; gen=gen, uc=uc, line=line, soc=soc, kk=kk, r0=r0, lim=lim)
+    return tb, (wa, ρ, d, x, ucq, uj, G, Ns, m4)
 end
 
 function commit_sx(st, tab, r, t, dr, aux, tb)
-    wa, ρ, d, x, ucq, uj, G, Ns, Tn, same, m4 = aux
+    wa, ρ, d, x, ucq, uj, G, Ns, m4 = aux
     t4 = c4(t)
     e = scadd4(scadd4(st.e, tab.ceA0[:, :, r], wa .* t4), tab.ceB0[:, :, r], .-ρ .* wa .* t4)
     cθ = tab.cθ[:, :, r]
     θ = scadd4(st.θ, cθ, d .* t4)
-    inj = dr4(dr)
-    rr = scadd4(st.r, cθ, msk(inj[:, :, :, 1:2Ns], m4 .+ 0.0 .* t4))
-    if Tn > 2
-        ni = Tn - 2
-        rr = scadd4(rr, tab.crA[:, 3:Tn, r], msk(inj[:, :, :, 2Ns+1:2Ns+ni], m4 .+ 0.0 .* t4))
-        same || (rr = scadd4(rr, tab.crB[:, 3:Tn, r], msk(inj[:, :, :, 2Ns+ni+1:2Ns+2ni], m4 .+ 0.0 .* t4)))
-    end
+    rr = scadd4(st.r, cθ, msk(dr4(dr), m4 .+ 0.0 .* t4))         # the node slots of the two end steps
     gc = tab.gc[:, :, r]
     Δ = x .* kinkφ4(tb, t)[:, :, :, slotmap(G, 2Ns)]
     ω = scadd4(st.ω, gc, Δ)
