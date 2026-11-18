@@ -11,3 +11,8 @@ design = """H15's driver, configs and starts at the new commit; every family, pe
 H16-t40_24h (0.39 s device per sweep, the five :sblkg lengths 0.17 s of the 0.34 s the families sum
 to), H16-t40_1h (6.2 s; 3.8 s of 5.9 s) and H15's n256_24h line (FAMTIME at its end). Created without
 the precompile workload."""
+commit = "f41e8c7e7ee4f0cce1b3f189f6292047a0f8cf6b"
+created = "2026-11-18T22:45:37+01:00"
+code = "/p/projects/coen/esm/campaigns/H17/code"
+runs = "/p/tmp/hellmann/esm/runs/H17"
+archive = "/p/projects/coen/esm/archive/H17"
