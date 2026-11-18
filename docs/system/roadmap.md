@@ -32,9 +32,12 @@ grows as $N$. The work, in this order, each step measured before the next is bui
    $T/2$ (§6, item 1; the form of the ramps waits for the baseline: a plain ramp stops at the same
    zero-discharge walls as the two-end move, a profile that scales the discharge inside a window
    keeps zeros at zero). Measured on the $T$ ladder.
-3. **The hierarchy in space**: the intermediate levels of the partition tree for the cell
-   templates, the Haar angle atoms and the aggregate storage blocks (bounded groups), and the
-   local sparse families at $O(N)$ sites per step (§6, items 2–4). Measured on the $N$ ladder.
+3. **The hierarchy in space**: the intermediate levels of the partition tree for the aggregate
+   storage blocks (built 2026-11-18: groups on every tree level, size buckets, a budget of twice
+   the one-unit block set; [../move_scaling.md](../move_scaling.md) §7; its GPU cost is campaign
+   H17), then for the cell templates and the Haar angle atoms (the helpers of
+   `device/src/hier.jl`), and the local sparse families at $O(N)$ sites per step (§6, items 2–4).
+   Measured on the $N$ ladder.
 4. The verdict: the fitted exponents with the hierarchy, cost per sweep and sweeps to an
    independent sample, and from them the cost of full Europe hourly; if a scale stays slow, which
    wall holds it (walls replace the quadratic picture in which a hierarchy is known to work:
@@ -196,8 +199,8 @@ functions without the device, would bring it in. Not pursued: the GPU kernel cac
      blocks; then **ramped plateau ends** of m steps (dyadic m). The ramps are a mixing requirement: a two-end plateau moves at
      most about k·Δt of energy per draw, so the seasonal energy of hydro, PHS and H₂ relaxes
      about 600 times slower at hourly than at daily steps (prediction; check C6 of the note);
-  2. `:sblkg` on bounded groups: sub-cells of the Haar tree inside countries, size buckets,
-     the country level thinned per call;
+  2. `:sblkg` on bounded groups: built (`:sblkg{L}u{U}`: every level of each storage class's
+     tree, power-of-two buckets, thinned to a budget; [moves/storage.md](moves/storage.md));
   3. the local sparse families (`:tcut`, `:xloc`, `:xlocc`, `:sxpair`) at O(N) sites per step
      instead of 8; drop `:xpair` (the local pairs do its job); `:tdir` at one site per step;
   4. intermediate spatial levels (cell templates and Haar angle atoms at the binary-tree levels
@@ -206,10 +209,13 @@ functions without the device, would bring it in. Not pursued: the GPU kernel cac
      checks of the note (odd-T classes, scatter contention);
   6. full dyadic lengths to T/2, even T, rounds tiled by chain, Float32.
 - **Host work per device call must scale too.** The redraw of the random sites between device
-  calls (`redraw_tables`) takes 8 s per call at 40 nodes daily and 231 s at hourly with every
-  family (H15 smoke): at hourly it is slower than the ten sweeps it serves. To do: profile it per
-  family after the first-exit change (the long storage sites carried tables of $T$ columns), and
-  bring what remains to $O(\text{sites})$ per call or onto the device.
+  calls (`redraw_tables`) is slower at hourly steps than the ten sweeps it serves (112 s against
+  62 s at 40 nodes with every family, H16). Profiled ([../move_scaling.md](../move_scaling.md) §8):
+  15–30 µs and 16 KB of allocation per redrawn site in the generic per-site table builders
+  (`block_cols` 53 %, `spair` and the cell tables 37 %; the long storage tables 1–4 %), linear in
+  the $O(TN)$ sites; two host loops are $O(\text{lines})$ per drawn site (`sparse_source`,
+  `sx_source`). Fix not built: fillers into preallocated tables, parallel table building, the
+  loops precomputed, smaller uploads. The plan build spends 73 % in `jump_cap`.
 - ERA5 weather for full Europe; larger PyPSA-Eur builds (512, 1024 nodes, full); reference
   LPs on the HPC.
 - The first full-resolution run, 256 nodes × hourly with ERA5 weather and all model terms

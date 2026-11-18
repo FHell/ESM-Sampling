@@ -5,37 +5,135 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
-## Handover (2026-11-18, login01)
+## Handover (2026-11-18, 23:15 CET, login01; the session was wound down at the user's request)
 
-**Repository.** `main` pushed up to 4459967; the commits after it (the collections c3c15f4 and
-22bf9c3, the records of this session) are committed, not pushed (the user pushes).
+**Start here.** The focus is one question (the user, 2026-11-18; CLAUDE.md "Design rules";
+roadmap.md "Current focus"): is there a hierarchy of moves whose sweep costs O(TN log TN) and that
+mixes? Read roadmap.md "Current focus", then `docs/mixing_ladder.md` (the instrument) and
+`docs/move_scaling.md` §6–§8 (what was built today and the open host profile). Implementation goes
+to one Opus subagent at a time (CLAUDE.md, login-node rules); the main session plans, reviews,
+submits jobs and keeps these documents. The clone is `/p/projects/coen/esm/ESM-Sampling` (a
+session may start one directory above it).
 
-**Jobs in flight:** none. H2c and H14 line 3 finished on 2026-11-17 and are collected
-(campaigns.md).
+**Repository.** `main` is 24 commits ahead of `origin/main` (pushed up to 4459967), tree clean,
+nothing pushed (the user pushes). No subagent is running, no Julia process is left on login01, no
+scheduled wake-up is set.
 
-**Rules of the day** (the user, CLAUDE.md): implementation work goes to one Opus subagent at a
-time (replaces "no subagents on the login node"); the focus is whether a hierarchy of moves at
-O(TN log TN) per sweep mixes (roadmap.md, "Current focus").
+**Jobs in flight** (all gpupreempt, requeued on preemption; nothing watches them):
+- **H15**, the baseline of the present families at c2d6b8c (before today's kernel changes):
+  `3312122_[1-14%7]` (`campaigns/H15/list.txt`: lines 1–7 every family at 40 nodes × 24, 12, 6, 3,
+  1 h, 76 and 256 nodes daily; lines 8–14 the same with the fast families) and `3312123_[1-3]`
+  (`list_lp.txt` lines 1–3: LP capacities at 24, 12, 6 h; lines 4–5 held). Submitted 15:55–16:25,
+  5-day limit. Lines 1–7 and the three LP lines were running at 23:10 (7 h in); lines 8–14 wait
+  behind the throttle. Expected: daily about 10 h, 12 h 22 h, 6 h 38 h, 3 h 56 h, 1 h 51 h, 76
+  nodes about 22 h, 256 nodes about 28 h, the fast lines 1–3 h each (from the smoke's costs; about
+  315 GPU-hours in all). Each ends with a per-family timing phase (34 min at daily, longer at
+  hourly) before it writes its summary.
+- **H17**, the cost check of the tree aggregates at f41e8c7: `3314375_[1-3]` (daily 4000 sweeps,
+  hourly 300, 256 nodes daily 1000; 8 h limit), pending at 23:10.
+- To look: `squeue -u $USER`; runs in `/p/tmp/hellmann/esm/runs/<id>/`, moved to
+  `/p/projects/coen/esm/archive/<id>/` when finished; logs in `/p/tmp/hellmann/esm/logs/`. Per run:
+  `summary_opmix.toml` (cost, guards, starts), `summary_scalars.csv`, `summary_scales.csv`
+  (per field, time depth and space level: τ, unresolved, drifting, meeting sweep),
+  `family_cost.csv`. Then `bash hpc/collect.sh H15` (and H17), the rows in campaigns.md, and
+  `julia --project=. scripts/mixing/opmix_scales.jl ladder campaigns/H15/ladder campaigns/H15/runs/*`
+  for the fits in T and N.
 
-**Decisions taken from the evidence now in** (2026-11-18, the main session, at the user's request
-"take the decisions that have evidence now"):
+**What was done today** (commits in order; details in the documents named):
+- H2c and H14 line 3 collected and recorded (c3c15f4, 22bf9c3, d1ea936); the decisions from them
+  are below.
+- **The mixing instrument** (E34; 7149b46 … c2d6b8c; `docs/mixing_ladder.md`):
+  `device/scripts/opmix_device.jl` runs operation sweeps on the device at fixed (k, x) from two
+  far-apart dispatch starts (opposite seasonal storage patterns, opposite regional redispatch
+  carried by flows), records observables on dyadic time scales × the partition's Haar levels, and
+  reports per scale τ_int, the lag-1 decorrelation, the meeting sweep of the starts, with
+  "unresolved" and "drifting" flags. Every rung of a T ladder uses the historical year 2013 and
+  the capacities of that year at the daily level (the set-up's own weather draw differed between
+  resolutions by 3–36 % in the daily means, because each level set fits its own weather model).
+  `plan_counts.jl` confirmed check C1 of move_scaling.md (gmax is 3, not 2).
+- **First-exit region of the long-range storage moves** (55fac46, 90e87b5, b69b451;
+  move_scaling.md §6, storage.md): `:slong`, `:slongL`, `:slevel`, `:sxlong`, `:sxlongn` hold
+  their two end steps and hard bounds of the line; a site no longer grows with T. H16 on the H100
+  (collected 6147d42): device time per sweep 0.68 → 0.39 s at 40 × 24 h and 18.1 → 6.2 s at
+  40 × 1 h. The box guard holds 9–20 % of these sites at t = 0 and does not relax away (the box
+  is soft; about 1 % of the instants sit outside it).
+- **Aggregate storage blocks on the partition tree** (2041e8e, 5be0a67, f348935;
+  move_scaling.md §7, storage.md): groups at every level of each storage class's tree, power-of-two
+  size buckets (`:sblkg{L}u{U}`), a budget (`storage_group_budget = 2`: the aggregate set costs
+  about twice the one-unit `:sblk` set at any N, before 4–5 times and growing); 30–40 aggregate
+  families instead of 5, rounds per sweep 40 → 98 at 40 nodes daily. Tested on arrays and on the
+  CPU backend; **not timed on a GPU: that is H17**. `device/src/hier.jl` holds the tree, bucket
+  and thinning helpers, written to be reused for the cell templates and the angle atoms.
+- **Host redraw profiled, fix not built** (6fe37d7; move_scaling.md §8;
+  `device/scripts/redraw_profile.jl`): the redraw of the random sites between device calls costs
+  15–30 µs and about 16 KB of allocation per redrawn site, linear in the O(TN) sites redrawn; at
+  40 × 1 h it takes 112 s per call in the driver against 62 s for the ten sweeps it serves, so the
+  hourly runs are host-limited. The long storage tables are only 1–4 % of it (my guess was wrong);
+  the generic per-site table builders are the cost (`block_cols` 53 %, `spair`/cells 37 %). The
+  plan build spends 73 % in `jump_cap`.
+
+**Decisions taken from the evidence** (2026-11-18, the main session, at the user's request "take
+the decisions that have evidence now"):
 - The repair pass stays on in every production run. H14 line 3 (device, no repair): the chains
   meet, but the sweep budget saturates at 10 with D̃ = 11–20 (with the repair: 0.6 at one sweep) at
   6.5 times the cost; `replica_repair_rounds = 0` is a diagnostic setting (sampler.md §11.4).
 - The starvation rule of the step adaptation is to be built, with a warning in the summary: the
-  deadlock appeared in 1 of 6 chains without the repair and in none of 10 with it, so it is rare,
-  but the chain it leaves is wrong without a sign. Small, in the shared host loop; behind the
-  scaling work.
+  deadlock appeared in 1 of 6 chains without the repair and in none of 10 with it, but the chain it
+  leaves is wrong without a sign. Small, in the shared host loop; behind the scaling work.
 - Gas gets no step of its own. Its level falls as the dispatch is equilibrated better (H14: 161 GW
-  with the fast families, 138 with every family, 130 at ten sweeps per step; probe gap +0.56–0.99
-  → +0.24–0.47), so what remains is an operation-mixing bias, the subject of the scaling work.
+  with the fast families, 138 with every family, 130 at ten sweeps per step), so what remains is
+  an operation-mixing bias (three points, a reading), the subject of the scaling work.
 - The 256-node reference envelope is taken as complete for ε 5 and 10 % with H2b lines 5–6 and H2c
-  (battery maxima 872 and 1743 GW); the missing pieces (ε 1 and 2 %, the onwind and offwind maxima
-  at 5 %) wait for Gurobi. H11 at 256 nodes is unblocked but not scheduled: H11 at 40 nodes puts
-  the samples 21–33 % above C*, so the comparison at 5–10 % needs a colder ensemble first, and it
-  waits behind the scaling work.
+  (battery maxima 872 and 1743 GW); the rest waits for Gurobi. H11 at 256 nodes is unblocked but
+  not scheduled: it needs a colder ensemble first and waits behind the scaling work.
 
-**Next:** the scaling work, step 1: the mixing instrument and its ladder (E34, campaign H15).
+**Next, in this order:**
+1. **Read H15 as its lines finish** (daily first). What to look for: which scales are unresolved
+   or have not met after 40 000 daily sweeps; the trend of the slowest resolved τ from 24 to 12 to
+   6 h (prediction to test: seasonal storage contrasts ∝ (Δt)⁻², i.e. ×4 and ×16) and from 40 to 76
+   to 256 nodes (prediction: long-wavelength spatial contrasts ∝ N); the finer rungs will mostly
+   give lower bounds. Only 24 h and 12 h are likely to resolve the seasonal scales. Note that H15
+   is pinned before the first-exit and tree-aggregate changes: it is the "before".
+2. **Read H17**: per-family cost with the tree aggregates against H16 (40 nodes) and H15's
+   256-node line; if the per-round floor eats the gain at small sizes, tune the budget or the
+   shapes (move_scaling.md §7).
+3. **Host redraw fix** (move_scaling.md §8 lists the steps: per-family fillers into preallocated
+   tables for `block_cols`, `spair`, the cell tables; tables built in parallel after the sequential
+   draws; the O(lines)-per-site loops of `sparse_source` and `sx_source` precomputed; then smaller
+   uploads). Target: a few seconds per call at 40 × 1 h, the drawn sites bitwise as now.
+4. **The hierarchy in time, part B** (ramps), designed from H15: a plain ramp stops at the same
+   zero-discharge walls as the two-end plateau (storage.md, status note); a profile that scales the
+   discharge inside a window (a coordinate line of the chart (window energy, shape), Jacobian
+   E^(n−1) per window) keeps zeros at zero. Also block lengths to T/2 and the first-exit trick for
+   the plateau profile of long `:sblk` blocks. If the box guard's 9–20 % shows up as a mixing
+   deficit of the small long-duration units: the region with up to K exits (Redesign A′).
+5. **The hierarchy in space** from the N ladder: intermediate tree levels for the cell templates
+   and the Haar angle atoms (reuse `hier.jl`), the local sparse families at O(N) sites per step.
+6. Then an "after" ladder at the new commit (the T rungs 24 and 6 h cost about 50 GPU-hours with
+   every family) and the verdict of roadmap.md "Current focus", item 4.
+
+**Things a successor should know:**
+- A campaign pins its code, and `hpc/jobs/gpu_array.sbatch` reads the list file from the pinned
+  worktree: sweep counts cannot be changed after `new_campaign.sh` without a new campaign id.
+- `ESM_DEVICE_WORKLOAD=fast,all bash hpc/new_campaign.sh` precompiles for 38 minutes on the login
+  node (the one sustained IO burst of the day; the user asked about the session's IO and network
+  load on the login node). H16 and H17 were created without the workload (about 10 minutes); the
+  run then compiles for 11 minutes instead of 7.
+- The XLA CPU backend uses about 8 cores despite `-t 4`: pin Julia with `taskset` to 4 CPUs and
+  set `XLA_FLAGS=--xla_cpu_multi_thread_eigen=false` (the subagents did).
+- login01's load reached about 1000 from other users during the day and a Julia session was
+  killed, probably for memory; the hourly plan needs 13 GB to build.
+- `ESM_CACHE_DIR` in the environment overrides `cfg.cache_dir`; `hpc/env.sh` derives the Julia
+  depot from `ESM_PROJ`. A Julia started without `hpc/env.sh` precompiled about 11 packages into
+  `~/.julia/compiled/v1.11` today (harmless, deletable).
+- Unversioned leftovers under `results/`: `opmix_cache` (the local 2013 LP and weather models of
+  the first subagent's checks), the `new_campaign_H1[5-7].log` files.
+- `test_replica_driver.jl`, `test_residual.jl`, `test_mock.jl`, `test_rounds.jl` and the Float32
+  build were not re-run after the guard counter became (C, nf, 3); `test_replica_compiled.jl` was
+  not run with `FAMILIES=all` after the tree aggregates. A CPU-node or GPU job for the device
+  suite is due before the next production run.
+- `performance.md` still carries the H5 timings of the five old `sblkg` lengths; device.md §6 and
+  performance.md do not yet describe the host cost per device call (§8 of the note does).
 
 ## Handover (2026-11-06, evening: device port merged, campaigns running)
 
@@ -80,14 +178,15 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 100 standby jobs (CLAUDE.md).
 
 ## Open to-dos
-- **Scaling, the focus** (roadmap.md "Current focus"; E33, `docs/move_scaling.md`; E34): (1) the
-  mixing instrument and its ladder in T and N (campaign H15), with the plan counts (C1); (2) the
-  hierarchy in time (first-exit long storage sites, ramped ends, block lengths to T/2); (3) the
-  hierarchy in space (intermediate partition levels for cells, Haar angle atoms and aggregate
-  blocks; sparse counts ∝ N); (4) the verdict from the fitted exponents. The note's checks C2–C5
-  (`tpot` at T = 365 against 730, `tdir` with a flow basis, scatter contention, N alone) concern
-  constants and come after; C6 is part of the ladder. Each family document still has to state its
-  cost per sweep (adding_a_move.md §5).
+- **Scaling, the focus** (roadmap.md "Current focus"; the handover above lists the next steps in
+  order): read H15 and H17; the host redraw fix (move_scaling.md §8); the ramps and block lengths
+  to T/2; the spatial levels for cells and angle atoms and sparse counts ∝ N; the "after" ladder
+  and the verdict. The note's checks C2–C5 (`tpot` at T = 365 against 730, `tdir` with a flow
+  basis, scatter contention, N alone) concern constants and come after. Each family document still
+  has to state its cost per sweep (adding_a_move.md §5); storage.md does for the families changed
+  on 2026-11-18.
+- **Device suite after the guard and aggregate changes**: the tests not re-run on 2026-11-18
+  (handover above) as a job before the next production run.
 - **H11 at 256 nodes** (H11/H11c done at 40 nodes, campaigns.md; unblocked, not scheduled): the
   samples sit 21–33 % above our C*, inside PyPSA's 5 and 10 % envelopes but spanning only 2–17 % of
   them; the next questions are a colder ensemble for the tighter budgets, and the 256-node version
