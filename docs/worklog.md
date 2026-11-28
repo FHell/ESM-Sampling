@@ -37,8 +37,11 @@ below, whose steps 3–6 stand but move behind these):
    stay zeros (the window-energy chart of the handover's step 4), compensated by the dispatchable
    classes of the same cell. Pass/fail: the seasonal net and country classes of hydro and gas meet
    within a few thousand sweeps at 40 × 24 h (today: not in 40 000).
-2. **The instrument's gaps**: the gap-decay estimate for unmet classes in `scale_lib.jl`, and a
-   short pass/fail configuration of the driver for step 1 (4 000–10 000 daily sweeps, 20–60 min).
+2. **The instrument's gaps**: the gap-decay estimate for unmet classes in `scale_lib.jl` (built
+   2026-11-28: `summary_gaps.csv`, mixing_ladder.md §4), and a short pass/fail configuration of the
+   driver for step 1 (4 000–10 000 daily sweeps, 20–60 min). Campaign H18 (prepared, not
+   submitted): does giving the Haar angle atoms sites (`basis = "flow"`) change the verdict at 40
+   nodes daily (E35)?
 3. **Programs that compile at scale**: fewer traced broadcast functions per program (the 10 000
    limit, and the linear name lookup behind the 26-minute compile), before any 256-node run with
    the tree aggregates.
@@ -218,8 +221,8 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 
 ## Open to-dos
 - **Scaling, the focus** (roadmap.md "Current focus"; the status at the top lists the next steps in
-  order): a move for the collective seasonal coordinate, tested at 40 nodes daily; the gap-decay
-  estimate and a short pass/fail run of the instrument; programs that compile at 256 nodes with the
+  order): a move for the collective seasonal coordinate, tested at 40 nodes daily; a short
+  pass/fail run of the instrument (the gap-decay estimate is built); H18 to submit and read (E35); programs that compile at 256 nodes with the
   tree aggregates (Reactant's 10 000-name limit); the host redraw fix (move_scaling.md §8); the
   spatial levels for cells and angle atoms and sparse counts ∝ N; the "after" ladder and the
   verdict. H15 lines 3 and 5 to collect when they finish. The note's checks C2–C5 (`tpot` at T = 365 against 730, `tdir` with a flow
@@ -445,6 +448,28 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 - H17 line 3: `__lookup_unique_name_in_module` of Reactant 0.2.304 tries a name and its 10 000
   numbered variants and then errors; the run's module held 10 002 `+_broadcast_scalar` functions.
 - The fast-family lines are not repeated (the session's decision, asked for by the user).
+- Implementation subagent (2845ec7, and the commit of this entry): the gap-decay readout of the
+  instrument (status step 2, first half) and campaign H18 prepared (E35).
+  - `scale_lib.jl` `gap_blocks`, `gap_summary`, `write_gaps` → `summary_gaps.csv` (written by
+    `analyze_run`; `opmix_scales.jl gaps <run dir> <out dir>` from the tier-B record alone, 13 s
+    for H15's daily record in the root project): per tier-B coefficient the starts' gap against
+    the within-start spread in 10 blocks and the e-folding of the gap (fit over blocks 2–10, NaN at
+    noise level or without a decay at two standard errors); per class over its unmet coefficients,
+    pooled per field and space kind over the seasonal classes, per scalar (mixing_ladder.md §4,
+    data.md §7). On H15's 40 × 24 h record it reproduces the one-off figures of this entry
+    (stored_hydro net 3.9, 18.4, 11.6, 9.3, 9.4 in blocks 1, 3, 5, 8, 10, gap ratio 0.63; gen_gas
+    net 3.1, 11.8, 7.8, 6.9, 7.7, 0.54); e-foldings 1.0·10⁵ (hydro net), 6.3·10⁴ (gas net), 3.8·10⁴
+    sweeps (export, country), all beyond the run; gas at country levels "not met" by the meeting
+    rule but within the spread in the long blocks.
+  - H18 (`campaigns/H18/`): H15's daily line twice, `basis = "haar"` (control) and `basis = "flow"`
+    (the Haar angle atoms `:tcut` 461 and `:tcutw` 213 moves per chain and sweep get sites; they
+    had none in H15 and H17). Checked on arrays: the device model, the four chains' states with both
+    starts, the observables, the proxy classes and the groups are equal between the arms; besides
+    the two families only the random site draws after them in plan order differ (as with another
+    site seed). Verdict rules in `campaign.toml`. Smoke on arrays of both arms through the
+    summaries (arm B stopped by the stop file and resumed); `test_opmix.jl` A, A2, B, C pass.
+  - mixing_ladder.md §1, §5 corrected: `:tcut*` take their atoms from the flow basis's transport
+    modes, not from the host adaptation (`host_sources`).
 
 ### 2026-11-16 (collected H2, H2b, H11, H11c, H13, H14; H14 line 3 resumed)
 

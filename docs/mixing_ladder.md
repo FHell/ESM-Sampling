@@ -373,3 +373,28 @@ the main run directories explicitly). The measured costs: device 0.52 s per swee
 - A resume of this driver from a snapshot on the GPU: first done for H15 lines 3 and 5 on
   2026-11-28 (result in campaigns.md when they finish).
 - The LP-capacity lines at 3 h and 1 h (held).
+
+## 9. Campaign H18 (E35): the Haar angle atoms
+
+H15 and H17 ran with `basis = "haar"`, so `host_sources` had no transport modes and `plan` dropped
+`:tcut`, `:tcutw` (§1). H18 (`campaigns/H18/campaign.toml`: question, design, verdict rules, commands)
+runs the daily 40-node line twice at the present code, 40 000 sweeps each: arm A `basis = "haar"`,
+arm B `basis = "flow"` (the transport modes of the proxy PCA, K = 4 at 40 nodes; built in each run's
+setup in under 3 s, no cache entry). Checked on plain arrays (login01, 2026-11-28):
+- **Same problem.** The device model, the index, the four chains' states after `make_starts!` (the
+  weather, the capacities, both starts: op 6.4689042793·10¹¹ and 6.3064467981·10¹¹ €), the cell
+  info, the proxy classes, the cell–class groups, the observable spec (890 classes, tier A 890,
+  tier B 10 372) and β are equal between the arms to 10⁻¹⁰ relative. The flow basis also changes
+  the angle basis of the coarse level [10, 24] (4 modes instead of 9 Haar country contrasts), which
+  the device run does not use.
+- **Move set.** Arm A 60 families (as H17), arm B 62: `:tcut` 3 rounds of at most 235 sites, 461
+  moves per chain and sweep; `:tcutw` 3 rounds of at most 108 sites, 213 moves. The atoms take their
+  sites from the plan's site stream, so the draws of the families after them (`xloc`, `xlocc`,
+  `xpair`, `sxpair`, `sxpairn`, `sxlongn`: moves per sweep within 2 %; the `sxlong` cap 606 → 586)
+  and every redraw differ; arm A planned with the next site seed moves the same quantities by as
+  much (xloc 1010 → 979, the sxlong cap 606 → 688, 33 other caps by 1–8 %).
+- **Smoke** (`COMPILE=0`, every family, 10 sweeps, `B_EVERY=1`): both arms through the summaries
+  (`summary_gaps.csv` included), a snapshot, a redraw; arm B stopped by the stop file after sweep 1
+  (exit 75) and resumed to 10, with the per-family timing (on arrays `:tcut` 1.4 s and `:tcutw`
+  1.7 s per sweep of 140 s for all 62; no root or cap guard hits). Plan 361–381 s and setup 490–513 s
+  in a fresh process on login01 (4 threads).

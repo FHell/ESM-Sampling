@@ -40,6 +40,12 @@ The atoms in arm B (plan at 40 x 24 h, 256 MB rounds): :tcut 3 rounds of at most
 moves per chain and sweep; :tcutw 3 rounds of at most 108 sites, 213 moves per chain and sweep
 (1.3 T and 0.6 T; sites from the localized modes' Haar pieces, small atoms <= SPARSE_NS nodes and wide
 atoms). The flow basis is built in each run's setup in under 3 s (no cache entry, no CPU stage).
+Smoke on arrays (COMPILE=0, every family, 10 sweeps, B_EVERY=1; scratch configs with the arms'
+keys): both arms through the summaries (summary_gaps.csv included), a snapshot and a redraw; arm B
+stopped by the stop file after sweep 1 (exit 75), resumed to 10 and timed per family (on arrays
+:tcut 1.4 s and :tcutw 1.7 s per sweep of 140 s for all 62 families; no guard hits). Not run: a
+compiled run of arm B (CPU backend or GPU); the atoms' kernels were verified compiled against arrays
+in test_comp.jl H, I (device.md).
 Self-contained (hpc.md §6): model.h5 (D1); the start states, the flow basis and the plan made in
 each run from its config and seed; the weather model from the run's cache (made there if absent).
 Created without the precompile workload (as H17)."""
