@@ -1,0 +1,99 @@
+# Campaign H18 (docs/campaigns.md, row H18; ledger E35 in docs/experiments.md; docs/mixing_ladder.md;
+# docs/system/hpc.md). Prepared on login01; the commit of the code is the one hpc/new_campaign.sh pins
+# (it is recorded in every run.toml).
+id = "H18"
+question = """
+At 40 nodes × 24 h, with the present device families (first-exit long storage moves, tree
+aggregates), does giving the Haar angle atoms `:tcut`, `:tcutw` (the only coarse-in-space transport
+moves on the device) their sites make the two far-apart starts meet in the seasonal export and gas
+generation classes, or shorten the decay of their gap? H15 and H17 ran with `basis = "haar"`, where
+`host_sources` has no transport modes (E.flow === nothing) and `plan` drops both families, so H15's
+finding (the starts have not met in the seasonal hydro, PHS, gas and export classes after 40 000
+sweeps) was measured without any coarse transport move."""
+design = """
+Two arms, H15's instrument (device/scripts/opmix_device.jl through hpc/run.sh, script mode, on
+gpu_array.sbatch: one H100, 16 cores, 160 GB, gpupreempt; docs/mixing_ladder.md): operation sweeps
+only at fixed capacities and weather, 4 chains (1-2 from start A, 3-4 from start B, make_starts!),
+every family (FAMILIES=all, no host adaptation), the random sites redrawn every 10 sweeps, 40 000
+sweeps, per-family timing at the end (FAMTIME=1). The configs are copies of campaigns/H15/t40_24h.toml
+(40 nodes, 24 h steps, historical weather year 2013, heuristic capacities at the daily reference
+level, model.h5 of D1):
+  line 1, arm A, t40_24h_haar.toml: basis = "haar" (the control: the present sampler, 60 families);
+  line 2, arm B, t40_24h_flow.toml: basis = "flow" (the transport modes of the congestion-aware proxy
+    PCA, K = 4 at 40 nodes, give the atoms their sites: 62 families, :tcut and :tcutw added).
+Checked on plain arrays (login01, 2026-11-28, scratch script; mixing_ladder.md §8): the two arms are
+the same problem. The device model M, the index, the device state S of the four chains after
+make_starts! (so the weather, the capacities and both starts: op 6.4689042793e11 and 6.3064467981e11
+EUR in both arms), the cell info, the proxy classes, the cell-class groups, the observable spec
+(890 classes, tier A 890, tier B 10372 coefficients, the field bases), beta_v, beta_k and the
+partition are equal to 1e-10 relative (field by field). What `basis = "flow"`
+changes besides the atoms' sites: (a) the angle basis of the coarse level [10, 24] (4 transport modes
+instead of 9 Haar country contrasts; rank 38 at the complete level in both), which the device run
+never uses (it runs the complete level only, on node arrays); (b) the plan draws the atoms' sites
+from the same site stream as the families after them in plan order, so the initial site draws of
+xloc, xlocc, xpair, sxpair, sxpairn, sxlongn differ (moves per sweep 1010/1009, 1000/993, 342/335,
+325/328, 1200/1196, 121/122) and the slope-jump cap of sxlong (probed from the drawn sites) is 606 in
+A, 586 in B; the same holds for every redraw. These are different draws of the same kernels: arm A
+planned with the site seed + 1 moves the same counts (xloc 1010 -> 979, sxlong cap 606 -> 688) and 33
+other caps by 1-8 %. The device stream of the chains differs as well (more uniforms per sweep).
+The atoms in arm B (plan at 40 x 24 h, 256 MB rounds): :tcut 3 rounds of at most 235 sites, 461
+moves per chain and sweep; :tcutw 3 rounds of at most 108 sites, 213 moves per chain and sweep
+(1.3 T and 0.6 T; sites from the localized modes' Haar pieces, small atoms <= SPARSE_NS nodes and wide
+atoms). The flow basis is built in each run's setup in under 3 s (no cache entry, no CPU stage).
+Self-contained (hpc.md §6): model.h5 (D1); the start states, the flow basis and the plan made in
+each run from its config and seed; the weather model from the run's cache (made there if absent).
+Created without the precompile workload (as H17)."""
+predictions = """
+Read from summary_gaps.csv (scale_lib.jl write_gaps; rows kind = pooled: the tier-B coefficients of
+the seasonal classes, time depths -1..2, pooled per field and space kind) and summary_scales.csv of
+each arm. Groups: EC = export, country (levels c0-c4); GN = gen_gas, net; GC = gen_gas, country.
+(The export at net is the sum of the AC exports over all nodes, identically zero: not a criterion.)
+Per group g and arm: n_notmet(g) (unmet coefficients of the pooled row), r10(g) = rmed_10 (median
+gap/s over the unmet coefficients in the last tenth of the run), efold(g) = efold_med (median
+e-folding of the gap in sweeps over the unmet coefficients with a finite one; n_efold of them).
+H15 (40 x 24 h, at c2d6b8c, haar) for scale: EC 69 of 72 unmet, r10 2.07, efold 3.8e4 (17 finite);
+GN 7 of 8, r10 7.7, efold 6.3e4 (6); GC 59 of 72, r10 0.60, efold none finite; stored_hydro net
+8 of 8, r10 9.4, efold 1.0e5 (7). Arm A, not H15, is the reference (the code changed since).
+Per group, arm B against arm A:
+  met in B:    n_notmet_B <= 0.25 n_notmet_A and r10_B < 1;
+  faster in B: not met, and efold_B <= 0.5 efold_A (both with n_efold >= 3) or r10_B <= 0.5 r10_A;
+  no effect:   n_notmet, r10 and efold of B each within a factor 1.5 of A's, or worse in B;
+  otherwise inconclusive.
+Negative control: the seasonal storage groups (stored_hydro and stored_PHS, net and country), which
+the atoms do not move directly (share-preserving angle moves with compensation by the dispatchable
+units). If one of them differs between the arms by more than a factor 2 in r10 or efold, the
+between-arm noise of one realization per arm is that large, and a verdict for EC, GN, GC that rests
+on a factor below that is reported inconclusive.
+Verdict (stated before the data):
+  "the atoms fix it": EC met in B, and GN or GC met or faster in B;
+  "the atoms help": EC faster in B (not met);
+  "they do not": EC and GN no effect in B. Then the slow export and gas classes at 40 nodes daily are
+    not limited by the missing coarse transport moves, and the next suspect is the coupling of the
+    regional dispatch to the seasonal storage (in H15 the gap of GN has the shape of the gap of
+    stored_hydro at net over the run: both rise to their maximum in blocks 2-3 and fall by about 2x
+    after).
+The cost side: device seconds per sweep and the per-family timing of :tcut, :tcutw (family_cost.csv);
+a gain in sweeps is reported also per GPU second (efold x device s/sweep)."""
+list = "campaigns/H18/list.txt"
+create = "bash hpc/new_campaign.sh H18"
+submit = "sbatch --time=16:00:00 --array=1-2 hpc/jobs/gpu_array.sbatch H18 campaigns/H18/list.txt"
+resume = """A preempted task (gpupreempt cancels, it does not requeue; docs/system/hpc.md §5) stops with
+its snapshot and is resumed by hand under its run id: sbatch --export=ALL,RUN_ID=<run id>
+--time=<the remaining estimate> --array=<line> hpc/jobs/gpu_array.sbatch H18 campaigns/H18/list.txt
+(after a campaign: sacct -X -u $USER -S <date> -s PR)."""
+collect = "bash hpc/collect.sh H18"
+estimates = """Per line (H100, 4 chains), from H17-t40_24h (the same code path, 60 families, at f41e8c7) and
+H15-t40_24h: setup with the plan 7-8 min (H17: 422 s, plan 313 s); compile 27-30 min without the
+precompile workload (H17: 1643 s; arm B two families more); main 40 000 sweeps x 0.52 s (H17: 0.34 s
+device + 0.18 s host per sweep) = 5.8 h, at H15's 0.69 s per sweep 7.7 h; the atoms add 6 rounds per
+sweep (about 0.01 s, estimate); per-family timing 75-80 min (H17: 4520 s for 60 families); analysis
+about 1 min (H15: 47 s; the gap readout reads the tier-B record and the scalars only, seconds). Total
+8-10 h per line; --time=16:00:00 (1.6 x the pessimistic estimate). Host peak memory: H17 daily 64 GB
+of the 160 GB. Record about 1.5 GB per line (opmix/*.h5) in the archive; summaries to git."""
+analysis = """
+Per run the driver writes summary_opmix.toml, summary_scales.csv, summary_scalars.csv,
+summary_gaps.csv and family_cost.csv; scripts/mixing/opmix_scales.jl run <run dir> re-analyses a
+record, opmix_scales.jl gaps <run dir> <out dir> writes summary_gaps.csv alone from the tier-B
+record (an archived record is read only: give an out dir). After collect: the pooled rows of the
+two runs' summary_gaps.csv (grep ^pooled), the groups above, the negative control; the meeting
+sweeps of the classes in summary_scales.csv (meet_max, n_notmet) for EC, GN, GC."""

@@ -10,6 +10,10 @@
 #    an unresolved random walk; a common slow trend on four chains flagged drifting (unresolved) and
 #    the same noise without it not; the meeting rule on synthetic pairs (a decaying offset meets near
 #    λ ln(D/s), a constant offset of 3 sd never, equal starts at once); the log-log fit.
+# A2 the gap readout (`gap_blocks`, `gap_summary`, `write_gaps`: summary_gaps.csv): a seeded pair
+#    with offset D e^{−t/λ} on AR(1) noise gives λ within 20 %, a constant offset no decay, equal
+#    starts the noise level (gap/s < 1 in every block) and no decay; the class aggregation, the
+#    pooled rows and the CSV of a synthetic record.
 # B  (needs data/processed/model.h5) 40 nodes daily, weather year 2013, heuristic capacities: a 12 h
 #    rung has the daily rung's capacities and its net load's daily means equal the daily rung's (one
 #    physical year at every resolution); the field bases are the
@@ -18,7 +22,7 @@
 #    [0.05, 0.95], no box penalty, the nodal residual of both starts equal to that of the base with
 #    the starts' states of charge (the redispatch is carried by the flows); the observables: Parseval per field (class powers ×
 #    counts = ‖X‖²), the subsample equal to the direct two-way transform; the record written and
-#    read back.
+#    read back (whole and in part).
 # C  (OPMIX_DRIVER=1; two fresh processes, minutes) the driver on plain arrays with the fast
 #    families: a run stopped by the stop file at its first boundary (exit 75, snapshot) and resumed
 #    to its end (3 sweeps), the record continuous over the two attempts, the summaries written.
@@ -79,6 +83,53 @@ ar1(rng, φ, C, n) = (X = zeros(C, n); for c in 1:C
     f = loglog_fit([1.0, 2, 4, 8], [3.0, 12, 48, 192])
     @test f.slope ≈ 2 atol = 1e-12
     @test f.se < 1e-10
+end
+
+@testset "A2 gap readout" begin
+    # the gap between the starts in 10 blocks and its e-folding: a tier-B-like series (2000 records,
+    # one every 20 sweeps), offsets ±D/2 e^{−t/λ} (D = 40 sd, λ = 12 000 sweeps) on AR(1) noise
+    # (τ = 3 records, sd 1) must give λ within 20 %; a constant offset (3 sd) no decay; equal starts
+    # the noise level (gap/s < 1 in every block) and no decay
+    n, lag, λs, D = 2000, 20, 12_000.0, 40.0
+    sw = lag .* (1:n)
+    off = [D / 2 * exp(-s / λs) for s in sw]
+    decs = [(Zk = ar1(MersenneTwister(40 + k), 0.5, 4, n); vcat(Zk[1:2, :] .+ off', Zk[3:4, :] .- off')) for k in 1:3]
+    for X in decs
+        g = gap_blocks(X, sw)
+        @test abs(g.efold / λs - 1) < 0.2
+        @test g.ratio[1] > 10 && g.ratio[end] > 1                           # still apart at the end
+        @test g.centre ≈ [mean(sw[(b-1)*n÷10+1:b*n÷10]) for b in 1:10]
+        @test abs(g.last_first / exp(-(g.centre[end] - g.centre[1]) / λs) - 1) < 0.25
+    end
+    Z = ar1(MersenneTwister(51), 0.5, 4, n)
+    gc = gap_blocks(vcat(Z[1:2, :] .+ 1.5, Z[3:4, :] .- 1.5), sw)               # constant offset: no decay
+    @test isnan(gc.efold) && all(gc.ratio .> 1) && abs(gc.last_first - 1) < 0.2
+    ge = gap_blocks(Z, sw)                                                    # equal starts: noise level
+    @test all(ge.ratio .< 1) && isnan(ge.efold)
+    # a class: the three decaying coefficients, the constant one and an equal one
+    Xs = vcat(decs, [vcat(Z[1:2, :] .+ 1.5, Z[3:4, :] .- 1.5), Z])
+    gs = gap_summary(Xs; sweeps=sw)
+    @test gs.n == 5 && gs.n_notmet == 4 && gs.over == "unmet" && gs.n_efold == 3
+    @test abs(gs.efold_med / λs - 1) < 0.2
+    @test gs.rmax[1] == maximum(gap_blocks(X, sw).ratio[1] for X in Xs[1:4])
+    g0 = gap_summary([Z, ar1(MersenneTwister(52), 0.5, 4, n)]; sweeps=sw)    # every coefficient met
+    @test g0.n_notmet == 0 && g0.over == "all" && all(g0.rmax .< 1) && isnan(g0.efold_med) && isnan(g0.last_first)
+    # summary_gaps.csv of a synthetic record: one class of the five coefficients, one scalar
+    meta = Dict{String,Any}("fields" => ["f"], "class_field" => [1], "class_tdepth" => [0], "class_hours" => [4380.0],
+                            "class_slevel" => ["net"], "class_offB" => [0], "class_nB" => [5], "scalar_names" => ["op"])
+    R = (; meta, bsweep=collect(sw), coefB=permutedims(cat(Xs...; dims=3), (3, 1, 2)), sweep=collect(sw),
+         scalars=reshape(decs[1], 1, 4, n))
+    p = joinpath(mktempdir(), "summary_gaps.csv")
+    gi = write_gaps(R, p)
+    rows = [split(l, ",") for l in readlines(p)]
+    @test length(rows) == 4 && length(rows[1]) == 11 + 20
+    h = Dict(k => i for (i, k) in enumerate(rows[1]))
+    @test rows[2][h["kind"]] == "class" && rows[2][h["n_notmet"]] == "4" && rows[2][h["n_efold"]] == "3"
+    @test abs(parse(Float64, rows[2][h["efold_med"]]) / λs - 1) < 0.2
+    @test rows[3][h["kind"]] == "pooled" && rows[3][h["slevel"]] == "net" && rows[3][h["tdepth"]] == "-1..2" &&
+          rows[3][h["n_notmet"]:end] == rows[2][h["n_notmet"]:end]                # the one seasonal net class
+    @test rows[4][h["kind"]] == "scalar" && rows[4][h["field"]] == "op" && abs(parse(Float64, rows[4][h["efold_med"]]) / λs - 1) < 0.2
+    @test gi["block_sweeps_tierB"] ≈ gs.centre
 end
 
 const MODEL = joinpath(@__DIR__, "..", "..", "data", "processed", "model.h5")
@@ -159,6 +210,8 @@ if isfile(MODEL)
         @test R.sweep == [1, 2, 3] && size(R.coefB) == (O.nB, C, 3)
         @test R.scalars[:, :, 2] == sc .+ 2
         @test R.meta["class_count"] == [k.count for k in O.cls]
+        R2 = read_record(dir; parts=("bsweep", "coefB"))                    # a partial read (the gap readout's)
+        @test R2.coefA === nothing && R2.power === nothing && isempty(R2.sweep) && R2.coefB == R.coefB && R2.bsweep == R.bsweep
     end
 else
     @info "test_opmix.jl B skipped: no $MODEL"
@@ -196,7 +249,8 @@ if get(ENV, "OPMIX_DRIVER", "0") == "1" && isfile(MODEL)
         R = read_record(joinpath(dir, "opmix"))
         @test R.sweep == [1, 2, 3]
         @test length(segfiles(joinpath(dir, "opmix"))) == 2
-        @test isfile(joinpath(dir, "summary_opmix.toml")) && isfile(joinpath(dir, "summary_scales.csv"))
+        @test isfile(joinpath(dir, "summary_opmix.toml")) && isfile(joinpath(dir, "summary_scales.csv")) &&
+              isfile(joinpath(dir, "summary_gaps.csv"))
         s = ML.TOML.parsefile(joinpath(dir, "summary_opmix.toml"))
         @test s["restarts"] == 1 && s["sweeps"] == 3
     end

@@ -22,9 +22,12 @@ bound), never as a number to fit.
 ## 1. Protocol (`device/scripts/opmix_device.jl`)
 
 - **Kernel.** The plan's families (`FAMILIES=all`: `device_families` without host adaptation, 35
-  families at every rung of the ladder — the plain, compensated, block, aggregate, cell, sparse,
-  long-storage and storage-pair families; `:tdir*`, `:tcut*` and `:dshp*` have no source without
-  the adaptation and are dropped by `plan`; `FAMILIES=fast`: `FAMILIES_FAST`, 7 families), run by
+  families at every rung of the ladder at H15's commit, 60 at 40 × 24 h since the tree aggregates
+  (H17) — the plain, compensated, block, aggregate, cell, sparse, long-storage and storage-pair
+  families; `:tdir*` and `:dshp*` have no source without the adaptation, and `:tcut`, `:tcutw` have
+  sites only with the transport modes of `basis = "flow"` (`host_sources`; the ladder's configs use
+  `basis = "haar"`, campaign H18 adds them), so `plan` drops them; `FAMILIES=fast`:
+  `FAMILIES_FAST`, 7 families), run by
   `run_sweeps_g` exactly as in the drivers. No capacity or weather moves, no host adaptation: the
   kernel is fixed during a run. The random sites of the sparse, aggregate, storage-pair, long-storage,
   `:spair` and cell families are redrawn every `REDRAW_EVERY` = 10 sweeps (the drivers redraw at
@@ -199,6 +202,27 @@ without an LP at that shape.
 - **Per class** (`summary_scales.csv`): the worst τ over the tier-B subsample, its median, the
   number unresolved and the number drifting, the smallest and median 1 − ρ₁ (tier A), the latest meeting sweep and the
   number not met, the median sd; the same statistics of the class power.
+- **Gap readout** (`summary_gaps.csv`; `gap_blocks`, `gap_summary`, `write_gaps`): how far apart
+  the two starts still are, and how fast the gap closes, for coordinates that have not met (where
+  τ is not reported). The records are cut into 10 equal blocks; per tier-B coefficient and block the
+  gap |m_A − m_B| of the starts' means, the within-start spread s (as the meeting rule) and gap/s;
+  the e-folding of the gap in sweeps, −1/slope of a least-squares fit of log gap on the block-centre
+  sweep over blocks 2–10 (the first holds the start's own transient), NaN ("no decay") when gap/s < 1
+  in block 2, or when the slope is not negative at two standard errors (a constant offset; a gap that
+  does not decay within the run). Per class over its unmet coefficients (meeting rule as above; over
+  all of them when every one met): per block the median and maximum of gap/s, the median of
+  gap(block 10)/gap(block 1) and the median of the finite e-foldings with their number; the same
+  pooled per field and space kind (net, country, node) over the seasonal classes (time depths −1…2),
+  and per global scalar on tier A. Checked on seeded pairs (offset D e^{−t/λ} on AR(1) noise: λ within
+  20 %; a constant offset: no decay; equal starts: gap/s < 1 in every block). On H15's 40 × 24 h record
+  (`opmix_scales.jl gaps`, 2 s from the tier-B record): stored_hydro, net, seasonal: 8 of 8
+  coefficients unmet, median gap/s 3.9, 12.1, 18.4, 10.9, 11.6, 14.7, 10.2, 9.3, 7.4, 9.4 in blocks
+  1–10, gap(10)/gap(1) 0.63, e-folding 1.0·10⁵ sweeps (7 finite); gen_gas, net: 7 of 8, 3.1, 13.8,
+  11.8, 7.0, 7.8, 7.0, 7.5, 6.9, 7.8, 7.7, 0.54, 6.3·10⁴ (6); export, country: 69 of 72, gap/s
+  2.1–2.5 throughout, 0.63, 3.8·10⁴ (17); gen_gas, country: 59 of 72 unmet by the meeting rule but
+  gap/s 0.4–0.75 after block 1 (slow within each start, no persistent offset), no finite e-folding.
+  The e-foldings are longer than the run (4·10⁴ sweeps): extrapolations from a decay of 0.5–0.6 over
+  the run, to be read as "of the order of 10⁵ sweeps", not as resolved times.
 - **Ladder** (`opmix_scales.jl ladder`): per ladder (T ladder at fixed N, capacities and family set;
   N ladder at fixed T) and scale key — every (field, depth, level) present at every rung, and per
   field the slowest class, the slowest per depth and per space kind — the least-squares slope of
@@ -216,7 +240,8 @@ without an LP at that shape.
 ## 5. Plan counts (check C1 of move_scaling.md §4.2)
 
 `device/scripts/plan_counts.jl` on plain arrays (no compile), `families = :all` without adaptation
-(so no `:tdir*`, `:tcut*`, `:dshp*`: their sources come from the host adaptation), heuristic
+(so no `:tdir*`, `:dshp*`: their sources come from the host adaptation; no `:tcut*`: their atoms
+come from the flow basis's transport modes, and the configs use `basis = "haar"`), heuristic
 capacities, the starts of §2, 4 chains, 256 MB budget, the GPU's jump-form choice. Full tables:
 `campaigns/H15/plan_counts/plan_counts_<config>.csv`, made by
 `FAMILIES=all nice -n 19 julia --project=device -t 4 device/scripts/plan_counts.jl <out dir> campaigns/H15/t40_24h.toml …`.
@@ -335,10 +360,10 @@ step. The daily rungs do not resolve either: after 40 000 sweeps at 40 nodes the
 met in most seasonal classes of hydro, PHS, gas and export, and the same holds at every other rung
 that finished. The ladder's exponents are therefore fits to the classes that happen to resolve
 (battery, shed, some fine classes), not to the slow ones; `opmix_scales.jl ladder` should be read
-through its unresolved counts. Two things the instrument lacks for the next round: a relaxation
-estimate for unmet classes (the gap between the starts' block means against sweeps, fitted), and
-the ladder's refusal to mix the smoke runs with the main runs of the same shape (pass the main run
-directories explicitly). The measured costs: device 0.52 s per sweep at 40 × 24 h, 0.89 (12 h), 4.31
+through its unresolved counts. Two things the instrument lacked for the next round: a relaxation
+estimate for unmet classes (built 2026-11-28: the gap readout of §4, `summary_gaps.csv`), and
+the ladder's refusal to mix the smoke runs with the main runs of the same shape (still missing: pass
+the main run directories explicitly). The measured costs: device 0.52 s per sweep at 40 × 24 h, 0.89 (12 h), 4.31
 (3 h), 1.09 (76 nodes), 3.19 (256 nodes); the per-family timing at the end takes 34–35 minutes.
 
 ## 8. Not verified

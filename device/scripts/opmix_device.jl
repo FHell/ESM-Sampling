@@ -35,6 +35,9 @@
 #                                    per call, peak host memory), the guard counts per family, the
 #                                    per-run analysis (analyze_run);
 #   summary_scales.csv, summary_scalars.csv   the per-scale and scalar tables (analyze_run);
+#   summary_gaps.csv                 the gap between the two starts in 10 blocks of the run and its
+#                                    e-folding, per class, pooled per field and space kind, per scalar
+#                                    (analyze_run, scale_lib.jl write_gaps);
 #   family_cost.csv                  (FAMTIME=1) seconds per sweep of every family alone;
 #   stages.csv                       wall and CPU time per stage.
 # Preemption: with ESM_IGNORE_SIGTERM=1 SIGTERM is ignored; when cfg.stop_file exists at a call

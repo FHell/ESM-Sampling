@@ -2,9 +2,14 @@
 # docs/mixing_ladder.md). Root project, no Reactant (runs on CPU nodes and locally).
 #
 #   julia --project=. scripts/mixing/opmix_scales.jl run <run dir> [<run dir> ...]
-#       per run, from its record (<run dir>/opmix/): summary_scales.csv, summary_scalars.csv and the
-#       `analysis` table of summary_opmix.toml again (as the driver writes them at its end; for a
+#       per run, from its record (<run dir>/opmix/): summary_scales.csv, summary_scalars.csv,
+#       summary_gaps.csv and the `analysis` table of summary_opmix.toml again (as the driver writes them at its end; for a
 #       re-analysis, or for a run stopped before its end: its record so far);
+#   julia --project=. scripts/mixing/opmix_scales.jl gaps <run dir> [<out dir>]
+#       summary_gaps.csv alone (scale_lib.jl `write_gaps`: the gap between the two starts in 10 blocks
+#       of the run, its e-folding), from the tier-B coefficients and the scalars of the record only (a
+#       few hundred MB instead of the whole record), into <out dir> (default: the run directory; an
+#       archived record is read, never written: give an out dir there);
 #   julia --project=. scripts/mixing/opmix_scales.jl ladder <out dir> <run dir> [<run dir> ...]
 #       across runs (their summary_opmix.toml and summary_scales.csv, e.g. collected into
 #       campaigns/H15/runs/): the runs grouped into ladders, T (same N, capacities, families) and N
@@ -39,6 +44,15 @@ function run_mode(dirs)
         end
         @printf("%s: %d sweeps, %d classes analysed\n", d, an["sweeps"], length(read_csv(joinpath(d, "summary_scales.csv"))))
     end
+end
+
+function gaps_mode(d, out=d)
+    rdir = isfile(joinpath(d, "meta.h5")) ? d : joinpath(d, "opmix")
+    R = read_record(rdir; parts=("sweep", "scalars", "bsweep", "coefB"))
+    mkpath(out)
+    g = write_gaps(R, joinpath(out, "summary_gaps.csv"))
+    @printf("%s: %d tier-A and %d tier-B records; summary_gaps.csv in %s (block centres, tier B: %s)\n", d, length(R.sweep),
+            length(R.bsweep), out, join(round.(Int, g["block_sweeps_tierB"]), " "))
 end
 
 "Slowest τ of a class row: (τ, unresolved) — the tier-B worst, unresolved when any of its coefficients is."
@@ -113,5 +127,6 @@ end
 
 if abspath(PROGRAM_FILE) == @__FILE__
     mode = ARGS[1]
-    mode == "run" ? run_mode(ARGS[2:end]) : mode == "ladder" ? ladder_mode(ARGS[2], ARGS[3:end]) : error("mode $mode: run or ladder")
+    mode == "run" ? run_mode(ARGS[2:end]) : mode == "ladder" ? ladder_mode(ARGS[2], ARGS[3:end]) :
+        mode == "gaps" ? gaps_mode(ARGS[2:end]...) : error("mode $mode: run, gaps or ladder")
 end

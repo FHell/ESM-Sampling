@@ -14,7 +14,10 @@
 #     within-start spread in ≥ 90 % of the later blocks (block length max(5, n/100) records),
 #     or "not met" when that tail is shorter than 10 % of the run;
 #   * the stationary sd: the pooled sd around the common mean over the analysis segment
-#     (records after max(meeting, n/10)).
+#     (records after max(meeting, n/10));
+#   * the gap readout (`gap_blocks`, `gap_summary`, `write_gaps`): in 10 equal blocks of the run the
+#     two starts' gap |m_A − m_B| against the within-start spread, and the e-folding of the gap in
+#     sweeps from a fit of log gap on the block-centre sweep (blocks 2–10), for the unmet coordinates.
 using Statistics, Printf, Random
 import ESMSampling
 const SL_HDF5 = ESMSampling.HDF5
@@ -256,6 +259,144 @@ function series_stats(X::AbstractMatrix; lag::Int=1, resolve::Real=50, zdrift::R
             sd=σ, drift=σ > 0 ? d / σ : 0.0, zdrift=z, drifting, unresolved=unres, nseg=m)
 end
 
+# ---------------------------------------------------------------------------------------------
+# gap between the two starts over the run (relaxation of the unmet coordinates)
+# ---------------------------------------------------------------------------------------------
+
+"Least-squares slope of y on x with its standard error (NaN with fewer than 3 points)."
+function lin_fit(x::AbstractVector, y::AbstractVector)
+    n = length(x)
+    n < 2 && return (slope=NaN, se=NaN)
+    mx, my = mean(x), mean(y)
+    sxx = sum(abs2, x .- mx)
+    sxx > 0 || return (slope=NaN, se=NaN)
+    b = sum((x .- mx) .* (y .- my)) / sxx
+    n < 3 && return (slope=b, se=NaN)
+    res = y .- (my .+ b .* (x .- mx))
+    return (slope=b, se=sqrt(sum(abs2, res) / (n - 2) / sxx))
+end
+
+"""
+    gap_blocks(X, sweeps; nb=10) -> NamedTuple
+
+The gap between the two starts of one observable over the run. X: C × n (chains 1…C/2 from start A,
+the rest from start B), record i taken after sweep `sweeps[i]`. The records are cut into `nb` equal
+blocks (block b the records ⌊(b−1)n/nb⌋+1 … ⌊bn/nb⌋); per block the gap |m_A − m_B| of the two
+starts' means, the within-start spread s = √((v_A + v_B)/2) (as `meeting`) and their ratio
+(0 for gap = s = 0, Inf for s = 0 < gap), and the block-centre sweep (the mean sweep of the block).
+
+`efold`: the e-folding of the gap in sweeps, −1/slope of the least-squares fit of log gap on the
+block-centre sweep over the blocks after the first (the first holds the start's own transient);
+NaN ("no decay") when the gap is at noise level in the first fitted block (gap/s < 1), when a
+fitted gap is 0, or when the slope is not negative at two standard errors (slope + 2 se ≥ 0: a
+constant offset, or a gap that does not decay over the run). `last_first` = gap of the last block /
+gap of the first.
+"""
+function gap_blocks(X::AbstractMatrix, sweeps::AbstractVector; nb::Int=10)
+    C, n = size(X)
+    hA = C ÷ 2
+    n >= nb || return (gap=fill(NaN, nb), sd=fill(NaN, nb), ratio=fill(NaN, nb), centre=fill(NaN, nb), efold=NaN,
+                        slope=NaN, se=NaN, last_first=NaN)
+    gap, sd, ratio, centre = zeros(nb), zeros(nb), zeros(nb), zeros(nb)
+    for b in 1:nb
+        r = (b-1)*n÷nb+1:b*n÷nb
+        A, B = vec(X[1:hA, r]), vec(X[hA+1:C, r])
+        gap[b] = abs(mean(A) - mean(B))
+        sd[b] = sqrt((var(A; corrected=false) + var(B; corrected=false)) / 2)
+        ratio[b] = sd[b] > 0 ? gap[b] / sd[b] : (gap[b] == 0 ? 0.0 : Inf)
+        centre[b] = mean(Float64.(sweeps[r]))
+    end
+    fit = nb >= 3 && all(>(0), gap[2:nb]) ? lin_fit(centre[2:nb], log.(gap[2:nb])) : (slope=NaN, se=NaN)
+    decays = nb >= 3 && ratio[2] >= 1 && isfinite(fit.slope) && isfinite(fit.se) && fit.slope + 2fit.se < 0
+    return (; gap, sd, ratio, centre, efold=decays ? -1 / fit.slope : NaN, slope=fit.slope, se=fit.se,
+            last_first=gap[1] > 0 ? gap[nb] / gap[1] : NaN)
+end
+
+"""
+    gap_summary(Xs; sweeps, nb=10) -> NamedTuple
+    gap_summary(gs, met; nb=10) -> NamedTuple
+
+The gap statistics of a group of coefficients (`Xs`: the C × n series of a scale class's tier-B
+subsample, or one scalar; or their `gap_blocks` results `gs` and meeting flags `met`): per
+coefficient `gap_blocks` and the meeting rule (`meeting`, as `series_stats`); the unmet coefficients
+are those whose starts have not met. Per block the median and the maximum of gap/s over the unmet
+coefficients (`over = "unmet"`; over all of them when every one has met, `over = "all"`), the
+median over the unmet coefficients of gap(last block)/gap(first block), and of the finite
+e-foldings (`efold_med`, NaN when none; `n_efold` the number of unmet coefficients with a finite
+e-folding).
+"""
+function gap_summary(Xs::AbstractVector; sweeps::AbstractVector, nb::Int=10)
+    return gap_summary([gap_blocks(X, sweeps; nb=nb) for X in Xs], [meeting(X)[2] for X in Xs]; nb=nb)
+end
+
+function gap_summary(gs::AbstractVector, met::AbstractVector{Bool}; nb::Int=10)
+    U = findall(!, met)
+    sel = isempty(U) ? eachindex(gs) : U
+    rmed = isempty(sel) ? fill(NaN, nb) : [median([gs[i].ratio[b] for i in sel]) for b in 1:nb]
+    rmax = isempty(sel) ? fill(NaN, nb) : [maximum([gs[i].ratio[b] for i in sel]) for b in 1:nb]
+    lf = filter(isfinite, [gs[i].last_first for i in U])
+    ef = filter(isfinite, [gs[i].efold for i in U])
+    return (; n=length(gs), n_notmet=length(U), over=isempty(U) ? "all" : "unmet", rmed, rmax,
+            last_first=isempty(lf) ? NaN : median(lf), efold_med=isempty(ef) ? NaN : median(ef), n_efold=length(ef),
+            centre=isempty(gs) ? fill(NaN, nb) : gs[1].centre, per=gs, met)
+end
+
+"Space kind of a level label: net, country (c0, c1, …) or node (n0, …)."
+space_kind(l::AbstractString) = l == "net" ? "net" : startswith(l, "c") ? "country" : "node"
+
+"""
+    write_gaps(R, path; nb=10, seasonal=2) -> Dict
+
+`summary_gaps.csv` of a record R (`read_record`; needs meta, bsweep, coefB, sweep, scalars), with
+`gap_summary`'s columns (coefficients, number not met, over which the block statistics run, the
+median gap(last)/gap(first) and e-folding in sweeps over the unmet coefficients with the number of
+finite e-foldings, per block b the median `rmed_b` and maximum `rmax_b` of gap/s):
+* `kind = class`: one row per scale class (field, time depth, space level; its tier-B subsample);
+* `kind = pooled`: per field and space kind (`slevel` = net, country: the levels c*, node: n*) the
+  coefficients of the seasonal classes (time depths −1 … `seasonal`, `tdepth` = "-1..2") pooled;
+* `kind = scalar`: one row per global scalar (every tier-A record).
+Returns the block-centre sweeps of the two tiers (for summary_opmix.toml).
+"""
+function write_gaps(R, path::AbstractString; nb::Int=10, seasonal::Int=2)
+    m = R.meta
+    hdr = ["kind", "field", "tdepth", "block_hours", "slevel", "ncoef", "n_notmet", "over", "last_first", "efold_med", "n_efold"]
+    append!(hdr, ["rmed_$b" for b in 1:nb]); append!(hdr, ["rmax_$b" for b in 1:nb])
+    rows = [join(hdr, ",")]
+    row(kind, f, td, bh, sl, g) = join(Any[kind, f, td, bh, sl, g.n, g.n_notmet, g.over, fmtg(g.last_first), fmtg(g.efold_med), g.n_efold,
+                                           fmtg.(g.rmed)..., fmtg.(g.rmax)...], ",")
+    cB = fill(NaN, nb)
+    if R.coefB !== nothing && length(R.bsweep) >= nb
+        fields = m["fields"]
+        pool = Dict{Tuple{String,String},Tuple{Vector{Any},Vector{Bool}}}()
+        for j in eachindex(m["class_field"])
+            Xs = [Float64.(R.coefB[m["class_offB"][j]+i, :, :]) for i in 1:m["class_nB"][j]]
+            isempty(Xs) && continue
+            g = gap_summary(Xs; sweeps=R.bsweep, nb=nb)
+            cB = g.centre
+            f, sl = fields[m["class_field"][j]], m["class_slevel"][j]
+            push!(rows, row("class", f, m["class_tdepth"][j], fmtg(m["class_hours"][j]), sl, g))
+            if m["class_tdepth"][j] <= seasonal
+                gs, mt = get!(pool, (f, space_kind(sl)), (Any[], Bool[]))
+                append!(gs, g.per); append!(mt, g.met)
+            end
+        end
+        for f in fields, k in ("net", "country", "node")
+            haskey(pool, (f, k)) || continue
+            push!(rows, row("pooled", f, "-1..$seasonal", "", k, gap_summary(pool[(f, k)]...; nb=nb)))
+        end
+    end
+    cA = fill(NaN, nb)
+    if R.scalars !== nothing && length(R.sweep) >= nb
+        for (i, nm) in enumerate(m["scalar_names"])
+            g = gap_summary([Float64.(R.scalars[i, :, :])]; sweeps=R.sweep, nb=nb)
+            cA = g.centre
+            push!(rows, row("scalar", nm, "", "", "", g))
+        end
+    end
+    open(io -> foreach(r -> println(io, r), rows), path, "w")
+    return Dict{String,Any}("blocks" => nb, "block_sweeps_tierB" => cB, "block_sweeps_tierA" => cA)
+end
+
 "Least-squares slope of log y on log x with its standard error (NaN with fewer than 3 points)."
 function loglog_fit(x::AbstractVector, y::AbstractVector)
     ok = [i for i in eachindex(x) if x[i] > 0 && y[i] > 0 && isfinite(y[i])]
@@ -278,13 +419,15 @@ end
 segfiles(dir::AbstractString) = sort(filter(f -> startswith(f, "seg_") && endswith(f, ".h5"), readdir(dir)))
 
 """
-    read_record(dir) -> NamedTuple
+    read_record(dir; parts) -> NamedTuple
 
 The record of one run: `meta` (Dict of the meta.h5 datasets and attributes), and the concatenated
 segments: `sweep` (tier A record sweeps), `scalars` (nscal, C, nA), `power` (ncls, C, nA), `coefA`
 (nA_coef, C, nA), `bsweep`, `coefB` (nB_coef, C, nB), `dt` (device seconds per call), `ns` (sweeps per call).
+`parts` (default: all) selects the datasets read; the others come back empty (`nothing` for the
+arrays). The tier-A coefficients and powers are most of a long record (over 1 GB at 40 000 sweeps).
 """
-function read_record(dir::AbstractString)
+function read_record(dir::AbstractString; parts=("sweep", "scalars", "power", "coefA", "bsweep", "coefB", "dt", "ns"))
     meta = Dict{String,Any}()
     SL_HDF5.h5open(joinpath(dir, "meta.h5"), "r") do f
         for k in keys(f)
@@ -294,11 +437,12 @@ function read_record(dir::AbstractString)
             meta[k] = v
         end
     end
+    sel = parts
     parts = Dict{String,Vector{Any}}(k => Any[] for k in ("sweep", "scalars", "power", "coefA", "bsweep", "coefB", "dt", "ns"))
     for s in segfiles(dir)
         SL_HDF5.h5open(joinpath(dir, s), "r") do f
             for k in keys(parts)
-                haskey(f, k) && push!(parts[k], read(f[k]))
+                k in sel && haskey(f, k) && push!(parts[k], read(f[k]))
             end
         end
     end
@@ -317,8 +461,9 @@ Per-run analysis of the record in `dir` (its `opmix/` subdirectory or the direct
 writes `summary_scales.csv` (one row per field × time depth × space level: coefficients in the
 class and in the subsample, per subsample coefficient the worst τ, its median, the number
 unresolved (drifting included) and the number drifting, the smallest and median 1 − ρ₁, the latest meeting sweep and the number not met, the
-median sd; the same statistics of the class power), `summary_scalars.csv` (the global scalars) and
-returns the summary Dict (written by the caller into summary_opmix.toml).
+median sd; the same statistics of the class power), `summary_scalars.csv` (the global scalars),
+`summary_gaps.csv` (the gap between the two starts in 10 blocks of the run, per class and scalar:
+`write_gaps`) and returns the summary Dict (written by the caller into summary_opmix.toml).
 """
 function analyze_run(dir::AbstractString; out::AbstractString=dir)
     rdir = isfile(joinpath(dir, "meta.h5")) ? dir : joinpath(dir, "opmix")
@@ -379,9 +524,10 @@ function analyze_run(dir::AbstractString; out::AbstractString=dir)
         sdict[nm] = Dict("tau" => st.tau, "unresolved" => st.unresolved, "drifting" => st.drifting, "meet_sweep" => st.met ? st.meet_sweep : -1, "sd" => st.sd)
     end
     open(io -> foreach(r -> println(io, r), srows), joinpath(out, "summary_scalars.csv"), "w")
+    gaps = write_gaps(R, joinpath(out, "summary_gaps.csv"))
     sweeps = nA == 0 ? 0 : R.sweep[end]
     devs = sum(R.dt; init=0.0) / max(1, sum(R.ns; init=0))
     return Dict{String,Any}("sweeps" => sweeps, "records_A" => nA, "records_B" => length(R.bsweep), "lag_A" => lagA, "lag_B" => lagB,
-                            "device_s_per_sweep" => devs, "slowest_per_field" => slow, "scalars" => sdict,
+                            "device_s_per_sweep" => devs, "slowest_per_field" => slow, "scalars" => sdict, "gaps" => gaps,
                             "T" => m["T"], "N" => m["N"], "dt_hours" => m["dt_hours"])
 end
