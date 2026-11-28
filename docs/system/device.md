@@ -199,8 +199,10 @@ both forms (primaries of the dense form; two entries without a jump in the slope
 as real candidates also at 0, so the count stays line-invariant). The inverse CDF then gives no
 mass to the segments outside $[lo, hi]$ (the rays included: log-mass $-\infty$, `bounded_mass`),
 normalises over the segments inside, and clamps the drawn $t$ into $[lo, hi]$ (only the
-measure-zero draw $u_1 = 0$ could select an outside segment). A bounded line is never improper: its
-mass is finite; the largest log-mass is finite whenever $hi > lo$, and $hi \le lo$ gives $t = 0$
+measure-zero draw $u_1 = 0$ could select an outside segment). A bound may be infinite (a line restricted
+on one side only, as the follower charts of the development kernel `stx.jl`): it is no point of either
+form, its ray keeps its mass, and the line is improper when that ray is (`bounded_mass`). A line bounded
+on both sides is never improper: its mass is finite; the largest log-mass is finite whenever $hi > lo$, and $hi \le lo$ gives $t = 0$
 (no overflow, no NaN: an all-masked site has its maximum set to 0 before the exponentials). The
 restriction keeps the line target invariant when the interval is a property of the line (the same
 set of states from every point on it) and the kernel is the identity at the line's other states;

@@ -68,3 +68,7 @@ The other files are working notes, not a description of the system; where they a
   on a ladder of T and N (two far-apart starts, observables ordered by time and partition scale,
   τ_int, decorrelation, meeting sweep), the plan counts of every family (check C1 of
   move_scaling.md) and campaign H15 (experiment E34, 2026-11-18).
+- [st_hierarchy.md](st_hierarchy.md): a space–time transport hierarchy of moves (cells of the
+  partition tree × windows of the year at every pair of levels, one kernel, the follower charts and the
+  slack exchange), its array-form kernel `device/src/stx.jl`, the deterministic predictor on the H17
+  states and the theory of what a coarse line move can do at walls (experiment E36, phase 1, 2026-11-28).

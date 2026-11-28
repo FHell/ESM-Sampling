@@ -343,6 +343,7 @@ function jump_parts(tb::TermBatch, k::Consts; K::Val{NR}=Val(4), sz=nothing) whe
     lim = linelim(tb)
     if lim !== nothing                                  # the hard bounds: two points without a jump
         P = cat(lim.lo, lim.hi; dims=3)
+        P = ifelse.(isfinite.(P), P, 0.0)               # an infinite bound (one side unbounded) is no point: at 0
         nz0 = nz0 .+ sum(ifelse.(P .== 0.0, 1.0, 0.0); dims=3)   # counted at 0 too (the count stays line-invariant)
         push!(gP, rs(P, C, B, 2, 1)); push!(gJ, rs(0.0 .* P, C, B, 2, 1))
     end
@@ -532,14 +533,15 @@ function sample_core1(k::Consts, pe, c, u1, u2, lim=nothing)
     risel = c[1:1, :, :] .- c[2:2, :, :]
     riser = c[n:n, :, :] .- c[n-1:n-1, :, :]
     tol(a, b) = 1e-12 .* (absd.(a) .+ absd.(b))
-    improper = (risel .<= tol(c[1:1, :, :], c[2:2, :, :])) .| (riser .<= tol(c[n:n, :, :], c[n-1:n-1, :, :])) .|
-               (gl .<= 0.0) .| (gr .<= 0.0)
+    impl = (risel .<= tol(c[1:1, :, :], c[2:2, :, :])) .| (gl .<= 0.0)
+    impr = (riser .<= tol(c[n:n, :, :], c[n-1:n-1, :, :])) .| (gr .<= 0.0)
+    improper = impl .| impr
     lmf = ifelse.(L .> 0.0, .-min.(ca, cb) .+ logseg_d.(L, absd.(cb .- ca)), -Inf)
     lml = .-cb .- log.(ifelse.(gl .> 0.0, gl, 1.0))
     lmr = .-ca .- log.(ifelse.(gr .> 0.0, gr, 1.0))
     lm = ifelse.(isl, lml, ifelse.(isr, lmr, lmf))
     if lim !== nothing
-        lm, improper = bounded_mass(lm, pa, pb, lim.lo, lim.hi)
+        lm, improper = bounded_mass(lm, pa, pb, lim.lo, lim.hi, impl, impr)
     end
     lmx = maximum(lm; dims=1)
     lim === nothing || (lmx = ifelse.(isfinite.(lmx), lmx, 0.0))

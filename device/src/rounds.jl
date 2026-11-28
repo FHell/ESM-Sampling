@@ -163,7 +163,8 @@ and the redraws of that plan only:
 * `cells`: the cell structure of the partition levels (`cell_info`; the cell families);
 * the host sources of the drawn sites (`sources`, a NamedTuple; missing entries from the defaults
   `set_sources!`, `SPARSE_SOURCE`, `BLOCK_GROUPS`, `SX_SOURCE`, `TDIR_SOURCE`, `TDIR_CHAINS`):
-  `sparse`, `groups`, `sx`, `tdir` (the dense angle directions) and `chains` (their chain count);
+  `sparse`, `groups`, `sx`, `tdir` (the dense angle directions), `chains` (their chain count) and
+  `stx` (the sites of the space-time hierarchy, `stx_sites`);
 * the profile tables (`tables`: `profiles` L → (W, seasons) of the storage blocks, `dshapes` L →
   (Φ, seasons) of the dispatch shapes, `dpairs`; missing entries copied from the defaults
   `set_profiles!`, `set_dshapes!`): mutable Dicts, which the host adaptation updates in place;
@@ -181,12 +182,14 @@ function sched_ctx(; families=(), cells=nothing, sources=nothing, tables=nothing
     src = sources === nothing ? default_sources() : merge(default_sources(), sources)
     tb = tables === nothing ? default_tables() : merge(default_tables(), tables)
     return (families=Tuple(families), cells=cells, sparse=src.sparse, groups=src.groups, sx=src.sx, tdir=src.tdir, chains=src.chains,
+            stx=src.stx,
             profiles=tb.profiles, dshapes=tb.dshapes, dpairs=tb.dpairs, slong_moves=slong_moves, slong_hours=Float64(slong_hours),
             sx_moves=sx_moves, sparse_pack=sparse_pack, group_budget=Float64(group_budget), gshape=Dict{Tuple{Int,Int},Tuple{Int,Int}}())
 end
 
 "The module-level default host sources (`set_sources!`, or set by a test), read by `sched_ctx` at plan time."
-default_sources() = (sparse=SPARSE_SOURCE[], groups=BLOCK_GROUPS[], sx=SX_SOURCE[], tdir=TDIR_SOURCE[], chains=TDIR_CHAINS[])
+default_sources() = (sparse=SPARSE_SOURCE[], groups=BLOCK_GROUPS[], sx=SX_SOURCE[], tdir=TDIR_SOURCE[], chains=TDIR_CHAINS[],
+                     stx=STX_SOURCE[])
 "Copies of the module-level default profile tables (`set_profiles!`, `set_dshapes!`), read by `sched_ctx` at plan time."
 default_tables() = (profiles=Dict{Int,Any}(L => profile_entry(L) for L in BLOCK_LENGTHS),
                     dshapes=Dict{Int,Any}(L => dshape_entry(L) for L in DSHAPE_LENGTHS), dpairs=DSHAPE_PAIRS[])

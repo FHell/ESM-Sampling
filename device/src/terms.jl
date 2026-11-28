@@ -487,7 +487,7 @@ function primaries(tb::TermBatch, k::Consts)
         end
     end
     lim = linelim(tb)
-    lim === nothing || push!(P, lim.lo, lim.hi)                # the hard bounds of the line
+    lim === nothing || push!(P, ifelse.(isfinite.(lim.lo), lim.lo, 0.0), ifelse.(isfinite.(lim.hi), lim.hi, 0.0))   # the hard bounds of the line (an infinite one is no point)
     return P
 end
 
@@ -679,8 +679,9 @@ function sample_core(k::Consts, pe, c, u1, u2, lim=nothing)
     risel = c[:, :, 1:1] .- c[:, :, 2:2]
     riser = c[:, :, n:n] .- c[:, :, n-1:n-1]
     tol(a, b) = 1e-12 .* (absd.(a) .+ absd.(b))
-    improper = (risel .<= tol(c[:, :, 1:1], c[:, :, 2:2])) .| (riser .<= tol(c[:, :, n:n], c[:, :, n-1:n-1])) .|
-               (gl .<= 0.0) .| (gr .<= 0.0)
+    impl = (risel .<= tol(c[:, :, 1:1], c[:, :, 2:2])) .| (gl .<= 0.0)
+    impr = (riser .<= tol(c[:, :, n:n], c[:, :, n-1:n-1])) .| (gr .<= 0.0)
+    improper = impl .| impr
     # ∫ e^{−c} over the segment, anchored at its lower end (−c_a + logseg(L, c_b − c_a) cancels when
     # c_a is huge, e.g. a far point at 1e20 nats)
     lmf = ifelse.(L .> 0.0, .-min.(ca, cb) .+ logseg_d.(L, absd.(cb .- ca)), -Inf)
@@ -688,7 +689,7 @@ function sample_core(k::Consts, pe, c, u1, u2, lim=nothing)
     lmr = .-ca .- log.(ifelse.(gr .> 0.0, gr, 1.0))
     lm = ifelse.(isl, lml, ifelse.(isr, lmr, lmf))
     if lim !== nothing
-        lm, improper = bounded_mass(lm, pa, pb, lim.lo, lim.hi)
+        lm, improper = bounded_mass(lm, pa, pb, lim.lo, lim.hi, impl, impr)
     end
     lmx = maximum(lm; dims=3)
     lim === nothing || (lmx = ifelse.(isfinite.(lmx), lmx, 0.0))
@@ -713,14 +714,15 @@ function sample_core(k::Consts, pe, c, u1, u2, lim=nothing)
 end
 
 """
-Segment log-masses lm restricted to the hard bounds [lo, hi] of the line (segments [pa, pb]; lo and hi
-are points, so every segment lies inside or outside): −Inf outside (the rays included), and the
-improper flag of a bounded line, hi ≤ lo (no interval: t = 0). A bounded line is never improper
-otherwise (its mass is finite). The arrays of either layout (sites last or entries first).
+Segment log-masses lm restricted to the hard bounds [lo, hi] of the line (segments [pa, pb]; a finite lo
+or hi is a point, so every segment lies inside or outside): −Inf outside (the rays included), and the
+improper flag: hi ≤ lo (no interval: t = 0), or an infinite bound on the side of an improper ray (`impl`,
+`impr`: the line does not rise beyond its last point on that side). A line bounded on both sides is never
+improper otherwise (its mass is finite). The arrays of either layout (sites last or entries first).
 """
-function bounded_mass(lm, pa, pb, lo, hi)
+function bounded_mass(lm, pa, pb, lo, hi, impl=false, impr=false)
     inside = (pa .>= lo) .& (pb .<= hi)
-    return ifelse.(inside, lm, -Inf), hi .<= lo
+    return ifelse.(inside, lm, -Inf), (hi .<= lo) .| (isinf.(lo) .& impl) .| (isinf.(hi) .& impr)
 end
 
 "For g < 0 (|gL| ≥ 1e-10): the offset measured from the right end, s − L ≤ 0 (no cancellation for L ≫ s − L)."
