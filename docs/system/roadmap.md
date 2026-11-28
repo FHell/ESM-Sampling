@@ -21,8 +21,33 @@ the season in which the reservoirs of the whole system release, against the gas 
 difference. The moves that could carry it change one unit at two end steps. The predicted growth
 (as $(\Delta t)^{-2}$ in time for the two-end storage moves, as $N$ for the nodal moves) could not
 be tested: no rung resolves these classes, so no exponent is fitted. The hierarchy therefore has to
-show first that it mixes at 40 nodes daily; the ladder comes after. The work, in this order, each
-step measured before the next is built:
+show first that it mixes at 40 nodes daily; the ladder comes after.
+
+What the first attempt at a principled hierarchy showed (ledger E36, [../st_hierarchy.md](../st_hierarchy.md);
+arrays and predictors only, no GPU run):
+- **Coarse line moves do not move more.** A family with one kernel for every tree cell × window of
+  the year (storage power as the Haar function, angles on a tabulated local Laplacian profile,
+  wall-respecting follower charts) moves 0.1–1.3 GWh of hydro per draw at every level pair, as the
+  present moves do: an additive coarse line stops at the nearest of its slots' walls, a scaling
+  chart is held by its Jacobian. Not built further.
+- **Two-slot exchanges are confined by physical walls in time, not by cost.** The long storage
+  move is stopped by zero release, a follower at its bound or shed; no closure rule lets a daily
+  hydro exchange move more than about 0.5 GWh per side (median), and none drifts toward the other
+  start. In space the gas-against-gas exchange (`:xpair`) is cost-neutral, moves about 10 GWh and
+  closes about 0.3 of the regional gap per draw; it runs about once per step.
+- **The capacity scores do not see the seasonal valley at 40 nodes.** Per unit, the Langevin drift
+  is the same at both starts' positions to within the lag probe's tolerance (0.1 of the capex
+  force; gas not resolved). At 256 nodes the solar scores carry the unmet regional mode: ±0.067 of
+  the capex force across the first country contrast (7.5 standard errors).
+- Open, for the user to settle: whether the criterion of the mixing half is the relaxation of the
+  per-unit capacity scores and their coarse spatial contrasts (from far-apart starts, and after a
+  capacity or weather change) instead of the meeting of the starts in every dispatch coordinate.
+  Under either criterion the regional mode has to mix at 256 nodes and beyond.
+- Running or prepared: H18 (do the Haar angle atoms close the export and gas gaps at 40 nodes),
+  H19 (how the operation mixes at 10, 100 and 1 000 times the temperature, and how many rungs a
+  replica-exchange ladder would need).
+
+The work, in this order, each step measured before the next is built:
 
 1. **The instrument** (ledger E34, campaign H15): operation mixing at fixed $(k, x)$ on the device,
    from two far-apart dispatch starts, with observables ordered by scale (dyadic block contrasts in
