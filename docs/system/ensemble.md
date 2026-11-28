@@ -206,7 +206,8 @@ preference of the capacities on `chains40` (ledger E14–E16). It is retired as 
 > level-0 warmup, `device/src/bias_dev.jl`) and the capacity moves `kscale`/`kpeak`/`kop` as moves
 > of a joint density remain for the chains driver (`sampler = "chains"`, the `Config` default),
 > which samples $\rho_0$ (`use_bias = false`) or the bias ensemble. The system's sampler is
-> `sampler = "replicas"` (CPU); the device has no replica sampler yet.
+> `sampler = "replicas"` (CPU) and `device_sampler = "replicas"` on the device
+> ([device.md](device.md) §5.2, §6.2; the replicas' weather moves on the host).
 
 ## 5. The reference measure
 

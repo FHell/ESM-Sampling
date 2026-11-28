@@ -638,5 +638,5 @@ waits for its indicator again).
 > statements about the sampler itself (prior invariance, lag, relaxation, cost per step) stand. The `src/` sampler with the relaxation gate, the separated probe and 8 replicas is
 > campaign H4 ([../campaigns.md](../campaigns.md)). Open: a Rao–Blackwellised score, a gas step of
 > its own, the relaxation of seasonal storage after a burst. The device form of the whole step is
-> built (`device_sampler = "replicas"`, [device.md](device.md) §5.2, §6.2) and verified on arrays;
-> its compiled check is pending.
+> built (`device_sampler = "replicas"`, [device.md](device.md) §5.2, §6.2), verified on arrays and
+> run compiled on the H100 (campaign H14, [../campaigns.md](../campaigns.md)).
