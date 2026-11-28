@@ -142,3 +142,8 @@ summary_scalars.csv (sd and τ of every scalar), summary_gaps.csv; scripts/mixin
 the three runs and of H18 arm A for the groups of (1); the widths of (2) from the scalar records
 (op and W per chain, second half; the summaries' sd of op is over the whole run and both starts);
 the [guards] tables; the score_k_* rows."""
+commit = "eb09f6a6160e93398fec15b518a9e1039a995486"
+created = "2026-11-28T22:32:55+01:00"
+code = "/p/projects/coen/esm/campaigns/H19/code"
+runs = "/p/tmp/hellmann/esm/runs/H19"
+archive = "/p/projects/coen/esm/archive/H19"
