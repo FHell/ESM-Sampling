@@ -34,7 +34,10 @@ smoke runs of the same shapes pollute the fits).
 
 **Next, in this order** (proposed by the session, 2026-11-28; replaces steps 1–2 of the handover
 below, whose steps 3–6 stand but move behind these):
-1. **A move for the collective seasonal coordinate**, designed and tested at 40 nodes daily: energy
+1. **A move for the collective seasonal coordinate** (E36 phase 1 done, 2026-11-28: the space–time
+   hierarchy of docs/st_hierarchy.md, built on arrays and predicted not to pass; decision pending on the
+   alternatives of its §9: lifted coarse lines, coarse proposals with fine re-equilibration, a
+   merit-order follower rule, a run from LP-relaxed starts), designed and tested at 40 nodes daily: energy
    shifted between long windows (dyadic lengths to T/2) for a storage class's units in a tree cell
    together (the groups of `hier.jl`), with the discharge scaled inside each window so that zeros
    stay zeros (the window-energy chart of the handover's step 4), compensated by the dispatchable
@@ -432,6 +435,31 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   nice wrapper as `julia_cmd`; a CLAUDE.md note or a wrapper default would prevent it.
 
 ## Log
+
+### 2026-11-28, evening (E36 phase 1: the space–time hierarchy, by the implementation subagent)
+
+- **Built** (c7578ae, test fixes in the commit after it): `device/src/stx.jl`, one kernel for sites = a cell of the partition tree × a
+  window of the year's bisection at every pair of levels, kinds as data (:S storage tent in a cell, :F
+  dispatch exchanged between the children of a cell with the flows on a tabulated grounded-Laplacian
+  profile, :SF storage exported to the other child, :X the slack exchange), followers in two charts
+  (outputs, headroom) with hard bounds, eight roots; families `:stxs{K}`, `:stxf{K}`, `:stxx{K}` per padded
+  slot count; not scheduled anywhere. Shared code: an infinite hard bound is no point of either sampler
+  form and its side keeps the ray's improperness test (`bounded_mass`; the first-exit families are
+  unchanged); `device/test/exact_lib.jl` (the exactness checks moved out of `test_sblkg.jl`, with checks
+  on a line's region and a bounded inverse-CDF check); `device/test/test_stx.jl`;
+  `device/scripts/stx_predict.jl`; `docs/st_hierarchy.md`.
+- **Verdict of the predictor** (H17 state, 40 × 24 h): every kind at every level pair moves 0.1–1 GWh of
+  hydro per draw (`slong` 0.13, `sblkg` 0.06–0.6), median draw/gap ≈ 10⁻³, no drift; estimate ≈ 10⁴
+  sweeps for the seasonal hydro gap: the construction does not pass the acceptance test, and phase 2 is
+  not recommended in this form (st_hierarchy.md §0, §9). Cause: single exact line draws over many
+  wall-bounded slots move about one slot's slack (nearest wall for additive splits, Jacobian and
+  follower cost for charts).
+- **Tests run** (login01, 4 threads): `test_stx.jl` at 40 × 6 h (`setup40`): rounds and exactness of
+  every family, kind and chart pass (7 254 checks), geometry 133/133 after correcting three of the
+  test's own claims (φ holds on grounded parts only, :SF cancellation likewise, a level's cells nest);
+  `test_sblkg.jl` `SETUPS=b24 PARTS=exact DEVICE_REACTANT=0` 2 346/2 346 with the moved checks. Not run:
+  the compiled form, the other parts of test_sblkg.jl, test_firstexit.jl (touched code: `bounded_mass`,
+  only with infinite bounds).
 
 ### 2026-11-28 (H15 and H17 collected and read; preempted lines resumed; preemption documented)
 
