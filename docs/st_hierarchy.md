@@ -5,7 +5,9 @@
 > nature from the start". Phase 1 is the design, its array-form kernel in `device/src/stx.jl` with
 > deterministic tests (`device/test/test_stx.jl`), and a deterministic predictor on real states
 > (`device/scripts/stx_predict.jl`) that says whether a GPU campaign (phase 2) is worth running. The
-> family is not scheduled in any driver and not described in `system/moves/` yet.
+> family is not scheduled in any driver and not described in `system/moves/` yet. Phase 1b (§10) asks
+> whether the closure rule or the support confines the two-slot exchanges
+> (`device/scripts/exchange_predict.jl`).
 
 ## 0. Verdict of phase 1
 
@@ -30,6 +32,13 @@ slot's mean slack, not of the support's total (the volume argument), so the fram
 move grows with its support") holds in the quadratic idealisation and not at walls. The weakest point is
 therefore not an engineering detail of the kernel but the move type: exact single-line Gibbs updates of a
 collective coordinate whose slots are each confined. §9 names what could change that.
+
+**Phase 1b (§10)** confirms the verdict and locates the cause: `slong`'s 131 MWh are physical slot walls
+(zero release, a follower of the node at its bound), not the followers' cost slope (which alone would
+allow 3–15 GWh); one named gas unit per slot instead of the pro rata followers lifts the time exchange by
+1–5× to its slots' ceiling (median about 0.5 GWh per side for a daily hydro slot), and gas-against-gas in
+space moves 9–10 GWh per draw with drift; but no time exchange, with either rule, drifts toward the other
+start.
 
 What phase 1 built stands on its own: one kernel for every pair of levels and four kinds (:S, :F, :SF,
 :X), exact on arrays by deterministic tests, with the follower charts and the slack exchange as tested
@@ -277,7 +286,8 @@ dispatch running cost.
 
 ### 7.2 What stops the lines
 
-- **Thermally penetrated soft walls.** At equilibrium every soft wall is entered a little (a gas unit at
+- **Thermally penetrated soft walls** (the coarse sites; the two-slot `slong` is stopped by physical
+  walls, §10.1). At equilibrium every soft wall is entered a little (a gas unit at
   −10⁻⁴ of its output, a reservoir storing a few MW more than its inflow on 1–27 days a year, an instant
   beyond its box): the share-preserving rule pushes a unit at −10⁻⁴ further down when its node's output
   rises, an additive tent pushes a reservoir further below zero release. Over hundreds of slots one of them
@@ -377,3 +387,114 @@ families scheduled with a budget per level pair, the compiled form (Reactant CPU
 of :X are the untested construct), the refresh of ψ and the weights when the capacities move, splitting of
 the top-level sites beyond about 10⁶ slots, and the opmix driver with `FAMILIES` including the `:stx`
 buckets.
+
+## 10. Phase 1b: the closure rule or the support?
+
+**Question** (the main session, after phase 1): is the 0.1–1 GWh per draw of §7 the thermal scale of the
+followers' cost slopes (1/(β_v Δc) ≈ 0.8 GWh at 30 €/MWh) rather than a property of the support, so that
+a two-slot exchange closed by *one named unit per slot* of the same carrier at both slots (the UNIT rule:
+a fixed direction, no chart, no Jacobian; cost-neutral when the two units have the same marginal cost)
+would move of the order of the slots' slack, GWh to tens of GWh?
+
+**Instrument.** `device/scripts/exchange_predict.jl` (plain arrays, the H17 state of §7, 4 chains, 8 draws
+per site and chain). Per site and side of t = 0: the *wall chord*, the first point where the wall terms
+together (dispatch box, SoC box, storage power, shed, line) rise 1 nat above t = 0, or the line's hard
+bound, interpolated between the slope-jump points (the potential is linear between them); the *cost
+half-width*, the first point where the running-cost terms alone (dispatch, storage, dump, Jacobian) rise
+5 nats above their running minimum; the wall's name; energy per draw, null and one-sided shares (one
+side's chord below 2 % of the other's), draw/gap and the drift (mean draw toward the other start, in units
+of the gap along the site's direction). The time instance is `:slong` (followers pro rata) and `:slongL`
+with the learned coefficients set to the UNIT rule (β = ηout for the gas unit of the node, 0 for every other
+unit: all 16 hydro nodes have one gas unit), at separations 2, 4, …, 128 and 182 days, one site per hydro
+unit and separation; the space instance is `:xpair` (a gas unit up at node a, the gas unit of node b down,
+the flows by the global re-routing template), 64 random pairs at random days per group. Gas has one
+marginal cost (120.5 €/MWh) at every node, nuclear 11.4, run-of-river 0, so gas–gas is exactly
+cost-neutral. The rows are in `results/stx_predict/exchange/` (ignored by git).
+
+### 10.1 What confines today's two-slot move (`slong`)
+
+Medians over the 64 rows (16 units × 4 chains) of each separation, MWh:
+
+| separation (days) | energy/draw | chord | chord q25 | cost half-width | cost limits a side | one-sided | walls (share of sides) |
+|---|---|---|---|---|---|---|---|
+| 2–182 (8 groups) | 112–163 | 150–244 | 47–84 | 3 200–15 200 | 1–8 % | 0–5 % | storage power 37–55 %, dispatch box 34–44 %, shed 11–20 % |
+
+The energy per draw equals the wall chord; the followers' running cost alone would allow 3–15 GWh and
+limits a side first in at most 8 % of the cases. **The 131 MWh of §7 are set by physical walls of the
+slots, not by the thermal scale of the cost slopes**: the reservoir's zero-release wall (storing more than
+the inflow; 15.5 % of the hydro unit-days of this state release less than 1 % of the rating), a follower
+of the node at its bound (the pro rata rule moves every follower of the node; nuclear runs at ≥ 98.5 % of
+its capacity on three quarters of the days, gas below 0.4 % of its capacity on a quarter of the
+unit-days), and shed on the days without headroom.
+
+### 10.2 The cost-neutral exchange
+
+| instance | energy/draw | chord (q25) | cost half-width | one-sided | null | draw/gap q25/q50/q75 | drift: median, share closing | walls |
+|---|---|---|---|---|---|---|---|---|
+| time, hydro, `slong` pro rata, 2–182 d | 112–163 | 150–244 (47–84) | 3–15 GWh | 0–5 % | 0–3 % | 5·10⁻⁴ / 1.1·10⁻³ / 3·10⁻³ | 10⁻⁶, 50 % | storage power, dispatch box, shed |
+| time, hydro, UNIT rule (gas at the node), 2–182 d | 146–778 | 141–826 (47–114) | 1.5–28 GWh | 0 | 0–5 % | 7·10⁻⁴ / 4·10⁻³ / 1.9·10⁻² | 3·10⁻⁵, 52 % | storage power 54–72 %, dispatch box 20–36 %, shed 2–16 % |
+| space, gas–gas, same country, one day | 10 500 | 9 620 (613) | 14.6 GWh | 0 | 5 % | 0.58 / 1.2 / 2.0 | 0.30, 63 % | dispatch box 99 % |
+| space, gas–gas, other country, one day | 9 260 | 10 500 (587) | 14.8 GWh | 0 | 4 % | 0.46 / 0.84 / 1.9 | 0.27, 68 % | dispatch box 95 %, line 5 % |
+| space, gas up – nuclear down, one day | 186 | 694 (149) | 4.4 GWh; limits 46 % of sides | 80 % | 0 | 0.012 / 0.034 / 0.41 | −2·10⁻⁴, 50 % | dispatch box 96 % |
+
+The per-separation medians of the time rows scatter by a factor of 5 (16 sites per separation, one state)
+without a trend in the separation. **The slot-slack ceiling** of the time exchange, from the state alone
+(per side the smallest of the reservoir's release slack at the two slots, the SoC room over the plateau
+and, for the UNIT rule, the gas unit's output and headroom at the node; 200 random sites × 4 chains per
+separation): hydro alone 430–610 MWh median per side (q25 90–120, q75 4.7–6.1 GWh; 16–19 % of the sides
+below 50 MWh), with the gas unit 240–430 MWh median, at every separation from 2 to 182 days. No closure
+rule of a two-slot hydro exchange at daily slots can exceed the first number.
+
+**Reading.**
+- The hypothesis holds in its form and fails in its numbers. A UNIT-rule exchange moves of the order of
+  its slots' slack: gas against gas in space 9–10 GWh per draw, about the gap along the pair (draw/gap
+  ≈ 1) and with a drift toward the other start (median 0.3 of the gap per draw, 63–68 % of the draws
+  closing); the UNIT rule in time lifts `slong` by 1–5× to the ceiling of the slots. But the slack of a
+  hydro slot is the reservoir's release on one day, median about 0.5 GWh, and that is what confines the
+  time exchange, with any closure: the support, not the rule.
+- Thermal confinement appears where the two units differ in marginal cost: gas against nuclear moves
+  186 MWh per draw (1/(β_v Δc) = 230 MWh at Δc = 109 €/MWh), the cost limits half of the sides, and 80 %
+  of the sites are one-sided (nuclear at its capacity). The present `slong` is not of this kind (§10.1).
+- The space exchange is not new: `:xpair` (two units at two nodes, the global re-routing) is a UNIT-rule
+  exchange and already relaxes the day-by-day placement of gas in O(1) draws. It keeps the system's gas
+  output per day, so it cannot move the system-wide seasonal gas coefficient.
+- The time exchanges show no drift with either rule (median 10⁻⁶–3·10⁻⁵ of the gap per draw, 50–52 %
+  closing): in both starts each hydro pair line sits at its own conditional optimum, and the gap of
+  10²–10³ draws along it is not an imbalance of the pair.
+
+### 10.3 Theory: random exchanges on a simplex (theorems) and what carries over (analogy)
+
+Theorems (as cited by the main session; the statements were not re-checked against the papers here),
+for the uniform distribution on the simplex {x ≥ 0, Σ x_i = 1} of n coordinates:
+- The Gibbs sampler that picks a random pair (i, j) and redraws x_i uniformly on [0, x_i + x_j] (a Kac-type
+  walk) mixes in O(n log n) updates (A. Smith, "A Gibbs sampler on the n-simplex", Ann. Appl. Probab.
+  2014): O(log n) sweeps.
+- With nearest-neighbour pairs only (i, i+1), the mixing time is of order n³ log n updates (Randall and
+  Winkler 2005, mixing of points on an interval): n² sweeps, the diffusive scale.
+
+Analogy (not a theorem for this target, which has per-slot boxes and piecewise linear costs): a UNIT-rule
+exchange is a pair update of two slots' contents of a conserved quantity, exact on its line. The theorems
+say that pairs at all separations (the dyadic separations of `slong`, random partners in space) beat
+neighbour pairs by n², and that a move of one slot's content per draw suffices: the mixing comes from the
+contraction of each update (a pair redrawn toward its conditional mean), not from steps of the size of
+the collective gap. So the energy per draw ≪ gap of §7.3 is not by itself a disproof of fast mixing; the
+measurable condition is the drift per draw toward the other start, which the theorem's contraction
+implies on a flat landscape. It is there for gas in space (0.3 of the gap per draw) and absent for hydro
+in time with either rule: the hydro slots of each start are confined relative to each other by their
+walls (release floor, the nodes' followers), so the seasonal hydro gap does not decompose into pair
+imbalances that pair exchanges contract. This corrects the reading of §7.3: the 2·10⁴ sweeps there are
+the diffusive estimate; the reason the starts will not meet is the missing drift, which the
+simplex analogy turns from a side remark into the criterion.
+
+**What stops it, and what phase 2 would need.** The verdict of §0 stands with this refinement: the
+closure rule is a factor 1–5 in time (pro rata → one named unit), the support's slot slack is the
+ceiling (median 0.5 GWh per side for a daily hydro slot), and no two-slot exchange in time has drift on
+these states. A cost-neutral exchange family (one kernel, separation and partner as data, O(1) slots per
+site) would replace `slong`, the `sxlong*`, `spair0` and `xloc*/xpair` pairs only at the same energy and
+with the same missing drift; it is not worth a phase 2 on its own. Step 3 of the phase-1b plan (the
+direct sweeps on arrays) was not run: step 2 was negative for the time direction, and the space direction
+is positive but already built and cannot move the seasonal coefficients. Open: whether the missing drift
+means the starts are in a broad equilibrium (both inside the seasonal coordinate's equilibrium spread)
+or confined relative to each other by walls that only a coordinated move of many slots opens (§9: a lifted
+line, a coarse proposal with fine re-equilibration); a run from an LP state and the slack scaling with
+the step length (§9) separate the two.

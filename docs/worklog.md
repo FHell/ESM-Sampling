@@ -35,8 +35,9 @@ smoke runs of the same shapes pollute the fits).
 **Next, in this order** (proposed by the session, 2026-11-28; replaces steps 1–2 of the handover
 below, whose steps 3–6 stand but move behind these):
 1. **A move for the collective seasonal coordinate** (E36 phase 1 done, 2026-11-28: the space–time
-   hierarchy of docs/st_hierarchy.md, built on arrays and predicted not to pass; decision pending on the
-   alternatives of its §9: lifted coarse lines, coarse proposals with fine re-equilibration, a
+   hierarchy of docs/st_hierarchy.md, built on arrays and predicted not to pass; phase 1b, §10: the
+   two-slot exchanges are confined by their slots' physical slack, not by the closure rule, and the time
+   exchanges have no drift with either rule; decision pending on the alternatives of its §9: lifted coarse lines, coarse proposals with fine re-equilibration, a
    merit-order follower rule, a run from LP-relaxed starts), designed and tested at 40 nodes daily: energy
    shifted between long windows (dyadic lengths to T/2) for a storage class's units in a tree cell
    together (the groups of `hier.jl`), with the discharge scaled inside each window so that zeros
@@ -435,6 +436,25 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   nice wrapper as `julia_cmd`; a CLAUDE.md note or a wrapper default would prevent it.
 
 ## Log
+
+### 2026-11-28, late evening (E36 phase 1b: closure rule or support, by the implementation subagent)
+
+- **Built** (the commit of this entry): `device/scripts/exchange_predict.jl`, diagnostics on arrays only
+  (no kernel code): per site and side the wall chord (first 1-nat rise of the wall terms, or the hard
+  bound, interpolated between the slope-jump points) against the cost half-width (5 nats of the running
+  cost terms alone); the UNIT rule as `:slongL` with β = ηout for the node's gas unit and 0 otherwise;
+  space sites for `:xpair`; energy, null and one-sided shares, draw/gap, drift.
+- **Result** (H17 state, docs/st_hierarchy.md §10): `slong`'s 112–163 MWh per draw are its wall chord
+  (zero release 37–55 %, a follower at its bound 34–44 %, shed 11–20 %); the running cost alone would
+  allow 3–15 GWh. UNIT rule in time: 146–778 MWh, at the slots' ceiling computed from the state (hydro
+  release slack median 0.43–0.61 GWh per side at every separation 2–182 days); no drift with either rule
+  (median 10⁻⁶–3·10⁻⁵ of the gap per draw). Space gas–gas (`:xpair`, cost-neutral): 9–10 GWh per draw,
+  draw/gap ≈ 1, drift 0.3 of the gap per draw, but it keeps the system's daily gas output. Gas–nuclear:
+  186 MWh, thermal (1/(β_v Δc) = 230 MWh), 80 % one-sided. Step 3 (direct sweeps) not run: step 2 is
+  negative for the time direction. The phase-1 verdict stands; the drift, not the step size, is the
+  criterion (the simplex analogy, §10.3).
+- **Tests**: none new (no kernel code changed); the script was run end to end on login01 (4 threads,
+  about 20 s per instance after the session's start-up).
 
 ### 2026-11-28, evening (E36 phase 1: the space–time hierarchy, by the implementation subagent)
 
