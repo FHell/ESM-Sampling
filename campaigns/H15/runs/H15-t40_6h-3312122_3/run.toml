@@ -1,0 +1,84 @@
+[[attempt]]
+run_id = "H15-t40_6h-3312122_3"
+campaign = "H15"
+config = "campaigns/H15/t40_6h.toml"
+config_sha = "9e0ca491adc08d0e"
+commit = "c2d6b8cbc922541d318fea5f6f318dadb4384bb5"
+julia = "1.12.2"
+data = "data/processed/model.h5"
+data_sha = "b62cfaec5b0e0efd"
+mode = "script"
+command = "julia --project=device -t 16 device/scripts/opmix_device.jl /p/tmp/hellmann/esm/runs/H15/H15-t40_6h-3312122_3/config.toml heuristic 30000"
+job_id = "3312149"
+array_task = "3"
+partition = "gpu"
+qos = "gpupreempt"
+nodes = "csl14c252"
+cpus = 16
+threads = "julia 16, blas 1, omp 1, lp 16"
+line_env = "XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all FAMTIME=1"
+gpus = "1"
+mem_mb = "163840"
+restart_count = 0
+start = "2026-11-18T15:59:25+01:00"
+end = "2026-11-19T11:01:03+01:00"
+exit = 75
+status = "checkpointed"
+signal = "TERM"
+elapsed = "19:01:27"
+max_rss = ""
+total_cpu = "00:00:00"
+energy_j = "0"
+outputs = [
+    "config.toml 520",
+    "stages.csv 275",
+    "run.toml 896",
+    "config.orig.toml 813",
+    "gpu_mem.csv 378946",
+    "run.log 117730",
+]
+
+[[attempt]]
+run_id = "H15-t40_6h-3312122_3"
+campaign = "H15"
+config = "campaigns/H15/t40_6h.toml"
+config_sha = "9e0ca491adc08d0e"
+commit = "c2d6b8cbc922541d318fea5f6f318dadb4384bb5"
+julia = "1.12.2"
+data = "data/processed/model.h5"
+data_sha = "b62cfaec5b0e0efd"
+mode = "script"
+command = "julia --project=device -t 16 device/scripts/opmix_device.jl /p/tmp/hellmann/esm/runs/H15/H15-t40_6h-3312122_3/config.toml heuristic 30000"
+job_id = "3655738"
+array_task = "3"
+partition = "gpu"
+qos = "gpupreempt"
+nodes = "csl14c242"
+cpus = 16
+threads = "julia 16, blas 1, omp 1, lp 16"
+line_env = "XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all FAMTIME=1"
+gpus = "1"
+mem_mb = "163840"
+restart_count = 0
+start = "2026-11-28T15:12:19+01:00"
+end = "2026-11-28T19:34:47+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "04:22:28"
+max_rss = "46120984K"
+total_cpu = "05:48:05"
+energy_j = "32727310"
+outputs = [
+    "config.toml 520",
+    "stages.csv 640",
+    "run.toml 1943",
+    "config.orig.toml 813",
+    "gpu_mem.csv 465657",
+    "summary_scales.csv 113002",
+    "family_cost.csv 1516",
+    "run.log 145824",
+    "summary_scalars.csv 1143",
+    "summary_opmix.toml 7430",
+]
+

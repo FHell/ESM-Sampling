@@ -1,0 +1,334 @@
+A_EVERY = 1
+B_EVERY = 15
+KA = 1
+KB = 16
+N = 40
+REDRAW_EVERY = 10
+T = 1460
+backend = "gpu"
+capacities = "heuristic"
+capacity_source = "daily reference level, weather year 2013"
+classes = 1068
+commit = "c2d6b8cbc922541d318fea5f6f318dadb4384bb5"
+compile_s = 419.877003625
+config = "/p/tmp/hellmann/esm/runs/H15/H15-t40_6h-3312122_3/config.toml"
+data = "data/processed/model.h5"
+data_sha = "b62cfaec5b0e0efd"
+device_s_per_sweep = 1.9100229579751922
+dt_hours = 6.0
+families = "all"
+fams = ["gen0", "pair0", "soc", "link", "theta3", "theta5", "theta", "spair0", "tsoc", "tpot", "sblk2", "sblk4", "sblk8", "sblk16", "sblk32", "sblkg2", "sblkg4", "sblkg8", "sblkg16", "sblkg32", "cell1", "cell2", "cell3", "cellpair1", "cellpair2", "cellpair3", "xloc", "xlocc", "xpair", "slong", "slevel", "sxpair", "sxpairn", "sxlong", "sxlongn"]
+host_download_s_per_record = 0.10994331144198342
+host_observe_s_per_record = 0.11405531172930453
+host_s_per_record = 0.7866635615841736
+nchains = 4
+op_device_vs_host_rel_max = 2.557703790922291e-14
+peak_host_memory_GB = 43.26334762573242
+plan_s = 141.994876411
+redraw_s_per_call = 26.935850914088523
+redraw_wait_s = 2661.2775342464447
+redraws = 482
+reference_level = [40, 24]
+restarts = 1
+run_id = "H15-t40_6h-3312122_3"
+seed = 1
+sweeps = 30000
+weather_year = 2013
+
+[analysis]
+N = 40
+T = 1460
+device_s_per_sweep = 1.9100229579751922
+dt_hours = 6.0
+lag_A = 1
+lag_B = 15
+records_A = 30000
+records_B = 2000
+sweeps = 30000
+
+    [analysis.scalars.co2]
+    drifting = false
+    meet_sweep = 23701
+    sd = 34357.49953048981
+    tau = 631.0425773393364
+    unresolved = true
+
+    [analysis.scalars.drift]
+    drifting = true
+    meet_sweep = 1
+    sd = 2.0901778610599636e-9
+    tau = 1.566002736662723
+    unresolved = true
+
+    [analysis.scalars.dump]
+    drifting = false
+    meet_sweep = 15901
+    sd = 134287.728463368
+    tau = 978.0012869410766
+    unresolved = true
+
+    [analysis.scalars.gen]
+    drifting = false
+    meet_sweep = 23701
+    sd = 8.778254858011272e6
+    tau = 639.1563214028976
+    unresolved = true
+
+    [analysis.scalars.op]
+    drifting = false
+    meet_sweep = 22501
+    sd = 9.968675961317793e6
+    tau = 703.7352946950972
+    unresolved = true
+
+    [analysis.scalars.penalty]
+    drifting = false
+    meet_sweep = 1
+    sd = 4.0273722459539245e6
+    tau = 1.1006793775645558
+    unresolved = false
+
+    [analysis.scalars.score_k_H2]
+    drifting = false
+    meet_sweep = 1
+    sd = 27.453798906274223
+    tau = 1.0582252081629584
+    unresolved = false
+
+    [analysis.scalars.score_k_battery]
+    drifting = true
+    meet_sweep = 1
+    sd = 13.122453330997903
+    tau = 0.9969157613540716
+    unresolved = true
+
+    [analysis.scalars.score_k_gas]
+    drifting = false
+    meet_sweep = 1
+    sd = 14.872998863482918
+    tau = 1.0012573881125972
+    unresolved = false
+
+    [analysis.scalars.score_k_offwind]
+    drifting = false
+    meet_sweep = 1
+    sd = 10.675867735564163
+    tau = 0.9864364878497911
+    unresolved = false
+
+    [analysis.scalars.score_k_onwind]
+    drifting = false
+    meet_sweep = 1
+    sd = 9.968715060216455
+    tau = 0.9884523872115321
+    unresolved = false
+
+    [analysis.scalars.score_k_solar]
+    drifting = true
+    meet_sweep = 1
+    sd = 2.4758321309984987
+    tau = 1.0537335085295585
+    unresolved = true
+
+    [analysis.scalars.shed]
+    drifting = true
+    meet_sweep = 1
+    sd = 526.1351499753595
+    tau = 0.9971406469879182
+    unresolved = true
+
+    [analysis.scalars.storage]
+    drifting = false
+    meet_sweep = 11401
+    sd = 1848.4719808868012
+    tau = 1582.8656108508903
+    unresolved = true
+
+    [analysis.slowest_per_field.dump]
+    slevel = "c3"
+    tau_max = 4307.985876013286
+    tdepth = 10
+    unresolved_in_field = 3
+
+    [analysis.slowest_per_field.export]
+    slevel = "n3"
+    tau_max = 16518.26459609952
+    tdepth = 6
+    unresolved_in_field = 495
+
+    [analysis.slowest_per_field.gen_gas]
+    slevel = "net"
+    tau_max = 9935.765906646295
+    tdepth = 1
+    unresolved_in_field = 1088
+
+    [analysis.slowest_per_field.gen_nuclear]
+    slevel = "net"
+    tau_max = 1768.4290181570614
+    tdepth = 7
+    unresolved_in_field = 12
+
+    [analysis.slowest_per_field.gen_ror]
+    slevel = "net"
+    tau_max = 152.69015644991384
+    tdepth = 10
+    unresolved_in_field = 1
+
+    [analysis.slowest_per_field.shed]
+    slevel = "n2"
+    tau_max = 17.83438462797701
+    tdepth = 5
+    unresolved_in_field = 0
+
+    [analysis.slowest_per_field.stored_H2]
+    slevel = "n2"
+    tau_max = 68.23791538477576
+    tdepth = 2
+    unresolved_in_field = 2
+
+    [analysis.slowest_per_field.stored_PHS]
+    slevel = "c1"
+    tau_max = 10011.84651029213
+    tdepth = 2
+    unresolved_in_field = 599
+
+    [analysis.slowest_per_field.stored_battery]
+    slevel = "c0"
+    tau_max = 1855.0536944317691
+    tdepth = 10
+    unresolved_in_field = 12
+
+    [analysis.slowest_per_field.stored_hydro]
+    slevel = "c2"
+    tau_max = 10127.122896167892
+    tdepth = 3
+    unresolved_in_field = 633
+
+[family_s_per_sweep]
+cell1 = 0.0017781453333333332
+cell2 = 0.006902683
+cell3 = 0.000660708
+cellpair1 = 0.002385194666666667
+cellpair2 = 0.008297952333333332
+cellpair3 = 0.0007357743333333334
+gen0 = 0.0012941223333333334
+link = 0.0005416383333333334
+pair0 = 0.0026202563333333332
+sblk16 = 0.030122538
+sblk2 = 0.03063119066666667
+sblk32 = 0.026523210000000002
+sblk4 = 0.03446623966666667
+sblk8 = 0.03151160133333333
+sblkg16 = 0.14785265333333333
+sblkg2 = 0.16429911966666666
+sblkg32 = 0.16677308333333332
+sblkg4 = 0.13166954533333333
+sblkg8 = 0.14090279966666666
+slevel = 0.017889892666666667
+slong = 0.588170932
+soc = 0.008412764666666668
+spair0 = 0.012503046666666668
+sxlong = 0.017498688000000002
+sxlongn = 0.091558209
+sxpair = 0.012232563333333333
+sxpairn = 0.0044552613333333334
+theta = 0.0025584896666666665
+theta3 = 0.0023536203333333334
+theta5 = 0.004876566333333333
+tpot = 0.092451087
+tsoc = 0.03318254166666667
+xloc = 0.010221801
+xlocc = 0.014633678666666665
+xpair = 0.009505366999999999
+
+[guards.sblk2]
+cap = 0.0
+cap_rate = 0.0
+root = 1.0
+
+[jump_caps]
+cell1 = 196
+cell2 = 79
+cellpair1 = 288
+cellpair2 = 124
+sblk16 = 169
+sblk32 = 289
+sblk4 = 82
+sblk8 = 109
+sblkg16 = 1807
+sblkg2 = 636
+sblkg32 = 3153
+sblkg4 = 805
+sblkg8 = 1141
+slevel = 9079
+slong = 8658
+sxlong = 17446
+sxlongn = 17551
+sxpair = 706
+sxpairn = 76
+tpot = 141
+xloc = 147
+xlocc = 244
+xpair = 742
+
+[moves_per_chain_sweep]
+cell1 = 1460
+cell2 = 14600
+cell3 = 58400
+cellpair1 = 1460
+cellpair2 = 11680
+cellpair3 = 40880
+gen0 = 102200
+link = 11680
+pair0 = 46720
+sblk16 = 10530
+sblk2 = 85176
+sblk32 = 5148
+sblk4 = 42471
+sblk8 = 21294
+sblkg16 = 3060
+sblkg2 = 24752
+sblkg32 = 1530
+sblkg4 = 12342
+sblkg8 = 6154
+slevel = 59
+slong = 1888
+soc = 170820
+spair0 = 170820
+sxlong = 17
+sxlongn = 124
+sxpair = 1314
+sxpairn = 4762
+theta = 8760
+theta3 = 18980
+theta5 = 29200
+tpot = 56940
+tsoc = 170820
+xloc = 3972
+xlocc = 3952
+xpair = 1345
+
+[starts]
+amp = 0.5
+hmin = 24.0
+line_scale_mean = 0.9032170597456556
+linefrac = 0.9
+redispatch_MW_mean = 44405.86832467346
+steps_scaled_by_line_limits = 5840
+tilt = 0.8
+
+    [starts.A]
+    dump_MWh = 8.606636914993242e8
+    gen = 1.4295648242766544e11
+    op = 7.603411779912479e11
+    penalty = 0.0
+    shed_MWh = 2.0436028011995676e8
+    storage = 536746.2156701642
+
+    [starts.B]
+    dump_MWh = 8.582555090041802e8
+    gen = 1.3531121180349951e11
+    op = 7.454593189691962e11
+    penalty = 0.0
+    shed_MWh = 2.0195209762482002e8
+    storage = 536746.2156701651
