@@ -7,7 +7,8 @@
 > (`device/scripts/stx_predict.jl`) that says whether a GPU campaign (phase 2) is worth running. The
 > family is not scheduled in any driver and not described in `system/moves/` yet. Phase 1b (§10) asks
 > whether the closure rule or the support confines the two-slot exchanges
-> (`device/scripts/exchange_predict.jl`).
+> (`device/scripts/exchange_predict.jl`); phase 1c (§11) whether the per-unit capacity scores see the
+> unmet coordinates (`device/scripts/score_gap.jl`).
 
 ## 0. Verdict of phase 1
 
@@ -39,6 +40,13 @@ allow 3–15 GWh); one named gas unit per slot instead of the pro rata followers
 1–5× to its slots' ceiling (median about 0.5 GWh per side for a daily hydro slot), and gas-against-gas in
 space moves 9–10 GWh per draw with drift; but no time exchange, with either rule, drifts toward the other
 start.
+
+**Phase 1c (§11)**: at 40 nodes the per-unit capacity scores do not differ between the two starts
+(no unit beyond 3 SE; per-unit precision 0.02–0.08 of the capex force for renewables and storage, 0.26
+for gas), so the unmet seasonal coordinate is invisible to the capacity step there; at 256 nodes the
+solar scores carry the unmet regional mode (±0.067 ± 0.009 of the capex force across the first country
+contrast). The acceptance criterion should be the relaxation of the per-unit scores and their coarse
+spatial contrasts, not the meeting of every operation coordinate.
 
 What phase 1 built stands on its own: one kernel for every pair of levels and four kinds (:S, :F, :SF,
 :X), exact on arrays by deterministic tests, with the follower charts and the slack exchange as tested
@@ -498,3 +506,97 @@ means the starts are in a broad equilibrium (both inside the seasonal coordinate
 or confined relative to each other by walls that only a coordinated move of many slots opens (§9: a lifted
 line, a coarse proposal with fine re-equilibration); a run from an LP state and the slack scaling with
 the step length (§9) separate the two.
+
+## 11. Phase 1c: do the capacity scores see the unmet coordinates?
+
+**Question** (the main session): the operation sampler exists to feed the capacity step, whose drift is
+−β_k∂K + r s̄ with the sampled capacity score s̄ per unit (system/ensemble.md §4.2, `cap_score`,
+r = β_k/β_v = 10⁻³). In H15 the carrier sums of the scores agree between the two starts from the first
+sweep on at 40 nodes while the seasonal coordinates stay 8–9 sd apart; at 256 nodes they differ for
+thousands of sweeps. Do the *per-unit* scores differ between the two positions in the valley, and by how
+much in the units of the lag probe's gap (system/sampler.md §11.4: r ΔŜ/β_k∂K, tolerance 0.1)?
+
+**Instrument.** `device/scripts/score_gap.jl` (plain arrays, login01, 4 threads). From the final snapshot of
+an H15 run (read with the current code: the snapshot layout and `opmix_lib.jl` are unchanged since the
+campaign's commit c2d6b8c, and the scalars of the read state match the run's summary), sweeps of the fast
+families only (`FAMILIES_FAST`: in this model `:gen0`, `:pair0`, `:soc`, `:link`, `:theta3`, `:theta5`,
+`:theta`), which average the scores over the fast fluctuations at a fixed position in the valley; after
+every sweep the score s and the capex force f = β_k∂K/∂k of every investable unit. Per unit the chain
+means after a burn-in, their SEs (per-sweep sd × √(τ/n), τ the integrated autocorrelation time per chain),
+the between-start difference D = mean(chains 1–2) − mean(chains 3–4) and the within-start differences
+(1 − 2, 3 − 4) as the null, all as r D/f: the difference of the unit's Langevin drift between the two
+positions in units of its capex force.
+
+- 40 × 24 h: `H15-t40_24h-3312122_1`, sweep 40 000, heuristic capacities; 100 sweeps (761 s), burn-in 10.
+- 256 × 24 h: `H15-n256_24h-3312122_7`, sweep 20 000; 20 sweeps (853 s, 43 s per sweep), burn-in 2.
+
+**The slow coordinates stay in place** under the fast sweeps (tier-B classes at time depths ≤ 2, the
+change of the starts' gap over the sweeps in units of the gap, median over the class): at 40 nodes the
+unmet seasonal hydro classes (net and first country contrast at depths 1–2, gap 7–21 times the
+within-start difference) move by 0.02–0.4 % of their gap, the unmet net gas classes (gap 5–21 times)
+by 0.7–3 % (21 % for the annual mean); the regional gas classes have met at this sweep (gap 0.1–1.5
+times within). At 256 nodes the unmet classes are mostly regional and long: export of the first country
+contrast (gap 59 times within; changes 0.02 %), gas (gap 18; 0.9 %), nuclear (gap 22–94; 2–8 %, one class 77 %).
+
+### 11.1 Per-unit scores at 40 nodes (the seasonal mode unmet, the regional mode met)
+
+| field | units | beyond 3 SE: between / within | mean z²: between / within | median SE of r D/f | largest \|r D/f\| (z) | field: r ΣD/Σf ± SE | H15, last block: r ΔΣs/Σf | r ⟨Σs⟩/Σf | sweeps for SE 0.1 per unit |
+|---|---|---|---|---|---|---|---|---|---|
+| onwind | 40 | 0 / 0 | 0.66 / 0.85 | 0.078 | 0.14 (1.0) | 0.0005 ± 0.013 | −0.0012 | 1.75 | 67 |
+| solar | 40 | 0 / 0 | 1.00 / 0.80 | 0.059 | 0.12 (2.3) | 0.009 ± 0.010 | −0.0006 | 1.45 | 40 |
+| offwind | 19 | 0 / 0 | 1.16 / 0.96 | 0.076 | 0.13 (1.7) | −0.007 ± 0.017 | 0.0007 | 1.75 | 59 |
+| gas | 40 | 0 / 0 | 0.96 / 0.80 | 0.26 | 0.53 (−2.1) | 0.044 ± 0.041 | −0.0039 | 0.012 | 665 |
+| battery | 40 | 0 / 0 | 0.94 / 0.99 | 0.044 | 0.09 (−2.1) | 0.010 ± 0.007 | −0.0009 | 0.74 | 20 |
+| H₂ | 40 | 0 / 0 | 0.88 / 0.92 | 0.023 | 0.15 (2.2) | −0.003 ± 0.004 | 0.0000 | 1.44 | 6 |
+
+The per-sweep noise of a unit's score is large (r sd/f 0.2–2.3; the balance subgradient switches
+between c_shed and −c_dump at every node and step whose residual crosses zero), its τ is about one sweep
+(1.1–1.3). No unit differs between the starts beyond 3 SE, the mean z² of the between-start differences
+equals that of the within-start ones (both ≈ 1), and the projection on the first country contrast (the
+spatial pattern of the starts, `tilt_sign`) is zero within its SE for every field (|a| ≤ 0.015, z ≤ 1).
+What this excludes: a per-unit drift difference above 3 SE (0.07 for H₂, 0.13 battery, 0.18 solar,
+0.23 offwind and onwind, 0.8 gas), an rms difference over a field's units above about half its SE
+(0.01–0.04; gas 0.13), and a field-level difference above 0.004 (H15's 40 000 sweeps).
+
+### 11.2 Per-unit scores at 256 nodes (the regional mode unmet)
+
+| field | units | beyond 3 SE: between / within | mean z²: between / within | median SE | field: r ΣD/Σf ± SE | H15, last block | projection on the first country contrast: a ± SE (z); within |
+|---|---|---|---|---|---|---|---|
+| onwind | 256 | 2 / 1 | 0.99 / 1.06 | 0.11 | −0.002 ± 0.008 | −0.007 | 0.020 ± 0.008 (2.4); −0.023, 0.010 |
+| solar | 256 | 0 / 3 | 1.19 / 1.04 | 0.14 | −0.024 ± 0.009 | −0.027 | **0.067 ± 0.009 (7.5)**; −0.014, 0.009 |
+| offwind | 64 | 0 / 0 | 1.12 / 1.10 | 0.079 | −0.002 ± 0.011 | 0.003 | 0.000 ± 0.011 |
+| gas | 256 | 0 / 1 | 0.95 / 1.00 | 0.26 | −0.000 ± 0.020 | −0.001 | 0.020 ± 0.020 (1.0) |
+| battery | 256 | 1 / 4 | 0.98 / 0.99 | 0.097 | 0.002 ± 0.006 | 0.000 | 0.004 ± 0.006 |
+| H₂ | 256 | 3 / 5 | 1.28 / 1.12 | 0.11 | −0.001 ± 0.007 | 0.005 | −0.017 ± 0.007 (−2.3) |
+
+(Within: 2 × units tests. τ from 18 samples is floored at 1, so the SEs are a little optimistic.) Unit by
+unit nothing stands out of the noise, but the solar scores carry the starts' spatial pattern: per unit
++0.067 of the capex force in one half of the first country contrast and −0.067 in the other (correlation
+0.42 over 256 nodes; the finer contrasts give nothing, the within-start projections are zero). That is
+the regional mode (A raises the dispatchable output of one half and lowers the other's, so the balance
+subgradient that a solar unit sees differs by half), not the seasonal storage. The carrier sums hide it
+because the halves cancel; the summed difference −0.024 is the remainder. Onwind (+0.020, 2.4 SE) and
+H₂ (−0.017, −2.3 SE) may carry it weakly.
+
+### 11.3 What follows for the acceptance criterion
+
+- **At 40 nodes the scores do not see the unmet seasonal coordinate** to within 0.07–0.23 per unit for
+  the renewables and storage (3 SE; gas 0.8), 0.01–0.04 rms per field and 0.004 per carrier sum: the
+  per-unit Langevin drift is the same at the two positions in the seasonal valley to within the probe
+  tolerance (0.1) except for gas, whose per-unit score is not resolved in 100 sweeps (665 needed) and
+  whose mean score is 1 % of its capex force at these capacities. Mixing along the seasonal hydro/gas
+  coordinate is then not required for the capacity marginal at this size, at this precision.
+- **At 256 nodes the regional mode is seen** by the solar scores at 0.067 ± 0.009 per unit: below the
+  tolerance of 0.1 but resolved, and at a position (sweep 20 000) where the regional gaps have already
+  shrunk; earlier in the relaxation, or at larger N, it may exceed it. The regional (first country
+  contrast) dispatch/export coordinate is the one that has to mix for the capacity marginal.
+- **Proposed criterion**: not the meeting of every slow operation coordinate, but the relaxation of the
+  per-unit scores (r s̄/β_k∂K per unit, and their projections on the coarse spatial contrasts) from
+  far-apart starts and after a capacity or weather change, to within the probe tolerance; with the
+  coarse contrasts as the sensitive statistic, since the noise of a single unit's score needs 6–670 sweeps
+  (fast families, 40 nodes) for an SE of 0.1, while a contrast over many units resolves 0.01 in tens of
+  sweeps.
+- Not verified: one state per size (heuristic capacities, not stationary: r⟨s⟩/f 1.4–1.8 for the
+  renewables, 0.01–0.08 for gas), 100 and 20 sweeps, the fast families only (a score that depends on a
+  coordinate only the slow families move is seen here only through its value at the frozen position,
+  which is the intent), and no LP-capacity state.

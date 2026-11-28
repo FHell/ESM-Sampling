@@ -37,7 +37,8 @@ below, whose steps 3–6 stand but move behind these):
 1. **A move for the collective seasonal coordinate** (E36 phase 1 done, 2026-11-28: the space–time
    hierarchy of docs/st_hierarchy.md, built on arrays and predicted not to pass; phase 1b, §10: the
    two-slot exchanges are confined by their slots' physical slack, not by the closure rule, and the time
-   exchanges have no drift with either rule; decision pending on the alternatives of its §9: lifted coarse lines, coarse proposals with fine re-equilibration, a
+   exchanges have no drift with either rule; phase 1c, §11: at 40 nodes the per-unit capacity scores do
+   not see the unmet seasonal mode, at 256 nodes the solar scores see the regional mode; decision pending on the alternatives of its §9: lifted coarse lines, coarse proposals with fine re-equilibration, a
    merit-order follower rule, a run from LP-relaxed starts), designed and tested at 40 nodes daily: energy
    shifted between long windows (dyadic lengths to T/2) for a storage class's units in a tree cell
    together (the groups of `hier.jl`), with the discharge scaled inside each window so that zeros
@@ -436,6 +437,25 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   nice wrapper as `julia_cmd`; a CLAUDE.md note or a wrapper default would prevent it.
 
 ## Log
+
+### 2026-11-28, night (E36 phase 1c: do the capacity scores see the unmet coordinates?, by the implementation subagent)
+
+- **Built** (the commit of this entry): `device/scripts/score_gap.jl` (arrays only): from an H15 snapshot,
+  sweeps of `FAMILIES_FAST`, the capacity score and capex force of every investable unit per sweep,
+  per unit the between-start against the within-start differences with SEs (τ per chain), in drift units
+  r D/f (r = β_k/β_v); per-field summaries (z², projections on the country contrasts); the slow classes
+  before and after. Runs: 40 × 24 h (sweep 40 000) 100 sweeps in 761 s; 256 × 24 h (sweep 20 000)
+  20 sweeps in 853 s; rows in `results/score_gap/` (ignored by git).
+- **Result** (docs/st_hierarchy.md §11): the fast sweeps leave the unmet classes in place (seasonal hydro
+  0.02–0.4 % of its gap). At 40 nodes no unit's score differs between the starts (0 beyond 3 SE in every
+  field, mean z² ≈ 1 between and within, median SE 0.02–0.08 of the capex force, gas 0.26; carrier sums
+  ≤ 0.004 from H15's record): the seasonal valley is invisible to the capacity step at this precision.
+  At 256 nodes the solar scores carry the unmet regional mode: ±0.067 ± 0.009 per unit across the first
+  country contrast (z 7.5; within-start projections zero), onwind 0.020 (2.4 SE), H₂ −0.017 (−2.3 SE).
+  Proposed criterion: the relaxation of the per-unit scores and their coarse contrasts from far-apart
+  starts and after capacity/weather changes.
+- **Tests**: none (diagnostic script, no kernel code). The H15 snapshots read with the current code
+  (unchanged layout since c2d6b8c; scalars match the runs' summaries).
 
 ### 2026-11-28, late evening (E36 phase 1b: closure rule or support, by the implementation subagent)
 
