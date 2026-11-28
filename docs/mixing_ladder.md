@@ -330,12 +330,21 @@ family against the fast ones in GPU seconds. Expected outcome (estimate, from th
 daily rungs resolve, the seasonal storage classes stop resolving at 6 h or below (lower bounds
 16–600× the daily τ), the long-range classes grow with N.
 
+**Outcome** (collected 2026-11-28; campaigns.md, row H15): the expectation was wrong at its first
+step. The daily rungs do not resolve either: after 40 000 sweeps at 40 nodes the starts have not
+met in most seasonal classes of hydro, PHS, gas and export, and the same holds at every other rung
+that finished. The ladder's exponents are therefore fits to the classes that happen to resolve
+(battery, shed, some fine classes), not to the slow ones; `opmix_scales.jl ladder` should be read
+through its unresolved counts. Two things the instrument lacks for the next round: a relaxation
+estimate for unmet classes (the gap between the starts' block means against sweeps, fitted), and
+the ladder's refusal to mix the smoke runs with the main runs of the same shape (pass the main run
+directories explicitly). The measured costs: device 0.52 s per sweep at 40 × 24 h, 0.89 (12 h), 4.31
+(3 h), 1.09 (76 nodes), 3.19 (256 nodes); the per-family timing at the end takes 34–35 minutes.
+
 ## 8. Not verified
 
-- No GPU run: the device and host costs per sweep of §7 are estimates.
-- A compiled run of every family through this driver (see §6).
-- The "lp" capacity path was checked on arrays only (`opmix_problem` at 24 h, 6 h and 1 h with the
-  2013 weather: the reference LP solved locally into a local cache, the finer capacities equal to
-  the daily ones, the starts built); no run with LP capacities, and `opmix_lp.jl` (stage 1) not run
-  (it calls the same `opmix_reference`).
-- The 76- and 256-node starts and observables were built (plan counts, record sizes), not run.
+- The fast-family lines (`A_EVERY=4`) never ran: the driver requires `REDRAW_EVERY` to be a
+  multiple of `A_EVERY`, and the list lines did not set `REDRAW_EVERY` (default 10).
+- A resume of this driver from a snapshot on the GPU: first done for H15 lines 3 and 5 on
+  2026-11-28 (result in campaigns.md when they finish).
+- The LP-capacity lines at 3 h and 1 h (held).

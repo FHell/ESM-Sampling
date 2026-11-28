@@ -5,6 +5,45 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## Status (2026-11-28, login01): H15 and H17 read; start here
+
+**Jobs in flight** (gpupreempt, 12 h limit; a preempted gpupreempt job is cancelled, not requeued:
+look for them and resume them by hand, hpc.md §5):
+- H15 line 3 (40 × 6 h, every family), run id `H15-t40_6h-3312122_3`, resumed as **3655738_3** from
+  sweep 25 180 of 30 000 (estimate 4–5 h with the timing phase);
+- H15 line 5 (40 × 1 h), run id `H15-t40_1h-3312122_5`, resumed as **3655739_5** from sweep 7 746 of
+  8 000 (estimate about 4 h).
+When they finish: `bash hpc/collect.sh H15`, the H15 row (P4, the 6 h and 1 h costs), then the
+ladder over the main runs only (`campaigns/H15/runs/H15-*-3312122_[1-7]` and `…-3312123_*`; the
+smoke runs of the same shapes pollute the fits).
+
+**What the baseline says** (campaigns.md rows H15, H17; roadmap.md "Current focus"):
+- The present families do not mix the slow coordinates at any size, 40 nodes daily included: after
+  40 000 sweeps the two starts have not met in the seasonal classes of hydro, PHS, gas and export;
+  the system-wide seasonal hydro and gas coefficients are 9 and 8 sd apart at the end, with an
+  e-folding of the gap of the order of 6–8·10⁴ sweeps. No exponent in T or N can be fitted. The
+  cost half advanced (0.68 → 0.34 s per daily sweep, 18.1 → 4.5 s hourly at 40 nodes); the mixing
+  half is where the project stands or falls, and it fails at the smallest size.
+- The tree aggregates pay at 40 nodes (H17) but the 70-family program does not compile at 256
+  nodes: Reactant gives up after 10 000 functions of one name; compile is 26 minutes at 40 nodes.
+- The fast-family lines of H15 failed on a list-file error and are dropped (decided by the session
+  at the user's request "decide 4 yourself": the comparison needs resolved slow classes).
+
+**Next, in this order** (proposed by the session, 2026-11-28; replaces steps 1–2 of the handover
+below, whose steps 3–6 stand but move behind these):
+1. **A move for the collective seasonal coordinate**, designed and tested at 40 nodes daily: energy
+   shifted between long windows (dyadic lengths to T/2) for a storage class's units in a tree cell
+   together (the groups of `hier.jl`), with the discharge scaled inside each window so that zeros
+   stay zeros (the window-energy chart of the handover's step 4), compensated by the dispatchable
+   classes of the same cell. Pass/fail: the seasonal net and country classes of hydro and gas meet
+   within a few thousand sweeps at 40 × 24 h (today: not in 40 000).
+2. **The instrument's gaps**: the gap-decay estimate for unmet classes in `scale_lib.jl`, and a
+   short pass/fail configuration of the driver for step 1 (4 000–10 000 daily sweeps, 20–60 min).
+3. **Programs that compile at scale**: fewer traced broadcast functions per program (the 10 000
+   limit, and the linear name lookup behind the 26-minute compile), before any 256-node run with
+   the tree aggregates.
+4. Then the host redraw fix, the spatial levels, and the "after" ladder (handover steps 3, 5, 6).
+
 ## Handover (2026-11-18, 23:15 CET, login01; the session was wound down at the user's request)
 
 **Start here.** The focus is one question (the user, 2026-11-18; CLAUDE.md "Design rules";
@@ -19,7 +58,7 @@ session may start one directory above it).
 nothing pushed (the user pushes). No subagent is running, no Julia process is left on login01, no
 scheduled wake-up is set.
 
-**Jobs in flight** (all gpupreempt, requeued on preemption; nothing watches them):
+**Jobs in flight** (all gpupreempt; the note "requeued on preemption" that stood here was wrong: gpupreempt cancels, see the status above; nothing watches them):
 - **H15**, the baseline of the present families at c2d6b8c (before today's kernel changes):
   `3312122_[1-14%7]` (`campaigns/H15/list.txt`: lines 1–7 every family at 40 nodes × 24, 12, 6, 3,
   1 h, 76 and 256 nodes daily; lines 8–14 the same with the fast families) and `3312123_[1-3]`
@@ -178,10 +217,12 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
 100 standby jobs (CLAUDE.md).
 
 ## Open to-dos
-- **Scaling, the focus** (roadmap.md "Current focus"; the handover above lists the next steps in
-  order): read H15 and H17; the host redraw fix (move_scaling.md §8); the ramps and block lengths
-  to T/2; the spatial levels for cells and angle atoms and sparse counts ∝ N; the "after" ladder
-  and the verdict. The note's checks C2–C5 (`tpot` at T = 365 against 730, `tdir` with a flow
+- **Scaling, the focus** (roadmap.md "Current focus"; the status at the top lists the next steps in
+  order): a move for the collective seasonal coordinate, tested at 40 nodes daily; the gap-decay
+  estimate and a short pass/fail run of the instrument; programs that compile at 256 nodes with the
+  tree aggregates (Reactant's 10 000-name limit); the host redraw fix (move_scaling.md §8); the
+  spatial levels for cells and angle atoms and sparse counts ∝ N; the "after" ladder and the
+  verdict. H15 lines 3 and 5 to collect when they finish. The note's checks C2–C5 (`tpot` at T = 365 against 730, `tdir` with a flow
   basis, scatter contention, N alone) concern constants and come after. Each family document still
   has to state its cost per sweep (adding_a_move.md §5); storage.md does for the families changed
   on 2026-11-18.
@@ -385,6 +426,25 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   nice wrapper as `julia_cmd`; a CLAUDE.md note or a wrapper default would prevent it.
 
 ## Log
+
+### 2026-11-28 (H15 and H17 collected and read; preempted lines resumed; preemption documented)
+
+- Queue empty since 2026-11-20. H15: 8 main lines finished; lines 3 and 5 had been cancelled by
+  preemption on 2026-11-19 and 2026-11-20 with snapshots and never came back (`gpupreempt` has
+  preempt mode `cancel`; only `standby` requeues); lines 8–14 failed in 15 s on
+  `REDRAW_EVERY = 10 must be a multiple of A_EVERY = 4`. H17: lines 1–2 finished, line 3 (256
+  nodes) failed at compile.
+- Collected: H15 84632ae (18 archived runs), H17 4f04b9b. Resumed under their run ids (the user:
+  "resume the runs"): 3655738_3 and 3655739_5.
+- Documents corrected for the preemption behaviour: hpc.md §1, §5, §7, `hpc/RUNBOOK.md`, the
+  headers of `gpu.sbatch` and `gpu_array.sbatch`, the handover of 2026-11-18.
+- Read: campaigns.md rows H15 and H17, E34, roadmap.md "Current focus", mixing_ladder.md §7–§8.
+  The gap figures of the H15 row come from a one-off script over the tier-B records in the archive
+  (per coefficient the starts' block means in ten blocks; not committed: step 2 of the status puts
+  the estimate into `scale_lib.jl`).
+- H17 line 3: `__lookup_unique_name_in_module` of Reactant 0.2.304 tries a name and its 10 000
+  numbered variants and then errors; the run's module held 10 002 `+_broadcast_scalar` functions.
+- The fast-family lines are not repeated (the session's decision, asked for by the user).
 
 ### 2026-11-16 (collected H2, H2b, H11, H11c, H13, H14; H14 line 3 resumed)
 

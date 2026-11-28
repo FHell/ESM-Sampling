@@ -11,18 +11,30 @@ The question that decides the project (the user, 2026-11-18; CLAUDE.md, design r
 hierarchy of moves whose sweep costs $O(TN\log(TN))$ **and** that mixes, i.e. whose number of
 sweeps to an independent sample grows at most by logarithmic factors in $T$ and $N$? The cost half
 is §6 (the scaling rule and the redesigns of [../move_scaling.md](../move_scaling.md)). The mixing
-half has no measurement yet: at 40 nodes daily the seasonal storage shapes of 12–15 units already
-need 500–600 sweeps (H10), the prediction for the two-end storage moves is a relaxation that grows
-as $(\Delta t)^{-2}$ (16 times at 6 h, about 600 times at 1 h), and for the nodal moves one that
-grows as $N$. The work, in this order, each step measured before the next is built:
+half has its baseline (campaign H15, the families before the redesigns): **the present families do
+not mix the slow coordinates at any size measured, the smallest included.** At 40 nodes daily two
+starts that differ in the seasonal storage pattern and in the regional dispatch shares have not met
+after 40 000 sweeps in the seasonal classes of the stored hydro energy, of PHS, of the gas
+generation and of the export; the system-wide seasonal hydro and gas coefficients close their gap
+with an e-folding of the order of 6–8·10⁴ sweeps (a reading). The slow coordinate is collective:
+the season in which the reservoirs of the whole system release, against the gas that covers the
+difference. The moves that could carry it change one unit at two end steps. The predicted growth
+(as $(\Delta t)^{-2}$ in time for the two-end storage moves, as $N$ for the nodal moves) could not
+be tested: no rung resolves these classes, so no exponent is fitted. The hierarchy therefore has to
+show first that it mixes at 40 nodes daily; the ladder comes after. The work, in this order, each
+step measured before the next is built:
 
 1. **The instrument** (ledger E34, campaign H15): operation mixing at fixed $(k, x)$ on the device,
    from two far-apart dispatch starts, with observables ordered by scale (dyadic block contrasts in
    time × the Haar levels of the partition in space, per field) and per scale the integrated
    autocorrelation time, the lag-1 decorrelation and the sweep at which the starts meet; the plan
    counts of every family (check C1 of the note). Run on a ladder: $T$ = 365, 730, 1460, 2920,
-   8760 at 40 nodes; $N$ = 10, 40, 76, 256 at daily steps. The result is the exponent of the
-   slowest relaxation in $T$ and in $N$ for the present families, and which scales are slow.
+   8760 at 40 nodes; $N$ = 40, 76, 256 at daily steps. Built and run (H15): it names the slow
+   scales (above) but gives no exponent, because the slow classes are unresolved at every rung.
+   Status: missing: an estimate of the relaxation of an unmet class from the decay of the gap
+   between the starts (the summaries report only "not met"), and a start pair for the collective
+   seasonal coordinate that is cheap enough to serve as the pass/fail test of a new family at 40
+   nodes daily.
 2. **The hierarchy in time**: long storage sites on the first-exit region (built 2026-11-18:
    a site no longer grows with $T$, [../move_scaling.md](../move_scaling.md) §6; open: the box guard
    holds 9–26 % of these sites at $t = 0$ ten to thirty sweeps after the H15 start, because the box
@@ -34,8 +46,11 @@ grows as $N$. The work, in this order, each step measured before the next is bui
    keeps zeros at zero). Measured on the $T$ ladder.
 3. **The hierarchy in space**: the intermediate levels of the partition tree for the aggregate
    storage blocks (built 2026-11-18: groups on every tree level, size buckets, a budget of twice
-   the one-unit block set; [../move_scaling.md](../move_scaling.md) §7; its GPU cost is campaign
-   H17), then for the cell templates and the Haar angle atoms (the helpers of
+   the one-unit block set; [../move_scaling.md](../move_scaling.md) §7; on the H100 at 40 nodes
+   the aggregate set costs 2.4 times the one-unit blocks daily and 2.8 times hourly, campaign H17;
+   Status: deviation: with these 70 families the 256-node program does not compile, Reactant stops
+   at 10 000 functions of one name, and the 40-node compile takes 26 minutes), then for the cell
+   templates and the Haar angle atoms (the helpers of
    `device/src/hier.jl`), and the local sparse families at $O(N)$ sites per step (§6, items 2–4).
    Measured on the $N$ ladder.
 4. The verdict: the fitted exponents with the hierarchy, cost per sweep and sweeps to an

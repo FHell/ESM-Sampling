@@ -1,6 +1,8 @@
 #!/bin/bash
-# Job array of device (Reactant, H100) runs, preemptible (gpupreempt, requeued on preemption): one
-# run per line of a list file, each line "[NAME=value ...] <config> [device|script <path> args...]"
+# Job array of device (Reactant, H100) runs, preemptible (gpupreempt). A preempted task is cancelled,
+# not requeued (the QOS's preempt mode is `cancel`, so --requeue below has no effect): its run stops
+# with a snapshot; submit that line again with --export=ALL,RUN_ID=<its run id> --array=<line> to
+# resume (docs/system/hpc.md §5). One run per line of a list file, each line "[NAME=value ...] <config> [device|script <path> args...]"
 # (leading NAME=value tokens are environment settings of that run, e.g. FLOAT=32 FAMILIES=all;
 # recorded in run.toml). One GPU per task.
 #   sbatch --time=<estimate> --array=1-<n>%<concurrent> hpc/jobs/gpu_array.sbatch <campaign> <list file>

@@ -1,5 +1,7 @@
 #!/bin/bash
-# Device (Reactant, H100) run, preemptible (gpupreempt, requeued on preemption):
+# Device (Reactant, H100) run, preemptible (gpupreempt). A preempted job is cancelled, not requeued
+# (the QOS's preempt mode is `cancel`, so --requeue below has no effect): the run stops with its
+# snapshot; submit it again with --export=ALL,RUN_ID=<its run id> to resume (docs/system/hpc.md §5).
 #   sbatch hpc/jobs/gpu.sbatch <campaign> <config> [device|script <path> args...]
 # One long-lived process batching chains and replicas (Reactant compiles 2–4 min per process).
 #SBATCH --account=icone

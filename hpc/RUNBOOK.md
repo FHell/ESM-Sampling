@@ -22,8 +22,13 @@ needs, how to check it, and how results come back. Background: [docs/system/hpc.
   `checkpointed`, signal `USR1`); report it, and resubmit it only with a longer `--time` in a QOS
   that allows the whole remaining run, with `RUN_ID=<its run id>` to resume
   (`sbatch --export=ALL,RUN_ID=<id> --time=… hpc/jobs/<template> …`).
-- **Preemption is normal:** standby and gpupreempt jobs are requeued by Slurm and resume from
-  their snapshot (a new `[[attempt]]` in `run.toml`). Nothing to do.
+- **Preemption is normal:** `standby` jobs are requeued by Slurm and resume from their snapshot
+  (a new `[[attempt]]` in `run.toml`); nothing to do. `gpupreempt` jobs are **cancelled** when
+  preempted (the QOS's preempt mode is `cancel`; `--requeue` has no effect): the run keeps its
+  snapshot and waits. After a GPU campaign list them (`sacct -X -u $USER -S <date> -s PR`) and
+  submit each again under its run id:
+  `sbatch --export=ALL,RUN_ID=<run id> --time=<remaining estimate> --array=<line> hpc/jobs/gpu_array.sbatch <campaign> <list>`.
+  `/p/tmp` deletes inactive files, so do not leave a stopped run's snapshot for weeks.
 - **Login nodes:** only light work (git, `new_campaign.sh`, `collect.sh`, sbatch). Everything
   heavy goes through `sbatch`. Shared nodes: the templates set the thread counts.
 - **Code changes:** none on the cluster unless a step is broken; then make the smallest fix on a

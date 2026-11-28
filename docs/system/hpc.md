@@ -17,7 +17,7 @@ list ([../campaigns.md](../campaigns.md)). User `hellmann`, project directory `c
 |---|---|---|
 | login nodes `login[01-03]` | 64 cores (EPYC 9354, Zen 4; 128 hardware threads), 768 GB, **internet**; `login03` has an NVIDIA A40 (46 GB) | interactive work, compiling, short tests; QOS `io` (partition `io`) runs batch jobs there: 4 cores, 3 days, at most 2 submitted jobs per user (running or pending) |
 | CPU nodes (`standard`, 180; `priority`, 60) | 128 cores (2 × EPYC 9554, Zen 4), 768 GB, no internet | QOS `short` 24 h (default), `medium` 7 days, `long` 30 days but at most 32 cores per job; `priority` 24 h, starts within minutes, at most 64 cores and 10 running jobs per user, **not used** (CLAUDE.md: always `standby`); `standby` 7 days, preemptible (requeued with `--requeue`), allowed only in the partition `priority` |
-| GPU nodes (`gpu`, 12) | 4 × H100 80 GB, 128 cores, 1.5 TB, `/localscratch` NVMe ~3 TB | QOS `gpushort` 24 h, at most 2 running jobs per user; `gpumedium` 7 days, `gpulong` 30 days, `gpupreempt` 30 days, preemptible; `--gres=gpu:N` |
+| GPU nodes (`gpu`, 12) | 4 × H100 80 GB, 128 cores, 1.5 TB, `/localscratch` NVMe ~3 TB | QOS `gpushort` 24 h, at most 2 running jobs per user; `gpumedium` 7 days, `gpulong` 30 days, `gpupreempt` 30 days, preemptible: a preempted job is **cancelled, not requeued** (the QOS's preempt mode is `cancel`; `--requeue` has no effect there, §5); `--gres=gpu:N` |
 | `$HOME` | backed up, small quota | no job I/O |
 | `/p/projects/coen` | backed up | the permanent home of this project on the cluster |
 | `/p/tmp/hellmann` | fast parallel FS, not backed up, **inactive files are deleted** | job working directories |
@@ -133,11 +133,15 @@ overridden before sourcing it); `hpc/prepare_env.sh [<code dir>]` prepares a cod
 
 ## 5. Job types and the wrapper
 
-**Preemptible by default.** Jobs run in `standby` (CPU) or `gpupreempt` (GPU) whenever possible,
-with `--requeue`: a preempted job is requeued automatically, keeps its run id and resumes from
-the latest state snapshot (§7); a bit of lost work does not matter. Every job is constructed so
-that it can be restarted this way. Guaranteed-runtime templates exist for the cases where
-preemption would hurt.
+**Preemptible by default.** Jobs run in `standby` (CPU) or `gpupreempt` (GPU) whenever possible.
+A preempted `standby` job (`--requeue`) is requeued automatically, keeps its run id and resumes
+from the latest state snapshot (§7); a bit of lost work does not matter. A preempted `gpupreempt`
+job is **cancelled** (`sacctmgr show qos gpupreempt format=Name,PreemptMode`: `cancel`; `standby`:
+`requeue`), whatever `--requeue` says: the run stops with its snapshot (status `checkpointed`,
+signal `TERM`, Slurm state `PREEMPTED`) and stays stopped until it is submitted again under its run
+id (item 7 below). So after a GPU campaign look for `PREEMPTED` tasks
+(`sacct -X -u $USER -S <date> -s PR`). Every job is constructed so that it can be restarted from
+its snapshot. Guaranteed-runtime templates exist for the cases where preemption would hurt.
 
 **Shared nodes.** Jobs take a part of a node, not the whole node. Thread counts therefore follow
 the allocation (`hpc/run.sh`), because libraries that size themselves from the node's 128 cores
@@ -156,9 +160,9 @@ command line. The run record notes the thread plan.
 | `h0_cpu.sbatch`, `h0_gpu.sbatch` | 8 cores, requeued; 1 H100 + 16 cores | `standby`; `gpushort` | campaign H0: offline load, deterministic tests, a smoke run; Reactant on the H100, a family profile |
 | `cpu.sbatch` | 8 cores (`-c` to change), 24 h, requeued | `standby` | CPU sampler runs (the default) |
 | `cpu_array.sbatch` | one run per line of a list file, requeued | `standby` | many configurations or seeds (`--array=1-n%k`); a line may start with `NAME=value` environment settings (recorded as `line_env` in run.toml) |
-| `gpu_array.sbatch` | as `cpu_array`, one H100 and 16 cores per task, requeued | `gpupreempt` | many device runs (`--array=1-n%k`); device runs log GPU memory to `gpu_mem.csv` |
+| `gpu_array.sbatch` | as `cpu_array`, one H100 and 16 cores per task, cancelled when preempted (resume by hand) | `gpupreempt` | many device runs (`--array=1-n%k`); device runs log GPU memory to `gpu_mem.csv` |
 | `build.sbatch` | 16 cores, 12 h, requeued | `standby` | LP solves (e.g. `scripts/lp_reference.jl`), weather-model fits, data preparation, PyPSA-Eur solves; a preempted build starts over, finished cache entries are kept (the MGA sweeps of `lp_baseline.jl` and `pypsa_baseline.py` skip their finished solves) |
-| `gpu.sbatch` | 1 H100, 16 cores, 160 GB, 24 h, requeued | `gpupreempt` | device runs |
+| `gpu.sbatch` | 1 H100, 16 cores, 160 GB, 24 h, cancelled when preempted (resume by hand) | `gpupreempt` | device runs |
 | `cpu_short.sbatch`, `gpu_short.sbatch` | as above, not preempted | `short`, `gpushort` | when preemption would hurt |
 | `analysis.sbatch` | 4 cores, 2 h, requeued | `standby` | diagnostics, summaries |
 
@@ -202,8 +206,12 @@ Python script ignores the stop file, so a preempted Python job restarts from its
    or none), the `sacct` figures (elapsed, MaxRSS, CPU time, energy) and the output files;
    appends one line to the runs indexes (global and the campaign's, under a lock); archives
    finished and failed runs without checkpoints;
-7. a preempted run (SIGTERM) is requeued by Slurm (`--requeue`, same job id and run id) and
-   resumes from its snapshot. Jobs are never resubmitted to get past a QOS time limit: every job
+7. a preempted `standby` run (SIGTERM) is requeued by Slurm (`--requeue`, same job id and run id)
+   and resumes from its snapshot. A preempted `gpupreempt` run is cancelled after its snapshot; it
+   is continued by submitting its line again with its run id,
+   `sbatch --export=ALL,RUN_ID=<run id> --time=<the remaining estimate> --array=<line> hpc/jobs/gpu_array.sbatch <campaign> <list>`
+   (one `sbatch` per run, since the run id is per run; a new `[[attempt]]` in `run.toml`). That is a resume after a preemption, not a way past a time
+   limit. Jobs are never resubmitted to get past a QOS time limit: every job
    asks for a `--time` that covers the run's estimate, in the QOS that allows it, preferably
    preemptible (`standby` up to 7 days, `gpupreempt` up to 30 days; for guaranteed runtime
    `medium`/`gpumedium` 7 days, `long` 30 days at most 32 cores). The templates' 24 h is a
@@ -256,7 +264,7 @@ the same run id, sent SIGTERM, reused the run directory (a second attempt in `ru
 
 ## 7. State snapshots and resume
 
-The jobs run preemptible (`standby`, requeued automatically), and losing the work since the
+The jobs run preemptible (`standby` requeued automatically, `gpupreempt` cancelled and resumed by hand, §5), and losing the work since the
 last snapshot is acceptable, so the CPU driver writes **snapshots of the chain states**, not
 a full-fidelity checkpoint: plain HDF5 data that survives code and Julia versions (layout in
 [data.md](data.md) §5).
