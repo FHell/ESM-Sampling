@@ -103,3 +103,8 @@ record, opmix_scales.jl gaps <run dir> <out dir> writes summary_gaps.csv alone f
 record (an archived record is read only: give an out dir). After collect: the pooled rows of the
 two runs' summary_gaps.csv (grep ^pooled), the groups above, the negative control; the meeting
 sweeps of the classes in summary_scales.csv (meet_max, n_notmet) for EC, GN, GC."""
+commit = "3ce4d1fab977891466a4ee2919126065f49c8468"
+created = "2026-11-28T18:06:35+01:00"
+code = "/p/projects/coen/esm/campaigns/H18/code"
+runs = "/p/tmp/hellmann/esm/runs/H18"
+archive = "/p/projects/coen/esm/archive/H18"

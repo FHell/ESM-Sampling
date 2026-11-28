@@ -12,7 +12,10 @@ look for them and resume them by hand, hpc.md §5):
 - H15 line 3 (40 × 6 h, every family), run id `H15-t40_6h-3312122_3`, resumed as **3655738_3** from
   sweep 25 180 of 30 000 (estimate 4–5 h with the timing phase);
 - H15 line 5 (40 × 1 h), run id `H15-t40_1h-3312122_5`, resumed as **3655739_5** from sweep 7 746 of
-  8 000 (estimate about 4 h).
+  8 000: finished 2026-11-28 17:38 (8 000 sweeps; not collected yet);
+- **H18** (E35: the Haar angle atoms at 40 × 24 h, arm A `basis = "haar"`, arm B `basis = "flow"`,
+  40 000 sweeps each): **3658035_[1-2]**, 16 h limit, estimate 8–10 h per line; then
+  `bash hpc/collect.sh H18` and the verdict rules of `campaigns/H18/campaign.toml`.
 When they finish: `bash hpc/collect.sh H15`, the H15 row (P4, the 6 h and 1 h costs), then the
 ladder over the main runs only (`campaigns/H15/runs/H15-*-3312122_[1-7]` and `…-3312123_*`; the
 smoke runs of the same shapes pollute the fits).
