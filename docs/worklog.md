@@ -38,7 +38,8 @@ below, whose steps 3–6 stand but move behind these):
    hierarchy of docs/st_hierarchy.md, built on arrays and predicted not to pass; phase 1b, §10: the
    two-slot exchanges are confined by their slots' physical slack, not by the closure rule, and the time
    exchanges have no drift with either rule; phase 1c, §11: at 40 nodes the per-unit capacity scores do
-   not see the unmet seasonal mode, at 256 nodes the solar scores see the regional mode; decision pending on the alternatives of its §9: lifted coarse lines, coarse proposals with fine re-equilibration, a
+   not see the unmet seasonal mode, at 256 nodes the solar scores see the regional mode; campaign H19
+   (E37, prepared) measures the operation at 10, 100, 1 000 times the temperature for tempering; decision pending on the alternatives of its §9: lifted coarse lines, coarse proposals with fine re-equilibration, a
    merit-order follower rule, a run from LP-relaxed starts), designed and tested at 40 nodes daily: energy
    shifted between long windows (dyadic lengths to T/2) for a storage class's units in a tree cell
    together (the groups of `hier.jl`), with the discharge scaled inside each window so that zeros
@@ -437,6 +438,24 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   nice wrapper as `julia_cmd`; a CLAUDE.md note or a wrapper default would prevent it.
 
 ## Log
+
+### 2026-11-28, night (H19 prepared: the operation at higher temperature, E37, by the implementation subagent)
+
+- **Prepared** (the commit of this entry): `campaigns/H19/` (three configs, copies of H18's
+  `t40_24h_haar.toml` with `beta_v` = 4e-6, 4e-7, 4e-8; `list.txt`, every family, 10 000 sweeps, no
+  FAMTIME; `campaign.toml` with the question, the readout and the verdict rules); rows H19 and E37.
+  The Config key `beta_v` reaches `plan` as P.βv (the consts k.β of every line potential) and the
+  capacity scores; the log line "fixed β_v" prints it.
+- **Checked on arrays**: the device model, both starts' states (op 6.4689042793e11 and 6.3064467981e11
+  EUR), the observables and the plan of all 60 families (families, schedules, tables, slope-jump caps)
+  equal to H18 arm A's bit for bit except k.β. Heated with the fast families at 4e-8, then two sweeps
+  of every family: no root or cap guard, finite potentials, but the box guard of the first-exit
+  long-storage families holds 77–96 % of their sites (the storage instants leave their boxes: long
+  units 61 % of the instants at 1 000×, 28 % at 100×, 2 % at 10×; hydro 1.2 %, 0, 0). Exact, so no
+  setting is needed, and none exists; it is recorded as a limit of the hot lines (campaign.toml).
+- **Smoke** (arrays, line 3's keys, 3 sweeps): through to every summary, exit 0; box-guard rates as
+  above; 240 s per sweep on arrays.
+- To run: `bash hpc/new_campaign.sh H19`, `sbatch --time=05:00:00 --array=1-3 hpc/jobs/gpu_array.sbatch H19 campaigns/H19/list.txt`.
 
 ### 2026-11-28, night (E36 phase 1c: do the capacity scores see the unmet coordinates?, by the implementation subagent)
 

@@ -1,0 +1,144 @@
+# Campaign H19 (docs/campaigns.md, row H19; ledger E37 in docs/experiments.md; docs/st_hierarchy.md §10–§11;
+# docs/system/hpc.md). Prepared on login01; the commit of the code is the one hpc/new_campaign.sh pins
+# (it is recorded in every run.toml).
+id = "H19"
+question = """
+The user (2026-11-28): "If we are on a flat valley and our moves can't move along it, could a multi
+temperature ensemble with replica exchange get us moving?" Every limit of the model is priced at
+3 000 EUR/MWh (docs/system/ensemble.md §6): at beta_v = 4e-5 a line passes a wall by about 8 MWh, at
+100 times the temperature by about 0.8 GWh, the room of a daily hydro slot (E36 §10: median
+0.43-0.61 GWh per side). At 40 nodes x 24 h: (a) at 10, 100 and 1 000 times the operation temperature,
+do the two far-apart starts meet in the seasonal hydro, PHS, gas and export classes, or does their gap
+decay faster than at beta_v (H18 arm A)? (b) How wide is the cost distribution at each temperature, so
+how many rungs would a replica-exchange ladder between beta_v and the temperature at which the classes
+meet need, for full tempering and for tempering the soft-limit terms alone?"""
+design = """
+Three lines of H15's instrument (device/scripts/opmix_device.jl through hpc/run.sh, script mode, on
+gpu_array.sbatch: one H100, 16 cores, 160 GB, gpupreempt; docs/mixing_ladder.md): operation sweeps
+only at fixed capacities and weather, 4 chains (1-2 from start A, 3-4 from start B, make_starts!),
+every family (FAMILIES=all, no host adaptation), the random sites redrawn every 10 sweeps, 10 000
+sweeps, no per-family timing (no FAMTIME: it would cost over an hour per line). The configs are copies
+of campaigns/H18/t40_24h_haar.toml (H18 arm A, the reference line at beta_v = 4e-5, not repeated here:
+40 nodes, 24 h steps, historical weather year 2013, heuristic capacities at the daily reference level,
+basis haar) with one key changed:
+  line 1, t40_24h_hot10.toml:   beta_v = 4e-6  (10 times the temperature);
+  line 2, t40_24h_hot100.toml:  beta_v = 4e-7  (100 times);
+  line 3, t40_24h_hot1000.toml: beta_v = 4e-8  (1 000 times).
+How beta_v reaches the run: the Config key `beta_v` (default 4e-5, src/run.jl), which ML.setup passes
+on unchanged as P.βv (calibrate_beta = false, required by init = heuristic; the log line "heuristic
+start (no LP): ... fixed β_v=..." prints this value, it is not derived from the start);
+opmix_device.jl gives P.βv to DV.plan(M, S, P.βv, ...), whose consts k.β multiply every line
+potential of every family (the only use of the temperature in the operation kernels), and to ObsSpec,
+whose capacity scores are s = -β_v ∂C/∂k + ∂ log J. beta_k (4e-8) is unchanged; it enters nothing of an
+operation run. The cost scalars (op, gen, storage, shed, dump, penalty, co2) are in EUR and MWh,
+independent of β.
+Checked on plain arrays (login01, 2026-11-28, scratch scripts): every line is H18 arm A's problem with
+β alone changed. Equal bit for bit (isequal) between arm A's config and each hot config: the device
+model M (45 fields), the device state S of the four chains after make_starts! (so the weather, the
+capacities and both starts: op 6.4689042793e11 and 6.3064467981e11 EUR in all four; their potentials
+differ by the factor), the observable spec without βv (890 classes, tier A and B, the field bases, the
+score parameters), the partition, the cell info and the host sources. The plan of all 60 families
+(arm A against line 3, the same site seed): the families, schedules, device tables, moves per sweep and
+the slope-jump caps are equal; the consts differ in k.β alone (4e-5 against 4e-8). The heuristic
+capacities and the starts do not depend on β (heuristic_start, make_starts!); the bias table
+(init_bias with βk/βv) is built and not used (use_bias = false).
+What a hot line meets that the cold one does not (arrays, from line 3's starts: 40 sweeps of the fast
+families at 4e-8, then 2 sweeps of all 60 families with the plan of the run): no root or slope-jump cap
+guard in any family, finite potentials and costs; but the box guard of the first-exit long-storage
+families holds most of their sites: :slong 77 %, :slevel 80 %, :sxlong 83 %, :sxlongn 96 % (0 at
+beta_v: H15, H16). The first-exit region requires every raised instant of the plateau inside its box,
+and at 1 000 times the temperature the storage instants sit outside it (after the fast sweeps: hydro
+1.2 %, PHS 70 %, battery 90 %, H2 89 % of the instants; long units 61 %). At 10 and 100 times (30 fast
+sweeps each): hydro 0 % and 0 %, PHS 8 % and 35 %, H2 3 % and 42 %, long units 2 % and 28 %. The
+guard is exact (the kernel stays invariant; a held site waits), so no setting is needed for
+correctness, and no setting exists that changes it (the device has only the first-exit form; the
+frozen CPU kernel draws on the whole line). It means that at line 3, and for PHS and H2 already at
+line 2, the long-range storage moves are mostly idle: the hot lines test tempering with the seasonal
+hydro moves intact up to 100 times and crippled at 1 000 times; the box-guard rates per family are in
+summary_opmix.toml [guards] and are read with the result. The dispatch at the hot lines is far from
+the cold one (after 30-40 fast sweeps: op 1.0e11 at 10x, 1.9e11 at 100x, 1.4e12 at 1 000x against
+6.0e10 EUR at beta_v in H15; the box penalty 2e9, 7e10, 1.2e12 EUR against 3.4e7).
+Smoke on arrays (login01, 2026-11-28; COMPILE=0, every family, line 3's keys in a scratch config with
+out in the scratchpad, 3 sweeps, B_EVERY=1, REDRAW_EVERY=2): setup 496 s (plan 368 s), log line "fixed
+β_v=4.000e-08", the starts' cost as arm A's; through to every summary (summary_opmix.toml,
+summary_scalars.csv, summary_scales.csv, summary_gaps.csv, the snapshot) with exit 0; op 1.49e12 and
+1.40e12 EUR after 3 sweeps (A, B), finite; guards: no root or cap guard in any family, box guard
+:slong 76 %, :slevel 79 %, :sxlong 89 %, :sxlongn 97 % of the sites; 240 s per sweep on arrays. The
+statistics of summary_scalars.csv (sd, τ) are NaN after 3 sweeps (too short for them), the means
+finite.
+Self-contained (hpc.md §6): model.h5 (D1); the start states and the plan made in each run from its
+config and seed; the weather model from the run's cache (made there if absent). Created without the
+precompile workload (as H17, H18)."""
+predictions = """
+Read per line, against H18 arm A (line 1 of H18, at its first 10 000 sweeps where a quantity needs
+the same length: the e-foldings and meeting sweeps of H18 arm A over its full 40 000 are given as well).
+(1) Meeting and gap decay, from summary_gaps.csv (scale_lib.jl write_gaps; rows kind = pooled, the
+    tier-B coefficients of the seasonal classes, time depths -1..2, per field and space kind) and
+    summary_scales.csv: groups HN = stored_hydro net, HC = stored_hydro country, PN, PC = stored_PHS,
+    GN, GC = gen_gas, EC = export country (levels c0-c4). Per group: n_notmet, r10 (rmed_10, the
+    median gap/s of the unmet coefficients in the last tenth), efold (efold_med, with n_efold), and
+    the meeting sweep (meet_max) of the classes. "Met at temperature x": n_notmet <= 0.25 of arm A's
+    and r10 < 1 within the 10 000 sweeps. The gap is in the units of each line's own within-start
+    spread, which widens with the temperature: a hot line meets more easily in these units, so the
+    e-folding (in sweeps, unit-free) is the primary number and r10 the secondary one.
+(2) Widths, from the scalar record (opmix/seg_*.h5, every sweep; scale_lib.jl or a short script):
+    per line and chain, over the second half of the run, sd and τ of op and of its parts gen, storage,
+    shed, dump, penalty, in nats: β sd (shed and dump in MWh: x c_shed = 3 000, c_dump = 5 EUR/MWh),
+    for the full cost op and for the soft-limit part W = 3 000 shed + 5 dump + penalty (= op - gen -
+    storage); the same for H18 arm A at beta_v (from its record). Ladder: an exchange between
+    neighbours β > β' is accepted with a probability of order one while (β - β') sd(C) is of order
+    one (the overlap of the two cost distributions), so the spacing is Δ ln β ≈ 1/(β sd(β)) and the rungs between β_v and β_1 are n ≈ ∫ β sd(β) d ln β, by the trapezoid
+    rule in ln β over the four points (β_v, β_v/10, β_v/100, β_v/1000), up to the temperature at which
+    the classes meet (from (1)); for full tempering with sd of op, for tempering the soft-limit terms
+    alone with sd of W (the soft terms scaled, the running costs at β_v).
+(3) Guards per family (summary_opmix.toml [guards]: root, cap, box and their rates): do the slope-jump
+    caps (set from the cold starts) hold at the hot states, and how much of the long-range storage
+    families is held by the box guard (see the design).
+(4) Capacity scores per carrier (summary_scalars.csv score_k_*): the score is β_v times the cost
+    derivative plus the measure term; compare s(hot) x β_v/β(hot) with s(β_v) of arm A, per carrier,
+    in units of arm A's sd: how far a hot chain's scores are from the cold ones, what an exchange has
+    to bridge (the measure term, T/(k + κ0) per unit, is not rescaled and is small against the cost
+    term at β_v; at 1 000 times it is not: read the two separately if the comparison is used).
+Verdict (stated before the data):
+  "tempering can work": at some temperature of the three, HN and GN (and EC) meet within the run or
+    their e-folding falls by at least 10 against arm A's, AND the implied ladder for the soft-limit
+    terms alone from β_v to that temperature is of the order of tens of rungs at this size (n <= ~50);
+  "tempering would work but costs": the classes meet hot, but the ladder needs hundreds of rungs
+    (n > ~100) even for the soft terms alone;
+  "it does not": no group meets or decays 10 times faster at any of the three temperatures (then the
+    slow coordinate is not limited by the walls the temperature softens; it is the valley's own
+    width, entropic or coupled, and tempering is not the remedy), or it does only at 1 000 times
+    where the long-range storage moves are idle (then read it with care: the temperature helped
+    other families, not the storage moves);
+  otherwise inconclusive (one realisation per temperature; the between-line noise of one realisation
+    is estimated from the negative control of H18 and from PC/PN, which the temperature should change
+    least).
+Scaling, either way: the cost sd of an equilibrium ensemble grows as √(T N) (extensive heat
+capacity), so the rungs of a ladder grow as √(T N) ln(β_v/β_1): about 4 times more at 256 nodes and
+5 times more at 1 h steps than at 40 x 24 h, unless only the soft-limit terms are tempered and their
+heat capacity grows slower (it counts only the coordinates near a wall). A positive verdict here is
+therefore an upper bound for full Europe; a negative one settles the question."""
+list = "campaigns/H19/list.txt"
+create = "bash hpc/new_campaign.sh H19"
+submit = "sbatch --time=05:00:00 --array=1-3 hpc/jobs/gpu_array.sbatch H19 campaigns/H19/list.txt"
+resume = """A preempted task (gpupreempt cancels, it does not requeue; docs/system/hpc.md §5) stops with
+its snapshot and is resumed by hand under its run id: sbatch --export=ALL,RUN_ID=<run id>
+--time=<the remaining estimate> --array=<line> hpc/jobs/gpu_array.sbatch H19 campaigns/H19/list.txt
+(after a campaign: sacct -X -u $USER -S <date> -s PR)."""
+collect = "bash hpc/collect.sh H19"
+estimates = """Per line (H100, 4 chains), from H17-t40_24h and H18 (the same code path, 60 families): setup with
+the plan 7-8 min (H17: 422 s, plan 313 s; on login01's arrays the plan took 368 s at β_v and 63 s at
+4e-8 with warm caches); compile 27-30 min without the precompile workload (H17: 1643 s); main 10 000
+sweeps x 0.34-0.52 s (H17: 0.34 s device + 0.18 s host) = 0.9-1.4 h, at H15's 0.69 s per sweep 1.9 h
+(the kernels' shapes do not depend on β: the same device time per sweep is expected; held sites cost
+the same as drawn ones); analysis about 1 min. Total 1.6-2.6 h per line; --time=05:00:00 (about 2 x
+the pessimistic estimate). Host peak memory: H17 daily 64 GB of the 160 GB. Record about 0.4 GB per
+line (opmix/*.h5) in the archive; summaries to git."""
+analysis = """
+Per run the driver writes summary_opmix.toml (guards per family with the box rate), summary_scales.csv,
+summary_scalars.csv (sd and τ of every scalar), summary_gaps.csv; scripts/mixing/opmix_scales.jl run
+<run dir> re-analyses a record, opmix_scales.jl gaps <run dir> <out dir> writes summary_gaps.csv alone
+(an archived record is read only: give an out dir). After collect: the pooled rows (grep ^pooled) of
+the three runs and of H18 arm A for the groups of (1); the widths of (2) from the scalar records
+(op and W per chain, second half; the summaries' sd of op is over the whole run and both starts);
+the [guards] tables; the score_k_* rows."""

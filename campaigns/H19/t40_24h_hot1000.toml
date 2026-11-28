@@ -1,0 +1,19 @@
+# Campaign H19 (docs/campaigns.md, row H19; campaigns/H19/campaign.toml): the operation at 1000 times the
+# temperature. A copy of campaigns/H18/t40_24h_haar.toml (H18 arm A, the reference line at beta_v = 4e-5:
+# 40 nodes, 24 h steps, weather year 2013, heuristic capacities at the daily reference level, basis haar;
+# run by device/scripts/opmix_device.jl through hpc/run.sh in script mode, which sets out, checkpoint,
+# stop_file and the caches) with `beta_v` (and `out`) changed alone. beta_v is the Config key that
+# ML.setup passes on unchanged (calibrate_beta = false) as P.βv, which opmix_device.jl gives to the plan
+# (DV.plan(M, S, P.βv): the consts k.β of every line draw) and to the observables (the capacity scores).
+out = "results/h19_t40_24h_hot1000.h5"
+data = "data/processed/model.h5"
+basis = "haar"
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+weather_year = 2013             # the historical year of every rung (opmix_problem)
+nchains = 4
+device_backend = "gpu"
+checkpoint_minutes = 20.0
+beta_v = 4e-8                  # 4e-5 / 1000 (the Config default and H18 arm A: 4e-5)
