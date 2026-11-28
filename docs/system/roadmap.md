@@ -39,10 +39,15 @@ arrays and predictors only, no GPU run):
   is the same at both starts' positions to within the lag probe's tolerance (0.1 of the capex
   force; gas not resolved). At 256 nodes the solar scores carry the unmet regional mode: ±0.067 of
   the capex force across the first country contrast (7.5 standard errors).
-- Open, for the user to settle: whether the criterion of the mixing half is the relaxation of the
-  per-unit capacity scores and their coarse spatial contrasts (from far-apart starts, and after a
-  capacity or weather change) instead of the meeting of the starts in every dispatch coordinate.
-  Under either criterion the regional mode has to mix at 256 nodes and beyond.
+- **The criterion of the mixing half** (settled by the user, 2026-11-28; CLAUDE.md, design rules):
+  the relaxation of the per-unit capacity scores and their coarse spatial contrasts, from far-apart
+  starts and after a capacity or weather change. Moving along the cost-flat valleys of the
+  dispatch is a second goal that does not gate it. The regional mode has to mix at 256 nodes and
+  beyond under either.
+  Status: missing: the instrument records the scores per carrier only (per unit and per spatial
+  contrast are measured by a one-off script, `device/scripts/score_gap.jl`); no measurement of the
+  criterion on a ladder, and none of the end-to-end form (replica chains from far-apart capacity
+  starts at 76 and 256 nodes and at finer steps: H14 did 40 nodes daily).
 - Running or prepared: H18 (do the Haar angle atoms close the export and gas gaps at 40 nodes),
   H19 (how the operation mixes at 10, 100 and 1 000 times the temperature, and how many rungs a
   replica-exchange ladder would need).

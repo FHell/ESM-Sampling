@@ -92,13 +92,20 @@ average count the 128), so half the machine is 64.
     threads in all (a reading of "considerably lower"). Compiles one after another (a
     bisection, repeated precompiles) and hour-long builds (PyPSA-Eur) are sustained use.
   - Once the others' load reaches 64: 4 threads, one job at a time.
-- **One Opus subagent for implementation work** (2026-11-18, the user: "Always use only one
-  Opus subagent for implementation work."; it replaces the rule of 2026-11-06, "no subagents on
-  this machien please"). Implementation (code, tests, scripts, campaign preparation) goes to a
-  single subagent on the Opus model: one at a time, never several side by side, and no other
-  subagents. The main session plans, takes the decisions, reviews the subagent's work against
-  the code, submits the jobs and keeps the documents; the subagent works under the rules of this
-  file, and its use of the machine counts as the session's own.
+- **One subagent at a time, the cheapest that can do the work** (2026-11-28, the user: "Use the
+  cheapest agent that can get things done, your own judgement. One agent at a time."; it replaces
+  the rule of 2026-11-18, "Always use only one Opus subagent for implementation work.").
+  Implementation (code, tests, scripts, campaign preparation) goes to a single subagent: one at a
+  time, never several side by side; the main session chooses its model by the task (a reading:
+  mechanical or tightly specified work to a smaller model, design-heavy work to a larger one).
+  The main session plans, takes the decisions, reviews the subagent's work against the code,
+  submits the jobs and keeps the documents; the subagent works under the rules of this file, and
+  its use of the machine counts as the session's own.
+- **Keep the main session's prompt cache warm** (2026-11-28, the user: "Make sure to not let the
+  input token cache of the main session go cold during long running agent sessions and
+  experiments."). While a subagent or a campaign runs, the main session wakes itself well inside
+  the cache lifetime (a scheduled message about every 50 minutes for a one-hour cache), does a
+  light check, and schedules the next one; it stops when nothing is in flight.
 
 ## Design rules
 
@@ -109,6 +116,13 @@ average count the 128), so half the machine is 64.
   independent sample, which then may grow at most by logarithmic factors in $T$ and $N$ (a reading
   of "achieve mixing" at that scaling). Work that does not serve this question waits
   (docs/system/roadmap.md, "Current focus").
+- **What has to mix** (2026-11-28, the user, on the proposal to judge the operation sampler by the
+  relaxation of the per-unit capacity scores and their coarse spatial contrasts, from far-apart
+  starts and after a capacity or weather change, instead of by the starts meeting in every dispatch
+  coordinate: "Your suggested criterion sounds good... Though exploring flat valleys also sounds
+  like something we would want."). The capacity scores are the criterion of the mixing half;
+  moving along the cost-flat valleys of the dispatch (the seasonal storage pattern, docs/st_hierarchy.md)
+  is wanted as well, as a second goal that does not gate the first.
 - **Moves scale linearly in T × N** (2026-11-07, the user: "record the rule that the moves we
   built should be Linear or at most log linear in TxN"): one sweep of every move family costs at
   most $O(TN\log(TN))$ in the time steps $T$ times the nodes $N$ (per chain): the cost per move is
