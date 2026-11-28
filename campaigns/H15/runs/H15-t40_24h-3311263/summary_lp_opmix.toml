@@ -1,0 +1,18 @@
+capex_eur_per_a = 7.921942739461879e10
+objective_eur_per_a = 9.755536048661421e10
+data = "data/processed/model.h5"
+weather_year = 2013
+reference_level = [40, 24]
+run_id = "H15-t40_24h-3311263"
+data_sha = "b62cfaec5b0e0efd"
+config = "/p/tmp/hellmann/esm/runs/H15/H15-t40_24h-3311263/config.toml"
+seconds = 212.02181601524353
+commit = "c2d6b8cbc922541d318fea5f6f318dadb4384bb5"
+
+[capacity_total_MW]
+k_gas = 128941.160633023
+k_onwind = 270214.96813353774
+k_offwind = 97217.53135093639
+k_battery = 463.5667425254288
+k_H2 = 4119.899113199503
+k_solar = 608039.1676417214

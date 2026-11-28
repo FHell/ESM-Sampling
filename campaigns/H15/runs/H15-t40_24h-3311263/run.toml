@@ -1,0 +1,40 @@
+[[attempt]]
+run_id = "H15-t40_24h-3311263"
+campaign = "H15"
+config = "campaigns/H15/t40_24h.toml"
+config_sha = "c726fb5f52844fd5"
+commit = "c2d6b8cbc922541d318fea5f6f318dadb4384bb5"
+julia = "1.12.2"
+data = "data/processed/model.h5"
+data_sha = "b62cfaec5b0e0efd"
+mode = "script"
+command = "julia --project=. -t 16 scripts/mixing/opmix_lp.jl /p/tmp/hellmann/esm/runs/H15/H15-t40_24h-3311263/config.toml"
+job_id = "3311263"
+array_task = ""
+partition = "priority"
+qos = "standby"
+nodes = "csp14c29"
+cpus = 16
+threads = "julia 16, blas 1, omp 1, lp 16"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-11-18T14:30:48+01:00"
+end = "2026-11-18T14:34:25+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "00:03:36"
+max_rss = "3750540K"
+total_cpu = "03:49.952"
+energy_j = "98400"
+outputs = [
+    "config.toml 508",
+    "stages.csv 195",
+    "run.toml 810",
+    "config.orig.toml 806",
+    "run.log 507",
+    "summary_lp_opmix.toml 565",
+]
+

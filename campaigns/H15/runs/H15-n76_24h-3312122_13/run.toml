@@ -1,0 +1,40 @@
+[[attempt]]
+run_id = "H15-n76_24h-3312122_13"
+campaign = "H15"
+config = "campaigns/H15/n76_24h.toml"
+config_sha = "a0aa72580dd7261a"
+commit = "c2d6b8cbc922541d318fea5f6f318dadb4384bb5"
+julia = "1.12.2"
+data = "data/processed/model76.h5"
+data_sha = "a6b7531b220c0030"
+mode = "script"
+command = "julia --project=device -t 16 device/scripts/opmix_device.jl /p/tmp/hellmann/esm/runs/H15/H15-n76_24h-3312122_13/config.toml heuristic 160000"
+job_id = "3314797"
+array_task = "13"
+partition = "gpu"
+qos = "gpupreempt"
+nodes = "csl14c247"
+cpus = 16
+threads = "julia 16, blas 1, omp 1, lp 16"
+line_env = "XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=fast A_EVERY=4 FAMTIME=1"
+gpus = "1"
+mem_mb = "163840"
+restart_count = 0
+start = "2026-11-19T00:22:11+01:00"
+end = "2026-11-19T00:22:20+01:00"
+exit = 1
+status = "failed"
+signal = ""
+elapsed = "00:00:09"
+max_rss = "1608220K"
+total_cpu = "00:12.197"
+energy_j = "4440"
+outputs = [
+    "config.toml 519",
+    "stages.csv 50",
+    "run.toml 917",
+    "config.orig.toml 724",
+    "gpu_mem.csv 50",
+    "run.log 580",
+]
+

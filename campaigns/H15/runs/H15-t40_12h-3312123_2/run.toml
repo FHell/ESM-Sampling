@@ -1,0 +1,43 @@
+[[attempt]]
+run_id = "H15-t40_12h-3312123_2"
+campaign = "H15"
+config = "campaigns/H15/t40_12h.toml"
+config_sha = "edf6c06d8cb0f108"
+commit = "c2d6b8cbc922541d318fea5f6f318dadb4384bb5"
+julia = "1.12.2"
+data = "data/processed/model.h5"
+data_sha = "b62cfaec5b0e0efd"
+mode = "script"
+command = "julia --project=device -t 16 device/scripts/opmix_device.jl /p/tmp/hellmann/esm/runs/H15/H15-t40_12h-3312123_2/config.toml lp 40000"
+job_id = "3312417"
+array_task = "2"
+partition = "gpu"
+qos = "gpupreempt"
+nodes = "csl14c246"
+cpus = 16
+threads = "julia 16, blas 1, omp 1, lp 16"
+line_env = "XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all"
+gpus = "1"
+mem_mb = "163840"
+restart_count = 0
+start = "2026-11-18T16:36:20+01:00"
+end = "2026-11-19T06:57:53+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "14:21:31"
+max_rss = "30492688K"
+total_cpu = "21:49:48"
+energy_j = "90858510"
+outputs = [
+    "config.toml 524",
+    "stages.csv 336",
+    "run.toml 889",
+    "config.orig.toml 816",
+    "gpu_mem.csv 280567",
+    "summary_scales.csv 104576",
+    "run.log 145196",
+    "summary_scalars.csv 1112",
+    "summary_opmix.toml 6410",
+]
+
