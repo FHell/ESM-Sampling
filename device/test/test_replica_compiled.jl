@@ -10,6 +10,8 @@
 # Compiles only with ESM_DEVICE_COMPILE=1 (several minutes; CPU backend unless REACTANT_BACKEND
 # is set); without it, the array side alone runs as a check of the inputs:
 #   ESM_DEVICE_COMPILE=1 nice -n 19 julia --project=device -t 8 device/test/test_replica_compiled.jl
+# ESM_OP_GROUP (families per compiled operation program; with more than 12 families or when set the operation check compiles
+# the groups of `plan_groups` one after another, as the drivers do, each from the previous group's state).
 # ESM_DEVICE_FAMILIES (comma-separated) sets the operation families (default: the plain ones; `all`:
 # `families = :all`, every device family of the replica driver). The operation check compares, per
 # family, the state and the guard counts (`run_rounds_g`: sites held at t = 0 by the root guard, the
@@ -128,6 +130,44 @@ function compile_check(k)
     end
     return tc, d, geq
 end
+"""
+The operation sweep compiled as the drivers do: one program per group of families (`plan_groups`, the automatic grouping
+under the compiler's name limit; with every family one program of 60 families needs over 60 GB of host memory and a trace
+past 10 000 functions of one name), each from the state the previous group returned, the state after every family
+compared with the arrays' and the guard counts exactly. Returns (compile seconds, worst relative difference, guards equal).
+"""
+function compile_check_op_grouped()
+    groups = D.plan_groups(OPFAMS, parse(Int, get(ENV, "ESM_OP_GROUP", "-1")))     # ESM_OP_GROUP: the families per program (default automatic)
+    println("  op: ", length(groups), " programs of ", join(length.(groups), "+"), " families")
+    a = map(Reactant.to_rarray, deepcopy(args.op))
+    st_in, rest = a[1], a[2:end]
+    tc, worst, geq = 0.0, 0.0, true
+    for r in groups
+        sub = Tuple(OPFAMS[r])
+        opg(st, g0, cp, sp, k, tabs, U) = begin
+            outs, gs = Any[], Any[]
+            for f in sub
+                st, g = D.run_rounds_g(st, copy(g0), cp, sp, k, tabs, 1, nothing, U, Val((f,)))
+                push!(outs, cp_state(st)); push!(gs, copy(g))
+            end
+            return Tuple(outs), Tuple(gs)
+        end
+        t0 = time()
+        fc = D.ftcompile(() -> @compile opg(st_in, rest...))
+        tc += time() - t0
+        o = fc(st_in, rest...)
+        for (i, f) in enumerate(sub)
+            di = maxrel(o[1][i], outs.op[1][r[i]])
+            gc_, ga = Array(o[2][i]), outs.op[2][r[i]]
+            geq &= gc_ == ga
+            worst = max(worst, di)
+            @printf("    after %-10s %.2e%s\n", f, di, gc_ != ga ? "  <- guard counts differ" : "")
+        end
+        st_in = o[1][end]
+    end
+    return tc, worst, geq
+end
+
 "Where two states differ: entries beyond 1e-9 per field, rows, first columns."
 function where_differs(o, y0)
     for fld in fieldnames(typeof(o))
@@ -150,7 +190,7 @@ if COMPILE
     Reactant.set_default_backend(get(ENV, "REACTANT_BACKEND", "cpu"))
     @testset "replica programs compiled by Reactant = arrays" begin
         for k in keys(args)
-            tc, d, geq = compile_check(k)
+            tc, d, geq = k == :op && (length(OPFAMS) > 12 || get(ENV, "ESM_OP_GROUP", "") != "") ? compile_check_op_grouped() : compile_check(k)
             # op chains every family's rounds in one program: round-off grows along the chain (with
             # every family, 5.6e-12 after gen0 to 2.0e-9 at the end, guards equal), so it gets the
             # replica driver's 1e-8; each family alone from the same input is gated to round-off by

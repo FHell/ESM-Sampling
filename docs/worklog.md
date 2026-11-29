@@ -5,6 +5,15 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## 2026-11-29 (login01), night: two device tests repaired
+
+- Device-test job 3658784 (worktree h21 at 8d00df2): `test_groups`, `test_replica_groups` compiled, `test_replica_compiled` Float32,
+  `test_residual` compiled passed. `test_rounds.jl` failed in its compile (slice of uniform column 3 of a 2-column array): a stale
+  test, the kernel has drawn (u1, u2, u3) per site since the first device commit (`draw_u` Val((C, B, 3))); fixed (three columns), both testsets pass
+  on login01 (compiled = arrays to 2e-13 relative, 10 sweeps: r cache 5e-11 MW). `test_replica_compiled.jl` with every family was killed by Slurm
+  at 64 GB (one program of 60 families): its operation check now compiles the plan's groups one after another (`ESM_OP_GROUP`); checked with
+  5 families in 3 programs (12/12 pass).
+
 ## 2026-11-29 (login01), evening: the score table, the sparse count as a setting, campaign H22 prepared
 
 - **Per-unit capacity scores in the instrument** (`opmix_lib.jl`: `score_bases`, the `score` record; `scale_lib.jl`: `write_scores`,

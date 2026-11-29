@@ -24,7 +24,7 @@ mv = D.moves_per_sweep(pl)
 println("plain families ", pl.fams, "; line moves per chain and sweep ", mv, " = ", sum(mv))
 
 @testset "(vi) Julia arrays and Reactant: same uniforms, same result" begin
-    U = NamedTuple{pl.fams}(Tuple(rand(MersenneTwister(11), C, size(pl.dev[f].on, 1), 2, size(pl.dev[f].on, 2)) for f in pl.fams))
+    U = NamedTuple{pl.fams}(Tuple(rand(MersenneTwister(11), C, size(pl.dev[f].on, 1), 3, size(pl.dev[f].on, 2)) for f in pl.fams))
     sweepU(st, cp, sp, k, tabs, U) = D.run_rounds(st, cp, sp, k, tabs, 1, nothing, U, fv)
     tc = @elapsed f = @compile sweepU(to_rarray(pl.st), cpR, spR, kR, tabR, to_rarray(U))
     oR = host(f(to_rarray(pl.st), cpR, spR, kR, tabR, to_rarray(U)))
