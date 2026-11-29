@@ -50,3 +50,8 @@ under 2.5 h. --time=06:00:00 (a margin of 2.4 for the unmeasured compile). Host 
 analysis = """
 Per run summary_opmix.toml (the program counts and times above), run.log (the compile lines "sweep
 programs: n (families per program ...); compile ..."), stages.csv."""
+commit = "cec7d7c43ac0f7ab99b9149c603418f17dabdf69"
+created = "2026-11-29T01:56:02+01:00"
+code = "/p/projects/coen/esm/campaigns/H20/code"
+runs = "/p/tmp/hellmann/esm/runs/H20"
+archive = "/p/projects/coen/esm/archive/H20"

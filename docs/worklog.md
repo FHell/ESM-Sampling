@@ -31,6 +31,9 @@ look for them and resume them by hand, hpc.md §5):
   8 000: finished 2026-11-28 17:38 (8 000 sweeps; not collected yet);
 - **H18** (E35: the Haar angle atoms at 40 × 24 h): finished and collected 2026-11-29; no effect
   on the export and gas gaps (campaigns.md row); arm A is the 40-node daily reference at HEAD.
+- **H20** (the grouped sweep programs on the H100: 40 × 24 h and 256 × 24 h with every family,
+  a few hundred sweeps; does the 256-node program compile, what the split costs): **3658626_[1-2]**,
+  6 h limit; then `bash hpc/collect.sh H20`.
 - **H19** (E37: the operation at 10, 100 and 1 000 times the temperature): finished and collected
   2026-11-29 (dddb8b9); result in the campaigns.md row: hot chains move along the valley (seasonal
   gas meets at 100×), a global exchange ladder needs 460–970 rungs at 40 × 24 h, so only tempering
