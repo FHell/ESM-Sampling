@@ -82,13 +82,15 @@ look for them and resume them by hand, hpc.md §5):
 - **H20**: finished and read 2026-11-29 (campaigns.md row): the grouped programs compile at 256
   nodes and cost nothing per sweep (0.306 s at 40 nodes, 1.48 s at 256); a first execution of
   50–95 s per program.
-- **H21s** (the gate of the replica ladder: 200 steps at 40, 76, 256 nodes daily, 40 × 6 h, and
-  40 × 24 h with `SYNC=0`): **3658779_[1-5]**, 6 h limit; then `bash hpc/collect.sh H21s`, set
-  the step counts and `--time` of H21 from it (`campaigns/H21/campaign.toml`, "Setting the main
-  lines"), create and submit H21 (one `sbatch` per line).
-- **Device tests** (compiled: replica driver with grouped programs, every family, Float32,
-  rounds): job **3658784** (gpupreempt GPU node; log
-  `/p/tmp/hellmann/esm/logs/devtests-3658784.log`); the worktree
+- **H21s** (the gate): passed at every rung, collected 2026-11-29 (campaigns.md row).
+- **H21** (E38: the replica ladder, 1 500 + 3 000 steps, low and high capacity starts, every
+  family): **3658848_1** (40 × 24 h), **3658849_2** (76 × 24 h), **3658850_3** (256 × 24 h),
+  **3658851_4** (40 × 6 h), started 2026-11-29 07:21; then `bash hpc/collect.sh H21` and
+  `scripts/replicas/criterion.jl` (meeting steps per carrier and per coarse spatial contrast, the
+  ladder table against N and T).
+- **Device tests** (job 3658784, finished): everything compiled passes except two items to follow
+  up: `test_replica_compiled.jl` with every family ran out of memory at 64 GB (rerun with more),
+  `test_rounds.jl` is stale (2 uniforms per site, the kernel reads 3). The worktree
   `/p/projects/coen/esm/devtest/h21` can be removed afterwards (`git worktree remove`).
 - **H19** (E37: the operation at 10, 100 and 1 000 times the temperature): finished and collected
   2026-11-29 (dddb8b9); result in the campaigns.md row: hot chains move along the valley (seasonal
