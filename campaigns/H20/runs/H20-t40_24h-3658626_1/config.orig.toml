@@ -1,0 +1,14 @@
+# Campaign H20 (docs/campaigns.md, row H20; campaigns/H20/campaign.toml): a copy of campaigns/H15/t40_24h.toml with only `out` changed;
+# run by device/scripts/opmix_device.jl through hpc/run.sh in script mode, every family, the sweep split into
+# several compiled programs (device_group_families = -1, device.md §4.1).
+out = "results/h20_t40_24h.h5"
+data = "data/processed/model.h5"
+basis = "haar"
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+weather_year = 2013             # the historical year of every rung (opmix_problem)
+nchains = 4
+device_backend = "gpu"
+checkpoint_minutes = 20.0
