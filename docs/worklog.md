@@ -5,6 +5,82 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## Handover (2026-11-29, 20:10 CET, login01; the session was wound down at the user's request)
+
+**Start here.** The focus is unchanged (CLAUDE.md "Design rules", roadmap.md "Current focus"): a hierarchy of moves whose
+sweep costs O(TN log TN) and that mixes. What has to mix is settled (CLAUDE.md "What has to mix"): the capacity scores,
+per unit and on coarse spatial contrasts, are the criterion; exploring the cost-flat valleys of the dispatch is a second
+goal that does not gate it. Read roadmap.md "Current focus", then `docs/valley.md` (the trajectory move, E40/E41) and the
+rows H21–H24 of campaigns.md. Implementation goes to one subagent at a time, the cheapest model that can do the task; the
+main session plans, reviews, submits jobs and keeps the documents (CLAUDE.md, login-node rules). This note replaces the
+job list of the "Status (2026-11-28)" section below; that section's results stand.
+
+**Repository.** `main` is 67 commits ahead of `origin/main`, tree clean, nothing pushed (the user pushes). No subagent is
+running, no Julia process is left on login01, no scheduled wake-up is set (the keep-warm chain was cancelled at the wind-down;
+a new session that waits on these jobs sets its own, CLAUDE.md).
+
+**Where the design stands.**
+- **Replica sampler** (E38, H21): at 40 × 24 h it passes the criterion (the two capacity starts agree for every carrier, one
+  operation sweep per step, 2.5 s per step). The scaling signal: the step adaptation raises the sweeps per step at larger N
+  and finer T (76 × 24 h: 1, 1, 6, 2 per chain; 40 × 6 h: 2, 2, 3, 1; 256 × 24 h: 5, 2, 1, 4).
+- **Trajectory move `:traj`** (E40, H23; `device/src/ehmm.jl`, `traj.jl`, storage.md): an exact draw of a long storage unit's
+  whole cycle with its node's follower. At 40 × 24 h it closes the seasonal valley (hydro gap 12 → 0.55 within-start sd, gas
+  4.9 → 0.84 in 20 000 sweeps, +12 % per sweep) and reaches a plateau the other moves do not reach. The memory-lean form
+  (1f99dfa) compiles and runs at 40 × 6 h with K = 256 on the GPU (H24 line 5: 7 GB, 3.3 s per sweep; H24 line 4, the replica
+  driver's 36 rows: 40 GB). It is off by default (`storage_traj`).
+- **Grouped sweep programs** (H20): every family compiles at 256 nodes; nothing per sweep (1.48 s at 256 × 24 h), a first
+  call of 50–95 s per program (not diagnosed).
+- **Negative results to keep**: Haar angle atoms at the present count (H18: no effect); a global tempering ladder (H19:
+  460–970 rungs at 40 × 24 h); cost-neutral two-slot exchanges in time (st_hierarchy.md phase 1b: confined by the physical
+  walls).
+
+**Jobs in flight** (all gpupreempt; a preempted job is cancelled, not requeued, and nothing watches them: look with
+`sacct -X -u $USER -S 2026-11-29 -o JobID%16,State%12,Elapsed,ExitCode` and resume a cancelled or timed-out line by hand
+under its run id, hpc.md §5; run folders under `/p/tmp/hellmann/esm/runs/<campaign>/`, logs read with `grep -a`):
+
+| job | what | state at 20:00 | limit ends | expected end |
+|---|---|---|---|---|
+| 3658849_2 | H21 line 2, replica 76 × 24 h | production step 1 650 of 3 000, about 17 s per step | 11-30 07:21 | about 03:00 on 11-30 |
+| 3658851_4 | H21 line 4, replica 40 × 6 h | production step 1 760 of 3 000, about 18 s per step | 11-30 19:21 | about 02:00 on 11-30 |
+| 3658850_3 | H21 line 3, replica 256 × 24 h | production step 170 of 3 000, 50–60 s per step | 12-01 07:21 | **does not finish**: stops at the limit between production steps 2 300 and 2 700 |
+| 3658921_2 | H22 arm N/4 (256 × 24 h, `sparse_pack = 0.25`) | sweep 15 200 of 20 000, 2.28 s device + 0.40 s host | 11-30 08:09 | about 23:45, then an hour of analysis |
+| 3661063_[1-3] | H24 lines 1–3, replica 76 × 24 h: `:traj`, `sparse_pack = 0.25`, both | warm-up step 300 of 3 000 (1 500 + 1 500), one sweep per step so far | 12-01 00:44 | 4–8 h after the start if the sweeps stay down, 14 h at six |
+| 3661064_4 | H24 line 4, replica 40 × 6 h with `:traj`, K = 256 | compiled (operation 870 s), initialised, no step logged yet | 12-01 00:44 | about 09:00 on 11-30 |
+| 3661065_5 | H24 line 5, opmix 40 × 6 h with `:traj` (the failed H23 line 3) | sweep 830 of 6 000, 3.3 s device + 0.35 s host | 11-30 10:44 | about 01:30 on 11-30 |
+
+Finished and not collected: H22 arm 8 (3658921_1, COMPLETED, 1.543 s per sweep; summaries in its run folder). H21 line 1
+(40 × 24 h) finished on 2026-11-29 10:26; H21 as a whole is not collected yet.
+
+**What to do when they finish** (the verdict rules were written before the data, in each `campaign.toml`):
+1. **H22**, when 3658921_2 is done: `bash hpc/collect.sh H22`; read by `campaigns/H22/campaign.toml` (regional gas and export
+   classes in `summary_gaps.csv`, the solar coefficient on the first country contrast in `summary_scores.csv`, the cost per
+   sweep: 1.54 against 2.28 s); write the H22 row and E39. It decides whether a larger `sparse_pack` becomes the default.
+2. **H21**: `bash hpc/collect.sh H21`, then `scripts/replicas/criterion.jl` on the archive directories (the command is in
+   `campaigns/H21/campaign.toml`): meeting steps per carrier and per coarse spatial contrast, the table against N and T; write
+   the H21 row and E38. `criterion.jl` has no window option; H24's like-for-like comparison with the first 1 500 production
+   steps of H21 needs one (H24's `campaign.toml` says how it is read).
+3. **H21 line 3 at its limit** (2026-12-01 07:21; status checkpointed, signal USR1, a snapshot is written): resume it once,
+   with a `--time` that covers the whole rest (300–700 steps at 50–60 s: `--time=1-00:00:00`), and tell the user (CLAUDE.md:
+   no chaining to get past a limit; this is one resume of a run whose estimate was too low):
+   `sbatch --export=ALL,RUN_ID=H21-rep256_24h-3658850_3 --time=1-00:00:00 --array=3 hpc/jobs/gpu_array.sbatch H21 campaigns/H21/list.txt`
+   (from the repository root, as every submit). Alternatively read it at the limit: 2 300 production
+   steps answer the criterion's question if the starts have met by then.
+4. **H24**: `bash hpc/collect.sh H24`; lines 1–3 by the rule "brings the sweeps down" (worst chain at 2 or fewer sweeps per
+   step against H21's 6, mean at 1.5 or fewer, D̃ at 2 or less; baselines H21 lines 2 and 4); line 4: does `:traj` hold the
+   sweeps at 40 × 6 h; line 5: the gaps and the contrast's drift at 6 h against H15 line 3, and `family_cost.csv` for `traj`
+   against `slong` and `slevel`. Write the H24 row and E41.
+5. **Then decide** (one subagent): whether `:traj` becomes a default and what it supersedes (`:slong`/`:slongL`, the one-unit
+   blocks for units with a follower); the hierarchy of block instants for `:traj` at finer steps (how much line 5 says it is
+   needed); the default of `sparse_pack` (H22, H24 lines 2–3). If none of the three arms brings the sweeps down at 76 nodes,
+   the next question is what the step adaptation reacts to there (which family's residual), before anything is built.
+
+**Things that cost time in this session, to avoid again.**
+- A program's first execution takes 50–95 s per program: averages over a short run are not the cost per sweep (the H20
+  misreading); read the per-call records or the steady value the log prints.
+- Do not run `hpc/collect.sh` (it commits) while a subagent has staged changes; commit ledger edits with `git commit --only`.
+- The every-family compiled tests need a GPU node with 256 GB of host memory (64 GB is not enough).
+- Kill by PID only (`pkill -f` is blocked here, and forbidden by CLAUDE.md).
+
 ## 2026-11-29 (login01), evening: H23 read (ii), the memory-lean trajectory move, `:traj` in the replica driver, campaign H24 prepared (E41, by the implementation subagent)
 
 - **H23 verdict (ii)** from the tier-B records (campaigns.md row H23, docs/valley.md §4.1): with `:traj` the hydro half-year contrast
@@ -148,7 +224,7 @@ not remove a large quadratic term at 20 families; the 60-70 family case is left 
 submit H20; after it, read `sweep_program_compile_s` and `sweep_launch_s_per_call`, then settle
 `NAME_BUDGET` (2 500) and remove the status note of the roadmap and device.md §4.1.
 
-## Status (2026-11-28, login01): H15 and H17 read; start here
+## Status (2026-11-28, login01): H15 and H17 read
 
 **Jobs in flight** (gpupreempt, 12 h limit; a preempted gpupreempt job is cancelled, not requeued:
 look for them and resume them by hand, hpc.md §5):
