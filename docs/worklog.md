@@ -29,9 +29,8 @@ look for them and resume them by hand, hpc.md §5):
   sweep 25 180 of 30 000 (estimate 4–5 h with the timing phase);
 - H15 line 5 (40 × 1 h), run id `H15-t40_1h-3312122_5`, resumed as **3655739_5** from sweep 7 746 of
   8 000: finished 2026-11-28 17:38 (8 000 sweeps; not collected yet);
-- **H18** (E35: the Haar angle atoms at 40 × 24 h, arm A `basis = "haar"`, arm B `basis = "flow"`,
-  40 000 sweeps each): **3658035_[1-2]**, 16 h limit, estimate 8–10 h per line; then
-  `bash hpc/collect.sh H18` and the verdict rules of `campaigns/H18/campaign.toml`;
+- **H18** (E35: the Haar angle atoms at 40 × 24 h): finished and collected 2026-11-29; no effect
+  on the export and gas gaps (campaigns.md row); arm A is the 40-node daily reference at HEAD.
 - **H19** (E37: the operation at 10, 100 and 1 000 times the temperature): finished and collected
   2026-11-29 (dddb8b9); result in the campaigns.md row: hot chains move along the valley (seasonal
   gas meets at 100×), a global exchange ladder needs 460–970 rungs at 40 × 24 h, so only tempering
