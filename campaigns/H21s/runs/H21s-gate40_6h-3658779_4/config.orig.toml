@@ -1,0 +1,24 @@
+# Campaign H21s (docs/campaigns.md, row H21s; campaigns/H21s/campaign.toml), gate (a short run to measure cost; E38): the replica–Langevin
+# sampler on the device (device_sampler = "replicas", docs/system/device.md §5.2, §6.2) on 40 nodes, 6 h steps (T = 1460).
+# The sampler settings are those of campaigns/H14/rep40.toml: 4 chains (low x0.5, high x2, twice) x 8
+# weather replicas, a host checkpoint every 10 steps, every replica and Langevin key at its default
+# (sampler.md §11.2, §11.4: the step adaptation, the repair pass of 4 fast-family sweeps).
+# 140 warm-up + 60 production steps.
+data = "data/processed/model.h5"
+out = "results/h21s_rep40_6h.h5"
+basis = "haar"
+storage = "soc"
+renewables = "load"
+measure = "physical"
+levels = [[10, 24], [40, 24], [40, 6]]
+init = "heuristic"
+use_bias = false
+nchains = 4
+chain_starts = ["low", "high"]
+mlda_warmup = 140
+nsamples = 60
+device_backend = "gpu"
+device_sweeps = 10              # replica steps per host checkpoint
+device_sampler = "replicas"
+replicas = 8
+checkpoint_minutes = 20

@@ -1,0 +1,737 @@
+guard_row_sweeps = 7200.0
+adapt = "0"
+run_id = "H21s-gate256_24h-3658779_3"
+float = "64"
+device_sweeps = 10
+families = "all"
+levels = [[10, 24], [256, 24]]
+config = "/p/tmp/hellmann/esm/runs/H21s/H21s-gate256_24h-3658779_3/config.toml"
+replicas = 8
+device_sampler = "replicas"
+sync = "1"
+commit = "8d00df2ca946d6950be6d0e9232c0a8bda972134"
+nchains = 4
+
+[guards.sblkg16u64]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 52
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblk2]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 114392
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg4u32]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 439
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.slevel]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 211069.0
+box_rate = 0.0857167803768681
+sites_per_row_sweep = 342
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg4u2]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 7031
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.gen0]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 142350
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg4u16]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 879
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg4u8]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 1758
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg16u256]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 13
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg32u2]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 790
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.theta]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 10585
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg32u64]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 25
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.xloc]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 2289
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg8u8]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 869
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg16u8]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 415
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg8u2]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 3476
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg32u32]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 49
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg32u128]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 12
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.cell1]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 365
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.cellpair1]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 365
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg8u128]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 54
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg16u2]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 1659
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg2u8]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 3555
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sxpairn]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 1353
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg2u2]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 14220
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.xlocc]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 2238
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.soc]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 230680
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.spair0]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 230680
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblk4]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 56248
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg8u256]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 27
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg2u16]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 1778
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg2u256]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 111
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.cell3]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 93440
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg4u128]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 110
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.theta5]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 39420
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg2u32]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 889
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg2u128]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 222
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg2u64]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 444
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg4u64]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 220
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg4u4]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 3516
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg16u16]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 207
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.cell2]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 3650
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.cellpair2]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 2920
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.cellpair3]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 45990
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg8u16]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 434
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg32u4]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 395
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.tpot]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 93440
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg2u4]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 7110
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.link]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 1460
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg32u256]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 6
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblk32]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 6320
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg16u128]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 26
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg32u16]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 99
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg8u4]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 1738
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sxlong]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 67270.0
+box_rate = 0.09632016036655212
+sites_per_row_sweep = 97
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg8u64]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 109
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.slong]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 3.616955e6
+box_rate = 0.04590230821556205
+sites_per_row_sweep = 10944
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.xpair]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 359
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg4u256]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 55
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.pair0]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 51830
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg32u8]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 198
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblk16]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 13904
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.theta3]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 43435
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sxlongn]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 284652.0
+box_rate = 0.06723639455782313
+sites_per_row_sweep = 588
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg8u32]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 217
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg16u4]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 830
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblk8]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 27808
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sblkg16u32]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 104
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.tsoc]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 230680
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[guards.sxpair]
+root = 0.0
+root_max_checkpoint = 0.0
+box = 0.0
+box_rate = 0.0
+sites_per_row_sweep = 814
+cap_max_checkpoint = 0.0
+cap_rate = 0.0
+cap = 0.0
+
+[device_profile_seconds]
+repair = 1.923295091084998
+compile_score = 48.275608905
+rebuild = 0.017287027860000005
+compile_weather = 8.806771375
+operation_programs = 5.0
+compile_langevin = 48.475265207
+weather_host = 0.032411240339279175
+compile_copy = 0.761315864
+download = 0.16158826674000001
+operation = 8.995897993915003
+redraw_wait = 0.09089921824999997
+compile_rebuild = 28.403897027
+langevin = 0.008957459840000008
+score = 0.0028682720350000006
+compile_repair = 66.550680317
+operation_launch = 12.409828724861145
+host = 0.4700247632748718
+redraw = 4.248011653423309
+gate = 0.11487149000167847
+probe = 0.008584539945000002
+compile_operation = 1066.72922372818
+weather = 0.009219403400000001

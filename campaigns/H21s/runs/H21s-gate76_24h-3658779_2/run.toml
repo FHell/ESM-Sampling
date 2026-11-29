@@ -1,0 +1,42 @@
+[[attempt]]
+run_id = "H21s-gate76_24h-3658779_2"
+campaign = "H21s"
+config = "campaigns/H21s/gate76_24h.toml"
+config_sha = "8ba9dc5c81b17f72"
+commit = "8d00df2ca946d6950be6d0e9232c0a8bda972134"
+julia = "1.12.2"
+data = "data/processed/model76.h5"
+data_sha = "a6b7531b220c0030"
+mode = "device"
+command = "julia --project=device -t 16 device/scripts/run_device.jl /p/tmp/hellmann/esm/runs/H21s/H21s-gate76_24h-3658779_2/config.toml"
+job_id = "3658781"
+array_task = "2"
+partition = "gpu"
+qos = "gpupreempt"
+nodes = "csl14c242"
+cpus = 16
+threads = "julia 16, blas 1, omp 1, lp 16"
+line_env = "XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all"
+gpus = "1"
+mem_mb = "163840"
+restart_count = 0
+start = "2026-11-29T05:16:16+01:00"
+end = "2026-11-29T06:19:57+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "01:03:41"
+max_rss = "30049756K"
+total_cpu = "01:32:39"
+energy_j = "6401420"
+outputs = [
+    "config.toml 668",
+    "summary_device.toml 11401",
+    "run.toml 893",
+    "config.orig.toml 1026",
+    "gpu_mem.csv 20121",
+    "out.h5 906998",
+    "run.log 39620",
+    "summary_replicas.txt 9697",
+]
+

@@ -1,0 +1,42 @@
+level,run_id,stage,attempts,wall_h,alloc_core_h,cpu_h,gpu_h,energy_kwh,status,note
+campaign,H21s,,5,5.3450,85.5200,6.8828,5.3450,8.5854,,5 runs
+run,H21s-gate256_24h-3658779_3,,1,1.6600,26.5600,1.8158,1.6600,2.8325,finished,
+device,H21s-gate256_24h-3658779_3,compile_copy,,0.0002,0.0034,,0.0002,,,wall of the device compile
+device,H21s-gate256_24h-3658779_3,compile_langevin,,0.0135,0.2154,,0.0135,,,wall of the device compile
+device,H21s-gate256_24h-3658779_3,compile_operation,,0.2963,4.7410,,0.2963,,,wall of the device compile
+device,H21s-gate256_24h-3658779_3,compile_rebuild,,0.0079,0.1262,,0.0079,,,wall of the device compile
+device,H21s-gate256_24h-3658779_3,compile_repair,,0.0185,0.2958,,0.0185,,,wall of the device compile
+device,H21s-gate256_24h-3658779_3,compile_score,,0.0134,0.2146,,0.0134,,,wall of the device compile
+device,H21s-gate256_24h-3658779_3,compile_weather,,0.0024,0.0391,,0.0024,,,wall of the device compile
+run,H21s-gate40_24h-3658779_1,,1,0.7364,11.7822,1.0319,0.7364,1.1728,finished,
+device,H21s-gate40_24h-3658779_1,compile_copy,,0.0003,0.0041,,0.0003,,,wall of the device compile
+device,H21s-gate40_24h-3658779_1,compile_langevin,,0.0132,0.2116,,0.0132,,,wall of the device compile
+device,H21s-gate40_24h-3658779_1,compile_operation,,0.2549,4.0785,,0.2549,,,wall of the device compile
+device,H21s-gate40_24h-3658779_1,compile_rebuild,,0.0078,0.1241,,0.0078,,,wall of the device compile
+device,H21s-gate40_24h-3658779_1,compile_repair,,0.0162,0.2590,,0.0162,,,wall of the device compile
+device,H21s-gate40_24h-3658779_1,compile_score,,0.0134,0.2146,,0.0134,,,wall of the device compile
+device,H21s-gate40_24h-3658779_1,compile_weather,,0.0025,0.0406,,0.0025,,,wall of the device compile
+run,H21s-gate40_24h-3658779_5,,1,0.7531,12.0489,1.0628,0.7531,1.3253,finished,
+device,H21s-gate40_24h-3658779_5,compile_copy,,0.0002,0.0034,,0.0002,,,wall of the device compile
+device,H21s-gate40_24h-3658779_5,compile_langevin,,0.0129,0.2063,,0.0129,,,wall of the device compile
+device,H21s-gate40_24h-3658779_5,compile_operation,,0.2753,4.4048,,0.2753,,,wall of the device compile
+device,H21s-gate40_24h-3658779_5,compile_rebuild,,0.0078,0.1247,,0.0078,,,wall of the device compile
+device,H21s-gate40_24h-3658779_5,compile_repair,,0.0164,0.2617,,0.0164,,,wall of the device compile
+device,H21s-gate40_24h-3658779_5,compile_score,,0.0133,0.2129,,0.0133,,,wall of the device compile
+device,H21s-gate40_24h-3658779_5,compile_weather,,0.0024,0.0391,,0.0024,,,wall of the device compile
+run,H21s-gate40_6h-3658779_4,,1,1.1342,18.1467,1.4281,1.1342,1.4766,finished,
+device,H21s-gate40_6h-3658779_4,compile_copy,,0.0002,0.0033,,0.0002,,,wall of the device compile
+device,H21s-gate40_6h-3658779_4,compile_langevin,,0.0127,0.2029,,0.0127,,,wall of the device compile
+device,H21s-gate40_6h-3658779_4,compile_operation,,0.2607,4.1715,,0.2607,,,wall of the device compile
+device,H21s-gate40_6h-3658779_4,compile_rebuild,,0.0077,0.1226,,0.0077,,,wall of the device compile
+device,H21s-gate40_6h-3658779_4,compile_repair,,0.0164,0.2623,,0.0164,,,wall of the device compile
+device,H21s-gate40_6h-3658779_4,compile_score,,0.0132,0.2117,,0.0132,,,wall of the device compile
+device,H21s-gate40_6h-3658779_4,compile_weather,,0.0024,0.0380,,0.0024,,,wall of the device compile
+run,H21s-gate76_24h-3658779_2,,1,1.0614,16.9822,1.5442,1.0614,1.7782,finished,
+device,H21s-gate76_24h-3658779_2,compile_copy,,0.0002,0.0036,,0.0002,,,wall of the device compile
+device,H21s-gate76_24h-3658779_2,compile_langevin,,0.0137,0.2189,,0.0137,,,wall of the device compile
+device,H21s-gate76_24h-3658779_2,compile_operation,,0.3184,5.0952,,0.3184,,,wall of the device compile
+device,H21s-gate76_24h-3658779_2,compile_rebuild,,0.0082,0.1305,,0.0082,,,wall of the device compile
+device,H21s-gate76_24h-3658779_2,compile_repair,,0.0175,0.2803,,0.0175,,,wall of the device compile
+device,H21s-gate76_24h-3658779_2,compile_score,,0.0137,0.2199,,0.0137,,,wall of the device compile
+device,H21s-gate76_24h-3658779_2,compile_weather,,0.0029,0.0463,,0.0029,,,wall of the device compile
