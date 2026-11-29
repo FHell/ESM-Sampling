@@ -50,3 +50,8 @@ costs 1-8 min once (H20b) and is not in the production wall time. The 256 line a
 analysis = """After collect: summary_device.toml of each run (the profile), gpu_mem.csv, run.toml; with the archive,
 julia --project=. scripts/replicas/criterion.jl <out dir> <archive run dirs> (needs out.h5; the cost and
 lag tables are meaningful for 200 steps, the meeting tables are not)."""
+commit = "8d00df2ca946d6950be6d0e9232c0a8bda972134"
+created = "2026-11-29T05:16:09+01:00"
+code = "/p/projects/coen/esm/campaigns/H21s/code"
+runs = "/p/tmp/hellmann/esm/runs/H21s"
+archive = "/p/projects/coen/esm/archive/H21s"

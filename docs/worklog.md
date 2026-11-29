@@ -64,9 +64,17 @@ look for them and resume them by hand, hpc.md §5):
   8 000: finished 2026-11-28 17:38 (8 000 sweeps; not collected yet);
 - **H18** (E35: the Haar angle atoms at 40 × 24 h): finished and collected 2026-11-29; no effect
   on the export and gas gaps (campaigns.md row); arm A is the 40-node daily reference at HEAD.
-- **H20** (the grouped sweep programs on the H100: 40 × 24 h and 256 × 24 h with every family,
-  a few hundred sweeps; does the 256-node program compile, what the split costs): **3658626_[1-2]**,
-  6 h limit; then `bash hpc/collect.sh H20`.
+- **H20**: finished and read 2026-11-29 (campaigns.md row): the grouped programs compile at 256
+  nodes and cost nothing per sweep (0.306 s at 40 nodes, 1.48 s at 256); a first execution of
+  50–95 s per program.
+- **H21s** (the gate of the replica ladder: 200 steps at 40, 76, 256 nodes daily, 40 × 6 h, and
+  40 × 24 h with `SYNC=0`): **3658779_[1-5]**, 6 h limit; then `bash hpc/collect.sh H21s`, set
+  the step counts and `--time` of H21 from it (`campaigns/H21/campaign.toml`, "Setting the main
+  lines"), create and submit H21 (one `sbatch` per line).
+- **Device tests** (compiled: replica driver with grouped programs, every family, Float32,
+  rounds): job **3658784** (gpupreempt GPU node; log
+  `/p/tmp/hellmann/esm/logs/devtests-3658784.log`); the worktree
+  `/p/projects/coen/esm/devtest/h21` can be removed afterwards (`git worktree remove`).
 - **H19** (E37: the operation at 10, 100 and 1 000 times the temperature): finished and collected
   2026-11-29 (dddb8b9); result in the campaigns.md row: hot chains move along the valley (seasonal
   gas meets at 100×), a global exchange ladder needs 460–970 rungs at 40 × 24 h, so only tempering
