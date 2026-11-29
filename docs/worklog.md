@@ -5,6 +5,39 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## 2026-11-29 (login01), later: the H20 sweep cost found, the replica ladder prepared
+
+- **H20's slow sweep was a start-up cost.** `device_s_per_sweep` 1.011 (40 × 24 h) and 3.858 (256 × 24 h) came
+  from runs of 300 and 200 sweeps; the per-call record (archive `opmix/seg_00001.h5`, `dt`) shows the first call
+  at 210 s and 477 s and the others at 0.31 s and 1.48 s (the single program: first call 54–59 s, then 0.32–0.34
+  in H17 and H18). Each compiled program pays a one-time first-execution cost on the GPU. On the CPU backend
+  (20 families, 4 rows: 13.8 s per sweep in 1, 13.8 in 20 programs; 14.5 in 2 and 4) and on the A40 (7 families:
+  0.075 s per sweep in 1, 3 and 7 programs) the split costs nothing per sweep. `opmix_device.jl` now reports the first call
+  apart (`first_call_s`, `device_s_per_sweep_steady`, `sweep_launch_s_per_call_steady`, `sweep_first_call_s`); H20b
+  (prepared) reruns the two lines longer. device.md §4.1.
+- **Replica driver:** `replica_redraw!` computes the next redraw of the random sites on a host thread and the
+  checkpoint waits only for what is not done (`redraw`, `redraw_wait` in the profile; the draws are those of the
+  sequential redraw); the profile records `operation_programs` and `operation_launch`;
+  `test_replica_groups.jl`: grouped steps bitwise = single program on arrays (13/13), compiled grouped operation
+  programs = single (0.0); the compiled driver runs and the other tests of the handover of 2026-11-18 are in the devtest job.
+- **Replica criterion** (E38): `scripts/replicas/criterion.jl` and `criterion_lib.jl` (carriers, coarse contrasts of the
+  per-node capacities, lag, cost, the ladder), `test/test_replica_criterion.jl`; first reading of H14 in the ledger.
+- **Campaigns prepared:** H20b, H21s (the gate: four rungs of the replica sampler, 200 steps each, plus SYNC=0), H21 (the
+  ladder, created after the gate sets the counts and `--time`).
+- **The replica driver at the four rungs on arrays** (login01, 2 chains × 4 replicas, 16 steps, families `gen0`, `soc`, no
+  repair, scratch script): it runs at 40 × 24 h, 76 × 24 h, 40 × 6 h and 256 × 24 h (exit 0; 469, 681, 952, 1 712 s;
+  never run at 76, 256 with every family or at 6 h before; H5 line 13 was 256 nodes with the fast families on the GPU).
+  Host seconds per step (the parts the device does not do) at 40 × 24 / 76 × 24 / 40 × 6 / 256 × 24:
+  weather on the host 0.185 / 0.190 / 0.226 / 0.246, download 0.019 / 0.018 / 0.037 / 0.079, host (checkpoint
+  work) 0.174 / 0.194 / 0.235 / 0.332, residual rebuild 0.012 / 0.026 / 0.033 / 0.077, gate 0.08–0.10: the host side
+  grows by 1.3–4× from 40 × 24 h to 256 × 24 h (about T N^0.5 or less) and is a fraction of a second per step
+  at 8 replicas; with 32 replicas about 4 times that, 1–2 s at 256 nodes, against 15 s of device time. What scaled
+  badly was the synchronous redraw of the random sites at every checkpoint (4.6 s per call at 40 × 24 h, 112 s at
+  40 × 1 h in H15–H17): now overlapped. The host share of H5 (55–76 %) was with the fast families (0.06–0.3 s
+  of device time per step).
+- Open: submit H20b (optional, the numbers are known), H21s, read it, then create H21; the devtest job (commands in
+  the report of this session); the host-side scaling of the replica driver (below, when measured).
+
 ## 2026-11-29 (login01): the operation sweep as several compiled programs
 
 The 256-node every-family program did not compile (10 000 functions of one name per MLIR module).
