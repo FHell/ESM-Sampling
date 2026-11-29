@@ -1,0 +1,18 @@
+# Campaign H18 (docs/campaigns.md, row H18; campaigns/H18/campaign.toml), arm B: the transport
+# modes of the flow basis give the Haar angle atoms `:tcut`, `:tcutw` their sites (`host_sources`).
+# A copy of campaigns/H15/t40_24h.toml (40 nodes, 24 h steps, weather year 2013, heuristic capacities
+# at the daily reference level; run by device/scripts/opmix_device.jl through hpc/run.sh in script
+# mode, which sets out, checkpoint, stop_file and the caches) with `out` changed and `basis = "flow"`.
+# Arm A (t40_24h_haar.toml) is the same run with the Haar basis: the same problem, starts and
+# observables (checked on arrays, campaign.toml), the move set without the two atom families.
+out = "results/h18_t40_24h_flow.h5"
+data = "data/processed/model.h5"
+basis = "flow"                  # the only model key that differs from arm A (flow_theta: the default "nested")
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+weather_year = 2013             # the historical year of every rung (opmix_problem)
+nchains = 4
+device_backend = "gpu"
+checkpoint_minutes = 20.0
