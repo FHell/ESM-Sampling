@@ -110,3 +110,8 @@ summary_gaps.csv, summary_scores.csv, family_cost.csv (the timed families only);
 re-analyses a record. After collect: the pooled rows of the three runs and of H18 arm A / H15 line 3 for the groups of (i); (ii) from the
 tier-B records (class stored_hydro and stored_PHS, net, time depths -1 and 0, 10 blocks per chain; device/scripts/valley_check.jl's
 helpers or a short script); the k_* rows of summary_scores.csv for (iii)."""
+commit = "07a7e4c1ae7fe17bb4bc1e3520127ca2ac6e08e4"
+created = "2026-11-29T13:51:56+01:00"
+code = "/p/projects/coen/esm/campaigns/H23/code"
+runs = "/p/tmp/hellmann/esm/runs/H23"
+archive = "/p/projects/coen/esm/archive/H23"

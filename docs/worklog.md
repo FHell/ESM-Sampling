@@ -147,6 +147,11 @@ look for them and resume them by hand, hpc.md §5):
   mode: 8 per step against N/4, 20 000 sweeps each, flow basis, the per-unit score table as the
   readout): **3658921_[1-2]**, 1 d limit, about 11 and 13 h; then `bash hpc/collect.sh H22` and
   the verdict rules of `campaigns/H22/campaign.toml`.
+- **H23** (E40: the trajectory move `:traj` on the H100: 40 × 24 h control and with the move,
+  20 000 sweeps each; 40 × 6 h with the move at K = 256, 6 000 sweeps): **3659492_[1-2]** (10 h
+  limit, about 4 h each), **3659493_3** (1 d limit, about 10–12 h; if its cost per sweep runs far
+  over 6.7 s, stop it by its stop file and report the cost, `campaigns/H23/campaign.toml`); then
+  `bash hpc/collect.sh H23` and the verdict rules of the campaign file.
 - **Device tests**: all compiled tests of the replica driver at 959a48e pass (jobs 3658784 and,
   after the repair of two tests, 3658944 on a GPU node with 256 GB): grouped = single program for
   the sweep and the driver, every family compiled = arrays, Float32, residual, rounds. The test
