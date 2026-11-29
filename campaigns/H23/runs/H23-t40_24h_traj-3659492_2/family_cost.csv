@@ -1,0 +1,4 @@
+family,rounds,sites_per_round,moves_per_chain_sweep,compile_s,s_per_sweep,us_per_move
+slong,96,40,1888,35.1,0.0120109,1.59
+slevel,3,40,59,12.5,0.000203806,0.8636
+traj,3,40,59,13.3,0.0391522,165.9
