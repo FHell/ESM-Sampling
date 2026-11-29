@@ -252,14 +252,14 @@ function device_setup(cfg::ML.Config; families=FAMILIES_FAST, budget=DENSE_BUDGE
     HA = adapt ? host_adapt(P, LM, ix, chains, L) : nothing
     src = host_sources(P, LM, ix; HA=HA, chains=K)  # sparse atoms, cell–class groups, storage pairs, dense angle directions (sources.jl)
     ci = cell_info(P, LM, ix)
-    fams = families === :all ? device_families(M, ci; dshapes=adapt, groups=src.groups) : families      # dispatch shapes: learned by the adaptation
+    fams = families === :all ? device_families(M, ci; dshapes=adapt, groups=src.groups, traj=cfg.storage_traj) : families      # dispatch shapes: learned by the adaptation
     # `only`: plan only these families (and the plain and :spair families, whose split rules read the list)
     only === nothing || (fams = Tuple(f for f in fams if f in only || f in FAMILIES_FAST || f in (:spair0, :spair)))
     pl = plan(M, S, P.βv; cls=proxy_class(S.dnet, wsh), families=fams, cells=ci, budget=budget, jump=jump,
               rng=MersenneTwister(ML.restart_seed(cfg, restarts) + 303),     # host choices of the schedule (redrawn later)
               backend=cfg.device_backend, sources=src, tables=host_tables(HA),
               slong_moves=cfg.storage_long_moves, slong_hours=cfg.storage_long_hours, group_budget=cfg.storage_group_budget,
-              sparse_pack=resolve_sparse_pack(cfg.sparse_pack, M.N))
+              sparse_pack=resolve_sparse_pack(cfg.sparse_pack, M.N), traj_k=cfg.storage_traj_k, traj_steps=cfg.storage_traj_steps)
     T, N = M.T, M.N
     Ug, Us, Ul = length(ix.gidx), length(ix.sidx), length(M.kcap)
     dims = Val((K, T, N, Ug, Us, Ul, max(1, round(Int, 0.05 * T))))    # last: peak-set size (q = 0.05, as the CPU)

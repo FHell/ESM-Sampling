@@ -50,7 +50,7 @@ dims, ph, comp = RD.dims, Val(P.E.measure == :physical), Val(RD.ctl.comp)
 @assert RD.Mp == RD.Mr + 1 && typeof(dims).parameters[1][8] == 1                            # with a probe slot per chain (frozen in lgv_pass)
 kw = (; rr=P.βk / P.βv, βk=P.βk, clip=RD.ctl.clip, clip_sd=RD.ctl.clip_sd, κmin=RD.ctl.κmin, box=RD.ctl.box)
 rng = MersenneTwister(77)
-U = NamedTuple{keys(dev[:tabs])}(Tuple(rand(rng, C, size(t.on, 1), 3, size(t.on, 2)) for t in values(dev[:tabs])))
+U = NamedTuple{keys(dev[:tabs])}(Tuple(rand(rng, C, size(t.on, 1), D.udim(f, t), size(t.on, 2)) for (f, t) in pairs(dev[:tabs])))   # udim: 3, or :traj's own
 ξ = (randn(rng, nch, size(dev[:kg], 2)), randn(rng, nch, size(dev[:ks], 2)), randn(rng, nch, size(dev[:RS].kr, 2)))
 W = zeros(C)
 W[[D.slotrow(RD, c, 1) for c in 1:nch]] .= 1.0                       # one active replica per chain, the probe slot 0

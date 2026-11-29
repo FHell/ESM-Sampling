@@ -304,16 +304,42 @@ chain parameters) and the pool grid $1\ldots K$ (`storage_traj_k`). Per site and
 backward draws; the other families keep their three. The instants are rotated so that the cut comes first
 (a gather with indices computed from the uniforms); the forward pass and the backward pass are device loops
 over the instants (`@trace for`), so the program does not grow with T; the commit is one scatter-add each
-into the states of charge, the follower's utilizations and the node's residual cache. Off by default
-(`storage_traj = false`): `device_families` adds `:traj` after `:slevel` only with the setting.
+into the states of charge, the follower's utilizations and the node's residual cache. **Memory-lean:** the pools
+of an instant ($e_t + h(k - J_t)$) and its K × K step potentials are computed inside the loop body from the
+state's column and the pool positions; every per-instant input (the pools, the follower's invariant and the node's
+residual of the instant) passes an optimization barrier together with the carried messages (`obarrier`,
+`stablehlo.optimization_barrier`), so only the forward messages $A$ (C·B·T·K) and one instant's potentials
+(C·B·K², a few temporaries of that size) are live. Without the barrier Reactant's loop passes move the work that
+depends on the instant only out of the loop and batch it over all instants (C·B·K²·(T−1): 114 GiB at 40 × 6 h,
+K = 256, 4 chains, campaign H23 line 3); computing the pools inside the loop and carrying the previous one did not
+stop it, and with the pools behind the barrier the K × K broadcasts of the instant's columns were still batched out.
+The test checks the largest array of the optimised program (`test_traj.jl`). Off by default (`storage_traj = false`): `device_families` adds
+`:traj` after `:slevel` only with the setting, in both device drivers (`device_sampler = "mh"` and `"replicas"`)
+and in `opmix_device.jl`; the repair pass of the replica driver keeps its fast families.
 
 **Cost per sweep.** $T K^2$ step potentials (the forward pass) and $T K$ (the backward pass) per site and
 chain; one site per long unit with a follower, O(1) rounds (the most long units at a node): $O(T N K^2)$ per
 sweep and chain, within the scaling rule for fixed K. At 40 × 24 h with K = 64: 59 sites (hydro, PHS, H₂ with gas at their
 node) in 3 rounds, 365 × 4 096 potentials each; on the CPU backend (one core) 3.1 s per sweep of the family for 4 chains (the
 whole sweep of every family on the GPU: 0.31 s), compile 92 s; on an H100 predicted 0.05–0.15 s per sweep, bound by the
-2 190 sequential loop iterations (campaign H23 measures it). The inverse CDF uses the prefix sums of `cumsum1` (a K × K
-triangular product instead made the CPU compile of K = 64 take over 20 minutes).
+2 190 sequential loop iterations; measured on the H100 (campaign H23): 0.039 s per sweep of the family alone, the whole sweep
+0.354 s against 0.316 s without it. The inverse CDF uses the prefix sums of `cumsum1` (a K × K triangular product instead made
+the CPU compile of K = 64 take over 20 minutes).
+
+**Memory per round** (8-byte floats; B sites in the round, C device rows): the forward messages 8·C·B·T·K bytes and one
+instant's step potentials 8·C·B·K² bytes (times the few temporaries XLA keeps of that size), per site the same with B = 1.
+Per rung (B the padded width of the rounds):
+
+| rung | K | sites (rounds) | B | 4 rows: messages, one instant | 36 rows (replica driver): messages, one instant |
+|---|---|---|---|---|---|
+| 40 × 24 h | 64 | 59 (3) | 40 | 30 MB, 5.2 MB | 269 MB, 47 MB |
+| 40 × 6 h | 256 | 59 (3) | 40 | 478 MB, 84 MB | 4.3 GB, 755 MB |
+| 76 × 24 h | 64 | 139 (3) | 76 | 57 MB, 10 MB | 511 MB, 90 MB |
+| 256 × 24 h | 64 | 342 (3) | 256 | 191 MB, 34 MB | 1.7 GB, 302 MB |
+
+The form that built the pools of all instants before the loop held 8·C·B·K²·(T−1) bytes instead (84 MB × 1 459 = 114 GiB at
+40 × 6 h with 4 rows). All fit an 80 GB H100 beside the rest of the sweep (H21: 5–18 GB). Sites, rounds and B (the
+round's padded width: one unit per node, so B ≤ N) from the plans of the campaigns' models.
 
 > **Status: deviation** (the window). The lattice step that still moves is bounded by the per-step slack,
 > which falls with Δt; a fixed K then covers a window that shrinks with Δt, and keeping the window means
@@ -321,10 +347,14 @@ triangular product instead made the CPU compile of K = 64 take over 20 minutes).
 > instants (the move on instants every $2^\ell$ steps with the instants between them interpolated,
 > $O(T K^2)$ per level); not built ([../../valley.md](../../valley.md) §3, scaling plan).
 
-> **Status: missing** (the measurement). Direct check on arrays at 40 × 24 h (E40): the large reservoirs'
-> half-year contrast moves 50–270 GWh in 41 sweeps with the move, ≤ 7 GWh with `:slong` at equal CPU
-> time. Campaign H23 measures it on the GPU against a control; what it supersedes (`:slong`/`:slongL` and
-> likely the one-unit blocks for units with a follower) is decided by H23.
+> **Status: missing** (beyond daily steps, and in the replica sampler). Measured at 40 × 24 h on the H100 (campaign
+> H23, operation sweeps at fixed capacities, 20 000 sweeps): the system-wide seasonal hydro gap between the starts falls
+> from 12 to 0.55 within-start sd, gas from 4.9 to 0.84, PHS from 1.4 to 0.19; the half-year hydro contrast reaches a
+> common plateau (−10.15 TWh, the four chains within 0.09 TWh) where the control is still 1.6–2.0 TWh short and
+> drifting ([../../valley.md](../../valley.md) §4.1); the capacity scores unchanged within tolerance. Not measured:
+> 40 × 6 h (H23 line 3 ran out of GPU memory before the memory-lean form) and the replica sampler (campaign H24, both:
+> does the move bring the sweeps per step down). What it supersedes (`:slong`/`:slongL`, likely the one-unit blocks
+> for units with a follower) and whether it becomes a default wait for these.
 
 ## `sxpair` and `sxlong`: storage pairs across nodes
 

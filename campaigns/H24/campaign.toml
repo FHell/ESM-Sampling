@@ -1,0 +1,120 @@
+# Campaign H24 (docs/campaigns.md, row H24; ledger E41 in docs/experiments.md; docs/valley.md; docs/system/moves/storage.md
+# "traj"; docs/system/hpc.md). Prepared on login01; the commit of the code is the one hpc/new_campaign.sh pins (recorded in
+# every run.toml).
+id = "H24"
+question = """
+Does the trajectory move :traj, and does a larger count of the local sparse exchanges, bring the sweeps per step back down in
+the replica-Langevin sampler? In H21 the step adaptation raised the operation sweeps per step at the larger rungs (76 x 24 h:
+1, 1, 6, 2 per chain at the end of the warm-up; the device runs every row at the largest, so 19 s per step instead of 3.2), and
+the sweeps per step are what the dispatch needs to keep up with the capacities and the weather (the probes' D~ and gaps,
+sampler.md §11.4). H23 showed at fixed capacities that :traj closes the seasonal storage gap (hydro 12 -> 0.55 sd, gas 4.9 ->
+0.84) at +12 % per sweep; H22 asks whether the sparse count holds the regional mode at 256 nodes. Which of the two slow
+directions keeps the replica dispatch from relaxing at 76 nodes? And, with the memory-lean form, does :traj run at 40 x 6 h
+(K = 256, the window kept): in the replica sampler, and in H23's instrument (H23 line 3 failed at compile for GPU memory)?"""
+design = """
+Lines 1-4: the replica driver (device/scripts/run_device.jl, device mode, gpu_array.sbatch: one H100, 16 cores, 160 GB,
+gpupreempt) with H21's settings (campaigns/H21/rep76_24h.toml, rep40_6h.toml: 4 chains low, high, low, high x 8 replicas + a
+probe slot = 36 device rows, every family (FAMILIES=all), the grouped operation programs, every replica and Langevin key at its
+default: the step adaptation and the sweeps per step adapted in the warm-up from the probes, frozen in production, the repair
+pass of 4 fast-family sweeps), 1 500 warm-up + 1 500 production steps (H21: + 3 000; the warm-up is H21's, so the sweeps per
+step, which are set in the warm-up, compare directly; the cost below):
+  line 1, traj76.toml     76 x 24 h, storage_traj = true, storage_traj_k = 64, storage_traj_steps = [1/32, 1/8, 1/2] (H23 line 2);
+  line 2, sparse76.toml   76 x 24 h, sparse_pack = 0.25 (19 sites per step instead of 8);
+  line 3, both76.toml     76 x 24 h, both settings;
+  line 4, traj40_6h.toml  40 x 6 h, storage_traj = true, storage_traj_k = 256 (the window kept, docs/valley.md §3), the same ladder.
+  Baselines: H21 line 2 (76 x 24 h) and H21 line 4 (40 x 6 h) at 52813da, same configs apart from out, nsamples and the settings.
+  No baseline arm at this commit: with both settings off the replica driver's code path is that of 52813da (checked on arrays:
+  the plan of every family at 40 x 24 h and two driver steps bit for bit equal, below); the changes since are the sparse count as
+  a setting (8 = the original packer), the trajectory family (off), the uniforms per family (`udims`, 3 as before) and the drivers
+  passing the keys.
+Line 5: H23 line 3 again (t40_6h_traj.toml: H23's instrument, opmix_device.jl, operation sweeps at fixed capacities and weather,
+4 chains from starts A and B, every family, the grouped programs, 40 x 6 h, :traj at K = 256, 6 000 sweeps, FAMTIME of :slong,
+:slevel, :traj); its control is H15 line 3 (c2d6b8c, 30 000 sweeps, no :traj): the plain move at 6 h, the window kept.
+Plan counts (moves per sweep and chain; login01, the campaigns' models, `plan` of the counted families):
+  76 x 24 h, sparse_pack 8 -> 19: :xloc 1 591 -> 6 670 sites (3 -> 23 rounds), :xlocc 1 598 -> 6 649 (3 -> 27), :sxpair 691 -> 4 581
+    (3 -> 31), :sxpairn 1 895 -> 5 535 (3 -> 12), :xpair 229 -> 245 (one per step and round): 95 rounds of these families instead of 12;
+  :traj: 139 sites in 3 rounds (B = 76) at 76 x 24 h; 59 in 3 (B = 40) at 40 x 24 h and 40 x 6 h; 342 in 3 (B = 256) at 256 x 24 h.
+Memory of :traj per round (memory-lean form; storage.md "traj"): 76 x 24 h, 36 rows, K = 64: forward messages 511 MB, one instant's
+potentials 90 MB; 40 x 6 h, 36 rows, K = 256: 4.3 GB and 755 MB; 4 rows (line 5): 478 MB and 84 MB (the old form: 114 GiB).
+Checked on login01 (2026-11-29): with both settings off, the replica driver with every family (60) at 40 x 24 h (device_smoke, 6 rows)
+at this code and at 52813da: the plan's tables, the state after the set-up and after two driver steps on arrays bit for bit equal.
+test_traj.jl 143/143 at 40 x 6 h (K = 8) and 40 x 24 h (K = 64): the memory-lean form = the ground truth ehmm_apply! (1e-16),
+compiled = arrays (8e-16, 3e-15), the largest array of the optimised program C·B·T·K (H23's form: C·B·K²·(T−1)).
+test_replica_traj.jl 23/23: the keys inert without :traj; :traj in the replica driver grouped = single bitwise on arrays, compiled =
+arrays with given uniforms (4.7e-13), a compiled driver run. The configs of lines 1-4 load and plan (the counts above; both76.toml and
+traj40_6h.toml through `ML.setup` and `plan` with :traj and the sparse families); t40_6h_traj.toml is H23's line-3 config with `out`
+changed. Not smoke-run through the driver at 76 nodes (on arrays a step of 36 rows with every family takes far longer than the
+smoke budget); the H21 lines ran the same driver path at both rungs."""
+predictions = """
+Stated before the data. Per line, `scripts/replicas/criterion.jl` (lines 1-4) on the run and on its H21 baseline (H21 line 2 and line 4
+after their collection) gives lag.csv (per chain and carrier: the production probes' gap/beta_k dK and SE, D~, the sweeps per step at
+the end and in production), cost.csv (seconds per step by part, wall seconds per step of the production, GPU-hours to meeting),
+carriers.csv (the production means of the low and high chains, z, meeting step) and contrasts.csv; the sweeps per step per chain over
+the run from out.h5 (`replicas/<c>/inner`, one value per checkpoint record) and the log's lines every 450 steps.
+Readouts per line against its baseline:
+  (a) the sweeps per step per chain over the warm-up and at its end (H21 line 2: 1, 1, 6, 2; line 4: 2, 2, 3, 1), and what raised them:
+      the D~ rule or a stalled field (`replicas/<c>/stall` and the probes' gaps per carrier in the warm-up);
+  (b) the production probes' gaps per carrier and D~ (does the dispatch keep up at the sweeps it has);
+  (c) seconds per step by part (operation, repair, Langevin, weather, host) and the wall seconds per production step;
+  (d) the production means of the low and high chains per carrier and the coarse contrasts (z, meeting step), against the baseline's.
+Verdict per arm (lines 1-3 against H21 line 2):
+  "brings the sweeps down": the largest sweeps per step of the chains at the end of the warm-up <= 2 (H21: 6) and their mean <= 1.5
+    (H21: 2.5), with the production D~ of every chain <= 2 (replica_d_hi) and the gaps per carrier no larger than the baseline's
+    beyond 2 SE;
+  "partly": the largest 3-4 (one chain still raised), or the mean lower by at least a factor 1.5 with the largest unchanged;
+  "no effect": the largest >= 5 and the mean within a factor 1.5 of the baseline's;
+  "worse": more sweeps per step than the baseline at the end of the warm-up in the mean.
+  One run per arm and the adaptation is stochastic (H21's raise is one chain of four): an arm is read against the others too; if
+  "traj" and "both" agree and "sparse" does not, the seasonal storage direction is what held the dispatch; the reverse: the regional
+  exchanges; both or neither: the two act together or something else (then the stalled field of (a) says what).
+  The production means (d): the move keeps pi, so the means must agree with the baseline's within the combined spread (|difference|
+  <= 3 combined SE per carrier, the SE from the chains' block means); a difference beyond it with more sweeps or a larger D~ in the
+  baseline is the baseline's dispatch lag (gas: H14, +0.5 to +1.0 beta_k dK), otherwise a defect to look for before reading the arm.
+  Cost per GPU-second: an arm that brings the sweeps down wins if its wall seconds per production step are below the baseline's 19 s.
+Line 4 (40 x 6 h against H21 line 4, largest 3, mean 2): the same rules, and the measured cost of :traj at K = 256 with 36 rows
+  (seconds per sweep from the operation part at the sweeps per step it runs, against the baseline's).
+Line 5 (against H15 line 3 and H23 line 2): H23's rule (vi): "the window holds" if the half-year hydro contrast's drift per sweep at
+  6 h is at least a quarter of H23 line 2's (or the starts meet in the seasonal hydro class, HN met); its cost per sweep against
+  line 2's is the measured factor of the plain move with the window kept (predicted 64 in the move's compute; FAMTIME's :traj row).
+  If it does not hold, the hierarchy of block instants is the next step (valley.md §3)."""
+list = "campaigns/H24/list.txt"
+create = "bash hpc/new_campaign.sh H24"
+submit = """Per line (the lines differ in --time):
+  sbatch --time=1-06:00:00 --array=1-3 hpc/jobs/gpu_array.sbatch H24 campaigns/H24/list.txt   # 76 x 24 h, three arms
+  sbatch --time=1-06:00:00 --array=4   hpc/jobs/gpu_array.sbatch H24 campaigns/H24/list.txt   # 40 x 6 h replica, :traj K = 256
+  sbatch --time=16:00:00   --array=5   hpc/jobs/gpu_array.sbatch H24 campaigns/H24/list.txt   # 40 x 6 h opmix (H23 line 3 again)"""
+resume = """A preempted task (gpupreempt cancels it after its snapshot, it does not requeue; docs/system/hpc.md §5) is resumed by hand under
+its run id: sbatch --export=ALL,RUN_ID=<run id> --time=<the remaining estimate> --array=<line> hpc/jobs/gpu_array.sbatch H24
+campaigns/H24/list.txt (after a campaign: sacct -X -u $USER -S <date> -s PR). The replica driver snapshots every 20 minutes with the
+sweeps per step and the Langevin steps; opmix_device.jl (line 5) resumes from its snapshot."""
+collect = "bash hpc/collect.sh H24   # summaries; out.h5 stays in the archive; run the criterion on the archive directories"
+estimates = """From H21's run logs (76 x 24 h, line 2, 52813da, read 2026-11-29 at step 2 700): setup and compile about 0.8 h; seconds per step
+by the largest sweeps per step of the chains: 3.2 at one (the gate H21s), 4.8 at mostly two (steps 450-900), 9.7 while it rose
+(900-1350), 19.0 at six (production): about 3.2 s per sweep per step; the warm-up ended after about 3.6 h. 40 x 6 h (line 4): 7.8 s
+per step at one sweep, 17.0 at three, about 4.6 s per added sweep; the warm-up ended after about 4.0 h.
+The arms' cost per sweep: :traj at 76 x 24 h with 36 rows, K = 64: per forward iteration 36 x 76 x 4 096 = 1.1e7 potentials, latency-
+and compute-bound 20-60 us; 2 x 3 x 365 iterations: 0.05-0.15 s per sweep (H23: 0.039 s at 4 rows, 40 nodes), +2-5 %;
+sparse_pack = 0.25: 95 rounds of the sparse families instead of 12 and about 2.4-6.6 times their sites: +0.3-0.8 s per sweep, +10-25 %
+(H22 predicted +30 % for its 8 x at 256 nodes).
+  lines 1-3 (1 500 + 1 500): sweeps per step down to 1-2: 0.8 h + 3 000 x 4-6.5 s x (1.05-1.25) = 4.3-7.6 h; as H21 (6): 3.6 h x 1.25 +
+    1 500 x 19 s x 1.25 = 4.5 + 9.9 = 14.4 h at most; worst (10 = replica_inner_max from mid warm-up): about 22 h. --time=1-06:00:00.
+  The full 1 500 + 3 000 would cost 24 h at H21's six sweeps per step with sparse_pack: over a day, hence 1 500 production steps (the
+  production means and the lag probes need hundreds of steps; H14's carriers met in 210-610 steps).
+  line 4 (40 x 6 h, K = 256, 36 rows): per forward iteration 36 x 40 x 65 536 = 9.4e7 potentials, 0.15-0.5 ms (compute-bound); 2 x 3 x
+    1 460 iterations: 0.8-2.3 s per sweep of :traj (+17-50 % on 4.6 s); warm-up 4.0 h + 0.4-1.2 h, production 1 500 x (17 + 3 x
+    0.8-2.3) s = 8.1-10 h: 12.6-15.3 h at H21's sweeps; 21 h if they rose to five. --time=1-06:00:00.
+  line 5 (4 rows, 6 000 sweeps): H15 line 3 1.91 s device + 0.79 s host per sweep; :traj 0.16-0.34 s per sweep (latency-bound,
+    8 760 iterations); setup, compile, first call about 1 h, analysis 0.5 h, FAMTIME about 0.3 h: 6.5-7 h. --time=16:00:00.
+If the first hour of a line shows seconds per step far above these (lines 1-3: over 8 s at one sweep per step; line 4: over 15 s),
+stop it by its stop file and report the measured cost (the move's own cost is then the finding). GPU memory: H21 9.3 GB (76 x 24 h),
+17.6 GB (40 x 6 h); :traj adds 0.6 GB and about 5-7 GB (line 4, the messages and a few instants' temporaries); line 5 about 1 GB
+more than H15 line 3. Host memory as H21. About 35-71 GPU-hours in all."""
+analysis = """
+After collect (summaries) and with the archive (out.h5, read only), from the repository root:
+  julia --project=. scripts/replicas/criterion.jl results/criterion_h24 /p/projects/coen/esm/archive/H24/H24-traj76-<job>_1 \\
+      .../H24-sparse76-<job>_2 .../H24-both76-<job>_3 .../H24-traj40_6h-<job>_4 /p/projects/coen/esm/archive/H21/H21-rep76_24h-3658849_2 \\
+      /p/projects/coen/esm/archive/H21/H21-rep40_6h-3658851_4
+(the baselines' production is 3 000 steps; their first 1 500 production steps, the first 150 production records (one per checkpoint
+of 10 steps), are the like-for-like comparison of (d); criterion.jl reads the whole production). The sweeps per step per chain over the run: `replicas/<c>/inner` of out.h5 (one value per record). Line 5: its
+summary_gaps.csv, summary_scores.csv, family_cost.csv and the tier-B records as H23 (the contrast's drift per sweep: docs/valley.md
+§4.1's reading)."""

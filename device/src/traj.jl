@@ -26,6 +26,15 @@ traj_udim(T) = 2 + 2T
 "Uniform dimensions of a round of family f (C, B, 3) for the line families; :traj its own (`traj_udim`)."
 udims(::Val, C, B, tab) = Val((C, B, 3))
 udims(::Val{:traj}, C, B, tab) = Val((C, B, traj_udim(size(tab.ce, 2))))
+"""
+`obarrier(xs...)`: the arrays unchanged; traced, through one `stablehlo.optimization_barrier` (the compiler may not move a
+computation on its results out of the loop that made them, nor batch it over the loop's iterations).
+"""
+obarrier(xs...) = xs
+obarrier(xs::Reactant.TracedRArray...) = Reactant.Ops.optimization_barrier(xs...)
+
+"Uniforms per site and chain of a round of family f with device table `tab` (the third of `udims`): for given uniforms."
+udim(f::Symbol, tab) = f === :traj ? traj_udim(size(tab.ce, 2)) : 3
 
 """
 The follower of storage unit s's node for the trajectory move: the dispatchable without fleet commitment with the
@@ -119,21 +128,32 @@ function do_round(::Val{:traj}, st::FlatState, cp, sp, k::Consts, tab, r, u)
     J = clamp.(1.0 .+ floor.(rs(uJ, C, B, T) .* K), 1.0, Float64(K))
     kk = rs(tab.kk[1, :, r], 1, 1, 1, K)
     f1 = zeros(1, 1, T); f1[1, 1, 1] = 1.0                              # the cut (host constant: a Float mask)
-    pool = rs(er, C, B, T, 1) .+ (1.0 .- rs(f1, 1, 1, T, 1)) .* rs(hs, C, B, 1, 1) .* (kk .- rs(J, C, B, T, 1))
-    Jr = J .* (1.0 .- f1) .+ f1
+    Jr = J .* (1.0 .- f1) .+ f1                                          # the cut: entry 1 (its other entries are masked by −Inf)
+    # memory-lean: the pools are not stored; the pool of rotated instant i is er_i + h (k − J_i), made where it is used. The step
+    # potentials of an instant are made inside the loops from pools tied to the carried messages by an optimization barrier, so the
+    # compiler cannot hoist or batch them out of the loop into one (T, C, B, K, K) array (H23 line 3: 114 GiB at 40 × 6 h, K = 256).
+    poolat(i) = rs(er[:, :, i], size(er, 1), size(er, 2), 1) .+ rs(hs, size(hs, 1), size(hs, 2), 1) .*
+                (rs(kk, 1, 1, size(kk, 4)) .- rs(Jr[:, :, i], size(Jr, 1), size(Jr, 2), 1))     # (C, B, K)
     p4(x) = rs(x, size(x, 1), size(x, 2), 1, 1)
     ϕ(a, b, cgi, rbi) = traj_phi.(k.Δt, k.cv, k.cshed, k.cdump, p4(h), p4(ηin), p4(ηout), p4(qt), p4(smc), p4(ks), p4(ws), p4(κg),
                                   p4(wg), p4(mc), p4(clo), p4(chi), p4(plo), p4(hv), a, b, p4(cgi), p4(rbi))
-    # forward filtering: A[:, :, i, :] the log weight of the paths from the cut to entry k of rotated instant i
-    A = 0.0 .* pool .- Inf                                              # (traced: no C·B·T·K host constant in the program)
-    A[:, :, 1, :] = ifelse.(rs(kk .== 1.0, 1, 1, K), 0.0, -Inf) .+ 0.0 .* pool[:, :, 1, :]
+    # forward filtering: A[:, :, i, :] the log weight of the paths from the cut to entry k of rotated instant i (C·B·T·K: the only
+    # array with T and K; per instant C·B·K² step potentials)
+    A = 0.0 .* rs(er, C, B, T, 1) .* kk .- Inf                          # (traced: no C·B·T·K host constant in the program)
+    A[:, :, 1, :] = ifelse.(rs(kk .== 1.0, 1, 1, K), 0.0, -Inf) .+ 0.0 .* rs(er[:, :, 1], C, B, 1)
     β = k.β
+    pa = poolat(1)                                                       # the carried pool of the previous instant
     @trace for i in 2:T
-        n1, n2, n4 = size(pool, 1), size(pool, 2), size(pool, 4)         # (sizes read inside the traced loop body)
-        a = rs(pool[:, :, i-1, :], n1, n2, n4, 1)
-        b = rs(pool[:, :, i, :], n1, n2, 1, n4)
-        lw = rs(A[:, :, i-1, :], n1, n2, n4, 1) .- β .* ϕ(a, b, cg[:, :, i-1], rb[:, :, i-1])
+        n1, n2, n4 = size(A, 1), size(A, 2), size(A, 4)                  # (sizes read inside the traced loop body)
+        # every per-instant input passes an optimization barrier with the carried messages: without it the compiler moves the
+        # potentials, or only the broadcasts of the instant's columns to K × K, out of the loop and batches them over all
+        # instants (C·B·K²·(T−1); test_traj.jl checks the largest array of the optimised program)
+        pa_, pb, Ap, cgi, rbi = obarrier(pa, poolat(i), A[:, :, i-1, :], cg[:, :, i-1], rb[:, :, i-1])
+        a = rs(pa_, n1, n2, n4, 1)
+        b = rs(pb, n1, n2, 1, n4)
+        lw = rs(Ap, n1, n2, n4, 1) .- β .* ϕ(a, b, cgi, rbi)
         A[:, :, i, :] = lse3(lw)
+        pa = pb
     end
     # backward sampling from the last instant before the cut; inverse CDF on the prefix sums
     uB = rs(u[:, :, T+3:2T+2], C, B * T)[:, rs(rs(1:B, B, 1) .+ B .* ri, B * T)]
@@ -142,17 +162,18 @@ function do_round(::Val{:traj}, st::FlatState, cp, sp, k::Consts, tab, r, u)
     pick = J .+ 0.0
     bval = er[:, :, 1]
     @trace for jj in 1:T-1
-        n1, n2, n3, n4 = size(pool, 1), size(pool, 2), size(pool, 3), size(pool, 4)
+        n1, n2, n3, n4 = size(A, 1), size(A, 2), size(A, 3), size(A, 4)
         i = n3 + 1 - jj
-        a = rs(pool[:, :, i, :], n1, n2, n4, 1)
-        bb = rs(bval, n1, n2, 1, 1)
-        lw = rs(A[:, :, i, :], n1, n2, n4) .- β .* rs(ϕ(a, bb, cg[:, :, i], rb[:, :, i]), n1, n2, n4)
+        pi_, bv, Ai, cgi, rbi = obarrier(poolat(i), bval, A[:, :, i, :], cg[:, :, i], rb[:, :, i])
+        a = rs(pi_, n1, n2, n4, 1)
+        bb = rs(bv, n1, n2, 1, 1)
+        lw = rs(Ai, n1, n2, n4) .- β .* rs(ϕ(a, bb, cgi, rbi), n1, n2, n4)
         m = maximum(lw; dims=3)
         w = exp.(lw .- m)
         cs = permutedims(cumsum1(permutedims(w, (3, 1, 2))), (2, 3, 1))   # prefix sums over the entries (`cumsum1`)
         tot = cs[:, :, n4:n4]
         kf = min.(1.0 .+ rs(sum(ifelse.(cs .< rs(uB[:, :, i], n1, n2, 1) .* tot, 1.0, 0.0); dims=3), n1, n2), Float64(n4))
-        val = rs(sum(pool[:, :, i, :] .* (rs(kk, 1, 1, n4) .== rs(kf, n1, n2, 1)); dims=3), n1, n2)
+        val = rs(sum(pi_ .* (rs(kk, 1, 1, n4) .== rs(kf, n1, n2, 1)); dims=3), n1, n2)
         newr[:, :, i] = val
         pick[:, :, i] = kf
         bval = val

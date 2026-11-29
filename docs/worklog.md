@@ -5,6 +5,33 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## 2026-11-29 (login01), evening: H23 read (ii), the memory-lean trajectory move, `:traj` in the replica driver, campaign H24 prepared (E41, by the implementation subagent)
+
+- **H23 verdict (ii)** from the tier-B records (campaigns.md row H23, docs/valley.md §4.1): with `:traj` the hydro half-year contrast
+  reaches a plateau from about sweep 6 000 at −10.15 TWh (four chains −10.11 … −10.20, across 36 GWh, within 110–140 GWh, the starts
+  agree); the control is 1.6–2.0 TWh short after 20 000 sweeps and still drifting; the hydro level 12.68–12.74 TWh in every chain
+  with `:traj` (control A − B 1.33 TWh); PHS contrast −0.95 TWh in every chain.
+- **Memory-lean `:traj`** (`device/src/traj.jl`): each instant's pools and K × K step potentials are made inside the forward and backward
+  loops, and every per-instant input passes an optimization barrier with the carried messages (`obarrier`). H23 line 3's 114 GiB were
+  confirmed as the per-instant work of all instants held at once (f64[1459, 4, 40, 256, 256]): Reactant's loop passes moved what
+  depends on the instant only out of the loop and batched it; with the pools made in the loop and carried, the potentials still were,
+  and with the pools behind the barrier the K × K broadcasts of the follower's invariant and the node's residual were (found by
+  dumping the optimised HLO). Memory now 8·C·B·T·K + a few × 8·C·B·K² bytes per round (storage.md "traj", table per rung).
+- **Drivers**: `device_families(…; traj = cfg.storage_traj)` and `plan(…; traj_k, traj_steps)` in the replica driver
+  (`replica_device_setup`) and the Metropolis driver (`device_setup`); `sparse_pack` already reached both plans (26b1546). The repair
+  pass keeps the fast families. `udim(f, tab)`: the given uniforms per family for the tests (`test_replica_compiled.jl` used 3 for all).
+- **Checked**: `test_traj.jl` 143/143 at 40 × 6 h, K = 8 and at 40 × 24 h, K = 64 (arrays = `ehmm_apply!` 1e-16 / 2e-16, compiled = arrays
+  7.7e-16 / 2.9e-15, the largest array of the optimised program C·B·T·K, grouped with other families 2.9e-12 / 1.5e-12);
+  `test_replica_traj.jl` (new, `ESM_DEVICE_COMPILE=1`, 28 min): 23/23 (off by default: the keys inert without `:traj`, bitwise;
+  on: 59 sites, K = 16, three driver steps with 1, 2 and 5 families per program bitwise equal on arrays; the operation sweep of the
+  driver's rows with given uniforms compiled = arrays 4.7e-13, guards equal; grouped compiled = single 0.0; a compiled driver run exit 0); with both settings off the replica driver with every family (60) is bit for bit that of
+  52813da (H21's code): plan tables, the state after the set-up and after two driver steps on arrays (device_smoke, 6 rows; a one-off
+  comparison in a scratch worktree, 37 min per side). Plan counts of H24's arms on the campaigns' models (`:traj` 139 sites in 3 rounds
+  at 76 × 24 h; `sparse_pack` 8 → 19 there: the sparse families' rounds 12 → 95).
+- **Campaign H24 prepared** (`campaigns/H24/`, E41): three arms at 76 × 24 h (`:traj`, `sparse_pack = 0.25`, both) against H21 line 2,
+  `:traj` at 40 × 6 h with K = 256 in the replica driver against H21 line 4, and H23 line 3 again (memory-lean); 1 500 + 1 500 steps
+  (H21's warm-up); commands and estimates in the row.
+
 ## 2026-11-29 (login01): the trajectory move as a device family, campaign H23 prepared (E40, by the implementation subagent)
 
 - **Built** (the commit of this entry): `device/src/traj.jl`, the family `:traj` (static site table: one site per long storage
@@ -384,6 +411,9 @@ not a defect; CPU jobs in `standby`, GPU jobs in `gpupreempt`, never the QOS `pr
   basis, scatter contention, N alone) concern constants and come after. Each family document still
   has to state its cost per sweep (adding_a_move.md §5); storage.md does for the families changed
   on 2026-11-18.
+- **The trajectory move beyond daily steps** (E40, E41; docs/valley.md §3): submit and read H24 (main session); after H24 and its
+  6 h lines, decide how much the hierarchy of block instants is needed and whether `:traj` becomes a default (and what it
+  supersedes: `:slong`/`:slongL`, the one-unit blocks for units with a follower). Units without a follower at their node have no site.
 - **Device suite after the guard and aggregate changes**: the tests not re-run on 2026-11-18
   (handover above) as a job before the next production run.
 - **H11 at 256 nodes** (H11/H11c done at 40 nodes, campaigns.md; unblocked, not scheduled): the

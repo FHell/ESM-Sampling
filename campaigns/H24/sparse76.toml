@@ -1,0 +1,23 @@
+# Campaign H24 (docs/campaigns.md, row H24; ledger E41; campaigns/H24/campaign.toml): the replica-Langevin sampler on the
+# device at 76 nodes x 24 h with the settings of campaigns/H21/rep76_24h.toml (its line 2 at 52813da is the baseline) and
+# a quarter of the nodes per step for the local sparse exchanges (sparse_pack = 0.25: 19 sites per step of :xloc, :xlocc,
+# :xpair, :tcut, :sxpair, :sxpairn instead of 8; docs/system/device.md §3). 1500 warm-up + 1500 production steps.
+out = "results/h24_sparse76.h5"
+data = "data/processed/model76.h5"
+basis = "haar"
+storage = "soc"
+renewables = "load"
+measure = "physical"
+levels = [[10, 24], [76, 24]]
+init = "heuristic"
+use_bias = false
+nchains = 4
+chain_starts = ["low", "high"]
+mlda_warmup = 1500
+nsamples = 1500
+device_backend = "gpu"
+device_sweeps = 10              # replica steps per host checkpoint
+device_sampler = "replicas"
+replicas = 8
+checkpoint_minutes = 20
+sparse_pack = 0.25

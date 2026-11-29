@@ -4,7 +4,8 @@
 #      marginal cost), rounds conflict-free (one unit per node);
 #   2. arrays: one sweep of `run_rounds_g` with given uniforms equals `ehmm_apply!` (the array ground truth, ehmm.jl)
 #      of every site in round order with the same cut, lattice step, pool positions and backward draws;
-#   3. compiled (Reactant CPU backend) = arrays on the same uniforms (state, guards);
+#   3. compiled (Reactant CPU backend) = arrays on the same uniforms (state, guards); the memory-lean form: no array of the
+#      optimised program holds the step potentials of all instants (the largest at most 4 C·B·T·K elements);
 #   4. with other families (FAMILIES_FAST, :slevel, :slong, :traj) on given uniforms: the grouped programs equal the
 #      single sweep on arrays bitwise, and compiled equal the arrays to round-off; the guard counter equal;
 #   5. off by default: `device_families` without `traj` has no :traj (with it, :traj after :slevel), and the uniforms
@@ -99,6 +100,16 @@ host(s) = D.FlatState(map(Array, (s.θ, s.ω, s.uc, s.e, s.u, s.r))...)
             println("  compiled: compile $(round(tc; digits=0)) s, max relative |compiled − arrays| $d")
             @test d < 1e-8
             @test Array(gC) == gA
+            # memory-lean: no array of the optimised program holds the step potentials of all instants (C·B·K²·(T−1)
+            # elements); the largest is of the order of the forward messages C·B·T·K
+            hlo = string(Reactant.@code_hlo optimize = true runU(args...))
+            big = 0
+            for mm in eachmatch(r"tensor<((?:\d+x)+)f(?:64|32)>", hlo)
+                big = max(big, prod(parse.(Int, split(mm.captures[1], "x"; keepempty=false))))
+            end
+            println("  largest array of the optimised program: $big elements (C·B·T·K = $(C * B * T * TK), C·B·K²·(T−1) = $(C * B * TK^2 * (T - 1)))")
+            @test big <= 4 * C * B * T * TK
+            @test big < C * B * TK^2 * (T - 1)
         end
     end
 
