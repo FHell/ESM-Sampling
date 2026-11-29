@@ -88,3 +88,8 @@ Per run summary_opmix.toml, summary_scales.csv, summary_scalars.csv, summary_gap
 re-analyses a record (the scores table too), `gaps <run dir> <out dir>` writes summary_gaps.csv alone. After collect: the pooled rows of
 the two runs' summary_gaps.csv (grep ^pooled), the groups above, the `coef` rows of k_solar and k_gas in summary_scores.csv, and the
 cost keys."""
+commit = "186682ee374f14887a60b8cb998f36dd622e50e8"
+created = "2026-11-29T08:08:54+01:00"
+code = "/p/projects/coen/esm/campaigns/H22/code"
+runs = "/p/tmp/hellmann/esm/runs/H22"
+archive = "/p/projects/coen/esm/archive/H22"

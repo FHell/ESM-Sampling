@@ -88,6 +88,10 @@ look for them and resume them by hand, hpc.md §5):
   **3658851_4** (40 × 6 h), started 2026-11-29 07:21; then `bash hpc/collect.sh H21` and
   `scripts/replicas/criterion.jl` (meeting steps per carrier and per coarse spatial contrast, the
   ladder table against N and T).
+- **H22** (E39: at 256 × 24 h, does the count of the local sparse exchanges hold the regional
+  mode: 8 per step against N/4, 20 000 sweeps each, flow basis, the per-unit score table as the
+  readout): **3658921_[1-2]**, 1 d limit, about 11 and 13 h; then `bash hpc/collect.sh H22` and
+  the verdict rules of `campaigns/H22/campaign.toml`.
 - **Device tests** (job 3658784, finished): everything compiled passes except two items to follow
   up: `test_replica_compiled.jl` with every family ran out of memory at 64 GB (rerun with more),
   `test_rounds.jl` is stale (2 uniforms per site, the kernel reads 3). The worktree
