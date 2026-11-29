@@ -118,3 +118,8 @@ After collect (summaries) and with the archive (out.h5, read only), from the rep
 of 10 steps), are the like-for-like comparison of (d); criterion.jl reads the whole production). The sweeps per step per chain over the run: `replicas/<c>/inner` of out.h5 (one value per record). Line 5: its
 summary_gaps.csv, summary_scores.csv, family_cost.csv and the tier-B records as H23 (the contrast's drift per sweep: docs/valley.md
 §4.1's reading)."""
+commit = "1f99dfaaf06f134c430410077226c95386ca78f4"
+created = "2026-11-29T18:44:37+01:00"
+code = "/p/projects/coen/esm/campaigns/H24/code"
+runs = "/p/tmp/hellmann/esm/runs/H24"
+archive = "/p/projects/coen/esm/archive/H24"

@@ -179,6 +179,17 @@ look for them and resume them by hand, hpc.md §5):
   per sweep, scores unchanged within tolerance; the 6 h line ran out of GPU memory at compile
   (K = 256). Next for the valley: the potentials per instant (memory), the block-instant hierarchy,
   the move in the replica drivers.
+- **H24** (E41: `:traj` and `sparse_pack = 0.25` in the replica sampler at 76 × 24 h, `:traj` at
+  40 × 6 h with K = 256 in the replica sampler and in the mixing instrument): created at 1f99dfa and
+  submitted 2026-11-29 18:45: **3661063_[1-3]** (76 × 24 h arms, 30 h limit), **3661064_4**
+  (replica 40 × 6 h, 30 h), **3661065_5** (opmix 40 × 6 h, 16 h). Baselines are H21 lines 2 and 4
+  and H15 line 3. Then `bash hpc/collect.sh H24` and the verdict rules of
+  `campaigns/H24/campaign.toml`. First thing to look at: whether line 4 and 5 get past the compile
+  (the memory-lean form has not run on a GPU before).
+- **State of the running lines, 2026-11-29 18:45**: H21 76 × 24 h at production step 1 420 of 3 000
+  (11.4 h of 24), H21 40 × 6 h at 1 520 of 3 000 (of 36 h), H21 256 × 24 h at production step 80
+  (it will stop at its 2 d limit near step 2 300: resume with a longer `--time` under
+  `RUN_ID=H21-rep256_24h-3658850_3`); H22 arm 8 at sweep 18 600 of 20 000, arm N/4 at 13 500.
 - **Device tests**: all compiled tests of the replica driver at 959a48e pass (jobs 3658784 and,
   after the repair of two tests, 3658944 on a GPU node with 256 GB): grouped = single program for
   the sweep and the driver, every family compiled = arrays, Float32, residual, rounds. The test
