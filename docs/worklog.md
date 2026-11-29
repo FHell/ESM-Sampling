@@ -5,6 +5,31 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## 2026-11-29 (login01): the trajectory move as a device family, campaign H23 prepared (E40, by the implementation subagent)
+
+- **Built** (the commit of this entry): `device/src/traj.jl`, the family `:traj` (static site table: one site per long storage
+  unit with a follower, the node's uncommitted dispatchable of the highest marginal cost; rounds of units at distinct nodes; the cut
+  and the lattice step from the round's uniforms; forward filtering and backward sampling as device loops over the instants; commit by
+  scatter-add; no guard). Shared code: the uniforms per round by family (`udims`: 3 for the line families as before, 2T + 2 for
+  `:traj`) in `run_rounds`, `run_rounds_g`, `run_group_g`; `plan(…; traj_k, traj_steps)` and the schedule context; the ground truth
+  `ehmm.jl` takes the follower's vintages and a per-chain lattice step. Config keys `storage_traj` (false), `storage_traj_k` (64),
+  `storage_traj_steps` ([1/32, 1/8, 1/2]); `device_families(…; traj)`; `opmix_device.jl` passes them and times selected families
+  (`FAMTIME_FAMS`). Documents: moves/storage.md (the family, its cost O(T N K²) per sweep, the window caveat as a status note),
+  moves/README.md, config.md, device.md, testing.md, docs/valley.md (the costed scaling plan).
+- **Checked**: with the setting off, the plan of all 60 families at 40 × 24 h and one sweep from the starts with the same random stream
+  are bit for bit those of fb73294 (state, guard counter, family list). `test_traj.jl` 141/141 at 40 × 6 h with K = 8 and at 40 × 24 h
+  with K = 64: arrays equal to `ehmm_apply!` site by site (2e-16 relative), compiled (CPU backend) = arrays (3e-15), with the fast
+  families, `:slevel`, `:slong` in 4 grouped programs compiled = arrays (1.5e-12) and grouped = single bitwise on arrays, guards
+  equal, off by default; `test_ehmm.jl` 81/81 after the ground truth took the follower's vintages. A K × K triangular product for the
+  inverse CDF made the CPU compile at K = 64 run over 20 minutes (K ≤ 16: 90 s); the prefix sums of `cumsum1` compile in 92 s, and the
+  pool's −Inf start is traced instead of a C·B·T·K host constant. A probe that compared a second call of a compiled program with the
+  arrays showed a false mismatch (the call had updated its input buffers): not a defect. Cost on the CPU backend (one core, K = 64,
+  40 × 24 h, 59 sites in 3 rounds, 4 chains): 3.1 s per sweep of the family alone; arrays 53 s; the family's most frequent function
+  name 28 (`NAME_COUNTS`). The H23 arms are the same problem apart from the family (model, starts, observables, A's 60 device tables
+  equal in B); smoke of arm B through `opmix_device.jl` on arrays (2 sweeps, every summary, the `:traj` timing row).
+- **Campaign H23 prepared** (`campaigns/H23/`, E40): control, the move at K = 64 (40 × 24 h, 20 000 sweeps each) and the move at 40 × 6 h
+  with K = 256 (6 000 sweeps); commands in the row.
+
 ## 2026-11-29 (login01), night: the valley and an exact trajectory move for storage (E40, by the implementation subagent)
 
 - **Measured** (docs/valley.md §1): at β_v the level of the hydro reservoirs is fast through `:slevel` (about 1 TWh system-wide per

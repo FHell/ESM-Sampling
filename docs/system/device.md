@@ -337,7 +337,11 @@ $R$. The storage pairs `:sxlong`, `:sxlongn` draw in the same region of their tw
 (`device/src/storagepair.jl`). Per unit and sweep `slong_moves` plateaus (the CPU's
 `storage_long_moves`, 32 by default) and one level move, for the units with at least
 `storage_long_hours` hours of storage; with the redraw between device calls every call gets new
-instants and lengths.
+instants and lengths. The trajectory move `:traj` (off by default, `storage_traj`; [moves/storage.md](moves/storage.md))
+is not a line move: its round is its own `do_round` method (an embedded-HMM draw of each site's whole cycle
+of states of charge with the node's follower, forward filtering and backward sampling as device loops over
+the instants), reads $2T + 2$ uniforms per site and chain instead of three (`udims`, `traj_udim`), has a
+static site table (the cut and the lattice step come from the uniforms) and no guard.
 
 **Block profiles.** The profile table holds the plateau and optional shapes with zero ends
 (`set_profiles!`), each with a season class (0: any). A site draws its profile among those of its
@@ -789,6 +793,7 @@ of every family per shape (check C1 of [../move_scaling.md](../move_scaling.md) 
 | guard counters (sites held at t = 0 per row, family and guard: root, cap, box; both drivers, snapshots) | the counter of `run_rounds_g` checked for the box guard (arrays and compiled, `test_firstexit.jl`); the drivers' records not yet tested |
 | static data of the families held by the plan (`meta`, `tp.ctx`; no trace-time module globals) | in code, not yet tested (`test_redraw.jl`: two plans in one process) |
 | storage pairs `sxpair`, `sxlong` (`:sxpair`, `:sxpairn`, `:sxlong`, `:sxlongn`: ball templates, leak and `sx_qloss` compensation, footprint rounds; the interval form in the first-exit region) | `:sxpair`, `:sxpairn` verified on arrays against the CPU (`test_comp.jl` O, with the CPU walk extended to 2000 nats: its 40-nat stop truncates 11 % of these lines, whose potential falls again further out); `:sxlong`, `:sxlongn` by `test_firstexit.jl` (as the long-range moves); B uniform among the partner slot's units (the CPU: ∝ min(k_A, k_B)); share-preserving only; compiled (CPU backend) against arrays |
+| trajectory move `:traj` (embedded HMM over a long storage unit's whole cycle with the node's follower; its own round, 2T + 2 uniforms per site) | verified on arrays against the ground truth `ehmm_apply!` and its exactness checks (`test_ehmm.jl`), compiled (CPU backend) against arrays, alone and in grouped programs with other families (`test_traj.jl`); off by default, with the setting off the plan and a sweep of every family bit for bit those of the code before it; not run on the GPU (campaign H23) |
 | host sources and redraw of the random sites between device calls (`set_sources!`, `redraw_tables`) | done (`test_redraw.jl`: plan shapes, conflict-free, new and reproducible draws, under 0.01 % of the sites dropped); the plan's own draw and the redraws come from restart-seeded streams |
 | one compile pass over every family (Reactant CPU backend against arrays, `test_reactant_fams.jl` A and B, 2 rounds × 60 sites) | done: every family equal to the arrays to ≤ 1e-13 relative; 4–52 s per family once the process has compiled the traced code (the first compile in a process adds 100–150 s of Julia compilation); peak 4.8–8.3 GB per test process; `:cellpairu1` 125 s with the first Julia compilation. The replica programs (`test_replica_compiled.jl`, 40 nodes daily, 6 device rows) equal the arrays, the operation sweep per family (the state after every family's loop of the one program) with the plain families and `:spair`, `:tsoc`, `:sblkg2` (the former country aggregates; the tree aggregates `:sblkg2u2`, `:sblkg8u16`, `:sblkg32u64` with `:sblk2` in a later run), `:xloc`, `:dshp4`, `:slong`, `:sxpair`, `:sxlong`, `:cell2` in one sweep; the guard inputs (real-candidate counts, root guards) of every family agree exactly on the same input since the sign tests ignore round-off (§3) |
 | memory cap of a round (`DENSE_BUDGET`) | done |

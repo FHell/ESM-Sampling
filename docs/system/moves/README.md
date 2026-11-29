@@ -14,7 +14,7 @@ family name and whether the device port has it.
 | [pairs.md](pairs.md) | `pair`, `xpair`, `xloc`, `xlocc`, `spair` | injection-balanced shifts between two units, at one node, across nodes, or across two steps |
 | [cells.md](cells.md) | `cell`, `cellpair` | coarse spatial directions embedded at the fine level (multigrid atoms) |
 | [transport.md](transport.md) | `tpot`, `tmode`, `tline`, `tcut`, `tmode0`, `tline0`, and `tpotL`, `tmodeL`, `tlineL`, `tcutL` | transport in space with share-preserving, learned or no compensation |
-| [storage.md](storage.md) | `tsoc`, `tsocL`, storage plateau and shape moves, `slong`, `slevel`, `sxpair`, `sxlong` | transport in time: states of charge over one instant, a dyadic block, any cyclic interval, or the whole trajectory; and between two storage units across nodes with the flows re-routed |
+| [storage.md](storage.md) | `tsoc`, `tsocL`, storage plateau and shape moves, `slong`, `slevel`, `traj`, `sxpair`, `sxlong` | transport in time: states of charge over one instant, a dyadic block, any cyclic interval, or the whole trajectory (a level shift, or a draw of the whole cycle with the node's follower); and between two storage units across nodes with the flows re-routed |
 | [learned.md](learned.md) | `amode`, `amode0`, `amodeL`, `acut`, `acutL`, learned storage and dispatch shapes | directions learned from the chain's own fluctuations |
 | [capacity.md](capacity.md) | `kscale`, `kpeak`, `kop`; level-0 carrier scaling and capacity slice updates | capacities |
 | [weather.md](weather.md) | regime FFBS, weather coordinate moves, joint $z_0$ blocks, weather shear; the prior-reversible weather process of the replica sampler (pCN, regime windows) | weather |
@@ -41,7 +41,9 @@ step over all their coordinates, the dyadic storage blocks $O(T\log T)$ steps pe
 > the region from masked reductions over its instants), and the aggregate blocks
 > `:sblkg{L}u{U}`, `:sblkgL{L}u{U}` run on the cells of the partition tree in size buckets at a
 > budget of about twice the one-unit blocks per sweep, the widest bucket (a class's whole network)
-> at O(T) sites per sweep ([storage.md](storage.md)). **Within, by design one dense move
+> at O(T) sites per sweep ([storage.md](storage.md)). The trajectory move `:traj` is within the rule for a fixed pool size K
+> (O(T N K²) per sweep); keeping its window at finer steps needs K ∝ 1/Δt or the hierarchy of block
+> instants ([storage.md](storage.md), status note). **Within, by design one dense move
 > per step:** `:tdir*`, `:xpair`, `:tcutw`, `:cell1`, `:cellpair1` (large sites, memory). The
 > growth factors measured in H5 (40 × 6 h against 256 × daily) mix these with count effects: the
 > odd T = 365 gives three time classes, one of a single step; H5's `tdir`/`tdir0` rows timed null
@@ -69,6 +71,7 @@ step over all their coordinates, the dyadic storage blocks $O(T\log T)$ steps pe
 | `tpotL`, `tmodeL`, `tlineL`, `tcutL`, `tsocL` | adaptive | `:tpotL`, `:tsocL`; `tmodeL`, `tlineL` as `:tdirL`; coefficients learned on the host (`run_device(…; adapt=true)`); `tcutL` as `:tcutL`, `:tcutLw` |
 | storage plateau and shape | all | `:sblk{L}`, `:sblkL{L}` (one unit), `:sblkg{L}u{U}`, `:sblkgL{L}u{U}` (cell–class groups on every level of the partition tree, bucket width U; the CPU: countries only) |
 | `slong`, `slevel` | all, with `storage_long > 0` (SoC form, complete level) | `:slong`, `:slongL` (L ≥ 2), `:slevel`; in the first-exit region |
+| `traj` | none (device only) | `:traj` with `storage_traj = true` (off by default): the whole cycle of a long storage unit with its node's follower, embedded HMM on lattice pools; O(T N K²) per sweep |
 | `sxpair` | all, with `storage_xpair > 0` (SoC form, complete level) | `:sxpair` (cross-node), `:sxpairn` (same node); no requirement tracking |
 | `sxlong` | all, in the long-range storage sweep with `storage_xlong > 0` | `:sxlong`, `:sxlongn`; no requirement tracking; in the first-exit region |
 | `amode`, `amode0`, `amodeL` | adaptive | as `:tdir`, `:tdir0`, `:tdirL` (modes learned on the host) |

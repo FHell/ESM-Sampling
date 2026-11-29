@@ -116,6 +116,29 @@ year's shape per application; with hE ∝ Δt the window K·hE shrinks as Δt. K
 instants (every 2^ℓ steps, the instants between interpolated, the tents of E36 as the move's basis), each level
 exact, O(T K²) per level and O(T K² log T) for all levels. Not measured.
 
+**Scaling plan** (to be costed before the hourly rungs; decided after campaign H23). The lattice step that still moves is
+bounded by the per-step slack of the reservoir and its follower, about min(k_s, κ_g) Δt, so the window K·h_E of one draw
+shrinks with Δt at fixed K. Per unit and chain, with 30–50 floating-point operations per step potential and the 16 hydro units
+and 4 chains of the 40-node model:
+
+| step | T | plain move, window kept (K ∝ 1/Δt) | potentials per unit and chain | per sweep (16 units × 4 chains) | block-instant hierarchy, K = 64 | per sweep |
+|---|---|---|---|---|---|---|
+| 24 h | 365 | K = 64 | 365 × 4 096 = 1.5·10⁶ | 1·10⁸ (about 4 GFLOP) | one level | as plain |
+| 6 h | 1 460 | K = 256 | 1 460 × 65 536 = 9.6·10⁷ (64×) | 6·10⁹ (about 250 GFLOP) | 3 levels (Δt, 2Δt, 4Δt) × T K² = 1.8·10⁷ | 1.1·10⁹ |
+| 1 h | 8 760 | K = 1 536 | 8 760 × 2.4·10⁶ = 2.1·10¹⁰ (14 000×) | 1.3·10¹² (about 50 TFLOP: minutes per sweep) | 6 levels × T K² = 2.2·10⁸ | 1.4·10¹⁰ |
+
+The plain move with its window kept costs O(T³ N) per sweep: outside the scaling rule from 6 h on, impractical at 1 h. Its
+alternatives: (a) K fixed at 64 and the window shrinking as Δt, so the displacement per application falls as Δt and, as a random
+walk, the applications needed grow as 1/Δt² (24² = 576 times more at 1 h than daily); (b) the convolution form of the forward step
+inside the box, O(T K log K) per unit (1 h, K = 1 536: 1.5·10⁸), exact only where no pool entry leaves the box (a hybrid with the K²
+form on the instants near the box); (c) the **hierarchy of block instants**: the same move on the instants every 2^ℓ steps (ℓ = 0, 1,
+…, log₂ of the steps per day), the instants between two knots following the linear interpolation of the knots' shifts (the tents of
+E36 as the move's basis), so that a knot's pool step can be 2^ℓ times the per-step slack and the window of level ℓ is that of the daily
+move. The pair potential of two consecutive knots is the sum of the 2^ℓ step potentials between them, so each level costs T K² and
+all levels O(T K² log T) per unit: within the rule, 100 times cheaper than the plain move at 1 h. Each level is the same exact draw (a
+Gibbs step on the affine set of the tents' amplitudes, the follower at its invariant per step). Line 3 of H23 measures the plain move
+at 6 h with K = 256 (the first rung, the window kept).
+
 **What it would supersede.** For the long storage units with a dispatchable at their node: `:slong`/`:slongL`
 and, likely, the one-unit blocks `:sblk…` (their energy per draw is one slot's slack). `:slevel` stays (the
 trajectory move holds its cut instant, so the uniform shift of the level is cheaper with `:slevel`), the

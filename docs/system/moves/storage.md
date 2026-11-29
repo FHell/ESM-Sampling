@@ -269,6 +269,63 @@ $O(TN)$, and the per-move term evaluation is bounded independently of $T$.
 > **Status: deviation.** The device draws $L$ on 2 … T−1; the CPU includes $L = 1$, which is the
 > `tsoc` move.
 
+## `traj`: the trajectory move (the whole cycle of a unit)
+
+One draw of a long storage unit's states of charge at every instant of the cycle, with one dispatchable
+unit of its node following, from the exact conditional on a lattice of pools (an embedded hidden Markov
+model, Neal, Beal and Roweis 2003). It exists because a line through the states of charge stops at the
+nearest wall of its slots (one slot's slack per draw: 0.13–0.5 GWh of hydro at 40 × 24 h), while one
+reservoir's conditional given everything else spans 0.5–3.4 TWh with only its node's gas following
+([../../valley.md](../../valley.md) §1, experiment E40).
+
+**Site.** A storage unit s with at least `storage_long_hours` hours of storage, its follower g = the
+node's dispatchable without fleet commitment of the highest marginal cost (gas in the PyPSA-Eur models;
+no site without one), the cut instant τ (held) and the lattice step $h_E$ (MWh). **Pools:** instant
+$t \ne \tau$ gets $e_t + h\,(k - J_t)$, $k = 1\ldots K$, $h = h_E/(k_s h_s)$, $J_t$ uniform on $1\ldots K$;
+τ keeps $e_\tau$. **Follower:** $y_t = c_t + j_t(e)/\kappa_g$ with the invariant $c_t$ of the current state
+($j_t$ the storage load of step t, $\kappa_g$ the follower's capacity in MW), so the node's injection is
+unchanged while the follower stays in its box; beyond it the node's residual moves (shed or dump).
+**Target on the pools:** $\prod_t \exp(-\beta\varphi_t(e_t, e_{t+1}))$ with $\varphi_t$ the step's storage
+term (`soc_c`), the follower's term at step t (`gen_c`, its vintages) and the node's balance (`bal_val`).
+**Draw:** forward filtering in log space from the cut around the cycle, backward sampling by the inverse CDF.
+
+**Why it keeps π invariant.** Every member of the product of pools generates the same pools with the same
+probability $K^{-(T-1)}$ ($J'_t$ = the index of its entry), so the pools are an auxiliary variable with the
+same conditional given any state of the product, and a draw from the product ∝ π is a Gibbs step of the
+joint; the map $(e, y) \to (e, c)$ has unit Jacobian, so the conditional of e given c is the product of the
+step potentials. The cut, the step and the site are state-independent choices. No guard can hold a site.
+
+**Device** (`device/src/traj.jl`, family `:traj`; the array ground truth `ehmm_apply!`, `device/src/ehmm.jl`).
+A static table: one round per j-th long unit of every node (units at distinct nodes, so the followers and
+residual slots are disjoint), the instants' columns of the unit, the follower and the node, the ladder
+`storage_traj_steps` of lattice steps as fractions of $\min(k_s, \kappa_g)\,\Delta t$ (per chain, from the
+chain parameters) and the pool grid $1\ldots K$ (`storage_traj_k`). Per site and chain $2T + 2$ uniforms
+(`traj_udim`, `udims`): the cut and the ladder entry (chain 1's, one per site), the pool positions and the
+backward draws; the other families keep their three. The instants are rotated so that the cut comes first
+(a gather with indices computed from the uniforms); the forward pass and the backward pass are device loops
+over the instants (`@trace for`), so the program does not grow with T; the commit is one scatter-add each
+into the states of charge, the follower's utilizations and the node's residual cache. Off by default
+(`storage_traj = false`): `device_families` adds `:traj` after `:slevel` only with the setting.
+
+**Cost per sweep.** $T K^2$ step potentials (the forward pass) and $T K$ (the backward pass) per site and
+chain; one site per long unit with a follower, O(1) rounds (the most long units at a node): $O(T N K^2)$ per
+sweep and chain, within the scaling rule for fixed K. At 40 × 24 h with K = 64: 59 sites (hydro, PHS, H₂ with gas at their
+node) in 3 rounds, 365 × 4 096 potentials each; on the CPU backend (one core) 3.1 s per sweep of the family for 4 chains (the
+whole sweep of every family on the GPU: 0.31 s), compile 92 s; on an H100 predicted 0.05–0.15 s per sweep, bound by the
+2 190 sequential loop iterations (campaign H23 measures it). The inverse CDF uses the prefix sums of `cumsum1` (a K × K
+triangular product instead made the CPU compile of K = 64 take over 20 minutes).
+
+> **Status: deviation** (the window). The lattice step that still moves is bounded by the per-step slack,
+> which falls with Δt; a fixed K then covers a window that shrinks with Δt, and keeping the window means
+> K ∝ 1/Δt, i.e. $O(T^3 N)$ per sweep with the $K^2$ form. The proposed answer is a hierarchy of block
+> instants (the move on instants every $2^\ell$ steps with the instants between them interpolated,
+> $O(T K^2)$ per level); not built ([../../valley.md](../../valley.md) §3, scaling plan).
+
+> **Status: missing** (the measurement). Direct check on arrays at 40 × 24 h (E40): the large reservoirs'
+> half-year contrast moves 50–270 GWh in 41 sweeps with the move, ≤ 7 GWh with `:slong` at equal CPU
+> time. Campaign H23 measures it on the GPU against a control; what it supersedes (`:slong`/`:slongL` and
+> likely the one-unit blocks for units with a follower) is decided by H23.
+
 ## `sxpair` and `sxlong`: storage pairs across nodes
 
 "Store more here, less there, with the flows compensating": a second storage unit, not a

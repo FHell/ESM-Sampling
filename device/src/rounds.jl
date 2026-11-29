@@ -155,7 +155,7 @@ function topo(M::DeviceModel; ctx=sched_ctx())
 end
 
 """
-    sched_ctx(; families, cells, sources, tables, slong_moves, slong_hours, sx_moves, sparse_pack, group_budget) -> NamedTuple
+    sched_ctx(; families, cells, sources, tables, slong_moves, slong_hours, sx_moves, sparse_pack, group_budget, traj_k, traj_steps) -> NamedTuple
 
 Schedule context of a plan (the field `ctx` of its `Topo`), read by the schedule, the host tables
 and the redraws of that plan only:
@@ -171,20 +171,22 @@ and the redraws of that plan only:
 * schedule options: `slong_moves` plateaus per unit and sweep of `:slong` (the CPU's
   `storage_long_moves`), `slong_hours` (`storage_long_hours`), `sx_moves` rounds of `:sxlong`,
   `sparse_pack` sites drawn per step and round of the sparse families and `:sxpair`, `group_budget`
-  the budget ratio of the aggregate blocks (`GROUP_BUDGET`, `group_sites`);
+  the budget ratio of the aggregate blocks (`GROUP_BUDGET`, `group_sites`), `traj_k` the pool size and
+  `traj_steps` the ladder of lattice steps of the trajectory family `:traj` (`TRAJ_K`, `TRAJ_STEPS`);
 * `gshape`: the round shapes (R, B) of the thinned aggregate families, filled at plan time
   (`thinned_shape`) and read by the redraws.
 The module-level defaults are read only here (at plan time); a plan never reads them later.
 """
 function sched_ctx(; families=(), cells=nothing, sources=nothing, tables=nothing, slong_moves::Int=SLONG_MOVES[],
                    slong_hours::Real=SLONG_HOURS[], sx_moves::Int=SX_MOVES[], sparse_pack::Int=SPARSE_PACK[],
-                   group_budget::Real=GROUP_BUDGET[])
+                   group_budget::Real=GROUP_BUDGET[], traj_k::Int=TRAJ_K[], traj_steps=TRAJ_STEPS[])
     src = sources === nothing ? default_sources() : merge(default_sources(), sources)
     tb = tables === nothing ? default_tables() : merge(default_tables(), tables)
     return (families=Tuple(families), cells=cells, sparse=src.sparse, groups=src.groups, sx=src.sx, tdir=src.tdir, chains=src.chains,
             stx=src.stx,
             profiles=tb.profiles, dshapes=tb.dshapes, dpairs=tb.dpairs, slong_moves=slong_moves, slong_hours=Float64(slong_hours),
-            sx_moves=sx_moves, sparse_pack=sparse_pack, group_budget=Float64(group_budget), gshape=Dict{Tuple{Int,Int},Tuple{Int,Int}}())
+            sx_moves=sx_moves, sparse_pack=sparse_pack, group_budget=Float64(group_budget), gshape=Dict{Tuple{Int,Int},Tuple{Int,Int}}(),
+            traj_k=traj_k, traj_steps=Tuple(Float64.(traj_steps)))
 end
 
 "The module-level default host sources (`set_sources!`, or set by a test), read by `sched_ctx` at plan time."
@@ -840,10 +842,10 @@ function run_rounds(st::FlatState, cp, sp, k::Consts, tabs, nsweeps::Int, rng, U
         for f in fams
             tab = tabs[f]
             B, R = size(tab.on)
-            dims = Val((C, B, 3))
+            vf = Val(f)
+            dims = udims(vf, C, B, tab)
             Uf = U === nothing ? nothing : U[f]
             off = (s - 1) * R
-            vf = Val(f)
             @trace for j in 1:R
                 uj = Uf === nothing ? draw_u(rng, dims) : Uf[:, :, :, j+off]
                 st2, _ = do_round(vf, FlatState(θ, ω, uc, e, u, r), cp, sp, k, tab, j, uj)
@@ -916,10 +918,10 @@ function run_rounds_g(st::FlatState, gcnt, cp, sp, k::Consts, tabs, nsweeps::Int
         for (i, f) in enumerate(fams)
             tab = tabs[f]
             B, R = size(tab.on)
-            dims = Val((C, B, 3))
+            vf = Val(f)
+            dims = udims(vf, C, B, tab)
             Uf = U === nothing ? nothing : U[f]
             off = (s - 1) * R
-            vf = Val(f)
             vi = Val(i)
             @trace for j in 1:R
                 uj = Uf === nothing ? draw_u(rng, dims) : Uf[:, :, :, j+off]
@@ -1031,9 +1033,9 @@ function plan(M::DeviceModel, S::DeviceState, β; κmin=1.0, families=FAMILIES, 
               cpumap::Bool=false, cls=nothing, rng=MersenneTwister(1), cells=nothing, budget=DENSE_BUDGET[], jump=:auto,
               backend::AbstractString="cpu", sources=nothing, tables=nothing, slong_moves::Int=SLONG_MOVES[],
               slong_hours::Real=SLONG_HOURS[], group_budget::Real=GROUP_BUDGET[], cap_margin=JUMP_MARGIN,
-              sparse_pack::Int=SPARSE_PACK[])
+              sparse_pack::Int=SPARSE_PACK[], traj_k::Int=TRAJ_K[], traj_steps=TRAJ_STEPS[])
     ctx = sched_ctx(; families=families, cells=cells, sources=sources, tables=tables, slong_moves=slong_moves, slong_hours=slong_hours,
-                    group_budget=group_budget, sparse_pack=sparse_pack)
+                    group_budget=group_budget, sparse_pack=sparse_pack, traj_k=traj_k, traj_steps=traj_steps)
     tp = topo(M; ctx=ctx)
     sch = schedule(tp, M; families=families, bmax=bmax, bdefault=bdefault, rng=rng)
     fams = Tuple(f for f in families if haskey(sch, f) && !isempty(sch[f]))
@@ -1052,6 +1054,7 @@ function plan(M::DeviceModel, S::DeviceState, β; κmin=1.0, families=FAMILIES, 
     end
     for f in fams                                         # memory cap: even chunks of at most b sites
         (f in FAMILIES || f in FAMILIES_FAST) && continue # plain: ≤ 40 points × 7 columns per site, far below
+        f === :traj && continue                           # its own round (traj.jl): no line sampler, no slope-jump form
         tab = device_table(f, ht[f], tp; meta=meta[f])
         tb = build(Val(f), st, cp, sp, probe_rows(tab, 1, 64), 1, k)[1]     # shapes per site only
         usej = if jump === :auto

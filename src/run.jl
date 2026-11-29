@@ -32,6 +32,9 @@ Base.@kwdef mutable struct Config
     storage_xpair_hops::Int = 1     # storage pairs: partner nodes within this many hops (and the unit's own node)
     storage_xpair_ball::Int = 1     # ... flow re-routed on the nodes within this many hops of the pair
     storage_group_budget::Float64 = 2.0  # device: the cell–class aggregate blocks (:sblkg{L}u{U}) cost about this many times the one-unit blocks per sweep
+    storage_traj::Bool = false      # device: the trajectory move :traj (whole-cycle draw of a long storage unit with its node's follower)
+    storage_traj_k::Int = 64        # ... pool entries per instant (cost T K² per unit and sweep)
+    storage_traj_steps::Vector{Float64} = [1 / 32, 1 / 8, 1 / 2]  # ... ladder of lattice steps, fractions of min(k_s, κ_g) Δt
     measure::String = "utilization" # reference measure of dispatchable units: "utilization" or "physical" (MW); open choice
     storage::String = "soc"         # storage form: "soc" (state-of-charge trajectory; the only form)
     renewables::String = "load"     # renewables: "load" (output A·k; curtailment = nodal dump; the only form)

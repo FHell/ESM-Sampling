@@ -16,21 +16,31 @@
 # (e, y) → (e, c) has unit Jacobian. Forward filtering (log space) from τ around the cycle, backward sampling.
 # Cost per site and chain: T K² step potentials.
 
-"A site of the trajectory move: storage column, follower column, node, cut instant, lattice step (MWh)."
-struct EhmmSite
+"""
+A site of the trajectory move: storage column, follower column (a dispatchable without fleet commitment at the
+same node), node, cut instant, lattice step hE (MWh; a number, or a (C,) vector per chain).
+"""
+struct EhmmSite{H}
     q::Int
     g::Int
     n::Int
     τ::Int
-    hE::Float64
+    hE::H
 end
 
-"Parameters of a site for all chains: (C,) vectors of the capacities and step, scalars of the unit and follower."
+"""
+Parameters of a site for all chains: (C,) vectors of the capacities, the follower's vintage split and the lattice
+step in state-of-charge units, scalars of the unit and the follower (the `gen_c` arguments of `cost_parts`).
+"""
 function ehmm_site_params(M, ks, kg, s::EhmmSite)
     ksq = ks[:, s.q]; kgg = kg[:, s.g]
+    oldfirst = M.gmc0[s.g] <= M.gmc[s.g]
+    qv = min.(M.gk0[s.g], kgg)
+    plo = M.gav[s.g] .* (oldfirst ? qv : kgg .- qv)
+    hv = Float64((M.gk0[s.g] > 0) & (M.gmc0[s.g] != M.gmc[s.g]))
     return (; Δt=M.Δt, cv=M.c_viol, cshed=M.c_shed, cdump=M.c_dump, h=M.sh[s.q], ηin=M.sηin[s.q], ηout=M.sηout[s.q], qt=M.sqt[s.q],
-            smc=M.smc[s.q], mc=M.gmc[s.g], ks=ksq, ws=ksq .+ M.κ0, κg=M.gav[s.g] .* kgg, wg=kgg .+ M.κ0,
-            hstep=s.hE ./ (ksq .* M.sh[s.q]))
+            smc=M.smc[s.q], mc=M.gmc[s.g], clo=oldfirst ? M.gmc0[s.g] : M.gmc[s.g], chi=oldfirst ? M.gmc[s.g] : M.gmc0[s.g], hv=hv,
+            plo=plo, ks=ksq, ws=ksq .+ M.κ0, κg=M.gav[s.g] .* kgg, wg=kgg .+ M.κ0, hstep=s.hE ./ (ksq .* M.sh[s.q]))
 end
 
 "Storage load j (MW, charging positive) of SoC a → b: the device's `soc_j` of `soc_d`."
@@ -40,13 +50,20 @@ end
 Step potential (EUR) of SoC a → b at a step whose follower invariant is cg and whose residual without this unit's
 load and the follower's output is rb (all chain-wise broadcastable).
 """
-@inline function ehmm_phi(p, ks, ws, κg, wg, a, b, cg, rb)
-    d = soc_d(p.Δt, a, b, p.h, p.qt)
-    j = soc_j(d, ks, p.ηin, p.ηout)
+@inline ehmm_phi(p, ks, ws, κg, wg, plo, a, b, cg, rb) =
+    traj_phi(p.Δt, p.cv, p.cshed, p.cdump, p.h, p.ηin, p.ηout, p.qt, p.smc, ks, ws, κg, wg, p.mc, p.clo, p.chi, plo, p.hv, a, b, cg, rb)
+
+"""
+The step potential, elementwise (EUR): `soc_c` of the storage step a → b, `gen_c` of the follower at its utilization
+y = cg + j/κg, `bal_val` of the node's residual rb + j − κg clamp(y) (j the storage load of the step).
+"""
+@inline function traj_phi(Δt, cv, cshed, cdump, h, ηin, ηout, qt, smc, ks, ws, κg, wg, mc, clo, chi, plo, hv, a, b, cg, rb)
+    d = soc_d(Δt, a, b, h, qt)
+    j = soc_j(d, ks, ηin, ηout)
     y = cg + j / κg
     r = rb + j - κg * clamp01(y)
-    return soc_c(p.Δt, p.cv, a, b, ks, ws, p.h, p.ηin, p.ηout, p.qt, p.smc) +
-           gen_c(p.Δt, p.cv, y, κg, wg, p.mc, 0.0, 0.0, 0.0, 0.0) + bal_val(p.Δt, p.cshed, p.cdump, r)
+    return soc_c(Δt, cv, a, b, ks, ws, h, ηin, ηout, qt, smc) + gen_c(Δt, cv, y, κg, wg, mc, clo, chi, plo, hv) +
+           bal_val(Δt, cshed, cdump, r)
 end
 
 "Instants in cycle order from the cut: ord[i] = mod1(τ + i − 1, T)."
@@ -81,7 +98,7 @@ function ehmm_step_phi(p, pr, t)
     a = reshape(pr.pool[:, t, :], C, K, 1)
     b = reshape(pr.pool[:, t1, :], C, 1, K)
     sh(x) = reshape(x, C, 1, 1)
-    return ehmm_phi.(Ref(p), sh(p.ks), sh(p.ws), sh(p.κg), sh(p.wg), a, b, sh(pr.cg[:, t]), sh(pr.rb[:, t]))
+    return ehmm_phi.(Ref(p), sh(p.ks), sh(p.ws), sh(p.κg), sh(p.wg), sh(p.plo), a, b, sh(pr.cg[:, t]), sh(pr.rb[:, t]))
 end
 
 "Log-sum-exp over dimension 2 of (C, K, K'), → (C, K')."

@@ -120,10 +120,12 @@ Operation families of a device run (`families = :all`): every device family that
   `:xlocc` (not with tracking: share-preserving only), `:xpair`;
 * with `dshapes` (learned dispatch shapes: the host adaptation) the dispatch shapes `:dshp{L}`;
 * the long-range storage moves `:slong`/`:slongL` and the level move `:slevel`;
-* the storage pairs `:sxpair`, `:sxpairn`, `:sxlong`, `:sxlongn` (share-preserving only: not with tracking).
+* the storage pairs `:sxpair`, `:sxpairn`, `:sxlong`, `:sxlongn` (share-preserving only: not with tracking);
+* with `traj` (the Config key `storage_traj`, off by default) the trajectory move `:traj` after `:slevel`
+  (docs/system/moves/storage.md).
 A family without sites (no source, no long-range units, …) is dropped by `plan`.
 """
-function device_families(M::DeviceModel, ci; dshapes::Bool=false, groups=nothing)
+function device_families(M::DeviceModel, ci; dshapes::Bool=false, groups=nothing, traj::Bool=false)
     tr = tracking(M)
     cells = ci === nothing ? () : Tuple(cell_families(ci))
     sparse = tr ? (:tcutL, :tcutLw, :xloc, :xpair) : (:tcut, :tcutw, :xloc, :xlocc, :xpair)
@@ -131,7 +133,7 @@ function device_families(M::DeviceModel, ci; dshapes::Bool=false, groups=nothing
     sx = tr ? () : (:sxpair, :sxpairn, :sxlong, :sxlongn)
     return (FAMILIES_FAST..., :spair0, :spair, (tr ? (:tsocL, :tpotL) : (:tsoc, :tpot))...,
             (blksym(L, tr) for L in BLOCK_SCHED)..., group_families(tr, groups; lengths=BLOCK_SCHED)..., cells...,
-            (tr ? :tdirL : :tdir), :tdir0, sparse..., dsh..., (tr ? :slongL : :slong), :slevel, sx...)
+            (tr ? :tdirL : :tdir), :tdir0, sparse..., dsh..., (tr ? :slongL : :slong), :slevel, (traj ? (:traj,) : ())..., sx...)
 end
 
 """

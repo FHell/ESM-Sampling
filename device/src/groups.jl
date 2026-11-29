@@ -28,8 +28,8 @@ function run_group_g(st::FlatState, gcnt, cp, sp, k::Consts, tabs, rng, U, ::Val
     for (i, f) in zip(idx, fams)
         tab = tabs[f]
         B, R = size(tab.on)
-        dims = Val((C, B, 3))
         vf = Val(f)
+        dims = udims(vf, C, B, tab)
         vi = Val(i)
         Uf = U === nothing ? nothing : U[f]
         @trace for j in 1:R
@@ -166,7 +166,7 @@ const NAME_COUNTS = Dict{Symbol,Int}(
     :gen0 => 43, :pair0 => 53, :soc => 77, :link => 43, :theta3 => 95, :theta5 => 103, :theta => 112, :spair0 => 113,
     :tsoc => 144, :tpot => 202, :cell1 => 89, :cell2 => 89, :cell3 => 44, :cellpair1 => 94, :cellpair2 => 94,
     :cellpair3 => 48, :xloc => 170, :xlocc => 205, :xpair => 170, :slong => 180, :slevel => 36,
-    :sxpair => 273, :sxpairn => 273, :sxlong => 278, :sxlongn => 278)
+    :sxpair => 273, :sxpairn => 273, :sxlong => 278, :sxlongn => 278, :traj => 30)   # :traj: 28 measured (K = 64)
 const NAME_DEFAULT = 300
 "Name budget per compiled program of the automatic grouping: a quarter of the compiler's limit of 10 000."
 const NAME_BUDGET = Ref(2500)

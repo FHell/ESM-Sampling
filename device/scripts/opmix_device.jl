@@ -10,7 +10,8 @@
 # "lp" LP from the cache, filled by scripts/mixing/opmix_lp.jl). Through hpc/run.sh in script mode the config is the run's
 # (out, checkpoint, stop_file set to the run directory). Environment:
 #   FAMILIES   all (every device family the model admits without host adaptation, `device_families`;
-#              the default) or fast (FAMILIES_FAST);
+#              the default; the trajectory move `:traj` only with the Config key storage_traj = true)
+#              or fast (FAMILIES_FAST);
 #   COMPILE    1 (default): Reactant on cfg.device_backend; 0: the plain-array form (tiny shapes, tests);
 #   KA, KB     coefficients per scale class in tier A (every A_EVERY sweeps, default 1) and tier B
 #              (every B_EVERY sweeps, default 16);
@@ -26,6 +27,7 @@
 #   SPARSE_PACK  sites drawn per step by the sparse families (:xloc, :xlocc, :tcut, :tcutL) and :sxpair: a count (>= 1) or a
 #              fraction of N (< 1); default cfg.sparse_pack = 8, the original packer (more: further rounds, device.md §3);
 #   FAMTIME    1: after the run, every family alone compiled and timed for FAMTIME_SWEEPS sweeps
+#              (FAMTIME_FAMS: a comma-separated list of the families to time, default every family)
 #              (default 3) from the start state (family_cost.csv);
 #   BUDGET_MB  memory budget of a round (`plan`, default 256); JUMP auto|none|all.
 # The chains: nchains (even; chains 1…C/2 start A, the rest start B; make_starts!), the weather and the
@@ -92,13 +94,14 @@ S_start = deepcopy(S)
 LM = ML.LocalModel(P, L; cell_power=cfg.cell_level_power, xr_partner=cfg.xloc_partner_hops, xr_ball=cfg.xloc_ball_hops)
 ci = DV.cell_info(P, LM, ix)
 src = DV.host_sources(P, LM, ix; chains=C)
-fams = fset == "all" ? DV.device_families(M, ci; dshapes=false, groups=src.groups) : fset == "fast" ? DV.FAMILIES_FAST : error("FAMILIES = $fset")
+fams = fset == "all" ? DV.device_families(M, ci; dshapes=false, groups=src.groups, traj=cfg.storage_traj) :
+       fset == "fast" ? DV.FAMILIES_FAST : error("FAMILIES = $fset")
 wsh = DV.load_shares(P, chains)
 spack = DV.resolve_sparse_pack(spack_setting, M.N)      # sites per step of the sparse families and :sxpair (ESMDevice.resolve_sparse_pack)
 tplan = @elapsed pl = DV.plan(M, S, P.βv; cls=DV.proxy_class(S.dnet, wsh), families=fams, cells=ci, budget=budget, jump=jump,
              backend=cfg.device_backend, rng=MersenneTwister(ML.restart_seed(cfg, 0) + 303), sources=src,
              tables=DV.host_tables(nothing), slong_moves=cfg.storage_long_moves, slong_hours=cfg.storage_long_hours,
-             group_budget=cfg.storage_group_budget, sparse_pack=spack)
+             group_budget=cfg.storage_group_budget, sparse_pack=spack, traj_k=cfg.storage_traj_k, traj_steps=cfg.storage_traj_steps)
 mv = DV.moves_per_sweep(pl)
 O = ObsSpec(P, M, ix, chains; seed=cfg.seed, ka=ka, kb=kb)
 say(@sprintf("opmix: %s, weather year %d, capacities %s (at the reference level %s), T = %d, N = %d, %d chains (two starts), families %s (%d), %s; %d classes, tier A %d, tier B %d coefficients; setup %.0f s",
@@ -239,7 +242,9 @@ if get(ENV, "FAMTIME", "0") == "1" && !isfile(joinpath(outdir, "family_cost.csv"
     nft = parse(Int, get(ENV, "FAMTIME_SWEEPS", "3"))
     st0 = R(DV.flat_state(M, S_start))
     rows = ["family,rounds,sites_per_round,moves_per_chain_sweep,compile_s,s_per_sweep,us_per_move"]
+    ftsel = split(get(ENV, "FAMTIME_FAMS", ""), ","; keepempty=false)   # empty: every family
     for f in pl.fams
+        isempty(ftsel) || string(f) in ftsel || continue
         vf = Val((f,))
         swf(st, cp, sp, k, tabs, ns, rng) = DV.run_sweeps(st, cp, sp, k, tabs, ns, rng, vf)
         nsf = num(nft)

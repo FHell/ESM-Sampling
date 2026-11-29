@@ -1,0 +1,112 @@
+# Campaign H23 (docs/campaigns.md, row H23; ledger E40 in docs/experiments.md; docs/valley.md; docs/system/moves/storage.md
+# "traj"; docs/system/hpc.md). Prepared on login01; the commit of the code is the one hpc/new_campaign.sh pins (recorded in
+# every run.toml).
+id = "H23"
+question = """
+Does the trajectory move :traj (an exact draw of a long storage unit's whole cycle of states of charge with its node's
+follower; docs/valley.md, E40) make the operation move along the cost-flat valley of the seasonal storage at 40 nodes x 24 h
+where the present families do not: do the two far-apart starts meet in the seasonal classes of stored hydro, PHS and gas
+generation, what are the equilibrium value and spread of the half-year contrast and of the level per reservoir class, and
+does it leave what the capacity scores see unchanged? At what cost per sweep? And at 40 x 6 h, with its window kept by
+K = 256, does it still move (the first rung of T)? On arrays (E40) the move shifted the large reservoirs' half-year contrast by
+50-270 GWh in 41 sweeps against <= 7 GWh with :slong at equal CPU time; at beta_v the present families let that contrast
+drift by about 0.02 GWh per sweep over 40 000 sweeps (H18 arm A)."""
+design = """
+Three lines of H15's instrument (device/scripts/opmix_device.jl through hpc/run.sh, script mode, on gpu_array.sbatch: one H100, 16
+cores, 160 GB, gpupreempt; docs/mixing_ladder.md): operation sweeps only at fixed capacities and weather, 4 chains (1-2 from start A,
+3-4 from start B, make_starts!), every family (FAMILIES=all, no host adaptation), the grouped operation programs (SWEEP_GROUP=-1), the
+random sites redrawn every 10 sweeps, the score table (summary_scores.csv) and the gap readout (summary_gaps.csv); per line the
+per-family timing of the long-storage families only (FAMTIME=1 with FAMTIME_FAMS, 10 sweeps each from the start state: the move's
+own cost per sweep and per site, against :slong and :slevel; the full FAMTIME would cost over an hour).
+  line 1, arm A, t40_24h_ctrl.toml: a copy of campaigns/H18/t40_24h_haar.toml (40 x 24 h, heuristic capacities, weather 2013,
+    basis haar), only `out` changed: the control at this commit (H18 arm A is the same run at 3ce4d1f, before the score table and
+    the sparse setting: a cross-check only); 20 000 sweeps;
+  line 2, arm B, t40_24h_traj.toml: arm A with storage_traj = true, storage_traj_k = 64, storage_traj_steps = [1/32, 1/8, 1/2]
+    (the ladder of the arrays check, as fractions of min(k_s, kappa_g) Delta t); 20 000 sweeps;
+  line 3, t40_6h_traj.toml: a copy of campaigns/H15/t40_6h.toml (40 x 6 h) with storage_traj = true, storage_traj_k = 256 (the
+    window kept: the per-step slack is a quarter of the daily one, docs/valley.md §3, scaling plan) and the same ladder; 6 000
+    sweeps (the cost estimate below; enough for the contrast's drift per sweep); its control is H15 line 3 (the same run without
+    :traj at c2d6b8c, 30 000 sweeps: a cross-check at an older commit).
+The family (device/src/traj.jl): one site per long storage unit (storage_long_hours = 24 h) with a follower (the node's
+dispatchable without commitment of the highest marginal cost: gas): 59 sites at 40 x 24 h (hydro, PHS, H2) in 3 rounds of units
+at distinct nodes, per site and round a cut
+instant and a ladder entry drawn from the device uniforms (a static table, no host redraw), K x K forward filtering and backward
+sampling as device loops over the instants. It runs after :slevel.
+Checked on plain arrays (login01, 2026-11-29): with storage_traj = false the code reproduces the commit before the family bit for
+bit (the plan of all 60 families at 40 x 24 h and one sweep from the starts with the same random stream: state, guard counter and
+family list equal to fb73294). The arms A and B are the same problem apart from the family: the configs differ in `out` and
+`storage_traj` only; the device model, the four chains' states after make_starts!, beta_v, the partition and the observable spec
+(classes, tiers) equal; the family lists 68 and 69 (B = A plus :traj after :slevel, the rest in the same order); the plans 60 and
+61 families, every device table and the static data of A's 60 families equal in B. The family's tests pass (test_traj.jl at
+40 x 6 h, K = 8, and at 40 x 24 h, K = 64: 141/141 each; arrays = the ground truth ehmm_apply! to 2e-16, compiled = arrays to 3e-15,
+with the fast families, :slevel, :slong in 4 grouped programs compiled = arrays to 1.5e-12, grouped = single bitwise, guards equal;
+test_ehmm.jl 81/81). Cost on the CPU backend (login01, one core per program, K = 64, 40 x 24 h): compile 92 s, 3.1 s per sweep of
+:traj alone (59 sites, 4 chains); arrays 53 s. The most frequent function name of the family: 28 (NAME_COUNTS). Smoke on arrays
+through the driver (login01, arm B's keys in a scratch config, COMPILE=0, every family, 2 sweeps, B_EVERY=1, REDRAW_EVERY=2,
+FAMTIME=1 FAMTIME_FAMS=traj): setup with the plan 366 s, 61 families in 4 programs (:traj in the fourth, after :slevel), both starts'
+cost as arm A's, op 2.06e11 / 8.1e10 EUR after the first sweep and 1.74e11 / 7.5e10 after the second (A / B), every summary written
+(summary_gaps.csv empty after 2 sweeps), family_cost.csv with the :traj row (arrays: 35 s per sweep), exit 0."""
+predictions = """
+Read from summary_gaps.csv (pooled rows: the seasonal classes, time depths -1..2, per field and space kind; class rows),
+summary_scales.csv, summary_scores.csv (drift units, probe tolerance 0.1), summary_opmix.toml, and the tier-B records (opmix/).
+Groups: HN, HC = stored_hydro net, country; PN, PC = stored_PHS net, country; GN, GC = gen_gas net, country. Per group and line:
+n_notmet, r10 = rmed_10 (median gap/s over the unmet coefficients in the last tenth), efold_med (n_efold), meet sweeps (class rows).
+(i) The seasonal classes, arm B against arm A (H18's rules):
+  met in B:    n_notmet_B <= 0.25 n_notmet_A and r10_B < 1;
+  faster in B: not met, and efold_B <= 0.5 efold_A (both with n_efold >= 3) or r10_B <= 0.5 r10_A;
+  no effect:   n_notmet, r10 and efold of B each within a factor 1.5 of A's, or worse in B;
+  otherwise inconclusive.
+(ii) The equilibrium of the valley: per reservoir class (hydro, PHS) from the tier-B records, the system half-year contrast
+  (time depth 0, net) and the level (time depth -1, net) per chain in 10 blocks: their values in the last half and their spread
+  across chains and within chains, arm B against arm A, and whether the two starts agree in B (the blocks of A and B chains within
+  2 within-chain sd of each other in the last half). In A the contrast drifts in both starts (H18: -19 to -21 x 1e6 in record units
+  over 40 000 sweeps); B is expected to reach a plateau within the run; its value is the β_v equilibrium of the contrast.
+(iii) The scores (summary_scores.csv): every class and coefficient of k_* in drift units, arm B against arm A. The move must not change
+  what the scores see: per coefficient |D_B - D_A| within 3 combined se, and the count of coefficients with |z| > 3 within noise of
+  A's. A difference is either a finding about the ensemble (the seasonal position changes the scores: then it also shows within A as
+  a drift of the scores with the contrast, and between B's starts before they meet) or a bug (then it shows from the first blocks, before
+  the valley coordinates have moved, and the state's cost per chain (summary_scalars op) differs between A and B beyond the within-arm
+  spread); the tests (exactness, compiled = arrays) bound the second.
+(iv) The classes that mix today (battery, the shed and dump scalars, gen at node level): unchanged within noise (r10, efold within a
+  factor 1.5 between A and B).
+(v) The cost: device_s_per_sweep_steady and host_s_per_record of A and B (H18 arm A: 0.32 + 0.18 s; the grouped programs 0.31 s);
+  family_cost.csv: :traj, :slong, :slevel alone (s per sweep, per site). Predicted for :traj at K = 64: 3.5e8 step potentials per
+  sweep (59 sites x 4 chains x 365 x 64 x 64, about 1e10 flops: milliseconds of compute on an H100) and 2 190 sequential loop
+  iterations (3 rounds x 2 x 365), latency-bound at 20-70 us each: 0.05-0.15 s per sweep, +15-50 % on the 0.31 s sweep; a gain is
+  reported per GPU-second.
+(vi) Line 3 (40 x 6 h, K = 256): the same readouts against H15 line 3 (older commit, no :traj): the half-year contrast's drift per sweep,
+  the meeting of the seasonal classes, the cost per sweep (predicted about 0.5-1 s on top of about 2.7 s).
+Verdict (stated before the data):
+  "the move opens the valley": HN met or faster in B, and the contrast reaches a common plateau in B; scores unchanged (iii);
+  "it helps": HN faster in B without meeting, or the contrast's drift per sweep at least 10 times A's, without (iii) failing;
+  "it does not": no effect in (i) and the contrast's drift within a factor 3 of A's: the GPU realisation differs from the arrays check
+    (look first at the moved instants and the ladder entry per site: the move's own counters are the state changes of :traj alone in
+    family_cost.csv);
+  (iii) failing in any case: the move is not taken until it is explained;
+  line 3: "the window holds" if the contrast's drift per sweep at 6 h is at least a quarter of line 2's (the drift per sweep of a random
+    walk with a window kept falls at most with the number of instants per year); its cost per sweep against line 2's is the measured
+    factor of the plain move with the window kept (predicted 64 in the move's compute, docs/valley.md §3)."""
+list = "campaigns/H23/list.txt"
+create = "bash hpc/new_campaign.sh H23"
+submit = """sbatch --time=10:00:00 --array=1-2 hpc/jobs/gpu_array.sbatch H23 campaigns/H23/list.txt
+sbatch --time=1-00:00:00 --array=3 hpc/jobs/gpu_array.sbatch H23 campaigns/H23/list.txt"""
+resume = """A preempted task (gpupreempt cancels, it does not requeue; docs/system/hpc.md §5) stops with its snapshot and is resumed by hand
+under its run id: sbatch --export=ALL,RUN_ID=<run id> --time=<the remaining estimate> --array=<line> hpc/jobs/gpu_array.sbatch H23
+campaigns/H23/list.txt (after a campaign: sacct -X -u $USER -S <date> -s PR)."""
+collect = "bash hpc/collect.sh H23"
+estimates = """Lines 1-2 (H100, 4 chains), from H18 arm A and H20 line 1 (40 x 24 h, 60 families): setup with the plan 7-8 min; compile about 15
+min (4 programs, H20: 848 s; arm B one family more, a fifth program possibly); first call 210 s; 20 000 sweeps x (0.31 device + 0.18 host)
+= 2.7 h, arm B plus the move (a few per cent); the score table and the gap readout at the end about 0.2-0.5 h; FAMTIME for 2-3 families
+(compile each about 1-2 min, 10 sweeps): under 15 min. Total 3.5-4.5 h per line; --time=10:00:00 (about 2.2 x).
+Line 3 (40 x 6 h): H15 line 3 ran 1.91 s device + 0.79 s host per sweep (one program, older commit); :traj at K = 256: 2.3e10 step
+potentials per sweep (59 x 4 x 1 460 x 65 536, about 1e12 flops: 1-3 s on an H100) and 8 760 sequential loop iterations (about 0.6 s):
+2-4 s more, 4.7-6.7 s per sweep; 6 000 sweeps = 7.8-11 h, plus setup, compile and first call about 1 h and the analysis about 0.5 h:
+9.5-12.5 h; --time=1-00:00:00 (about 2 x). If the measured cost in the first hour is far above the estimate, the line is stopped by
+its stop file and reported as the cost measurement of the plain move at 6 h. Peak host memory:
+H17 daily 64 GB, the 6 h line more (H15 line 3: within 160 GB). Records about 1 GB per daily line, 2-3 GB for the 6 h line."""
+analysis = """
+Per run summary_opmix.toml (the family list with :traj, guard counts: :traj has none), summary_scales.csv, summary_scalars.csv,
+summary_gaps.csv, summary_scores.csv, family_cost.csv (the timed families only); `scripts/mixing/opmix_scales.jl run <run dir>`
+re-analyses a record. After collect: the pooled rows of the three runs and of H18 arm A / H15 line 3 for the groups of (i); (ii) from the
+tier-B records (class stored_hydro and stored_PHS, net, time depths -1 and 0, 10 blocks per chain; device/scripts/valley_check.jl's
+helpers or a short script); the k_* rows of summary_scores.csv for (iii)."""

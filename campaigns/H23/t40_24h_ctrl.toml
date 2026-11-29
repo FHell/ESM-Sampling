@@ -1,0 +1,15 @@
+# Campaign H23 (docs/campaigns.md, row H23; campaigns/H23/campaign.toml), arm A: the control at the campaign's commit.
+# A copy of campaigns/H18/t40_24h_haar.toml (40 nodes, 24 h steps, weather year 2013, heuristic capacities at the
+# daily reference level, basis haar; run by device/scripts/opmix_device.jl through hpc/run.sh in script mode, which
+# sets out, checkpoint, stop_file and the caches) with only `out` changed; the trajectory move off (the default).
+out = "results/h23_t40_24h_ctrl.h5"
+data = "data/processed/model.h5"
+basis = "haar"
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+weather_year = 2013             # the historical year of every rung (opmix_problem)
+nchains = 4
+device_backend = "gpu"
+checkpoint_minutes = 20.0
