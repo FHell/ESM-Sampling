@@ -1,0 +1,52 @@
+# Campaign H21s (docs/campaigns.md, row H21s; ledger E38; the gate of campaign H21: campaigns/H21/campaign.toml).
+# Prepared on login01; the commit of the code is the one hpc/new_campaign.sh pins (recorded in every run.toml).
+id = "H21s"
+question = """
+Before the replica ladder (H21) is submitted: what does one step of the replica-Langevin sampler cost on the
+device at 40 x 24 h, 76 x 24 h, 256 x 24 h and 40 x 6 h with every family and the grouped operation programs
+(device.md §4.1) — by part (operation sweeps, repair, host weather, downloads, redraw, gate), with what
+host share, at what GPU and host memory, with what compile time, how many sweeps per step the adaptation
+settles on — and do all four rungs reach their summaries (the replica driver has never run at 76 or
+256 nodes with every family, nor at 6 h steps)?"""
+design = """
+Five lines of H14's sampler (campaigns/H14/rep40.toml: 4 chains low x0.5 / high x2 twice, 8 replicas, a host
+checkpoint every 10 steps, every replica and Langevin key at its default; device/scripts/run_device.jl in
+device mode through hpc/run.sh on gpu_array.sbatch: one H100, 16 cores, 160 GB, gpupreempt), FAMILIES=all, 200
+steps each (140 warm-up + 60 production: the probes every 20 steps and the 6 probes per adaptation give the
+first adaptation of the sweeps per step at step 120):
+  1 gate40_24h.toml   40 nodes x 24 h (the reference, as H14 line 1 at the present code);
+  2 gate76_24h.toml   76 nodes x 24 h;
+  3 gate256_24h.toml  256 nodes x 24 h;
+  4 gate40_6h.toml    40 nodes x 6 h (levels [[10,24],[40,24],[40,6]], T = 1460);
+  5 gate40_24h.toml with SYNC=0 (the host's weather step and the sweeps overlap: the production setting,
+    if it is faster than SYNC=1; its per-part times then lump the device time into the parts that
+    download).
+Not run before on the device: the replica driver at 76 or 256 nodes with every family (H5 line 13 was
+256 nodes with the fast families, 4 x 8, 250 steps: 0.85 s per step, 19.3 GB of GPU memory, 55-76 %
+host), and at any 6 h step. The grouped programs (device.md §4.1) are used by default
+(device_group_families = -1): their compile times are in summary_device.toml (compile_operation)."""
+predictions = """
+Read from summary_device.toml (device_profile_seconds: seconds per step by part, averaged over the 200 steps;
+operation_programs, operation_launch; compile_*), gpu_mem.csv (peak GPU MiB of 81 559), run.toml (max_rss),
+and for the production steps and the adaptation scripts/replicas/criterion.jl (cost.csv: wall_per_step_s of
+the 60 production steps, inner_end = sweeps per step after the first adaptation, host_share):
+  expected (row-linear device model, campaigns/H21/campaign.toml): s per step 3.6 (40 x 24), 6 (76), 15
+  (256), 12.4 (6 h) at 1 sweep per step; host share 10-25 % at 40 x 24, more at 256 and 6 h if the redraw is
+  not hidden; GPU memory below 40 GB. A rung whose production step exceeds 45 s, or whose sweeps per step
+  went above 2, changes the step counts of H21 (campaigns/H21/campaign.toml, "Setting the main lines").
+Each line must reach summary_replicas.txt and summary_device.toml (exit 0) and write replicas/<c>/knodes."""
+list = "campaigns/H21s/list.txt"
+create = "bash hpc/new_campaign.sh H21s"
+submit = "sbatch --time=06:00:00 --array=1-5 hpc/jobs/gpu_array.sbatch H21s campaigns/H21s/list.txt"
+resume = """A preempted task (gpupreempt cancels, it does not requeue; docs/system/hpc.md §5) stops with its snapshot and is
+resumed by hand under its run id: sbatch --export=ALL,RUN_ID=<run id> --time=<the remaining estimate>
+--array=<line> hpc/jobs/gpu_array.sbatch H21s campaigns/H21s/list.txt (after a campaign: sacct -X -u $USER -S <date> -s PR)."""
+collect = "bash hpc/collect.sh H21s"
+estimates = """Per line: setup (ML.setup, plan; the replica driver builds the plan once) 5 min at 40 nodes, 8 at 76,
+about 20 (13 of it the plan, H17) at 256, 5 at 40 x 6 h; compile of the grouped operation programs 10-40 min
+(H17 single program at 40 x 24: 26 min; 256 nodes unmeasured), the other five programs 1-2 min; 200 steps
+at the estimated step costs: 12 min (40 x 24), 20 min (76), 50 min (256), 41 min (6 h); the first call of every program
+costs 1-8 min once (H20b) and is not in the production wall time. The 256 line about 3 h; --time=06:00:00 for all (2 x the longest). The five tasks run side by side, one H100 each."""
+analysis = """After collect: summary_device.toml of each run (the profile), gpu_mem.csv, run.toml; with the archive,
+julia --project=. scripts/replicas/criterion.jl <out dir> <archive run dirs> (needs out.h5; the cost and
+lag tables are meaningful for 200 steps, the meeting tables are not)."""

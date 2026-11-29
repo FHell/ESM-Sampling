@@ -110,10 +110,19 @@ function redraw_tables(pl, M::DeviceModel, rng)
     return (; out...), dropped, (; hosts...)
 end
 
-"Replica driver: redraw the random sites of its plan and upload them (`redraw_tables`; same shapes)."
+"""
+Replica driver: upload the redrawn random sites of its plan (`redraw_tables`; same shapes) and start the
+next redraw on a host thread, to be used at the next host checkpoint (the host work overlaps the device
+steps, as in `opmix_device.jl`; the draws are those of the sequential redraw: one stream, in order).
+Returns (host seconds of the redraw itself, seconds waited for it).
+"""
 function replica_redraw!(RD)
     dev = RD.dev
-    rd, _, _ = redraw_tables(dev[:pl], RD.M, dev[:srng])
+    timed() = (t = time(); r = redraw_tables(dev[:pl], RD.M, dev[:srng]); (r, time() - t))
+    task = get(dev, :redraw_task, nothing)
+    tw = @elapsed (x = task === nothing ? timed() : fetch(task))
+    rd = x[1][1]
+    dev[:redraw_task] = Threads.@spawn timed()
     isempty(rd) || (dev[:tabs] = merge(dev[:tabs], dev[:up](rd)))
-    return nothing
+    return x[2], tw
 end

@@ -212,6 +212,26 @@ writes next to `out` (`dirname(out)`):
 τ in sweeps and device seconds, unresolved, the fitted exponent and its standard error) and
 `ladder.toml` (per ladder the slowest class per field).
 
+## 8. Replica criterion (campaign H21)
+
+`scripts/replicas/criterion.jl <out dir> <run dir> ...` ([testing.md](testing.md) `test_replica_criterion.jl`;
+estimators and their exact rules in the header of `scripts/replicas/criterion_lib.jl`) reads the
+replica records of a run (`out.h5`: `replicas/<c>/ktot`, `knodes`, `inner`, `time`, `probe/*`,
+`chains/<c>/start`, with `config.toml` and `summary_device.toml` next to it; for a run without
+`knodes`, the country totals among the monitored quantities `chains/<c>/Q`, which give the net and
+country contrasts) and writes per run `<out dir>/<run>/`:
+
+| file | content |
+|---|---|
+| `carriers.csv` | per carrier: the production means of the low and high starts, the pooled spread `s_pool`, `z` = \|gap\| / `s_pool`, `met_prod` (z ≤ 1: the rule of H13, H14), the meeting step (blocks of about 10 records agreeing within 2 `s_pool`, from which 90 % of the later blocks agree; −1 not met), its wall seconds and GPU-hours |
+| `contrasts.csv` | per k field and space level of its Haar basis of the partition (`net`, `c<d>` between countries, `n<d>` between nodes of a country): coefficients, not met, latest and median meeting step, largest production z, rms gap relative to the field's total, GPU-hours, `source` (`knodes`, or `country totals (Q)`: no node level) |
+| `lag.csv` | per chain and carrier: production mean and SE of the probes' gap/β_k∂K, mean D̃, probes, sweeps per step at the end and over production |
+| `cost.csv`, `criterion.toml` | device and host seconds per step by part (`device_profile_seconds`), the wall seconds per step of the production records, the host share, compile seconds, meeting steps and GPU-hours of the slowest carrier and of the slowest coarse contrast, N, T, rows |
+
+and across the runs `ladder.csv` (per run: N, T, rows, seconds per step, host share, sweeps per
+step, the meeting steps and GPU-hours) and `ladder_fits.csv` (per column and axis, N at equal T
+and T at equal N: the points and the exponent of the log–log fit where three rungs exist).
+
 ## Run records of the cluster runs
 
 | file | content |

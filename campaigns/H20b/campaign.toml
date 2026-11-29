@@ -1,0 +1,34 @@
+# Campaign H20b (docs/campaigns.md, row H20b). Prepared on login01; the commit is the one hpc/new_campaign.sh pins.
+id = "H20b"
+question = """
+H20 (grouped operation programs, 60 families at 40 x 24 h, 70 at 256 x 24 h) reported 1.011 and 3.858 s per
+sweep against H17's 0.344 at 40 nodes, from runs of 300 and 200 sweeps. The per-call record of H20
+(archive opmix/seg_00001.h5, `dt`) shows the cause: the FIRST call took 210 s (40 nodes) and 477 s (256
+nodes), the others 0.31 s and 1.48 s (steady state, 11 % below H17's 0.344 and H18's 0.32-0.33 at 40
+nodes; H17, H18, H15: first call 54-59 s). Every compiled program pays a one-time first-execution cost on the
+GPU (about 50 s per program at 40 x 24 h, 95 s at 256), which the average over a few hundred sweeps
+counted as seconds per sweep. Does a longer run confirm the steady state (the mean over thousands of calls,
+not the median of a few hundred), and does the new reporting (first call apart) show the numbers? Also: the
+host's launch time per call, which on a GPU is the blocking time of the call (the while loops are driven from
+the host), now without the first call."""
+design = """
+The two lines of H20 (the same configs, campaigns/H20b/t40_24h.toml and n256_24h.toml: copies of H15's, out
+changed; FAMILIES=all, SWEEP_GROUP=-1) with more sweeps: 40 x 24 h 2 000 sweeps, 256 x 24 h 500 sweeps, at the commit
+with the new reporting (opmix_device.jl: `first_call_s`, `device_s_per_sweep_steady`,
+`sweep_launch_s_per_call_steady`, `sweep_first_call_s`). Nothing in the sweep or the grouping changed."""
+predictions = """
+summary_opmix.toml: device_s_per_sweep_steady 0.30-0.33 (40 x 24 h) and 1.4-1.6 (256 x 24 h); first_call_s about
+210 and 480 s; sweep_programs 4 and 5; compile_s as H20 (848 s, 1 197 s); device_s_per_sweep (the old
+average) 0.41 and 2.4 at these lengths. If device_s_per_sweep_steady at 40 x 24 h exceeds 0.37 (H17's 0.344 + 8 %)
+the split costs per sweep and the per-launch cost needs a look on the GPU (an A40 test of 7 families in 1, 3
+and 7 programs: 0.075 s per sweep in all)."""
+list = "campaigns/H20b/list.txt"
+create = "bash hpc/new_campaign.sh H20b"
+submit = "sbatch --time=03:00:00 --array=1-2 hpc/jobs/gpu_array.sbatch H20b campaigns/H20b/list.txt"
+resume = """A preempted task (gpupreempt cancels, it does not requeue; docs/system/hpc.md §5) is resumed by hand under its run id:
+sbatch --export=ALL,RUN_ID=<run id> --time=<remaining> --array=<line> hpc/jobs/gpu_array.sbatch H20b campaigns/H20b/list.txt"""
+collect = "bash hpc/collect.sh H20b"
+estimates = """Line 1: setup 7 min, compile 14 min (H20: 848 s), first call 3.5 min, 2 000 sweeps x 0.32 s = 11 min: about 36 min.
+Line 2: setup 10 min (plan 9 min), compile 20 min, first call 8 min, 500 sweeps x 1.5 s = 12.5 min: about 52 min.
+--time=03:00:00 (3 x the longer)."""
+analysis = "summary_opmix.toml of each run (the keys above); `dt` per call in the archive's opmix/seg_*.h5."

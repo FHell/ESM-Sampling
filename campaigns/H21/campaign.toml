@@ -1,0 +1,95 @@
+# Campaign H21 (docs/campaigns.md, row H21; ledger E38; docs/system/roadmap.md "Current focus"; its gate is
+# campaign H21s, campaigns/H21s/campaign.toml). PREPARED, NOT CREATED: run `bash hpc/new_campaign.sh H21`
+# only after the gate has been read, with the step counts and --time below set from the gate's numbers
+# (new_campaign.sh pins the code and with it the list; the counts live in the four config files).
+id = "H21"
+question = """
+The criterion of the mixing half (CLAUDE.md "What has to mix", the user, 2026-11-28: the capacity scores, per
+unit and as coarse spatial contrasts; moving along the cost-flat valleys a second goal) measured end to
+end on the replica-Langevin sampler on the device: replica chains from far-apart capacity starts (low x0.5,
+high x2) — do they meet per carrier, and do the coarse spatial contrasts of the per-node capacities meet
+(the regional modes that the carrier totals hide), with what dispatch lag (the probes' gap and D~), at how many
+sweeps per step and seconds per step — and how do the steps to meeting, the seconds per step and the
+GPU-hours to meeting grow with N (40, 76, 256 at 24 h) and T (40 x 24 h, 40 x 6 h)? (Scaling decides the
+project, CLAUDE.md: both halves, the cost per sweep and the sweeps to an independent sample.) H14 measured the
+reference rung at 40 x 24 h at the code of 2026-11-07; its per-node capacities were not recorded."""
+design = """
+H14's sampler on four rungs (device/scripts/run_device.jl, device mode, gpu_array.sbatch: one H100, 16
+cores, 160 GB, gpupreempt), FAMILIES=all, the grouped operation programs (device_group_families = -1,
+device.md §4.1), every replica and Langevin key at its default (campaigns/H14/rep40.toml: 4 chains low,
+high, low, high; 8 replicas + 1 probe slot per chain = 36 device rows; a host checkpoint every 10 steps;
+the repair pass of 4 fast-family sweeps; sweeps per step adapted from the probes' D~, 1 to 10):
+  1 rep40_24h.toml    40 nodes x 24 h   the reference at the present code (H14 line 1 for comparison);
+  2 rep76_24h.toml    76 nodes x 24 h   (levels as H15's n76_24h);
+  3 rep256_24h.toml   256 nodes x 24 h  (as H15's n256_24h);
+  4 rep40_6h.toml     40 nodes x 6 h    (levels [[10,24],[40,24],[40,6]], T = 1460).
+1 500 warm-up + 3 000 production steps as H14 (the adaptation of the Langevin steps and of the sweeps
+per step runs in the warm-up). Records at every host checkpoint (10 steps): carrier totals, the per-node
+capacities (replicas/<c>/knodes), scores, probes, wall time.
+Analysis: scripts/replicas/criterion.jl on the four runs (docs/system/data.md "Replica criterion")."""
+predictions = """
+Stated before the data. Per run, scripts/replicas/criterion.jl: (a) carriers: z = |m_low - m_high| / s_pool <= 1
+over the production steps, and the meeting step (criterion_lib.jl: blocks of ~10 records agree within 2 s_pool,
+from which 90 % of the later blocks agree); (b) coarse contrasts of the per-node capacities per k field
+(net, country c<d>, node n<d>): coefficients not met, latest meeting step, largest z; (c) the probes'
+production gap/beta_k dK per carrier (H14 at 40 x 24 h: gas +0.5 to +1.0, the others < 0.1) and D~ (H14: 0.55-0.64
+at one sweep per step), sweeps per step; (d) seconds per step by part and GPU-hours to the meeting of the
+slowest carrier and of the slowest coarse contrast. Across the runs ladder.csv and ladder_fits.csv: columns
+against N (equal T) and T (equal N), the exponent of log y on log x where three rungs exist (the N ladder:
+40, 76, 256; the T ladder has two rungs: no exponent, a ratio).
+  Reference (rung 1) against H14 line 1: the carriers meet within their spread (z <= 1, H14: onwind 0.50,
+  solar 0.40, offwind 1.32 (not met), gas 0.73, battery 0.19, H2 0.08); the solar country contrast at depth
+  2 ("solar c2") was 5.9 sd apart in H14 line 1 (3.9 % of the solar total) while the total met: a regional
+  mode that the totals hide. If rung 1 shows it again, it is a property of the sampler at 40 nodes; the ladder then
+  says whether regional modes get worse with N.
+  Verdicts: "the criterion holds at scale" = at every rung all carriers z <= 1 and no coarse coefficient
+  above z = 2 (the net, country levels); "it degrades with N" = the number of unmet country coefficients, or
+  the meeting step of the slowest, rises with N faster than N^1 (the sweeps to meeting per the scaling rule:
+  at most logarithmic growth in N would be the target, CLAUDE.md); "cost-bound" = a rung whose GPU-hours to
+  meeting exceed its run (not met within 4 500 steps)."""
+list = "campaigns/H21/list.txt"
+create = "bash hpc/new_campaign.sh H21"
+submit = """Per line (the lines differ in --time; each a one-task array), after the gate (H21s) has set the numbers:
+  sbatch --time=12:00:00   --array=1 hpc/jobs/gpu_array.sbatch H21 campaigns/H21/list.txt   # 40 x 24 h
+  sbatch --time=1-00:00:00 --array=2 hpc/jobs/gpu_array.sbatch H21 campaigns/H21/list.txt   # 76 x 24 h
+  sbatch --time=2-00:00:00 --array=3 hpc/jobs/gpu_array.sbatch H21 campaigns/H21/list.txt   # 256 x 24 h
+  sbatch --time=1-12:00:00 --array=4 hpc/jobs/gpu_array.sbatch H21 campaigns/H21/list.txt   # 40 x 6 h"""
+resume = """A preempted task (gpupreempt cancels it after its snapshot, it does not requeue; docs/system/hpc.md §5) is resumed
+by hand under its run id: sbatch --export=ALL,RUN_ID=<run id> --time=<remaining> --array=<line>
+hpc/jobs/gpu_array.sbatch H21 campaigns/H21/list.txt. The driver snapshots every 20 minutes and at a stop;
+the sweeps per step and the Langevin steps are in the snapshot; the 256 x 24 h line is the one likely to be
+preempted: look for it (sacct -X -u $USER -S <date> -s PR)."""
+collect = "bash hpc/collect.sh H21   # summaries; out.h5 stays in the archive; run the criterion on the archive directories"
+estimates = """Cost model, row-linear on the device, from steady-state numbers (the per-call record of H20, campaigns/H20b/campaign.toml:
+0.31 s per sweep at 40 x 24 h and 1.48 s at 256 x 24 h for 4 rows, first call apart; H15's ratio of 6 h to 24 h
+at 40 nodes, 3.67, applied to the 40 x 24 h number; 76 nodes interpolated on log N, exponent 0.84) times 36 rows
+times 0.9 (H14: 3.89 s per sweep for 36 rows at the code of 2026-11-07 against H15's 0.52 s for 4 rows at 40 x 24 h: 7.5 for 9 times the rows):
+  rung        s per sweep (36 rows)   + repair + host    step      4 500 steps   + setup, compile, first call
+  40 x 24 h   2.8                     0.8                3.6 s     4.5 h         0.7 h  -> 5.2 h
+  76 x 24 h   4.3                     1.6                6 s       7.5 h         0.8 h  -> 8.3 h
+  256 x 24 h  12                      3                  15 s      19 h          1.8 h  -> 21 h
+  40 x 6 h    9.2                     3                  12.4 s    15.5 h        0.8 h  -> 16.3 h
+(repair: H14 0.26 s per step at 40 x 24 h, the fast families' sweeps, scaled with the sweep cost; host: H14 0.5 s,
+H5 at 256 nodes 0.23 s with the fast families, the redraw now overlapped.) All at ONE sweep per step (H14: 1 sweep per
+step after the first adaptation). If the adaptation settles on more sweeps per step at the larger rungs the
+operation cost scales with it (10 sweeps: x10, the 256 line 8 days: not to run, see "Setting the main lines").
+--time: 12 h, 1 d, 2 d, 1.5 d (a factor 2 and more on the estimate). GPU memory: H14 17.6 GB (40 x 24 h every family),
+H5 19.3 GB (256 nodes, fast families, 36 rows): below 40 GB expected, 80 GB available; host memory 23 GB (H14), 35 GB at
+256 nodes (H20 opmix, 4 rows; the replica host States add 32 replicas x the state: the gate measures max_rss, 160 GB
+available). About 46 GPU-hours in all."""
+setting = """Setting the main lines from the gate (H21s), per rung: s = wall_per_step_s of the production steps
+(criterion.jl cost.csv of the gate run) and k = inner_end (sweeps per step after the first adaptation).
+  steps(rung) = 1 500 + 3 000 as default; T_run = steps x s x 1.15 + setup + compile (gate: stages, run.toml);
+  --time = 2 x T_run rounded up. If T_run > 4 days (96 h) at a rung: say so and cut the steps for that rung
+  (the meeting steps of H14 were 210-610 steps for the carriers that met: warm-up 500 + production 1 500
+  is 2 000 steps, 44 % of the default, enough to see meeting and the production means; the adaptation of
+  the sweeps per step needs 120-200 steps); a rung over 7 days is the user's decision. If a rung's
+  sweeps per step went above 2 in the gate, the controller is the cost: report it before submitting.
+  Edit mlda_warmup and nsamples in campaigns/H21/rep*.toml (multiples of device_sweeps = 10), commit, and
+  create the campaign afterwards: the list file and the configs are pinned by new_campaign.sh."""
+analysis = """
+After collect (summaries) and with the archive (out.h5, read only):
+  julia --project=. scripts/replicas/criterion.jl results/criterion_h21 /p/projects/coen/esm/archive/H21/H21-rep40_24h-<job>_1 ... 
+writes per run carriers.csv, contrasts.csv, lag.csv, cost.csv, criterion.toml and across the runs
+ladder.csv, ladder_fits.csv. Needs the model files of the runs (config data paths; run from the repository
+root with data/processed/ present: the node bases of the k fields)."""

@@ -396,8 +396,16 @@ families and compile seconds and the host seconds per call spent launching them 
 operation programs summed in `RD.tc["operation"]`), the Metropolis driver compiles its sweep as groups the same way
 (not with `merged = true`).
 
-> **Status: fix built, GPU check pending.** The 256-node every-family program has not been compiled
-> in groups yet (campaign H20 does: [../campaigns.md](../campaigns.md)).
+The split costs nothing per sweep. On an H100 (campaign H20) the 60 families at 40 nodes × 24 h
+in 4 programs run 0.31 s per sweep in steady state (the single program: 0.32–0.34, H17, H18) and the 70
+families at 256 nodes in 5 programs 1.48 s; a 7-family test on an A40 with 1, 3 and 7 programs gives
+0.075 s per sweep in all three. What a split costs is a one-time first-execution cost per program on
+the GPU (the first call: 54–59 s for the single program, 210 s for 4 programs at 40 nodes, 477 s for 5 at 256
+nodes), which `opmix_device.jl` reports apart (`first_call_s`, `device_s_per_sweep_steady`; the average
+over a run of a few hundred sweeps otherwise shows it as a threefold slower sweep). The compile time falls
+(848 s against 1 580 s at 40 nodes; 1 197 s at 256 nodes, which did not compile as one program). On a GPU a
+call of a program blocks until its device work is done (the while loops are driven from the host), so
+`launch_s` is the device time of the program.
 
 **Family sets.** `FAMILIES` (`:gen`, `:uc`, `:pair`, `:soc`, `:link`, `:theta`) is the
 reference set the tests use. Device runs use `FAMILIES_FAST`, the same moves split by term
@@ -598,8 +606,8 @@ and its settings (`replicas`, `replica_*`, `langevin_*`, `tilt_*`; [config.md](c
    `backend = device_backend`, as `device_setup`), the device arrays in the module's float type
    (`ftconv`; the probe slot of every chain a copy of its replica 1, idle until its first probe) and
    six programs (operation sweeps, score accumulation, Langevin step with the dispatch following,
-   weather upload, row copy, residual rebuild), compiled (`ftcompile`), or with `compile = false`
-   the same functions on Julia arrays; then `replica_init_sweeps` operation sweeps on the device;
+   weather upload, row copy, residual rebuild; the operation sweeps as several programs for a large
+   plan, §4.1), compiled (`ftcompile`), or with `compile = false` the same functions on Julia arrays; then `replica_init_sweeps` operation sweeps on the device;
 2. per step (`replica_device_step!`):
    - `replica_device_weather!`: per replica the CPU's `replica_weather!` without its compensation
      (the schedule, the window and FFBS, the gate reset at a burst; `weather_process_step`), the
@@ -616,8 +624,10 @@ and its settings (`replicas`, `replica_*`, `langevin_*`, `tilt_*`; [config.md](c
      the Langevin step on the device (the probe slots frozen, weight 0), then the device probes
      (below); the number of clipped drifts is read at the host checkpoints only;
 3. a host checkpoint every `device_sweeps` steps: the residual rebuild (§2), download, `State`s,
-   `replica_monitor` and `replica_record` (with the drift of every replica), the snapshot boundary
-   (§6.3);
+   the upload of the redrawn random sites (`replica_redraw!`: computed on a host thread during the
+   steps before, started again after the upload; the checkpoint waits only for what is not done:
+   `device_profile/redraw` and `redraw_wait`), `replica_monitor` and `replica_record` (with the
+   drift of every replica), the snapshot boundary (§6.3);
 4. `chains_report` over the chains, `write_replica_outputs`, `write_replica_summary`, the timings.
 
 **Device probe** (`replica_device_probes!`). Every `replica_probe_every` steps a probe is due per
@@ -685,6 +695,11 @@ Float32 build uploads Float32 only and runs a step (its drift after one step: $2
 by Reactant (CPU backend) with the arrays ($4\cdot10^{-11}$ relative or better; the probe slots
 frozen bitwise), checks the HIGHEST precision of the Float32 contractions, and runs the compiled
 driver with probes and `sync = false` (and its Float32 build with `ESM_DEVICE_F32=1`).
+`device/test/test_replica_groups.jl` checks the driver with the operation sweep in several programs
+(§4.1): its steps on arrays with groups of 1 and 2 families equal the single program bitwise (the
+state of every row, the capacities, the guard counter, the replicas' k and v), the compiled grouped
+operation programs equal the single compiled program from the same input, and a short compiled
+driver run with a grouped sweep equals the single-program run.
 
 ### 6.3 Snapshots and resume
 
@@ -767,7 +782,7 @@ of every family per shape (check C1 of [../move_scaling.md](../move_scaling.md) 
 | slope-jump form of the line sampler, per-family choice (`JUMP_RATIO`) | done; verified on arrays against the CPU and the dense form, Reactant (CPU backend) against arrays |
 | term axis (program size independent of the term count); stacked builders (one gather per field) for the compensated, block, cell and dense angle families | done |
 | commitment columns of non-committable units left out (`uc` of the static data); balance jumps on the column entries; entry-axis-first global part; two-level scans; sort networks for short lists | done; verified on arrays against the CPU and the dense form |
-| the operation sweep as several compiled programs (§4.1: the compiler's limit of 10 000 functions of one name per module; the grouping by an estimated name count; arrays bitwise equal to the single program, compiled equal to round-off) | built; arrays and CPU backend tested (`test_groups.jl`); GPU check at 40 and 256 nodes pending (campaign H20) |
+| the operation sweep as several compiled programs (§4.1: the compiler's limit of 10 000 functions of one name per module; the grouping by an estimated name count; arrays bitwise equal to the single program, compiled equal to round-off) | done; arrays and CPU backend tested (`test_groups.jl`, `test_replica_groups.jl`); on the H100 the 256-node every-family program compiles (5 programs, 1 197 s) and the sweep costs the same as the single program per sweep (H20) |
 | one program per checkpoint (operation sweeps + capacity pass) | done (`sweep_program`, `merged = true`); not the default (compile time) |
 | capacity pass (`kren`, `kscale`, `kpeak` absorb) with the bias, host loop | done (retired with the bias) |
 | replica–Langevin capacity step: score, step in $w$, dispatch following (fixed output, kop curve), replica batch, weather upload with compensation | done; verified on arrays against the CPU and the prototype, compiled (CPU backend) against arrays |

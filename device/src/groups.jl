@@ -74,8 +74,10 @@ The operation sweep as programs: `fns[j]` runs one sweep over the families of `g
 group, is the whole-sweep program with a traced sweep count (`run_sweeps_g`). Calling the object
 with the arguments of `run_sweeps_g` runs `ns` sweeps: the single program once, else `ns` times
 every group's program in order. Counters: `calls`, `sweeps`, `launch_s` (host seconds spent in the
-calls, device work launched asynchronously included only as far as the launch blocks),
-`compile_s` per program.
+calls; on a GPU a call blocks until its device work is done, the while loops being driven from the host),
+`first_s` (the first call alone: every program pays a one-time first-execution cost, about 50 s per
+program at 40 x 24 h and 95 s at 256 x 24 h on an H100, which a run of a few hundred sweeps must not
+count into its seconds per sweep), `compile_s` per program.
 """
 mutable struct SweepPrograms
     groups::Vector{Vector{Symbol}}
@@ -85,6 +87,7 @@ mutable struct SweepPrograms
     calls::Int
     sweeps::Int
     launch_s::Float64
+    first_s::Float64                 # the first call alone: the one-time first-execution cost of every program (59 s single, 210 s for 4 programs at 40 x 24 h on an H100)
 end
 
 nsweeps_host(ns::Integer) = Int(ns)
@@ -102,13 +105,16 @@ function (sp::SweepPrograms)(st, g, cp, sps, k, tabs, ns, rng)
         end
     end
     sp.calls += 1; sp.sweeps += n
-    sp.launch_s += time() - t
+    el = time() - t
+    sp.launch_s += el
+    sp.calls == 1 && (sp.first_s = el)
     return st, g
 end
 
 "Seconds per call spent launching the programs, and the number of programs (`SweepPrograms`)."
-launch_stats(sp::SweepPrograms) = (; programs=length(sp.groups), calls=sp.calls, launch_s=sp.launch_s,
-                                   launch_s_per_call=sp.calls > 0 ? sp.launch_s / sp.calls : 0.0)
+launch_stats(sp::SweepPrograms) = (; programs=length(sp.groups), calls=sp.calls, launch_s=sp.launch_s, first_call_s=sp.first_s,
+                                   launch_s_per_call=sp.calls > 0 ? sp.launch_s / sp.calls : 0.0,
+                                   launch_s_per_call_steady=sp.calls > 1 ? (sp.launch_s - sp.first_s) / (sp.calls - 1) : 0.0)
 
 """
     sweep_programs(fams, groups, args; compile) -> SweepPrograms
@@ -127,7 +133,7 @@ function sweep_programs(fams::Tuple, groups::AbstractVector{<:UnitRange}, args; 
         t0 = time()
         f = compile ? ftcompile(() -> @compile sw(args...)) : sw
         tc = compile ? time() - t0 : 0.0
-        return SweepPrograms(gnames, Any[], f, [tc], 0, 0, 0.0)
+        return SweepPrograms(gnames, Any[], f, [tc], 0, 0, 0.0, 0.0)
     end
     fns, tcs = Any[], Float64[]
     a = args === nothing ? nothing : (args[1:6]..., args[8])                      # no sweep count: one sweep per program
@@ -142,7 +148,7 @@ function sweep_programs(fams::Tuple, groups::AbstractVector{<:UnitRange}, args; 
             push!(fns, gp); push!(tcs, 0.0)
         end
     end
-    return SweepPrograms(gnames, fns, nothing, tcs, 0, 0, 0.0)
+    return SweepPrograms(gnames, fns, nothing, tcs, 0, 0, 0.0, 0.0)
 end
 
 "Total compile seconds of the programs of `sp`."

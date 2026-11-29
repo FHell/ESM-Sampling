@@ -78,8 +78,9 @@ The work, in this order, each step measured before the next is built:
    storage blocks (built 2026-11-18: groups on every tree level, size buckets, a budget of twice
    the one-unit block set; [../move_scaling.md](../move_scaling.md) §7; on the H100 at 40 nodes
    the aggregate set costs 2.4 times the one-unit blocks daily and 2.8 times hourly, campaign H17;
-   Status: deviation: with these 70 families the 256-node program does not compile, Reactant stops
-   at 10 000 functions of one name, and the 40-node compile takes 26 minutes; fix built, GPU check pending: the sweep split into several compiled programs, device.md §4.1, campaign H20), then for the cell
+   the 70-family program at 256 nodes compiles as 5 programs (the sweep split into several compiled
+   programs, device.md §4.1, campaign H20: 1 197 s; the single program stopped at Reactant's limit of 10 000
+   functions of one name), the 60-family program at 40 nodes in 848 s against 26 minutes), then for the cell
    templates and the Haar angle atoms (the helpers of
    `device/src/hier.jl`), and the local sparse families at $O(N)$ sites per step (§6, items 2–4).
    Measured on the $N$ ladder.

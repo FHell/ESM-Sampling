@@ -178,9 +178,10 @@ function boundary!(force::Bool)
 end
 lastlog = time()
 oprel = 0.0                       # largest relative difference of the operation cost: device rebuild vs host cost_parts
+tfirst, tdev_att, ncall_att = NaN, 0.0, 0   # the first call of this attempt alone (the programs' one-time first-execution cost), the rest
 while done < nsweeps
     global st, gd, tabs, done, tdev, thost, lastlog, redraw, twait, tredraw, nredraw, tdown, tobs
-    global oprel
+    global oprel, tfirst, tdev_att, ncall_att
     local sc, pw, cA, cB, dr, opd, g, rd, rdt, td, th, drh, oph, t1
     td = @elapsed begin
         st, gd = swc(st, gd, cp, sp, kk, tabs, nsa, drng)
@@ -188,6 +189,7 @@ while done < nsweeps
         compile && Reactant.synchronize(st.r)
     end
     tdev += td
+    isnan(tfirst) ? (tfirst = td) : (tdev_att += td; ncall_att += 1)
     th = @elapsed begin
         done += aev
         t1 = time()                                               # (no @elapsed around assignments: it opens a scope)
@@ -265,7 +267,9 @@ summ = Dict{String,Any}("run_id" => get(ENV, "ESM_RUN_ID", ""), "commit" => get(
     "A_EVERY" => aev, "B_EVERY" => bev, "KA" => ka, "KB" => kb, "classes" => length(O.cls),
     "sweep_programs" => length(swc.groups), "sweep_program_families" => [string.(g) for g in swc.groups],
     "sweep_program_compile_s" => swc.compile_s, "sweep_launch_s_per_call" => DV.launch_stats(swc).launch_s_per_call,
-    "device_s_per_sweep" => tdev / max(done, 1), "host_s_per_record" => thost / max(done ÷ aev, 1), "compile_s" => tcomp, "op_device_vs_host_rel_max" => oprel,
+    "sweep_launch_s_per_call_steady" => DV.launch_stats(swc).launch_s_per_call_steady, "sweep_first_call_s" => DV.launch_stats(swc).first_call_s,
+    "device_s_per_sweep" => tdev / max(done, 1), "first_call_s" => isnan(tfirst) ? 0.0 : tfirst,
+    "device_s_per_sweep_steady" => ncall_att > 0 ? tdev_att / (ncall_att * aev) : tdev / max(done, 1), "host_s_per_record" => thost / max(done ÷ aev, 1), "compile_s" => tcomp, "op_device_vs_host_rel_max" => oprel,
     "weather_year" => cfg.weather_year, "reference_level" => collect(cfg.levels[pr.ref.ref]), "plan_s" => tplan,
     "redraw_s_per_call" => tredraw / max(nredraw, 1), "redraws" => nredraw,
     "host_download_s_per_record" => tdown / max(nrec, 1), "host_observe_s_per_record" => tobs / max(nrec, 1),

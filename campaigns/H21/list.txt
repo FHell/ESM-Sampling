@@ -1,0 +1,4 @@
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H21/rep40_24h.toml device
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H21/rep76_24h.toml device
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H21/rep256_24h.toml device
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H21/rep40_6h.toml device

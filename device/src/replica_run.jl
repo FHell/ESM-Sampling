@@ -304,7 +304,7 @@ function replica_device_setup(cfg::ML.Config; families=FAMILIES_FAST, budget=DEN
     RD = ReplicaDevice(cfg, P, info, ctl, ctlw, LM, F, kref, M, ix, unit_map(P, ix), dims, nch, Mr, Mp, sets, kinds, rr, snap,
                        dev, deepcopy(S), copy(wsh), wb, Any[nothing for _ in 1:nch], falses(nch), true, sync, compile,
                        Dict(k => 0.0 for k in ("weather_host", "weather", "operation", "score", "gate", "langevin", "repair", "probe",
-                                               "download", "rebuild", "host")), tc, 0)
+                                               "download", "rebuild", "host", "redraw", "redraw_wait")), tc, 0)
     if snap === nothing && cfg.replica_init_sweeps > 0         # the dispatch of the fresh weather at fixed k
         dev[:st], dev[:gc] = dev[:sw](dev[:st], dev[:gc], dev[:cp], dev[:sp], dev[:kk], dev[:tabs], num(cfg.replica_init_sweeps), dev[:drng])
         dev[:gc] = dev[:gz]()                                  # the guard counts cover the steps of the run
@@ -626,7 +626,8 @@ function run_replicas_device(cfg::ML.Config; families=FAMILIES_FAST, budget=DENS
             th = time()
             RD.tim["rebuild"] += @elapsed (drift = replica_rebuild!(RD))
             RD.tim["download"] += @elapsed replica_download!(RD)
-            RD.tim["host"] += @elapsed replica_redraw!(RD)         # new random sites, same shapes (sources.jl)
+            tr, twr = replica_redraw!(RD)                          # new random sites, same shapes (sources.jl), computed meanwhile
+            RD.tim["redraw"] += tr; RD.tim["redraw_wait"] += twr; RD.tim["host"] += twr
             ncl = host(RD.dev[:nclip])
             G = replica_guards!(RD)                                # guard counts of the interval (row, family, guard)
             for c in 1:nch
@@ -673,6 +674,10 @@ function run_replicas_device(cfg::ML.Config; families=FAMILIES_FAST, budget=DENS
             end
             for (k, v) in RD.tc
                 f["device_profile/compile_$k"] = v
+            end
+            if RD.dev[:sw] isa SweepPrograms                           # the operation programs (groups.jl): count and launch time per step
+                f["device_profile/operation_programs"] = length(RD.dev[:sw].groups)
+                f["device_profile/operation_launch"] = RD.dev[:sw].launch_s / max(nst, 1)
             end
             f["replicas/record_every"] = spc
             f["replicas/probe_slots"] = RD.Mp - RD.Mr

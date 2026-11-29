@@ -1,0 +1,24 @@
+# Campaign H21 (docs/campaigns.md, row H21; campaigns/H21/campaign.toml), main line (E38): the replica–Langevin
+# sampler on the device (device_sampler = "replicas", docs/system/device.md §5.2, §6.2) on 256 nodes, 24 h steps.
+# The sampler settings are those of campaigns/H14/rep40.toml: 4 chains (low x0.5, high x2, twice) x 8
+# weather replicas, a host checkpoint every 10 steps, every replica and Langevin key at its default
+# (sampler.md §11.2, §11.4: the step adaptation, the repair pass of 4 fast-family sweeps).
+# 1500 warm-up + 3000 production steps.
+data = "data/processed/model256.h5"
+out = "results/h21_rep256_24h.h5"
+basis = "haar"
+storage = "soc"
+renewables = "load"
+measure = "physical"
+levels = [[10, 24], [256, 24]]
+init = "heuristic"
+use_bias = false
+nchains = 4
+chain_starts = ["low", "high"]
+mlda_warmup = 1500
+nsamples = 3000
+device_backend = "gpu"
+device_sweeps = 10              # replica steps per host checkpoint
+device_sampler = "replicas"
+replicas = 8
+checkpoint_minutes = 20
