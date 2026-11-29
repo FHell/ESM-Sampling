@@ -13,7 +13,7 @@
 #
 # Environment: FAMILIES (all, the default, fast, blocks (every storage block family: one unit and the aggregates), or a
 # comma-separated list of families), CAPACITIES (heuristic, the default, or lp), NCHAINS
-# (default 4; the memory split of a round depends on it), BUDGET_MB (256), BACKEND (gpu: the jump-form
+# (default 4; the memory split of a round depends on it), SPARSE_PACK (sites per step of the sparse families: default cfg.sparse_pack), BUDGET_MB (256), BACKEND (gpu: the jump-form
 # choice of the GPU runs, `JUMP_RATIO`). Writes <out dir>/plan_counts_<config>.csv and prints the tables.
 using ESMSampling, ESMDevice, Random, Statistics, LinearAlgebra, Printf
 include(joinpath(@__DIR__, "opmix_lib.jl"))
@@ -47,7 +47,8 @@ function plan_counts(cpath)
     tplan = @elapsed pl = DV.plan(M, S, P.βv; cls=DV.proxy_class(S.dnet, DV.load_shares(P, chains)), families=fams, cells=ci,
                                   budget=budget, backend=backend, rng=MersenneTwister(ML.restart_seed(cfg, 0) + 303),
                                   sources=src, tables=DV.host_tables(nothing),
-                                  slong_moves=cfg.storage_long_moves, slong_hours=cfg.storage_long_hours, group_budget=cfg.storage_group_budget)
+                                  slong_moves=cfg.storage_long_moves, slong_hours=cfg.storage_long_hours, group_budget=cfg.storage_group_budget,
+                                  sparse_pack=DV.resolve_sparse_pack(haskey(ENV, "SPARSE_PACK") ? parse(Float64, ENV["SPARSE_PACK"]) : cfg.sparse_pack, M.N))
     tp = pl.tp
     mv = DV.moves_per_sweep(pl)
     st, cp, sp, k = pl.st, pl.cp, pl.sp, pl.k

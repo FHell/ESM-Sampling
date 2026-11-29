@@ -47,9 +47,12 @@ step over all their coordinates, the dyadic storage blocks $O(T\log T)$ steps pe
 > odd T = 365 gives three time classes, one of a single step; H5's `tdir`/`tdir0` rows timed null
 > directions (cap 16: no flow basis or learned modes at plan time); `tpot`'s 1.8× per move is
 > not in its site (entries +7 %) and is not explained yet. **A mixing deficit, not a cost:** the
-> local sparse families `:tcut`, `:xloc`, `:xlocc`, `:sxpair` run at most 8 sites per step,
+> local sparse families `:tcut`, `:xloc`, `:xlocc`, `:sxpair` run 8 sites per step by default,
 > O(T) per sweep, where the rule allows O(TN) (the CPU's rates are about 300 times higher at
-> 4000 nodes). Redesigns and priorities: [../roadmap.md](../roadmap.md) §6.
+> 4000 nodes). The count is now a setting (`sparse_pack`, [../config.md](../config.md): a number or a
+> fraction of N; above 8 the packer opens further rounds); whether a larger count becomes the default
+> is decided after campaign H22 (E39, 256 nodes: count 8 against N/4). Redesigns and priorities:
+> [../roadmap.md](../roadmap.md) §6.
 
 ## Where each family runs
 

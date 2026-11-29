@@ -1,0 +1,90 @@
+# Campaign H22 (docs/campaigns.md, row H22; ledger E39; docs/mixing_ladder.md §10; docs/st_hierarchy.md §10-§11;
+# docs/move_scaling.md §2.5; docs/system/hpc.md). Prepared on login01; the commit of the code is the one
+# hpc/new_campaign.sh pins (recorded in every run.toml).
+id = "H22"
+question = """
+Is the count of the local sparse moves what holds the regional mode at 256 nodes? At 256 nodes x 24 h the
+regional mode (dispatch moved between the two halves of the first country contrast, with the flows) had not
+met after 20 000 sweeps (H15 line 7), and the per-unit solar scores see it: +-0.067 of the capex force across that
+contrast, 7.5 standard errors (st_hierarchy.md §11). The cost-neutral gas-against-gas exchange across nodes moves
+about 10 GWh per draw and closes about 0.3 of its pair's gap per draw (§10), but the families that do such
+exchanges (:xloc, :xlocc, :tcut, :sxpair) draw 8 sites per step and round whatever N: at 40 nodes that is about N/5
+and at 256 nodes N/32 (the realised count per step is lower: 2 258 xloc moves per chain and sweep = 6.2 per step).
+Does a count of N/4 = 64 per step (with further rounds opened by the packer) make the two starts meet in the regional
+classes (gen_gas and export at the country levels) and close the score contrast, and at what cost per sweep?"""
+design = """
+Two arms of H15's instrument (device/scripts/opmix_device.jl through hpc/run.sh, script mode, on gpu_array.sbatch: one H100,
+16 cores, 160 GB, gpupreempt; docs/mixing_ladder.md): operation sweeps only at fixed capacities and weather, 4 chains (1-2
+from start A, 3-4 from start B, make_starts!), every family (FAMILIES=all, no host adaptation), the grouped operation
+programs (SWEEP_GROUP=-1: 5 programs at 256 nodes, device.md §4.1), the random sites redrawn every 10 sweeps, 20 000 sweeps
+per arm, no FAMTIME. The configs are copies of campaigns/H15/n256_24h.toml (256 nodes, 24 h steps, weather year 2013, heuristic
+capacities at the daily reference level, model256.h5) with `basis = "flow"` in both arms (the transport modes of the proxy
+PCA give :tcut and :tcutw their sites; built in each run's setup; on login01 the whole setup, flow basis included, took 25 s
+(caches warm) to 103 s per arm, so the basis itself is below 25 s at 256 nodes, against under 3 s at 40) and
+  line 1, arm A, n256_24h_pack8.toml:   sparse_pack = 8     (the present count, the control);
+  line 2, arm B, n256_24h_packN4.toml:  sparse_pack = 0.25  (N/4 = 64 sites per step; the packer opens further rounds).
+Plan counts at 256 x 24 h, 4 chains, the families the count changes (rounds x sites per round = moves per chain and sweep;
+`device/scripts/plan_counts.jl`, arrays, login01):
+  family   A (8)               B (64)                 factor in moves
+  xloc     3 x 1130 = 2 258    36 x 1656 = 23 360     10.3
+  xlocc    5 x 568  = 2 251    48 x 982  = 23 360     10.4
+  tcut     3 x 133  = 258      38 x 252  = 3 509      13.6
+  sxpair   3 x 415  = 829      61 x 456  = 11 952     14.4
+  sxpairn  3 x 670  = 1 310    15 x 3511 = 11 272     8.6
+  tcutw 304, xpair 350: unchanged (every node is a slot: one site per step and round).
+Rounds of these families per sweep: 22 against 198 (every family together: about 400 rounds in 5 programs at count 8). The host's
+redraw of these seven families (arrays, one thread): 1-2 s per call at count 8, 5-6 s at 64, each hidden behind the 10 sweeps it
+serves (about 19 s); the redraw drops 0.1-1.5 % of the larger plan's sites (22-69 of 7 628 at 8) to keep the plan's fixed shape.
+Checked on plain arrays (login01, 2026-11-29): the arms are the same problem apart from the count (see
+docs/mixing_ladder.md §10: model, index, device state after make_starts!, starts, observable spec, score bases, beta_v and
+beta_k equal; the configs differ in `sparse_pack` and `out` only; the device model equal field by field, recursively); the default count 8 reproduces the plan of the commit
+before the setting bit for bit (tables and redraws); the families' invariance checks with a larger count
+(device/test/test_sparse_count.jl)."""
+predictions = """
+Read from summary_gaps.csv (pooled rows: the seasonal classes, time depths -1..2, per field and space kind), summary_scores.csv
+(`kind = class` and `kind = coef` rows of k_solar, k_gas, k_onwind, ...; drift units), summary_opmix.toml.
+(i) The regional classes. Groups: EC = export, country levels (c*); GC = gen_gas, country; GN = gen_gas, net. Per group and arm:
+n_notmet, r10 = rmed_10 (median gap/s over the unmet coefficients in the last tenth of the run), efold_med (median e-folding of
+the gap in sweeps, n_efold coefficients). Per group, arm B against arm A (the rules of H18):
+  met in B:    n_notmet_B <= 0.25 n_notmet_A and r10_B < 1;
+  faster in B: not met, and efold_B <= 0.5 efold_A (both with n_efold >= 3) or r10_B <= 0.5 r10_A;
+  no effect:   n_notmet, r10 and efold of B each within a factor 1.5 of A's, or worse in B;
+  otherwise inconclusive.
+  Noise control: the net level of the seasonal storage (stored_hydro, stored_PHS net: the across-node pairs conserve the
+  total); if A and B differ there by more than a factor 2 in r10 or efold, a verdict on a factor below 2 is inconclusive.
+(ii) The score criterion (summary_scores.csv, drift units; probe tolerance 0.1): the solar coefficient on the first country
+  contrast (k_solar, level c0, `coef` row): D (starts' difference), se, z = D/se, below_tol (|D| < 0.1), below_3se (|z| < 3),
+  tol_sweep (from which sweep on the gap stays below 0.1) and meet_max; and over all classes the number with below_3se false.
+  H15/score_gap measured D = 0.067 at 7.5 se at the end of H15 line 7 (arm A is expected to repeat it: below_tol, not below_3se).
+  "closed in B":  k_solar c0 below_tol and below_3se in B and not below_3se in A, from a tol_sweep at or before half the run;
+  "closing in B": the |z| of k_solar c0 falls over the run in B (the last block's gap/s, rmed_10, below half of A's) without being below 3;
+  "no effect":    |D| and |z| of B within a factor 1.5 of A's.
+(iii) The cost: device_s_per_sweep_steady (H20: 1.48 s with 70 families at count 8), host_s_per_record (0.47 s), redraw_wait_s, the
+  moves per sweep of the five families (moves_per_chain_sweep), first_call_s. Prediction from the family costs of H15 at 256 nodes
+  (xloc 4.3 us per move and chain, xlocc 5.1, sxpair 18, sxpairn 2.2, tcut 9, per sweep at the count's moves): arm B adds about
+  0.45 s per sweep (1.48 -> 1.9 s, +30 %); the redraw of the sparse families grows with the sites drawn. A gain is reported
+  per GPU-second: (e-folding in sweeps) x (device + host seconds per sweep).
+Verdict (stated before the data):
+  "the count is the limit":  EC or GC met or faster in B, and the score contrast closed or closing in B;
+  "the count helps":        the regional classes faster in B or the score contrast closing, not both;
+  "the count is not the limit": no effect in (i) and (ii): the next suspect is the structure of the exchange (the dispatch's coupling
+    to the seasonal storage, st_hierarchy.md §10) rather than how many are drawn;
+  cost-effective if the gain in sweeps exceeds the cost ratio (1.3 predicted)."""
+list = "campaigns/H22/list.txt"
+create = "bash hpc/new_campaign.sh H22"
+submit = "sbatch --time=1-00:00:00 --array=1-2 hpc/jobs/gpu_array.sbatch H22 campaigns/H22/list.txt"
+resume = """A preempted task (gpupreempt cancels, it does not requeue; docs/system/hpc.md §5) stops with its snapshot and is resumed by
+hand under its run id: sbatch --export=ALL,RUN_ID=<run id> --time=<the remaining estimate> --array=<line>
+hpc/jobs/gpu_array.sbatch H22 campaigns/H22/list.txt (after a campaign: sacct -X -u $USER -S <date> -s PR)."""
+collect = "bash hpc/collect.sh H22"
+estimates = """Per line, from H20 line 2 (256 x 24 h, 70 families, count 8: setup 680 s, plan 557 s of it, compile 1 262 s (5 programs), first call 477 s,
+then 1.48 s device + 0.47 s host per sweep = 1.96 s, peak host memory 35 GB): arm A 20 000 sweeps x 1.96 s = 10.9 h; arm B
+x (1.48 + 0.45 + 0.47 + the score projection and a longer redraw) about 2.4 s = 13.3 h; plus 0.7 h of setup, compile and first call:
+11.6 h and 14 h. The extra 1.2 h at the end of a run is the analysis (the score table: about 1 500 coefficients x 20 000 records;
+H20: 12 s for the old analysis). --time=1-00:00:00 for both (1.7 x the longer). The record: tier A 1 180 classes + the scores,
+about 1.5 GB per line in the archive (the score dataset: coefficients x 4 chains x 20 000 records x 4 B)."""
+analysis = """
+Per run summary_opmix.toml, summary_scales.csv, summary_scalars.csv, summary_gaps.csv, summary_scores.csv; `opmix_scales.jl run <run dir>`
+re-analyses a record (the scores table too), `gaps <run dir> <out dir>` writes summary_gaps.csv alone. After collect: the pooled rows of
+the two runs' summary_gaps.csv (grep ^pooled), the groups above, the `coef` rows of k_solar and k_gas in summary_scores.csv, and the
+cost keys."""

@@ -43,19 +43,37 @@ function sx_rounds(fam::Symbol, tp::Topo, M::DeviceModel, cls, rng)
     T = tp.T
     rounds = Vector{Vector{Tuple}}()
     if !long
+        K = tp.ctx.sparse_pack
         for c in cls
-            sites = Tuple[]
-            used = Set{Tuple{Int,Int}}()       # (node, step): a site at τ writes τ−1, τ and reads τ−2 … τ+1
-            for τ in c
-                for _ in 1:tp.ctx.sparse_pack
-                    sp = src(fam, τ, rng)
-                    sp === nothing && continue
-                    keys = [(n, mod1(τ + o, T)) for n in sp[3] for o in -2:1]
-                    (length(sp[3]) > ns || any(in(used), keys)) && continue
-                    union!(used, keys); push!(sites, (mod1(τ - 1, T), 1, sp))      # (a, L, spec): instant τ = a+1
+            if K <= SPARSE_PACK_ROUND
+                sites = Tuple[]
+                used = Set{Tuple{Int,Int}}()       # (node, step): a site at τ writes τ−1, τ and reads τ−2 … τ+1
+                for τ in c
+                    for _ in 1:K
+                        sp = src(fam, τ, rng)
+                        sp === nothing && continue
+                        keys = [(n, mod1(τ + o, T)) for n in sp[3] for o in -2:1]
+                        (length(sp[3]) > ns || any(in(used), keys)) && continue
+                        union!(used, keys); push!(sites, (mod1(τ - 1, T), 1, sp))      # (a, L, spec): instant τ = a+1
+                    end
                 end
+                push!(rounds, sites)
+            else                                    # K draws per step, first fit over the rounds of the class (opened as needed)
+                rs = Vector{Vector{Tuple}}(); useds = Set{Tuple{Int,Int}}[]
+                for τ in c
+                    for _ in 1:K
+                        sp = src(fam, τ, rng)
+                        (sp === nothing || length(sp[3]) > ns) && continue
+                        keys = [(n, mod1(τ + o, T)) for n in sp[3] for o in -2:1]
+                        r = findfirst(u -> !any(in(u), keys), useds)
+                        if r === nothing
+                            push!(useds, Set{Tuple{Int,Int}}()); push!(rs, Tuple[]); r = length(rs)
+                        end
+                        union!(useds[r], keys); push!(rs[r], (mod1(τ - 1, T), 1, sp))
+                    end
+                end
+                append!(rounds, rs)
             end
-            push!(rounds, sites)
         end
     else
         for _ in 1:tp.ctx.sx_moves

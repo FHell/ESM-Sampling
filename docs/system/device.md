@@ -280,6 +280,19 @@ the plan's B sites, the rest into spare rounds, sites beyond the shape dropped (
 families are flagged by generator index (`uc_cols_any`), so a redraw never needs a column the
 plan left out.
 
+**Sites per step of the sparse families** (`sparse_pack`, `plan(…; sparse_pack)`, `Config.sparse_pack`,
+[config.md](config.md)). `:xloc`, `:xlocc`, `:tcut`, `:tcutL` and `:sxpair`, `:sxpairn` draw `sparse_pack`
+candidate sites per time step from the host source (state-independent: atoms ∝ c², partners, units). With the
+default 8 they go into one round per time class, a draw that meets the node slots of an earlier one of its step
+dropped (the original packer; every plan before the setting). Above 8 the packer opens further rounds per class
+instead: each draw goes into the first round of its class in which its node slots (for `:sxpair` its node–step
+window τ−2…τ+1) are free, so the sites per step grow with the count up to what the nodes can hold, and so do the
+rounds and the moves per sweep (cost per move unchanged: the cost per sweep follows the count). The disjoint
+rounds keep every kernel π-invariant as before (`check_conflicts`); the plan fixes rounds × sites once, the redraws
+fill that shape (some sites dropped: 0.2 % at 40 nodes with 24 per step). The wide families (`:tcutw`, `:tcutLw`,
+`:xpair`: every node a slot) keep one site per step and round. `resolve_sparse_pack` turns a fraction of N into a
+count. Measured: [moves/README.md](moves/README.md), campaign H22.
+
 **Dense angle families.** A site carries every line (static bus slots, so the balance sums stay
 static), every node's balance slot, G unit columns per node and one kink per node (share-preserving
 rule); one site per step and time class, one round per class: each step gets one dense move per

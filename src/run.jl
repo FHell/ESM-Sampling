@@ -129,6 +129,7 @@ Base.@kwdef mutable struct Config
     # device runs (device/, ESMDevice.run_device): nchains chains, mlda_warmup + nsamples checkpoints
     device_backend::String = "gpu"  # Reactant backend: "gpu" or "cpu"
     device_group_families::Int = -1 # families per compiled operation-sweep program: -1 automatic (under the compiler's name limit), 0 one program, k > 0 at most k
+    sparse_pack::Float64 = 8.0      # sites drawn per step by the sparse families (:xloc, :xlocc, :tcut, :tcutL) and :sxpair: a count (>= 1) or a fraction of N (< 1); 8 is the original packer
     device_sweeps::Int = 10         # operation sweeps per device call (one capacity pass and one checkpoint after each)
     kmove_nprop::Int = 2            # Metropolis proposals per unit and capacity pass
     kmove_sigma::Float64 = 0.3      # kscale proposal scale (log capacity)

@@ -1014,7 +1014,7 @@ split); the probe (rounds built on host arrays) costs a few seconds of compilati
 const DENSE_BUDGET = Ref(2.0^28)
 
 """
-    plan(M, S, β; families, cells, sources, tables, slong_moves, slong_hours, group_budget, jump, backend, cap_margin, …)
+    plan(M, S, β; families, cells, sources, tables, slong_moves, slong_hours, group_budget, sparse_pack, jump, backend, cap_margin, …)
 
 Everything the device loop needs for model M and device state S (host Arrays). `jump` selects the
 line-sampler form of the compensated, cell and block families: `:auto` (`JUMP_RATIO`), `:none`
@@ -1030,9 +1030,10 @@ arguments. Two plans in one process do not interfere.
 function plan(M::DeviceModel, S::DeviceState, β; κmin=1.0, families=FAMILIES, bmax=Dict{Symbol,Int}(), bdefault=1 << 15,
               cpumap::Bool=false, cls=nothing, rng=MersenneTwister(1), cells=nothing, budget=DENSE_BUDGET[], jump=:auto,
               backend::AbstractString="cpu", sources=nothing, tables=nothing, slong_moves::Int=SLONG_MOVES[],
-              slong_hours::Real=SLONG_HOURS[], group_budget::Real=GROUP_BUDGET[], cap_margin=JUMP_MARGIN)
+              slong_hours::Real=SLONG_HOURS[], group_budget::Real=GROUP_BUDGET[], cap_margin=JUMP_MARGIN,
+              sparse_pack::Int=SPARSE_PACK[])
     ctx = sched_ctx(; families=families, cells=cells, sources=sources, tables=tables, slong_moves=slong_moves, slong_hours=slong_hours,
-                    group_budget=group_budget)
+                    group_budget=group_budget, sparse_pack=sparse_pack)
     tp = topo(M; ctx=ctx)
     sch = schedule(tp, M; families=families, bmax=bmax, bdefault=bdefault, rng=rng)
     fams = Tuple(f for f in families if haskey(sch, f) && !isempty(sch[f]))

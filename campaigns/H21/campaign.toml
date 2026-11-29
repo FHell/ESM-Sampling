@@ -93,3 +93,8 @@ After collect (summaries) and with the archive (out.h5, read only):
 writes per run carriers.csv, contrasts.csv, lag.csv, cost.csv, criterion.toml and across the runs
 ladder.csv, ladder_fits.csv. Needs the model files of the runs (config data paths; run from the repository
 root with data/processed/ present: the node bases of the k fields)."""
+commit = "52813da2d618dee720acb188116d4f5f4da6333a"
+created = "2026-11-29T07:19:55+01:00"
+code = "/p/projects/coen/esm/campaigns/H21/code"
+runs = "/p/tmp/hellmann/esm/runs/H21"
+archive = "/p/projects/coen/esm/archive/H21"

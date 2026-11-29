@@ -27,8 +27,26 @@ const SPARSE_FAMILIES = Dict(:tcut => (:T2, false, :S), :tcutw => (:T2, false, :
                              :xpair => (:none, true, :W))
 "Node slots of the small sparse sites."
 const SPARSE_NS = 16
-"Sites drawn per step and round (first fit of disjoint node slots; the default of a plan's `tp.ctx.sparse_pack`)."
+"Sites drawn per step (and round, up to `SPARSE_PACK_ROUND`): the default of a plan's `tp.ctx.sparse_pack`."
 const SPARSE_PACK = Ref(8)
+"""
+Largest `sparse_pack` of the one-round packer: up to this many sites per step in one round per time class, a draw
+whose nodes meet those of an earlier one of the same step dropped (the original packer; bit for bit what a plan with
+`sparse_pack = 8` has always drawn). Above it the packer opens further rounds per time class instead of dropping
+(`sparse_rounds`, `sx_rounds`: first fit over the rounds of the class, per step).
+"""
+const SPARSE_PACK_ROUND = 8
+
+"""
+    resolve_sparse_pack(x, N) -> Int
+
+The sites per step of the sparse families and `:sxpair` from the setting `x` (`Config.sparse_pack`, env `SPARSE_PACK`):
+a count when `x ≥ 1`, a fraction of the N nodes when `0 < x < 1` (⌈x N⌉, at least 1).
+"""
+function resolve_sparse_pack(x::Real, N::Integer)
+    x > 0 || error("sparse_pack = $x: a count (≥ 1) or a fraction of N (0 < x < 1)")
+    return x >= 1 ? round(Int, x) : max(1, ceil(Int, x * N))
+end
 
 """
 Host source of the sparse sites: (fam, τ, rng) → (nodes, d, g, pair) or `nothing`; `nodes` the node
@@ -48,18 +66,38 @@ function sparse_rounds(fam::Symbol, tp::Topo, M::DeviceModel, cls, rng)
     (rule === :T2 && tracking(M)) && error(":$fam needs a model without line losses and lossy links")
     ns = sparse_ns(fam, tp)
     rounds = Vector{Vector{Tuple}}()
+    K = bucket === :W ? 1 : tp.ctx.sparse_pack
     for c in cls
-        sites = Tuple[]
-        for τ in c
-            used = Set{Int}()
-            for _ in 1:(bucket === :W ? 1 : tp.ctx.sparse_pack)
-                spec = src(fam, τ, rng)
-                (spec === nothing || length(spec[1]) > ns || any(in(used), spec[1])) && continue
-                union!(used, spec[1])
-                push!(sites, (τ, spec))
+        if K <= SPARSE_PACK_ROUND
+            sites = Tuple[]
+            for τ in c
+                used = Set{Int}()
+                for _ in 1:K
+                    spec = src(fam, τ, rng)
+                    (spec === nothing || length(spec[1]) > ns || any(in(used), spec[1])) && continue
+                    union!(used, spec[1])
+                    push!(sites, (τ, spec))
+                end
             end
+            push!(rounds, sites)
+        else                                        # K draws per step, first fit over the rounds of the class (opened as needed)
+            rs = Vector{Vector{Tuple}}()
+            for τ in c
+                used = Vector{Set{Int}}()           # per round: the nodes taken at this step
+                for _ in 1:K
+                    spec = src(fam, τ, rng)
+                    (spec === nothing || length(spec[1]) > ns) && continue
+                    r = findfirst(u -> !any(in(u), spec[1]), used)
+                    if r === nothing
+                        push!(used, Set{Int}()); r = length(used)
+                        length(rs) < r && push!(rs, Tuple[])
+                    end
+                    union!(used[r], spec[1])
+                    push!(rs[r], (τ, spec))
+                end
+            end
+            append!(rounds, rs)
         end
-        push!(rounds, sites)
     end
     return rounds
 end

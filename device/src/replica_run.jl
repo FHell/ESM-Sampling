@@ -248,7 +248,8 @@ function replica_device_setup(cfg::ML.Config; families=FAMILIES_FAST, budget=DEN
     fams = families === :all ? device_families(M, ci; dshapes=false, groups=src.groups) : families    # no host adaptation: no learned dispatch shapes
     pl = plan(M, S, P.βv; cls=proxy_class(S.dnet, wsh), families=fams, cells=ci, budget=budget, jump=jump,
               backend=cfg.device_backend, rng=MersenneTwister(ML.restart_seed(cfg, rr) + 303), sources=src, tables=host_tables(nothing),
-              slong_moves=cfg.storage_long_moves, slong_hours=cfg.storage_long_hours, group_budget=cfg.storage_group_budget)
+              slong_moves=cfg.storage_long_moves, slong_hours=cfg.storage_long_hours, group_budget=cfg.storage_group_budget,
+              sparse_pack=resolve_sparse_pack(cfg.sparse_pack, M.N))
     Ug, Us, Ul = length(ix.gidx), length(ix.sidx), length(M.kcap)
     nr = length(ren_units(P))
     dims = Val((C, M.T, M.N, Ug, Us, Ul, Mp, np))

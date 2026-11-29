@@ -23,6 +23,8 @@
 #              count), k > 0 at most k families per program, -1 (default: cfg.device_group_families, whose
 #              default is -1) as many as stay under the name budget of the compiler (ESMDevice.plan_groups;
 #              device.md §4.1); the programs are called one after another for every sweep;
+#   SPARSE_PACK  sites drawn per step by the sparse families (:xloc, :xlocc, :tcut, :tcutL) and :sxpair: a count (>= 1) or a
+#              fraction of N (< 1); default cfg.sparse_pack = 8, the original packer (more: further rounds, device.md §3);
 #   FAMTIME    1: after the run, every family alone compiled and timed for FAMTIME_SWEEPS sweeps
 #              (default 3) from the start state (family_cost.csv);
 #   BUDGET_MB  memory budget of a round (`plan`, default 256); JUMP auto|none|all.
@@ -72,6 +74,7 @@ rev = parse(Int, get(ENV, "REDRAW_EVERY", string(max(aev, 10))))
 rev % aev == 0 || error("REDRAW_EVERY = $rev must be a multiple of A_EVERY = $aev")
 budget = parse(Float64, get(ENV, "BUDGET_MB", "256")) * 2.0^20
 jump = Symbol(get(ENV, "JUMP", "auto"))
+spack_setting = haskey(ENV, "SPARSE_PACK") ? parse(Float64, ENV["SPARSE_PACK"]) : cfg.sparse_pack
 snapfile = isempty(cfg.checkpoint) ? joinpath(outdir, "snapshot.h5") : cfg.checkpoint
 say(s) = (println(s); flush(stdout))
 
@@ -91,10 +94,11 @@ ci = DV.cell_info(P, LM, ix)
 src = DV.host_sources(P, LM, ix; chains=C)
 fams = fset == "all" ? DV.device_families(M, ci; dshapes=false, groups=src.groups) : fset == "fast" ? DV.FAMILIES_FAST : error("FAMILIES = $fset")
 wsh = DV.load_shares(P, chains)
+spack = DV.resolve_sparse_pack(spack_setting, M.N)      # sites per step of the sparse families and :sxpair (ESMDevice.resolve_sparse_pack)
 tplan = @elapsed pl = DV.plan(M, S, P.βv; cls=DV.proxy_class(S.dnet, wsh), families=fams, cells=ci, budget=budget, jump=jump,
              backend=cfg.device_backend, rng=MersenneTwister(ML.restart_seed(cfg, 0) + 303), sources=src,
              tables=DV.host_tables(nothing), slong_moves=cfg.storage_long_moves, slong_hours=cfg.storage_long_hours,
-             group_budget=cfg.storage_group_budget)
+             group_budget=cfg.storage_group_budget, sparse_pack=spack)
 mv = DV.moves_per_sweep(pl)
 O = ObsSpec(P, M, ix, chains; seed=cfg.seed, ka=ka, kb=kb)
 say(@sprintf("opmix: %s, weather year %d, capacities %s (at the reference level %s), T = %d, N = %d, %d chains (two starts), families %s (%d), %s; %d classes, tier A %d, tier B %d coefficients; setup %.0f s",
@@ -182,7 +186,7 @@ tfirst, tdev_att, ncall_att = NaN, 0.0, 0   # the first call of this attempt alo
 while done < nsweeps
     global st, gd, tabs, done, tdev, thost, lastlog, redraw, twait, tredraw, nredraw, tdown, tobs
     global oprel, tfirst, tdev_att, ncall_att
-    local sc, pw, cA, cB, dr, opd, g, rd, rdt, td, th, drh, oph, t1
+    local sc, pw, cA, cB, cS, dr, opd, g, rd, rdt, td, th, drh, oph, t1
     td = @elapsed begin
         st, gd = swc(st, gd, cp, sp, kk, tabs, nsa, drng)
         st, dr, opd, _ = rb(st, kgd, ksd, dn, crd, cap)
@@ -199,10 +203,10 @@ while done < nsweeps
         tdown += time() - t1
         gsum .+= dropdims(sum(g; dims=1); dims=1)
         t1 = time()
-        sc, pw, cA, cB = observe(O, Sh, M, drh)
+        sc, pw, cA, cB, cS = observe(O, Sh, M, drh)
         tobs += time() - t1
         oprel = max(oprel, maximum(abs.(oph .- sc[1, :]) ./ abs.(sc[1, :])))   # device rebuild against host cost_parts
-        push!(B.sweep, done); push!(B.scal, sc); push!(B.pw, pw); push!(B.cA, cA); push!(B.dt, td); push!(B.ns, aev)
+        push!(B.sweep, done); push!(B.scal, sc); push!(B.pw, pw); push!(B.cA, cA); push!(B.sc, cS); push!(B.dt, td); push!(B.ns, aev)
         if done % bev == 0
             push!(B.bsweep, done); push!(B.cB, cB)
         end
@@ -265,6 +269,7 @@ summ = Dict{String,Any}("run_id" => get(ENV, "ESM_RUN_ID", ""), "commit" => get(
     "families" => fset, "fams" => string.(collect(pl.fams)), "backend" => compile ? cfg.device_backend : "arrays",
     "T" => M.T, "N" => M.N, "dt_hours" => M.Δt, "nchains" => C, "seed" => cfg.seed, "sweeps" => done, "restarts" => restarts,
     "A_EVERY" => aev, "B_EVERY" => bev, "KA" => ka, "KB" => kb, "classes" => length(O.cls),
+    "sparse_pack" => spack,
     "sweep_programs" => length(swc.groups), "sweep_program_families" => [string.(g) for g in swc.groups],
     "sweep_program_compile_s" => swc.compile_s, "sweep_launch_s_per_call" => DV.launch_stats(swc).launch_s_per_call,
     "sweep_launch_s_per_call_steady" => DV.launch_stats(swc).launch_s_per_call_steady, "sweep_first_call_s" => DV.launch_stats(swc).first_call_s,

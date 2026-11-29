@@ -28,6 +28,7 @@
 #    to its end (3 sweeps), the record continuous over the two attempts, the summaries written.
 using Test, Random, Statistics, LinearAlgebra
 include(joinpath(@__DIR__, "..", "scripts", "opmix_lib.jl"))
+include(joinpath(@__DIR__, "..", "scripts", "score_gap.jl"))      # `unit_scores`, the check of the score coefficients
 
 ar1(rng, φ, C, n) = (X = zeros(C, n); for c in 1:C
                          x = randn(rng)
@@ -132,6 +133,39 @@ end
     @test gi["block_sweeps_tierB"] ≈ gs.centre
 end
 
+
+@testset "A3 per-unit score table (synthetic)" begin
+    n, C = 400, 4
+    rng = MersenneTwister(21)
+    t = 1:n
+    X = zeros(3, C, n)
+    for c in 1:C
+        isA = c <= C ÷ 2
+        X[1, c, :] = 0.05 .* randn(rng, n)                                             # net: the starts agree
+        X[2, c, :] = (isA ? 0.3 : 0.0) .+ 0.05 .* randn(rng, n)                        # c0: a persistent difference of 0.3
+        X[3, c, :] = (isA ? exp.(-t ./ 50) : 0.0 .* t) .+ 0.05 .* randn(rng, n)        # n0: a gap relaxing with e-folding 50
+    end
+    meta = Dict{String,Any}("score_knames" => ["k_a"], "score_field" => [1, 1, 1], "score_level" => ["net", "c0", "n0"], "score_nodes" => [4, 4, 2])
+    R = (; meta, sweep=collect(1:n), score=X)
+    path = joinpath(mktempdir(), "summary_scores.csv")
+    out = write_scores(R, path)
+    lines = readlines(path)
+    hdr = split(lines[1], ",")
+    rows = [Dict(zip(hdr, split(l, ","))) for l in lines[2:end]]
+    cl = Dict(r["level"] => r for r in rows if r["kind"] == "class")
+    @test Set(keys(cl)) == Set(["net", "c0", "n0"])
+    @test cl["net"]["below_tol"] == "true" && cl["net"]["below_3se"] == "true" && parse(Float64, cl["net"]["max_absD"]) < 0.1
+    @test cl["c0"]["below_tol"] == "false" && cl["c0"]["below_3se"] == "false" && cl["c0"]["tol_sweep"] == "-1"
+    @test isapprox(parse(Float64, cl["c0"]["D"]), 0.3; atol=0.02) && parse(Float64, cl["c0"]["se"]) < 0.01 && parse(Float64, cl["c0"]["max_z"]) > 20
+    @test 100 <= parse(Int, cl["n0"]["tol_sweep"]) <= 200                                # the gap < 0.1 from sweep ~ 140 on
+    @test count(r -> r["kind"] == "coef", rows) == 2 && !any(r -> r["kind"] == "coef" && r["level"] == "n0", rows)   # coefficients one by one: net and country only
+    @test out["k_a/c0"]["below_tol"] == false && out["k_a/net"]["below_tol"] == true
+    # the standard error from the sampling noise: iid noise sd 0.05, m = 360 records per chain, 2 chains per start: se = 0.05 sqrt(2/(2·360))
+    @test isapprox(parse(Float64, cl["net"]["se"]), 0.05 * sqrt(2 / (2 * 360)); rtol=0.3)
+    # a record without scores writes nothing
+    @test write_scores((; meta=Dict{String,Any}(), sweep=collect(1:n), score=nothing), joinpath(mktempdir(), "x.csv")) === nothing
+end
+
 const MODEL = joinpath(@__DIR__, "..", "..", "data", "processed", "model.h5")
 if isfile(MODEL)
     @testset "B starts and observables (40 nodes daily)" begin
@@ -180,7 +214,7 @@ if isfile(MODEL)
             @test F.snodes[findfirst(==("net"), F.slevel)] == length(F.support)
         end
         # observables: Parseval per field and chain, the subsample against the direct transform
-        sc, pw, cA, cB = observe(O, S, M, zeros(C))
+        sc, pw, cA, cB, cS = observe(O, S, M, zeros(C))
         rr, _ = DV.cost_parts(M, S)
         kgc, _ = DV.capacities(M, S.kg, M.glo, M.ghi, M.gkfix, M.ginv, M.gcap)
         ksc, _ = DV.capacities(M, S.ks, M.slo, M.shi, M.skfix, M.sinv, M.scap)
@@ -196,12 +230,28 @@ if isfile(MODEL)
             end
         end
         @test sc[1, :] ≈ p1.op
+        # the per-unit score coefficients: the unit scores of score_gap.jl (`unit_scores`: cap_score at the state) in drift units
+        # r s/f (r = β_k/β_v) projected on the field's Haar basis; orthonormal bases, the net coefficient the sum over √S
+        sU, fU = unit_scores(O, S, M)
+        rk = O.βk / O.βv
+        @test O.nS == sum(length(sb.nodes) for sb in O.SB) && size(cS) == (O.nS, C)
+        for sb in O.SB
+            @test sb.U' * sb.U ≈ Matrix(1.0I, length(sb.nodes), length(sb.nodes)) atol = 1e-12
+            @test count(==("net"), sb.labels) == 1 && all(i -> isfinite(fU[1, sb.field, sb.nodes[i]]), eachindex(sb.nodes))
+            for c in 1:C
+                x = [fU[c, sb.field, n] != 0 ? rk * sU[c, sb.field, n] / fU[c, sb.field, n] : 0.0 for n in sb.nodes]
+                @test cS[sb.off+1:sb.off+length(sb.nodes), c] ≈ Float32.(sb.U' * x) rtol = 1e-5 atol = 1e-5 * max(1.0, maximum(abs, x))
+                jn = findfirst(==("net"), sb.labels)
+                @test cS[sb.off+jn, c] ≈ sum(x) / sqrt(length(sb.nodes)) rtol = 1e-4 atol = 1e-5
+            end
+        end
+        @printf("  scores: %d coefficients in %d fields, largest |coefficient| %.3g drift units\n", O.nS, length(O.SB), maximum(abs, cS))
         # record round trip
         dir = mktempdir()
         write_meta(joinpath(dir, "meta.h5"), O, M, Dict("test" => 1))
         B = RecBuf()
         for i in 1:3
-            push!(B.sweep, i); push!(B.scal, sc .+ i); push!(B.pw, pw); push!(B.cA, cA); push!(B.dt, 0.1); push!(B.ns, 1)
+            push!(B.sweep, i); push!(B.scal, sc .+ i); push!(B.pw, pw); push!(B.cA, cA); push!(B.sc, cS); push!(B.dt, 0.1); push!(B.ns, 1)
             push!(B.bsweep, i); push!(B.cB, cB)
         end
         @test flush_segment!(dir, 1, B)
@@ -209,7 +259,34 @@ if isfile(MODEL)
         R = read_record(dir)
         @test R.sweep == [1, 2, 3] && size(R.coefB) == (O.nB, C, 3)
         @test R.scalars[:, :, 2] == sc .+ 2
+        @test size(R.score) == (O.nS, C, 3) && R.score[:, :, 2] == cS && R.meta["score_level"] == [l for sb in O.SB for l in sb.labels]
+        @test R.meta["score_knames"] == [sb.name for sb in O.SB] && R.meta["score_support"] == [length(sb.nodes) for sb in O.SB]
         @test R.meta["class_count"] == [k.count for k in O.cls]
+        # a record made before the scores (no `score` dataset, no `score_*` meta) is read and analysed as before
+        O0 = ObsSpec(O.F, O.H, O.cls, O.nA, O.nB, O.scalar_names, O.KP, O.RP, O.RS, O.um, O.physical, O.βv, O.βk, NamedTuple[], 0)
+        dir0 = mktempdir()
+        write_meta(joinpath(dir0, "meta.h5"), O0, M, Dict("test" => 1))
+        B0 = RecBuf()
+        for i in 1:12
+            push!(B0.sweep, i); push!(B0.scal, sc .+ 0.01i); push!(B0.pw, pw); push!(B0.cA, cA); push!(B0.dt, 0.1); push!(B0.ns, 1)
+            push!(B0.bsweep, i); push!(B0.cB, cB .+ Float32(0.01i))
+        end
+        @test flush_segment!(dir0, 1, B0)
+        R0 = read_record(dir0)
+        @test R0.score === nothing && !haskey(R0.meta, "score_field")
+        @test write_scores(R0, joinpath(dir0, "summary_scores.csv")) === nothing && !isfile(joinpath(dir0, "summary_scores.csv"))
+        an0 = analyze_run(dir0; out=dir0)
+        @test isfile(joinpath(dir0, "summary_scales.csv")) && !isfile(joinpath(dir0, "summary_scores.csv")) && isempty(an0["scores"])
+        # and the record with scores gives the table (12 records)
+        B1 = RecBuf()
+        for i in 1:12
+            push!(B1.sweep, i); push!(B1.scal, sc .+ 0.01i); push!(B1.pw, pw); push!(B1.cA, cA); push!(B1.sc, cS .+ Float32(0.001i)); push!(B1.dt, 0.1); push!(B1.ns, 1)
+            push!(B1.bsweep, i); push!(B1.cB, cB .+ Float32(0.01i))
+        end
+        dir1 = mktempdir()
+        write_meta(joinpath(dir1, "meta.h5"), O, M, Dict("test" => 1)); @test flush_segment!(dir1, 1, B1)
+        an1 = analyze_run(dir1; out=dir1)
+        @test isfile(joinpath(dir1, "summary_scores.csv")) && !isempty(an1["scores"])
         R2 = read_record(dir; parts=("bsweep", "coefB"))                    # a partial read (the gap readout's)
         @test R2.coefA === nothing && R2.power === nothing && isempty(R2.sweep) && R2.coefB == R.coefB && R2.bsweep == R.bsweep
     end

@@ -423,11 +423,12 @@ segfiles(dir::AbstractString) = sort(filter(f -> startswith(f, "seg_") && endswi
 
 The record of one run: `meta` (Dict of the meta.h5 datasets and attributes), and the concatenated
 segments: `sweep` (tier A record sweeps), `scalars` (nscal, C, nA), `power` (ncls, C, nA), `coefA`
-(nA_coef, C, nA), `bsweep`, `coefB` (nB_coef, C, nB), `dt` (device seconds per call), `ns` (sweeps per call).
+(nA_coef, C, nA), `bsweep`, `coefB` (nB_coef, C, nB), `dt` (device seconds per call), `ns` (sweeps per call), `score` (nS, C, nA; the per-unit
+score coefficients in drift units, `nothing` for a record made before they were recorded: its meta then has no `score_*`).
 `parts` (default: all) selects the datasets read; the others come back empty (`nothing` for the
 arrays). The tier-A coefficients and powers are most of a long record (over 1 GB at 40 000 sweeps).
 """
-function read_record(dir::AbstractString; parts=("sweep", "scalars", "power", "coefA", "bsweep", "coefB", "dt", "ns"))
+function read_record(dir::AbstractString; parts=("sweep", "scalars", "power", "coefA", "bsweep", "coefB", "dt", "ns", "score"))
     meta = Dict{String,Any}()
     SL_HDF5.h5open(joinpath(dir, "meta.h5"), "r") do f
         for k in keys(f)
@@ -438,7 +439,7 @@ function read_record(dir::AbstractString; parts=("sweep", "scalars", "power", "c
         end
     end
     sel = parts
-    parts = Dict{String,Vector{Any}}(k => Any[] for k in ("sweep", "scalars", "power", "coefA", "bsweep", "coefB", "dt", "ns"))
+    parts = Dict{String,Vector{Any}}(k => Any[] for k in ("sweep", "scalars", "power", "coefA", "bsweep", "coefB", "dt", "ns", "score"))
     for s in segfiles(dir)
         SL_HDF5.h5open(joinpath(dir, s), "r") do f
             for k in keys(parts)
@@ -449,10 +450,110 @@ function read_record(dir::AbstractString; parts=("sweep", "scalars", "power", "c
     cat3(v, d) = isempty(v) ? nothing : cat(v...; dims=d)
     return (; meta, sweep=something(cat3(parts["sweep"], 1), Int[]), scalars=cat3(parts["scalars"], 3), power=cat3(parts["power"], 3),
             coefA=cat3(parts["coefA"], 3), bsweep=something(cat3(parts["bsweep"], 1), Int[]), coefB=cat3(parts["coefB"], 3),
-            dt=something(cat3(parts["dt"], 1), Float64[]), ns=something(cat3(parts["ns"], 1), Int[]))
+            dt=something(cat3(parts["dt"], 1), Float64[]), ns=something(cat3(parts["ns"], 1), Int[]),
+            score=cat3(parts["score"], 3))
 end
 
 fmtg(x) = isnan(x) ? "NaN" : isinf(x) ? "Inf" : @sprintf("%.4g", x)
+
+# ---------------------------------------------------------------------------------------------
+# the per-unit capacity scores (summary_scores.csv): the criterion in drift units
+# ---------------------------------------------------------------------------------------------
+
+"Probe tolerance of the lag probe's gap, in drift units (docs/system/sampler.md §11.4): D̃ < 2, |gap| < 0.1."
+const SCORE_TOL = 0.1
+
+"""
+    score_coef_stats(X, lag; tol=SCORE_TOL) -> NamedTuple
+
+One score coefficient (X: C × n records in drift units, chains 1…C/2 from start A). The meeting rule and the analysis segment
+as `series_stats` (records after max(meeting, n/10), the second half when not met); in the segment the starts' means `mA`,
+`mB` and D = mA − mB (drift units); its standard error se = σ √(2 τ / (C/2 · m)): σ and τ (in records) of the pooled
+within-chain series (each chain around its own mean: the autocorrelation of the sampling noise, not of a gap between
+the starts), m records, C/2 chains per start; z = D/se (Inf for se = 0 < |D|); `below_tol` = |D| < `tol`, `below_3se` =
+|z| < 3.
+"""
+function score_coef_stats(X::AbstractMatrix, lag::Int; tol::Real=SCORE_TOL)
+    C, n = size(X)
+    hA = C ÷ 2
+    st = series_stats(X; lag=lag)
+    s0 = st.met ? max(st.meet_sweep ÷ lag, n ÷ 10 + 1) : n ÷ 2 + 1
+    s0 = min(s0, n - 3)
+    Y = X[:, s0:n]
+    m = size(Y, 2)
+    mA, mB = mean(Y[1:hA, :]), mean(Y[hA+1:C, :])
+    D = mA - mB
+    Yd = Y .- mean(Y; dims=2)
+    ρ, γ0 = pooled_acf(Yd)
+    τ = isnan(ρ[1]) ? 1.0 : max(tau_int(ρ)[1], 1.0)
+    σ = sqrt(max(γ0, 0.0))
+    se = σ * sqrt(2τ / (hA * m))
+    z = se > 0 ? D / se : (D == 0 ? 0.0 : Inf)
+    return (; met=st.met, meet_sweep=st.meet_sweep, tau=st.tau, tau_noise=τ * lag, mA, mB, D, se, z, nseg=m,
+            below_tol=abs(D) < tol, below_3se=abs(z) < 3)
+end
+
+"""
+    write_scores(R, path; nb=10, tol=SCORE_TOL) -> Dict
+
+`summary_scores.csv` of a record R (`read_record`; needs `score` and the `score_*` meta; nothing is written for a record
+without them, which returns `nothing`): per k field and space level of its Haar basis (net, country c*, node n*) and per
+coefficient of the net and country levels. Columns: `kind` (`class`, or `coef` with `coef` the index in the field's basis),
+`field`, `level`, `coef`, `nodes` (support nodes of the coefficient; the class median), `ncoef`, `n_notmet` (the meeting
+rule), `meet_max` (latest meeting sweep of the met ones), `tau_max` (sweeps, of the series), `mean_A`, `mean_B`, `D`, `se`,
+`z` of the coefficient with the largest |D| (drift units: the difference of the Langevin drift between the two starts in
+units of the capex force), `max_absD`, `max_z` over the class, `below_tol` (max |D| < `tol`: the probe's gap tolerance),
+`below_3se` (max |z| < 3), `tol_sweep` (the centre of the first of `nb` blocks of the run from which the starts' gap of every
+coefficient of the class stays below `tol` in all later blocks; −1 never), `gapmax_b` (b = 1 … `nb`: the largest block gap of
+the class, drift units), and `gap_summary`'s columns (`over`, `last_first`, `efold_med`, `n_efold`, `rmed_b`, `rmax_b`: the
+gap over the within-start spread, as summary_gaps.csv).
+"""
+function write_scores(R, path::AbstractString; nb::Int=10, tol::Real=SCORE_TOL)
+    m = R.meta
+    (R.score !== nothing && haskey(m, "score_field") && length(R.sweep) >= nb) || return nothing
+    knames, fld, lev, szs = m["score_knames"], m["score_field"], m["score_level"], m["score_nodes"]
+    n = size(R.score, 3)
+    lag = length(R.sweep) >= 2 ? R.sweep[2] - R.sweep[1] : 1
+    hdr = ["kind", "field", "level", "coef", "nodes", "ncoef", "n_notmet", "meet_max", "tau_max", "mean_A", "mean_B", "D", "se", "z", "max_absD", "max_z",
+           "below_tol", "below_3se", "tol_sweep", "over", "last_first", "efold_med", "n_efold"]
+    append!(hdr, ["gapmax_$b" for b in 1:nb]); append!(hdr, ["rmed_$b" for b in 1:nb]); append!(hdr, ["rmax_$b" for b in 1:nb])
+    rows = [join(hdr, ",")]
+    out = Dict{String,Any}()
+    for fi in unique(fld), l in unique(lev[fld .== fi])
+        js = findall(j -> fld[j] == fi && lev[j] == l, eachindex(fld))
+        Xs = [Float64.(R.score[j, :, :]) for j in js]
+        stats = [score_coef_stats(X, lag; tol) for X in Xs]
+        gs = [gap_blocks(X, R.sweep; nb=nb) for X in Xs]
+        g = gap_summary(gs, [s.met for s in stats]; nb=nb)
+        gmax = [maximum(gi.gap[b] for gi in gs) for b in 1:nb]
+        ok = [all(<(tol), gmax[b:nb]) for b in 1:nb]
+        tolsw = (b = findfirst(ok)) === nothing ? -1 : round(Int, g.centre[b])
+        i = argmax([abs(s.D) for s in stats])
+        maxz = maximum(abs(s.z) for s in stats)
+        metm = [s.meet_sweep for s in stats if s.met]
+        fin = filter(isfinite, [s.tau for s in stats])
+        common = (maximum(abs(s.D) for s in stats), maxz, maximum(abs(s.D) for s in stats) < tol, maxz < 3, tolsw)
+        push!(rows, join(Any["class", knames[fi], l, "", fmtg(median(szs[js])), length(js), count(s -> !s.met, stats), isempty(metm) ? -1 : maximum(metm),
+                             fmtg(isempty(fin) ? NaN : maximum(fin)), fmtg(stats[i].mA), fmtg(stats[i].mB), fmtg(stats[i].D), fmtg(stats[i].se), fmtg(stats[i].z),
+                             fmtg(common[1]), fmtg(common[2]), common[3], common[4], common[5], g.over, fmtg(g.last_first), fmtg(g.efold_med), g.n_efold,
+                             fmtg.(gmax)..., fmtg.(g.rmed)..., fmtg.(g.rmax)...], ","))
+        out["$(knames[fi])/$l"] = Dict("max_absD" => common[1], "max_z" => common[2], "below_tol" => common[3], "below_3se" => common[4], "tol_sweep" => tolsw)
+        if space_kind(l) != "node"                        # the few coarse coefficients one by one
+            for (k, j) in enumerate(js)
+                s, gi, X = stats[k], gs[k], Xs[k]
+                okc = [all(<(tol), gi.gap[b:nb]) for b in 1:nb]
+                tsw = (b = findfirst(okc)) === nothing ? -1 : round(Int, gi.centre[b])
+                gk = gap_summary([gi], [s.met]; nb=nb)
+                push!(rows, join(Any["coef", knames[fi], l, j - first(findall(jj -> fld[jj] == fi, eachindex(fld))) + 1, szs[j], 1, s.met ? 0 : 1, s.met ? s.meet_sweep : -1,
+                                     fmtg(s.tau), fmtg(s.mA), fmtg(s.mB), fmtg(s.D), fmtg(s.se), fmtg(s.z), fmtg(abs(s.D)), fmtg(abs(s.z)), s.below_tol, s.below_3se, tsw,
+                                     gk.over, fmtg(gk.last_first), fmtg(gk.efold_med), gk.n_efold, fmtg.(gi.gap)..., fmtg.(gk.rmed)..., fmtg.(gk.rmax)...], ","))
+            end
+        end
+    end
+    open(io -> foreach(r -> println(io, r), rows), path, "w")
+    return out
+end
+
 
 """
     analyze_run(dir; out=dir) -> Dict
@@ -525,9 +626,10 @@ function analyze_run(dir::AbstractString; out::AbstractString=dir)
     end
     open(io -> foreach(r -> println(io, r), srows), joinpath(out, "summary_scalars.csv"), "w")
     gaps = write_gaps(R, joinpath(out, "summary_gaps.csv"))
+    scores = write_scores(R, joinpath(out, "summary_scores.csv"))       # nothing for a record without the score coefficients
     sweeps = nA == 0 ? 0 : R.sweep[end]
     devs = sum(R.dt; init=0.0) / max(1, sum(R.ns; init=0))
     return Dict{String,Any}("sweeps" => sweeps, "records_A" => nA, "records_B" => length(R.bsweep), "lag_A" => lagA, "lag_B" => lagB,
-                            "device_s_per_sweep" => devs, "slowest_per_field" => slow, "scalars" => sdict, "gaps" => gaps,
+                            "device_s_per_sweep" => devs, "slowest_per_field" => slow, "scalars" => sdict, "gaps" => gaps, "scores" => scores === nothing ? Dict{String,Any}() : scores,
                             "T" => m["T"], "N" => m["N"], "dt_hours" => m["dt_hours"])
 end

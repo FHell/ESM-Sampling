@@ -5,6 +5,21 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## 2026-11-29 (login01), evening: the score table, the sparse count as a setting, campaign H22 prepared
+
+- **Per-unit capacity scores in the instrument** (`opmix_lib.jl`: `score_bases`, the `score` record; `scale_lib.jl`: `write_scores`,
+  `score_coef_stats`, `summary_scores.csv`; mixing_ladder.md §3, §10; checked equal to `score_gap.jl`'s `unit_scores` on a
+  state in `test_opmix.jl`, with the table on synthetic series; old records are read and analysed as before: tested on a
+  synthetic one and on the archived H20 record).
+- **`sparse_pack`** (Config key, env `SPARSE_PACK` of `opmix_device.jl`, `plan(…; sparse_pack)`, `resolve_sparse_pack`): the sites per step of
+  `:xloc`, `:xlocc`, `:tcut`, `:tcutL`, `:sxpair`, `:sxpairn`; 8 (the default) is the original packer, bit for bit (plan tables and redraws
+  equal to those of the commit before: checksum on a 40-node plan), above 8 further rounds per time class. 256 nodes × 24 h, count 8 → 64:
+  xloc 2 258 → 23 360 moves per chain and sweep, xlocc 2 251 → 23 360, tcut 258 → 3 509, sxpair 829 → 11 952, sxpairn 1 310 → 11 272;
+  rounds 22 → 198; the redraw of these families 1–2 s → 5–6 s, 0.1–1.5 % dropped. `test_sparse_count.jl`.
+- **Campaign H22** prepared (`campaigns/H22/`; E39): two arms, count 8 and N/4, same problem (checked), verdict rules stated.
+- Open: submit H22 (after the gate H21s is read or alongside: they use different GPUs); whether a larger count becomes the default
+  after H22; the `:xpair` and wide atoms keep one site per step and round.
+
 ## 2026-11-29 (login01), later: the H20 sweep cost found, the replica ladder prepared
 
 - **H20's slow sweep was a start-up cost.** `device_s_per_sweep` 1.011 (40 × 24 h) and 3.858 (256 × 24 h) came

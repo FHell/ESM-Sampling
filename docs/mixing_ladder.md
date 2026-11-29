@@ -164,6 +164,17 @@ without an LP at that shape.
 - **Scalars** per sweep: operation cost and its parts (generation, storage, shed and dump in MWh,
   box penalty, CO₂), the capacity score summed over the units of every k field (`cap_score` at the
   state: what the capacity step consumes), the residual cache drift.
+- **Per-unit capacity scores** (tier A, every record; from campaign H22 on; records made before lack them). The capacity
+  step's drift is −β_k ∂K/∂k + r s̄ with r = β_k/β_v and s the unit's sampled score (`cap_score`: the quantity the
+  Langevin step averages); per unit u of a k field x_u = r s_u / f_u, f_u = β_k ∂K/∂k_u its capex force (0 for a unit with
+  no force): the difference of the drift between two states in units of the capex force, the units of the lag probe's
+  gap and its tolerance (|gap| < 0.1, [system/sampler.md](system/sampler.md) §11.4), as `score_gap.jl` computes them
+  (`unit_scores`: r D/f; checked equal on a state in `test_opmix.jl`). Per k field, on the nodes that hold a unit of it
+  (`unit_map`), x is projected on the field's Haar basis of the partition (`score_bases`: net, country contrasts c*,
+  node contrasts n*; all coefficients, at 256 nodes about 1 000–1 500 in all fields): `score` (coefficients × chains ×
+  records, Float32) with `score_knames`, `score_field`, `score_level`, `score_nodes` in `meta.h5`. At a stationary,
+  well-mixed state the starts' means of every coefficient agree; a coefficient whose difference stays above the
+  tolerance is a regional or per-unit mode the Langevin step would still see.
 - **Sizes** (4 chains): 890 classes at 40 × 24 h, 1068 at 6 h, 1157 at 3 h, 1335 at 1 h, 1040 at 76
   nodes, 1180 at 256 nodes; a tier-A record 29–43 kB, a tier-B record 166–280 kB. A 40-node daily run of 40 000
   sweeps: 1.2 GB tier A + 0.3 GB tier B; an hourly run of 8000 sweeps about 0.9 GB (estimate).
@@ -398,3 +409,24 @@ setup in under 3 s, no cache entry). Checked on plain arrays (login01, 2026-11-2
   (exit 75) and resumed to 10, with the per-family timing (on arrays `:tcut` 1.4 s and `:tcutw`
   1.7 s per sweep of 140 s for all 62; no root or cap guard hits). Plan 361–381 s and setup 490–513 s
   in a fresh process on login01 (4 threads).
+
+## 10. Campaign H22 (E39): the count of the local sparse moves at 256 nodes
+
+H22 (`campaigns/H22/campaign.toml`: question, design, verdict rules, commands) asks whether the count of the local sparse
+families, 8 sites per step whatever N, is what holds the regional mode at 256 nodes × 24 h. Two arms of H15's
+instrument, `basis = "flow"`, every family, 20 000 sweeps: `sparse_pack` = 8 and N/4 = 64 (`Config.sparse_pack`,
+[system/config.md](system/config.md); above 8 the packer opens further rounds per time class,
+[system/device.md](system/device.md) §3). Instrument changes for it:
+- **The score table** `summary_scores.csv` (`scale_lib.jl` `write_scores`, `score_coef_stats`; [system/data.md](system/data.md)).
+  Per k field and space level (`kind = class`) and per net and country coefficient (`kind = coef`): the two starts' means
+  over the analysed segment (records after max(meeting, n/10); the second half when not met), their difference D in drift
+  units and its standard error se = σ √(2τ / (C/2 · m)) with σ and τ (records) of the pooled within-chain series (each
+  chain around its own mean: the sampling noise, not a gap between the starts; m the records of the segment, C/2 chains
+  per start), z = D/se; per class the largest |D| and |z| over its coefficients, `below_tol` (max |D| < 0.1) and
+  `below_3se` (max |z| < 3), `tol_sweep` (the centre of the first of 10 blocks from which the gap of every coefficient
+  of the class stays below 0.1; −1 never), the largest block gap per block, and the columns of `summary_gaps.csv`
+  (meeting, e-folding, gap over within-start spread per block). A record without scores is analysed as before and gets no table.
+- **Same problem apart from the count** (checked on plain arrays, login01, 2026-11-29; `campaigns/H22/`): the device model, its
+  index, the device state of the four chains after `make_starts!`, both starts' costs, the observable spec (classes, tiers A and B, the
+  score bases), β_v and β_k are equal between the arms, and the two configs differ in `sparse_pack` and `out`.
+  The default count reproduces, bit for bit, the tables and redraws of the plan made before the setting existed.

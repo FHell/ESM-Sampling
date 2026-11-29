@@ -284,6 +284,27 @@ struct ObsSpec
     physical::Bool
     βv::Float64
     βk::Float64
+    SB::Vector{NamedTuple}       # per k field: the per-unit score basis (`score_bases`)
+    nS::Int                      # score coefficients (all k fields)
+end
+
+"""
+Per k field the Haar basis of the partition on the nodes that hold a unit of the field (`field_basis`, the support of
+`unit_map`): `nodes`, the orthonormal `U` (S × S), the level labels and sizes of its columns, and the offset of the
+field's coefficients among all the score coefficients (`off`).
+"""
+function score_bases(P::ML.Problem, um)
+    out = NamedTuple[]
+    off = 0
+    for (fi, sp) in enumerate(P.E.kspecs)
+        nodes = [n for n in eachindex(um[fi]) if um[fi][n][1] > 0]
+        isempty(nodes) && continue
+        U, counts, _ = field_basis(P, nodes)
+        lab, sz = basis_labels(U, counts)
+        push!(out, (; field=fi, name=string(sp.name), nodes, U=Matrix(U), labels=lab, sizes=sz, off))
+        off += length(nodes)
+    end
+    return out, off
 end
 
 function ObsSpec(P::ML.Problem, M, ix, chains::Vector{ML.State}; seed::Int=1, ka::Int=1, kb::Int=16)
@@ -293,17 +314,24 @@ function ObsSpec(P::ML.Problem, M, ix, chains::Vector{ML.State}; seed::Int=1, ka
     knames = [string(sp.name) for sp in P.E.kspecs]
     names = vcat(["op", "gen", "storage", "shed", "dump", "penalty", "co2"], ["score_" * k for k in knames], ["drift"])
     RP, RS = DV.pack_ren(P, M, chains)
-    return ObsSpec(F, H, cls, nA, nB, names, DV.KParams(M), RP, RS, DV.unit_map(P, ix), P.E.measure == :physical, P.βv, P.βk)
+    um = DV.unit_map(P, ix)
+    SB, nS = score_bases(P, um)
+    return ObsSpec(F, H, cls, nA, nB, names, DV.KParams(M), RP, RS, um, P.E.measure == :physical, P.βv, P.βk, SB, nS)
 end
 
 """
-    observe(O, S, M, drift) -> (scalars (nscal, C), power (ncls, C), coefA (nA, C), coefB (nB, C))
+    observe(O, S, M, drift) -> (scalars (nscal, C), power (ncls, C), coefA (nA, C), coefB (nB, C), scores (nS, C))
 
 The observables of the host device state S (all chains): the cost parts (`cost_parts`, the ground
 truth on arrays), the capacity scores summed per k field (`cap_score` at the state, the score the
 capacity step consumes), the residual drift of the device cache (given), and per field the
 two-way Haar coefficients C = U_tᵀ X U_s: per class the mean square over all its coefficients
-(`power`) and the subsample (tiers A and B).
+(`power`) and the subsample (tiers A and B). `scores`: per k field the per-unit sampled capacity scores in drift units,
+x_u = r s_u / f_u with s_u the unit's score (`cap_score`: the sampled quantity the Langevin drift averages), f_u = β_k ∂K/∂k_u
+its capex force and r = β_k/β_v (so x_u is the difference of the Langevin drift between two states in units of the capex
+force, the units of the probe gap of docs/system/sampler.md §11.4; 0 for a unit without force), over the nodes that hold a
+unit of the field, projected on the field's Haar basis of the partition (`score_bases`: net, country levels c*, node levels
+n*; all coefficients, the fields stacked: `O.SB[i].off`). Callers that take four values ignore it.
 """
 function observe(O::ObsSpec, S, M, drift::AbstractVector)
     C = size(S.θ, 1)
@@ -321,6 +349,17 @@ function observe(O::ObsSpec, S, M, drift::AbstractVector)
             scal[7+f, c] = sum((b == 1 ? sc.sg[c, q] : b == 2 ? sc.ss[c, q] : sc.sr[c, q]) for (b, q) in O.um[f] if b > 0; init=0.0)
         end
         scal[8+nk, c] = drift[c]
+    end
+    cS = zeros(Float32, O.nS, C)
+    rk = O.βk / O.βv
+    for sb in O.SB, c in 1:C
+        x = zeros(length(sb.nodes))
+        for (i, n) in enumerate(sb.nodes)
+            b, q = O.um[sb.field][n]
+            s_, f_ = b == 1 ? (sc.sg[c, q], sc.fg[c, q]) : b == 2 ? (sc.ss[c, q], sc.fs[c, q]) : (sc.sr[c, q], sc.fr[c, q])
+            x[i] = f_ != 0 ? rk * s_ / f_ : 0.0
+        end
+        cS[sb.off+1:sb.off+length(sb.nodes), c] .= Float32.(sb.U' * x)
     end
     pw = zeros(Float32, length(O.cls), C)
     cA, cB = zeros(Float32, O.nA, C), zeros(Float32, O.nB, C)
@@ -341,7 +380,7 @@ function observe(O::ObsSpec, S, M, drift::AbstractVector)
             end
         end
     end
-    return scal, pw, cA, cB
+    return scal, pw, cA, cB, cS
 end
 
 "The meta data of the record (meta.h5): fields, classes, scalar names, shapes; `extra` adds attributes."
@@ -361,6 +400,13 @@ function write_meta(path::AbstractString, O::ObsSpec, M, extra::AbstractDict)
             f["class_offB"] = [k.offB for k in O.cls]; f["class_nB"] = [k.nB for k in O.cls]
             f["coef_time"] = [p[1] for k in O.cls for p in k.pairs]
             f["coef_space"] = [p[2] for k in O.cls for p in k.pairs]
+            if O.nS > 0                                       # the per-unit score coefficients (tier A, `score` of the segments)
+                f["score_knames"] = [sb.name for sb in O.SB]
+                f["score_field"] = [i for (i, sb) in enumerate(O.SB) for _ in sb.nodes]
+                f["score_level"] = [l for sb in O.SB for l in sb.labels]
+                f["score_nodes"] = [z for sb in O.SB for z in sb.sizes]
+                f["score_support"] = [length(sb.nodes) for sb in O.SB]
+            end
             a = ML.HDF5.attrs(f)
             a["T"] = M.T; a["N"] = M.N; a["dt_hours"] = Float64(M.Δt)
             for (k, v) in extra
@@ -380,8 +426,9 @@ mutable struct RecBuf
     cB::Vector{Matrix{Float32}}
     dt::Vector{Float64}
     ns::Vector{Int}
+    sc::Vector{Matrix{Float32}}      # per-unit score coefficients, every tier-A record
 end
-RecBuf() = RecBuf(Int[], Matrix{Float64}[], Matrix{Float32}[], Matrix{Float32}[], Int[], Matrix{Float32}[], Float64[], Int[])
+RecBuf() = RecBuf(Int[], Matrix{Float64}[], Matrix{Float32}[], Matrix{Float32}[], Int[], Matrix{Float32}[], Float64[], Int[], Matrix{Float32}[])
 
 "Write the buffer as segment `k` of the record directory (atomic) and empty it; nothing when it is empty."
 function flush_segment!(dir::AbstractString, k::Int, B::RecBuf)
@@ -391,11 +438,12 @@ function flush_segment!(dir::AbstractString, k::Int, B::RecBuf)
         ML.HDF5.h5open(tmp, "w") do f
             f["sweep"] = B.sweep; f["dt"] = B.dt; f["ns"] = B.ns
             isempty(B.sweep) || (f["scalars"] = st3(B.scal); f["power"] = st3(B.pw); f["coefA"] = st3(B.cA))
+            isempty(B.sc) || (f["score"] = st3(B.sc))
             f["bsweep"] = B.bsweep
             isempty(B.bsweep) || (f["coefB"] = st3(B.cB))
         end
     end
-    for v in (B.sweep, B.scal, B.pw, B.cA, B.bsweep, B.cB, B.dt, B.ns)
+    for v in (B.sweep, B.scal, B.pw, B.cA, B.bsweep, B.cB, B.dt, B.ns, B.sc)
         empty!(v)
     end
     return true
