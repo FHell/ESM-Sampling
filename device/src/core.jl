@@ -332,6 +332,7 @@ include("dshape.jl")       # learned dispatch shapes (adshape)
 include("slong.jl")        # long-range storage moves (slong, slevel)
 include("storagepair.jl")  # storage pairs (sxpair, sxlong)
 include("stx.jl")          # space-time transport hierarchy (docs/st_hierarchy.md): one kernel, levels as data
+include("ehmm.jl")         # trajectory move for storage (E40, docs/valley.md): array form
 include("sources.jl")      # host sources of the site choices, their redraw between device calls
 export TermBatch, sample_dense, eval_terms, FlatState, plan, run_rounds, check_conflicts, unflat!
 

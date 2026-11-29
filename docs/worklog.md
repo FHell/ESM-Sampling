@@ -5,6 +5,24 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## 2026-11-29 (login01), night: the valley and an exact trajectory move for storage (E40, by the implementation subagent)
+
+- **Measured** (docs/valley.md §1): at β_v the level of the hydro reservoirs is fast through `:slevel` (about 1 TWh system-wide per
+  sweep) but the centre of its box room and the half-year contrast are slow: the contrast drifts the same way in both starts over all
+  40 000 sweeps of H18 arm A (about 0.02 GWh per sweep), at 10× it settles in about 3 000 sweeps, hot its value differs. Given
+  everything else, one reservoir's trajectory with only its node's gas following spans 0.5–3.4 TWh in level and 0.6–3 TWh in contrast
+  (LP, `valley_predict.jl` `unit_ranges`); the country's or the system's gas widen it 1–2.3 times.
+- **Built**: `device/src/ehmm.jl`, the trajectory move (embedded HMM on lattice pools around the unit's states of charge, the cut held,
+  forward filtering and backward sampling of the device's `soc_c` + `gen_c` + `bal_val` with the node's gas unit at its invariant;
+  T K² per unit and chain); `device/test/test_ehmm.jl` (81/81 on arrays: exact draw by enumeration, the backward law on the full
+  cycle, pool symmetry, incremental = global, residual, injection); `device/scripts/valley_predict.jl` (LP ranges, a single-chain
+  prototype), `device/scripts/valley_check.jl` (the direct check); docs/valley.md, E40, testing.md row.
+- **Direct check** (arrays, the H18 state at sweep 40 000, about 420 s per arm): with the move on every hydro unit the large
+  reservoirs' half-year contrast moved 50–270 GWh in 41 sweeps, with `:slong` at the same CPU time ≤ 7 GWh; the system contrast
+  moved 300–480 GWh per chain, the direction of H18's drift, about 400 times faster per sweep. The starts were not shown to meet.
+- Not done: the compiled form, a device family and its plan (rounds of one unit per node), the GPU check; the scaling with Δt (the
+  window shrinks with the per-step slack; a hierarchy of block instants is the proposed answer).
+
 ## 2026-11-29 (login01), night: two device tests repaired
 
 - Device-test job 3658784 (worktree h21 at 8d00df2): `test_groups`, `test_replica_groups` compiled, `test_replica_compiled` Float32,
@@ -131,7 +149,9 @@ below, whose steps 3–6 stand but move behind these):
    hierarchy of docs/st_hierarchy.md, built on arrays and predicted not to pass; phase 1b, §10: the
    two-slot exchanges are confined by their slots' physical slack, not by the closure rule, and the time
    exchanges have no drift with either rule; phase 1c, §11: at 40 nodes the per-unit capacity scores do
-   not see the unmet seasonal mode, at 256 nodes the solar scores see the regional mode; campaign H19
+   not see the unmet seasonal mode, at 256 nodes the solar scores see the regional mode; E40 (docs/valley.md): an exact
+   trajectory move for a storage unit moves the large reservoirs' seasonal contrast 50–270 GWh in 41 sweeps on arrays, against
+   ≤ 7 GWh with `:slong`, decision on a device family and a GPU campaign pending; campaign H19
    (E37, prepared) measures the operation at 10, 100, 1 000 times the temperature for tempering; decision pending on the alternatives of its §9: lifted coarse lines, coarse proposals with fine re-equilibration, a
    merit-order follower rule, a run from LP-relaxed starts), designed and tested at 40 nodes daily: energy
    shifted between long windows (dyadic lengths to T/2) for a storage class's units in a tree cell

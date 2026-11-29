@@ -72,3 +72,7 @@ The other files are working notes, not a description of the system; where they a
   partition tree × windows of the year at every pair of levels, one kernel, the follower charts and the
   slack exchange), its array-form kernel `device/src/stx.jl`, the deterministic predictor on the H17
   states and the theory of what a coarse line move can do at walls (experiment E36, phase 1, 2026-11-28).
+- [valley.md](valley.md): moving along the cost-flat valley of the dispatch (the seasonal storage
+  pattern): what the valley is at 40 × 24 h, the candidate moves, and an exact trajectory move for a
+  storage unit (embedded HMM, `device/src/ehmm.jl`) with its tests and a direct check on arrays
+  (experiment E40, 2026-11-29).
