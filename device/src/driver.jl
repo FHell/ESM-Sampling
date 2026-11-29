@@ -335,7 +335,8 @@ function run_device(cfg::ML.Config; merged::Bool=false, families=FAMILIES_FAST, 
         ML.logmsg(cfg, @sprintf("device (%s): compiled one program (operation sweeps + capacity pass, %.0f s); %d chains",
                                 cfg.device_backend, tc1, K))
     else
-        tc1 = @elapsed fsw = ftcompile(() -> @compile swg(st, gd, cp, sp, kk, tabs, nsd, drng))
+        tc1 = @elapsed fsw = sweep_programs(pl.fams, plan_groups(pl.fams, cfg.device_group_families, pl, M),
+                                            (st, gd, cp, sp, kk, tabs, nsd, drng); compile=true)   # groups.jl
         tc2 = @elapsed fkp = ftcompile(() -> @compile kp(kargs(st, kgd, ksd, dn, crd, cap, Z, U, Zp, Up, BDd, BSd, RSd, Zr, Ur)...))
         ML.logmsg(cfg, @sprintf("device (%s): compiled the operation sweeps (%.0f s) and the capacity pass (%.0f s); %d chains",
                                 cfg.device_backend, tc1, tc2, K))

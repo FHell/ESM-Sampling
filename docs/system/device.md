@@ -360,6 +360,45 @@ target invariant, so the sweep does. All rounds of `ns` sweeps run in one compil
 (`run_sweeps`: device loops `@trace for` over sweeps and rounds, the sweep count traced) with
 Reactant's RNG; for comparisons the uniforms can be passed in as arrays.
 
+### 4.1 The sweep as several compiled programs
+
+Reactant 0.2.304 names the functions of an MLIR module by a lookup that tries a name and its
+10 000 numbered variants (`__lookup_unique_name_in_module`); a program that traces more than that
+many functions of one name (`+_broadcast_scalar`, `ifelse_broadcast_scalar`) fails with `Could not
+find unique name`, and the lookup is a linear scan per new function, so the trace time grows
+quadratically with the count. The count is the sum over the families of the plan: every family's
+round body is traced once (the rounds are a device loop), 40 to 280 functions of the most
+frequent name each (`NAME_COUNTS` in `device/src/groups.jl`; the tree and one-unit storage blocks,
+41 families, 160-175 each; independent of $N$ and $T$, which enter the shapes only). At 40 nodes × 24 h
+the 60 families of `FAMILIES=all` give 8 916 `+_broadcast_scalar` in one module, the 70 families of
+the 256-node plan more than 10 000.
+
+The drivers therefore split the operation sweep into **groups**: contiguous parts of the plan's
+families in the schedule's order, one compiled program each (`sweep_programs`, `SweepPrograms`;
+`run_group_g` runs one sweep over a group's families, with the guard counter indexed by the place in the whole
+plan). A call of $n$ sweeps runs, for every sweep, the group programs one after another; the state, the
+guard counter and the device random stream (Reactant's RNG state, updated in place) pass from program to
+program, so the draws, the order of the rounds and the guard counts are those of the single program: on
+plain arrays the grouped run is bitwise equal to `run_sweeps_g`, compiled it equals the single program
+and the arrays to round-off (`test_groups.jl`). The sweep count is a host loop in the grouped path (the
+programs run one sweep each); with one group the single program with the traced count is compiled as
+before.
+
+The grouping is the Config key `device_group_families` ([config.md](config.md)): `0` one program, `k > 0` at most
+`k` families per program, `-1` (default) automatic: the fewest greedy groups whose estimated name counts
+(`family_names`, an upper bound per family, `NAME_DEFAULT` for a family not measured) sum to at most
+`NAME_BUDGET` = 2 500, a quarter of the limit. A plan below the budget (the plain families, 7-30
+families) is the single program, unchanged. `count_names` traces (does not compile) a group and counts the
+functions per name in the module, which checks a table entry or a plan's grouping before a compile.
+`opmix_device.jl` reads `SWEEP_GROUP` (overriding the key) and writes the number of programs, their
+families and compile seconds and the host seconds per call spent launching them to `summary_opmix.toml`
+(`sweep_*`); the replica driver keeps the `SweepPrograms` as `dev[:sw]` (compile seconds of the
+operation programs summed in `RD.tc["operation"]`), the Metropolis driver compiles its sweep as groups the same way
+(not with `merged = true`).
+
+> **Status: fix built, GPU check pending.** The 256-node every-family program has not been compiled
+> in groups yet (campaign H20 does: [../campaigns.md](../campaigns.md)).
+
 **Family sets.** `FAMILIES` (`:gen`, `:uc`, `:pair`, `:soc`, `:link`, `:theta`) is the
 reference set the tests use. Device runs use `FAMILIES_FAST`, the same moves split by term
 structure: `:gen0`/`:pair0` for units without fleet commitment (no UC terms, which are
@@ -527,7 +566,7 @@ bound.
    the chains' level (`lift_bias!`, as the CPU driver);
 2. `nchains` chain starts as in the CPU driver, all with the weather of the set-up state;
 3. `pack`, `to_device`, `plan` (schedule and index tables), upload, and two compiles on the
-   backend `device_backend`: the operation sweeps (traced count) and the capacity pass.
+   backend `device_backend`: the operation sweeps (traced count; several programs for a large plan, §4.1) and the capacity pass.
    `merged = true` compiles them as one program per checkpoint (`sweep_program`, bitwise equal).
    It takes about 5× longer to compile for one dispatch saved per checkpoint, so it is not the
    default;
@@ -728,6 +767,7 @@ of every family per shape (check C1 of [../move_scaling.md](../move_scaling.md) 
 | slope-jump form of the line sampler, per-family choice (`JUMP_RATIO`) | done; verified on arrays against the CPU and the dense form, Reactant (CPU backend) against arrays |
 | term axis (program size independent of the term count); stacked builders (one gather per field) for the compensated, block, cell and dense angle families | done |
 | commitment columns of non-committable units left out (`uc` of the static data); balance jumps on the column entries; entry-axis-first global part; two-level scans; sort networks for short lists | done; verified on arrays against the CPU and the dense form |
+| the operation sweep as several compiled programs (§4.1: the compiler's limit of 10 000 functions of one name per module; the grouping by an estimated name count; arrays bitwise equal to the single program, compiled equal to round-off) | built; arrays and CPU backend tested (`test_groups.jl`); GPU check at 40 and 256 nodes pending (campaign H20) |
 | one program per checkpoint (operation sweeps + capacity pass) | done (`sweep_program`, `merged = true`); not the default (compile time) |
 | capacity pass (`kren`, `kscale`, `kpeak` absorb) with the bias, host loop | done (retired with the bias) |
 | replica–Langevin capacity step: score, step in $w$, dispatch following (fixed output, kop curve), replica batch, weather upload with compensation | done; verified on arrays against the CPU and the prototype, compiled (CPU backend) against arrays |

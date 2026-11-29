@@ -5,6 +5,22 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## 2026-11-29 (login01): the operation sweep as several compiled programs
+
+The 256-node every-family program did not compile (10 000 functions of one name per MLIR module).
+Built: `device/src/groups.jl` (`sweep_groups`, `sweep_programs`/`SweepPrograms`, `run_group_g`,
+`plan_groups`, `count_names`), the Config key `device_group_families` (-1 automatic), used by the
+opmix script (`SWEEP_GROUP`), the replica driver and the Metropolis driver; `test_groups.jl` (arrays:
+grouped = single program bitwise, compiled grouped = single compiled and = arrays to 1e-13); campaign
+H20 prepared (the GPU smoke at 40 and 256 nodes, `campaigns/H20/`). Measured on the login node: at
+40 nodes × 24 h the 60 families of `FAMILIES=all` trace 8 916 `+_broadcast_scalar` in one module
+(150-280 per family for the storage, block and cell families, 40-110 for the plain ones), so the
+70-family 256-node plan crosses 10 000; the count is additive over families. CPU-backend compile of
+20 families: one program 203 s, 2 programs 164 s, 4 programs 154 s, 20 programs 176 s (the split does
+not remove a large quadratic term at 20 families; the 60-70 family case is left to H20). Open:
+submit H20; after it, read `sweep_program_compile_s` and `sweep_launch_s_per_call`, then settle
+`NAME_BUDGET` (2 500) and remove the status note of the roadmap and device.md §4.1.
+
 ## Status (2026-11-28, login01): H15 and H17 read; start here
 
 **Jobs in flight** (gpupreempt, 12 h limit; a preempted gpupreempt job is cancelled, not requeued:

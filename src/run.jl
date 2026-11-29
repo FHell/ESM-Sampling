@@ -128,6 +128,7 @@ Base.@kwdef mutable struct Config
     tilt_samples::Int = 200         # exact weather draws for the standardisation of Φ
     # device runs (device/, ESMDevice.run_device): nchains chains, mlda_warmup + nsamples checkpoints
     device_backend::String = "gpu"  # Reactant backend: "gpu" or "cpu"
+    device_group_families::Int = -1 # families per compiled operation-sweep program: -1 automatic (under the compiler's name limit), 0 one program, k > 0 at most k
     device_sweeps::Int = 10         # operation sweeps per device call (one capacity pass and one checkpoint after each)
     kmove_nprop::Int = 2            # Metropolis proposals per unit and capacity pass
     kmove_sigma::Float64 = 0.3      # kscale proposal scale (log capacity)

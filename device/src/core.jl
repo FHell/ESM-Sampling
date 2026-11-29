@@ -340,6 +340,7 @@ include("kmove.jl")
 include("bias_dev.jl")
 include("kren.jl")
 include("residual.jl")       # residual cache rebuild at the host checkpoints
+include("groups.jl")         # the operation sweep as several compiled programs
 include("driver.jl")
 include("score.jl")          # capacity score (replica–Langevin sampler)
 include("langevin_dev.jl")   # Langevin capacity step, dispatch following, replica batch, weather upload

@@ -19,6 +19,10 @@
 #   REDRAW_EVERY  sweeps between redraws of the random sites (default max(A_EVERY, 10), the drivers'
 #              host-checkpoint interval `device_sweeps`); each redraw is computed on a host thread
 #              during the device calls before it;
+#   SWEEP_GROUP  families per compiled sweep program: 0 one program (the whole sweep, a traced sweep
+#              count), k > 0 at most k families per program, -1 (default: cfg.device_group_families, whose
+#              default is -1) as many as stay under the name budget of the compiler (ESMDevice.plan_groups;
+#              device.md §4.1); the programs are called one after another for every sweep;
 #   FAMTIME    1: after the run, every family alone compiled and timed for FAMTIME_SWEEPS sweeps
 #              (default 3) from the start state (family_cost.csv);
 #   BUDGET_MB  memory budget of a round (`plan`, default 256); JUMP auto|none|all.
@@ -130,10 +134,12 @@ drng = compile ? Reactant.ReactantRNG(R(seed)) : MersenneTwister(collect(reinter
 gz() = R(DV.guard_zeros(C, length(pl.fams)))
 gd = gz()
 fv = Val(pl.fams)
-sw(st, g, cp, sp, k, tabs, ns, rng) = DV.run_sweeps_g(st, g, cp, sp, k, tabs, ns, rng, fv)
 num(x) = compile ? Reactant.ConcreteRNumber(x) : x
 nsa = num(aev)
-tcomp = @elapsed swc = compile ? DV.ftcompile(() -> @compile sw(st, gd, cp, sp, kk, tabs, nsa, drng)) : sw
+grp = DV.plan_groups(pl.fams, parse(Int, get(ENV, "SWEEP_GROUP", string(cfg.device_group_families))), pl, M)
+tcomp = @elapsed swc = DV.sweep_programs(pl.fams, grp, (st, gd, cp, sp, kk, tabs, nsa, drng); compile=compile)
+say(@sprintf("sweep programs: %d (families per program %s); compile %s s", length(grp), join(length.(grp), "+"),
+             join((@sprintf("%.0f", x) for x in swc.compile_s), "+")))
 rb, tcr = DV.rebuild_program(M, DV.rebuild_dims(C, M, ix), R, (st, kgd, ksd, dn, crd, cap); compile=compile)
 st, _, _, _ = rb(st, kgd, ksd, dn, crd, cap)                   # the residual cache of the (resumed) state
 say(@sprintf("compiled: operation sweeps %.0f s, residual rebuild %.0f s", tcomp, tcr))
@@ -257,6 +263,8 @@ summ = Dict{String,Any}("run_id" => get(ENV, "ESM_RUN_ID", ""), "commit" => get(
     "families" => fset, "fams" => string.(collect(pl.fams)), "backend" => compile ? cfg.device_backend : "arrays",
     "T" => M.T, "N" => M.N, "dt_hours" => M.Δt, "nchains" => C, "seed" => cfg.seed, "sweeps" => done, "restarts" => restarts,
     "A_EVERY" => aev, "B_EVERY" => bev, "KA" => ka, "KB" => kb, "classes" => length(O.cls),
+    "sweep_programs" => length(swc.groups), "sweep_program_families" => [string.(g) for g in swc.groups],
+    "sweep_program_compile_s" => swc.compile_s, "sweep_launch_s_per_call" => DV.launch_stats(swc).launch_s_per_call,
     "device_s_per_sweep" => tdev / max(done, 1), "host_s_per_record" => thost / max(done ÷ aev, 1), "compile_s" => tcomp, "op_device_vs_host_rel_max" => oprel,
     "weather_year" => cfg.weather_year, "reference_level" => collect(cfg.levels[pr.ref.ref]), "plan_s" => tplan,
     "redraw_s_per_call" => tredraw / max(nredraw, 1), "redraws" => nredraw,

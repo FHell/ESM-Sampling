@@ -1,0 +1,52 @@
+# Campaign H20 (docs/campaigns.md, row H20; docs/system/device.md §4.1; docs/system/hpc.md). Prepared on
+# login01; the commit of the code is the one hpc/new_campaign.sh pins (recorded in every run.toml).
+id = "H20"
+question = """
+Does splitting the operation sweep into several compiled programs (device/src/groups.jl) make the
+every-family program compile at 256 nodes × 24 h, where H17's single program failed (Reactant 0.2.304
+stops at 10 000 functions of one name per MLIR module, `+_broadcast_scalar`), and what does the split
+cost: compile time against H17's single program at 40 nodes × 24 h (1 580 s), seconds per sweep (H17:
+0.344 s device, 0.183 s host per record), and the host time spent launching the programs?"""
+design = """
+Two lines of H15's instrument (device/scripts/opmix_device.jl through hpc/run.sh, script mode, on
+gpu_array.sbatch: one H100, 16 cores, 160 GB, gpupreempt): operation sweeps only at fixed capacities
+and weather, 4 chains (starts A and B), FAMILIES=all, no FAMTIME (the per-family timing would compile
+every family again), SWEEP_GROUP=-1 (the automatic grouping: contiguous groups of the plan's families,
+each under a name budget of 2 500 estimated names of the most frequent function name; the single
+program fails at 10 000). A smoke, not a measurement of mixing:
+  line 1, t40_24h.toml (a copy of campaigns/H15/t40_24h.toml): 40 nodes x 24 h, 300 sweeps, the
+    comparison with H17 line 1 (same config, 60 families, one program: 1 580 s compile, 0.344 s device
+    per sweep, plan 313 s);
+  line 2, n256_24h.toml (a copy of campaigns/H15/n256_24h.toml; H17's failed line 3): 256 nodes x
+    24 h, 200 sweeps (H15 at 41 families: 3.2 s device per sweep).
+The programs are called one after another for every sweep (the schedule's order, the guard counter and
+the device random stream are passed through); on plain arrays the grouped run equals the single program
+bitwise (device/test/test_groups.jl), compiled on the CPU backend to round-off.
+Self-contained (hpc.md §6): model.h5 / model256.h5 (D1); starts, plan and weather made in each run."""
+predictions = """
+Read from summary_opmix.toml: sweep_programs (their number), sweep_program_families,
+sweep_program_compile_s, sweep_launch_s_per_call (host seconds per call of A_EVERY = 1 sweep spent
+launching the programs: the cost of the split), compile_s (their sum), device_s_per_sweep,
+host_s_per_record, plan_s, moves_per_chain_sweep, guards.
+  Line 2 runs (the grouping meets the limit): sweep_programs >= 3 and no "Could not find unique name"
+  in run.log; if a program still fails, the largest group's name count was underestimated: read the
+  count in the log of the failed compile, lower NAME_BUDGET (device/src/groups.jl) or set SWEEP_GROUP=k.
+  Line 1: compile_s below 1 580 s (the trace cost is quadratic in the names of one module); device
+  seconds per sweep within 5 % of 0.344 s plus the launch time; the state evolves as a run of the
+  single program (op, shed in the log within the spread of H17 line 1 at the same sweep)."""
+list = "campaigns/H20/list.txt"
+create = "bash hpc/new_campaign.sh H20"
+submit = "sbatch --time=06:00:00 --array=1-2 hpc/jobs/gpu_array.sbatch H20 campaigns/H20/list.txt"
+resume = """A preempted task (gpupreempt cancels, it does not requeue; docs/system/hpc.md §5) stops with
+its snapshot and is resumed by hand under its run id: sbatch --export=ALL,RUN_ID=<run id>
+--time=<the remaining estimate> --array=<line> hpc/jobs/gpu_array.sbatch H20 campaigns/H20/list.txt"""
+collect = "bash hpc/collect.sh H20"
+estimates = """Line 1: setup with the plan 7-8 min (H17: 422 s), compile 5-30 min (H17: 1 580 s single), 300 sweeps
+x 0.5 s = 3 min, analysis 1 min: under 1 h. Line 2: setup 680 s with the plan 560 s (H17), compile up to
+1 h (the largest module is a quarter of the single program's names; unknown, the single program did not
+finish), 200 sweeps x 4-10 s = 15-35 min (H15 at 41 families 3.2 s device + 0.9 s host), analysis 2 min:
+under 2.5 h. --time=06:00:00 (a margin of 2.4 for the unmeasured compile). Host peak memory: H15 256 nodes
+45 GB of the 160 GB."""
+analysis = """
+Per run summary_opmix.toml (the program counts and times above), run.log (the compile lines "sweep
+programs: n (families per program ...); compile ..."), stages.csv."""

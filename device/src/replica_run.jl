@@ -83,9 +83,11 @@ weather_rows(st, kg, ks, RS, dnet, cren, KP, RP, D0, cren0, A, pos, chg, wsh, dv
 Device programs of the replica driver: Reactant-compiled (`compile = true`, under `ftcompile`) or
 the plain functions on Arrays. `args` holds the arguments of every program to compile (`pc`, the
 row copy, only with probe slots). Returns (programs as a NamedTuple sw, sa, lg, wu, pc; compile
-seconds). `sw` is the operation sweep with the guard counter: (st, g) → (st, g) (`run_sweeps_g`).
+seconds). `sw` is the operation sweep with the guard counter: (st, g) → (st, g) (`run_sweeps_g`); with
+`groups` (`plan_groups`) it is a `SweepPrograms`: one compiled program per group of families, called one
+after another for every sweep (groups.jl; the same results).
 """
-function replica_programs(fv::Val, dims::Val, ph::Val, comp::Val, kw, args; compile::Bool, rfv=nothing)
+function replica_programs(fv::Val, dims::Val, ph::Val, comp::Val, kw, args; compile::Bool, rfv=nothing, groups=nothing)
     sw(st, g, cp, sp, k, tabs, ns, rng) = run_sweeps_g(st, g, cp, sp, k, tabs, ns, rng, fv)
     sa(st, kg, ks, RS, KP, RP, acc, wt) = score_acc(st, kg, ks, RS, KP, RP, acc, wt, dims, ph; βv=kw.βv, βk=kw.βk)
     lg(st, kg, ks, RS, dn, cr, cap, KP, RP, LP, acc, W, rng, wsh, rg, sg) =
@@ -95,13 +97,18 @@ function replica_programs(fv::Val, dims::Val, ph::Val, comp::Val, kw, args; comp
                                                                                 dims, comp)
     pc(st, cp, kg, ks, RS, dn, cr, cap, src) = copy_rows(st, cp, kg, ks, RS, dn, cr, cap, src)
     rp(st, cp, sp, k, tabs, ns, rng) = run_sweeps(st, cp, sp, k, tabs, ns, rng, rfv)     # the repair pass (fast families)
-    fns = rfv === nothing ? (; sw, sa, lg, wu, pc, rp=nothing) : (; sw, sa, lg, wu, pc, rp)
+    swp = groups === nothing ? nothing :
+          sweep_programs(first(typeof(fv).parameters), groups, compile ? args.sw : nothing; compile=compile)
+    swf = swp === nothing ? sw : swp
+    fns = rfv === nothing ? (; sw=swf, sa, lg, wu, pc, rp=nothing) : (; sw=swf, sa, lg, wu, pc, rp)
     tc = Dict{String,HostFloat}()
+    swp === nothing || !compile || (tc["operation"] = compile_seconds(swp))
     compile || return fns, tc
     lab = (sw="operation", sa="score", lg="langevin", wu="weather", pc="copy", rp="repair")
     out = Dict{Symbol,Any}()
     for k in keys(fns)
         (haskey(args, k) && fns[k] !== nothing) || continue
+        k === :sw && swp !== nothing && (out[k] = swp; continue)
         tc[lab[k]] = @elapsed out[k] = ftcompile(() -> @compile fns[k](args[k]...))
     end
     return NamedTuple{keys(fns)}(Tuple(get(out, k, nothing) for k in keys(fns))), tc
@@ -285,7 +292,8 @@ function replica_device_setup(cfg::ML.Config; families=FAMILIES_FAST, budget=DEN
     dev[:nrep] = num(ctl.repair_rounds)
     rfv = (ctl.repair_rounds > 0 && !isempty(rfams)) ? Val(rfams) : nothing
     rfv === nothing || (args = merge(args, (; rp=(dev[:st], dev[:cp], dev[:sp], dev[:kk], dev[:tabs], dev[:nrep], dev[:drng]))))
-    progs, tc = replica_programs(Val(pl.fams), dims, Val(P.E.measure == :physical), Val(ctl.comp), kw, args; compile=compile, rfv)
+    progs, tc = replica_programs(Val(pl.fams), dims, Val(P.E.measure == :physical), Val(ctl.comp), kw, args; compile=compile, rfv,
+                                 groups=plan_groups(pl.fams, cfg.device_group_families, pl, M))
     dev[:sw], dev[:sa], dev[:lg], dev[:wu], dev[:pc], dev[:rp] = progs.sw, progs.sa, progs.lg, progs.wu, progs.pc, progs.rp
     dev[:rb], tcr = rebuild_program(M, rebuild_dims(C, M, ix), R, (dev[:st], dev[:kg], dev[:ks], dev[:dn], dev[:cr], dev[:cap]);
                                     compile=compile)
