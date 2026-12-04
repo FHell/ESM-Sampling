@@ -13,6 +13,7 @@ concrete next steps. Update it at the end of every work session.
 - **3796800_3**: H21 line 3 (256 × 24 h), the one resume of `H21-rep256_24h-3658850_3` from production step 2 450 of 3 000 (the first job
   stopped at its 2 d limit, snapshot kept), `--time=1-00:00:00`, about 8.5 h at 55 s per step. Then `bash hpc/collect.sh H21`,
   `scripts/replicas/criterion.jl` on it (tables to `campaigns/H21/criterion/`), and the N verdict of `campaigns/H21/campaign.toml`.
+- **3797731_[1-2]**: H25 (E42), the replicate pair for the solar shift with `:traj` (76 × 24 h, seed 25, the new storage quantities), `--time=1-06:00:00`; then `bash hpc/collect.sh H25` and the rules of `campaigns/H25/campaign.toml`.
 - **3796801_4**: H24 line 4 (replica 40 × 6 h with `:traj`, K = 256), the one resume of `H24-traj40_6h-3661064_4` from production step
   1 100 of 1 500 (stopped at its 30 h limit: 49 s per step, the estimate was 9 h), `--time=14:00:00`. Then collect H24 and read it against
   H21 line 4 (`criterion.jl --prod-steps 1500` on the baseline).

@@ -69,3 +69,8 @@ comparators: H21 line 2's window, H24's arms). Rules 1 and 2: the per-chain mean
 and of the Q rows named above, per side the 4 chain means, SE = sd/2, combined; the pooled H24 + H25 reading takes the 8 chains per side;
 the blocks of 300 steps (30 records) over the whole run give the time course (the scripts of the H24 solar readout,
 results/h24_solar/blocks.jl, read ktot and Q this way). Check the EM loglik line of the two run.logs against H21's first."""
+commit = "6fe1d35f30a47b84596cf644ce96972489942358"
+created = "2026-12-04T18:00:54+01:00"
+code = "/p/projects/coen/esm/campaigns/H25/code"
+runs = "/p/tmp/hellmann/esm/runs/H25"
+archive = "/p/projects/coen/esm/archive/H25"
