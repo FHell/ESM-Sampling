@@ -5,6 +5,9 @@
 #
 #   bash hpc/new_campaign.sh <campaign id, e.g. H2> [<commit-ish, default: HEAD of the clone>]
 set -euo pipefail
+# ESM_REACTANT_VARIANT=cuda|cpu (default cuda, not the clone's: the variant is a property of the campaign's
+# worktree, docs/system/hpc.md §3)
+export ESM_REACTANT_VARIANT="${ESM_REACTANT_VARIANT:-cuda}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/env.sh"
 esm_dirs
@@ -32,6 +35,7 @@ created = "$(date -Iseconds)"
 code = "$cdir/code"
 runs = "$ESM_SCRATCH/runs/$id"
 archive = "$ESM_PROJ/archive/$id"
+reactant = "$ESM_REACTANT_VARIANT"   # Reactant variant of the code worktree (hpc.md §3)
 question = ""        # fill in: the question of the row in docs/campaigns.md
 design = ""          # fill in: configurations, sizes, seeds, resources
 EOF
@@ -43,6 +47,7 @@ created = "$(date -Iseconds)"
 code = "$cdir/code"
 runs = "$ESM_SCRATCH/runs/$id"
 archive = "$ESM_PROJ/archive/$id"
+reactant = "$ESM_REACTANT_VARIANT"
 EOF
 fi
 echo "new_campaign: $id at $(git -C "$ESM_CODE" rev-parse --short "$commit"); code in $cdir/code"

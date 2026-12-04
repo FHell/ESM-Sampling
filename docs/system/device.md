@@ -603,7 +603,7 @@ bound.
    the chains' level (`lift_bias!`, as the CPU driver);
 2. `nchains` chain starts as in the CPU driver, all with the weather of the set-up state;
 3. `pack`, `to_device`, `plan` (schedule and index tables), upload, and two compiles on the
-   backend `device_backend`: the operation sweeps (traced count; several programs for a large plan, §4.1) and the capacity pass.
+   backend `device_backend` (config key, default `"gpu"`; `run_device.jl` sets `"cpu"` when `ESM_REACTANT_VARIANT=cpu`, i.e. in a checkout prepared with the CPU-only Reactant, [hpc.md](hpc.md) §3; tests and `compile_probe.jl` set the CPU backend themselves): the operation sweeps (traced count; several programs for a large plan, §4.1) and the capacity pass.
    `merged = true` compiles them as one program per checkpoint (`sweep_program`, bitwise equal).
    It takes about 5× longer to compile for one dispatch saved per checkpoint, so it is not the
    default;

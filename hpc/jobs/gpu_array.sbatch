@@ -24,6 +24,7 @@
 ESM_PROJ=${ESM_PROJ:-/p/projects/coen/esm}
 code="$ESM_PROJ/campaigns/$1/code"
 line=$(sed -n "${SLURM_ARRAY_TASK_ID}p" "$code/$2")
+(source "$code/hpc/env.sh" && esm_need_variant cuda) || exit 2   # a GPU job needs a cuda checkout
 [ -n "$line" ] || { echo "no line $SLURM_ARRAY_TASK_ID in $2" >&2; exit 2; }
 read -r -a args <<< "$line"
 envs=()

@@ -11,6 +11,8 @@
 using ESMSampling, ESMDevice
 get(ENV, "ESM_IGNORE_SIGTERM", "") == "1" && ESMSampling.ignore_sigterm()
 cfg = ESMSampling.load_config(ARGS[1])
+# the cpu Reactant variant (hpc/env.sh, ESM_REACTANT_VARIANT=cpu) has no GPU backend: compile for the CPU
+get(ENV, "ESM_REACTANT_VARIANT", "") == "cpu" && (cfg.device_backend = "cpu")
 D = get(ENV, "FLOAT", "64") == "32" ? ESMDevice.F32 : ESMDevice
 sync = get(ENV, "SYNC", "1") != "0"
 if haskey(ENV, "FAMILIES") || haskey(ENV, "ADAPT")

@@ -80,7 +80,8 @@ export ESM_COMMIT="$commit" ESM_RUN_ID="$run_id" ESM_DATA_SHA="$data_sha"
 
 case "$mode" in
     cpu)    cmd=(julia --project=. -t "$threads" scripts/run.jl "$rundir/config.toml") ;;
-    device) cmd=(julia --project=device -t "$threads" device/scripts/run_device.jl "$rundir/config.toml") ;;
+    device) esm_need_variant cpunode || exit 2   # a cuda checkout needs the driver on this node
+            cmd=(julia --project=device -t "$threads" device/scripts/run_device.jl "$rundir/config.toml") ;;
     script) s="${1:?run.sh: script mode needs a path}"; shift
             proj=.; case "$s" in device/*) proj=device ;; esac       # device scripts need ESMDevice
             cmd=(julia --project=$proj -t "$threads" "$s" "$rundir/config.toml" "$@") ;;
@@ -107,6 +108,7 @@ export ESM_ATTEMPT="$restarts"          # the attempt of this run, for the stage
     echo "data = \"$data_path\""
     echo "data_sha = \"$data_sha\""
     echo "mode = \"$mode\""
+    echo "reactant = \"$ESM_REACTANT_VARIANT\""
     echo "command = \"${cmd[*]}\""
     echo "job_id = \"$jobid\""
     echo "array_task = \"${SLURM_ARRAY_TASK_ID:-}\""

@@ -16,7 +16,7 @@
 #SBATCH --output=/p/tmp/hellmann/esm/logs/%x-%j.out
 ESM_PROJ=${ESM_PROJ:-/p/projects/coen/esm}
 code="$ESM_PROJ/campaigns/$1/code"
-source "$code/hpc/env.sh"; esm_load_julia || exit 2
+source "$code/hpc/env.sh"; esm_need_variant cuda || exit 2; esm_load_julia || exit 2
 export JULIA_PKG_OFFLINE=true TMPDIR=/localscratch/$USER/$SLURM_JOB_ID; mkdir -p "$TMPDIR"; trap 'rm -rf "$TMPDIR"' EXIT
 cd "$code"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv

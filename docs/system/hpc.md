@@ -72,24 +72,36 @@ overridden before sourcing it); `hpc/prepare_env.sh [<code dir>]` prepares a cod
 
 1. clones the repository if the clone does not exist;
 2. links `data/` to the project's data;
-3. writes `device/LocalPreferences.toml` with `[Reactant_jll] gpu = "cuda"`, `gpu_version =
-   "13.1"`. The variant that counts is the one `Reactant_jll` fixes when it is precompiled, and the
-   environment variables `REACTANT_GPU`, `REACTANT_GPU_VERSION` (set in `env.sh`; 12.9 for CUDA 12
-   drivers) override everything else there. The preference file alone has no effect: Julia honours
-   a package's preferences only if the project lists it (`[deps]` or `[extras]`), and `Reactant_jll`
-   is an indirect dependency. Without either, Reactant detects the driver and picks CUDA where one
-   is present. **Status: deviation**, the file is misleading; to be removed or the package listed.
-   The CUDA build needs `libcuda.so.1` to load at all, even for the CPU backend.
-   **The CPU-only variant** (`REACTANT_GPU=none`, `REACTANT_GPU_VERSION=none` at precompile time
-   and in the job) has no CUDA dependency and runs the device code compiled on Reactant's CPU
-   backend on the CPU compute nodes (checked 2026-12-04, job 3812445 on `csp14c03`: `test_rounds.jl`
-   and `test_langevin_dev.jl`, compiled = arrays). Its compiled caches must not mix with the CUDA
-   ones (the variable is not part of the cache key): a separate first depot
-   (`ESM_JULIA_DEPOT=$ESM_PROJ/env/julia_depot_cpu:$ESM_PROJ/env/julia_depot`) and a checkout whose
-   `device/Project.toml` lists `Reactant_jll` under `[extras]` with the preference `gpu = "none"`
-   (so the shared depot's CUDA caches are stale there). The prototype is the worktree
-   `$ESM_PROJ/devtest/cpu-reactant`. **Status: missing**: the option in `prepare_env.sh`,
-   `new_campaign.sh` and the job templates;
+3. fixes the **Reactant variant** of the checkout and writes `device/LocalPreferences.toml`
+   (untracked) from it. Reactant ships two binaries of `libReactantExtra.so`: the CUDA build
+   (needs `libcuda.so.1` just to load, even for the CPU backend; the CPU compute nodes have no
+   NVIDIA driver) and a CPU-only build (no CUDA dependency). `Reactant_jll` fixes the variant
+   when it is precompiled: the environment variables `REACTANT_GPU`, `REACTANT_GPU_VERSION`
+   override everything, then the preferences `gpu`, `gpu_version`, then the driver detection.
+   Julia honours a package's preferences only if the project lists it, so `device/Project.toml`
+   lists `Reactant_jll` under `[extras]`; the preferences then count and enter the precompile
+   cache key. The variant is a property of the checkout, `ESM_REACTANT_VARIANT` (`cuda` or
+   `cpu`):
+   - `hpc/env.sh` (sourced by every job template and `run.sh` of the checkout) takes it from
+     the environment, else from the checkout's `device/LocalPreferences.toml` (`gpu = "none"`:
+     `cpu`), else `cuda`, and sets `REACTANT_GPU`/`REACTANT_GPU_VERSION` (`cuda`/`13.1`, 12.9
+     for CUDA 12 drivers, overridable; `none`/`none`) and `JULIA_DEPOT_PATH`: `cuda`
+     `$ESM_PROJ/env/julia_depot`; `cpu` `$ESM_PROJ/env/julia_depot_cpu:$ESM_PROJ/env/julia_depot`
+     (first depot for the CPU compiled caches and artifact, the shared one read for packages),
+     both unless `ESM_JULIA_DEPOT` is set. No `--export` is needed at submission;
+   - `ESM_REACTANT_VARIANT=cpu bash hpc/prepare_env.sh <dir>` prepares a cpu checkout (default:
+     the variant of the directory's existing preferences, else `cuda`); it checks that
+     `Reactant_jll`'s compiled cache carries the variant (`Reactant.Reactant_jll.host_platform`),
+     drops only that package's cache files of the first depot and recompiles if not, and ends
+     with one line `reactant_variant gpu=none|cuda lib=<artifact>/libReactantExtra.so`; the
+     variant, depot and this line go to `$ESM_PROJ/env/ENVIRONMENT.toml`;
+   - `ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh <id>` makes the campaign's worktree a cpu
+     checkout (default `cuda`); `campaign.toml` gets `reactant = "cpu"|"cuda"`, `run.toml`
+     `reactant = …` per attempt;
+   - a device run with a cpu checkout compiles for Reactant's CPU backend (`run_device.jl` sets
+     `device_backend = "cpu"`, [device.md](device.md) §6). The GPU templates refuse a cpu
+     checkout; `run.sh` in `device` mode refuses a cuda checkout on a node without
+     `libcuda.so.1` (use a cpu checkout). CPU-mode runs (`scripts/run.jl`) take either variant;
 4. `Pkg.instantiate()` and `Pkg.precompile()` for both projects, with
    `JULIA_CPU_TARGET="generic;znver4,clone_all"` (login and compute nodes are Zen 4) and 8
    precompile tasks; with `ESM_DEVICE_WORKLOAD` set (`fast`, `all`, `f32`, comma-separated)
@@ -171,13 +183,15 @@ command line. The run record notes the thread plan.
 | `data.sbatch` | 4 cores on a login node, 3 days, requeued | `io` | building the model files that need downloads (§4) |
 | `era5.sbatch` | 4 cores, 48 GB, 24 h, requeued | `standby` | `model256_era5.h5` from the cluster's ERA5 folder (§4) |
 | `h0_cpu.sbatch`, `h0_gpu.sbatch` | 8 cores, requeued; 1 H100 + 16 cores | `standby`; `gpushort` | campaign H0: offline load, deterministic tests, a smoke run; Reactant on the H100, a family profile |
-| `cpu.sbatch` | 8 cores (`-c` to change), 24 h, requeued | `standby` | CPU sampler runs (the default) |
+| `cpu.sbatch` | 8 cores (`-c` to change), 24 h, requeued | `standby` | CPU sampler runs (the default); `device` mode only with a cpu checkout (§3) |
 | `cpu_array.sbatch` | one run per line of a list file, requeued | `standby` | many configurations or seeds (`--array=1-n%k`); a line may start with `NAME=value` environment settings (recorded as `line_env` in run.toml) |
 | `gpu_array.sbatch` | as `cpu_array`, one H100 and 16 cores per task, cancelled when preempted (resume by hand) | `gpupreempt` | many device runs (`--array=1-n%k`); device runs log GPU memory to `gpu_mem.csv` |
 | `build.sbatch` | 16 cores, 12 h, requeued | `standby` | LP solves (e.g. `scripts/lp_reference.jl`), weather-model fits, data preparation, PyPSA-Eur solves; a preempted build starts over, finished cache entries are kept (the MGA sweeps of `lp_baseline.jl` and `pypsa_baseline.py` skip their finished solves) |
 | `gpu.sbatch` | 1 H100, 16 cores, 160 GB, 24 h, cancelled when preempted (resume by hand) | `gpupreempt` | device runs |
 | `cpu_short.sbatch`, `gpu_short.sbatch` | as above, not preempted | `short`, `gpushort` | when preemption would hurt |
 | `analysis.sbatch` | 4 cores, 2 h, requeued | `standby` | diagnostics, summaries |
+
+Variants (§3): `gpu_array`, `gpu`, `gpu_short`, `h0_gpu` need a cuda checkout and refuse a cpu one; `device` mode in `cpu`, `cpu_array`, `cpu_short`, `analysis`, `build` and the tests of `devtest` need a cpu checkout on the CPU nodes (a cuda checkout is refused there); the CPU sampler (`cpu` mode) takes either.
 
 Every template calls the wrapper of the campaign's pinned code:
 

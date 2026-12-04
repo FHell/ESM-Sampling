@@ -18,4 +18,5 @@
 ESM_PROJ=${ESM_PROJ:-/p/projects/coen/esm}
 export TMPDIR=/localscratch/$USER/$SLURM_JOB_ID ESM_TMPDIR_CLEANUP=1; mkdir -p "$TMPDIR"   # removed by run.sh
 c="$1"; cfg="$2"; shift 2
+(source "$ESM_PROJ/campaigns/$c/code/hpc/env.sh" && esm_need_variant cuda) || exit 2   # a GPU job needs a cuda checkout
 exec bash "$ESM_PROJ/campaigns/$c/code/hpc/run.sh" "$c" "$cfg" "${@:-device}"

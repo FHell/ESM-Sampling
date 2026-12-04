@@ -151,11 +151,12 @@ spec being a file of `device/test/` with its variables (`test_comp.jl:CASE=G`, s
 `test_reactant_fams.jl:CASE=A,FAMS=all`); locally each process is niced and capped at 12 GB
 (`DEVTEST_MEM`; case I needs more than 24 GB, 64 GB suffice). On the PIK cluster the tests run on
 login03 (it has the NVIDIA driver; `module load cuda` for GPU work), or on the CPU compute nodes
-with Reactant's CPU-only variant ([hpc.md](hpc.md) §3: the CUDA build loads `libcuda.so.1` even for
-the CPU backend, the nodes lack it): `hpc/jobs/devtest.sbatch <code dir> <spec> …` (standby QOS,
-8 cores, 32 GB, 12 h) with a checkout prepared for that variant, submitted with
-`--export=ALL,ESM_JULIA_DEPOT=$ESM_PROJ/env/julia_depot_cpu:$ESM_PROJ/env/julia_depot,REACTANT_GPU=none,REACTANT_GPU_VERSION=none`
-(job 3812445: `test_rounds.jl` 628 s, `test_langevin_dev.jl` 269 s, both pass); the log is
+with a cpu checkout (`ESM_REACTANT_VARIANT=cpu bash hpc/prepare_env.sh <code dir>`, [hpc.md](hpc.md) §3:
+the CUDA build of Reactant loads `libcuda.so.1` even for the CPU backend, the nodes lack it):
+`sbatch hpc/jobs/devtest.sbatch <code dir> <spec> …` (standby QOS, 8 cores, 32 GB, 12 h); the
+checkout's variant selects the depot and Reactant build through `hpc/env.sh`, no `--export`; a
+cuda checkout is refused on a node without the driver (job 3812445: `test_rounds.jl` 628 s,
+`test_langevin_dev.jl` 269 s, both pass); the log is
 `$ESM_SCRATCH/logs/devtests-<job id>.log`.
 
 > **Status: open.** The capacity part of `test/test_exact.jl` cannot detect invariance

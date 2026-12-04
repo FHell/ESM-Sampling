@@ -194,3 +194,21 @@ commit, and tell the user to push.
 - **A dependency never satisfied:** §3.
 - **The wrapper refuses to run** ("uncommitted changes"): the campaign worktree has modified
   tracked files; do not edit worktrees.
+
+## CPU-only Reactant: device tests and small device runs on standby
+
+The device code runs compiled on Reactant's CPU backend on the CPU compute nodes only with a **cpu
+checkout** (the CUDA build of Reactant needs `libcuda.so.1`; docs/system/hpc.md §3). The variant is a
+property of the checkout, selected by `ESM_REACTANT_VARIANT` at preparation and then by its
+`device/LocalPreferences.toml`; job templates need no extra `--export`.
+
+1. Prepare (login node; the clone's own checkout stays cuda):
+   - a campaign: `ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh <id>`;
+   - a test checkout: `git worktree add --detach $ESM_PROJ/devtest/<name> <commit>` and
+     `ESM_REACTANT_VARIANT=cpu bash hpc/prepare_env.sh $ESM_PROJ/devtest/<name>`.
+   The last output line must read `reactant_variant gpu=none lib=…/julia_depot_cpu/artifacts/…`.
+2. Device tests: `sbatch hpc/jobs/devtest.sbatch <code dir> test_rounds.jl [<spec> …]`.
+3. A small device run: a list line `<config> device` (the config's `device_backend` is overridden by
+   `cpu`) in `sbatch --array=1-<n> [-c 8] hpc/jobs/cpu_array.sbatch <id> campaigns/<id>/list.txt`.
+4. A cuda checkout refuses these on a CPU node, a cpu checkout refuses the `gpu*` templates, with a
+   message saying so.
