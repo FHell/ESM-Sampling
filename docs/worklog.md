@@ -48,6 +48,13 @@ of 104 GW) in the high one** (solar NL 88.8 / DE 30.9 GW against 9.2 / 106.2 GW)
 step in w = log(k + κ_s) must cross Δw ≈ 3.5–4.5 per node by diffusion (√(2η) ≈ 0.04): an estimated 5 000–15 000 steps; the
 replica-averaged drift along the contrast is about zero in the low chain and restoring (−2.1 capex force) in the high one.
 
+**Built in this session (later)**: the capacity pair-exchange step (faf7d03; E43; sampler.md §11.2 item 5b), off by default;
+campaign H26 on the CPU queue (3818362_[1-6], about 2–4 days per line). Reactant's CPU-only variant runs the compiled device code on the
+CPU compute nodes (job 3812445; hpc.md §3: `REACTANT_GPU=none`, a separate first depot; the `LocalPreferences.toml` that `prepare_env.sh`
+writes has no effect). **To do**: make the CPU variant an option of `prepare_env.sh`, `new_campaign.sh` and the job templates (prototype:
+`$ESM_PROJ/devtest/cpu-reactant`, depot `env/julia_depot_cpu`); remove or fix the preference file. **Jobs** (2026-12-04 21:40): H25
+3797731_[1-2] running; H21 line 3 and H24 line 4 resumes running as 3817948_3, 3817949_4; H26 pending in standby.
+
 **What the readings say for the focus**: the mixing half fails in the coarse capacity contrasts (regional solar and onwind), already at
 40 nodes, and neither more local exchanges (H22, H24) nor the seasonal storage move (H24) changes that. The next design question is a move
 for the regional capacity contrasts in the replica sampler (the Langevin step's coarse directions, or what holds the dispatch's response

@@ -100,3 +100,8 @@ field offset and support order as in results/k_haar/sep.jl), Z from contrasts.cs
 separates NL from DE, the one results/k_haar/sep.txt reports for H21 line 1, z 6.66), S with results/k_haar/sep.jl's `iat` on the
 production records (RUNS set to the H26 archive directories; it reads the criterion's lag.csv and cost.csv from its criterion directory:
 point it to results/criterion_h26). Rules 1-4 per line, each pair line against the control of its seed."""
+commit = "faf7d039e323b0716a084be18c6e612a29115e79"
+created = "2026-12-04T21:34:49+01:00"
+code = "/p/projects/coen/esm/campaigns/H26/code"
+runs = "/p/tmp/hellmann/esm/runs/H26"
+archive = "/p/projects/coen/esm/archive/H26"
