@@ -32,6 +32,17 @@ concrete next steps. Update it at the end of every work session.
 
 **Built**: `criterion.jl --prod-steps N` (e86d812; the default byte-identical, the test extended).
 
+**The capacity step per Haar level** (analysis on the H21/H24 records, `results/k_haar/haar_levels.jl`, `sep.jl`; 2026-12-04):
+in w = log(k + κ_s) the target is about equally wide at every Haar level (var coarse/node 0.4–2.1) and the diagonal Langevin step
+relaxes every level as it predicts (τ ≈ var/η, 100–500 steps; τ/τ_pred 0.7–2.6, H₂ up to 4.9; increments 0.76–1.0 of 2η): **a
+per-level preconditioner of the capacity step would buy at most a factor 2**. The slowness is global and diffusive (step √(2η) ≈ 0.045
+against an sd of about 0.5), with ε held at 0.02–0.05 (renewables) and 0.004–0.01 (gas, storage) by the adaptation, D̃ 0.12–0.72.
+Operation sweeps per independent capacity sample (level-median τ_max × sweeps per step; mostly lower bounds): 250–465 at 40 × 24 h,
+510–1 450 at 76 × 24 h, 390–1 160 at 40 × 6 h — the scaling number to follow with H21 line 3. **Solar NL against DE (c2, H21 line 1)
+is two basins by start**: no chain crosses in 3 000 steps, the gap 6.9 within-chain sd and not closing; at 76 nodes the z > 2
+coefficients are mostly single chains wandering (gas c5 offset by start). Hypothesis under test (arrays, the final states): a
+feedback of the unmixed regional dispatch mode on the capacity scores.
+
 **What the readings say for the focus**: the mixing half fails in the coarse capacity contrasts (regional solar and onwind), already at
 40 nodes, and neither more local exchanges (H22, H24) nor the seasonal storage move (H24) changes that. The next design question is a move
 for the regional capacity contrasts in the replica sampler (the Langevin step's coarse directions, or what holds the dispatch's response
