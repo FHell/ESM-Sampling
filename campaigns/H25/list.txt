@@ -1,0 +1,2 @@
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H25/base76.toml device
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H25/traj76.toml device

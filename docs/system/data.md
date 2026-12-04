@@ -39,6 +39,15 @@ Written by h5py in row-major order; Julia reads the axes reversed. Node and unit
 Matrices of traces are stored quantity × sample in Julia (sample × quantity when read with
 h5py). `quantity_names` names the rows.
 
+The monitored quantities end with four seasonal storage quantities (`stored_hydro_level`, `stored_PHS_level`,
+`stored_hydro_contrast`, `stored_PHS_contrast`, in this order, after `price_mean`), in **TWh**. For a storage group (`hydro`,
+`PHS`) with state-of-charge fractions y_u(t) over the cycle (the `T` steps of the finest level, clamped to [0, 1]), hours of
+storage h_u and power k_u (MW, clamped to its box), e(t) = Σ_u y_u(t) h_u k_u is the group's stored energy; the *level* is the
+cycle mean of e and the *contrast* the mean of e over the first ⌊T/2⌋ steps minus its mean over the remaining steps (the
+half-year contrast of the mixing records, [valley.md](../valley.md) §4.1, the same units: H23's plateau at 40 × 24 h is −10.15 TWh).
+Computed on the host from the downloaded state at every record (`stored_energy_stats`, `src/chains.jl`); `NaN` for a group the
+model does not hold. Records written before these names existed lack the rows: read `Q` by name through `quantity_names`.
+
 **CPU driver and device runs** (`chains_report`):
 
 | path | content |

@@ -1,0 +1,71 @@
+# Campaign H25 (docs/campaigns.md, row H25; docs/valley.md; docs/system/hpc.md). Prepared on login01; the commit of the code is the one
+# hpc/new_campaign.sh pins (recorded in every run.toml); it must contain the four seasonal storage quantities of the replica records
+# (stored_hydro_level, stored_PHS_level, stored_hydro_contrast, stored_PHS_contrast; docs/system/data.md), else line 2 of the mechanism
+# reading below has no data.
+id = "H25"
+question = """
+Is the solar capacity 4 % higher with the trajectory move (:traj) than without it at 76 x 24 h in the replica-Langevin sampler a real
+shift of the target's sampled distribution or noise, and if real, does it come from the seasonal storage? Campaign H24 (traj76, both76
+against H21 line 2 over its first 1 500 production steps): solar +3.9 % and +4.6 % (7-9 combined SE from the chains' blocks of 15 records,
+3.5 from the four chain means), the sparse arm +1.2 % (1.1); the arms separate from the first 300-600 steps of the warm-up, the baseline's
+own solar rises by 2.3 % within its 3 000 production steps. The explanation to test: without :traj the seasonal hydro storage stays short of
+its plateau (H23's control, 1.6-2.0 TWh at 40 x 24 h), and the dispatch with :traj values solar more. The replica records had no seasonal
+storage quantity; they have it now."""
+design = """
+Two lines, a replicate pair of H24 line 1 and its baseline with one new seed (seed = 25; H21 and H24 ran the default, 1). Both: the
+replica driver (device/scripts/run_device.jl, device mode, gpu_array.sbatch: one H100, 16 cores, 160 GB, gpupreempt), 76 x 24 h, 4 chains
+(low, high, low, high) x 8 replicas + a probe slot = 36 device rows, every family (FAMILIES=all), 1 500 warm-up + 1 500 production steps,
+every replica and Langevin key at its default (the step adaptation and the sweeps per step adapted in the warm-up, frozen in production):
+  line 1, base76.toml   H21 line 2's configuration (campaigns/H21/rep76_24h.toml), nsamples = 1500 (H21: 3 000), seed = 25;
+  line 2, traj76.toml   H24 line 1's configuration (campaigns/H24/traj76.toml): storage_traj = true, storage_traj_k = 64,
+                        storage_traj_steps = [1/32, 1/8, 1/2] (H23 line 2), seed = 25.
+Comparators: H21 line 2 over its first 1 500 production steps (the first 150 production records) and H24 line 1 (traj76), and for the
+pooled reading (rule 1) the two together with these.
+Caveat to check first: the seed enters the chains' random streams and the weather model's EM fit (`weather_model_cached`, seed + 7919;
+src/weather.jl), so a new seed is a replicate only if the fit is the same model. Check, from each run.log: the line "weather model: 4
+regimes, coarse dim 4 per step, EM loglik ..." equals H21's and H24's (-69440.4 at 30 iterations) and the regime fractions (Q regime1-4)
+agree with H21's within their spread; if the fit differs, say so and read the pair as a different-model replicate (the baseline line then
+carries the comparison, not H21/H24)."""
+predictions = """
+Stated before the data. Solar total capacity = the carrier `solar` of `replicas/<c>/ktot` (criterion.jl's carriers.csv, `--prod-steps 1500`,
+read with the analysis below); production steps 1-1 500 = the first 150 production records after the 1 500 warm-up steps.
+Rule 1, noise or real. Take the solar total capacity in production steps 1-1 500, arm (:traj) minus baseline, with the between-chain SE:
+the 4 chain means of each side, SE = sd/2, combined as the root of the sum of squares.
+  "real shift": H25's difference has the same sign as H24's (+3.9 %), and the pooled difference over H24 and H25 (8 chains per side; the
+    H24 baseline is H21 line 2 over its first 1 500 production steps) exceeds 3 combined SE;
+  "noise": H25's difference is below 1 SE, or of the opposite sign;
+  otherwise "inconclusive".
+  If the caveat's check finds a different weather model (decided 2026-12-04 by the main session: no separate chain seed is built), the
+  pooled test is not used: "real shift" then needs H25's difference alone to have H24's sign and exceed 2 combined SE (the two
+  replicates' joint chance of that under noise is small); "noise" and "inconclusive" as above.
+Rule 2, mechanism. From the new quantities of Q (`chains/<c>/Q`, rows stored_hydro_contrast, stored_hydro_level, stored_PHS_contrast,
+stored_PHS_level; TWh; the contrast = mean stored energy over the first half of the cycle minus the second half, system-wide; H23's
+plateau at 40 x 24 h is -10.15 TWh), both lines, production steps 1-1 500, with the same SE:
+  "seasonal storage": the baseline's hydro half-year contrast is less negative than :traj's by more than 3 combined SE (the direction of
+    H23's control). Stronger evidence if the solar difference shrinks where the baseline's contrast approaches :traj's: blocks of 300
+    steps over the whole run, solar difference and contrast difference per block;
+  "not the storage": the hydro contrasts agree within 2 SE while the solar difference is real (rule 1).
+Also read: the sweeps per step per chain at the end of the warm-up (`replicas/<c>/inner`), and the criterion tables (criterion.jl, both lines,
+--prod-steps 1500: carriers, contrasts, lag, cost) against H24 line 1 and H21 line 2's window, as a replicate of H24's reading for the
+trajectory arm ("partly": the largest sweeps per step 3-4, or the mean lower by a factor 1.5 with the largest unchanged)."""
+list = "campaigns/H25/list.txt"
+create = "bash hpc/new_campaign.sh H25"
+submit = """sbatch --time=1-06:00:00 --array=1-2 hpc/jobs/gpu_array.sbatch H25 campaigns/H25/list.txt   # 76 x 24 h, baseline and :traj, seed 25"""
+resume = """A preempted task (gpupreempt cancels it after its snapshot, it does not requeue; docs/system/hpc.md §5) is resumed by hand under
+its run id: sbatch --export=ALL,RUN_ID=<run id> --time=<the remaining estimate> --array=<line> hpc/jobs/gpu_array.sbatch H25
+campaigns/H25/list.txt (after a campaign: sacct -X -u $USER -S <date> -s PR). The replica driver snapshots every 20 minutes with the
+sweeps per step and the Langevin steps."""
+collect = "bash hpc/collect.sh H25   # summaries; out.h5 stays in the archive; run the criterion on the archive directories"
+estimates = """From H24 line 1 (traj76, 10 h in all) and H21 line 2 (76 x 24 h at six sweeps per step: about 19 s per step in production, the
+warm-up ended after 3.6 h; 1 500 + 1 500 steps: 0.8 h setup and compile + the warm-up + 1 500 x 19 s = 7.9 h of production): line 1 about
+12-15 h, line 2 about 10 h (:traj adds 2-5 % per sweep). --time=1-06:00:00 for both (the baseline's steps are slower: up to 19 s, and
+22 h in the worst case of ten sweeps per step from mid warm-up). GPU memory: H21 9.3 GB, :traj adds 0.6 GB. About 22-25 GPU-hours in all."""
+analysis = """
+After collect (summaries) and with the archive (out.h5, read only), from the repository root:
+  julia --project=. scripts/replicas/criterion.jl --prod-steps 1500 results/criterion_h25 \\
+      /p/projects/coen/esm/archive/H25/H25-base76-<job>_1 /p/projects/coen/esm/archive/H25/H25-traj76-<job>_2
+(`--prod-steps` keeps the first 1 500 production steps; results/criterion_h21h24_w1500 and results/criterion_h21h24 have the
+comparators: H21 line 2's window, H24's arms). Rules 1 and 2: the per-chain means over the first 150 production records of ktot (solar)
+and of the Q rows named above, per side the 4 chain means, SE = sd/2, combined; the pooled H24 + H25 reading takes the 8 chains per side;
+the blocks of 300 steps (30 records) over the whole run give the time course (the scripts of the H24 solar readout,
+results/h24_solar/blocks.jl, read ktot and Q this way). Check the EM loglik line of the two run.logs against H21's first."""

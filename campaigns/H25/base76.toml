@@ -1,0 +1,23 @@
+# Campaign H25 (docs/campaigns.md, row H25; campaigns/H25/campaign.toml): replicate of campaign H24's solar finding at
+# 76 nodes x 24 h with a new seed: the baseline: H21 line 2's configuration (campaigns/H21/rep76_24h.toml) with the production cut to 1500 steps.
+# 1500 warm-up + 1500 production steps; seed = 25 (H21 and H24: the default, 1); the seed enters the chains' random streams and the weather
+# model's EM fit (src/weather.jl): the log's EM loglik line must equal H21's (-69440.4), else the target differs (campaigns/H25/campaign.toml).
+data = "data/processed/model76.h5"
+out = "results/h25_base76.h5"
+basis = "haar"
+storage = "soc"
+renewables = "load"
+measure = "physical"
+levels = [[10, 24], [76, 24]]
+init = "heuristic"
+use_bias = false
+nchains = 4
+chain_starts = ["low", "high"]
+mlda_warmup = 1500
+nsamples = 1500
+device_backend = "gpu"
+device_sweeps = 10              # replica steps per host checkpoint
+device_sampler = "replicas"
+replicas = 8
+checkpoint_minutes = 20
+seed = 25

@@ -21,10 +21,36 @@ function monitor_names(P::Problem)
         push!(names, "$(f.name)_$c")
     end
     append!(names, ["line_loading_mean", "H2_soc_mean", "price_loadweighted", "price_mean"])
+    append!(names, STORED_ENERGY_NAMES)
     return names
 end
 
-"Monitored quantities of a state: `quantities` plus per-country capacities, line loading, H₂ SoC, prices."
+"Names of the seasonal storage quantities that end the monitored quantities (`stored_energy_stats`), in TWh."
+const STORED_ENERGY_NAMES = ["stored_hydro_level", "stored_PHS_level", "stored_hydro_contrast", "stored_PHS_contrast"]
+
+"""
+    stored_energy_stats(E, k, Y, carrier) -> (level, contrast)
+
+System-wide stored energy of the storage group `carrier` ("hydro", "PHS") in TWh: with e_u(t) = y_u(t) h_u k_u
+(state of charge fraction `Y[fe][u, t]` of the cycle, hours of storage h_u, power k_u in MW; k clamped to its box
+as the energy model does) the cycle mean of Σ_u e_u (`level`), and `contrast` = the mean over the first ⌊T/2⌋ steps
+minus the mean over the remaining steps (the half-year contrast of docs/valley.md §4.1: the depth-0 coefficient
+of the path Haar basis of the opmix records, in the same units and with the same halves). `k`: the capacity
+field values per k field (`kc` of the energy model); `NaN` for a group the state does not hold.
+"""
+function stored_energy_stats(E::EnergyModel, kc, Y, carrier::AbstractString)
+    si = findfirst(st -> st.carrier == carrier, E.stors)
+    si === nothing && return (NaN, NaN)
+    st = E.stors[si]
+    y = Y[st.fe]
+    T = size(y, 2)
+    kv = st.kf > 0 ? kc[st.kf] : st.kfix
+    e = [sum(clamp(y[i, t], 0.0, 1.0) * st.hours[i] * kv[i] for i in eachindex(st.bus); init=0.0) for t in 1:T]   # MWh per step
+    n1 = T ÷ 2
+    return (mean(e) / 1e6, (mean(@view e[1:n1]) - mean(@view e[n1+1:end])) / 1e6)
+end
+
+"Monitored quantities of a state: `quantities` plus per-country capacities, line loading, H₂ SoC, prices, seasonal storage."
 function monitor_quantities(P::Problem, s::State; LM=nothing)
     E = P.E
     sys = E.sys
@@ -49,6 +75,9 @@ function monitor_quantities(P::Problem, s::State; LM=nothing)
     d = max.(Xn[1], 0.0)
     push!(q, sum(pc .* d) / max(sum(d), 1e-9))
     push!(q, mean(pc))
+    kc = [clamp.(vec(nodevals(s.k, lk, E.kspecs, f)), sp.lo, sp.hi) for (f, sp) in enumerate(E.kspecs)]
+    hyd, phs = stored_energy_stats(E, kc, LC.Y, "hydro"), stored_energy_stats(E, kc, LC.Y, "PHS")
+    append!(q, (hyd[1], phs[1], hyd[2], phs[2]))
     return q
 end
 

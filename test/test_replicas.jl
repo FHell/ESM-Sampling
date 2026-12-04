@@ -405,4 +405,32 @@ if isfile(joinpath(@__DIR__, "..", "data", "processed", "model.h5"))
             @test all(sum(K[off[g]+1:off[g+1], j]) ≈ kt[g, j] for g in eachindex(lens), j in axes(K, 2))
         end
     end
+
+    @testset "monitored quantities: seasonal storage (hydro, PHS) level and half-year contrast" begin
+        E = PR.E
+        @test RP.STORED_ENERGY_NAMES == ["stored_hydro_level", "stored_PHS_level", "stored_hydro_contrast", "stored_PHS_contrast"]
+        @test RP.monitor_names(PR)[end-3:end] == RP.STORED_ENERGY_NAMES
+        rngS = MersenneTwister(21)
+        for carrier in ("hydro", "PHS"), T in (8, 9)               # even and odd cycle: the first half has ⌊T/2⌋ steps
+            si = findfirst(st -> st.carrier == carrier, E.stors)
+            @test si !== nothing
+            st = E.stors[si]
+            Y = [zeros(1, T) for _ in E.vspecs]                      # the v fields (LC.Y); the storage fields get fractions beyond [0, 1]: clamped
+            for g in E.stors; Y[g.fe] = rand(rngS, length(g.bus), T) .* 1.2 .- 0.1; end
+            kc = [rand(rngS, length(sp.B.support)) .* 1e3 for sp in E.kspecs]
+            kv = st.kf > 0 ? kc[st.kf] : st.kfix
+            e(t) = sum(clamp(Y[st.fe][i, t], 0, 1) * st.hours[i] * kv[i] for i in eachindex(st.bus))    # MWh
+            lev, con = RP.stored_energy_stats(E, kc, Y, carrier)
+            @test lev ≈ sum(e, 1:T) / T / 1e6
+            @test con ≈ (sum(e, 1:T÷2) / (T ÷ 2) - sum(e, T÷2+1:T) / (T - T ÷ 2)) / 1e6
+        end
+        # a constant filling has contrast 0; a half-cycle step has the full contrast
+        Yc = [zeros(1, 6) for _ in E.vspecs]
+        for g in E.stors; Yc[g.fe] = fill(0.5, length(g.bus), 6); end
+        kc = [ones(length(sp.B.support)) for sp in E.kspecs]
+        @test abs(RP.stored_energy_stats(E, kc, Yc, "hydro")[2]) < 1e-12
+        # the monitored quantities of a state end with the four values, finite for the model's hydro and PHS
+        q = RP.monitor_quantities(PR, sR)
+        @test length(q) == length(RP.monitor_names(PR)) && all(isfinite, q[end-3:end]) && q[end-3] > 0 && q[end-2] > 0
+    end
 end
