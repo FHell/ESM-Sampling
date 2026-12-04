@@ -1,0 +1,16 @@
+init = "heuristic"
+measure = "physical"
+data = "data/processed/model256.h5"
+weather_year = 2013
+checkpoint_minutes = 20.0
+device_backend = "gpu"
+out = "/p/tmp/hellmann/esm/runs/H22/H22-n256_24h_packN4-3658921_2/out.h5"
+cache_dir = "/p/tmp/hellmann/esm/cache"
+levels = [[10, 24], [256, 24]]
+use_bias = false
+basis = "flow"
+cache_mirror = "/p/projects/coen/esm/cache"
+sparse_pack = 0.25
+nchains = 4
+stop_file = "/p/tmp/hellmann/esm/runs/H22/H22-n256_24h_packN4-3658921_2/STOP"
+checkpoint = "/p/tmp/hellmann/esm/runs/H22/H22-n256_24h_packN4-3658921_2/snapshot.h5"

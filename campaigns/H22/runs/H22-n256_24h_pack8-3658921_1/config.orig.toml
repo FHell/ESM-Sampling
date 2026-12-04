@@ -1,0 +1,17 @@
+# Campaign H22 (docs/campaigns.md, row H22; campaigns/H22/campaign.toml), arm A: a copy of campaigns/H15/n256_24h.toml (256 nodes,
+# 24 h steps, weather year 2013, heuristic capacities at the daily reference level; run by device/scripts/opmix_device.jl
+# through hpc/run.sh in script mode, which sets out, checkpoint, stop_file and the caches) with `basis = "flow"` (the transport
+# modes of the proxy PCA give :tcut and :tcutw their sites) and `sparse_pack` = 8 (sites per step of the sparse families
+# and :sxpair; below 1 a fraction of N: 0.25 = N/4 = 64). The two arms differ in `sparse_pack` (and `out`) alone.
+out = "results/h22_n256_24h_pack8.h5"
+data = "data/processed/model256.h5"
+basis = "flow"
+measure = "physical"
+levels = [[10, 24], [256, 24]]
+init = "heuristic"
+use_bias = false
+weather_year = 2013             # the historical year of every rung (opmix_problem)
+nchains = 4
+device_backend = "gpu"
+checkpoint_minutes = 20.0
+sparse_pack = 8
