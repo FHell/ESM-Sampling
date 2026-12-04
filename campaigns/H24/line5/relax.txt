@@ -1,0 +1,15 @@
+H24L5 plateau(last 1000 sweeps) = [-5.186, -5.089, -5.434, -5.092]
+  chain 1A start 2.66 dist -7.85 TWh  t(63%)=400 sweeps  slope3000-6000=-1.33e-04 TWh/sweep
+  chain 2A start 2.75 dist -7.84 TWh  t(63%)=450 sweeps  slope3000-6000=-1.43e-04 TWh/sweep
+  chain 3B start -3.83 dist -1.61 TWh  t(63%)=350 sweeps  slope3000-6000=-7.31e-05 TWh/sweep
+  chain 4B start -3.87 dist -1.23 TWh  t(63%)=300 sweeps  slope3000-6000=1.67e-04 TWh/sweep
+H23L2 plateau(last 1000 sweeps) = [-10.148, -10.171, -10.122, -10.213]
+  chain 1A start 0.23 dist -10.38 TWh  t(63%)=150 sweeps  slope3000-6000=-4.43e-05 TWh/sweep
+  chain 2A start 0.25 dist -10.42 TWh  t(63%)=150 sweeps  slope3000-6000=-7.52e-05 TWh/sweep
+  chain 3B start -5.07 dist -5.06 TWh  t(63%)=300 sweeps  slope3000-6000=3.01e-05 TWh/sweep
+  chain 4B start -5.13 dist -5.08 TWh  t(63%)=350 sweeps  slope3000-6000=1.96e-06 TWh/sweep
+H23L1 plateau(last 1000 sweeps) = [-8.517, -8.208, -8.717, -8.236]
+  chain 1A start 1.30 dist -9.82 TWh  t(63%)=200 sweeps  slope3000-6000=8.31e-05 TWh/sweep
+  chain 2A start 1.35 dist -9.56 TWh  t(63%)=200 sweeps  slope3000-6000=5.41e-05 TWh/sweep
+  chain 3B start -4.65 dist -4.07 TWh  t(63%)=800 sweeps  slope3000-6000=-1.14e-04 TWh/sweep
+  chain 4B start -4.69 dist -3.54 TWh  t(63%)=400 sweeps  slope3000-6000=-7.87e-05 TWh/sweep

@@ -1,7 +1,10 @@
 # The end-to-end criterion on the records of replica–Langevin runs (campaign H21; criterion_lib.jl
 # for the estimators and their exact rules; docs/system/data.md "Replica criterion").
 #
-#   julia --project=. scripts/replicas/criterion.jl <out dir> <run dir> [<run dir> ...]
+#   julia --project=. scripts/replicas/criterion.jl [--prod-steps N] <out dir> <run dir> [<run dir> ...]
+#
+# `--prod-steps N` (or env CRITERION_PROD_STEPS) ignores every record and probe past production step N
+# (`window_run`); without it the whole production is read.
 #
 # A run dir holds out.h5 (the replica records, `replicas/<c>/...`), config.toml (the run's
 # configuration; its `data` path is read from the repository root: run from there), summary_device.toml
@@ -49,9 +52,33 @@ function read_run(dir::AbstractString)
              inner=vec(rd(f, g * "inner")), time=rd(f, g * "time"), probe=pr, eta_w=rd(f, g * "eta_w"),
              Q=haskey(f, "chains/$c/Q") ? rd(f, "chains/$c/Q") : nothing)
         end
-        return (; cfg, prof, spc, chains, carriers=String.(rd(f, "replicas/carriers")), dir,
+        return (; cfg, prof, spc, chains, steps=cfg.mlda_warmup + cfg.nsamples, carriers=String.(rd(f, "replicas/carriers")), dir,
                 qnames=haskey(f, "quantity_names") ? String.(rd(f, "quantity_names")) : String[])
     end
+end
+
+"""
+    window_run(R, prod_steps) -> R
+
+The run R (`read_run`) cut to its first `prod_steps` production steps: every record of a step beyond
+`mlda_warmup + prod_steps` is dropped (carriers, knodes, Q, inner, time, eta_w) together with the probes
+of those steps, and `R.steps` becomes `mlda_warmup + prod_steps`. `nothing` or a window at least as long as
+the production returns R unchanged.
+"""
+function window_run(R, prod_steps)
+    (prod_steps === nothing || R.steps <= R.cfg.mlda_warmup + prod_steps) && return R
+    prod_steps >= 0 || error("window_run: prod_steps = $prod_steps")
+    nrec = size(R.chains[1].ktot, 2)
+    keep = min(nrec, R.cfg.mlda_warmup ÷ R.spc + prod_steps ÷ R.spc)
+    lastcol(A, n) = A isa AbstractArray && ndims(A) >= 2 && size(A, ndims(A)) == n ? A[ntuple(_ -> Colon(), ndims(A) - 1)..., 1:keep] : A
+    chains = map(R.chains) do c
+        np = haskey(c.probe, "it") ? size(c.probe["it"], 2) : 0
+        sel = np > 0 ? findall(<=(R.cfg.mlda_warmup + prod_steps), c.probe["it"][1, :]) : Int[]
+        pr = Dict{String,Any}(k => (np > 0 && ndims(v) >= 2 && size(v, ndims(v)) == np ? v[ntuple(_ -> Colon(), ndims(v) - 1)..., sel] : v) for (k, v) in c.probe)
+        merge(c, (; ktot=lastcol(c.ktot, nrec), knodes=c.knodes === nothing ? nothing : lastcol(c.knodes, nrec), inner=c.inner[1:keep],
+                  time=lastcol(c.time, nrec), probe=pr, eta_w=lastcol(c.eta_w, nrec), Q=c.Q === nothing ? nothing : lastcol(c.Q, nrec)))
+    end
+    return merge(R, (; chains, steps=R.cfg.mlda_warmup + prod_steps))
 end
 
 "The criterion of one run: a Dict of tables (vectors of NamedTuples) and scalars."
@@ -115,7 +142,7 @@ function criterion_run(R; P=nothing)
     N, h = levels[end][1], levels[end][2]
     out["cost"] = (; cp..., wall_per_step_s=wps, gpu_h_to_meet_carriers=slow_car, gpu_h_to_meet_contrasts=slow_con,
                    meet_step_carriers=meet_car, meet_step_contrasts=meet_con, N=N, T=8760 ÷ h, hours=h,
-                   rows=cfg.nchains * (cfg.replicas + 1), steps=cfg.mlda_warmup + cfg.nsamples,
+                   rows=cfg.nchains * (cfg.replicas + 1), steps=R.steps,
                    inner_end=maximum(c.inner[end] for c in chains), inner_prod=mean(mean(c.inner[nwarm_rec+1:end]) for c in chains))
     out["totals"] = totals
     return out
@@ -165,12 +192,18 @@ function ladder(outdir, names, Xs, Rs)
 end
 
 function main(args)
-    length(args) >= 2 || error("usage: criterion.jl <out dir> <run dir> [<run dir> ...]")
+    args = collect(String, args)
+    prod_steps = (v = get(ENV, "CRITERION_PROD_STEPS", "")) == "" ? nothing : parse(Int, v)
+    if (i = findfirst(==("--prod-steps"), args)) !== nothing
+        i < length(args) || error("--prod-steps needs a number")
+        prod_steps = parse(Int, args[i+1]); deleteat!(args, i:i+1)
+    end
+    length(args) >= 2 || error("usage: criterion.jl [--prod-steps N] <out dir> <run dir> [<run dir> ...]")
     outdir = args[1]; mkpath(outdir)
     names, Xs, Rs = String[], Any[], Any[]
     Pcache = Dict{String,Any}()
     for dir in args[2:end]
-        R = read_run(dir)
+        R = window_run(read_run(dir), prod_steps)
         key = R.cfg.data * string(R.cfg.levels)
         P = nothing
         if all(c.knodes !== nothing for c in R.chains) || all(c.Q !== nothing for c in R.chains)

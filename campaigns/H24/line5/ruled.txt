@@ -1,0 +1,22 @@
+records per chain in production: 150
+== H24-traj76-3661063_1 (production records 150)
+onwind   arm 4.2697e+05 (SE 2.12e+03)  base 4.2996e+05 (SE 2.04e+03)  diff -2.99e+03  = 1.02 combined SE   [agree]
+solar    arm 1.0723e+06 (SE 4.67e+03)  base 1.0317e+06 (SE 3.28e+03)  diff +4.06e+04  = 7.12 combined SE   [BEYOND 3]
+offwind  arm 1.5151e+05 (SE 977)  base 1.5234e+05 (SE 786)  diff -829  = 0.66 combined SE   [agree]
+gas      arm 1.4957e+05 (SE 984)  base 1.4552e+05 (SE 1.01e+03)  diff +4.06e+03  = 2.88 combined SE   [agree]
+battery  arm 57149 (SE 656)  base 56894 (SE 629)  diff +255  = 0.28 combined SE   [agree]
+H2       arm 6183 (SE 79.7)  base 6119 (SE 77.8)  diff +64  = 0.58 combined SE   [agree]
+== H24-sparse76-3661063_2 (production records 150)
+onwind   arm 4.2576e+05 (SE 1.89e+03)  base 4.2996e+05 (SE 2.04e+03)  diff -4.2e+03  = 1.51 combined SE   [agree]
+solar    arm 1.0444e+06 (SE 3.53e+03)  base 1.0317e+06 (SE 3.28e+03)  diff +1.27e+04  = 2.63 combined SE   [agree]
+offwind  arm 1.5317e+05 (SE 698)  base 1.5234e+05 (SE 786)  diff +834  = 0.79 combined SE   [agree]
+gas      arm 1.4806e+05 (SE 924)  base 1.4552e+05 (SE 1.01e+03)  diff +2.54e+03  = 1.86 combined SE   [agree]
+battery  arm 56695 (SE 620)  base 56894 (SE 629)  diff -200  = 0.23 combined SE   [agree]
+H2       arm 6084.6 (SE 80.3)  base 6119 (SE 77.8)  diff -34.4  = 0.31 combined SE   [agree]
+== H24-both76-3661063_3 (production records 150)
+onwind   arm 4.2304e+05 (SE 2.16e+03)  base 4.2996e+05 (SE 2.04e+03)  diff -6.92e+03  = 2.33 combined SE   [agree]
+solar    arm 1.0788e+06 (SE 3.97e+03)  base 1.0317e+06 (SE 3.28e+03)  diff +4.71e+04  = 9.15 combined SE   [BEYOND 3]
+offwind  arm 1.5253e+05 (SE 854)  base 1.5234e+05 (SE 786)  diff +189  = 0.16 combined SE   [agree]
+gas      arm 1.5021e+05 (SE 903)  base 1.4552e+05 (SE 1.01e+03)  diff +4.69e+03  = 3.47 combined SE   [BEYOND 3]
+battery  arm 56963 (SE 634)  base 56894 (SE 629)  diff +69  = 0.08 combined SE   [agree]
+H2       arm 6174.8 (SE 80.3)  base 6119 (SE 77.8)  diff +55.9  = 0.50 combined SE   [agree]

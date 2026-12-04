@@ -165,7 +165,7 @@ end
             f["replicas/$c/eta_w"] = ones(2, nrec)
             f["replicas/$c/probe/gap"] = fill(0.3, 2, 4)
             f["replicas/$c/probe/dtilde"] = fill(0.7, 1, 4)
-            f["replicas/$c/probe/it"] = [Float64[402, 406, 410, 414]'; ones(1, 4); zeros(1, 4)]
+            f["replicas/$c/probe/it"] = [Float64[402, 406, 590, 610]'; ones(1, 4); zeros(1, 4)]
         end
     end
     R = read_run(dir)
@@ -180,4 +180,35 @@ end
     @test all(isfile(joinpath(dir, "r1", f)) for f in ("carriers.csv", "contrasts.csv", "lag.csv", "cost.csv", "criterion.toml"))
     rows, fits = ladder(dir, ["r1"], [X1], [R])
     @test isfile(joinpath(dir, "ladder.csv")) && isfile(joinpath(dir, "ladder_fits.csv")) && length(rows) == 1
+    # the production window: the full length gives the same results, a shorter one those of the hand-truncated record
+    cmp(A, B) = all(a == b || (a isa Real && b isa Real && isnan(a) && isnan(b)) for (a, b) in zip(A, B))
+    X2 = criterion_run(window_run(R, cfg.nsamples))
+    @test cmp(X2["carriers"], X1["carriers"]) && X2["lag"] == X1["lag"] && X2["cost"].steps == X1["cost"].steps
+    Xo = criterion_run(window_run(R, 10 * cfg.nsamples))
+    @test cmp(Xo["carriers"], X1["carriers"]) && Xo["lag"] == X1["lag"]
+    W = 200                                                         # production steps kept: 200 of 400
+    keep = (cfg.mlda_warmup + W) ÷ spc
+    dir2 = mktempdir()
+    write(joinpath(dir2, "config.toml"), replace(txt, r"nsamples = \d+" => "nsamples = $W"))
+    ML.HDF5.h5open(joinpath(dir2, "out.h5"), "w") do f
+        f["replicas/carriers"] = carriers
+        f["replicas/record_every"] = spc
+        for c in 1:4
+            f["chains/$c/start"] = starts[c]
+            f["replicas/$c/ktot"] = vcat(X[c:c, 1:keep], 2 .* X[c:c, 1:keep])
+            f["replicas/$c/inner"] = fill(Float64(c), 1, keep)
+            f["replicas/$c/time"] = vcat(collect(1.0:keep)', fill(0.1, 1, keep))
+            f["replicas/$c/eta_w"] = ones(2, keep)
+            f["replicas/$c/probe/gap"] = fill(0.3, 2, 3)
+            f["replicas/$c/probe/dtilde"] = fill(0.7, 1, 3)
+            f["replicas/$c/probe/it"] = [Float64[402, 406, 590]'; ones(1, 3); zeros(1, 3)]
+        end
+    end
+    Rt = read_run(dir2)
+    Xt = criterion_run(Rt)
+    Xw = criterion_run(window_run(R, W))
+    @test cmp(Xw["carriers"], Xt["carriers"]) && Xw["lag"] == Xt["lag"]
+    @test Xw["cost"].steps == Xt["cost"].steps == cfg.mlda_warmup + W && Xw["cost"].wall_per_step_s == Xt["cost"].wall_per_step_s
+    @test Xw["cost"].inner_prod == Xt["cost"].inner_prod && all(r.nprobes == 3 for r in Xw["lag"]) && all(r.nprobes == 4 for r in X1["lag"])
+    @test cmp(Xw["carriers"], X1["carriers"]) == false              # the window does change the analysis
 end
