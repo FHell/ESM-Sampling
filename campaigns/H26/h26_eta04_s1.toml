@@ -1,0 +1,23 @@
+# Campaign H26 (docs/campaigns.md, row H26; campaigns/H26/campaign.toml): the capacity pair-exchange step (docs/system/sampler.md
+# §11.2 item 5b) in the CPU replica driver (scripts/run.jl, sampler = "replicas"), 40 nodes x 24 h, the configuration of H21 line 1
+# (campaigns/H21/rep40_24h.toml) as far as the CPU driver has it: 4 chains (low x0.5, high x2, twice) x 8 replicas, every replica
+# and Langevin key at its default (step adaptation, repair pass), 1500 warm-up + 3000 production steps. Line: langevin_pair_eta = 0.04
+# (0: the control, the plain Langevin step bitwise), seed 1.
+data = "data/processed/model.h5"
+out = "results/h26_eta04_s1.h5"
+sampler = "replicas"
+basis = "haar"
+storage = "soc"
+renewables = "load"
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+nchains = 4
+chain_starts = ["low", "high"]
+replicas = 8
+mlda_warmup = 1500
+nsamples = 3000
+checkpoint_minutes = 20
+seed = 1
+langevin_pair_eta = 0.04

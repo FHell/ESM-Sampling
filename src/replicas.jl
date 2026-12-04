@@ -381,18 +381,72 @@ function langevin_update(k::AbstractVector, g::AbstractVector, ξ::AbstractVecto
 end
 
 """
-    langevin_capacities(rng, P, units, Kraw, sk̄, fk; ηw, κs, κmin, clip, box) -> (knew, nclip)
+    langevin_pair_update(k, g, u, ξ; η, κs, κmin, clip_sd, hi) -> (k′, nclip)
+
+The capacity pair-exchange step of one k field (docs/system/sampler.md §11.2, item 5b; the
+transcription of the device's `pair_step`, device/src/pairstep.jl): the nodes in the order of
+`sortperm(u)` (u one uniform per node) are paired 1–2, 3–4, … (an odd one out stays); pair m with
+first node a and second b, u_i = k_i + κ_s, S = u_a + u_b, θ = log u_a − log u_b moves by
+clamp(η d, ±c) + √(2η) ξ[m], d = u_a u_b/S (g_a − g_b) + (u_b − u_a)/S, c = clip_sd √(2η), reflected
+at the floors of both nodes and (with `hi`) at their upper bounds when crossing from inside, once
+each, a longer step then held at the bound it passed; then
+u_a′ = S σ(θ′), u_b′ = S σ(−θ′). g is the Langevin step's gradient −fk + r s̄_k. Returns k′ and the
+number of clipped pair drifts.
+"""
+function langevin_pair_update(k::AbstractVector, g::AbstractVector, u::AbstractVector, ξ::AbstractVector; η::Float64, κs::Float64,
+                              κmin::Float64=1.0, clip_sd::Float64=3.0, hi=nothing)
+    k1 = copy(k)
+    perm = sortperm(u)
+    nclip = 0
+    sl(x) = log(max(x, 1e-30))
+    cl = clip_sd * sqrt(2η)
+    for m in 1:length(k)÷2
+        a, b = perm[2m-1], perm[2m]
+        uA, uB = k[a] + κs, k[b] + κs
+        S = uA + uB
+        f = κmin + κs
+        S > 2f || continue
+        θ = sl(uA) - sl(uB)
+        dθ = η * ((uA * uB / S) * (g[a] - g[b]) + (uB - uA) / S)
+        nclip += abs(dθ) > cl
+        θ1 = θ + clamp(dθ, -cl, cl) + sqrt(2η) * ξ[m]
+        tlo, thi = sl(f) - sl(S - f), sl(S - f) - sl(f)
+        θ1 < tlo && (θ1 = 2tlo - θ1)
+        θ1 > thi && (θ1 = 2thi - θ1)
+        if hi !== nothing
+            uAm, uBm = max(hi[a], κmin + 1.0) + κs, max(hi[b], κmin + 1.0) + κs
+            bhi = S > uAm ? sl(uAm) - sl(S - uAm) : Inf
+            blo = S > uBm ? sl(S - uBm) - sl(uBm) : -Inf
+            (θ1 > bhi && θ <= bhi) && (θ1 = max(2bhi - θ1, tlo))
+            (θ1 < blo && θ >= blo) && (θ1 = min(2blo - θ1, thi))
+            θ <= bhi && (θ1 = min(θ1, bhi))
+            θ >= blo && (θ1 = max(θ1, blo))
+        end
+        θ1 = clamp(θ1, tlo, thi)
+        k1[a] = S / (1 + exp(-θ1)) - κs
+        k1[b] = S / (1 + exp(θ1)) - κs
+    end
+    return k1, nclip
+end
+
+"""
+    langevin_capacities(rng, P, units, Kraw, sk̄, fk; ηw, κs, κmin, clip, box, pair_eta, pair_clip) -> (knew, nclip, npclip)
 
 The Langevin step of every investable k field (in field order; fields with ηw = 0 are frozen
 and draw no noise): drift −fk + r s̄_k from the (replica-averaged) score, one standard normal per
 node from scalar `randn(rng)` calls, `langevin_update` per field (`box`: reflection at the
-upper bound; `clip` a scalar or one value per k field).
+upper bound; `clip` a scalar or one value per k field). With `pair_eta` > 0 the pair-exchange step
+follows on the result (`langevin_pair_update`, same fields and order, same gradient): per field
+one uniform per node (`rand(rng)`, the matching) and one normal per pair (`randn(rng)`), drawn
+after all the Langevin normals. `npclip`: clipped pair drifts (0 when off).
 """
-function langevin_capacities(rng, P::Problem, units, Kraw, sk̄, fk; ηw, κs, κmin::Float64=1.0, clip=Inf, box::Bool=true)
+function langevin_capacities(rng, P::Problem, units, Kraw, sk̄, fk; ηw, κs, κmin::Float64=1.0, clip=Inf, box::Bool=true,
+                             pair_eta::Float64=0.0, pair_clip::Float64=3.0)
     r = P.βk / P.βv
     knew = deepcopy(Kraw)
     nclip = 0
-    for kf in unique(u[4] for u in units)
+    kfs = unique(u[4] for u in units)
+    for kf in kfs
         ηw[kf] == 0 && continue
         ξ = [randn(rng) for _ in eachindex(Kraw[kf])]
         knew[kf], nc = langevin_update(Kraw[kf], -fk[kf] .+ r .* sk̄[kf], ξ; η=ηw[kf], κs=κs[kf], κmin=κmin,
@@ -400,7 +454,19 @@ function langevin_capacities(rng, P::Problem, units, Kraw, sk̄, fk; ηw, κs, �
                                        hi=box ? P.E.kspecs[kf].hi : nothing)
         nclip += nc
     end
-    return knew, nclip
+    npclip = 0
+    if pair_eta > 0
+        for kf in kfs
+            ηw[kf] == 0 && continue
+            n = length(Kraw[kf])
+            u = [rand(rng) for _ in 1:n]
+            ξ = [randn(rng) for _ in 1:n÷2]
+            knew[kf], nc = langevin_pair_update(knew[kf], -fk[kf] .+ r .* sk̄[kf], u, ξ; η=pair_eta, κs=κs[kf], κmin=κmin,
+                                                clip_sd=pair_clip, hi=box ? P.E.kspecs[kf].hi : nothing)
+            npclip += nc
+        end
+    end
+    return knew, nclip, npclip
 end
 
 """
@@ -542,6 +608,8 @@ Base.@kwdef mutable struct ReplicaCtl
     clip::Float64 = 0.02                  # drift clip per step in w (absolute; used when clip_sd = 0)
     clip_sd::Float64 = 3.0                # drift clip per step in units of the noise sd √(2η_f) (0: the absolute clip)
     box::Bool = true                      # reflection at the upper capacity bound
+    pair_eta::Float64 = 0.0               # step η_p in θ = logit of the capacity pair-exchange step (0: off, the plain step bitwise)
+    pair_clip::Float64 = 3.0              # its drift clip in units of the noise sd √(2η_p)
     probe_every::Int = 20                 # lag probe every that many steps (0: off)
     probe_len::Int = 30                   # operation sweeps of a probe at frozen (k, x)
     probe_tail::Int = 15                  # equilibrated score: mean over the last sweeps of the probe
@@ -584,7 +652,7 @@ function ReplicaCtl(cfg::Config, P::Problem)
                       gate_max=cfg.replica_gate_max, gate_min_window=cfg.replica_gate_min_window,
                       gate_max_window=cfg.replica_gate_max_window, gate_win=cfg.replica_gate_win, gate_tol=cfg.replica_gate_tol,
                       ε=fill(cfg.langevin_eps, nk), κs, κmin=cfg.langevin_kmin, clip=cfg.langevin_clip, clip_sd=cfg.langevin_clip_sd,
-                      box=cfg.langevin_box, probe_every=cfg.replica_probe_every, probe_len=cfg.replica_probe_len,
+                      box=cfg.langevin_box, pair_eta=cfg.langevin_pair_eta, pair_clip=cfg.langevin_pair_clip, probe_every=cfg.replica_probe_every, probe_len=cfg.replica_probe_len,
                       probe_tail=cfg.replica_probe_tail, probe_win=cfg.replica_probe_win, probe_avg=cfg.replica_probe_avg,
                       adapt=cfg.langevin_adapt, gap_hi=cfg.langevin_gap_hi, gap_lo=cfg.langevin_gap_lo, eps_min=cfg.langevin_eps_min,
                       eps_max=cfg.langevin_eps_max, stall_max=cfg.langevin_stall_max, inner_max=cfg.replica_inner_max,
@@ -787,13 +855,13 @@ function replica_step!(rng, P::Problem, Ks, LM::LocalModel, units, F::VarFactors
     Φs = ctl.Φ === nothing ? zeros(M) : [ctl.Φ(P, s.xs[end]) for s in R.reps]
     wts = drift_weights(ctl, Φs, R.active)
     sk̄ = [sum(wts[j] .* sks[j][f] for j in 1:M) for f in 1:nk]
-    knew, nclip = langevin_capacities(rng, P, units, Kraw, sk̄, fk; ηw=R.ηw, κs=ctl.κs, κmin=ctl.κmin, clip=step_clip(ctl, R.ηw),
-                                      box=ctl.box)
+    knew, nclip, npclip = langevin_capacities(rng, P, units, Kraw, sk̄, fk; ηw=R.ηw, κs=ctl.κs, κmin=ctl.κmin,
+                                              clip=step_clip(ctl, R.ηw), box=ctl.box, pair_eta=ctl.pair_eta, pair_clip=ctl.pair_clip)
     for j in 1:M
         R.reps[j], _ = follow_capacities!(P, LM, R.reps[j], units, Kraw, knew; κmin=ctl.κmin, repair=repair(j))
     end
     all(s -> s.k == R.reps[1].k, R.reps) || error("replica capacities diverged")
-    return (; it, sks, wts, Φs, moved, nclip, Kraw, knew, rs=masked_means([r .* x for x in sk̄], mask), fk=masked_means(fk, mask),
+    return (; it, sks, wts, Φs, moved, nclip, npclip, Kraw, knew, rs=masked_means([r .* x for x in sk̄], mask), fk=masked_means(fk, mask),
             Γ=capex_stiffness(P, Kraw, fk, mask, ctl.κs), tw)
 end
 
@@ -953,7 +1021,7 @@ end
 
 "Names of the per-step replica records (`replica_record`)."
 const REPLICA_TRACE_KEYS = ("ktot", "knodes", "capex", "op", "shed", "penalty", "pfcost", "weights", "active", "since", "phi", "rs", "fk",
-                            "eta_w", "eps", "inner", "nclip", "moved", "time", "features")
+                            "eta_w", "eps", "inner", "nclip", "npclip", "moved", "time", "features")
 
 "Per-step record of a chain's replicas (columns of `replicas/<c>/<key>`; features stacked replica by replica)."
 function replica_record(P::Problem, R::ReplicaSet, st, kref, t)
@@ -964,6 +1032,7 @@ function replica_record(P::Problem, R::ReplicaSet, st, kref, t)
                 "pfcost" => [s.parts.capex + s.parts.gen + s.parts.storage for s in reps], "weights" => copy(st.wts),
                 "active" => Float64.(R.active), "since" => Float64.(min.(R.since, 10^6)), "phi" => copy(st.Φs), "rs" => st.rs,
                 "fk" => st.fk, "eta_w" => copy(R.ηw), "eps" => copy(R.ε), "inner" => [Float64(R.inner)], "nclip" => [Float64(st.nclip)],
+                "npclip" => [Float64(get(st, :npclip, 0))],
                 "moved" => Float64.(st.moved), "time" => [t, st.tw],
                 "features" => reduce(vcat, [replica_features(P, s, kref) for s in reps]))
 end

@@ -117,7 +117,8 @@ family needs are listed in [moves/adding_a_move.md](moves/adding_a_move.md) §4.
 | `test_kbox_dev.jl` | `kscale` and `kpeak` from a state with raw capacities above their box against the CPU Metropolis forms (arrays and compiled) |
 | `test_kmove_bias.jl`, `test_bias_dev.jl` | not gates: the learned bias is retired (2026-11-06). With the bias lifted to the chains' level: capacity moves with the bias against the CPU Metropolis forms (arrays and compiled); the device bias change of the same proposals against the CPU bias cache (`bias_delta_k`) and against differences of `bias_term`, the aggregates after commits against a fresh pack, and the compiled `delta_bias` against the arrays |
 | `test_driver_parts.jl` | device chain parameters = host chain parameters |
-| `test_langevin_dev.jl` | replica sampler: capacity scores = `capacity_scores`; the Langevin step with the same normals and the dispatch following = `langevin_capacities`, `follow_capacities!` (2 chains × 2 replicas); the weather upload = `compensate_weather!`; then compiled against arrays |
+| `test_langevin_dev.jl` | replica sampler: capacity scores = `capacity_scores`; the Langevin step with the same normals and the dispatch following = `langevin_capacities`, `follow_capacities!` (2 chains × 2 replicas); the same with the pair-exchange step (`langevin_pair_eta` > 0: the CPU's per-field uniforms and pair normals mapped to the device's units and sorted positions) = `langevin_capacities` with `pair_eta`, and with η_p = 0 the CPU step bitwise the plain one; the weather upload = `compensate_weather!`; then compiled against arrays |
+| `test_pairstep.jl` | the capacity pair-exchange step (`pairstep.jl`, sampler.md §11.2 item 5b): (a) the θ-drift against a BigFloat finite difference of log ρ(k(θ)) + log φ(1 − φ) for independent Gamma densities (1e-9); pair_core moves θ by η d; (b) per pair the total kept (1e-14), unpaired, odd and frozen (η_w = 0) units bitwise kept; (c) constructed reflections in θ (the floor of either unit, the upper bound of either unit crossed from inside, none from above or with the box off, the drift clip) and 2000 random interior pairs inside both boxes after one step at η_p = 1e-3, 0.05, 1; (d) the matching from the sort keys an involution within each field, perfect up to one odd unit; on the replica driver's set-up (device_smoke: 40 × 24 h, 2 chains × 2 replicas + probe slot, arrays): (e) η_p = 0 bitwise the plain `lgv_pass` (given noise) and `lgv_pass_rng` (the same stream, nothing more drawn); in the step the pair totals of the Langevin result kept (1e-13); (f) the Langevin program with the pair step compiled by Reactant (CPU backend) = arrays (capacities to 1e-12 relative, all outputs 1e-9 relative), `pair_step` alone compiled = arrays, the RNG form compiled and running |
 | `test_replica_driver.jl` | the device replica driver on arrays against `run_replicas`: weather paths and gate schedule bitwise, the residual drift of the checkpoints; per step the scores, gates, weights, Langevin step and dispatch following against the CPU functions; the device probe (exact copy, frozen slot, scores against `capacity_scores`, the record against `lag_probe`'s formulas, the adaptation); the residual rebuild against `cost_parts` and the row-wise weather upload against the full one (bitwise); stop and resume; the Float32 build uploads Float32 only (A–D without the repair pass); the repair pass (the device's definition): capacities untouched, the cost injected by the following lowered |
 | `test_replica_groups.jl` | the replica driver with the operation sweep as several compiled programs (device.md §4.1, §6.2): on arrays 3 steps with groups of 1 and 2 of 5 families equal the single program bitwise (state of every row, shared capacities, guard counter, the replicas' k and v); with `ESM_DEVICE_COMPILE=1` the grouped operation programs of `replica_programs` equal the single compiled program from the same input and seed, and (unless `GROUPS_DRIVER=0`) a short compiled driver run with a grouped sweep equals the single-program run (replicas' k to 1e-6, profile with the programs); the arrays part takes about 20 minutes on 4 cores (`GROUPS_ARRAYS=0` skips it) |
 | `test_replica_compiled.jl` | the replica driver's six programs compiled against arrays (the probe slots frozen; the operation sweep over all families of `ESM_DEVICE_FAMILIES`, the given uniforms per family of `udim` (`:traj` its 2T + 2) (with more than 12 families, or `ESM_OP_GROUP` set: compiled as the drivers do, one program per group of `plan_groups`, each from the previous group's state; a single program of every family needed over 60 GB), compared after every family's loop, so a difference is localised to the family whose loop first differs; 1e-8 for that chain, which accumulates round-off over the families, 1e-9 for the other programs), the HIGHEST precision of the Float32 contractions, and short compiled runs with probes and the repair pass (its program `rp` runs the operation kernels of the plan's fast families with Reactant's RNG; `ESM_DEVICE_F32=1`: also the Float32 build); only with `ESM_DEVICE_COMPILE=1` |
@@ -149,10 +150,13 @@ case: all in one session exceeds 17 GB. `device/test/run_devtests.sh <spec> …`
 spec being a file of `device/test/` with its variables (`test_comp.jl:CASE=G`, short `comp:G`;
 `test_reactant_fams.jl:CASE=A,FAMS=all`); locally each process is niced and capped at 12 GB
 (`DEVTEST_MEM`; case I needs more than 24 GB, 64 GB suffice). On the PIK cluster the tests run on
-login03 (it has the NVIDIA driver; `module load cuda` for GPU work): the CPU compute nodes lack
-`libcuda.so.1`, which Reactant's CUDA build loads even for the CPU backend, also with the cuda
-module. `hpc/jobs/devtest.sbatch <code dir> <spec> …` (standby QOS, 8 cores, 32 GB, 12 h) thus
-works only on a node with the driver; the log is `$ESM_SCRATCH/logs/devtests-<job id>.log`.
+login03 (it has the NVIDIA driver; `module load cuda` for GPU work), or on the CPU compute nodes
+with Reactant's CPU-only variant ([hpc.md](hpc.md) §3: the CUDA build loads `libcuda.so.1` even for
+the CPU backend, the nodes lack it): `hpc/jobs/devtest.sbatch <code dir> <spec> …` (standby QOS,
+8 cores, 32 GB, 12 h) with a checkout prepared for that variant, submitted with
+`--export=ALL,ESM_JULIA_DEPOT=$ESM_PROJ/env/julia_depot_cpu:$ESM_PROJ/env/julia_depot,REACTANT_GPU=none,REACTANT_GPU_VERSION=none`
+(job 3812445: `test_rounds.jl` 628 s, `test_langevin_dev.jl` 269 s, both pass); the log is
+`$ESM_SCRATCH/logs/devtests-<job id>.log`.
 
 > **Status: open.** The capacity part of `test/test_exact.jl` cannot detect invariance
 > violations of the capacity moves (it missed the `kpeak` slice-width bug, and its result
@@ -271,6 +275,12 @@ snapshot test:
 - **Langevin update** in $w$ with given noise: the drift $\eta((k+\kappa_s)g+1)$, the clip, the
   reflection at $\kappa_{\min}$, at the box when crossing it from below and none from above; the rng
   form (`langevin_capacities` with a `MockRNG`) equals `langevin_update` field by field.
+- **Pair-exchange step** (`langevin_pair_update`, given uniforms and normals): the pairs of
+  `sortperm(u)` keep their totals, $\theta$ moves by the clipped drift and the noise where no bound
+  is in reach, both units stay in $[\kappa_{\min}, \bar k]$, the odd node is kept, the floor
+  reflection in $\theta$; in the one-step test the rng form with `pair_eta` > 0 equals
+  `langevin_update` then `langevin_pair_update` field by field (per field n uniforms and n ÷ 2
+  normals after all the step's normals), and with `pair_eta` = 0 nothing more is drawn.
 - **Dispatch-following maps.** Dispatchable generators alone: their output $c(k)\omega$ unchanged
   at every step and the residuals unchanged; all units: the new capacities exact, the local caches
   equal a rebuild, storage keeps its SoC fractions, the cost of the caches equals the state's;

@@ -1,0 +1,102 @@
+# Campaign H26 (docs/campaigns.md, row H26; docs/system/hpc.md). Prepared on login01 (files only: no hpc/new_campaign.sh yet, no
+# submission); the commit of the code is the one hpc/new_campaign.sh pins (recorded in every run.toml). It must contain the pair-exchange
+# step (device/src/pairstep.jl, `langevin_pair_update` in src/replicas.jl, the config keys langevin_pair_eta, langevin_pair_clip) and the
+# criterion's reading of CPU runs (scripts/replicas/criterion.jl: replicas/record_every defaults to 1).
+id = "H26"
+question = """
+Does the capacity pair-exchange step (docs/system/sampler.md §11.2 item 5b: random pairs of a field's nodes exchange capacity at a
+fixed pair total by a Langevin step in θ = logit of the pair share) let the replica-Langevin chains cross the solar NL-DE mode that
+H21 line 1 (40 x 24 h) did not mix in 3 000 production steps, and at what price in dispatch lag and cost per step? The mode: one solar
+block of about 85 GW at NL1 1 (98.8 % of its 88 GW bound) in the low chains or at DE1 9 (80 % of 104 GW) in the high chains (z 6.66
+on the coarse NL-DE solar contrast); crossing it needs Δw ≈ 3.5-4.5 per node by diffusion at √(2η_w) ≈ 0.04 per step (worklog,
+Status 2026-12-04). The CPU replica driver is the data path (Reactant needs libcuda, absent on the CPU nodes)."""
+design = """
+Six lines (list.txt), each one run of the CPU replica driver (scripts/run.jl, sampler = "replicas"; cpu_array.sbatch, standby,
+requeued, 8 cores) at 40 x 24 h with the configuration of H21 line 1 (campaigns/H21/rep40_24h.toml) as far as the CPU driver has it:
+4 chains (low x0.5, high x2, low, high) x 8 replicas, every replica and Langevin key at its default (the step adaptation and the
+sweeps per step adapted in the warm-up, the repair pass), 1 500 warm-up + 3 000 production steps:
+  lines 1-2  h26_eta0_s{1,2}    langevin_pair_eta = 0     the control (the plain step, bitwise the code before the pair step)
+  lines 3-4  h26_eta01_s{1,2}   langevin_pair_eta = 0.01  noise sd √(2η_p) = 0.14 in θ per step
+  lines 5-6  h26_eta04_s{1,2}   langevin_pair_eta = 0.04  noise sd 0.28 in θ per step
+seeds 1 and 2 (s1, s2); langevin_pair_clip = 3 (default: the drift clip at 3 noise sd, as langevin_clip_sd).
+Keys of H21 line 1 that differ or are ignored on the CPU: device_backend, device_sweeps (the CPU driver records every step; the device
+every 10), device_sampler (the CPU driver: sampler = "replicas"), and the line's environment FAMILIES=all (the device's operation
+families): the CPU's operation sweep is its fine kernel (`fine_kernel`, sampler.md §2), the repair pass its CPU form (time-step subset
+sweeps, sampler.md §11.2 item 6), not the device's sweeps of the fast families. So the control is a new reference, not H21 line 1
+itself: the NL-DE mode has to be seen in it (rule 1) before the pair lines are read against it.
+The seed enters the chains' streams and the weather model's EM fit (seed + 7919, src/weather.jl): seed 1 is H21 line 1's weather
+model (the smoke run's log: "EM loglik -122025.4 (52 its)", as H21 line 1's run.log); seed 2 may be another fit (check its run.log
+line). Each pair line is read against the control of its own seed.
+Choice of η_p (Task 1 predictor, results/pairstep/predictor.jl on the H21 line 1 snapshot, chains 1 (low) and 4 (high), active
+replicas uniform): at the pair (NL1 1, DE1 9) the exchange direction is not flat: S (g_a − g_b) = −64 (low chain) and +247 (high
+chain), far from ±1; the θ-drift per unit η_p is −3.0 (low: θ = +3.35, φ = 0.966) and +21.0 (high: θ = −2.32, φ = 0.089), so in both
+chains it points away from the occupied node, toward the other placement; the θ distance of the two placements is 5.67; the box
+allows θ ∈ [−4.50, +3.79] (low) and [−4.52, +3.19] (high). Over all partners of NL1 1 and DE1 9 the density part of the drift ranges
+from −41 to +64 per unit η_p (medians −0.3 to +6). A node meets a given partner once in 39 steps (40 solar nodes), but every node is
+paired every step, so the block can also move through intermediate nodes. η_p = 0.04: drift per meeting of the pair about 0.12-0.84
+(clip 0.85), the 5.7 in roughly 7-50 meetings of the pair, a few hundred steps through the direct pair alone in the high chain; the
+per-node change per step about Δθ/2 ≈ 0.14 in log capacity (3x the Langevin step's noise sd 0.04-0.05), the risk of dispatch lag.
+η_p = 0.01: four times slower drift, per-node change ≈ 0.07 (1.5x the Langevin noise), lag close to the control's."""
+predictions = """
+Stated before the data. The readouts (analysis below), per line, production steps 1-3 000, against the control of the same seed:
+  P, the solar placement per record and chain: x = (k_NL1_1 − k_DE1_9)/(k_NL1_1 + k_DE1_9) from replicas/<c>/knodes (the solar field's
+     rows of the two nodes); placement NL for x > +0.5, DE for x < −0.5, split otherwise; per chain its block means over 30 records
+     (blocks of 30 steps);
+  Z, the coarse NL-DE solar contrast: criterion.jl's contrasts.csv, the solar coefficient of the country level separating NL from DE
+     (the c2 function of results/k_haar/feedback/drift.jl), its largest production z between the low and the high chains, and whether
+     it met;
+  C, criterion.jl's carriers.csv (carriers met, z) and contrasts.csv (coarse coefficients not met, net and country levels);
+  S, sweeps per independent capacity sample: results/k_haar/sep.jl's method (τ_int of every Haar coefficient of a field in production,
+     the level median of the largest τ, times the production sweeps per step), per carrier;
+  L, dispatch lag: lag.csv (the production probe gap / β_k∂K with its SE, D̃, the sweeps per step at the end of the warm-up and in
+     production);
+  K, cost: cost.csv (wall seconds per production step) and the run's wall time.
+Rule 1, the mode in the control. "Mode present" if in the control the low chains end the warm-up in placement NL and the high chains in
+  DE, or Z's production z > 3 (H21 line 1: 6.66). Otherwise the control shows no such mode on the CPU: say so, and rules 2-3 then read
+  only C and S (no claim about the NL-DE crossing).
+Rule 2, crossing (each pair line, where rule 1 found the mode). "Crosses" if at least one low chain and at least one high chain each
+  visit both placements in production (a block of 30 steps in NL and one in DE), or the four chains end in the same placement with Z met
+  in production (z < 2 over the last 1 000 steps); "does not cross" if every chain stays in its start's placement through the production
+  (Z z > 3 as in the control); otherwise "partial". Prediction: η_p = 0.04 crosses in both seeds, the meeting of Z in the warm-up or the
+  first 500 production steps; η_p = 0.01 crosses or is partial, slower (after 1 000 steps or more). Since the drift points away from the
+  occupied node in both chains, the crossing may go through split placements (the block shared by NL1 1, DE1 9 and others) rather
+  than a flip; that counts as crossing under the Z clause.
+Rule 3, no harm elsewhere and faster mixing. Against the control (same seed): "better" if C has no carrier newly not met and at most the
+  control's number of coarse contrasts not met, and S for solar falls by a factor 2 or more; "neutral" if C and S agree within 30 %;
+  "worse" if a carrier newly fails to meet. Prediction: better at 0.04 (solar S down by 2-5x), neutral to better at 0.01.
+Rule 4, dispatch lag and cost. "Acceptable" if the production D̃ median per carrier is at most 1.5x the control's, every interior
+  carrier's |gap| < 0.1 β_k∂K (SE < 0.05; H13's rule) or not above the control's, the production sweeps per step at most the
+  control's + 1, and K's seconds per step at most 1.3x the control's. Prediction: acceptable at 0.01; at 0.04 D̃ up 1.3-2x, possibly one
+  more sweep per step (borderline).
+Rule 5, bias of the unadjusted pair step (added by the main session before the data, 2026-12-04). The pair step is an unadjusted
+  Langevin step on a noisy replica-averaged gradient; its drift noise scales with η_p·φ(1−φ)·S, so a large η_p can shift the sampled
+  distribution, not only speed it up. Readouts: (i) the production means of the carrier totals (ktot) and of the coarse contrasts,
+  pooled over the 4 chains, against the control of the same seed, with the between-chain SE (sd of the 4 chain means / 2, combined);
+  (ii) the clip rate of the pair drift, `replicas/<c>/npclip` per record divided by the pairs per step. "Unbiased" if every carrier
+  total agrees within 3 combined SE and the clip rate is below 5 %; "shifted" if a carrier total differs beyond 3 SE in both seeds
+  in the same direction; "clip-dominated" if the clip rate exceeds 20 % (the step then follows the gradient's sign, not its size).
+  A shifted or clip-dominated η_p does not "work" whatever rules 2-4 say.
+Verdict: η_p "works" where rules 2 and 3 say crosses and better or neutral, rule 4 acceptable and rule 5 unbiased; "works at a price" if rules 2-3 hold
+  and rule 4 does not; "no effect" if rule 2 says does not cross at both values. The two seeds must agree for a verdict; if they do not,
+  "inconclusive" for that η_p."""
+list = "campaigns/H26/list.txt"
+create = "bash hpc/new_campaign.sh H26"
+submit = """sbatch --time=5-00:00:00 -c 16 --array=1-6%6 hpc/jobs/cpu_array.sbatch H26 campaigns/H26/list.txt   # 6 tasks in standby (requeued)"""
+resume = """A preempted standby task is requeued by Slurm under its run id and resumes from its snapshot (checkpoint every 20 minutes;
+docs/system/hpc.md §5, §7); nothing to do by hand."""
+collect = "bash hpc/collect.sh H26   # summaries; out.h5 stays in the archive; run the criterion on the archive directories"
+estimates = """At -t 16 (2026-12-04, results/pairstep/smoke16/, the same set-up and seed): 30-48 s per step (38 s mean), initialisation 96 s, CPU time / wall 9.0 of 16: about 2x the -t 4 rate. With 16 cores per task and 2-3 sweeps per step about 40-50 s per step, 4 500 steps in 2.1-2.6 days, up to about 4 days if the sweeps per step rise; --time=5-00:00:00 with -c 16 (the main session's choice). Smoke (2026-12-04, login01, results/pairstep/smoke/: h26_eta04_s1 with 2 + 3 steps and replica_init_sweeps = 5, julia -t 4 at
+nice 19 on a shared login node): 61-92 s per step for the 4 chains (78 s mean; CPU time / wall 3.4 of 4 threads), 1 sweep per step;
+the initialisation 172 s for the 4 chains at 5 sweeps per replica, so about 25 min for the runs' 40 sweeps.
+H13 line full (the same driver, 40 x 24 h, 1 chain x 8 replicas, 8 cores): 22 h for 4 500 steps at 2-3 sweeps per step, 17.6 s per
+chain and step. So about 70 s per step for 4 chains on 8 cores, 4 500 steps: 3.5-4 days per line; a pair line that needs more sweeps
+per step (the budget adapts up to 10 in the warm-up) up to about 5-6 days. --time=7-00:00:00 (the standby maximum) covers the estimate
+with a margin of 1.2-2x. 6 lines x 8 cores x about 90-140 h: 4 300-6 700 core-hours."""
+analysis = """
+After collect and with the archive (out.h5, read only), from the repository root:
+  julia --project=. scripts/replicas/criterion.jl results/criterion_h26 /p/projects/coen/esm/archive/H26/H26-h26_eta0_s1-<job>_1 ... _6
+(carriers.csv, contrasts.csv, lag.csv, cost.csv per run). P from replicas/<c>/knodes (the solar field's rows of NL1 1 and DE1 9: the
+field offset and support order as in results/k_haar/sep.jl), Z from contrasts.csv (the solar country-level coefficient whose Haar function
+separates NL from DE, the one results/k_haar/sep.txt reports for H21 line 1, z 6.66), S with results/k_haar/sep.jl's `iat` on the
+production records (RUNS set to the H26 archive directories; it reads the criterion's lag.csv and cost.csv from its criterion directory:
+point it to results/criterion_h26). Rules 1-4 per line, each pair line against the control of its seed."""

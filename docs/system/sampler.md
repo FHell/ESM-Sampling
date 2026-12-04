@@ -505,6 +505,37 @@ Then:
    $\varepsilon$ means the same drift per step relative to the capex force for every carrier.
    $\varepsilon_f$ starts at `langevin_eps`, $\Gamma_f$ at its value at the chain's start; both are
    adapted in the warmup (§11.4).
+5b. **Pair-exchange step** (`langevin_pair_eta` = $\eta_p > 0$; off by default, and then the
+   sampler is bitwise the plain step): on the result of item 5, before the one dispatch following,
+   the nodes of every investable k field with $\eta_w > 0$ are paired by a random perfect matching
+   (an odd one out stays), and every pair $(a, b)$ moves along its exchange direction at a fixed
+   total. With $u_i = k_i + \kappa_s$, $S = u_a + u_b$ (held), $\varphi = u_a/S$ and
+   $\theta = {\rm logit}\,\varphi = \log u_a - \log u_b$, the map
+   $(k_a, k_b) \mapsto (S, \varphi)$ has the constant Jacobian $S$, so the target in $\theta$ at
+   fixed $S$ is $\rho(k(\theta))\,\varphi(1-\varphi)$, with
+   $$\frac{d\log}{d\theta} = \varphi(1-\varphi)\,S\,(g_a - g_b) + (1 - 2\varphi),$$
+   $g$ the gradient of item 5 ($-\beta_k\partial_kK + r\bar s_k$ per node, evaluated where item 5
+   evaluated it, at the capacities before the step). The update is
+   $\theta' = \theta + {\rm clamp}(\eta_p\,d\log/d\theta, \pm c_p) + \sqrt{2\eta_p}\,\xi$, $c_p$ =
+   `langevin_pair_clip`$\cdot\sqrt{2\eta_p}$ (the clip in noise units, as in item 5), reflected once
+   at the floors of both units ($u \ge \kappa_{\min} + \kappa_s$, always) and, with `langevin_box`,
+   at their upper bounds $\max(\bar k, \kappa_{\min}+1)$ when the step crosses them from inside; a
+   step longer than the interval is then held at the bound it passed. Then
+   $u_a' = S\sigma(\theta')$, $u_b' = S\sigma(-\theta')$: the pair total is kept to round-off. A pair
+   without room above both floors ($S \le 2(\kappa_{\min}+\kappa_s)$) stays. On a flat stretch of the
+   simplex such random pair exchanges at all distances mix in $O(\log n)$ sweeps (the motivation:
+   a capacity block that sits at one of two far-apart nodes crosses only by diffusion in item 5,
+   [../st_hierarchy.md](../st_hierarchy.md) §10.3). The step is unadjusted, like item 5.
+   Draws: on the device per unit class (dispatchable, storage, renewable) one uniform per chain
+   and unit for the matching and one normal per chain and sorted position, from Reactant's RNG
+   after item 5's normals; the units are sorted by key = (slot of their k field) + uniform, so
+   that every field's units form a contiguous block in a uniformly random order, positions
+   $2m-1$, $2m$ of a block are a pair (its normal the one at $2m-1$), and a second sort by the unit
+   index returns the result (`pair_step`, device/src/pairstep.jl). On the CPU
+   (`langevin_pair_update` in `langevin_capacities`) per field, after all of item 5's normals, one
+   `rand` per node (pairs of `sortperm`) and one `randn` per pair. **Cost**: per field and step
+   $O(n\log n)$ for the two sorts of the matching and $O(n)$ for the update, $n$ its nodes
+   ($O(N\log N)$ per chain and step, independent of $T$), within the scaling rule.
 6. **Dispatch following** (`follow_capacities!`) on every replica: dispatchable generators at
    fixed output (`set_dispatchable_capacity!`: utilizations and commitment scaled by
    $c(k)/c(k')$), then every renewable and storage unit along its kop curve at

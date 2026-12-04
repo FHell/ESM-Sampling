@@ -54,7 +54,7 @@ In include order (`src/ESMSampling.jl`):
 | `run.jl` | `Config`, `load_config`, `setup`, `heuristic_start`, the level-0 chain `run_level0!`, `predescend`, `new_sampler`, `run` |
 | `checkpoint.jl` | durable files: `atomic_write`/`atomic_open` (temporary name, rename), the cache location and mirror (`cache_dir`, `cache_mirror`, `cache_lookup`, `cache_read`), the state snapshots of the CPU driver (`Checkpointer`, `boundary!`, `write_snapshot`, `read_snapshot`, `restart_seed`, exit code `EXIT_CHECKPOINTED` = 75), `ignore_sigterm` |
 | `chains.jl` | the CPU driver `run_chains`, `chain_start`, `monitor_quantities`, `chains_report`, `write_run_outputs` |
-| `replicas.jl` | the replica–Langevin sampler: the weather process (`VarFactors`, `z0_innovations`, `z0_from_innovations`, `pcn_rotate`, `pcn_reverse_noise`, `draw_pcn_noise`, `pcn_weather`, `categorical`, `regime_window_messages`, `regime_window_probs`, `regime_window`, `window_bounds`, `weather_process_step`, `compensate_weather!`), the features and the tilt (`weather_features`, `replica_features`, `TiltFunctional`, `tilt_weights`, `uniform_weights`), the capacity step (`capacity_scores`, `capacity_units`, `langevin_drift_w`, `langevin_update`, `langevin_capacities`, `set_dispatchable_capacity!`, `follow_capacities!`), the replica set and one step (`ReplicaCtl`, `ReplicaSet`, `weather_schedule`, `replica_weather!`, `replica_operation`, `relaxation_indicator`, `update_gate!`, `drift_weights`, `replica_step!`), the probe (`probe_candidate`, `lag_probe`, `adapt_step!`), the driver `run_replicas` with `init_replicas`, `replica_kernels`, its records, outputs, summary and snapshots (`write_replica_snapshot`, `read_replica_snapshot`) |
+| `replicas.jl` | the replica–Langevin sampler: the weather process (`VarFactors`, `z0_innovations`, `z0_from_innovations`, `pcn_rotate`, `pcn_reverse_noise`, `draw_pcn_noise`, `pcn_weather`, `categorical`, `regime_window_messages`, `regime_window_probs`, `regime_window`, `window_bounds`, `weather_process_step`, `compensate_weather!`), the features and the tilt (`weather_features`, `replica_features`, `TiltFunctional`, `tilt_weights`, `uniform_weights`), the capacity step (`capacity_scores`, `capacity_units`, `langevin_drift_w`, `langevin_update`, `langevin_pair_update`, `langevin_capacities`, `set_dispatchable_capacity!`, `follow_capacities!`), the replica set and one step (`ReplicaCtl`, `ReplicaSet`, `weather_schedule`, `replica_weather!`, `replica_operation`, `relaxation_indicator`, `update_gate!`, `drift_weights`, `replica_step!`), the probe (`probe_candidate`, `lag_probe`, `adapt_step!`), the driver `run_replicas` with `init_replicas`, `replica_kernels`, its records, outputs, summary and snapshots (`write_replica_snapshot`, `read_replica_snapshot`) |
 
 `device/src/`: `ESMDevice.jl` (device model, state, exact cost), `terms.jl` (term batch,
 dense sampler), `rounds.jl` (plain families, schedule, device loop), `comp.jl` (compensated
@@ -62,6 +62,7 @@ families), `cells.jl` (cell templates), `kmove.jl` (`kscale`/`kpeak` Metropolis)
 (renewable capacity moves, peak sets), `ren.jl` (renewable units: index, parameters, state),
 `bias_dev.jl` (device bias), `driver.jl` (`run_device`), `score.jl` (capacity score),
 `langevin_dev.jl` (Langevin step, dispatch following, replica batch, weather upload),
+`pairstep.jl` (the capacity pair-exchange step after the Langevin step),
 `snapshot_dev.jl` (snapshots of the Metropolis driver), `replica_run.jl` (the replica driver,
 `run_replicas_device`). `device/ext/ESMDeviceWorkload.jl`: the precompile workload, an extension
 on with `ESM_DEVICE_WORKLOAD` ([device.md](device.md) §7).
@@ -166,7 +167,7 @@ all share one `LocalModel`) → `init_replicas` (`sample_weather`, `compensate_w
 `operation_sweep!`) → per step and chain `replica_step!`: per replica `replica_weather!`
 (`weather_schedule`, `weather_process_step` → `pcn_weather`, `regime_window`,
 `fine_regime_step!`; `compensate_weather!`), `replica_operation` (`operation_sweep!`,
-`capacity_scores`), `update_gate!`; `drift_weights` → `langevin_capacities` (`langevin_update`) →
+`capacity_scores`), `update_gate!`; `drift_weights` → `langevin_capacities` (`langevin_update`, `langevin_pair_update`) →
 `follow_capacities!` per replica (`set_dispatchable_capacity!`, `kop_prepare`, `kop_commit!`);
 then `replica_monitor`, `replica_record`, and every `replica_probe_every` steps
 `probe_candidate`, `lag_probe`, `adapt_step!` → `boundary!` with `write_replica_snapshot` →

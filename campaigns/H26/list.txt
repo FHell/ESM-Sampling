@@ -1,0 +1,6 @@
+campaigns/H26/h26_eta0_s1.toml cpu
+campaigns/H26/h26_eta0_s2.toml cpu
+campaigns/H26/h26_eta01_s1.toml cpu
+campaigns/H26/h26_eta01_s2.toml cpu
+campaigns/H26/h26_eta04_s1.toml cpu
+campaigns/H26/h26_eta04_s2.toml cpu

@@ -196,6 +196,8 @@ fine-weather keys are not used.
 | `langevin_clip_sd` | 3.0 | drift clip per step in units of the noise sd $\sqrt{2\eta_w}$ (0: `langevin_clip`) |
 | `langevin_clip` | 0.02 | absolute drift clip per step in $w$, used when `langevin_clip_sd` = 0 |
 | `langevin_box` | `true` | reflection at the upper capacity bound |
+| `langevin_pair_eta` | 0.0 | step $\eta_p$ of the capacity pair-exchange step in $\theta = \log(k_a+\kappa_s) - \log(k_b+\kappa_s)$ after the Langevin step (sampler.md §11.2 item 5b); 0: off, the sampler bitwise the plain step (device and CPU driver) |
+| `langevin_pair_clip` | 3.0 | its drift clip per step in units of the noise sd $\sqrt{2\eta_p}$ |
 | `tilt_functional` | `"resload_mean"` | declared weather functional $\Phi$ of the stress tilt ([ensemble.md](ensemble.md) §4.5); `"none"`: no $\Phi$ |
 | `tilt_lambda` | 0.0 | tilt strength $\lambda$ (0: the untilted drift, bitwise) |
 | `tilt_samples` | 200 | exact weather draws for the standardisation of $\Phi$ |

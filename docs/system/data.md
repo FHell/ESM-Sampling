@@ -110,7 +110,7 @@ replica mean of the monitored quantities per step (no `post/*`), then (`write_re
 | `replicas/<c>/capex`, `op`, `shed`, `penalty`, `pfcost` | capex per step; per replica (replica × step) opex, shed (MWh), penalty and penalty-free cost (capex + generation + storage) |
 | `replicas/<c>/weights`, `active`, `since`, `phi`, `moved` | per replica and step: drift weight $\omega_j$, active flag, steps since its last burst, $\Phi(x_j)$, whether its weather moved |
 | `replicas/<c>/rs`, `fk` | per k field and step: interior-node means of the drift score $r\bar s_k$ and of $\beta_k\partial_kK$ |
-| `replicas/<c>/eta_w`, `eps`, `inner`, `nclip`, `time` | Langevin step η per k field, the step ε in units of the capex stiffness, the operation sweeps per step, clipped drifts, (wall time, time of the replica loop) per step |
+| `replicas/<c>/eta_w`, `eps`, `inner`, `nclip`, `npclip`, `time` | Langevin step η per k field, the step ε in units of the capex stiffness, the operation sweeps per step, clipped drifts, clipped pair-exchange drifts (`langevin_pair_eta` > 0, CPU driver; 0 otherwise and in the device driver), (wall time, time of the replica loop) per step |
 | `replicas/<c>/features` | replica weather features per step, stacked replica by replica (feature × replica, step): annual mean load, capacity factors, residual load at the start capacities (mean, peak step, worst 7-step mean; GW), regime frequencies, regime switches |
 | `replicas/<c>/probe/it` | per probe: (step, replica, adapted 0/1) |
 | `replicas/<c>/probe/gap`, `rs_eq`, `rs_in`, `fk` | per k field and probe: gap/$\beta_k\partial K$, equilibrated and in-flight $r\hat s_k$, $\beta_k\partial K$ (interior means) |

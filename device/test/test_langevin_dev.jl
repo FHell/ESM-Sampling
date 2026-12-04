@@ -75,7 +75,7 @@ rngξ = MersenneTwister(21)
 ξ = [[randn(rngξ, length(P.E.kspecs[f].lo)) for f in eachindex(P.E.kspecs)] for _ in 1:nch]
 
 "The CPU sampler: per chain the weighted replica scores, `langevin_capacities` with the given normals, `follow_capacities!` per replica."
-function lgv_reference(reps, W, ξ; ηw, κs, clip=0.02, box=true, κmin=1.0)
+function lgv_reference(reps, W, ξ; ηw, κs, clip=0.02, box=true, κmin=1.0, pair_eta=0.0, up=nothing, zp=nothing)
     units = ML.capacity_units(P, LMc)
     out = ML.State[]
     for ch in 1:nch
@@ -83,8 +83,14 @@ function lgv_reference(reps, W, ξ; ηw, κs, clip=0.02, box=true, κmin=1.0)
         scs = [ML.capacity_scores(P, reps[c]) for c in js]
         sk̄ = [sum(W[c] .* scs[a][1][f] for (a, c) in enumerate(js)) for f in eachindex(P.E.kspecs)]
         Kraw = ML.knodes(P, L, reps[js[1]].k)
-        z = reduce(vcat, [ξ[ch][kf] for kf in unique(u[4] for u in units) if ηw[kf] != 0])
-        knew, _ = ML.langevin_capacities(MockRNG(z, Float64[]), P, units, Kraw, sk̄, scs[1][2]; ηw, κs, κmin, clip, box)
+        kfs = [kf for kf in unique(u[4] for u in units) if ηw[kf] != 0]
+        z = reduce(vcat, [ξ[ch][kf] for kf in kfs])
+        uu = Float64[]
+        if pair_eta > 0                     # the pair step's draws: per field n uniforms (rand) and n ÷ 2 normals (randn), after the step's normals
+            z = vcat(z, reduce(vcat, [zp[ch][kf] for kf in kfs]))
+            uu = reduce(vcat, [up[ch][kf] for kf in kfs])
+        end
+        knew, _ = ML.langevin_capacities(MockRNG(z, uu), P, units, Kraw, sk̄, scs[1][2]; ηw, κs, κmin, clip, box, pair_eta)
         append!(out, [ML.follow_capacities!(P, LMc, copy(reps[c]), units, Kraw, knew; κmin)[1] for c in js])
     end
     return out
@@ -129,6 +135,47 @@ out_a = dev_step(step_args()...)
     @test count(Sh.ω .!= Sd.ω) > 0                          # the compensators moved
     kg2 = Array(out_a[2])
     @test all(kg2[(ch-1)*Mrep+1, :] == kg2[(ch-1)*Mrep+j, :] for ch in 1:nch, j in 1:Mrep)   # k shared within a chain
+end
+
+# ---------------------------------------------------------------- 2b. with the pair-exchange step (pairstep.jl) = CPU
+# `langevin_capacities` with pair_eta (`langevin_pair_update`), the same matching (uniforms) and normals
+plans = D.pair_plans(P, ix)
+up = [[rand(rngξ, length(P.E.kspecs[f].lo)) for f in eachindex(P.E.kspecs)] for _ in 1:nch]
+zp = [[randn(rngξ, length(P.E.kspecs[f].lo) ÷ 2) for f in eachindex(P.E.kspecs)] for _ in 1:nch]
+"The pair step's uniforms per unit and normals per sorted position (the first of every pair) of the CPU's per-field draws."
+function pnoise_dev(up, zp)
+    gk = [P.E.gens[g].kf for (g, i) in ix.gidx]; sk = [P.E.stors[s].kf for (s, i) in ix.sidx]; rk = [P.E.gens[g].kf for (g, i) in runits]
+    us, zs = Matrix{Float64}[], Matrix{Float64}[]
+    for (pl, kf, idx) in ((plans.g, gk, ix.gidx), (plans.s, sk, ix.sidx), (plans.r, rk, runits))
+        U = length(pl.slot)
+        u, z = zeros(nch, U), zeros(nch, U)
+        for ch in 1:nch, q in eachindex(idx)
+            kf[q] > 0 && (u[ch, q] = up[ch][kf[q]][idx[q][2]])
+        end
+        for ch in 1:nch, (f, off, n) in pl.blocks, m in 1:n÷2
+            z[ch, off+2m-1] = zp[ch][f][m]
+        end
+        push!(us, u); push!(zs, z)
+    end
+    return (us..., zs...)
+end
+ηp = 0.05
+cpu_pair = lgv_reference(reps, W, ξ; ηw, κs=κsv, pair_eta=ηp, up, zp)
+pn = pnoise_dev(up, zp)
+pk = (; ηp, clip_sd=3.0, plans)
+function dev_step_p(st, kg, ks, RS, dnet, cren, capren, KP, RP, LP, acc, W, ξg, ξs, ξr, wsh, rg, sgp)
+    acc = D.score_acc(st, kg, ks, RS, KP, RP, acc, 1.0, dims, ph; βv=P.βv, βk=P.βk)
+    return D.lgv_pass(st, kg, ks, RS, dnet, cren, capren, KP, RP, LP, acc, W, ξg, ξs, ξr, wsh, rg, sgp, dims; kw..., pair=pk, pnoise=pn)
+end
+out_p = dev_step_p(step_args()...)
+@testset "Langevin step + pair step + dispatch following (arrays) = CPU" begin
+    e = cmp_step(out_p, cpu_pair)
+    println("  step with the pair step: ", e, "  clipped pair drifts per chain ", out_p[9].npclip)
+    @test okstep(e)
+    @test rel(Array(out_p[5].kr), Array(out_a[5].kr)) > 1e-6        # the pair step moved the renewables
+    # η_p = 0: the CPU form is the plain step bitwise
+    cpu0 = lgv_reference(reps, W, ξ; ηw, κs=κsv, pair_eta=0.0)
+    @test all(a.k == b.k for (a, b) in zip(cpu0, cpu_out))
 end
 
 # ---------------------------------------------------------------- 3. weather upload (replicas 1 and 3)

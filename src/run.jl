@@ -126,6 +126,8 @@ Base.@kwdef mutable struct Config
     langevin_clip::Float64 = 0.02   # drift clip per step in w (absolute; used when langevin_clip_sd = 0)
     langevin_clip_sd::Float64 = 3.0 # drift clip per step in units of the noise sd √(2η_f)
     langevin_box::Bool = true       # reflection at the upper capacity bound
+    langevin_pair_eta::Float64 = 0.0   # capacity pair-exchange step after the Langevin step: step η_p in θ = logit (0: off, bitwise the plain step)
+    langevin_pair_clip::Float64 = 3.0  # ... its drift clip in units of the noise sd √(2η_p)
     tilt_functional::String = "resload_mean"   # declared weather functional Φ of the stress tilt ("none": no Φ)
     tilt_lambda::Float64 = 0.0      # tilt strength λ (0: the untilted drift, bitwise)
     tilt_samples::Int = 200         # exact weather draws for the standardisation of Φ

@@ -541,6 +541,16 @@ per chain and unit (`step_clip`), or `langevin_clip` when `langevin_clip_sd` = 0
 comes from the host's adaptation (sampler.md §11.4). The noise $\xi$ is drawn
 by Reactant's RNG in runs (`lgv_pass_rng`) and passed in for the tests.
 
+**Pair-exchange step** (`pair_step`, `device/src/pairstep.jl`; sampler.md §11.2 item 5b), with
+`langevin_pair_eta` > 0 only (a trace-time choice: off, the program and its RNG stream are the plain
+step's): per unit class on the step's result $k'$, the same $g$, before `lgv_commit`. A static
+`PairPlan` per class (`pair_plans`) gives every unit the slot of its k field and every sorted
+position its partner; per chain a sort by slot + uniform (`Ops.sort` with the payloads $k'$, $g$,
+the bound and the unit index) makes the random matching, the update runs on the sorted rows with
+static column gathers for the partners, and a second sort by the unit index returns the result.
+`diag.npclip` counts the clipped pair drifts per chain. Verification: `device/test/test_pairstep.jl`
+and the CPU comparison in `test_langevin_dev.jl`.
+
 **Dispatch following** (`lgv_commit`), in every replica, in the order of `follow_capacities!`:
 1. dispatchable units at fixed output: utilizations and commitment scaled by $c(k_0)/c(k_1)$ (the
    commit map of `kscale`); the residual takes the output lost where the scaled utilization

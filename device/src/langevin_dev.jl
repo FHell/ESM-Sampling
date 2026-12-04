@@ -224,7 +224,7 @@ end
 
 """
     lgv_pass(st, kg, ks, RS, dnet, cren, capren, KP, RP, LP, acc, W, ξg, ξs, ξr, wsh, rgroups, sgroups, Val(dims);
-             rr, βk, clip, κmin, box, clip_sd) -> (st, kg, ks, cp, RS, dnet, cren, capren, diag)
+             rr, βk, clip, κmin, box, clip_sd, pair, pnoise) -> (st, kg, ks, cp, RS, dnet, cren, capren, diag)
 
 The Langevin step of the shared capacities of every chain and the dispatch following it in every
 replica. `acc` holds the replicas' scores (`score_acc`), `W` (C,) the replica weights (they sum to
@@ -233,10 +233,14 @@ replica. `acc` holds the replicas' scores (`score_acc`), `W` (C,) the replica we
 frozen (the probe copies of the replica driver: weight 0 in W, their capacities, utilizations,
 residual and net load kept). The capacity-dependent chain parameters are recomputed
 (with the proxy class of the new net load). `diag`: the weighted scores s̄ and forces per chain and
-the number of clipped drifts (nclip, per chain).
+the number of clipped drifts (nclip, per chain). With `pair` = (; ηp, clip_sd, plans) and ηp > 0
+(`pair_on`), the pair-exchange step (`pair_step`, pairstep.jl) follows the Langevin step in every
+unit class before the one dispatch following, with `pnoise` = (u_g, u_s, u_r, ξ_g, ξ_s, ξ_r) (C/M, ·)
+its uniforms and normals; `diag` then also has `npclip` (clipped pair drifts per chain).
 """
 function lgv_pass(st::FlatState, kg, ks, RS, dnet, cren, capren, KP, RP, LP::LgvParams, acc::ScoreAcc, W, ξg, ξs, ξr, wsh,
-                  rgroups, sgroups, dv::Val{dims}; rr, βk, clip, κmin, box::Bool, clip_sd=0.0) where {dims}
+                  rgroups, sgroups, dv::Val{dims}; rr, βk, clip, κmin, box::Bool, clip_sd=0.0, pair=nothing,
+                  pnoise=nothing) where {dims}
     C, M = dims[1], dims[7]
     vm = Val(M)
     ω, uc, e, r = node_arrays(st, dv)
@@ -248,6 +252,14 @@ function lgv_pass(st::FlatState, kg, ks, RS, dnet, cren, capren, KP, RP, LP::Lgv
     kg1, ncg = lgv_w(kgc, sg, fg, LP.κg, LP.ηg, LP.hg, ξg; rr, clip, κmin, box, clip_sd)
     ks1, ncs = lgv_w(ksc, ss, fs, LP.κs, LP.ηs, LP.hs, ξs; rr, clip, κmin, box, clip_sd)
     kr1, ncr = lgv_w(krc, sr, fr, LP.κr, LP.ηr, LP.hr, ξr; rr, clip, κmin, box, clip_sd)
+    pon = pair_on(pair)
+    if pon                 # the pair-exchange step on the Langevin step's result (pairstep.jl), the same g
+        ug, us, ur, zg, zs, zr = pnoise
+        pk = (; ηp=pair.ηp, clip_sd=pair.clip_sd, κmin, box)
+        kg1, npg = pair_step(kg1, -fg .+ rr .* sg, LP.hg, LP.κg, LP.ηg, ug, zg, pair.plans.g; pk...)
+        ks1, nps = pair_step(ks1, -fs .+ rr .* ss, LP.hs, LP.κs, LP.ηs, us, zs, pair.plans.s; pk...)
+        kr1, npr = pair_step(kr1, -fr .+ rr .* sr, LP.hr, LP.κr, LP.ηr, ur, zr, pair.plans.r; pk...)
+    end
     out = lgv_commit(KP, RP, ω, uc, e, kg, ks, r, rep_bcast(kg1, vm), rep_bcast(ks1, vm), rep_bcast(kr1, vm), RS, dnet, cren,
                      capren, rgroups, sgroups; κmin)
     nf = length(dims) >= 8 ? dims[8] : 0
@@ -265,6 +277,7 @@ function lgv_pass(st::FlatState, kg, ks, RS, dnet, cren, capren, KP, RP, LP::Lgv
     st2 = FlatState(st.θ, m2(ω), m2(uc), st.e, st.u, m2(r))
     cp = chain_params_dev(KP, kg, ks, proxy_class(dnet, wsh), Val(C))
     diag = (; sg, ss, sr, fg, fs, fr, nclip=ncg .+ ncs .+ ncr)
+    pon && (diag = merge(diag, (; npclip=npg .+ nps .+ npr)))
     return st2, kg, ks, cp, RS, dnet, cren, capren, diag
 end
 
@@ -275,8 +288,17 @@ function lgv_pass_rng(st::FlatState, kg, ks, RS, dnet, cren, capren, KP, RP, LP:
     ξg = randn(rng, Float64, nch, size(kg, 2))
     ξs = randn(rng, Float64, nch, size(ks, 2))
     ξr = randn(rng, Float64, nch, size(RS.kr, 2))
-    return lgv_pass(st, kg, ks, RS, dnet, cren, capren, KP, RP, LP, acc, W, ξg, ξs, ξr, wsh, rgroups, sgroups, dv; kw...)
+    pn = nothing
+    if pair_on(get(kw, :pair, nothing))      # the pair step's uniforms (matching) and normals, after the step's normals
+        ug, us, ur = rand(rng, Float64, nch, size(kg, 2)), rand(rng, Float64, nch, size(ks, 2)), rand(rng, Float64, nch, size(RS.kr, 2))
+        zg, zs, zr = randn(rng, Float64, nch, size(kg, 2)), randn(rng, Float64, nch, size(ks, 2)), randn(rng, Float64, nch, size(RS.kr, 2))
+        pn = (ug, us, ur, zg, zs, zr)
+    end
+    return lgv_pass(st, kg, ks, RS, dnet, cren, capren, KP, RP, LP, acc, W, ξg, ξs, ξr, wsh, rgroups, sgroups, dv; pnoise=pn, kw...)
 end
+
+"Whether the pair-exchange step is on: `pair` = (; ηp, clip_sd, plans) with ηp > 0 (a trace-time choice; nothing or ηp = 0: off, bitwise the plain step)."
+pair_on(pair) = pair !== nothing && pair.ηp > 0
 
 # ---------------------------------------------------------------------------
 # weather of the replicas: uploaded from the host after each weather step

@@ -92,7 +92,8 @@ function replica_programs(fv::Val, dims::Val, ph::Val, comp::Val, kw, args; comp
     sa(st, kg, ks, RS, KP, RP, acc, wt) = score_acc(st, kg, ks, RS, KP, RP, acc, wt, dims, ph; βv=kw.βv, βk=kw.βk)
     lg(st, kg, ks, RS, dn, cr, cap, KP, RP, LP, acc, W, rng, wsh, rg, sg) =
         lgv_pass_rng(st, kg, ks, RS, dn, cr, cap, KP, RP, LP, acc, W, rng, wsh, rg, sg, dims;
-                     rr=kw.rr, βk=kw.βk, clip=kw.clip, κmin=kw.κmin, box=kw.box, clip_sd=get(kw, :clip_sd, 0.0))
+                     rr=kw.rr, βk=kw.βk, clip=kw.clip, κmin=kw.κmin, box=kw.box, clip_sd=get(kw, :clip_sd, 0.0),
+                     pair=get(kw, :pair, nothing))
     wu(st, kg, ks, RS, dn, cr, KP, RP, D0, c0, A, pos, chg, wsh) = weather_rows(st, kg, ks, RS, dn, cr, KP, RP, D0, c0, A, pos, chg, wsh,
                                                                                 dims, comp)
     pc(st, cp, kg, ks, RS, dn, cr, cap, src) = copy_rows(st, cp, kg, ks, RS, dn, cr, cap, src)
@@ -281,6 +282,8 @@ function replica_device_setup(cfg::ML.Config; families=FAMILIES_FAST, budget=DEN
     wb = weather_chunk(ctl, nch, Mr)
     D0h, c0h, Ah = weather_arrays(P, M, slots[1:wb])
     kw = ftconv((; rr=P.βk / P.βv, P.βk, P.βv, clip=ctl.clip, clip_sd=ctl.clip_sd, κmin=ctl.κmin, box=ctl.box))   # scalars of the programs (F32: Float32)
+    ctl.pair_eta > 0 &&            # the pair-exchange step after the Langevin step (pairstep.jl); off: the plain step, bitwise
+        (kw = merge(kw, (; pair=(; ηp=ftconv(ctl.pair_eta), clip_sd=ftconv(ctl.pair_clip), plans=pair_plans(P, ix)))))
     W0 = R(fill(1.0 / Mr, C))
     args = (; sw=(dev[:st], dev[:gc], dev[:cp], dev[:sp], dev[:kk], dev[:tabs], dev[:one], dev[:drng]),
             sa=(dev[:st], dev[:kg], dev[:ks], dev[:RS], dev[:KP], dev[:RP], dev[:acc0], dev[:wt]),

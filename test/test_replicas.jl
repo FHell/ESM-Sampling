@@ -5,7 +5,8 @@
 #     balance identity of the implemented step, the regime window conditional against
 #     enumeration, the weather step independent of k and v;
 #   - the capacity score against finite differences of the global log target;
-#   - the Langevin update and its reflections in w with given noise;
+#   - the Langevin update and its reflections in w with given noise; the pair-exchange step
+#     (pair totals, the matching of sortperm(u), the reflections in θ, its rng form);
 #   - the dispatch-following maps (fixed output, fixed utilizations, k′ exact, caches = rebuild);
 #   - the repair pass of the following (time-step subset sweeps, k untouched, excess down);
 #   - the gate, the schedule, the weights (λ = 0 bitwise untilted), the step adaptation (Γ, ε,
@@ -102,6 +103,40 @@ end
     @test log(kb[1] + κs) ≈ 2wmax - x1 && kb[1] < 1100
     @test log(kb[2] + κs) ≈ log(1200.0 + κs) + η + sqrt(2η) * 5
     # the rng form draws one normal per node, field by field (MockRNG = the explicit form)
+end
+
+@testset "replicas: the capacity pair-exchange step" begin
+    rng = MersenneTwister(4)
+    n, κs, η = 7, 1000.0, 0.02
+    hi = 2000.0 .+ 5e4 .* rand(rng, n)
+    k = 1.0 .+ (hi .- 1.0) .* rand(rng, n)
+    g = 1e-4 .* randn(rng, n)
+    u, ξ = rand(rng, n), randn(rng, n ÷ 2)
+    k1, _ = RP.langevin_pair_update(k, g, u, ξ; η, κs, hi)
+    p = sortperm(u)
+    for m in 1:n÷2                                    # pairs 1–2, 3–4, … of sortperm(u): totals kept, θ moved by drift + noise
+        a, b = p[2m-1], p[2m]
+        @test k1[a] + k1[b] ≈ k[a] + k[b] rtol = 1e-14
+        uA, uB = k[a] + κs, k[b] + κs
+        S = uA + uB
+        d = uA * uB / S * (g[a] - g[b]) + (uB - uA) / S
+        raw = log(uA / uB) + clamp(η * d, -3sqrt(2η), 3sqrt(2η)) + sqrt(2η) * ξ[m]
+        inside = log(1.0 + κs) - log(S - 1.0 - κs) < raw < log(S - 1.0 - κs) - log(1.0 + κs) &&
+                 raw < (S > hi[a] + κs ? log(hi[a] + κs) - log(S - hi[a] - κs) : Inf) &&
+                 raw > (S > hi[b] + κs ? log(S - hi[b] - κs) - log(hi[b] + κs) : -Inf)
+        if inside
+            @test log((k1[a] + κs) / (k1[b] + κs)) ≈ raw rtol = 1e-10
+        end
+        @test 1.0 - 1e-9 <= k1[a] <= hi[a] + 1e-9 && 1.0 - 1e-9 <= k1[b] <= hi[b] + 1e-9
+    end
+    @test k1[p[n]] === k[p[n]]                        # the odd one out
+    # floor: a step below k = κmin is reflected in θ
+    kf, _ = RP.langevin_pair_update([50.0, 20000.0], [0.0, 0.0], [0.1, 0.9], [-40.0]; η=0.01, κs)
+    S = 22050.0
+    tlo = log(1.0 + κs) - log(S - 1.0 - κs)
+    raw = log(1050.0 / 21000.0) + 0.01 * (21000.0 - 1050.0) / S - 40sqrt(0.02)
+    @test log((kf[1] + κs) / (kf[2] + κs)) ≈ 2tlo - raw rtol = 1e-10
+    # η_p = 0 in langevin_capacities is the plain step (no pair draws): covered by the rng-form check below
 end
 
 if isfile(joinpath(@__DIR__, "..", "data", "processed", "model.h5"))
@@ -316,7 +351,9 @@ if isfile(joinpath(@__DIR__, "..", "data", "processed", "model.h5"))
         @test R0.ηw ≈ RP.step_eta(ctl.ε, R0.Γ) && all(>(0), R0.Γ[kfs]) && R0.inner == ctl.inner
         cl = RP.step_clip(ctl, R0.ηw)
         @test cl ≈ ctl.clip_sd .* sqrt.(2 .* R0.ηw)
-        ka, _ = RP.langevin_capacities(MockRNG(zs, Float64[]), PR, units, Kraw, sk̄, fk0; ηw=R0.ηw, κs=ctl.κs, clip=cl)
+        rz = MockRNG(zs, Float64[])
+        ka, _, np0 = RP.langevin_capacities(rz, PR, units, Kraw, sk̄, fk0; ηw=R0.ηw, κs=ctl.κs, clip=cl)
+        @test np0 == 0 && rz.iz == length(zs) && rz.iu == 0             # η_p = 0: no pair draws
         o = 0
         for f in kfs
             n = length(Kraw[f])
@@ -324,6 +361,20 @@ if isfile(joinpath(@__DIR__, "..", "data", "processed", "model.h5"))
                                        clip=cl[f], hi=PR.E.kspecs[f].hi)
             @test ka[f] == kb
             o += n
+        end
+        # with the pair step: per field n uniforms and n ÷ 2 normals after all the step's normals (MockRNG = the explicit form)
+        zp = randn(MersenneTwister(98), sum(length(Kraw[f]) ÷ 2 for f in kfs))
+        us = rand(MersenneTwister(97), sum(length(Kraw[f]) for f in kfs))
+        kp, _, _ = RP.langevin_capacities(MockRNG(vcat(zs, zp), us), PR, units, Kraw, sk̄, fk0; ηw=R0.ηw, κs=ctl.κs, clip=cl,
+                                          pair_eta=0.03, pair_clip=3.0)
+        oz, ou = 0, 0
+        for f in kfs
+            n = length(Kraw[f])
+            kb, _ = RP.langevin_pair_update(ka[f], -fk0[f] .+ (PR.βk / PR.βv) .* sk̄[f], us[ou+1:ou+n], zp[oz+1:oz+n÷2]; η=0.03,
+                                            κs=ctl.κs[f], clip_sd=3.0, hi=PR.E.kspecs[f].hi)
+            @test kp[f] == kb
+            @test sum(kp[f]) ≈ sum(ka[f]) rtol = 1e-13
+            ou += n; oz += n ÷ 2
         end
     end
 

@@ -42,7 +42,7 @@ function read_run(dir::AbstractString)
     sd = joinpath(dir, "summary_device.toml")
     isfile(sd) && (d = ML.TOML.parsefile(sd); prof = Dict(k => Float64(v) for (k, v) in get(d, "device_profile_seconds", Dict())))
     H5.h5open(h5, "r") do f
-        spc = Int(rd(f, "replicas/record_every"))
+        spc = haskey(f, "replicas/record_every") ? Int(rd(f, "replicas/record_every")) : 1   # the CPU driver records every step
         nch = length(filter(k -> tryparse(Int, k) !== nothing, keys(f["replicas"])))
         chains = map(1:nch) do c
             g = "replicas/$c/"
