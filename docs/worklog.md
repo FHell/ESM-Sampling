@@ -55,6 +55,17 @@ writes has no effect). **To do**: make the CPU variant an option of `prepare_env
 `$ESM_PROJ/devtest/cpu-reactant`, depot `env/julia_depot_cpu`); remove or fix the preference file. **Jobs** (2026-12-04 21:40): H25
 3797731_[1-2] running; H21 line 3 and H24 line 4 resumes running as 3817948_3, 3817949_4; H26 pending in standby.
 
+**Moved to the CPU queue** (the user, 2026-12-04: GPU heavily oversubscribed; "move everything queued on GPU to preemptable CPU" once
+the CPU option exists): the CPU option is c362c1a (hpc.md §3). The three preempted campaigns resume on CPU nodes from their snapshots, each
+on a branch `cpu-variant/<id>` of its pinned commit plus two changes that leave the computation unchanged (Reactant_jll under
+`[extras]`; run_device.jl selects the CPU backend when `ESM_REACTANT_VARIANT=cpu`); the old env.sh of those commits needs the exports
+`ESM_REACTANT_VARIANT=cpu,ESM_JULIA_DEPOT=…julia_depot_cpu:…julia_depot,REACTANT_GPU=none,REACTANT_GPU_VERSION=none`. Jobs 3825496_1,
+3825497_2 (H25), 3825498_3 (H21 line 3), 3825499_4 (H24 line 4), `--time=7-00:00:00`: the CPU rate is measured in their first hours;
+a line that projects beyond 7 days is stopped with its snapshot and reported (no chaining). Node `csp14c08` failed "user env retrieval"
+for every job (excluded). The H26 lines with η_p = 0.01 died of a GC corruption in Julia (debug jobs 3822086 `--check-bounds=yes`,
+3822087 `--gcthreads=1`). **To push**: the branches `cpu-variant/H21`, `cpu-variant/H24`, `cpu-variant/H25` (their commits are recorded in
+the runs).
+
 **What the readings say for the focus**: the mixing half fails in the coarse capacity contrasts (regional solar and onwind), already at
 40 nodes, and neither more local exchanges (H22, H24) nor the seasonal storage move (H24) changes that. The next design question is a move
 for the regional capacity contrasts in the replica sampler (the Langevin step's coarse directions, or what holds the dispatch's response
