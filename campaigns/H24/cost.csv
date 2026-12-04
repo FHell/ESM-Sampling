@@ -1,0 +1,32 @@
+level,run_id,stage,attempts,wall_h,alloc_core_h,cpu_h,gpu_h,energy_kwh,status,note
+campaign,H24,,4,38.2883,612.6133,20.9764,38.2883,80.4169,,4 runs
+run,H24-both76-3661063_3,,1,10.8422,173.4756,5.5603,10.8422,22.8951,finished,
+device,H24-both76-3661063_3,compile_copy,,0.0002,0.0034,,0.0002,,,wall of the device compile
+device,H24-both76-3661063_3,compile_langevin,,0.0132,0.2105,,0.0132,,,wall of the device compile
+device,H24-both76-3661063_3,compile_operation,,0.2701,4.3216,,0.2701,,,wall of the device compile
+device,H24-both76-3661063_3,compile_rebuild,,0.0079,0.1259,,0.0079,,,wall of the device compile
+device,H24-both76-3661063_3,compile_repair,,0.0174,0.2782,,0.0174,,,wall of the device compile
+device,H24-both76-3661063_3,compile_score,,0.0130,0.2080,,0.0130,,,wall of the device compile
+device,H24-both76-3661063_3,compile_weather,,0.0025,0.0392,,0.0025,,,wall of the device compile
+run,H24-sparse76-3661063_2,,1,11.2378,179.8044,2.8619,11.2378,19.2785,finished,
+device,H24-sparse76-3661063_2,compile_copy,,0.0002,0.0033,,0.0002,,,wall of the device compile
+device,H24-sparse76-3661063_2,compile_langevin,,0.0126,0.2017,,0.0126,,,wall of the device compile
+device,H24-sparse76-3661063_2,compile_operation,,0.2609,4.1752,,0.2609,,,wall of the device compile
+device,H24-sparse76-3661063_2,compile_rebuild,,0.0076,0.1210,,0.0076,,,wall of the device compile
+device,H24-sparse76-3661063_2,compile_repair,,0.0172,0.2757,,0.0172,,,wall of the device compile
+device,H24-sparse76-3661063_2,compile_score,,0.0127,0.2028,,0.0127,,,wall of the device compile
+device,H24-sparse76-3661063_2,compile_weather,,0.0023,0.0373,,0.0023,,,wall of the device compile
+run,H24-t40_6h_traj-3661065_5,,1,6.1464,98.3422,7.6369,6.1464,13.5362,finished,
+stage,H24-t40_6h_traj-3661065_5,setup,1,0.1551,2.4811,0.2420,0.1551,,,
+stage,H24-t40_6h_traj-3661065_5,compile,1,0.2616,4.1856,0.3871,0.2616,,,
+stage,H24-t40_6h_traj-3661065_5,main,1,5.6496,90.3932,6.9136,5.6496,,,
+stage,H24-t40_6h_traj-3661065_5,family costs,1,0.0694,1.1108,0.0767,0.0694,,,
+stage,H24-t40_6h_traj-3661065_5,analysis,1,0.0071,0.1140,0.0140,0.0071,,,
+run,H24-traj76-3661063_1,,1,10.0619,160.9911,4.9172,10.0619,24.7071,finished,
+device,H24-traj76-3661063_1,compile_copy,,0.0002,0.0033,,0.0002,,,wall of the device compile
+device,H24-traj76-3661063_1,compile_langevin,,0.0127,0.2033,,0.0127,,,wall of the device compile
+device,H24-traj76-3661063_1,compile_operation,,0.2649,4.2381,,0.2649,,,wall of the device compile
+device,H24-traj76-3661063_1,compile_rebuild,,0.0076,0.1222,,0.0076,,,wall of the device compile
+device,H24-traj76-3661063_1,compile_repair,,0.0174,0.2786,,0.0174,,,wall of the device compile
+device,H24-traj76-3661063_1,compile_score,,0.0125,0.2001,,0.0125,,,wall of the device compile
+device,H24-traj76-3661063_1,compile_weather,,0.0024,0.0378,,0.0024,,,wall of the device compile
