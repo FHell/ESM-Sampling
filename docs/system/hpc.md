@@ -73,10 +73,23 @@ overridden before sourcing it); `hpc/prepare_env.sh [<code dir>]` prepares a cod
 1. clones the repository if the clone does not exist;
 2. links `data/` to the project's data;
 3. writes `device/LocalPreferences.toml` with `[Reactant_jll] gpu = "cuda"`, `gpu_version =
-   "13.1"`: Reactant picks its XLA runtime (CPU only or CUDA) when it is installed, from the GPU
-   it detects, and the preparing login node need not have one (`login03` has an A40, the others
-   are not checked), so the variant the H100 jobs need is set explicitly (`REACTANT_GPU`,
-   `REACTANT_GPU_VERSION` in `env.sh`; 12.9 for CUDA 12 drivers);
+   "13.1"`. The variant that counts is the one `Reactant_jll` fixes when it is precompiled, and the
+   environment variables `REACTANT_GPU`, `REACTANT_GPU_VERSION` (set in `env.sh`; 12.9 for CUDA 12
+   drivers) override everything else there. The preference file alone has no effect: Julia honours
+   a package's preferences only if the project lists it (`[deps]` or `[extras]`), and `Reactant_jll`
+   is an indirect dependency. Without either, Reactant detects the driver and picks CUDA where one
+   is present. **Status: deviation**, the file is misleading; to be removed or the package listed.
+   The CUDA build needs `libcuda.so.1` to load at all, even for the CPU backend.
+   **The CPU-only variant** (`REACTANT_GPU=none`, `REACTANT_GPU_VERSION=none` at precompile time
+   and in the job) has no CUDA dependency and runs the device code compiled on Reactant's CPU
+   backend on the CPU compute nodes (checked 2026-12-04, job 3812445 on `csp14c03`: `test_rounds.jl`
+   and `test_langevin_dev.jl`, compiled = arrays). Its compiled caches must not mix with the CUDA
+   ones (the variable is not part of the cache key): a separate first depot
+   (`ESM_JULIA_DEPOT=$ESM_PROJ/env/julia_depot_cpu:$ESM_PROJ/env/julia_depot`) and a checkout whose
+   `device/Project.toml` lists `Reactant_jll` under `[extras]` with the preference `gpu = "none"`
+   (so the shared depot's CUDA caches are stale there). The prototype is the worktree
+   `$ESM_PROJ/devtest/cpu-reactant`. **Status: missing**: the option in `prepare_env.sh`,
+   `new_campaign.sh` and the job templates;
 4. `Pkg.instantiate()` and `Pkg.precompile()` for both projects, with
    `JULIA_CPU_TARGET="generic;znver4,clone_all"` (login and compute nodes are Zen 4) and 8
    precompile tasks; with `ESM_DEVICE_WORKLOAD` set (`fast`, `all`, `f32`, comma-separated)
