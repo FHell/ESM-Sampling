@@ -40,8 +40,13 @@ against an sd of about 0.5), with ε held at 0.02–0.05 (renewables) and 0.004�
 Operation sweeps per independent capacity sample (level-median τ_max × sweeps per step; mostly lower bounds): 250–465 at 40 × 24 h,
 510–1 450 at 76 × 24 h, 390–1 160 at 40 × 6 h — the scaling number to follow with H21 line 3. **Solar NL against DE (c2, H21 line 1)
 is two basins by start**: no chain crosses in 3 000 steps, the gap 6.9 within-chain sd and not closing; at 76 nodes the z > 2
-coefficients are mostly single chains wandering (gas c5 offset by start). Hypothesis under test (arrays, the final states): a
-feedback of the unmixed regional dispatch mode on the capacity scores.
+coefficients are mostly single chains wandering (gas c5 offset by start). Tested on the final states (arrays, `results/k_haar/feedback/swap.jl`, `drift.jl`): not a feedback of the dispatch (at fixed
+capacities the score along the contrast follows the capacities within about 10 sweeps from either start's dispatch, while the NL–DE
+flow keeps its origin for longer), not the weather sets (NL/DE solar yield equal within noise), not the clip or a wall. **The mode is
+the placement of one solar block of about 85 GW at a single node: NL1 1 (98.8 % of its 88 GW potential) in the low chain, DE1 9 (80 %
+of 104 GW) in the high one** (solar NL 88.8 / DE 30.9 GW against 9.2 / 106.2 GW). Two near-optimal placements; between them the
+step in w = log(k + κ_s) must cross Δw ≈ 3.5–4.5 per node by diffusion (√(2η) ≈ 0.04): an estimated 5 000–15 000 steps; the
+replica-averaged drift along the contrast is about zero in the low chain and restoring (−2.1 capex force) in the high one.
 
 **What the readings say for the focus**: the mixing half fails in the coarse capacity contrasts (regional solar and onwind), already at
 40 nodes, and neither more local exchanges (H22, H24) nor the seasonal storage move (H24) changes that. The next design question is a move
