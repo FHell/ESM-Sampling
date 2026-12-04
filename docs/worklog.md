@@ -5,6 +5,52 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## Handover (2026-12-04, 23:35 CET, login01; the session was wound down at the user's request)
+
+**Start here.** The focus is unchanged (CLAUDE.md "Design rules"). This note replaces the job lists of the status section below
+(whose readings stand). No subagent is running, no watcher or scheduled wake-up is set, no Julia process of ours is on login01.
+**Push** (the user): `main` (87 commits ahead of `origin/main`) and the branches `cpu-variant/H21`, `cpu-variant/H24`,
+`cpu-variant/H25` (their commits 9d4cfc6, 10ed05c, 1e95233 are recorded in the runs).
+
+**The GPU queue is oversubscribed; work goes to the CPU queue** (the user, 2026-12-04). The CPU option (c362c1a, hpc.md §3):
+`ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh <id>` makes a checkout with Reactant's CPU-only build (its own first depot
+`env/julia_depot_cpu`); device lines then run on `cpu_array.sbatch` in standby on the CPU backend. Device tests: `sbatch
+hpc/jobs/devtest.sbatch <cpu checkout> <spec>`. New campaigns go to CPU where the measured rate fits 7 days.
+
+**Jobs in flight** (all standby, requeued on preemption; logs `/p/tmp/hellmann/esm/logs/esm-arr-<job>.out`, run logs
+`/p/tmp/hellmann/esm/runs/<campaign>/<run id>/run.log`; exclude node `csp14c08`, which failed "user env retrieval" for every job):
+
+| job | what | state at 23:30 | next |
+|---|---|---|---|
+| 3825496_1, 3825497_2 | H25 (E42) both lines, moved from the GPU (preempted twice), resumed on CPU from warm-up steps 160 / 140 | running 1 h, compiled (operation 862 s), rate not yet measured | measure s per step from the snapshot lines; a line projecting beyond 7 days: `touch <rundir>/STOP` (snapshot, exit 75) and settle with the user. At the end `bash hpc/collect.sh H25`, rules of `campaigns/H25/campaign.toml` |
+| 3825498_3 | H21 line 3 (256 × 24 h) on CPU, from production step 2 450 of 3 000 | running, compiled (operation 958 s) | as above; then `collect.sh H21`, `criterion.jl` (tables to `campaigns/H21/criterion/`), the N verdict of `campaigns/H21/campaign.toml`: the third point of the sweeps per independent capacity sample |
+| 3825499_4 | H24 line 4 (40 × 6 h, `:traj` K = 256) on CPU, from production step 1 100 of 1 500 | running | as above; then `collect.sh H24` (the H24 row's line 4) |
+| 3818362_1, _2, _6 | H26 (E43): control seeds 1, 2 and η_p = 0.04 seed 2 | warm-up step about 180 of 1 500, about 40 s per step | about 2–2.5 days; read by `campaigns/H26/campaign.toml` (rules 1–5) |
+| 3822087 | H26 debug, η_p = 0.01 seed 1 short, `--gcthreads=1` | step 25 of 100 | see below |
+
+**Open defect (first thing to do): H26's pair-step lines die of a GC corruption in Julia.** Lines 3, 4 (η_p = 0.01, seeds 1, 2) after
+4 and 24 min, line 5 (η_p = 0.04, seed 1) after 1 h 41 min: "GC error (probable corruption)", signal 6 in the parallel GC mark loop
+(logs in the run dirs). Both controls (η_p = 0) run; line 6 (η_p = 0.04, seed 2) still runs. The debug run with `--check-bounds=yes`
+(3822086, 100 steps, η_p = 0.01, seed 1, 16 threads) finished cleanly: no out-of-bounds write was caught (bounds checks change the timing).
+The suspect is a data race on the CPU driver's path with the pair step (faf7d03: `langevin_capacities` with `pair_eta`, the `npclip`
+record, the step record), e.g. a shared buffer written from the threaded replica loop; or a Julia 1.12 GC defect triggered by an
+allocation pattern. To do: read 3822087's result (`--gcthreads=1`; script `results/h26_debug/debug.sbatch`); audit the threaded sections
+of `replica_step!`/`replica_run` for writes to shared state on the pair path; reproduce with `-t 16` and the pair step alone; fix, then
+resubmit lines 3–5 (the failed run dirs must be removed or new run ids used; line 6 and the controls keep running unless the defect
+can bias them). A pair-line result is not usable until the defect is understood.
+
+**What today established** (status section below; campaigns.md H21, H22, H24; E38–E43):
+- `sparse_pack` stays 8 (H22); `:traj` stays off by default (H24: "partly", no better contrasts, solar +4 % marginal, under test in H25).
+- The capacity field is equally wide at every Haar level; the diagonal Langevin step relaxes each level as predicted (τ ≈ var/η,
+  100–500 steps): no gain from a per-level preconditioner. The unmet coarse contrast at 40 × 24 h is one 85 GW solar block placed at
+  NL1 1 or DE1 9, crossed only by diffusion in log capacity; hence the pair-exchange step (E43, H26).
+- Sweeps per independent capacity sample (lower bounds): 250–465 at 40 × 24 h, 510–1 450 at 76 × 24 h, 390–1 160 at 40 × 6 h; H21
+  line 3 gives the 256-node point.
+
+**Other to-dos**: the prototype worktree `$ESM_PROJ/devtest/cpu-reactant` (80366aa with an uncommitted copy of the CPU option) can be
+removed; a fresh cpu worktree of the current commit for device tests (`test_pairstep.jl` has not run on a CPU node yet). The
+`LocalPreferences` deviation note is resolved by c362c1a.
+
 ## Status (2026-12-04, login01): H22, H21 (lines 1, 2, 4) and H24 (lines 1–3, 5) read; two lines resumed
 
 **Start here** for the jobs; the design notes of the handover below stand. Its job table and its steps 1–4 are done or replaced by this.
