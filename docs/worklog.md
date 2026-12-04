@@ -5,6 +5,39 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## Status (2026-12-04, login01): H22, H21 (lines 1, 2, 4) and H24 (lines 1–3, 5) read; two lines resumed
+
+**Start here** for the jobs; the design notes of the handover below stand. Its job table and its steps 1–4 are done or replaced by this.
+
+**Jobs in flight** (gpupreempt; a preempted job is cancelled: resume by hand under its run id, hpc.md §5):
+- **3796800_3**: H21 line 3 (256 × 24 h), the one resume of `H21-rep256_24h-3658850_3` from production step 2 450 of 3 000 (the first job
+  stopped at its 2 d limit, snapshot kept), `--time=1-00:00:00`, about 8.5 h at 55 s per step. Then `bash hpc/collect.sh H21`,
+  `scripts/replicas/criterion.jl` on it (tables to `campaigns/H21/criterion/`), and the N verdict of `campaigns/H21/campaign.toml`.
+- **3796801_4**: H24 line 4 (replica 40 × 6 h with `:traj`, K = 256), the one resume of `H24-traj40_6h-3661064_4` from production step
+  1 100 of 1 500 (stopped at its 30 h limit: 49 s per step, the estimate was 9 h), `--time=14:00:00`. Then collect H24 and read it against
+  H21 line 4 (`criterion.jl --prod-steps 1500` on the baseline).
+
+**Read** (campaigns.md rows H21, H22, H24; E39, E41):
+- **H22**: the count of the local sparse exchanges is not the limit at 256 × 24 h (regional classes and the solar score contrast unchanged,
+  +48 % per sweep). `sparse_pack` stays 8 (decided).
+- **H21** lines 1, 2, 4: carriers meet 5/6, 6/6, 6/6; the coarse contrasts do not: solar c2 at z 6.66 at 40 × 24 h, largest z 3.7 and 18
+  country coefficients unmet at 76 × 24 h; the 6 h rung is the best mixed. "The criterion holds at scale" fails at rung 1.
+- **H24** lines 1–3: "partly" for every arm (largest sweeps per step 4, 4, 3 against 6), no arm mixes the coarse contrasts better than
+  the baseline over the same 1 500 production steps; solar +4 % in the `:traj` arms, marginal (3.5 between-chain SE, the baseline drifts
+  toward it), unexplained. Line 5: the window of `:traj` holds at 40 × 6 h by the rule, at 57 times the daily cost per sweep; the 6 h
+  plateau of the hydro half-year contrast is −5.3 TWh against −10.15 at 24 h (not checked on a snapshot).
+- **Decision** (main session): `:traj` stays off by default (it serves the second goal, the valleys; it does not bring the sweeps down or
+  mix the contrasts, and its cost at 6 h is 74 % of the sweep).
+
+**Built**: `criterion.jl --prod-steps N` (e86d812; the default byte-identical, the test extended).
+
+**What the readings say for the focus**: the mixing half fails in the coarse capacity contrasts (regional solar and onwind), already at
+40 nodes, and neither more local exchanges (H22, H24) nor the seasonal storage move (H24) changes that. The next design question is a move
+for the regional capacity contrasts in the replica sampler (the Langevin step's coarse directions, or what holds the dispatch's response
+to a regional capacity change), not more operation families. Proposed, not started: (1) `stored_hydro`/`stored_PHS` contrast and level in the
+replica `Q` (to test the solar shift's physical reading); (2) a replicate pair (baseline and `:traj`, new seed, 76 × 24 h, about 16 GPU-h
+each) if the solar shift matters.
+
 ## Handover (2026-11-29, 20:10 CET, login01; the session was wound down at the user's request)
 
 **Start here.** The focus is unchanged (CLAUDE.md "Design rules", roadmap.md "Current focus"): a hierarchy of moves whose
