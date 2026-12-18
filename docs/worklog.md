@@ -39,7 +39,19 @@ data.md §8), `scripts/replicas/sep_tau.jl` (results/k_haar/sep.jl parametrised:
   src driver's frozen operation kernel against the device's families, plus a latent controller defect that any too-slow kernel
   triggers (also the device at larger T or N).
 
-**To do, in order** (the user, 2026-12-18: back to the GPU driver; "the GPU and CPU version of the code really should be identical"): (0) the controller trap (E44): release by the limit before the next burst, and no probe for a whole interval counts as lag (raise the sweeps); (0b) one implementation: the CPU path runs the device code (Reactant CPU backend or the array form), the src replica driver kept only as a regression check; (1) the H26 GC defect (handover below; subagent running), then decide whether a smaller η_p (0.01, or a Metropolis-adjusted pair
+- **H26 GC crash (2026-12-18, subagent; `results/gcfix/`)**: reproduced once in 22 short runs on the standby queue (4069083, η_p = 0.01
+  seed 1, csp14c01, 74 min, warm-up; 12 with the gdb listener and 10 without, none of the others crashed). Not the pair step: line 3
+  died in the replica initialisation, identical for every η_p; crashes go with slow, contended runs (initialisation 2.5× slower in
+  every crashed run). The four core dumps show the same object each time: the first slot of a 16 KB pool page whose header holds the
+  GC's own free-list link, written after the slot was allocated and filled — the collector's sweep, not user code. The static audit
+  (threaded loops, lazy caches, Core.Box captures, unsafe/ccall, @inbounds) found nothing memory-unsafe. Best explanation: a race in
+  Julia 1.12.2's parallel GC under about 30 collections per second (52·10⁹ allocations in 74 min); `--gcthreads=1` avoids it at 3.8×
+  the run time. Closed without a code change (the user: switch to the next line of work if not reproducible); a crashed CPU run is
+  rerun from its snapshot. Lowering the CPU sweeps' allocation rate would help both crash risk and speed (structs of 672 and 288 bytes
+  per move). Core dumps (4.4–4.8 GB each, deletable, left for the user): three in `$ESM_PROJ/campaigns/H26/code/core-*`, one in
+  `/p/tmp/hellmann/esm/gcfix/r2-nogdb-eta01_s1-1-4069083/`.
+
+**To do, in order** (the user, 2026-12-18: back to the GPU driver; "the GPU and CPU version of the code really should be identical"): (0) the controller trap (E44): release by the limit before the next burst, and no probe for a whole interval counts as lag (raise the sweeps); (0b) one implementation: the CPU path runs the device code (Reactant CPU backend or the array form), the src replica driver kept only as a regression check; (1) the H26 GC defect: **closed as a Julia 1.12.2 runtime defect, not fixed** (see below), then decide whether a smaller η_p (0.01, or a Metropolis-adjusted pair
 step) is worth rerunning, given the clip and shift at 0.04; (2) the replica degeneracy (active ≈ 1 of 8) on the CPU driver against
 the device runs; (3) H21 line 3 and H25 need 11 days and several weeks more on the CPU: wait for the GPU queue or settle a longer
 run with the user; H24 line 4 has 20 steps left (not needed for the reading); (4) the 256-node point suggests the next scaling
