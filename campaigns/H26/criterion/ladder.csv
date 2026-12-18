@@ -1,0 +1,4 @@
+run,N,T,rows,step_s,wall_step_s,host_share,inner_prod,meet_step_carriers,meet_step_contrasts,gpuh_carriers,gpuh_contrasts
+H26-h26_eta0_s1-3818362_1,40,365,36,NaN,39.255,NaN,1.5,-1,-1,Inf,Inf
+H26-h26_eta0_s2-3818362_2,40,365,36,NaN,46.927,NaN,2,-1,-1,Inf,Inf
+H26-h26_eta04_s2-3818362_6,40,365,36,NaN,33.4389,NaN,1,-1,-1,Inf,Inf

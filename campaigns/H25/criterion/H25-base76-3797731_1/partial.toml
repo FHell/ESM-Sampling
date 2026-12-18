@@ -1,0 +1,11 @@
+mlda_warmup = 1500
+warmup_steps_recorded = 1500
+snapshot_phase = "replicas"
+record_every = 10
+snapshot_it = 1730
+records = 173
+production_steps_recorded = 230
+run_dir = "/p/tmp/hellmann/esm/runs/H25/H25-base76-3797731_1"
+snapshot_where = "replica production, step 230/1500"
+nsamples_original = 1500
+has_production = true

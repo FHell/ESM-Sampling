@@ -5,6 +5,38 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## Status (2026-12-18, login01): everything that ran collected and read
+
+**Start here.** Nothing is running or queued. The jobs of the handover below ended: the four CPU resumes (H21 line 3, H24
+line 4, H25 lines 1, 2) reached their 7 d limit on 2026-12-11 with snapshots (the CPU variant of the device code runs 26–50 min
+per step at 256 × 24 h and 40 × 6 h, about 6.5 min at 76 × 24 h: 20–50× the H100); H26 lines 1, 2, 6 finished on 2026-12-06/07.
+Still to push (the user): `main` and the branches `cpu-variant/H21`, `H24`, `H25`.
+
+**Built**: `scripts/replicas/snapshot_out.jl` (an `out.h5` for criterion.jl from the snapshot of a run stopped at its time limit;
+data.md §8), `scripts/replicas/sep_tau.jl` (results/k_haar/sep.jl parametrised: sweeps per independent capacity sample),
+`scripts/replicas/h26_read.jl` (H26's placement P and rule 5). Tables under `campaigns/<id>/criterion/`.
+
+**Read** (campaigns.md rows H21, H24, H25, H26; E42, E43):
+- **H21 line 3 (256 × 24 h, production 2 660 of 3 000)**: carriers met 6/6, 6 of 56 coarse coefficients unmet (solar c3, c4 at z 4.9,
+  4.7). Sweeps per independent capacity sample 367–1 199 (none a lower bound), against 178–465 at 40 and 509–1 448 at 76 nodes
+  (24 h): **flat from 76 to 256 nodes** — the first evidence on the N axis that the mixing half can scale; the coarse solar contrasts
+  still do not all meet at any N.
+- **H24 line 4 (40 × 6 h, `:traj`, production 1 480 of 1 500)**: well mixed like H21 line 4 (largest coarse z 1.5); sweeps per
+  independent sample 146–340 against 391–1 157 (different windows; `:traj` costs 57× per sweep at 6 h). `:traj` stays off.
+- **H25**: not readable (baseline at production 230, `:traj` still in warm-up); the weather model is H21's (a valid replicate).
+- **H26** (CPU driver, 40 × 24 h): the controls do not reproduce H21's 85 GW NL/DE block (a different separated solar country
+  contrast, z 4.9 and 3.6). η_p = 0.04 (seed 2) moves the placement but is **clip-dominated (21–25 %) and shifted** (gas 226 against
+  151 GW at 8.5 SE, onwind +43 GW): it does not work at that size. η_p = 0.01 has no data (GC defect).
+- **New concern**: in every H26 line about one of the 8 weather replicas per chain is active on average, and several low chains run
+  almost no probes (D̃ 6–7.5 against 1.4–2 in the high chains). Check whether the GPU runs (H21) show the same replica degeneracy
+  before reading more CPU-driver results.
+
+**To do, in order**: (1) the H26 GC defect (handover below), then decide whether a smaller η_p (0.01, or a Metropolis-adjusted pair
+step) is worth rerunning, given the clip and shift at 0.04; (2) the replica degeneracy (active ≈ 1 of 8) on the CPU driver against
+the device runs; (3) H21 line 3 and H25 need 11 days and several weeks more on the CPU: wait for the GPU queue or settle a longer
+run with the user; H24 line 4 has 20 steps left (not needed for the reading); (4) the 256-node point suggests the next scaling
+question is T (a 76 × 6 h or 256 × 6 h rung) and the coarse solar contrasts at every N.
+
 ## Handover (2026-12-04, 23:35 CET, login01; the session was wound down at the user's request)
 
 **Start here.** The focus is unchanged (CLAUDE.md "Design rules"). This note replaces the job lists of the status section below

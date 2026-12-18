@@ -1,0 +1,15 @@
+key,axis,fixed,family,n,slope,se
+step_s,N,T=365,M=8 chains=4 repair=4,0,NaN,NaN
+step_s,T,N=40,M=8 chains=4 repair=4,0,NaN,NaN
+wall_step_s,N,T=365,M=8 chains=4 repair=4,3,NaN,NaN
+wall_step_s,T,N=40,M=8 chains=4 repair=4,3,NaN,NaN
+inner_prod,N,T=365,M=8 chains=4 repair=4,3,NaN,NaN
+inner_prod,T,N=40,M=8 chains=4 repair=4,3,NaN,NaN
+meet_carriers,N,T=365,M=8 chains=4 repair=4,0,NaN,NaN
+meet_carriers,T,N=40,M=8 chains=4 repair=4,0,NaN,NaN
+meet_contrasts,N,T=365,M=8 chains=4 repair=4,0,NaN,NaN
+meet_contrasts,T,N=40,M=8 chains=4 repair=4,0,NaN,NaN
+gpuh_carriers,N,T=365,M=8 chains=4 repair=4,0,NaN,NaN
+gpuh_carriers,T,N=40,M=8 chains=4 repair=4,0,NaN,NaN
+gpuh_contrasts,N,T=365,M=8 chains=4 repair=4,0,NaN,NaN
+gpuh_contrasts,T,N=40,M=8 chains=4 repair=4,0,NaN,NaN

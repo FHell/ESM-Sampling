@@ -243,6 +243,15 @@ and across the runs `ladder.csv` (per run: N, T, rows, seconds per step, host sh
 step, the meeting steps and GPU-hours) and `ladder_fits.csv` (per column and axis, N at equal T
 and T at equal N: the points and the exponent of the log–log fit where three rungs exist).
 
+A device run stopped before its end (the job's time limit, exit 75) has no `out.h5`, only its snapshot.
+`scripts/replicas/snapshot_out.jl <run dir> <out dir>` writes from `snapshot.h5` an `out.h5` in the layout
+above (the records so far; no `convergence/`, `device/`, `device_profile/`), a `config.toml` whose
+`nsamples` is the production steps recorded (criterion.jl takes the production length from it) and
+`partial.toml` (the original `nsamples`, the recorded warm-up and production steps, the snapshot's place).
+`scripts/replicas/sep_tau.jl` (environment `SEP_RUNS`, `SEP_ARCH`, `SEP_CRIT`, `SEP_OUT`) gives the sweeps
+per independent capacity sample per carrier (level median of the largest integrated autocorrelation time of the
+Haar coefficients in production, times the production sweeps per step; `tau_table.txt`).
+
 ## Run records of the cluster runs
 
 | file | content |

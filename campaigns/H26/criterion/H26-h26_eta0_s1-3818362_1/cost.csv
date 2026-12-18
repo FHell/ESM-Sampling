@@ -1,0 +1,2 @@
+device_s,host_s,step_s,host_share,operation_s,redraw_wait_s,compile_s,wall_per_step_s,gpu_h_to_meet_carriers,gpu_h_to_meet_contrasts,meet_step_carriers,meet_step_contrasts,N,T,hours,rows,steps,inner_end,inner_prod
+NaN,NaN,NaN,NaN,NaN,NaN,NaN,39.255,Inf,Inf,-1,-1,40,365,24,36,4500,2,1.5

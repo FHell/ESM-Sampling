@@ -1,0 +1,7 @@
+carrier,m_low,m_high,s_pool,z,met_prod,met,meet_step,meet_wall_s,meet_gpu_h
+onwind,283922,329144,17238.5,2.62332,false,false,-1,NaN,NaN
+solar,658049,618906,33046.8,1.18449,false,false,-1,NaN,NaN
+offwind,66102.2,82441.3,8490.38,1.92442,false,false,-1,NaN,NaN
+gas,227345,224169,18307.8,0.173449,true,true,1,0,0
+battery,24924.7,22925.3,4706.97,0.424773,true,true,1,0,0
+H2,2804.82,2467.1,774.944,0.43581,true,true,1,0,0

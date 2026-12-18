@@ -1,0 +1,11 @@
+mlda_warmup = 1500
+warmup_steps_recorded = 1500
+snapshot_phase = "replicas"
+record_every = 10
+snapshot_it = 2980
+records = 298
+production_steps_recorded = 1480
+run_dir = "/p/tmp/hellmann/esm/runs/H24/H24-traj40_6h-3661064_4"
+snapshot_where = "replica production, step 1480/1500"
+nsamples_original = 1500
+has_production = true
