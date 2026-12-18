@@ -334,3 +334,38 @@ end
         @test inj <= 0 || rem < inj                             # (a following that lowered the cost: nothing to repair)
     end
 end
+
+# ---------------------------------------------------------------- F. the pair step's clip counts are recorded (npclip)
+@testset "npclip: the record of a host checkpoint = the sum of the per-step clip counts of its interval (arrays)" begin
+    cfg = testcfg("pair"); cfg.langevin_pair_eta = 0.3; cfg.device_sweeps = 2
+    rd = D.run_replicas_device(cfg; families=FAMS, compile=false)
+    @test rd.exitcode == 0
+    rec = ML.HDF5.h5open(cfg.out) do f
+        [vec(Float64.(read(f["replicas/$c/npclip"]))) for c in 1:cfg.nchains]
+    end
+    nrec = (cfg.mlda_warmup + cfg.nsamples) ÷ cfg.device_sweeps
+    @test all(length(r) == nrec for r in rec)
+    RD = D.replica_device_setup(cfg; families=FAMS, compile=false)         # the same run again, by hand: per-step counts
+    per = [zeros(Int, RD.nch) for _ in 1:(cfg.mlda_warmup + cfg.nsamples)]
+    for it in 1:(cfg.mlda_warmup + cfg.nsamples)
+        D.replica_device_step!(RD, it)
+        @test length(RD.dev[:npc]) == (it - 1) % cfg.device_sweeps + 1
+        per[it] = round.(Int, D.host(RD.dev[:npc][end]))                    # the last step's count
+        it % cfg.device_sweeps == 0 && (@test D.replica_take_npclip!(RD) == per[it] .+ per[it-1]; @test isempty(RD.dev[:npc]))
+    end
+    # the two runs share every stream, but one round-off flip of a discrete choice may make them diverge late (CLAUDE.md: not a defect):
+    # the records agree in all but at most a quarter of the entries, and the totals within 10 %
+    man = [per[2r][c] + per[2r-1][c] for c in 1:cfg.nchains, r in 1:nrec]
+    got = permutedims(reduce(hcat, rec))
+    @test count(man .== got) >= 0.75 * length(man)
+    @test abs(sum(man) - sum(got)) <= 0.1 * sum(man)
+    @printf("  recorded npclip per checkpoint (chain 1): %s\n", rec[1])
+    @test sum(sum, rec) > 0
+    # off: nothing kept, zeros recorded
+    c0 = testcfg("pair_off"); c0.device_sweeps = 2
+    D.run_replicas_device(c0; families=FAMS, compile=false)
+    @test ML.HDF5.h5open(f -> all(iszero, read(f["replicas/1/npclip"])), c0.out)
+    R0 = D.replica_device_setup(c0; families=FAMS, compile=false)
+    D.replica_device_step!(R0, 1)
+    @test isempty(R0.dev[:npc]) && D.replica_take_npclip!(R0) == zeros(Int, R0.nch)
+end

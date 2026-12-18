@@ -1,6 +1,8 @@
-# H26 readouts P (solar placement NL1 1 vs DE1 9) and rule 5 (carrier totals pooled vs control, pair clip rate),
-# campaigns/H26/campaign.toml. Usage, from the repository root:
-#   julia --project=. results/pairstep/h26_read.jl <run dir> [<run dir> ...]     (archive dirs with out.h5)
+# H26/H27 readouts P (solar placement NL1 1 vs DE1 9) and rule 5 (carrier totals pooled vs control, pair clip rate),
+# campaigns/H26/campaign.toml and campaigns/H27/campaign.toml. Usage, from the repository root:
+#   julia --project=. scripts/replicas/h26_read.jl <run dir> [<run dir> ...]     (archive dirs with out.h5)
+# CPU runs record every step (record_every 1); device runs every device_sweeps steps (10), with npclip the sum over the interval
+# (data.md): the clip rate is npclip / (steps per record x pairs).
 using Statistics, Printf, Random
 import ESMSampling
 const ML = ESMSampling
@@ -13,7 +15,7 @@ function readrun(dir)
         nch = length(filter(k -> tryparse(Int, k) !== nothing, keys(f["replicas"])))
         spc = haskey(f, "replicas/record_every") ? Int(read(f["replicas/record_every"])) : 1
         ch = [(; start=string(read(f["chains/$c/start"])), ktot=read(f["replicas/$c/ktot"]), knodes=read(f["replicas/$c/knodes"]),
-                 npclip=vec(read(f["replicas/$c/npclip"])), active=vec(sum(read(f["replicas/$c/active"]); dims=1)), inner=vec(read(f["replicas/$c/inner"]))) for c in 1:nch]
+                 npclip=haskey(f, "replicas/$c/npclip") ? vec(read(f["replicas/$c/npclip"])) : zeros(length(read(f["replicas/$c/inner"]))), active=vec(sum(read(f["replicas/$c/active"]); dims=1)), inner=vec(read(f["replicas/$c/inner"]))) for c in 1:nch]
         (; cfg, spc, ch, carriers=read(f["replicas/carriers"]))
     end
 end
@@ -37,8 +39,9 @@ for dir in ARGS
         @printf("chain %d (%-6s) x: end warm-up %+.2f (%s), prod mean %+.2f, blocks NL %d / DE %d / split %d of %d, last %+.2f;  kNL %.1f kDE %.1f GW (prod mean)\n",
                 c, C.start, x[nw], pl(x[nw]), mean(xp), count(>(0.5), bl), count(<(-0.5), bl), count(v -> -0.5 <= v <= 0.5, bl), nb30, x[end],
                 mean(C.knodes[na, nw+1:end]) / 1e3, mean(C.knodes[nb, nw+1:end]) / 1e3)
+        npc = mean(C.npclip[nw+1:end]) / R.spc          # per step (device: the record sums the interval's R.spc steps)
         @printf("          pair clip: npclip mean %.2f per step = %.2f %% of %d pairs; active replicas %.2f of 8, sweeps per step %.2f\n",
-                mean(C.npclip[nw+1:end]), 100 * mean(C.npclip[nw+1:end]) / pairs, pairs, mean(C.active[nw+1:end]), mean(C.inner[nw+1:end]))
+                npc, 100 * npc / pairs, pairs, mean(C.active[nw+1:end]), mean(C.inner[nw+1:end]))
     end
     m = [mean(C.ktot[:, nw+1:end]; dims=2)[:] for C in R.ch]          # chain means per carrier
     M = reduce(hcat, m)

@@ -1,0 +1,94 @@
+# Campaign H27 (docs/campaigns.md, row H27; ledger E43; docs/system/hpc.md). Prepared on login01 (files only: no hpc/new_campaign.sh yet, no
+# submission); the commit pinned by hpc/new_campaign.sh must contain the missed-probe rule (d3b38b4) and the npclip record of the device
+# driver (device/src/replica_run.jl, replica_take_npclip!).
+id = "H27"
+question = """
+H26's question on the device driver, the ground-truth implementation, on the GPU: does the capacity pair-exchange step
+(`langevin_pair_eta`, docs/system/sampler.md §11.2 item 5b) let the replica-Langevin chains cross the coarse solar contrast that H21 line 1
+(40 x 24 h) did not mix in 3 000 production steps (one solar block of about 85 GW at NL1 1 in the low chains, at DE1 9 in the high
+chains; z 6.66 on the coarse NL-DE solar contrast), at what price in dispatch lag and cost per step, and without bias? H26 ran the CPU
+driver (controls: the mode not reproduced, a different one; eta_p = 0.04: crosses but clip-dominated and shifted; eta_p = 0.01 unread;
+several chains trapped at about one active replica, which the missed-probe rule replica_probe_miss_max of d3b38b4 addresses). The device
+driver is the one that runs at scale, with H21's configuration exactly."""
+design = """
+Six lines (list.txt), each one run of the device replica driver (device/scripts/run_device.jl, device_sampler = "replicas";
+hpc/jobs/gpu_array.sbatch: one H100, 16 cores, 160 GB, gpupreempt) at 40 x 24 h, FAMILIES=all (the list file's line environment, as
+H21), the configuration of H21 line 1 (campaigns/H21/rep40_24h.toml) key for key: 4 chains (low x0.5, high x2, twice) x 8 replicas + a
+probe slot, device_sweeps = 10 (a host checkpoint, hence a record, every 10 steps), every replica and Langevin key at its default (the step
+adaptation, the repair pass of 4 fast-family sweeps, the sweeps per step adapted in the warm-up, replica_probe_miss_max = 8), 1 500 warm-up
++ 3 000 production steps:
+  lines 1-2  h27_eta0_s{1,2}    langevin_pair_eta = 0     the control (the plain step, bitwise the code without the pair step)
+  lines 3-4  h27_eta01_s{1,2}   langevin_pair_eta = 0.01  noise sd sqrt(2 eta_p) = 0.14 in theta per step
+  lines 5-6  h27_eta04_s{1,2}   langevin_pair_eta = 0.04  noise sd 0.28 in theta per step
+seeds 1 and 2; langevin_pair_clip = 3 (default: the drift clip at 3 noise sd). H21 line 1 has no `seed` key: its seed is the default 1,
+so h27_eta0_s1 is H21 line 1's configuration with the seed written out (the same data, levels, chains, starts, replicas, counts;
+config files differ only in out, paths and the seed/pair keys). It is a RERUN of H21 line 1 at the code with the missed-probe rule
+(replica_probe_miss_max = 8, off in H21's code 52813da) and the pair step code (off: bitwise the same step): it matches H21 line 1 bitwise
+up to the first step at which the missed-probe rule fires in the warm-up (if it never fires, to round-off in the whole run), which is
+itself a check (readout R below). The seed enters the chains' streams and the weather model's EM fit (src/weather.jl: seed + 7919): seed 1
+is H21 line 1's fit (run.log: "EM loglik -122025.4"), seed 2 may be another (check run.log). Each pair line is read against the control
+of its own seed. Records: every 10 steps; `replicas/<c>/npclip` is the number of clipped pair drifts summed over the 10 steps of the interval
+(new in the device driver), `nclip` that of the last step of the interval.
+Differences to H26: the device operation sweeps (FAMILIES=all, grouped programs) instead of the CPU fine kernel, a host checkpoint every
+10 steps (blocks of 30 steps = 3 records), the missed-probe rule, GPU."""
+predictions = """
+Stated before the data; the readouts and rules of H26 (campaigns/H26/campaign.toml), adapted to the device. Per line, production steps
+1-3 000 (records 151-450), against the control of the same seed:
+  P, the solar placement per record and chain: x = (k_NL1_1 - k_DE1_9)/(k_NL1_1 + k_DE1_9) from replicas/<c>/knodes; NL for x > +0.5,
+     DE for x < -0.5, split otherwise; block means over 3 records (30 steps); scripts/replicas/h26_read.jl (reads record_every);
+  Z, the coarse NL-DE solar contrast: criterion.jl's contrasts.csv, the solar country-level coefficient separating NL from DE (c2), its
+     largest production z between the low and the high chains, whether it met;
+  C, criterion.jl's carriers.csv and contrasts.csv (carriers met, coarse coefficients unmet);
+  S, sweeps per independent capacity sample: scripts/replicas/sep_tau.jl (tau_int of every Haar coefficient of a field in production,
+     the level median of the largest, times the production sweeps per step), per carrier;
+  L, dispatch lag: lag.csv (production probe gap / beta_k dK with SE, D~, sweeps per step at the end of the warm-up and in production);
+  K, cost: cost.csv (wall seconds per production step) and the run's wall time;
+  R, the rerun check: h27_eta0_s1 against H21 line 1 (carrier totals and the NL1 1 / DE1 9 solar block by chain; the first warm-up step at
+     which sweeps per step differs, from replicas/<c>/inner).
+Rule 1, the mode in the control. "Mode present" if in the control seed 1 the low chains end the warm-up in placement NL and the high chains
+  in DE (H21 line 1: NL1 1 at 98.8 % of its 88 GW bound, DE1 9 at 80 % of 104 GW; R), or Z's production z > 3 (H21 line 1: 6.66).
+  Prediction: present in seed 1 (a rerun of H21 line 1), and in seed 2 by Z. If absent, say so; rules 2-3 then read only C and S.
+Rule 2, crossing (each pair line, where rule 1 found the mode). "Crosses" if at least one low and one high chain each visit both
+  placements in production (a 30-step block in NL and one in DE), or the four chains end in the same placement with Z met in production
+  (z < 2 over the last 1 000 steps); "does not cross" if every chain stays in its start's placement (Z z > 3 as in the control);
+  otherwise "partial". Prediction: eta_p = 0.04 crosses in both seeds (the CPU run did, seed 2), within the warm-up or the first 500
+  production steps; eta_p = 0.01 crosses or is partial, after 1 000 steps or more.
+Rule 3, no harm elsewhere and faster mixing. "Better" if C has no carrier newly not met and at most the control's number of coarse
+  contrasts unmet, and S for solar falls by a factor 2 or more; "neutral" if C and S agree within 30 %; "worse" if a carrier newly fails to
+  meet. Not read where rule 5 says shifted (the means differ). Prediction: better at 0.04, neutral to better at 0.01.
+Rule 4, dispatch lag and cost. "Acceptable" if the production D~ median per carrier is at most 1.5x the control's, every interior
+  carrier's |gap| < 0.1 beta_k dK (SE < 0.05) or not above the control's, the production sweeps per step at most the control's + 1, and K's
+  seconds per step at most 1.3x the control's (the control: H21 line 1, 1.92 s per step, 1 sweep per step). Prediction: acceptable at
+  0.01; at 0.04 D~ up 1.3-2x, possibly one more sweep per step.
+Rule 5, bias of the unadjusted pair step. (i) The production means of the carrier totals (ktot) and of the coarse contrasts, pooled over
+  the 4 chains, against the control of the same seed, with the between-chain SE (sd of the 4 chain means / 2, combined); (ii) the clip rate,
+  npclip per record / (10 steps x pairs per step; h26_read.jl). "Unbiased" if every carrier total agrees within 3 combined SE and the clip
+  rate is below 5 %; "shifted" if a carrier total differs beyond 3 SE in both seeds in the same direction; "clip-dominated" if the clip
+  rate exceeds 20 %. A shifted or clip-dominated eta_p does not "work" whatever rules 2-4 say. H26's CPU value at eta_p = 0.04: clip
+  rate 21-25 %, gas +75 GW (8.5 SE). Prediction: the same on the device at 0.04 (the step is the same kernel); eta_p = 0.01 unbiased with a
+  clip rate below 5 %, or the largest value that is.
+Verdict: eta_p "works" where rules 2 and 3 say crosses and better or neutral, rule 4 acceptable and rule 5 unbiased; "works at a price" if
+  rules 2-3 hold and rule 4 does not; "no effect" if rule 2 says does not cross at both values. The two seeds must agree; if not,
+  "inconclusive" for that eta_p. Also reported: whether the CPU driver's trap (chains at about one active replica of 8 and one sweep per
+  step, E44) appears in any line (replicas/<c>/active, inner) with the missed-probe rule."""
+list = "campaigns/H27/list.txt"
+create = "bash hpc/new_campaign.sh H27"
+submit = """sbatch --time=10:00:00 --array=1-6 hpc/jobs/gpu_array.sbatch H27 campaigns/H27/list.txt   # 6 tasks, gpupreempt, one H100 each"""
+resume = """gpupreempt cancels a preempted task after its snapshot (no requeue; docs/system/hpc.md §5); the driver snapshots every 20 minutes and
+at a stop. Resume by hand under the task's run id, for the line (n) that was cancelled, with the remaining time:
+  sbatch --export=ALL,RUN_ID=<run id, e.g. H27-h27_eta04_s1-<job>_5> --time=<remaining> --array=<n> hpc/jobs/gpu_array.sbatch H27 campaigns/H27/list.txt
+Look for preempted tasks: sacct -X -u $USER -S <date> -s PR,CA. The sweeps per step and the Langevin steps are in the snapshot."""
+collect = "bash hpc/collect.sh H27   # summaries; out.h5 stays in the archive; read from the archive directories"
+estimates = """H21 line 1 (the same configuration at 52813da, 3658848_1): 3.11 h elapsed (setup, compile 1 029 s, 4 500 steps at 1.92 s: 2.4 h), one sweep
+per step throughout, GPU memory 5.1 GB. The pair step adds elementwise work on the capacities and a sort of the uniforms per field, small
+against the operation sweeps (H26's CPU smoke: the pair step costs a few percent); the missed-probe rule may raise the sweeps per step by one
+per 8 missed probe opportunities in the warm-up (H21 line 2 at 6 sweeps per step: 19 s per step). So 3.2-3.6 h at one sweep per step, about
+6-7 h at 3 sweeps, 21 h at the budget's 10. --time=10:00:00 per line (3x the one-sweep estimate; covers 3 sweeps per step with margin); a line
+that needs more is cancelled at the limit with a snapshot and resumed by hand (resume above). About 6 x 3.5 = 21 GPU-hours."""
+analysis = """
+After collect, with the archive (out.h5 read only), from the repository root, `source hpc/env.sh; esm_load_julia`:
+  julia --project=. scripts/replicas/criterion.jl results/criterion_h27 /p/projects/coen/esm/archive/H27/H27-h27_eta0_s1-<job>_1 ... _6
+    (carriers.csv, contrasts.csv, lag.csv, cost.csv per run)
+  julia --project=. scripts/replicas/h26_read.jl <the six archive directories>        (P and rule 5: placement per chain, clip rate, carrier means)
+  SEP_RUNS="H27/H27-h27_eta0_s1-<job>_1 ..." SEP_CRIT=results/criterion_h27 SEP_OUT=results/criterion_h27 julia --project=. scripts/replicas/sep_tau.jl   (S)
+R: h26_read.jl on /p/projects/coen/esm/archive/H21/H21-rep40_24h-3658848_1 and on line 1 here, and the first differing `replicas/<c>/inner`."""

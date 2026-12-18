@@ -57,6 +57,10 @@ the device runs; (3) H21 line 3 and H25 need 11 days and several weeks more on t
 run with the user; H24 line 4 has 20 steps left (not needed for the reading); (4) the 256-node point suggests the next scaling
 question is T (a 76 × 6 h or 256 × 6 h rung) and the coarse solar contrasts at every N.
 
+## 2026-12-18 (login01): campaign H27 prepared (the pair step on the device, E43; by the implementation subagent)
+- The device replica driver records `npclip` (clipped pair drifts summed over the host checkpoint's interval, `replica_take_npclip!`; data.md); check in `device/test/test_replica_driver.jl` section F (arrays; the compiled program is unchanged).
+- `campaigns/H27/`: six lines at 40 x 24 h (eta_p 0, 0.01, 0.04 x seeds 1, 2), H21 line 1's configuration, `campaign.toml` with H26's readouts and rules adapted; ledger row H27 (prepared). Not created, not submitted. `scripts/replicas/h26_read.jl` reads device records.
+
 ## Handover (2026-12-04, 23:35 CET, login01; the session was wound down at the user's request)
 
 **Start here.** The focus is unchanged (CLAUDE.md "Design rules"). This note replaces the job lists of the status section below

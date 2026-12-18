@@ -1,0 +1,6 @@
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H27/h27_eta0_s1.toml device
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H27/h27_eta0_s2.toml device
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H27/h27_eta01_s1.toml device
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H27/h27_eta01_s2.toml device
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H27/h27_eta04_s1.toml device
+XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all campaigns/H27/h27_eta04_s2.toml device

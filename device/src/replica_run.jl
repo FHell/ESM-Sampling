@@ -279,6 +279,7 @@ function replica_device_setup(cfg::ML.Config; families=FAMILIES_FAST, budget=DEN
     dev[:acc0] = R(ScoreAcc(C, Ug, Us, nr))     # zeros, uploaded once (score_acc does not change its input)
     dev[:wt] = num(1.0)                          # the scores of the last sweep only
     dev[:nclip] = zeros(nch)
+    dev[:npc] = Any[]                            # the pair step's clipped-drift counts of the steps since the host checkpoint (device arrays, summed there)
     wb = weather_chunk(ctl, nch, Mr)
     D0h, c0h, Ah = weather_arrays(P, M, slots[1:wb])
     kw = ftconv((; rr=P.βk / P.βv, P.βk, P.βv, clip=ctl.clip, clip_sd=ctl.clip_sd, κmin=ctl.κmin, box=ctl.box))   # scalars of the programs (F32: Float32)
@@ -375,6 +376,22 @@ function replica_rebuild!(RD::ReplicaDevice)
     dev = RD.dev
     dev[:st], dr, _, _ = dev[:rb](dev[:st], dev[:kg], dev[:ks], dev[:dn], dev[:cr], dev[:cap])
     return HostFloat.(host(dr))
+end
+
+"""
+    replica_take_npclip!(RD) -> (nch,) Int
+
+The clipped pair-exchange drifts (`langevin_pair_eta` > 0) of every chain, summed over the steps since the last
+call (the host checkpoint's interval), and the list reset; zeros when the pair step is off.
+"""
+function replica_take_npclip!(RD::ReplicaDevice)
+    l = RD.dev[:npc]
+    n = zeros(Int, RD.nch)
+    for a in l
+        n .+= round.(Int, host(a))
+    end
+    empty!(l)
+    return n
 end
 
 """
@@ -501,6 +518,7 @@ function replica_device_capacity!(RD::ReplicaDevice, it::Int, acc, moved, tw)
         RD.sync && sync!(dev[:kg])
     end
     dev[:nclip] = diag.nclip                     # read at the host checkpoint (no wait for the step here)
+    haskey(diag, :npclip) && push!(dev[:npc], diag.npclip)     # pair step on: kept per step, summed at the checkpoint (no wait here)
     RD.fresh = false
     replica_device_repair!(RD)                   # the repair pass of the following
     RD.Mp > RD.Mr && (tim["probe"] += @elapsed replica_device_probes!(RD, it, recs))
@@ -635,10 +653,11 @@ function run_replicas_device(cfg::ML.Config; families=FAMILIES_FAST, budget=DENS
             tr, twr = replica_redraw!(RD)                          # new random sites, same shapes (sources.jl), computed meanwhile
             RD.tim["redraw"] += tr; RD.tim["redraw_wait"] += twr; RD.tim["host"] += twr
             ncl = host(RD.dev[:nclip])
+            npcl = replica_take_npclip!(RD)                        # clipped pair drifts per chain, summed over the interval
             G = replica_guards!(RD)                                # guard counts of the interval (row, family, guard)
             for c in 1:nch
                 push!(traces[c], ML.replica_monitor(P, RD.LM, sets[c]))
-                for (k, v) in ML.replica_record(P, sets[c], merge(recs[c], (; nclip=Int(ncl[c]))), RD.kref, time() - t0)
+                for (k, v) in ML.replica_record(P, sets[c], merge(recs[c], (; nclip=Int(ncl[c]), npclip=Int(npcl[c]))), RD.kref, time() - t0)
                     push!(get!(rtr[c], k, Vector{Vector{HostFloat}}()), v)
                 end
                 push!(get!(rtr[c], "residual_drift", Vector{Vector{HostFloat}}()), drift[slotrow(RD, c, 1):slotrow(RD, c, RD.Mr)])
