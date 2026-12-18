@@ -36,7 +36,7 @@ const RP = ESMSampling
     @test RP.relaxation_indicator([[1.0, 2.0], [1.0, 2.0], [1.5, 2.0], [1.5, 2.2]], 4) ≈ 0.5
     R = RP.ReplicaSet(RP.State[], Any[nothing], [0], [false], [false], [Vector{Float64}[]], [Vector{Vector{Float64}}[]],
                       [1e-3, 1e-3], Vector{Float64}[], copy(ctl.ε), [20.0, 20.0], 1, Vector{Bool}[], Float64[], [0, 0], [NaN, NaN],
-                      [false, false])
+                      [false, false], 0)
     ctl.gate_max = 10
     acts = Bool[]
     for g in ([5.0, 1.0], [2.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0])
@@ -47,6 +47,22 @@ const RP = ESMSampling
     R.since[1] = 0; R.active[1] = false; empty!(R.gbuf[1])
     acts = [(a = RP.update_gate!(R, 1, [Float64(it), 0.0], ctl); R.since[1] += 1; a) for it in 1:7]
     @test acts == [false, false, false, false, false, true, true]   # never relaxed: active from gate_max = 5 on
+    # missed-probe rule: consecutive warmup opportunities without a candidate raise the sweeps per step
+    let ctl2 = RP.ReplicaCtl(; M=4, inner_max=3, probe_miss_max=3, ε=fill(0.02, 2))
+        Rm = RP.ReplicaSet(RP.State[], Any[nothing], [0], [false], [false], [Vector{Float64}[]], [Vector{Vector{Float64}}[]],
+                           [1e-3, 1e-3], Vector{Float64}[], copy(ctl2.ε), [20.0, 20.0], 1, Vector{Bool}[], Float64[], [0, 0], [NaN, NaN],
+                           [false, false], 0)
+        miss(w=true) = RP.probe_missed!(Rm, ctl2, false, w)
+        @test [miss(), miss(), miss()] == [false, false, true] && Rm.inner == 2 && Rm.miss == 0
+        @test [miss(), miss()] == [false, false] && Rm.miss == 2
+        @test RP.probe_missed!(Rm, ctl2, true, true) == false && Rm.miss == 0           # a probe resets the count
+        @test [miss(), miss(), miss()] == [false, false, true] && Rm.inner == 3          # inner_max reached
+        @test [miss(), miss(), miss()] == [false, false, false] && Rm.inner == 3
+        Rm.inner = 1; Rm.miss = 0
+        @test !any(miss(false) for _ in 1:10) && Rm.inner == 1                           # outside the warmup
+        ctl2.probe_miss_max = 0
+        @test !any(miss() for _ in 1:10) && Rm.inner == 1                                # off
+    end
     # weights: λ = 0 is the untilted drift, bitwise; inactive replicas get 0; normalised
     Φs = [0.7, -1.3, 0.2, 2.1]
     act = [true, false, true, true]
@@ -404,6 +420,7 @@ if isfile(joinpath(@__DIR__, "..", "data", "processed", "model.h5"))
         sv = RP.read_replica_snapshot(c.checkpoint, c, PR).sets[1]
         Rs = RP.restore_set(sv, [MersenneTwister(1), MersenneTwister(2)])
         @test Rs.ηw == ηA && Rs.ε == A.sets[1].ε && Rs.stall == A.sets[1].stall && Rs.inner == A.sets[1].inner
+        @test Rs.miss == A.sets[1].miss == sv.miss
         @test h5open(f -> (read(f["driver"]), read(f["it"]), read(f["restarts"])), c.checkpoint) == ("replicas", 2, 0)
         @test_throws ErrorException RP.read_snapshot(c.checkpoint, c, PR)             # not a run_chains snapshot
         c = rcfg()

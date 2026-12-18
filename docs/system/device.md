@@ -661,7 +661,7 @@ and its settings (`replicas`, `replica_*`, `langevin_*`, `tilt_*`; [config.md](c
 
 **Device probe** (`replica_device_probes!`). Every `replica_probe_every` steps a probe is due per
 chain. When the chain's probe slot is free, `probe_candidate` picks the replica (none: the probe
-is skipped, as on the CPU), and after the Langevin step of that step (where the CPU probes) the
+is skipped, as on the CPU, and in the warmup counted by the missed-probe rule of sampler.md §11.4), and after the Langevin step of that step (where the CPU probes) the
 replica's rows are copied into the slot on the device (`copy_rows`, exact gathers), together with,
 on the host, its in-flight window, the interior nodes and $\beta_k\partial K$ at the frozen $k$ and
 its cost. The slot then runs the run's operation families at frozen $(k, x)$ with weight 0 in the

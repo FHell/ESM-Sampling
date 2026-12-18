@@ -533,6 +533,8 @@ function replica_device_probes!(RD::ReplicaDevice, it::Int, recs)
         (RD.due[c] && (RD.probes[c] === nothing || c in done)) || continue      # busy: stays due
         RD.due[c] = false
         j = ML.probe_candidate(RD.sets[c], ctl)
+        ML.probe_missed!(RD.sets[c], ctl, j !== nothing, ctl.adapt && it <= RD.cfg.mlda_warmup) &&
+            ML.logmsg(RD.cfg, "  step $it chain $c: $(ctl.probe_miss_max) probe opportunities without a candidate: dispatch lag, inner -> $(RD.sets[c].inner)")
         j === nothing || push!(cand, c => j)
     end
     (isempty(done) && isempty(cand)) && return nothing

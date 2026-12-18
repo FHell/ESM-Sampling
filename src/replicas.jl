@@ -615,6 +615,7 @@ Base.@kwdef mutable struct ReplicaCtl
     probe_tail::Int = 15                  # equilibrated score: mean over the last sweeps of the probe
     probe_win::Int = 10                   # in-flight score: mean over the replica's last active steps (a replica needs that many)
     probe_avg::Int = 6                    # probes per adaptation
+    probe_miss_max::Int = 8               # warmup: that many consecutive probe opportunities without a candidate raise the sweeps per step (0: off)
     adapt::Bool = true                    # adapt ε per field and the sweeps per step from the probes (warmup only)
     gap_hi::Float64 = 0.10                # guard: |mean gap| (units of β_k∂K) above which (and above 2 SE) ε shrinks
     gap_lo::Float64 = 0.05                # ... below which (with 2 SE) it grows
@@ -645,7 +646,7 @@ function ReplicaCtl(cfg::Config, P::Problem)
     nk = length(P.E.kspecs)
     κs = [get(cfg.langevin_kappa, kcarrier(sp), get(LANGEVIN_KAPPA, kcarrier(sp), cfg.langevin_kappa_default)) for sp in P.E.kspecs]
     fixed = cfg.weather_year > 0                   # fixed historical weather: no pCN, bursts, windows or FFBS
-    return ReplicaCtl(; M=cfg.replicas, inner=cfg.replica_inner, θ=fixed ? 0.0 : cfg.replica_theta,
+    ctl = ReplicaCtl(; M=cfg.replicas, inner=cfg.replica_inner, θ=fixed ? 0.0 : cfg.replica_theta,
                       burst_every=fixed ? 0 : cfg.replica_burst_every,
                       φ=cfg.replica_burst_angle, window=fixed ? 0 : cfg.replica_window, window_prob=cfg.replica_window_prob,
                       ffbs=fixed ? false : cfg.replica_ffbs, comp=cfg.replica_compensate, gate_min=cfg.replica_gate_min,
@@ -653,12 +654,31 @@ function ReplicaCtl(cfg::Config, P::Problem)
                       gate_max_window=cfg.replica_gate_max_window, gate_win=cfg.replica_gate_win, gate_tol=cfg.replica_gate_tol,
                       ε=fill(cfg.langevin_eps, nk), κs, κmin=cfg.langevin_kmin, clip=cfg.langevin_clip, clip_sd=cfg.langevin_clip_sd,
                       box=cfg.langevin_box, pair_eta=cfg.langevin_pair_eta, pair_clip=cfg.langevin_pair_clip, probe_every=cfg.replica_probe_every, probe_len=cfg.replica_probe_len,
-                      probe_tail=cfg.replica_probe_tail, probe_win=cfg.replica_probe_win, probe_avg=cfg.replica_probe_avg,
+                      probe_tail=cfg.replica_probe_tail, probe_win=cfg.replica_probe_win, probe_avg=cfg.replica_probe_avg, probe_miss_max=cfg.replica_probe_miss_max,
                       adapt=cfg.langevin_adapt, gap_hi=cfg.langevin_gap_hi, gap_lo=cfg.langevin_gap_lo, eps_min=cfg.langevin_eps_min,
                       eps_max=cfg.langevin_eps_max, stall_max=cfg.langevin_stall_max, inner_max=cfg.replica_inner_max,
                       d_hi=cfg.replica_d_hi, d_lo=cfg.replica_d_lo, repair_rounds=cfg.replica_repair_rounds,
                       repair_tol=cfg.replica_repair_tol, repair_rel=cfg.replica_repair_rel, λ=cfg.tilt_lambda,
                       year=cfg.weather_year)
+    check_gate(ctl, cfg)
+    return ctl
+end
+
+"""
+    check_gate(ctl, cfg)
+
+Warn (once per construction) when a gate bound does not lie below the burst interval: the replicas
+are then released only by the relaxation indicator, never by the bound (docs/system/sampler.md §11.3).
+"""
+function check_gate(ctl::ReplicaCtl, cfg)
+    ctl.burst_every > 0 || return nothing
+    for (name, v) in (("replica_gate_max", ctl.gate_max), ("replica_gate_max_window", ctl.gate_max_window))
+        v >= ctl.burst_every &&
+            logmsg(cfg, "WARNING: $name = $v >= replica_burst_every = $(ctl.burst_every): replicas that reach that bound are " *
+                        "released only by the relaxation indicator (gate_tol), never by the bound; a chain whose operation " *
+                        "kernel does not relax enough can then hold about one active replica in $(ctl.M)")
+    end
+    return nothing
 end
 
 """
@@ -688,12 +708,13 @@ mutable struct ReplicaSet
     stall::Vector{Int}
     gprev::Vector{Float64}
     shrunk::Vector{Bool}
+    miss::Int                             # consecutive warmup probe opportunities without a candidate
 end
 function ReplicaSet(reps, wrngs, ε::Vector{Float64}, Γ::Vector{Float64}, inner::Int)
     M, nk = length(reps), length(ε)
     return ReplicaSet(reps, wrngs, fill(10^9, M), falses(M), trues(M), [Vector{Float64}[] for _ in 1:M],
                       [Vector{Vector{Float64}}[] for _ in 1:M], step_eta(ε, Γ), Vector{Float64}[], copy(ε), copy(Γ), inner,
-                      Vector{Bool}[], Float64[], zeros(Int, nk), fill(NaN, nk), falses(nk))
+                      Vector{Bool}[], Float64[], zeros(Int, nk), fill(NaN, nk), falses(nk), 0)
 end
 
 "Langevin steps η_f = ε_f/Γ_f in w (ε_f where Γ_f is not positive)."
@@ -882,6 +903,28 @@ function probe_candidate(R::ReplicaSet, ctl::ReplicaCtl)
     cand = [j for j in eachindex(R.reps) if R.active[j] && length(R.hist[j]) >= ctl.probe_win]
     isempty(cand) && return nothing
     return cand[argmax([R.since[j] for j in cand])]
+end
+
+"""
+    probe_missed!(R, ctl, found, warm) -> raised
+
+Bookkeeping of one probe opportunity (`found`: `probe_candidate` returned a replica). A probe that
+runs resets the count; in the warmup (`warm`) an opportunity without a candidate counts, and
+`probe_miss_max` of them in a row are dispatch lag the probes cannot measure: `R.inner` rises by
+one (up to `inner_max`) and the count restarts. Returns whether `R.inner` rose (0: rule off).
+"""
+function probe_missed!(R::ReplicaSet, ctl::ReplicaCtl, found::Bool, warm::Bool)
+    if found
+        R.miss = 0
+        return false
+    end
+    (warm && ctl.probe_miss_max > 0) || return false
+    R.miss += 1
+    R.miss >= ctl.probe_miss_max || return false
+    R.miss = 0
+    R.inner < ctl.inner_max || return false
+    R.inner += 1
+    return true
 end
 
 """
@@ -1140,6 +1183,8 @@ function run_replicas(cfg::Config; hook=nothing)
                 end
                 if ctl.probe_every > 0 && it % ctl.probe_every == 0
                     j = probe_candidate(R, ctl)
+                    probe_missed!(R, ctl, j !== nothing, ctl.adapt && it <= nwarm) &&
+                        logmsg(cfg, "  step $it chain $c: $(ctl.probe_miss_max) probe opportunities without a candidate: dispatch lag, inner -> $(R.inner)")
                     if j !== nothing
                         pr = lag_probe(prngs[c], P, Kss[c][j], LM, R.reps[j], R.hist[j], ctl)
                         η0 = copy(R.ηw)
@@ -1333,6 +1378,7 @@ function write_replica_snapshot(C::Checkpointer, cfg::Config, P::Problem, data::
                 f["$g/gamma"] = R.Γ
                 f["$g/inner"] = R.inner
                 f["$g/stall"] = R.stall
+                f["$g/probe_miss"] = R.miss
                 f["$g/gprev"] = R.gprev
                 f["$g/shrunk"] = Int.(R.shrunk)
                 f["$g/since"] = R.since
@@ -1398,13 +1444,14 @@ function read_replica_snapshot(path::String, cfg::Config, P::Problem)
             ηw = read(f["$g/eta_w"])
             if haskey(f, "$g/eps")                         # the step in units of the capex stiffness and the adaptation state
                 ad = (; ε=read(f["$g/eps"]), Γ=read(f["$g/gamma"]), inner=read(f["$g/inner"]), stall=read(f["$g/stall"]),
-                      gprev=read(f["$g/gprev"]), shrunk=Bool.(read(f["$g/shrunk"])))
+                      gprev=read(f["$g/gprev"]), shrunk=Bool.(read(f["$g/shrunk"])),
+                      miss=haskey(f, "$g/probe_miss") ? Int(read(f["$g/probe_miss"])) : 0)
             else                                           # older snapshots: Γ from the state, ε = η Γ (the same steps)
                 Kr = knodes(P, reps[1].ℓ, reps[1].k)
                 κs = [get(cfg.langevin_kappa, kcarrier(sp), get(LANGEVIN_KAPPA, kcarrier(sp), cfg.langevin_kappa_default))
                       for sp in P.E.kspecs]
                 Γ = capex_stiffness(P, Kr, capacity_scores(P, reps[1])[2], interior_nodes(P, Kr), κs)
-                ad = (; ε=ηw .* Γ, Γ, inner=1, stall=zeros(Int, length(ηw)), gprev=fill(NaN, length(ηw)), shrunk=falses(length(ηw)))
+                ad = (; ε=ηw .* Γ, Γ, inner=1, stall=zeros(Int, length(ηw)), gprev=fill(NaN, length(ηw)), shrunk=falses(length(ηw)), miss=0)
             end
             push!(sets, (; reps, ηw, since=read(f["$g/since"]), window=Bool.(read(f["$g/window"])), active=Bool.(read(f["$g/active"])),
                          ad...))
@@ -1426,5 +1473,6 @@ function restore_set(sv, wrngs)
     R.ηw .= sv.ηw
     R.since .= sv.since; R.window .= sv.window; R.active .= sv.active
     R.stall .= sv.stall; R.gprev .= sv.gprev; R.shrunk .= sv.shrunk
+    R.miss = sv.miss
     return R
 end

@@ -574,6 +574,8 @@ The indicator is computed from the replica's state and therefore depends on its 
 a declared deviation ([ensemble.md](ensemble.md) §4.4), bounded by `replica_gate_max`. The
 schedule of the weather steps does not depend on the gate.
 
+A bound of at least `replica_burst_every` (`replica_gate_max` or, with regime windows, `replica_gate_max_window`) never releases a replica before its next burst, so that replica is active only through the relaxation indicator; `ReplicaCtl` warns of it.
+
 ### 11.4 The lag probe and the step adaptation
 
 Every `replica_probe_every` steps, `probe_candidate` picks among the replicas with a full
@@ -634,15 +636,15 @@ whether the dispatch kept up. The summary lists them per chain.
 > ratio stays at −6 to −9. Not built: the noise ceiling of the step from the drift records, and a
 > gate on the replicas' dispatch level (it would select replicas by their weather beyond
 > `replica_gate_max`).
-> The adaptation can deadlock: it runs only on probes, a probe needs a replica active for
-> `replica_probe_win` steps, and when the dispatch relaxes too slowly for that, no probe happens
-> and the sweeps per step never rise; the drift then falls back to all replicas, unrelaxed ones
-> included. Seen once, without the repair pass (H13 `norep`, low start: one sweep per step, 0–1 of
-> 8 replicas active; not in the other 5 chains without it, nor in the 10 with it), but the chain
-> it leaves is wrong without a sign in its summary. Not built (decided 2026-11-18: to be built,
-> in the host loop that both drivers share): a starvation rule, one more sweep per step after
-> `replica_probe_every` × `replica_probe_avg` warmup steps without a probe, and a warning in the
-> summary when a warmup ends with fewer probes than one adaptation needs.
+**Missed-probe rule.** The adaptation runs only on probes, and a probe needs a replica active for
+`replica_probe_win` steps. When the dispatch relaxes too slowly for that, no probe runs, the
+adaptation never sees the lag and the sweeps per step would never rise. In the warmup
+(`langevin_adapt` and the step at most `mlda_warmup`), `probe_missed!` counts consecutive probe
+opportunities at which `probe_candidate` returned nothing; a probe that runs resets the count, and
+`replica_probe_miss_max` misses in a row (default 8; 0: off) raise `R.inner` by one (up to
+`replica_inner_max`), reset the count and are logged. Both drivers apply the rule at the place of
+the candidate query (on the device only when the probe slot is free); the count is chain state in
+the snapshot (`probe_miss`; older snapshots read 0).
 
 ### 11.5 Snapshots and resume
 

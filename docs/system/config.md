@@ -185,6 +185,7 @@ fine-weather keys are not used.
 | `replica_probe_len`, `replica_probe_tail` | 30, 15 | probe: operation sweeps at frozen $(k,x)$, of which the last `tail` give the equilibrated score |
 | `replica_probe_win` | 10 | in-flight score: mean over this many active steps of the probed replica (a replica needs that many) |
 | `replica_probe_avg` | 6 | probes per adaptation |
+| `replica_probe_miss_max` | 8 | warmup: this many consecutive probe opportunities without a candidate replica count as dispatch lag and raise the sweeps per step by one (0: off; sampler.md §11.4) |
 | `langevin_eps` | 0.02 | initial Langevin step per k field in units of its capex stiffness $\Gamma_f$ ($\eta_w = \varepsilon_f/\Gamma_f$ in $w=\log(k+\kappa_s)$; sampler.md §11.2) |
 | `langevin_eps_min`, `langevin_eps_max` | 2e-3, 0.1 | bounds of the adapted $\varepsilon$ |
 | `langevin_adapt` | `true` | adapt $\Gamma$, $\varepsilon$ per k field and the sweeps per step from the probes (warmup only; sampler.md §11.4) |

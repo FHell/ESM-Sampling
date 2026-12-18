@@ -113,6 +113,7 @@ Base.@kwdef mutable struct Config
     replica_probe_tail::Int = 15    # ... equilibrated score: mean of the last this many
     replica_probe_win::Int = 10     # ... in-flight score: mean over this many active steps of the replica
     replica_probe_avg::Int = 6      # probes per adaptation
+    replica_probe_miss_max::Int = 8 # warmup: that many consecutive probe opportunities without a candidate raise the sweeps per step (0: off)
     langevin_eps::Float64 = 0.02    # initial Langevin step per k field in units of its capex stiffness Γ_f (η_f = ε_f/Γ_f)
     langevin_eps_min::Float64 = 2e-3
     langevin_eps_max::Float64 = 0.1
