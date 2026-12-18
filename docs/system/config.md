@@ -49,6 +49,7 @@ the 256-node network.
 | `checkpoint_minutes` | 30.0 | ... a snapshot every this many minutes of wall time (and once after the level-0 warmup) |
 | `stop_file` | `""` | ... if this file exists at a sweep boundary: write a snapshot, remove the file, exit with code 75 |
 | `seed` | 1 | master seed (chains use derived seeds; after the r-th resume, re-seeded from seed and r) |
+| `stream_seed` | 0 | seed of the run's random streams (`restart_seed`: chains, replicas, device streams); 0: `seed`, bitwise the former streams. `seed` alone sets the model (the weather model's EM fit, the set-up draws and temperatures), so runs that must share the model and differ only in their streams (planted starts from one snapshot, sampler.md §11.1) set `stream_seed` |
 | `verbose` | `true` | progress messages |
 
 **Environment variables** (they are not keys; [hpc.md](hpc.md) §3–§7):
@@ -163,6 +164,7 @@ fine-weather keys are not used.
 | `sampler` | `"chains"` | CPU driver: `"chains"` (`run_chains`) or `"replicas"` (`run_replicas`) |
 | `replicas` | 8 | weather replicas per chain, sharing the capacities |
 | `replica_init_sweeps` | 40 | operation sweeps per replica at fixed $k$ after its first weather draw |
+| `replica_start_from` | `[]` | device replica driver: planted starts, entries `"[<group>=]<snapshot>#<chain>"` cycled over the chains: chain c starts from the replicas of chain `<chain>` of the replica snapshot `<snapshot>` (`${VAR}` expanded from the environment; same `seed` and `levels` as the snapshot's run, and the same data and `K`), with fresh adaptation and gates and this run's streams; `<group>` (default `planted`) is the chain's start kind. Empty: `chain_starts`. A start, not a resume (sampler.md §11.1); the CPU driver refuses it |
 | `weather_year` | 0 | > 0: the weather of every replica fixed at this historical year of the data file (the weather model's training data of the year, `historical_weather_state`; no pCN, bursts, windows or FFBS): the sampler at the LP's weather ([validation.md](validation.md) §2.7). `device/scripts/opmix_device.jl` requires it: the weather of every rung and of the reference capacities ([../mixing_ladder.md](../mixing_ladder.md) §1) |
 | `replica_inner` | 1 | operation sweeps per replica and step at the start (the scores of the last; adapted per chain in the warmup, sampler.md §11.4) |
 | `replica_inner_max` | 10 | ... at most this many |

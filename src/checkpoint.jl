@@ -120,10 +120,12 @@ struct CheckpointStop <: Exception
 end
 
 """
-Seed of a random stream of the run: `cfg.seed + 1000 c` for chain `c` (`c = 0`: the master
-stream), plus `1_000_003 r` after the `r`-th resume (r = 0: the seeds of a fresh run).
+Seed of a random stream of the run: `s + 1000 c` for chain `c` (`c = 0`: the master stream), plus
+`1_000_003 r` after the `r`-th resume (r = 0: the seeds of a fresh run); `s` = `cfg.stream_seed`, or
+`cfg.seed` when it is 0 (the default: the streams of the model's seed). The model (weather fit,
+set-up draws, temperatures) always takes `cfg.seed`.
 """
-restart_seed(cfg::Config, r::Int, c::Int=0) = cfg.seed + 1000 * c + 1_000_003 * r
+restart_seed(cfg::Config, r::Int, c::Int=0) = (cfg.stream_seed == 0 ? cfg.seed : cfg.stream_seed) + 1000 * c + 1_000_003 * r
 
 """
 Snapshot control of a run: the file, the interval, the stop file, the time of the last

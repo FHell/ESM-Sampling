@@ -189,8 +189,9 @@ slotrow(RD::ReplicaDevice, c::Int, j::Int) = (c - 1) * RD.Mp + j
     replica_device_setup(cfg; families, budget, jump, compile=true, sync=true) -> ReplicaDevice
 
 `setup`, the chains and their replicas (`init_replicas` without its operation sweeps: the
-replicas' fresh weather draws and the compensated initialisation, as the CPU driver), or the
-replicas of the snapshot `checkpoint`; the device model and plan (`jump`, `backend =
+replicas' fresh weather draws and the compensated initialisation, as the CPU driver), or with
+`replica_start_from` the planted replicas of snapshot chains (`ML.planted_sets`: a start with fresh
+adaptation, docs/system/sampler.md §11.1), or the replicas of the snapshot `checkpoint` (a resume); the device model and plan (`jump`, `backend =
 device_backend` as `device_setup`), the device arrays in the module's float type (`ftconv`) and
 the programs (compiled, or plain on Arrays), then `replica_init_sweeps` operation sweeps of a new
 run on the device. The probe slot of every chain starts as a copy of its replica 1 (idle until
@@ -220,7 +221,10 @@ function replica_device_setup(cfg::ML.Config; families=FAMILIES_FAST, budget=DEN
     kinds = [cfg.chain_starts[mod1(c, length(cfg.chain_starts))] for c in 1:nch]
     wrngs = [[MersenneTwister(ML.restart_seed(cfg, rr, 1000c + j)) for j in 1:Mr] for c in 1:nch]
     sets = ML.ReplicaSet[]
-    if snap === nothing
+    if snap === nothing && !isempty(cfg.replica_start_from)      # planted starts: a new run from snapshot states (sampler.md §11.1)
+        sets, kinds = ML.planted_sets(cfg, P, ctl, L, wrngs)
+        ML.logmsg(cfg, "planted starts (replica_start_from): " * join(("chain $c ← $(cfg.replica_start_from[mod1(c, length(cfg.replica_start_from))])" for c in 1:nch), "; "))
+    elseif snap === nothing
         for c in 1:nch
             s0 = ML.chain_start(MersenneTwister(ML.restart_seed(cfg, rr, 7c)), P, sL, kinds[c], false)
             Ks = ML.replica_kernels(P, s0, cfg, Mr, LM)

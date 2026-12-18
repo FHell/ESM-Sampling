@@ -223,7 +223,7 @@ writes next to `out` (`dirname(out)`):
 τ in sweeps and device seconds, unresolved, the fitted exponent and its standard error) and
 `ladder.toml` (per ladder the slowest class per field).
 
-## 8. Replica criterion (campaign H21)
+## 8. Replica criterion (campaigns H21, H28)
 
 `scripts/replicas/criterion.jl <out dir> <run dir> ...` ([testing.md](testing.md) `test_replica_criterion.jl`;
 estimators and their exact rules in the header of `scripts/replicas/criterion_lib.jl`) reads the
@@ -251,6 +251,31 @@ above (the records so far; no `convergence/`, `device/`, `device_profile/`), a `
 `scripts/replicas/sep_tau.jl` (environment `SEP_RUNS`, `SEP_ARCH`, `SEP_CRIT`, `SEP_OUT`) gives the sweeps
 per independent capacity sample per carrier (level median of the largest integrated autocorrelation time of the
 Haar coefficients in production, times the production sweeps per step; `tau_table.txt`).
+
+**Start-pair test** (campaign H28; [sampler.md](sampler.md) §11.1, planted starts). Chains planted on the two sides of
+a known slow coordinate (`replica_start_from`; the group of an entry is the chain's start kind, `chains/<c>/start`)
+are judged by the decay of the gap between the two groups. `scripts/replicas/gap_relax.jl [--pool] [--window prod|all]
+[--groups A,B] <out dir> <run dir> ...` ([testing.md](testing.md) `test_gap_relax.jl`; the rules in the header of
+`scripts/replicas/gap_relax_lib.jl`) reads `replicas/<c>/knodes`, `ktot`, `row_sweeps`, `chains/<c>/start` and
+`config.toml`; observables: the solar placement x = (k_NL1 1 − k_DE1 9)/(k_NL1 1 + k_DE1 9), every net and
+country-level Haar coefficient of every k field (the solar one separating NL1 1 from DE1 9 marked `nlde`), the
+carrier totals. Per observable the gap g(t) = mean_A − mean_B over the chains; on the window (production by default)
+g0 (head) and g_end (last third); **met** when \|g_end\| < 2 s_pool (s_pool the within-group spread over the last
+third); **informative** when the start gap is resolved (z0 = \|g0\|/s_pool ≥ 2); the rate λ of a log-linear fit on the
+stretch above the noise (2 se(t) from the chain spread), τ_fit = 1/λ; the decay bound τ_pt = Δt/ln(g0/g_end) and the
+lower bound τ_lb with g0 and g_end moved by 2 bootstrap sd against the decay; errors from a bootstrap over the chains
+within each group; the chains that crossed (position past half-way between the groups' starts). Writes per run (or
+`pool`) `<out dir>/<name>/`:
+
+| file | content |
+|---|---|
+| `gap_relax.csv` | per observable: `g0, g_end, s_pool, z0, informative, z_end, met`, `lambda_per_step` with its bootstrap sd and 95 % interval, `tau_fit_steps` and its interval, `n_fit` (records fitted), `tau_pt_steps`, `tau_lb_steps`, `dt_steps`, `sweeps_per_step` (production row sweeps per step), `tau_fit_sweeps`, `tau_lb_sweeps`, `crossed` (chain indices) |
+| `gap_series.csv` | per record (step) g(t) and se(t) of x, the `nlde` contrast and the solar total |
+| `gap_relax.toml` | groups and their chains, window, records, sweeps per step, the verdict lines of the three, the observables not met and the informative ones |
+
+`scripts/replicas/planted_check.jl <config> <snapshot> ...` prints, per chain of a replica snapshot, the start kind,
+x with its basin (NL x > 0.5, DE x < −0.5), the two nodes' solar capacities, the carrier totals and the adaptation
+state: the check of the states a planted start would take.
 
 ## Run records of the cluster runs
 

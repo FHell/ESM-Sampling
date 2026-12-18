@@ -450,6 +450,18 @@ as moves (it uses their maps).
    of the year to round-off), and no weather step moves it (the schedule is off): the sampler at
    fixed weather, for the comparison with the LP and MGA ([validation.md](validation.md) §2.7).
    The replicas then differ only in their dispatch, whose noise they average in the drift.
+   **Planted starts** (device driver; `replica_start_from`, entries `"[<group>=]<snapshot>#<chain>"` cycled over
+   the chains): chain c starts instead from the replica states of the named chain of a replica snapshot
+   (`planted_sets`, `read_replica_snapshot`): every replica's capacities, dispatch and weather (`m`, `z0`, the
+   innovations) bitwise as written. The snapshot must come from a run with the same `seed` (the weather model's
+   fit and the temperatures depend on it; checked), `levels` (checked), data and `K`; the runs that share it differ
+   in `stream_seed`. It is a start, not a resume: the step counter is 0 (full warm-up and production), the
+   adaptation state is that of a new chain ($\varepsilon$ = `langevin_eps`, the sweeps per step `replica_inner`, no
+   guard state, $\Gamma$ from the planted state, of replica 1, as `init_replicas` takes it from the start state), the
+   gates are fresh (every replica active), the streams are this run's, and the `replica_init_sweeps` sweeps at fixed
+   $k$ follow as at any start. The group names the chain's start kind (the start-pair test groups chains by it,
+   [data.md](data.md) §8). A run whose own snapshot exists resumes from it and is not planted again. The purpose: the
+   start-pair mixing test (campaign H28), chains planted on both sides of a known slow coordinate.
 3. `mlda_warmup` + `nsamples` steps of `replica_step!` per chain, with a lag probe every
    `replica_probe_every` steps. The Langevin step adapts from the probes during the warmup and is
    frozen in production; the probes continue in production as diagnostics.

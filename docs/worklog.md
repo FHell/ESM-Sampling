@@ -51,6 +51,13 @@ data.md §8), `scripts/replicas/sep_tau.jl` (results/k_haar/sep.jl parametrised:
   per move). Core dumps (4.4–4.8 GB each, deletable, left for the user): three in `$ESM_PROJ/campaigns/H26/code/core-*`, one in
   `/p/tmp/hellmann/esm/gcfix/r2-nogdb-eta01_s1-1-4069083/`.
 
+- **Gate bound (decided by the user 2026-12-18, option 3)**: `replica_gate_max_window` = 60 exceeds `replica_burst_every` = 40, so
+  after a regime-window burst a replica that has not relaxed by step 40 never enters the drift, and the bound that limits the gate's
+  declared deviation (sampler.md §11.3) does not hold for half the bursts. Measured: 1–2 % of burst cycles never active on the GPU
+  (H21 line 1, records every 10 steps), 1–52 % on the CPU driver (H26). Fix to build: after a window burst the replica's next burst
+  comes no earlier than `replica_gate_max_window` + `replica_probe_win` steps later (a schedule from the replica's own window draws,
+  still independent of the state); ordinary bursts keep `replica_burst_every`. H28's baseline runs with it.
+
 **To do, in order** (the user, 2026-12-18: back to the GPU driver; "the GPU and CPU version of the code really should be identical"): (0) the controller trap (E44): release by the limit before the next burst, and no probe for a whole interval counts as lag (raise the sweeps); (0b) one implementation: the CPU path runs the device code (Reactant CPU backend or the array form), the src replica driver kept only as a regression check; (1) the H26 GC defect: **closed as a Julia 1.12.2 runtime defect, not fixed** (see below), then decide whether a smaller η_p (0.01, or a Metropolis-adjusted pair
 step) is worth rerunning, given the clip and shift at 0.04; (2) the replica degeneracy (active ≈ 1 of 8) on the CPU driver against
 the device runs; (3) H21 line 3 and H25 need 11 days and several weeks more on the CPU: wait for the GPU queue or settle a longer

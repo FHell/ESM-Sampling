@@ -13,7 +13,8 @@ Base.@kwdef mutable struct Config
     checkpoint_minutes::Float64 = 30.0  # ... a snapshot every this many minutes of wall time, at a sweep boundary
     stop_file::String = ""          # ... if this file exists at a sweep boundary: snapshot, remove it, stop (exit code 75)
     levels::Vector{Tuple{Int,Int}} = [(10, 24), (40, 24)]
-    seed::Int = 1
+    seed::Int = 1                   # the model's seed (weather-model fit, set-up draws, temperatures) and, with stream_seed = 0, of the streams
+    stream_seed::Int = 0            # seed of the run's random streams (`restart_seed`); 0: `seed` (bitwise the former streams)
     K::Int = 4                      # weather regimes
     c_shed::Float64 = 3000.0
     c_dump::Float64 = 5.0
@@ -87,6 +88,7 @@ Base.@kwdef mutable struct Config
     sampler::String = "chains"      # CPU driver: "chains" (run_chains, finest-level chains) or "replicas" (run_replicas)
     replicas::Int = 8               # weather replicas per chain, sharing the capacities
     replica_init_sweeps::Int = 40   # operation sweeps per replica at fixed k after its first weather draw
+    replica_start_from::Vector{String} = String[]   # device: planted starts "[<group>=]<replica snapshot>#<chain>", cycled over the chains (empty: chain_starts)
     weather_year::Int = 0           # > 0: the replicas' weather fixed at this historical year of the data file (no weather steps)
     replica_inner::Int = 1          # operation sweeps per replica and step (initial; adapted from the probes, ≤ replica_inner_max)
     replica_inner_max::Int = 10     # ... at most this many

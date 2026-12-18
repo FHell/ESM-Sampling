@@ -61,10 +61,12 @@ The work, in this order, each step measured before the next is built:
    counts of every family (check C1 of the note). Run on a ladder: $T$ = 365, 730, 1460, 2920,
    8760 at 40 nodes; $N$ = 40, 76, 256 at daily steps. Built and run (H15): it names the slow
    scales (above) but gives no exponent, because the slow classes are unresolved at every rung.
-   Status: missing: an estimate of the relaxation of an unmet class from the decay of the gap
-   between the starts (the summaries report only "not met"), and a start pair for the collective
-   seasonal coordinate that is cheap enough to serve as the pass/fail test of a new family at 40
-   nodes daily.
+   The start-pair test is built for the capacity side: chains planted on both sides of a known slow
+   coordinate (`replica_start_from`, [sampler.md](sampler.md) §11.1) and the relaxation time of the gap
+   between the groups with its error, or its lower bound when it has not decayed
+   (`scripts/replicas/gap_relax.jl`, [data.md](data.md) §8); its first pair is the NL/DE solar placement
+   at 40 × 24 h (campaign H28, the baseline of today's sampler, prepared). Status: missing: the
+   baseline's result, and a start pair for the collective seasonal coordinate of the dispatch.
 2. **The hierarchy in time**: long storage sites on the first-exit region (built 2026-11-18:
    a site no longer grows with $T$, [../move_scaling.md](../move_scaling.md) §6; open: the box guard
    holds 9–26 % of these sites at $t = 0$ ten to thirty sweeps after the H15 start, because the box

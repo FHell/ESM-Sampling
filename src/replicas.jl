@@ -1132,6 +1132,7 @@ function run_replicas(cfg::Config; hook=nothing)
         logmsg(cfg, @sprintf("tilt: λ = %g, Φ = standardised annual mean residual load (μ %.2f GW, σ %.2f GW, %d draws)", ctl.λ,
                              ctl.Φ.μ, ctl.Φ.σ, cfg.tilt_samples))
     end
+    isempty(cfg.replica_start_from) || error("replica_start_from (planted starts) is built for the device replica driver only")
     kinds = [cfg.chain_starts[mod1(c, length(cfg.chain_starts))] for c in 1:nc]
     names = monitor_names(P)
     rngs = [MersenneTwister(restart_seed(cfg, r, 1000c)) for c in 1:nc]
@@ -1475,4 +1476,57 @@ function restore_set(sv, wrngs)
     R.stall .= sv.stall; R.gprev .= sv.gprev; R.shrunk .= sv.shrunk
     R.miss = sv.miss
     return R
+end
+
+"""
+    parse_start_spec(spec) -> (; group, path, chain)
+
+An entry of `replica_start_from`: `"[<group>=]<path>#<chain>"`, the replica snapshot `path` (`\${VAR}`
+expanded from the environment; relative to the working directory) and the index of the chain in it;
+`group` (default `"planted"`) becomes the chain's start kind (`chains/<c>/start` of the outputs).
+"""
+function parse_start_spec(spec::AbstractString)
+    g, rest = occursin('=', spec) ? split(spec, '='; limit=2) : ("planted", spec)
+    i = findlast('#', rest)
+    i === nothing && error("replica_start_from: \"$spec\" is not \"[<group>=]<snapshot>#<chain>\"")
+    c = tryparse(Int, rest[i+1:end])
+    (c === nothing || c < 1) && error("replica_start_from: \"$spec\": the chain index must be a positive integer")
+    path = replace(String(rest[1:i-1]), r"\$\{(\w+)\}" => m -> get(() -> error("replica_start_from: \"$spec\": environment variable $(m[3:end-1]) is not set"), ENV, m[3:end-1]))
+    isempty(g) && error("replica_start_from: \"$spec\": empty group")
+    return (; group=String(g), path, chain=c)
+end
+
+"""
+    planted_sets(cfg, P, ctl, L, wrngs) -> (sets, kinds)
+
+Planted starts (`replica_start_from`, docs/system/sampler.md §11.1): chain c starts from the
+replica states of chain `spec.chain` of the snapshot `spec.path` (the entries cycled over the
+chains): every replica's capacities, dispatch and weather (`m`, `z0`, the innovations) bitwise as
+written (`read_replica_snapshot`, which requires the seed and the levels of this configuration,
+i.e. the same weather model and temperatures; same data and `K` are the caller's responsibility).
+A start, not a resume: the adaptation state is that of a new chain (`ReplicaSet`: ε =
+`langevin_eps`, the sweeps per step `replica_inner`, empty guard state, Γ from the planted state as
+`init_replicas` takes it from its start state, here replica 1's), the gates fresh (every replica
+active), the streams `wrngs` of this run. `kinds[c]` = the entry's group.
+"""
+function planted_sets(cfg::Config, P::Problem, ctl::ReplicaCtl, L::Int, wrngs)
+    specs = cfg.replica_start_from
+    isempty(specs) && error("planted_sets: replica_start_from is empty")
+    cache = Dict{String,Any}()
+    sets, kinds = ReplicaSet[], String[]
+    for c in 1:cfg.nchains
+        sp = parse_start_spec(specs[mod1(c, length(specs))])
+        isfile(sp.path) || error("replica_start_from: no snapshot $(sp.path)")
+        snap = get!(() -> read_replica_snapshot(sp.path, cfg, P), cache, sp.path)
+        sp.chain <= length(snap.sets) || error("replica_start_from: $(sp.path) has $(length(snap.sets)) chains, not $(sp.chain)")
+        snap.co2 == P.E.co2[] || @warn "replica_start_from: $(sp.path) was written at CO2 price $(snap.co2), this run has $(P.E.co2[])"
+        reps = [deepcopy(s) for s in snap.sets[sp.chain].reps]      # own copies: an entry may be planted into several chains
+        length(reps) == cfg.replicas || error("replica_start_from: $(sp.path) chain $(sp.chain) has $(length(reps)) replicas, replicas = $(cfg.replicas)")
+        all(s -> s.ℓ == L, reps) || error("replica_start_from: $(sp.path) chain $(sp.chain) is not at the fine level $L")
+        Kraw = knodes(P, reps[1].ℓ, reps[1].k)
+        Γ = capex_stiffness(P, Kraw, capacity_scores(P, reps[1])[2], interior_nodes(P, Kraw), ctl.κs)
+        push!(sets, ReplicaSet(reps, wrngs[c], copy(ctl.ε), Γ, ctl.inner))
+        push!(kinds, sp.group)
+    end
+    return sets, kinds
 end
