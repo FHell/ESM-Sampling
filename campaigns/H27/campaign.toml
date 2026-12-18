@@ -92,3 +92,9 @@ After collect, with the archive (out.h5 read only), from the repository root, `s
   julia --project=. scripts/replicas/h26_read.jl <the six archive directories>        (P and rule 5: placement per chain, clip rate, carrier means)
   SEP_RUNS="H27/H27-h27_eta0_s1-<job>_1 ..." SEP_CRIT=results/criterion_h27 SEP_OUT=results/criterion_h27 julia --project=. scripts/replicas/sep_tau.jl   (S)
 R: h26_read.jl on /p/projects/coen/esm/archive/H21/H21-rep40_24h-3658848_1 and on line 1 here, and the first differing `replicas/<c>/inner`."""
+commit = "b63b853a6a4766e12f363b5757300d2a5f415e7a"
+created = "2026-12-18T20:17:19+01:00"
+code = "/p/projects/coen/esm/campaigns/H27/code"
+runs = "/p/tmp/hellmann/esm/runs/H27"
+archive = "/p/projects/coen/esm/archive/H27"
+reactant = "cuda"
