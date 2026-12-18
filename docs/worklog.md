@@ -27,11 +27,19 @@ data.md §8), `scripts/replicas/sep_tau.jl` (results/k_haar/sep.jl parametrised:
 - **H26** (CPU driver, 40 × 24 h): the controls do not reproduce H21's 85 GW NL/DE block (a different separated solar country
   contrast, z 4.9 and 3.6). η_p = 0.04 (seed 2) moves the placement but is **clip-dominated (21–25 %) and shifted** (gas 226 against
   151 GW at 8.5 SE, onwind +43 GW): it does not work at that size. η_p = 0.01 has no data (GC defect).
-- **New concern**: in every H26 line about one of the 8 weather replicas per chain is active on average, and several low chains run
-  almost no probes (D̃ 6–7.5 against 1.4–2 in the high chains). Check whether the GPU runs (H21) show the same replica degeneracy
-  before reading more CPU-driver results.
+- **CPU driver against device driver (E44, 2026-12-18; corrects the first reading)**: H26's "about 1 of 8 active" holds for some
+  chains only: a trap of the shared host rules (`update_gate!`, `probe_candidate`, `adapt_step!` in src/replicas.jl, used by both
+  drivers). A replica is released after a burst when its relaxation indicator passes `replica_gate_tol`, or at `replica_gate_max` = 30
+  (60 after a regime-window burst, half the bursts) — but bursts come every 40 steps, so a window-burst replica is never released by
+  the limit. If the operation kernel does not relax the dispatch within a burst interval (the CPU fine kernel at one sweep per step),
+  only the non-window bursts release replicas, at step 30 of 40: about 1 of 8 active (measured 0.94–1.06). A probe needs 10 active
+  steps, which then almost never occurs; without probes `adapt_step!` has no D̃ and never raises the sweeps per step: the chain stays
+  at one sweep. The device's sweep relaxes fast enough (H21: 4.0–4.4 active at one sweep, 150 probes per chain), and the device code
+  on CPU nodes (Reactant's CPU variant, H21 line 3, H25 resumes) behaves like the GPU (4.3–5 active). So the CPU/GPU difference is the
+  src driver's frozen operation kernel against the device's families, plus a latent controller defect that any too-slow kernel
+  triggers (also the device at larger T or N).
 
-**To do, in order**: (1) the H26 GC defect (handover below), then decide whether a smaller η_p (0.01, or a Metropolis-adjusted pair
+**To do, in order** (the user, 2026-12-18: back to the GPU driver; "the GPU and CPU version of the code really should be identical"): (0) the controller trap (E44): release by the limit before the next burst, and no probe for a whole interval counts as lag (raise the sweeps); (0b) one implementation: the CPU path runs the device code (Reactant CPU backend or the array form), the src replica driver kept only as a regression check; (1) the H26 GC defect (handover below; subagent running), then decide whether a smaller η_p (0.01, or a Metropolis-adjusted pair
 step) is worth rerunning, given the clip and shift at 0.04; (2) the replica degeneracy (active ≈ 1 of 8) on the CPU driver against
 the device runs; (3) H21 line 3 and H25 need 11 days and several weeks more on the CPU: wait for the GPU queue or settle a longer
 run with the user; H24 line 4 has 20 steps left (not needed for the reading); (4) the 256-node point suggests the next scaling
