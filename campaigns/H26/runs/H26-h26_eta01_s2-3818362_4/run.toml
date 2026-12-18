@@ -1,0 +1,39 @@
+[[attempt]]
+run_id = "H26-h26_eta01_s2-3818362_4"
+campaign = "H26"
+config = "campaigns/H26/h26_eta01_s2.toml"
+config_sha = "591a52956cc73cca"
+commit = "faf7d039e323b0716a084be18c6e612a29115e79"
+julia = "1.12.2"
+data = "data/processed/model.h5"
+data_sha = "b62cfaec5b0e0efd"
+mode = "cpu"
+command = "julia --project=. -t 16 scripts/run.jl /p/tmp/hellmann/esm/runs/H26/H26-h26_eta01_s2-3818362_4/config.toml"
+job_id = "3818366"
+array_task = "4"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c03"
+cpus = 16
+threads = "julia 16, blas 1, omp 1, lp 16"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-12-04T21:35:00+01:00"
+end = "2026-12-04T21:59:04+01:00"
+exit = 134
+status = "failed"
+signal = ""
+elapsed = "00:24:04"
+max_rss = "3060728K"
+total_cpu = "02:26:26"
+energy_j = "1114560"
+outputs = [
+    "config.toml 654",
+    "stages.csv 198",
+    "run.toml 816",
+    "config.orig.toml 962",
+    "run.log 2471",
+]
+
