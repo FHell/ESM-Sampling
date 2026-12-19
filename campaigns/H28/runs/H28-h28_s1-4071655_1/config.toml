@@ -1,0 +1,25 @@
+init = "heuristic"
+nsamples = 3000
+measure = "physical"
+mlda_warmup = 800
+data = "data/processed/model.h5"
+checkpoint_minutes = 20
+device_backend = "gpu"
+out = "/p/tmp/hellmann/esm/runs/H28/H28-h28_s1-4071655_1/out.h5"
+cache_dir = "/p/tmp/hellmann/esm/cache"
+storage = "soc"
+device_sweeps = 10
+chain_starts = ["low", "high"]
+levels = [[10, 24], [40, 24]]
+use_bias = false
+replica_start_from = ["NL=${ESM_PROJ}/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5#1", "DE=${ESM_PROJ}/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5#2", "NL=${ESM_PROJ}/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5#3", "DE=${ESM_PROJ}/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5#4"]
+replicas = 8
+device_sampler = "replicas"
+basis = "haar"
+cache_mirror = "/p/projects/coen/esm/cache"
+stream_seed = 1
+seed = 1
+nchains = 8
+stop_file = "/p/tmp/hellmann/esm/runs/H28/H28-h28_s1-4071655_1/STOP"
+renewables = "load"
+checkpoint = "/p/tmp/hellmann/esm/runs/H28/H28-h28_s1-4071655_1/snapshot.h5"

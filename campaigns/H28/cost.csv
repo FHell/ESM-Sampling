@@ -1,0 +1,18 @@
+level,run_id,stage,attempts,wall_h,alloc_core_h,cpu_h,gpu_h,energy_kwh,status,note
+campaign,H28,,2,11.4694,183.5111,5.1981,11.4694,17.1442,,2 runs
+run,H28-h28_s1-4071655_1,,1,4.5539,72.8622,2.5528,4.5539,9.9300,finished,
+device,H28-h28_s1-4071655_1,compile_copy,,0.0002,0.0034,,0.0002,,,wall of the device compile
+device,H28-h28_s1-4071655_1,compile_langevin,,0.0138,0.2206,,0.0138,,,wall of the device compile
+device,H28-h28_s1-4071655_1,compile_operation,,0.2392,3.8278,,0.2392,,,wall of the device compile
+device,H28-h28_s1-4071655_1,compile_rebuild,,0.0079,0.1268,,0.0079,,,wall of the device compile
+device,H28-h28_s1-4071655_1,compile_repair,,0.0162,0.2589,,0.0162,,,wall of the device compile
+device,H28-h28_s1-4071655_1,compile_score,,0.0138,0.2202,,0.0138,,,wall of the device compile
+device,H28-h28_s1-4071655_1,compile_weather,,0.0026,0.0422,,0.0026,,,wall of the device compile
+run,H28-h28_s2-4071655_2,,1,6.9156,110.6489,2.6453,6.9156,7.2142,finished,
+device,H28-h28_s2-4071655_2,compile_copy,,0.0002,0.0033,,0.0002,,,wall of the device compile
+device,H28-h28_s2-4071655_2,compile_langevin,,0.0128,0.2044,,0.0128,,,wall of the device compile
+device,H28-h28_s2-4071655_2,compile_operation,,0.2380,3.8086,,0.2380,,,wall of the device compile
+device,H28-h28_s2-4071655_2,compile_rebuild,,0.0077,0.1228,,0.0077,,,wall of the device compile
+device,H28-h28_s2-4071655_2,compile_repair,,0.0163,0.2600,,0.0163,,,wall of the device compile
+device,H28-h28_s2-4071655_2,compile_score,,0.0133,0.2124,,0.0133,,,wall of the device compile
+device,H28-h28_s2-4071655_2,compile_weather,,0.0024,0.0383,,0.0024,,,wall of the device compile

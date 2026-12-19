@@ -1,0 +1,33 @@
+# Campaign H28 (docs/campaigns.md, row H28; campaigns/H28/campaign.toml; ledger E45): the start-pair mixing test, baseline. The
+# replica-Langevin sampler on the device (device_sampler = "replicas"), 40 nodes x 24 h, H21 line 1's configuration
+# (campaigns/H21/rep40_24h.toml) at today's defaults, FAMILIES=all through the list file, with 8 chains planted on both sides of the
+# NL/DE solar mode (replica_start_from, docs/system/sampler.md §11.1): chains 1, 3, 5, 7 (group NL) from chains 1 and 3 of H21 line 1's
+# snapshot (production step 2 690: x = +0.95, +0.82, the solar block at NL1 1), chains 2, 4, 6, 8 (group DE) from its chains 2 and 4
+# (x = -1.00, -0.84). seed = 1 is the snapshot's (the weather model and temperatures must be H21's); the line's streams: stream_seed = 2.
+# 800 warm-up steps (the step adaptation from fresh: about 4 adaptations of 6 probes) + 3 000 production steps.
+data = "data/processed/model.h5"
+out = "results/h28_s2.h5"
+basis = "haar"
+storage = "soc"
+renewables = "load"
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+nchains = 8
+chain_starts = ["low", "high"]  # not used: the starts are planted
+replica_start_from = [
+    "NL=${ESM_PROJ}/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5#1",
+    "DE=${ESM_PROJ}/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5#2",
+    "NL=${ESM_PROJ}/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5#3",
+    "DE=${ESM_PROJ}/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5#4",
+]
+mlda_warmup = 800
+nsamples = 3000
+device_backend = "gpu"
+device_sweeps = 10              # replica steps per host checkpoint (a record every 10 steps)
+device_sampler = "replicas"
+replicas = 8
+checkpoint_minutes = 20
+seed = 1
+stream_seed = 2
