@@ -1,0 +1,10 @@
+# Campaign H29 (docs/campaigns.md, row H29; docs/system/hpc.md)
+id = "H29"
+commit = "d4579cf1b03a9e34843d69e77d8e067f95494c1c"
+created = "2026-12-19T05:22:07+01:00"
+code = "/p/projects/coen/esm/campaigns/H29/code"
+runs = "/p/tmp/hellmann/esm/runs/H29"
+archive = "/p/projects/coen/esm/archive/H29"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = ""        # fill in: the question of the row in docs/campaigns.md
+design = ""          # fill in: configurations, sizes, seeds, resources
