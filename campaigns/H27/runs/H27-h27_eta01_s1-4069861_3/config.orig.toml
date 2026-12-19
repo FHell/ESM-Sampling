@@ -1,0 +1,25 @@
+# Campaign H27 (docs/campaigns.md, row H27; campaigns/H27/campaign.toml): H26's question on the device driver (GPU): the capacity
+# pair-exchange step (docs/system/sampler.md §11.2 item 5b) in the replica driver on the device, 40 nodes x 24 h, H21 line 1's
+# configuration (campaigns/H21/rep40_24h.toml: 4 chains low x0.5, high x2, twice, x 8 replicas, a host checkpoint every 10 steps,
+# every replica and Langevin key at its default, i.e. with the missed-probe rule replica_probe_miss_max = 8 of d3b38b4),
+# 1500 warm-up + 3000 production steps; FAMILIES=all through the list file. Line: langevin_pair_eta = 0.01, seed 1.
+data = "data/processed/model.h5"
+out = "results/h27_eta01_s1.h5"
+basis = "haar"
+storage = "soc"
+renewables = "load"
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+nchains = 4
+chain_starts = ["low", "high"]
+mlda_warmup = 1500
+nsamples = 3000
+device_backend = "gpu"
+device_sweeps = 10              # replica steps per host checkpoint
+device_sampler = "replicas"
+replicas = 8
+checkpoint_minutes = 20
+seed = 1
+langevin_pair_eta = 0.01

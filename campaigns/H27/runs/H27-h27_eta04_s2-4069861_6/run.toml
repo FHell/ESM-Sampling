@@ -1,0 +1,83 @@
+[[attempt]]
+run_id = "H27-h27_eta04_s2-4069861_6"
+campaign = "H27"
+config = "campaigns/H27/h27_eta04_s2.toml"
+config_sha = "713167f553394e18"
+commit = "b63b853a6a4766e12f363b5757300d2a5f415e7a"
+julia = "1.12.2"
+data = "data/processed/model.h5"
+data_sha = "b62cfaec5b0e0efd"
+mode = "device"
+reactant = "cuda"
+command = "julia --project=device -t 16 device/scripts/run_device.jl /p/tmp/hellmann/esm/runs/H27/H27-h27_eta04_s2-4069861_6/config.toml"
+job_id = "4069861"
+array_task = "6"
+partition = "gpu"
+qos = "gpupreempt"
+nodes = "csl14c257"
+cpus = 16
+threads = "julia 16, blas 1, omp 1, lp 16"
+line_env = "XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all"
+gpus = "1"
+mem_mb = "163840"
+restart_count = 0
+start = "2026-12-18T20:17:58+01:00"
+end = "2026-12-19T05:49:27+01:00"
+exit = 75
+status = "checkpointed"
+signal = "USR1"
+elapsed = "09:31:28"
+max_rss = "26128928K"
+total_cpu = "01:41:26"
+energy_j = "53342940"
+outputs = [
+    "config.toml 703",
+    "run.toml 920",
+    "config.orig.toml 1096",
+    "gpu_mem.csv 186790",
+    "run.log 19040",
+]
+
+[[attempt]]
+run_id = "H27-h27_eta04_s2-4069861_6"
+campaign = "H27"
+config = "campaigns/H27/h27_eta04_s2.toml"
+config_sha = "713167f553394e18"
+commit = "b63b853a6a4766e12f363b5757300d2a5f415e7a"
+julia = "1.12.2"
+data = "data/processed/model.h5"
+data_sha = "b62cfaec5b0e0efd"
+mode = "device"
+reactant = "cuda"
+command = "julia --project=device -t 16 device/scripts/run_device.jl /p/tmp/hellmann/esm/runs/H27/H27-h27_eta04_s2-4069861_6/config.toml"
+job_id = "4073015"
+array_task = "6"
+partition = "gpu"
+qos = "gpupreempt"
+nodes = "csl14c252"
+cpus = 16
+threads = "julia 16, blas 1, omp 1, lp 16"
+line_env = "XLA_REACTANT_GPU_PREALLOCATE=false FAMILIES=all"
+gpus = "1"
+mem_mb = "163840"
+restart_count = 0
+start = "2026-12-19T06:23:14+01:00"
+end = "2026-12-19T15:11:32+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "08:48:18"
+max_rss = ""
+total_cpu = "00:00:00"
+energy_j = "0"
+outputs = [
+    "config.toml 703",
+    "summary_device.toml 10632",
+    "run.toml 1937",
+    "config.orig.toml 1096",
+    "gpu_mem.csv 359729",
+    "out.h5 13195477",
+    "run.log 38652",
+    "summary_replicas.txt 9740",
+]
+
