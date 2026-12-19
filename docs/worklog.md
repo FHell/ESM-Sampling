@@ -62,11 +62,33 @@ data.md §8), `scripts/replicas/sep_tau.jl` (results/k_haar/sep.jl parametrised:
   replica snapshot (`chains/<c>/next_burst`; old snapshots rebuild it from the formula), fresh at planted starts; `check_gate` no
   longer warns for the default. Tests: test_replicas.jl (schedule, snapshot), device test_replica_driver.jl.
 
-**To do, in order** (the user, 2026-12-18: back to the GPU driver; "the GPU and CPU version of the code really should be identical"): (0) the controller trap (E44): release by the limit before the next burst, and no probe for a whole interval counts as lag (raise the sweeps); (0b) one implementation: the CPU path runs the device code (Reactant CPU backend or the array form), the src replica driver kept only as a regression check; (1) the H26 GC defect: **closed as a Julia 1.12.2 runtime defect, not fixed** (see below), then decide whether a smaller η_p (0.01, or a Metropolis-adjusted pair
+**To do, in order** (the user, 2026-12-18: back to the GPU driver; "the GPU and CPU version of the code really should be identical"): (0) the controller trap (E44): release by the limit before the next burst, and no probe for a whole interval counts as lag (raise the sweeps); (0b) one implementation: the CPU path runs the device code (Reactant CPU backend or the array form), the src replica driver kept only as a regression check (**documents and guard done 2026-12-19**; the CPU backend's speed: E46); (1) the H26 GC defect: **closed as a Julia 1.12.2 runtime defect, not fixed** (see below), then decide whether a smaller η_p (0.01, or a Metropolis-adjusted pair
 step) is worth rerunning, given the clip and shift at 0.04; (2) the replica degeneracy (active ≈ 1 of 8) on the CPU driver against
 the device runs; (3) H21 line 3 and H25 need 11 days and several weeks more on the CPU: wait for the GPU queue or settle a longer
 run with the user; H24 line 4 has 20 steps left (not needed for the reading); (4) the 256-node point suggests the next scaling
 question is T (a 76 × 6 h or 256 × 6 h rung) and the coarse solar contrasts at every N.
+
+## 2026-12-19 (login01): the CPU path is the device code; why it is slow there (E46; by the implementation subagent)
+- **One implementation (to-do 0b, documents and a guard)**: sampler.md §11 names the device driver as the one production path on
+  both kinds of nodes and gives the src driver `run_replicas` a "Status: deviation" (frozen operation kernel and repair pass, E44;
+  a regression reference, not for measurements); hpc.md §5 (CPU campaigns of the replica sampler: `device` mode with a cpu checkout;
+  the `cpu.sbatch` row), roadmap.md §5, device.md (CPU-backend throughput). `scripts/run.jl` warns when `sampler = "replicas"`.
+- **Where the time goes on the CPU backend** (40 × 24 h, 4 chains × 9 rows, every family, 4 cores by taskset): compile 20 min
+  (operation 991 s); per step operation sweep 260 s (4 programs, one sweep per step), repair 62 s, everything else about 6 s (host
+  3.6, redraw 1.5, rebuild 0.3, Langevin 0.14, download 0.07): 99 % in the sweeps, the host checkpoint below 2 %. XLA's process
+  used 2–3.4 of its 4 cores; the 7-day CPU resumes used on average 9.9 of 48 cores (H25 line 1, 76 × 24 h) and 12.2 of 75 (H21
+  line 3, 256 × 24 h, 48 min per step): the sweep is latency-bound (long chains of small gathers, sort networks and scatters over
+  36 rows), so a run leaves most of a node idle. The plain array form is no alternative: single-threaded and allocation-bound
+  (169 s per sweep for 2 × 3 rows warm; 1.4·10⁹ allocations and 29 000 collections at 4 × 9 rows before it was stopped).
+- **Options, ranked** (expected gains to be confirmed by E46's job): (1) pack runs: one run uses about 10 cores, so request `-c 8`–12
+  per run (or 3–4 runs per node): 3–4× node throughput, no code change; (2) more rows per program (chains per run): the ops are
+  latency-bound, so 4× the rows should cost much less than 4× the time (job task 4); (3) XLA flags (concurrency-optimised scheduler,
+  legacy runtime; tasks 6, 7): uncertain, likely below 2×; (4) fewer host checkpoints or `SYNC=0`: below 2 %, not worth it;
+  (5) competitive with the GPU only through a CPU lowering of the same kernels (per-site loops threaded over rows, e.g. the raised
+  fused kernels of device.md §7), a second implementation kept equal to the array form by tests: tens of times, large effort.
+- **Prepared, not submitted**: `results/cpuperf/cpuperf.sbatch` (7 array tasks, 32 cores, `--time=03:00:00`, standby, csp14c08
+  excluded) needs a cpu worktree: `ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh P_cpuperf`, then
+  `sbatch --array=1-7 results/cpuperf/cpuperf.sbatch $ESM_PROJ/campaigns/P_cpuperf/code`.
 
 ## 2026-12-18 (login01): the start-pair mixing test; campaign H28 prepared (E45; by the implementation subagent)
 - **Planted starts** (`replica_start_from`, device replica driver, host only; sampler.md §11.1, config.md): entries `"[<group>=]<snapshot>#<chain>"`

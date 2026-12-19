@@ -187,7 +187,11 @@ production runs are device runs (GPU, or the Reactant CPU backend). `src/` stays
 library (data, model, weather, replica host loop, snapshots, LP). The CPU move kernels and the
 chains driver (decided 2026-11-04: frozen, no new CPU-only families) are no longer the reference:
 they are not extended to match the device and serve as regression checks only while their
-counterparts are unchanged. New and changed kernels are written device-first. Open from this:
+counterparts are unchanged. The same holds for the CPU replica driver `run_replicas` (`scripts/run.jl`,
+`sampler = "replicas"`): its operation kernel and repair pass are not the device's
+([sampler.md](sampler.md) §11, "Status: deviation"), so CPU-node runs of the replica sampler are
+device runs on Reactant's CPU backend ([hpc.md](hpc.md) §5), and `run_replicas` is a regression
+reference only. New and changed kernels are written device-first. Open from this:
 the exactness checks of `test_moves.jl` on the device array code directly, and the retirement
 of the CPU kernels once nothing depends on them.
 

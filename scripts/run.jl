@@ -8,5 +8,7 @@
 using ESMSampling
 get(ENV, "ESM_IGNORE_SIGTERM", "") == "1" && ESMSampling.ignore_sigterm()
 cfg = length(ARGS) > 0 ? load_config(ARGS[1]) : Config()
+cfg.sampler == "replicas" &&      # the frozen CPU replica driver (docs/system/sampler.md §11, Status: deviation)
+    @warn "sampler = \"replicas\" runs the frozen CPU driver run_replicas: its operation kernel and repair pass differ from the device's (ledger E44); a regression reference, not for measurements. Production on CPU nodes: device/scripts/run_device.jl with a cpu checkout (docs/system/hpc.md §5)."
 res = ESMSampling.run(cfg)
 exit(res.exitcode)

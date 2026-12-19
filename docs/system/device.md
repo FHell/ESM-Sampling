@@ -921,3 +921,12 @@ estimates in [performance.md](performance.md) §7): about
 $4.8\cdot10^5$ line moves per second at 40 nodes × 6 h with 4 chains against
 $1.8\cdot10^5$ for the CPU plain kernel on 8 threads; $4.0\cdot10^5$ at 256 nodes daily with
 one chain against $8.6\cdot10^4$. Four chains at 256 nodes exceed its 4 GB.
+
+**The CPU backend** (Reactant's CPU build, the production path on CPU nodes, [hpc.md](hpc.md) §5) runs
+the same programs at a small fraction of the GPU's speed: at 40 nodes × 24 h, 4 chains × 9 rows, every
+family, one operation sweep (4 programs) costs about 260 s on 4 cores and the repair pass 62 s, against
+about 1.9 s for a whole step on an H100; the host parts of a step (weather, gate, Langevin step, host
+checkpoint) take about 6 s. XLA keeps only a few cores busy (2–3.4 of 4 locally; about 10 of 48 and
+12 of 75 cores in 7-day runs at 76 and 256 nodes): the sweep is a long sequence of small gathers,
+sorts and scatters, latency-bound rather than compute-bound. The plain array form is slower still
+(169 s per sweep for 6 rows on one thread, allocation-bound) and not a production path. Ledger E46.

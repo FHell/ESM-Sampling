@@ -436,6 +436,25 @@ follows its weather and $k$, and $k$ takes one Langevin step per step on the rep
 sampled score. It uses neither the learned bias nor the capacity moves `kscale`, `kpeak`, `kop`
 as moves (it uses their maps).
 
+The kernels of a step (operation sweeps, the Langevin capacity step, the dispatch following and
+its repair, the probes) are defined by the device driver (`device_sampler = "replicas"`,
+`device/scripts/run_device.jl`; [device.md](device.md) §5.2, §6.2), which shares this section's
+host loop (weather process, gate, probe rules, adaptation, snapshots). It is the one production
+path on both kinds of nodes: the GPU, and the CPU nodes through Reactant's CPU-only build
+(`device_backend = "cpu"`, a cpu checkout, [hpc.md](hpc.md) §3). The CPU driver `run_replicas`
+(`scripts/run.jl` with `sampler = "replicas"`) is a frozen regression reference for the host
+loop; its runs are not measurements of the sampler.
+
+> **Status: deviation.** The CPU driver `run_replicas` does not run the device's step: its
+> operation sweeps are the frozen CPU kernel of §4 (one fine sweep with the CPU families, not the
+> device's families and rounds), and its repair pass (`repair_dispatch!`: sweeps restricted to the
+> time steps whose cost rose, with a stopping rule) is not the device's (`replica_repair_rounds`
+> sweeps of the fast families on every row, [device.md](device.md) §6.2). Its sweeps relax the
+> dispatch more slowly, which changes what the shared gate and probe rules do with it (fewer active
+> replicas and probes; ledger E44). Results of the two drivers are therefore not comparable, and `scripts/run.jl`
+> warns when it starts it. To be resolved by retiring the CPU driver's step or replacing it by the
+> device's array form.
+
 ### 11.1 A run
 
 1. `setup` as for the chains driver (the bias is set up but not used: `with_bias(P, false)`);

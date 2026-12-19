@@ -183,7 +183,7 @@ command line. The run record notes the thread plan.
 | `data.sbatch` | 4 cores on a login node, 3 days, requeued | `io` | building the model files that need downloads (§4) |
 | `era5.sbatch` | 4 cores, 48 GB, 24 h, requeued | `standby` | `model256_era5.h5` from the cluster's ERA5 folder (§4) |
 | `h0_cpu.sbatch`, `h0_gpu.sbatch` | 8 cores, requeued; 1 H100 + 16 cores | `standby`; `gpushort` | campaign H0: offline load, deterministic tests, a smoke run; Reactant on the H100, a family profile |
-| `cpu.sbatch` | 8 cores (`-c` to change), 24 h, requeued | `standby` | CPU sampler runs (the default); `device` mode only with a cpu checkout (§3) |
+| `cpu.sbatch` | 8 cores (`-c` to change), 24 h, requeued | `standby` | CPU-node runs: `cpu` mode (the default) for the chains driver and host stages; `device` mode, with a cpu checkout (§3), for the replica sampler |
 | `cpu_array.sbatch` | one run per line of a list file, requeued | `standby` | many configurations or seeds (`--array=1-n%k`); a line may start with `NAME=value` environment settings (recorded as `line_env` in run.toml) |
 | `gpu_array.sbatch` | as `cpu_array`, one H100 and 16 cores per task, cancelled when preempted (resume by hand) | `gpupreempt` | many device runs (`--array=1-n%k`); device runs log GPU memory to `gpu_mem.csv` |
 | `build.sbatch` | 16 cores, 12 h, requeued | `standby` | LP solves (e.g. `scripts/lp_reference.jl`), weather-model fits, data preparation, PyPSA-Eur solves; a preempted build starts over, finished cache entries are kept (the MGA sweeps of `lp_baseline.jl` and `pypsa_baseline.py` skip their finished solves) |
@@ -192,6 +192,14 @@ command line. The run record notes the thread plan.
 | `analysis.sbatch` | 4 cores, 2 h, requeued | `standby` | diagnostics, summaries |
 
 Variants (§3): `gpu_array`, `gpu`, `gpu_short`, `h0_gpu` need a cuda checkout and refuse a cpu one; `device` mode in `cpu`, `cpu_array`, `cpu_short`, `analysis`, `build` and the tests of `devtest` need a cpu checkout on the CPU nodes (a cuda checkout is refused there); the CPU sampler (`cpu` mode) takes either.
+
+**The replica sampler on CPU nodes runs the device code.** A CPU campaign of the replica sampler
+(`device_sampler = "replicas"`) uses `device` mode with a cpu checkout
+(`ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh <id>`): the same programs as on the GPU, compiled
+for Reactant's CPU backend. `cpu` mode with `sampler = "replicas"` (`scripts/run.jl`, the CPU driver
+`run_replicas`) runs a different operation kernel and repair pass ([sampler.md](sampler.md) §11,
+"Status: deviation"); it is a regression reference, not used for measurements. `cpu` mode
+otherwise serves the chains driver and the host stages (LP, data, analysis scripts).
 
 Every template calls the wrapper of the campaign's pinned code:
 
