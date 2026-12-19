@@ -108,6 +108,7 @@ Base.@kwdef mutable struct Config
     replica_gate_max::Int = 30      # ... after which they enter whatever the relaxation indicator says
     replica_gate_min_window::Int = 20   # ... the same after a burst with a regime window
     replica_gate_max_window::Int = 60
+    replica_window_hold::Bool = true   # after a burst with a window move the next burst comes no earlier than gate_max_window + probe_win steps on (false: every burst_every steps)
     replica_gate_win::Int = 8       # relaxation indicator: compare the halves of the last this many steps
     replica_gate_tol::Float64 = 0.3 # ... active when they differ by less (carrier scores in units of β_k∂K)
     replica_probe_every::Int = 20   # lag probe every that many steps (0: off)

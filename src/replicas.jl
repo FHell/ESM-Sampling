@@ -600,6 +600,7 @@ Base.@kwdef mutable struct ReplicaCtl
     gate_max::Int = 30                    # ... after which it is active whatever its indicator
     gate_min_window::Int = 20             # the same after a burst with a regime window
     gate_max_window::Int = 60
+    window_hold::Bool = true              # after a burst with a window move the next burst comes no earlier than gate_max_window + probe_win steps on
     gate_win::Int = 8                     # relaxation indicator: halves of the last gate_win steps
     gate_tol::Float64 = 0.3               # ... active when the halves' carrier scores (units of β_k∂K) differ by less
     ε::Vector{Float64} = Float64[]        # initial Langevin step per k field in units of its capex stiffness: η_f = ε_f/Γ_f
@@ -651,7 +652,7 @@ function ReplicaCtl(cfg::Config, P::Problem)
                       φ=cfg.replica_burst_angle, window=fixed ? 0 : cfg.replica_window, window_prob=cfg.replica_window_prob,
                       ffbs=fixed ? false : cfg.replica_ffbs, comp=cfg.replica_compensate, gate_min=cfg.replica_gate_min,
                       gate_max=cfg.replica_gate_max, gate_min_window=cfg.replica_gate_min_window,
-                      gate_max_window=cfg.replica_gate_max_window, gate_win=cfg.replica_gate_win, gate_tol=cfg.replica_gate_tol,
+                      gate_max_window=cfg.replica_gate_max_window, window_hold=cfg.replica_window_hold, gate_win=cfg.replica_gate_win, gate_tol=cfg.replica_gate_tol,
                       ε=fill(cfg.langevin_eps, nk), κs, κmin=cfg.langevin_kmin, clip=cfg.langevin_clip, clip_sd=cfg.langevin_clip_sd,
                       box=cfg.langevin_box, pair_eta=cfg.langevin_pair_eta, pair_clip=cfg.langevin_pair_clip, probe_every=cfg.replica_probe_every, probe_len=cfg.replica_probe_len,
                       probe_tail=cfg.replica_probe_tail, probe_win=cfg.replica_probe_win, probe_avg=cfg.replica_probe_avg, probe_miss_max=cfg.replica_probe_miss_max,
@@ -672,14 +673,23 @@ are then released only by the relaxation indicator, never by the bound (docs/sys
 """
 function check_gate(ctl::ReplicaCtl, cfg)
     ctl.burst_every > 0 || return nothing
-    for (name, v) in (("replica_gate_max", ctl.gate_max), ("replica_gate_max_window", ctl.gate_max_window))
-        v >= ctl.burst_every &&
+    hold = window_hold_active(ctl)
+    for (name, v, gap) in (("replica_gate_max", ctl.gate_max, ctl.burst_every),
+                           ("replica_gate_max_window", ctl.gate_max_window,
+                            hold ? max(ctl.burst_every, ctl.gate_max_window + ctl.probe_win) : ctl.burst_every))
+        v >= gap &&
             logmsg(cfg, "WARNING: $name = $v >= replica_burst_every = $(ctl.burst_every): replicas that reach that bound are " *
                         "released only by the relaxation indicator (gate_tol), never by the bound; a chain whose operation " *
                         "kernel does not relax enough can then hold about one active replica in $(ctl.M)")
     end
     return nothing
 end
+
+"Steps from a burst to the next one under `window_hold`: `burst_every`, after a window move at least `gate_max_window + probe_win`."
+burst_gap(ctl::ReplicaCtl, win::Bool) = win ? max(ctl.burst_every, ctl.gate_max_window + ctl.probe_win) : ctl.burst_every
+
+"Whether the burst schedule is per replica state (`next_burst`): `window_hold` with bursts and window moves."
+window_hold_active(ctl::ReplicaCtl) = ctl.window_hold && ctl.burst_every > 0 && ctl.window > 0 && ctl.window_prob > 0
 
 """
 The replicas of one chain: states (sharing k), their weather streams, the gate (steps since
@@ -709,12 +719,14 @@ mutable struct ReplicaSet
     gprev::Vector{Float64}
     shrunk::Vector{Bool}
     miss::Int                             # consecutive warmup probe opportunities without a candidate
+    next_burst::Vector{Int}               # step of each replica's next weather burst (window_hold schedule; empty until the first step)
 end
+ReplicaSet(a::Vararg{Any,18}) = ReplicaSet(a..., Int[])
 function ReplicaSet(reps, wrngs, ε::Vector{Float64}, Γ::Vector{Float64}, inner::Int)
     M, nk = length(reps), length(ε)
     return ReplicaSet(reps, wrngs, fill(10^9, M), falses(M), trues(M), [Vector{Float64}[] for _ in 1:M],
                       [Vector{Vector{Float64}}[] for _ in 1:M], step_eta(ε, Γ), Vector{Float64}[], copy(ε), copy(Γ), inner,
-                      Vector{Bool}[], Float64[], zeros(Int, nk), fill(NaN, nk), falses(nk), 0)
+                      Vector{Bool}[], Float64[], zeros(Int, nk), fill(NaN, nk), falses(nk), 0, Int[])
 end
 
 "Langevin steps η_f = ε_f/Γ_f in w (ε_f where Γ_f is not positive)."
@@ -733,15 +745,23 @@ capex_stiffness(P::Problem, Kraw, fk, mask, κs) =
     [any(mask[f]) ? mean((Kraw[f][mask[f]] .+ κs[f]) .* fk[f][mask[f]]) : κs[f] * P.βk * mean(f_capex(P.E, f)) for f in eachindex(Kraw)]
 
 """
-    weather_schedule(ctl, it, j) -> (θ, burst)
+    weather_schedule(ctl, it, j[, R]) -> (θ, burst)
 
-The weather angle of replica j at step `it` and whether it is a burst: a fixed, state-independent
-schedule (continuous angle θ every step; a burst of angle φ when (it + (j−1)·⌊burst_every/M⌋)
-mod burst_every = 0).
+The weather angle of replica j at step `it` and whether it is a burst: continuous angle θ every
+step; a burst of angle φ when (it + (j−1)·⌊burst_every/M⌋) mod burst_every = 0 (staggered), or, with
+`window_hold` and window moves (`window_hold_active`) and the replica set `R`, when `it` reaches the
+replica's `R.next_burst[j]` (set by `replica_weather!` after each burst: `burst_every` steps on, after a
+burst with a window move `max(burst_every, gate_max_window + probe_win)`). Both depend only on the
+step and the replica's own window draws, never on the gate or the dispatch.
 """
-function weather_schedule(ctl::ReplicaCtl, it::Int, j::Int)
+function weather_schedule(ctl::ReplicaCtl, it::Int, j::Int, R=nothing)
     nb = ctl.burst_every
-    burst = nb > 0 && mod(it + (j - 1) * (nb ÷ ctl.M), nb) == 0
+    if R !== nothing && window_hold_active(ctl)
+        isempty(R.next_burst) && (R.next_burst = [it + mod(-(it + (i - 1) * (nb ÷ ctl.M)), nb) for i in eachindex(R.wrngs)])
+        burst = it >= R.next_burst[j]
+    else
+        burst = nb > 0 && mod(it + (j - 1) * (nb ÷ ctl.M), nb) == 0
+    end
     θ = burst ? (ctl.θ > 0 ? acos(clamp(cos(ctl.θ) * cos(ctl.φ), -1.0, 1.0)) : ctl.φ) : ctl.θ
     return θ, burst
 end
@@ -756,7 +776,7 @@ operation. Resets the gate at a burst.
 """
 function replica_weather!(R::ReplicaSet, j::Int, P::Problem, LM::LocalModel, F::VarFactors, ctl::ReplicaCtl, it::Int;
                           repair=nothing)
-    θ, burst = weather_schedule(ctl, it, j)
+    θ, burst = weather_schedule(ctl, it, j, R)
     wr = R.wrngs[j]
     regime = (burst || ctl.burst_every == 0) && (ctl.window > 0 || ctl.ffbs)
     win = regime && ctl.window > 0 && rand(wr) < ctl.window_prob
@@ -766,6 +786,7 @@ function replica_weather!(R::ReplicaSet, j::Int, P::Problem, LM::LocalModel, F::
         R.window[j] = win
         R.active[j] = false
         empty!(R.gbuf[j]); empty!(R.hist[j])
+        window_hold_active(ctl) && (R.next_burst[j] = it + burst_gap(ctl, win))
     else
         R.since[j] += 1
     end
@@ -1384,6 +1405,7 @@ function write_replica_snapshot(C::Checkpointer, cfg::Config, P::Problem, data::
                 f["$g/shrunk"] = Int.(R.shrunk)
                 f["$g/since"] = R.since
                 f["$g/window"] = Int.(R.window)
+                isempty(R.next_burst) || (f["$g/next_burst"] = R.next_burst)
                 f["$g/active"] = Int.(R.active)
                 isempty(data.traces[c]) || (f["$g/Q"] = reduce(hcat, data.traces[c]))
                 write_records!(f, "$g/trace", data.rtraces[c])
@@ -1455,7 +1477,7 @@ function read_replica_snapshot(path::String, cfg::Config, P::Problem)
                 ad = (; ε=ηw .* Γ, Γ, inner=1, stall=zeros(Int, length(ηw)), gprev=fill(NaN, length(ηw)), shrunk=falses(length(ηw)), miss=0)
             end
             push!(sets, (; reps, ηw, since=read(f["$g/since"]), window=Bool.(read(f["$g/window"])), active=Bool.(read(f["$g/active"])),
-                         ad...))
+                         next_burst=haskey(f, "$g/next_burst") ? collect(Int, read(f["$g/next_burst"])) : Int[], ad...))
         end
         return (; it=read(f["it"]), restarts=read(f["restarts"]), where_=read(f["where"]), written=read(f["written"]),
                 co2=read(f["co2_price"]), sets, kinds, traces, rtraces, ptraces)
@@ -1466,7 +1488,7 @@ end
     restore_set(sv, wrngs) -> ReplicaSet
 
 A chain's replica set from its snapshot entry (`read_replica_snapshot`) with the streams `wrngs`:
-the states, the steps (η as written), the gates and the adaptation state. Not restored: the
+the states, the steps (η as written), the gates, the burst schedule and the adaptation state. Not restored: the
 in-flight windows, the gate's indicator buffers and the probe buffers.
 """
 function restore_set(sv, wrngs)
@@ -1475,6 +1497,7 @@ function restore_set(sv, wrngs)
     R.since .= sv.since; R.window .= sv.window; R.active .= sv.active
     R.stall .= sv.stall; R.gprev .= sv.gprev; R.shrunk .= sv.shrunk
     R.miss = sv.miss
+    R.next_burst = copy(sv.next_burst)             # empty (old snapshots, hold off): rebuilt from the formula at the first step
     return R
 end
 

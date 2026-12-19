@@ -181,6 +181,7 @@ fine-weather keys are not used.
 | `replica_compensate` | `true` | compensated initialisation of the dispatch after a weather step |
 | `replica_gate_min`, `replica_gate_max` | 10, 30 | gate after a pCN burst: no weight before `min` steps, then once the relaxation indicator is below the tolerance, in any case from `max` steps on |
 | `replica_gate_min_window`, `replica_gate_max_window` | 20, 60 | the same after a burst with a regime window |
+| `replica_window_hold` | `true` | after a burst with a window move the next burst comes at least `replica_gate_max_window` + `replica_probe_win` steps later (ordinary bursts: `replica_burst_every`); a per-replica `next_burst` in the snapshot; `false`: the fixed staggered formula (sampler.md §11.2) |
 | `replica_gate_win` | 8 | relaxation indicator: compares the halves of the last this many steps |
 | `replica_gate_tol` | 0.3 | ... active below this difference of the normalised carrier scores (units of $\beta_k\partial K$) |
 | `replica_probe_every` | 20 | lag probe every this many steps (0: off) |

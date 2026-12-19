@@ -57,6 +57,10 @@ data.md §8), `scripts/replicas/sep_tau.jl` (results/k_haar/sep.jl parametrised:
   (H21 line 1, records every 10 steps), 1–52 % on the CPU driver (H26). Fix to build: after a window burst the replica's next burst
   comes no earlier than `replica_gate_max_window` + `replica_probe_win` steps later (a schedule from the replica's own window draws,
   still independent of the state); ordinary bursts keep `replica_burst_every`. H28's baseline runs with it.
+  **Built (2026-12-19)**: `replica_window_hold` (default true; false = the old formula bitwise), a per-replica `next_burst` in
+  `ReplicaSet` (`weather_schedule(ctl, it, j, R)`, `replica_weather!`; the device driver uses the same host function), in the
+  replica snapshot (`chains/<c>/next_burst`; old snapshots rebuild it from the formula), fresh at planted starts; `check_gate` no
+  longer warns for the default. Tests: test_replicas.jl (schedule, snapshot), device test_replica_driver.jl.
 
 **To do, in order** (the user, 2026-12-18: back to the GPU driver; "the GPU and CPU version of the code really should be identical"): (0) the controller trap (E44): release by the limit before the next burst, and no probe for a whole interval counts as lag (raise the sweeps); (0b) one implementation: the CPU path runs the device code (Reactant CPU backend or the array form), the src replica driver kept only as a regression check; (1) the H26 GC defect: **closed as a Julia 1.12.2 runtime defect, not fixed** (see below), then decide whether a smaller η_p (0.01, or a Metropolis-adjusted pair
 step) is worth rerunning, given the clip and shift at 0.04; (2) the replica degeneracy (active ≈ 1 of 8) on the CPU driver against

@@ -28,6 +28,49 @@ const RP = ESMSampling
     ctl.θ = 0.1                                                 # continuous angle composed with the burst
     @test RP.weather_schedule(ctl, 8, 1)[1] ≈ acos(cos(0.1) * cos(0.3)) && RP.weather_schedule(ctl, 7, 1)[1] == 0.1
     ctl.θ = 0.0
+    # window hold: per-replica next_burst, hold off = the formula bitwise
+    let mk(hold) = RP.ReplicaCtl(; M=8, burst_every=40, φ=0.3, window=60, window_prob=0.5, gate_max_window=60, probe_win=10,
+                                  window_hold=hold, ε=fill(0.02, 2), κs=fill(100.0, 2))
+        mkR(M) = RP.ReplicaSet(RP.State[],
+                               Any[nothing for _ in 1:M], fill(10^9, M), falses(M), trues(M), [Vector{Float64}[] for _ in 1:M],
+                               [Vector{Vector{Float64}}[] for _ in 1:M], [1e-3, 1e-3], Vector{Float64}[], [0.02, 0.02], [20.0, 20.0], 1,
+                               Vector{Bool}[], Float64[], [0, 0], [NaN, NaN], [false, false], 0)
+        # the driver's decision and update, with the window draw taken from a per-replica stream
+        function run_sched(ctl, rngs, nsteps; flip=nothing)
+            R = mkR(ctl.M)
+            bursts = [Int[] for _ in 1:ctl.M]; wins = [Bool[] for _ in 1:ctl.M]
+            for it in 1:nsteps, j in 1:ctl.M
+                _, b = RP.weather_schedule(ctl, it, j, R)
+                if b
+                    win = rand(rngs[j]) < ctl.window_prob
+                    RP.window_hold_active(ctl) && (R.next_burst[j] = it + RP.burst_gap(ctl, win))
+                    push!(bursts[j], it); push!(wins[j], win)
+                end
+                flip === nothing || (R.active[j] = flip(it, j); R.since[j] = it % 7)      # gate/dispatch state: must not matter
+            end
+            return bursts, wins, R
+        end
+        mkrng() = [MersenneTwister(100 + j) for j in 1:8]
+        c0 = mk(false)
+        b0, _, _ = run_sched(c0, mkrng(), 600)
+        @test all(b0[j] == [it for it in 1:600 if RP.weather_schedule(c0, it, j)[2]] for j in 1:8)
+        c1 = mk(true)
+        b1, w1, R1 = run_sched(c1, mkrng(), 600)
+        @test all(b1[j][1] == b0[j][1] for j in 1:8)                      # same staggered first burst
+        gaps = [(diff(b1[j]), w1[j][1:end-1]) for j in 1:8]
+        @test all(all(g[i] == (w[i] ? 70 : 40) for i in eachindex(g)) for (g, w) in gaps)
+        @test any(any(w) for (_, w) in gaps) && any(any(.!w) for (_, w) in gaps)
+        b2, _, _ = run_sched(c1, mkrng(), 600; flip=(it, j) -> isodd(it + j))      # other gate state, same streams
+        @test b2 == b1
+        c2 = mk(true); c2.gate_max_window = 20                              # short bound: window gap stays burst_every
+        b3, w3, _ = run_sched(c2, mkrng(), 300)
+        @test all(all(diff(b3[j]) .== 40) for j in 1:8)
+        @test all(R1.next_burst .> 600 - 1)
+        # a set restored without next_burst (old snapshot) rebuilds the formula's next burst
+        Rold = mkR(8)
+        @test [RP.weather_schedule(c1, 17, j, Rold)[2] for j in 1:8] == [RP.weather_schedule(c1, 17, j)[2] for j in 1:8]
+        @test Rold.next_burst == [17 + mod(-(17 + (j - 1) * 5), 40) for j in 1:8]
+    end
     # categorical draw by inversion
     p = [0.2, 0.0, 0.5, 0.3]
     @test [RP.categorical(p, u) for u in (0.0, 0.1, 0.2, 0.2000001, 0.7, 0.70001, 1.0)] == [1, 1, 1, 3, 3, 4, 4]
@@ -421,6 +464,7 @@ if isfile(joinpath(@__DIR__, "..", "data", "processed", "model.h5"))
         Rs = RP.restore_set(sv, [MersenneTwister(1), MersenneTwister(2)])
         @test Rs.ηw == ηA && Rs.ε == A.sets[1].ε && Rs.stall == A.sets[1].stall && Rs.inner == A.sets[1].inner
         @test Rs.miss == A.sets[1].miss == sv.miss
+        @test Rs.next_burst == A.sets[1].next_burst == sv.next_burst && length(Rs.next_burst) == 2
         @test h5open(f -> (read(f["driver"]), read(f["it"]), read(f["restarts"])), c.checkpoint) == ("replicas", 2, 0)
         @test_throws ErrorException RP.read_snapshot(c.checkpoint, c, PR)             # not a run_chains snapshot
         c = rcfg()

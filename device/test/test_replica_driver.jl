@@ -52,6 +52,7 @@ relnan(a, b) = (isnan.(a) == isnan.(b) || return Inf; f = .!isnan.(b); rel(a[f],
         @test a.m == b.m && a.z0 == b.z0 && a.ws == b.ws
     end
     @test all(rc.sets[c].since == rd.sets[c].since && rc.sets[c].window == rd.sets[c].window for c in eachindex(rc.sets))
+    @test all(rc.sets[c].next_burst == rd.sets[c].next_burst for c in eachindex(rc.sets))      # the burst schedule (shared host decision)
     ML.HDF5.h5open(cd.out) do f                  # the residual drift at every host checkpoint (FP64: round-off)
         dr = read(f["replicas/1/residual_drift"])
         @printf("  residual drift per checkpoint (chain 1): max %.2e MW\n", maximum(dr))

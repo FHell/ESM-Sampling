@@ -477,9 +477,18 @@ process), so that a replica's weather path depends on nothing but its stream.
 
 For every replica $j$ in order:
 
-1. **Weather** (`replica_weather!`). The schedule `weather_schedule` is fixed: a pCN burst of
-   angle $\varphi$ (`replica_burst_angle`) when $(it + (j-1)\lfloor n_b/M\rfloor) \bmod n_b = 0$,
-   $n_b$ = `replica_burst_every` (the replicas staggered), and the continuous angle
+1. **Weather** (`replica_weather!`). The schedule `weather_schedule` is state-independent: a pCN
+   burst of angle $\varphi$ (`replica_burst_angle`) when $(it + (j-1)\lfloor n_b/M\rfloor) \bmod n_b = 0$,
+   $n_b$ = `replica_burst_every` (the replicas staggered; the first burst of every replica), then
+   per replica a step `next_burst`: $n_b$ steps after a burst, and after a burst **with a window move**
+   $\max(n_b, g_w + n_p)$ steps, $g_w$ = `replica_gate_max_window`, $n_p$ = `replica_probe_win`
+   (`replica_window_hold`, default true; false: the fixed formula at every burst, bitwise). `next_burst`
+   depends only on the step and the replica's own window draws (the uniform of its stream), never on
+   the gate or the dispatch; it is part of the replica snapshot (an old snapshot rebuilds it from the
+   formula at the resume step; a planted start (`replica_start_from`) starts it as a normal start,
+   from the formula at step 1). With the hold a replica bursts about once in 55 steps instead of 40 (window
+   probability 1/2). Both drivers use the same host function (the device draws the weather on the
+   host). The continuous angle
    `replica_theta` at every step (composed with a burst: $\cos\theta_{\rm eff} = \cos\theta\cos\varphi$).
    With a burst, a regime window move of $B$ = `replica_window` level-0 steps with probability
    `replica_window_prob` (one uniform of the replica's stream), and with `replica_ffbs` the centred
@@ -583,10 +592,15 @@ are active, so $M$ is chosen larger than the number that should enter the drift 
 about 4 active at $n_b = 40$).
 
 The indicator is computed from the replica's state and therefore depends on its weather: this is
-a declared deviation ([ensemble.md](ensemble.md) §4.4), bounded by `replica_gate_max`. The
-schedule of the weather steps does not depend on the gate.
+a declared deviation ([ensemble.md](ensemble.md) §4.4), bounded by `replica_gate_max`
+(`replica_gate_max_window`). The schedule of the weather steps does not depend on the gate.
 
-A bound of at least `replica_burst_every` (`replica_gate_max` or, with regime windows, `replica_gate_max_window`) never releases a replica before its next burst, so that replica is active only through the relaxation indicator; `ReplicaCtl` warns of it.
+The bound holds for every burst: the next burst comes `replica_burst_every` steps after an ordinary burst
+(`replica_gate_max` < `replica_burst_every` required) and, with `replica_window_hold`, at least
+`replica_gate_max_window` + `replica_probe_win` steps after a burst with a window move (§11.2 item 1), so the
+bound releases the replica and it is active for at least the probe window before it is burst again.
+`ReplicaCtl` warns when a bound is not below its interval (`replica_gate_max` at or above `replica_burst_every`,
+`replica_gate_max_window` at or above `replica_burst_every` with the hold off).
 
 ### 11.4 The lag probe and the step adaptation
 

@@ -165,6 +165,7 @@ driver resumes from the other's snapshots; `read_snapshot` of the chains driver 
 | `version`, `driver` | layout version (1), `"replicas"` |
 | `phase`, `it`, `where`, `restarts`, `written`, `co2_price`, `config/seed`, `config/levels`, `nchains` | as above; `phase = "replicas"`, `it` the replica steps completed (above `mlda_warmup` is production; 0: after the initialisation) |
 | `chains/<c>/start`, `replicas`, `Q` | start kind, number of replicas, the monitored trace so far |
+| `chains/<c>/next_burst` | per replica the step of its next weather burst (`replica_window_hold`; absent with the hold off or before the first step) |
 | `chains/<c>/eta_w`, `since`, `window`, `active` | Langevin step per k field; per replica steps since its last burst, whether it had a regime window, active flag |
 | `chains/<c>/eps`, `gamma`, `inner`, `stall`, `gprev`, `shrunk` | the step in units of the capex stiffness and Γ per k field, the sweeps per step, the guard state per k field (unanswered shrinks, last \|mean gap\|, whether the last adaptation shrank); absent in older snapshots |
 | `chains/<c>/trace/<key>`, `chains/<c>/probe/<key>` | the replica and probe records so far (the keys of `replicas/<c>/...` above) |

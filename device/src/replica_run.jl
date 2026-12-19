@@ -118,7 +118,8 @@ end
 """
 Weather rows uploaded per call of the weather program: the most replicas the schedule can move
 in one step (bursts only: per chain the largest number of replicas bursting at the same step;
-continuous mode or a continuous angle: all).
+continuous mode or a continuous angle: all). With `replica_window_hold` the replicas drift off the staggered schedule: a step with
+more bursts than this takes more than one upload call (`Iterators.partition`, `replica_device_weather!`).
 """
 function weather_chunk(ctl, nch::Int, Mr::Int)
     (ctl.θ > 0 || ctl.burst_every == 0) && return nch * Mr
