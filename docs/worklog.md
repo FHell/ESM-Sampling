@@ -5,6 +5,32 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## Status (2026-12-19, login01): H27, H28, H29 read; nothing running
+
+**Start here.** No job, subagent or wake-up is in flight. To push (the user): `main` and the branches `cpu-variant/H21`, `H24`, `H25`.
+Core dumps to delete (the user; 4.4–4.8 GB each): `$ESM_PROJ/campaigns/H26/code/core-*` (3), `/p/tmp/hellmann/esm/gcfix/r2-nogdb-eta01_s1-1-4069083/core-*`.
+
+**Built since 2026-12-18** (commits on main): the missed-probe rule (`replica_probe_miss_max`, d3b38b4), npclip recorded by the device
+driver (b63b853), planted starts (`replica_start_from`, `stream_seed`) and the gap estimator `scripts/replicas/gap_relax.jl` (2148b3c,
+f7e8924), the window hold (`replica_window_hold`, ff2e252), the device code documented as the only production path of the replica
+sampler, the src driver a regression reference (fe25cdd), the CPU profile job `device/scripts/cpuperf/` (d4579cf).
+
+**Read** (campaigns.md H27, H28, H29; E43, E45, E46):
+- **H28 (start-pair baseline, 40 × 24 h, default sampler with the window hold)**: the NL/DE solar gap closes, τ ≈ 1 930 steps = sweeps
+  (CI 650–5 570, 16 chains pooled), asymmetrically (NL-planted chains move to DE). The mode is not a hard trap; the slowest known coarse
+  mode at 40 × 24 h relaxes in about 2 000 sweeps, 4–8× the within-basin sweeps per independent sample. The prediction (not met) failed.
+- **H27 (pair step on the device)**: both η_p cross by dissolving the solar block, at 3–5× the cost per step and more sweeps per
+  independent sample; rule 5 says shifted (onwind +22 to +28 GW in both seeds and both η_p), but the shift does not grow with η_p and
+  H28 lies between control and pair lines, so the bias is not settled. Not usable as built.
+- **H29 (CPU backend profile)**: 152 s per step at 32 cores (1.27× of 8 cores), an XLA flag 1.3×, 16 chains 1.55× per chain; about
+  5–6× per node is reachable, still 30–80× an H100. The CPU backend is for tests and overflow.
+
+**To do, proposed in order**: (1) the scaling of the start-pair relaxation in N and T: planted basins at 76 and 256 nodes and at
+40 × 6 h (find the slow coarse mode of each rung in H21's records, a stage-1 run where no snapshot holds both sides), the same test;
+(2) exactness of the capacity moves on a known density (the Langevin step and the pair step on a surrogate capacity potential, CPU,
+minutes): settles whether the pair step is biased, and the unadjusted Langevin step's own bias at the adapted ε; (3) only then a
+Metropolis-adjusted pair step if (2) shows a bias and (1) shows the coarse modes slow down with N.
+
 ## Status (2026-12-18, login01): everything that ran collected and read
 
 **Start here.** Nothing is running or queued. The jobs of the handover below ended: the four CPU resumes (H21 line 3, H24
