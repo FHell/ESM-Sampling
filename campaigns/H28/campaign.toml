@@ -83,3 +83,9 @@ After collect, with the archive (out.h5 read only), from the repository root, `s
   julia --project=. scripts/replicas/gap_relax.jl --window all --groups NL,DE results/h28_all <the two directories>  (W, the warm-up)
   julia --project=. scripts/replicas/h26_read.jl <the two directories>     (the placement per chain in blocks of 30 steps, carrier means)
 Copy results/h28*/ */gap_relax.{csv,toml} into campaigns/H28/gap_relax/."""
+commit = "ff2e252edc5bf6e9470ade122436c06e18023c5c"
+created = "2026-12-19T01:58:47+01:00"
+code = "/p/projects/coen/esm/campaigns/H28/code"
+runs = "/p/tmp/hellmann/esm/runs/H28"
+archive = "/p/projects/coen/esm/archive/H28"
+reactant = "cuda"
