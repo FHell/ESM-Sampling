@@ -1,0 +1,56 @@
+system: 40 nodes, 79 lines, 8 DC links, 22 weather years; levels [(10, 24), (40, 24)], LP/reference level 1
+weather model: 4 regimes, coarse dim 36 per step, EM loglik -122025.4 (52 its)  [5s]
+no reference LP: heuristic capacities (proxy renewables, gas at nodal peak load), interior dispatch
+heuristic start (no LP): confined n_v*≈0 (finest), n_k=219.0, fixed β_v=4.000e-05, β_k=4.000e-08  [6s]
+
+#### H28-h28_s1-4071655_1  pair_eta=0.0  seed=1  records 380 (warm-up 80)  pairs/step 109
+carriers: onwind solar offwind gas battery H2
+chain 1 (NL    ) x: end warm-up +0.94 (NL), prod mean +0.17, blocks NL 30 / DE 13 / split 57 of 100, last -0.33;  kNL 16.0 kDE 12.5 GW (prod mean)
+          pair clip: npclip mean 0.00 per step = 0.00 % of 109 pairs; active replicas 5.18 of 8, sweeps per step 1.00
+chain 2 (DE    ) x: end warm-up -0.62 (DE), prod mean -0.80, blocks NL 0 / DE 81 / split 19 of 100, last -0.99;  kNL 5.4 kDE 65.3 GW (prod mean)
+          pair clip: npclip mean 0.00 per step = 0.00 % of 109 pairs; active replicas 5.30 of 8, sweeps per step 1.00
+chain 3 (NL    ) x: end warm-up +0.33 (split), prod mean -0.29, blocks NL 3 / DE 36 / split 61 of 100, last -0.87;  kNL 13.6 kDE 14.6 GW (prod mean)
+          pair clip: npclip mean 0.00 per step = 0.00 % of 109 pairs; active replicas 5.25 of 8, sweeps per step 1.00
+chain 4 (DE    ) x: end warm-up -0.91 (DE), prod mean -0.71, blocks NL 0 / DE 86 / split 14 of 100, last -0.90;  kNL 9.3 kDE 62.0 GW (prod mean)
+          pair clip: npclip mean 0.00 per step = 0.00 % of 109 pairs; active replicas 5.28 of 8, sweeps per step 1.00
+chain 5 (NL    ) x: end warm-up +0.92 (NL), prod mean +0.84, blocks NL 100 / DE 0 / split 0 of 100, last +0.83;  kNL 69.9 kDE 6.1 GW (prod mean)
+          pair clip: npclip mean 0.00 per step = 0.00 % of 109 pairs; active replicas 5.20 of 8, sweeps per step 1.00
+chain 6 (DE    ) x: end warm-up -0.33 (split), prod mean -0.07, blocks NL 8 / DE 9 / split 83 of 100, last -0.61;  kNL 14.0 kDE 17.0 GW (prod mean)
+          pair clip: npclip mean 0.00 per step = 0.00 % of 109 pairs; active replicas 5.21 of 8, sweeps per step 1.00
+chain 7 (NL    ) x: end warm-up +0.86 (NL), prod mean -0.22, blocks NL 10 / DE 27 / split 63 of 100, last -0.78;  kNL 9.4 kDE 18.3 GW (prod mean)
+          pair clip: npclip mean 0.00 per step = 0.00 % of 109 pairs; active replicas 5.27 of 8, sweeps per step 1.00
+chain 8 (DE    ) x: end warm-up -0.84 (DE), prod mean -0.85, blocks NL 0 / DE 100 / split 0 of 100, last -0.66;  kNL 6.0 kDE 79.8 GW (prod mean)
+          pair clip: npclip mean 0.00 per step = 0.00 % of 109 pairs; active replicas 5.25 of 8, sweeps per step 1.00
+carrier totals (GW), production, pooled over chains: mean, between-chain SE (sd/2):
+  onwind      285.35  ±  2.22   chains [288.4, 285.9, 277.4, 291.2, 288.7, 284.9, 274.6, 291.8]
+  solar       561.01  ±  4.71   chains [545.6, 574.1, 543.2, 565.6, 573.4, 556.8, 552.3, 576.9]
+  offwind      93.72  ±  1.58   chains [97.7, 91.1, 98.6, 89.7, 92.2, 93.5, 99.6, 87.3]
+  gas         135.42  ±  1.04   chains [133.4, 137.7, 131.8, 138.1, 132.5, 134.4, 140.0, 135.5]
+  battery      35.10  ±  0.49   chains [34.9, 35.3, 36.9, 36.3, 33.3, 33.1, 34.7, 36.2]
+  H2            5.10  ±  0.13   chains [5.7, 5.0, 5.1, 5.1, 5.0, 5.5, 5.0, 4.5]
+
+#### H28-h28_s2-4071655_2  pair_eta=0.0  seed=1  records 380 (warm-up 80)  pairs/step 109
+carriers: onwind solar offwind gas battery H2
+chain 1 (NL    ) x: end warm-up +0.33 (split), prod mean +0.48, blocks NL 43 / DE 0 / split 57 of 100, last -0.07;  kNL 27.8 kDE 9.7 GW (prod mean)
+          pair clip: npclip mean 0.00 per step = 0.00 % of 109 pairs; active replicas 5.20 of 8, sweeps per step 1.00
+chain 2 (DE    ) x: end warm-up -0.59 (DE), prod mean -0.08, blocks NL 30 / DE 39 / split 31 of 100, last -0.77;  kNL 10.5 kDE 17.4 GW (prod mean)
+          pair clip: npclip mean 0.00 per step = 0.00 % of 109 pairs; active replicas 5.20 of 8, sweeps per step 2.00
+chain 3 (NL    ) x: end warm-up -0.37 (split), prod mean -0.89, blocks NL 0 / DE 99 / split 1 of 100, last -0.84;  kNL 1.5 kDE 32.8 GW (prod mean)
+          pair clip: npclip mean 0.00 per step = 0.00 % of 109 pairs; active replicas 5.21 of 8, sweeps per step 1.00
+chain 4 (DE    ) x: end warm-up -0.98 (DE), prod mean -0.91, blocks NL 0 / DE 100 / split 0 of 100, last -0.89;  kNL 2.0 kDE 51.7 GW (prod mean)
+          pair clip: npclip mean 0.00 per step = 0.00 % of 109 pairs; active replicas 5.29 of 8, sweeps per step 1.00
+chain 5 (NL    ) x: end warm-up +0.94 (NL), prod mean +0.03, blocks NL 32 / DE 35 / split 33 of 100, last +0.08;  kNL 15.4 kDE 10.1 GW (prod mean)
+          pair clip: npclip mean 0.00 per step = 0.00 % of 109 pairs; active replicas 5.23 of 8, sweeps per step 1.00
+chain 6 (DE    ) x: end warm-up -0.91 (DE), prod mean -0.70, blocks NL 0 / DE 84 / split 16 of 100, last -0.79;  kNL 7.3 kDE 39.9 GW (prod mean)
+          pair clip: npclip mean 0.00 per step = 0.00 % of 109 pairs; active replicas 5.29 of 8, sweeps per step 1.00
+chain 7 (NL    ) x: end warm-up +0.96 (NL), prod mean -0.08, blocks NL 23 / DE 32 / split 45 of 100, last -0.79;  kNL 6.1 kDE 13.8 GW (prod mean)
+          pair clip: npclip mean 0.00 per step = 0.00 % of 109 pairs; active replicas 5.15 of 8, sweeps per step 1.00
+chain 8 (DE    ) x: end warm-up -0.97 (DE), prod mean -0.93, blocks NL 0 / DE 100 / split 0 of 100, last -0.78;  kNL 1.9 kDE 74.9 GW (prod mean)
+          pair clip: npclip mean 0.00 per step = 0.00 % of 109 pairs; active replicas 5.28 of 8, sweeps per step 1.00
+carrier totals (GW), production, pooled over chains: mean, between-chain SE (sd/2):
+  onwind      289.41  ±  2.11   chains [294.9, 292.6, 288.0, 293.9, 293.4, 284.4, 277.4, 290.7]
+  solar       563.33  ±  4.44   chains [567.8, 555.2, 542.7, 570.8, 554.8, 567.5, 563.3, 584.4]
+  offwind      91.52  ±  1.15   chains [90.5, 89.6, 94.3, 87.0, 92.4, 92.0, 97.3, 89.1]
+  gas         128.29  ±  1.79   chains [120.6, 121.3, 133.9, 127.0, 131.8, 133.2, 129.2, 129.3]
+  battery      34.38  ±  0.44   chains [35.6, 33.5, 34.0, 35.8, 35.5, 32.2, 34.2, 34.3]
+  H2            5.07  ±  0.13   chains [5.1, 4.8, 5.4, 5.4, 5.0, 5.1, 5.5, 4.4]

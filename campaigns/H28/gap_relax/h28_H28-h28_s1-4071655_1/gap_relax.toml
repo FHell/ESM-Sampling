@@ -1,0 +1,12 @@
+groups = ["NL", "DE"]
+chains_A = [1, 3, 5, 7]
+chains_B = [2, 4, 6, 8]
+window = "prod"
+records = 300
+record_every = 10
+sweeps_per_step = 1
+"x" = "met (z_end 0.81); τ_fit 3051 steps [965, Inf] = 3051 sweeps"
+"solar c2#5 nlde" = "UNINFORMATIVE (z0 1.37 < 2): met (z_end 1.32); τ_fit Inf steps [508, Inf] = Inf sweeps"
+"solar total" = "UNINFORMATIVE (z0 0.63 < 2): met (z_end 0.58); τ_fit NaN steps [42, Inf] = NaN sweeps"
+not_met = []
+informative = ["x", "offwind c2#6"]
