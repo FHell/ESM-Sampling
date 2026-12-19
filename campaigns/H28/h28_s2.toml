@@ -17,10 +17,10 @@ use_bias = false
 nchains = 8
 chain_starts = ["low", "high"]  # not used: the starts are planted
 replica_start_from = [
-    "NL=${ESM_SCRATCH}/runs/H21/H21-rep40_24h-3658848_1/snapshot.h5#1",
-    "DE=${ESM_SCRATCH}/runs/H21/H21-rep40_24h-3658848_1/snapshot.h5#2",
-    "NL=${ESM_SCRATCH}/runs/H21/H21-rep40_24h-3658848_1/snapshot.h5#3",
-    "DE=${ESM_SCRATCH}/runs/H21/H21-rep40_24h-3658848_1/snapshot.h5#4",
+    "NL=${ESM_PROJ}/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5#1",
+    "DE=${ESM_PROJ}/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5#2",
+    "NL=${ESM_PROJ}/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5#3",
+    "DE=${ESM_PROJ}/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5#4",
 ]
 mlda_warmup = 800
 nsamples = 3000

@@ -16,7 +16,7 @@ the mixing half at 40 nodes daily)."""
 design = """
 Input (made on the cluster by a versioned campaign step, not by this campaign): the snapshot of H21 line 1, run H21-rep40_24h-3658848_1
 (commit 52813da, campaigns/H21/rep40_24h.toml, seed 1, model.h5 data_sha b62cfaec5b0e0efd = today's file), written at production step
-2 690 of 3 000 (step 4 190), $ESM_SCRATCH/runs/H21/H21-rep40_24h-3658848_1/snapshot.h5 (44.7 MB). Read by today's reader
+2 690 of 3 000 (step 4 190), $ESM_PROJ/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5 (44.7 MB). Copied there 2026-12-19 from the run's scratch dir ($ESM_SCRATCH/runs/H21/H21-rep40_24h-3658848_1/snapshot.h5, sha256 identical), so that the purge of the scratch cannot remove the input. Read by today's reader
 (scripts/replicas/planted_check.jl, 2026-12-18): chain 1 x = +0.953 (NL1 1 87.2 GW, DE1 9 2.1 GW), chain 2 x = -0.998 (0.0 / 25.9 GW),
 chain 3 x = +0.819 (42.2 / 4.2 GW), chain 4 x = -0.839 (7.3 / 83.6 GW); x = (k_NL1_1 - k_DE1_9)/(k_NL1_1 + k_DE1_9); every |x| > 0.5.
 Two lines (list.txt), each one run of the device replica driver (device/scripts/run_device.jl; hpc/jobs/gpu_array.sbatch: one H100, 16
@@ -56,8 +56,8 @@ list = "campaigns/H28/list.txt"
 create = "bash hpc/new_campaign.sh H28"
 submit = """sbatch --time=16:00:00 --array=1-2 hpc/jobs/gpu_array.sbatch H28 campaigns/H28/list.txt   # 2 tasks, gpupreempt, one H100 each
 Before submitting (on a login node, in the campaign's code): the input must exist and plant the two basins:
-  ls -l $ESM_SCRATCH/runs/H21/H21-rep40_24h-3658848_1/snapshot.h5
-  julia --project=. scripts/replicas/planted_check.jl campaigns/H21/rep40_24h.toml $ESM_SCRATCH/runs/H21/H21-rep40_24h-3658848_1/snapshot.h5
+  ls -l $ESM_PROJ/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5
+  julia --project=. scripts/replicas/planted_check.jl campaigns/H21/rep40_24h.toml $ESM_PROJ/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5
     (chains 1, 3: x > +0.5; chains 2, 4: x < -0.5)"""
 fallback = """If the input snapshot is gone ($ESM_SCRATCH is purged when inactive): remake it as stage 1, H21 line 1's configuration rerun under a
 fixed run id (a few hours on one H100; H21 line 1 reached the two basins by the end of its 1 500 warm-up steps; not guaranteed: check):
