@@ -1,0 +1,85 @@
+# Campaign H28 (docs/campaigns.md, row H28; ledger E45; docs/system/hpc.md). Prepared on login01 (files only: no hpc/new_campaign.sh yet, no
+# submission); the commit pinned by hpc/new_campaign.sh must contain the planted start (`replica_start_from`, `stream_seed`),
+# scripts/replicas/gap_relax.jl, and the gate-bound change (docs/system/sampler.md §11.3: after a regime-window burst the replica's next
+# burst comes no earlier than replica_gate_max_window + replica_probe_win steps later), which the main session adds before submitting:
+# H28's baseline is today's default sampler with that change. The predictions below do not depend on it (it acts on the gates and
+# probes, not on the capacity step's diffusion across the NL/DE placement).
+id = "H28"
+question = """
+The start-pair mixing test, baseline: how fast does today's default sampler (the device replica-Langevin driver, FAMILIES=all, every
+replica and Langevin key at its default, no pair step, with the gate-bound change of sampler.md §11.3) relax the gap between chains planted on the two sides of the known slow
+coordinate at 40 x 24 h, the NL/DE solar placement (one solar block of about 85 GW at NL1 1 or at DE1 9; H21 line 1: two basins by start,
+no crossing in 3 000 production steps, the coarse solar NL-DE contrast at z 6.66; worklog 2026-12-04), and the other coarse capacity
+contrasts whose start gap is resolved? The relaxation time with its error, or its lower bound, is the baseline against which every change of
+the move hierarchy (e.g. the pair step of H27) is judged by the same test (roadmap.md "Current focus" item 1: the cheap pass/fail test of
+the mixing half at 40 nodes daily)."""
+design = """
+Input (made on the cluster by a versioned campaign step, not by this campaign): the snapshot of H21 line 1, run H21-rep40_24h-3658848_1
+(commit 52813da, campaigns/H21/rep40_24h.toml, seed 1, model.h5 data_sha b62cfaec5b0e0efd = today's file), written at production step
+2 690 of 3 000 (step 4 190), $ESM_SCRATCH/runs/H21/H21-rep40_24h-3658848_1/snapshot.h5 (44.7 MB). Read by today's reader
+(scripts/replicas/planted_check.jl, 2026-12-18): chain 1 x = +0.953 (NL1 1 87.2 GW, DE1 9 2.1 GW), chain 2 x = -0.998 (0.0 / 25.9 GW),
+chain 3 x = +0.819 (42.2 / 4.2 GW), chain 4 x = -0.839 (7.3 / 83.6 GW); x = (k_NL1_1 - k_DE1_9)/(k_NL1_1 + k_DE1_9); every |x| > 0.5.
+Two lines (list.txt), each one run of the device replica driver (device/scripts/run_device.jl; hpc/jobs/gpu_array.sbatch: one H100, 16
+cores, 160 GB, gpupreempt) at 40 x 24 h, FAMILIES=all, H21 line 1's configuration key for key except: nchains = 8, planted starts
+(replica_start_from, docs/system/sampler.md §11.1) cycled NL#1, DE#2, NL#3, DE#4 (chains 1, 5 from H21 chain 1; 3, 7 from 3; 2, 6 from 2;
+4, 8 from 4; group NL = chains 1, 3, 5, 7, group DE = 2, 4, 6, 8), mlda_warmup = 800, nsamples = 3 000, seed = 1 (the snapshot's: the
+weather model's EM fit and the temperatures depend on it), stream_seed = 1 (line 1, h28_s1) and 2 (line 2, h28_s2).
+A planted chain starts with every replica's capacities, dispatch and weather of its source chain bitwise; the adaptation (epsilon, Gamma,
+sweeps per step, guard state) and the gates start fresh as at a normal start; step counter 0; replica_init_sweeps = 40 sweeps at fixed k.
+Warm-up 800 steps: the step adaptation needs about 4 adaptations of 6 probes (a probe slot every 30 steps: ~180 steps each) to take gas
+and the storage carriers from epsilon 0.02 to H21's 0.005-0.007 (solar's adapted epsilon, 0.017-0.035, is the start value's order);
+the sweeps per step are frozen after it. Records every 10 steps (device_sweeps); 80 warm-up + 300 production records.
+Two lines rather than one: 8 chains give the bootstrap error of each line, but only 2 distinct starts per side (the snapshot has 2 chains
+per basin); the second line (other streams, same starts) checks that error (the two lines' tau and g_end must agree within the bootstrap
+errors) and is pooled for the verdict (gap_relax.jl --pool: 16 chains, 8 per group). Cost 2 x ~4.5 GPU-hours."""
+predictions = """
+Stated before the data (2026-12-18). Readouts, scripts/replicas/gap_relax.jl (gap_relax_lib.jl for the exact rules) on each line and
+pooled, window = production (records 81-380; the kernel frozen), the groups NL (A) and DE (B):
+  X  the placement x per chain and record; the gap g(t) = mean_NL x - mean_DE x; verdict met (|g_end| < 2 s_pool over the last third),
+     else not met with tau_lb (steps, sweeps) and the chains that crossed (position past half-way at the end);
+  Z  the solar country-level Haar coefficient separating NL1 1 from DE1 9 (marked `nlde`; criterion.jl's solar c2 in H21), as X;
+  O  every other net and country-level coefficient and carrier total: informative (start gap z0 = |g0|/s_pool >= 2) or not; met or not;
+  E  the error check: line 1 against line 2 (tau_fit or tau_lb, g_end within 2 combined bootstrap sd);
+  W  the warm-up (window all): how much of the gap closes while epsilon adapts (the warm-up kernel is not the production kernel).
+Prediction 1 (X, Z): NOT MET in both lines and pooled: z_end > 2, tau_lb >= 3 000 steps (= sweeps: one sweep per step, as H21 line 1);
+  from the diffusion estimate (worklog 2026-12-04: a crossing of Delta w = 3.5-4.5 per node by sqrt(2 eta) = 0.04 per step takes
+  5 000-15 000 steps; for two wells with that mean crossing time the gap decays with tau = 2 500-7 500 steps), at most 2 of the 8 chains
+  of a line cross in the 3 800 steps. If a chain crosses, the gap falls by about 1/4 per crossing.
+Prediction 2 (O): the other coarse contrasts are uninformative (start gap within the spread; H21 line 1 had them met, z <= 1.8) or met
+  within the production with tau_fit < 1 000 steps (sweeps per independent capacity sample at 40 x 24 h: 178-465, sep_tau.jl).
+Prediction 3 (E): the two lines agree within their bootstrap errors.
+Rules for later tests against this baseline (a move-hierarchy change, e.g. the pair step of H27, run as H28 with the change, same
+planted starts and seeds): the change PASSES the start-pair test if X and Z are met in the production of the pooled lines with the upper end
+of tau_fit's 95 % interval below the baseline's tau_lb / 3 (or below 1 000 steps if the baseline's bound is unresolved), counted in sweeps
+(the cost per sweep is judged separately), and O shows no informative contrast newly not met; FAILS if X or Z is not met; else partial."""
+list = "campaigns/H28/list.txt"
+create = "bash hpc/new_campaign.sh H28"
+submit = """sbatch --time=16:00:00 --array=1-2 hpc/jobs/gpu_array.sbatch H28 campaigns/H28/list.txt   # 2 tasks, gpupreempt, one H100 each
+Before submitting (on a login node, in the campaign's code): the input must exist and plant the two basins:
+  ls -l $ESM_SCRATCH/runs/H21/H21-rep40_24h-3658848_1/snapshot.h5
+  julia --project=. scripts/replicas/planted_check.jl campaigns/H21/rep40_24h.toml $ESM_SCRATCH/runs/H21/H21-rep40_24h-3658848_1/snapshot.h5
+    (chains 1, 3: x > +0.5; chains 2, 4: x < -0.5)"""
+fallback = """If the input snapshot is gone ($ESM_SCRATCH is purged when inactive): remake it as stage 1, H21 line 1's configuration rerun under a
+fixed run id (a few hours on one H100; H21 line 1 reached the two basins by the end of its 1 500 warm-up steps; not guaranteed: check):
+  sbatch --export=ALL,RUN_ID=H28-basins,FAMILIES=all,XLA_REACTANT_GPU_PREALLOCATE=false --time=10:00:00 hpc/jobs/gpu.sbatch H28 campaigns/H21/rep40_24h.toml device
+then planted_check.jl on $ESM_SCRATCH/runs/H28/H28-basins/snapshot.h5; if its low chains are at x > +0.5 and its high chains at x < -0.5,
+change the path in h28_s1.toml and h28_s2.toml to it (the chain indices of the two basins), commit, create the campaign at that commit and
+submit stage 2 as above (after stage 1: --dependency=afterok:<stage 1 job id>). H27's control line h27_eta0_s1 (H21 line 1 rerun at the
+current code, running) is another source of such a snapshot."""
+resume = """gpupreempt cancels a preempted task after its snapshot (no requeue; docs/system/hpc.md §5); the driver snapshots every 20 minutes and
+at a stop. A resumed run continues from its own snapshot (not planted again). Resume by hand under the task's run id:
+  sbatch --export=ALL,RUN_ID=<run id, e.g. H28-h28_s1-<job>_1> --time=<remaining> --array=<n> hpc/jobs/gpu_array.sbatch H28 campaigns/H28/list.txt
+Look for preempted tasks: sacct -X -u $USER -S <date> -s PR,CA."""
+collect = "bash hpc/collect.sh H28   # summaries; out.h5 stays in the archive; read from the archive directories"
+estimates = """H21 line 1 (4 chains x 8 replicas, the same model and families): 3.11 h elapsed (compile 1 029 s, 4 500 steps at 1.92 s per step,
+one sweep per step), GPU memory 5.1 GB. The device batch is chains x (replicas + 1 probe slot) rows: 72 rows here against 36, and the cost
+per step scales about linearly with the rows: ~3.8 s per step, 3 800 steps = 4.0 h, + compile ~17 min + setup and initial sweeps ~10 min:
+~4.5 h per line at one sweep per step, ~10 h at 3 sweeps per step (if the missed-probe rule or the adaptation raises them). GPU memory
+~10 GB. --time=16:00:00 per line (3.5x the one-sweep estimate; covers 3 sweeps per step with margin). About 2 x 4.5 = 9 GPU-hours."""
+analysis = """
+After collect, with the archive (out.h5 read only), from the repository root, `source hpc/env.sh; esm_load_julia`:
+  julia --project=. scripts/replicas/gap_relax.jl --groups NL,DE results/h28 /p/projects/coen/esm/archive/H28/H28-h28_s1-<job>_1 /p/projects/coen/esm/archive/H28/H28-h28_s2-<job>_2
+  julia --project=. scripts/replicas/gap_relax.jl --pool --groups NL,DE results/h28 <the two directories>            (the pooled verdict)
+  julia --project=. scripts/replicas/gap_relax.jl --window all --groups NL,DE results/h28_all <the two directories>  (W, the warm-up)
+  julia --project=. scripts/replicas/h26_read.jl <the two directories>     (the placement per chain in blocks of 30 steps, carrier means)
+Copy results/h28*/ */gap_relax.{csv,toml} into campaigns/H28/gap_relax/."""

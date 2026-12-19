@@ -64,6 +64,26 @@ the device runs; (3) H21 line 3 and H25 need 11 days and several weeks more on t
 run with the user; H24 line 4 has 20 steps left (not needed for the reading); (4) the 256-node point suggests the next scaling
 question is T (a 76 × 6 h or 256 × 6 h rung) and the coarse solar contrasts at every N.
 
+## 2026-12-18 (login01): the start-pair mixing test; campaign H28 prepared (E45; by the implementation subagent)
+- **Planted starts** (`replica_start_from`, device replica driver, host only; sampler.md §11.1, config.md): entries `"[<group>=]<snapshot>#<chain>"`
+  cycled over the chains; a chain starts from that snapshot chain's replicas bitwise (k, dispatch, weather), with fresh adaptation and gates, at
+  step 0; the group is the start kind. `stream_seed` (0: `seed`, bitwise the former streams) separates the streams from the model's seed, which
+  fixes the weather model's EM fit and the temperatures and must equal the snapshot's. `device/test/test_replica_start.jl` (arrays, 58 checks,
+  24 min): planted = source bitwise on the host, device download to 7e-14 (k) and 1e-15 (v); start at step 0; own resume; seed refused.
+- **Estimator** `scripts/replicas/gap_relax.jl` + `gap_relax_lib.jl` (data.md §8): gap between the groups, log-linear rate above the noise,
+  bootstrap over chains, met / not met with τ_lb, informative (z0 ≥ 2), crossings; `test/test_gap_relax.jl` (synthetic, seconds).
+  `scripts/replicas/planted_check.jl`: x and basin per chain of a snapshot.
+- **Input**: H21 line 1's snapshot still exists (`$ESM_SCRATCH/runs/H21/H21-rep40_24h-3658848_1/snapshot.h5`, production step 2 690; read by
+  today's code; same model.h5 hash): chains 1, 3 at x = +0.95, +0.82 (NL), 2, 4 at x = −1.00, −0.84 (DE). Used as H28's input (no stage 1);
+  a fallback stage 1 is written in `campaigns/H28/campaign.toml` ($ESM_SCRATCH is purged when inactive).
+- `campaigns/H28/`: two lines (stream_seed 1, 2), 8 chains planted NL/DE/NL/DE…, 800 + 3 000 steps, ~4.5 h each, `--time=16:00:00`.
+  Not created, not submitted; the pinned commit must contain the gate-bound change (sampler.md §11.3) the main session adds first.
+  Smoke (arrays, 2026-12-19, results/h28_smoke): the H28 line-1 config with 4 chains, 2 + 10 steps, from the real H21 snapshot: the step-0
+  snapshot has chains NL, DE, NL, DE at x = +0.953, −0.998, +0.819, −0.839 (= the source chains), ε fresh at 0.02; finished in 61 min (48 s
+  per step on arrays); gap_relax.jl on it: x not met (z_end 21), solar c2#5 `nlde` informative, gap −47 → −40 GW in 12 steps.
+  Tests: test_replica_start.jl (58 pass), test_gap_relax.jl, test_replicas.jl, test_moves.jl (883 pass, 3 broken as before) pass.
+  The src/docs part of this work went into 2148b3c (swept in by a `git commit -a`); the rest is in the commit after it.
+
 ## 2026-12-18 (login01): campaign H27 prepared (the pair step on the device, E43; by the implementation subagent)
 - The device replica driver records `npclip` (clipped pair drifts summed over the host checkpoint's interval, `replica_take_npclip!`; data.md); check in `device/test/test_replica_driver.jl` section F (arrays; the compiled program is unchanged).
 - `campaigns/H27/`: six lines at 40 x 24 h (eta_p 0, 0.01, 0.04 x seeds 1, 2), H21 line 1's configuration, `campaign.toml` with H26's readouts and rules adapted; ledger row H27 (prepared). Not created, not submitted. `scripts/replicas/h26_read.jl` reads device records.
