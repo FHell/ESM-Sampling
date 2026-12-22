@@ -223,7 +223,7 @@ function replica_device_setup(cfg::ML.Config; families=FAMILIES_FAST, budget=DEN
     wrngs = [[MersenneTwister(ML.restart_seed(cfg, rr, 1000c + j)) for j in 1:Mr] for c in 1:nch]
     sets = ML.ReplicaSet[]
     if snap === nothing && !isempty(cfg.replica_start_from)      # planted starts: a new run from snapshot states (sampler.md §11.1)
-        sets, kinds = ML.planted_sets(cfg, P, ctl, L, wrngs)
+        sets, kinds = ML.planted_sets(cfg, P, ctl, L, wrngs; sL, LM)
         ML.logmsg(cfg, "planted starts (replica_start_from): " * join(("chain $c ← $(cfg.replica_start_from[mod1(c, length(cfg.replica_start_from))])" for c in 1:nch), "; "))
     elseif snap === nothing
         for c in 1:nch

@@ -1502,25 +1502,64 @@ function restore_set(sv, wrngs)
 end
 
 """
-    parse_start_spec(spec) -> (; group, path, chain)
+    parse_start_spec(spec) -> (; group, path, chain, konly)
 
-An entry of `replica_start_from`: `"[<group>=]<path>#<chain>"`, the replica snapshot `path` (`\${VAR}`
+An entry of `replica_start_from`: `"[<group>=][k:]<path>#<chain>"`, the replica snapshot `path` (`\${VAR}`
 expanded from the environment; relative to the working directory) and the index of the chain in it;
-`group` (default `"planted"`) becomes the chain's start kind (`chains/<c>/start` of the outputs).
+`group` (default `"planted"`) becomes the chain's start kind (`chains/<c>/start` of the outputs);
+`k:` (`konly`): only the chain's capacities are planted.
 """
 function parse_start_spec(spec::AbstractString)
     g, rest = occursin('=', spec) ? split(spec, '='; limit=2) : ("planted", spec)
+    konly = startswith(rest, "k:")
+    konly && (rest = chopprefix(rest, "k:"))
     i = findlast('#', rest)
     i === nothing && error("replica_start_from: \"$spec\" is not \"[<group>=]<snapshot>#<chain>\"")
     c = tryparse(Int, rest[i+1:end])
     (c === nothing || c < 1) && error("replica_start_from: \"$spec\": the chain index must be a positive integer")
     path = replace(String(rest[1:i-1]), r"\$\{(\w+)\}" => m -> get(() -> error("replica_start_from: \"$spec\": environment variable $(m[3:end-1]) is not set"), ENV, m[3:end-1]))
     isempty(g) && error("replica_start_from: \"$spec\": empty group")
-    return (; group=String(g), path, chain=c)
+    return (; group=String(g), path, chain=c, konly)
 end
 
 """
-    planted_sets(cfg, P, ctl, L, wrngs) -> (sets, kinds)
+    read_snapshot_capacities(path, cfg, P) -> (; k, co2)
+
+The capacities alone of a replica snapshot (`k:` entries of `replica_start_from`): per chain the k
+coefficient vector its replicas share. The snapshot's run may differ in seed, time levels and number
+of replicas; what must hold is the same nodes, k fields and k basis at the finest space level, else an
+error: the same number of space modes of the finest level, vectors of this problem's length, and the
+node capacities this problem's basis gives for the vector equal (1e-8) to those the snapshot's run
+recorded last (`chains/<c>/trace/knodes`).
+"""
+function read_snapshot_capacities(path::String, cfg::Config, P::Problem)
+    L = nlevels(P) - 1
+    refuse(why) = error("replica_start_from: capacities of snapshot $path: $why")
+    h5open(path, "r") do f
+        (haskey(f, "driver") && read(f["driver"]) == "replicas") || refuse("not a snapshot of the replica driver")
+        read(f["version"]) == SNAPSHOT_VERSION || refuse("format version $(read(f["version"])), the code reads $SNAPSHOT_VERSION")
+        lv = read(f["config/levels"])
+        lv[1, end] == cfg.levels[end][1] || refuse("finest space level $(lv[1, end]) modes, the configuration has $(cfg.levels[end][1])")
+        ks = Vector{Float64}[]
+        for c in 1:read(f["nchains"])
+            g = "chains/$c"
+            k = [read(f["$g/replica/$j/k"]) for j in 1:read(f["$g/replicas"])]
+            all(==(k[1]), k) || refuse("the replicas of chain $c do not share their capacities")
+            length(k[1]) == P.lk[L+1].n || refuse("chain $c has $(length(k[1])) capacity coefficients, this problem has $(P.lk[L+1].n) (different nodes or k fields)")
+            haskey(f, "$g/trace/knodes") || refuse("chain $c has no record of its node capacities to check the basis against")
+            rec = read(f["$g/trace/knodes"])[:, end]
+            kn = reduce(vcat, knodes(P, L, k[1]))
+            length(kn) == length(rec) || refuse("chain $c records $(length(rec)) node capacities, this problem has $(length(kn)) (different nodes or k fields)")
+            all(abs.(kn .- rec) .<= 1e-8 .* max.(1.0, abs.(rec))) ||
+                refuse("chain $c: this problem's k basis does not give the recorded node capacities (largest difference $(maximum(abs.(kn .- rec))) MW; different data, nodes or basis)")
+            push!(ks, k[1])
+        end
+        return (; k=ks, co2=read(f["co2_price"]))
+    end
+end
+
+"""
+    planted_sets(cfg, P, ctl, L, wrngs; sL, LM) -> (sets, kinds)
 
 Planted starts (`replica_start_from`, docs/system/sampler.md §11.1): chain c starts from the
 replica states of chain `spec.chain` of the snapshot `spec.path` (the entries cycled over the
@@ -1531,15 +1570,35 @@ A start, not a resume: the adaptation state is that of a new chain (`ReplicaSet`
 `langevin_eps`, the sweeps per step `replica_inner`, empty guard state, Γ from the planted state as
 `init_replicas` takes it from its start state, here replica 1's), the gates fresh (every replica
 active), the streams `wrngs` of this run. `kinds[c]` = the entry's group.
+
+A `k:` entry plants the capacities alone (`read_snapshot_capacities`): the chain starts by the normal
+new-chain path (`init_replicas`, without its sweeps: the driver's `replica_init_sweeps` follow) from the
+set-up state `sL` with its k replaced by the snapshot chain's: fresh weather from this run's streams,
+the dispatch compensated to it. `LM`: the fine local model of the operation kernels.
 """
-function planted_sets(cfg::Config, P::Problem, ctl::ReplicaCtl, L::Int, wrngs)
+function planted_sets(cfg::Config, P::Problem, ctl::ReplicaCtl, L::Int, wrngs; sL::Union{Nothing,State}=nothing,
+                      LM::Union{Nothing,LocalModel}=nothing)
     specs = cfg.replica_start_from
     isempty(specs) && error("planted_sets: replica_start_from is empty")
-    cache = Dict{String,Any}()
+    cache, kcache = Dict{String,Any}(), Dict{String,Any}()
     sets, kinds = ReplicaSet[], String[]
     for c in 1:cfg.nchains
         sp = parse_start_spec(specs[mod1(c, length(specs))])
         isfile(sp.path) || error("replica_start_from: no snapshot $(sp.path)")
+        if sp.konly
+            (sL === nothing || LM === nothing) && error("planted_sets: a k: entry needs the set-up state and the local model")
+            src = get!(() -> read_snapshot_capacities(sp.path, cfg, P), kcache, sp.path)
+            sp.chain <= length(src.k) || error("replica_start_from: $(sp.path) has $(length(src.k)) chains, not $(sp.chain)")
+            src.co2 == P.E.co2[] || @warn "replica_start_from: $(sp.path) was written at CO2 price $(src.co2), this run has $(P.E.co2[])"
+            s0 = copy(sL)
+            s0.ℓ == L || error("planted_sets: the set-up state is at level $(s0.ℓ), not the fine level $L")
+            s0.k .= src.k[sp.chain]
+            s0 = evaluate!(P, s0)
+            Ks = replica_kernels(P, s0, cfg, cfg.replicas, LM)
+            push!(sets, init_replicas(nothing, P, Ks, LM, s0, wrngs[c], ctl, 0))
+            push!(kinds, sp.group)
+            continue
+        end
         snap = get!(() -> read_replica_snapshot(sp.path, cfg, P), cache, sp.path)
         sp.chain <= length(snap.sets) || error("replica_start_from: $(sp.path) has $(length(snap.sets)) chains, not $(sp.chain)")
         snap.co2 == P.E.co2[] || @warn "replica_start_from: $(sp.path) was written at CO2 price $(snap.co2), this run has $(P.E.co2[])"
