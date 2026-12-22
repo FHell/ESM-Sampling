@@ -10,6 +10,8 @@ concrete next steps. Update it at the end of every work session.
   start-up, the rest not submitted.
 - H11's fixed-2013 runs read for mixing (E49): totals meet in 80–250 steps, coarse solar contrasts not converged.
 - The move ladder started (E48, [move_ladder.md](move_ladder.md)): the tilt move and its prototype on flat slots.
+- R0–R4 built, reviewed and measured (`ladder/`, move_ladder.md §7): mixing and cooling flat in size with the tilt moves. Next: the random-pair control in time, storage at real
+  nodes, then the meshed grid (R5).
 
 ## 2026-12-22 (login01): start pairs for the relaxation ladder; notes corrected
 - **Campaign H30 (E47) prepared**, not submitted (`campaigns/H30/`). Built for it:

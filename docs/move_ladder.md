@@ -96,3 +96,37 @@ Every rung has scalable T and/or N, an LP optimum (closed form or HiGHS), and tw
 6. Cooling: s bounded, so total sweeps O(log(β₁/β₀)) times the mixing time.
 **Failure rule**: a rung fails if a coarse contrast's time grows by more than a factor 2 per factor 4 in T or N over the last two sizes, or
 its window does not close. A failed rung is understood before the next one is built.
+
+## 7. Results, R0–R4 (2026-12-22, login01)
+Code `ladder/` (`campaign.sh`, `summary.jl`; julia 1.12.2). 262 exactness checks pass (map inverse and composition, log-Jacobian against finite
+differences with followers and nesting, small cases against importance sampling). No run broke a limit (max 4·10⁻¹⁰).
+τ of the coarsest contrast in sweeps at sizes 16 / 64 / 256 / 1 024 / 4 096; × = window not closed (no value); 4 chains, 2 from each start; every arm contains the
+smoother (`pair`, and `level` with storage).
+
+| rung | smoother | `addwin` | best other | tilt moves |
+|---|---|---|---|---|
+| R0 flat, box | 14 / 220 / × / × / × | 3.9 / 16 / 73 / 296 / × | | **1.7 / 1.9 / 1.9 / 2.0 / 2.1** |
+| R1 merit order, β = 10 | 17 / 278 / × / × / × | 3.6 / 17 / 67 / 207 / 505 | `rpair` 2.3 / 2.5 / 2.5 / 2.5 / 2.5 | **1.8 / 2.0 / 2.1 / 2.2 / 2.2** |
+| R1, β = 300 | 208 / × / × / × / × | 39 / 385 / × / × / × | `rpair` 6.4 / 22 / 36 / 29 / 29 | **3.2 / 7.3 / 19 / 24 / 25** |
+| R2 storage, box slack, β = 10 | 63 / × / × / × / × | 9.6 / 31 / 97 / × / × | | **4.2 / 5.8 / 7.1 / 7.1 / 7.4** |
+| R2, β = 100 (to 1 024) | 58 / × / × / × | 8.4 / 30 / 98 / × | | **13 / 31 / 39 / 44** |
+| R3 hydro and battery, β = 10 | 49 / × / × / × / × | 9.3 / 43 / 144 / × / × | `traj16` 5.4 / 52 / × / × / × | **`twin` 4.0 / 4.6 / 4.0 / 5.2 / 4.3** |
+| R3, β = 100 (to 1 024) | 104 / 66 / × / × | 43 / 20 / 30 / 69 | `traj16` 24 / 14 / 16 / × | `twin` 28 / 13 / 16 / ×; **with `traj16` 16 / 5.7 / 8.2 / 13** |
+| R4 chain, slack lines | 391 / × / × / × / × | 68 / 359 / × / × / × | | **flat 5.8 / 5.8 / 5.8 / 5.5 / 4.6**, nested 5.5 / 5.2 / 6.0 / 6.8 / 5.8 |
+| R4 comb, a binding line at every other node | 48 / × / × / × / × | 26 / 223 / × / × / × | flat tilt 16 / 82 / × / × / × | **nested 4.0 / 5.5 / 5.3 / 6.6 / 6.0** |
+
+- **Cost.** Time per tilt sweep grows with an exponent 1.17–1.33 in the size over 64–4 096 (between n log n and n log²n): the slice starts from the whole feasible
+  interval, whose width against the draw's grows with the window. `traj`, `pair`: linear.
+- **Cooling** (β doubled every s sweeps to 128–1 024; smallest s whose excess over the LP optimum is within 1.5 times the equilibrium's; sizes 16 to 1 024): tilt
+  moves 1–4 at every size on every rung (R1 2/4/4/4, R2 1/1/1/1, R3 2/2/2/2, R4 comb nested 4/2/2/4). Without them: more than 1 024 from size 256 on (additive 2/4/16/64 on R2).
+  One seed, four chains.
+- **Predictions.** 1 holds. 2: at β = 100 `twin` alone fails at 1 024, with `traj` at fixed K it closes, still rising slowly (at β = 10 the box is hardly
+  reached: no test). 3 holds on the comb (a chain with every line binding is local and tests nothing). 6 holds up to 1 024.
+- **Safeguard for any port**: Newton for the common shift inside a bracket can stall when most slots are pinned; bisect unless the step at least halves.
+
+**What this does not show yet.**
+1. *Random pairs do as well on R0 and R1*, at about a hundredth of the cost (the n log n theorem on the simplex): these two rungs do not show that the tilt is needed. On
+   R2 and R3 the corresponding move (two random steps of a storage unit, the sampler's `:slong`) was not run. In the real system `:slong` does not mix the seasonal
+   contrast (H15, H18). If it does here, R2 and R3 miss what makes the real case hard.
+2. The storage systems are synthetic: smooth load, three gas tranches, hard walls. A rung with the real nodes is needed before the grid × time rungs mean anything for T.
+3. Meshed flows (R5), exports of stored energy (R6) and all together (R7): not built.
