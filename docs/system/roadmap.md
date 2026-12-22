@@ -48,9 +48,11 @@ arrays and predictors only, no GPU run):
   contrast are measured by a one-off script, `device/scripts/score_gap.jl`); no measurement of the
   criterion on a ladder, and none of the end-to-end form (replica chains from far-apart capacity
   starts at 76 and 256 nodes and at finer steps: H14 did 40 nodes daily).
-- Running or prepared: H18 (do the Haar angle atoms close the export and gas gaps at 40 nodes),
-  H19 (how the operation mixes at 10, 100 and 1 000 times the temperature, and how many rungs a
-  replica-exchange ladder would need).
+- **Neither the Haar angle atoms nor a global temperature ladder closes the seasonal gaps.** With the
+  angle atoms scheduled the export and gas gaps stay within a factor 1.5 of the control after 40 000
+  sweeps (H18). At 100 times the temperature the seasonal gas classes meet and the hydro gap falls to
+  0.3 sd within 10 000 sweeps, but a replica-exchange ladder would need about 460 rungs to 10 times
+  and 970 to 100 times the temperature (H19): not viable; tempering a local block is the open option.
 
 The work, in this order, each step measured before the next is built:
 
@@ -65,8 +67,10 @@ The work, in this order, each step measured before the next is built:
    coordinate (`replica_start_from`, [sampler.md](sampler.md) §11.1) and the relaxation time of the gap
    between the groups with its error, or its lower bound when it has not decayed
    (`scripts/replicas/gap_relax.jl`, [data.md](data.md) §8); its first pair is the NL/DE solar placement
-   at 40 × 24 h (campaign H28, the baseline of today's sampler, prepared). Status: missing: the
-   baseline's result, and a start pair for the collective seasonal coordinate of the dispatch.
+   at 40 × 24 h, where today's default sampler closes the gap (campaign H28: τ about 1 930 steps, 95 %
+   interval 650–5 570). Status: missing: the same test at more nodes and finer steps (how the
+   relaxation time grows with $N$ and $T$), and a start pair for the collective seasonal coordinate of
+   the dispatch.
 2. **The hierarchy in time**: long storage sites on the first-exit region (built 2026-11-18:
    a site no longer grows with $T$, [../move_scaling.md](../move_scaling.md) §6; open: the box guard
    holds 9–26 % of these sites at $t = 0$ ten to thirty sweeps after the H15 start, because the box

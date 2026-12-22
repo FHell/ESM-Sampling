@@ -5,6 +5,20 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## 2026-12-22 (login01): start pairs for the relaxation ladder; notes corrected
+- **Snapshots secured**: H21's snapshots at 76 × 24 h, 256 × 24 h and 40 × 6 h existed only on the purgeable scratch; copied to
+  `$ESM_PROJ/archive/H21/<run>/snapshot_step{4460,4160,4460}.h5` (sha256 identical to the scratch copies).
+- **Which coarse contrasts separate H21's chains** (`results/start_pairs/`, last 1 000 production steps, every net and country
+  coefficient, chain means against the within-chain sd): at 40, 76 and 256 nodes daily the most separated one is solar and splits
+  the low starts (chains 1, 3) from the high starts (2, 4): 40: c2#5 [−45, 6, −30, 4] GW, sd 4.7; 76: c1#3 [−62, −49, −67, −45], sd
+  3.4; 256: c3#8 [−20, −6, −17, −5], sd 1.6. At 40 and 256 the separation is there from the first production steps, at 76 it is
+  not ([−34, −44, −54, −23] there: a slow wander, not two basins). 76 also has one chain with a solar block of its own (c3#18: chain
+  1 at 52 GW, the others −2 to 5). At 40 × 6 h no solar contrast is separated: that snapshot holds no start pair, so the T rung needs
+  the daily run's capacities as starts.
+- **Next**: campaign H30 (E47), the start-pair relaxation test of H28 on the ladder, in preparation.
+- Corrected: roadmap (H18, H19, H28 read), ledger rows E43, E45, E46, campaigns row H29 (all seven tasks done), and the copy of
+  CLAUDE.md in `/p/projects/coen/esm/` (was the version of d1ea936).
+
 ## Status (2026-12-19, login01): H27, H28, H29 read; nothing running
 
 **Start here.** No job, subagent or wake-up is in flight. To push (the user): `main` and the branches `cpu-variant/H21`, `H24`, `H25`.
