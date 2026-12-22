@@ -68,7 +68,8 @@ The work, in this order, each step measured before the next is built:
    between the groups with its error, or its lower bound when it has not decayed
    (`scripts/replicas/gap_relax.jl`, [data.md](data.md) §8); its first pair is the NL/DE solar placement
    at 40 × 24 h, where today's default sampler closes the gap (campaign H28: τ about 1 930 steps, 95 %
-   interval 650–5 570). Status: missing: the same test at more nodes and finer steps (how the
+   interval 650–5 570). In the ladder runs the coarse solar contrasts are further from mixed at more nodes
+   (H21: median split R-hat 1.28, 1.59, 2.12 at 40, 76, 256 nodes over the same number of steps). Status: missing: the same test at more nodes and finer steps (how the
    relaxation time grows with $N$ and $T$), and a start pair for the collective seasonal coordinate of
    the dispatch.
 2. **The hierarchy in time**: long storage sites on the first-exit region (built 2026-11-18:

@@ -632,7 +632,8 @@ and its settings (`replicas`, `replica_*`, `langevin_*`, `tilt_*`; [config.md](c
 1. `replica_device_setup`: `setup` (the bias is not used); per chain its start and `init_replicas`
    without its sweeps (fresh weather draws from the replicas' own streams, the compensated
    initialisation, `ReplicaSet`), or with `replica_start_from` the planted states (`planted_sets`,
-   [sampler.md](sampler.md) §11.1: a snapshot chain's replicas bitwise, fresh adaptation, a start at step 0;
+   [sampler.md](sampler.md) §11.1: a snapshot chain's replicas bitwise (`k:` entries: a new chain at its capacities),
+   fresh adaptation, a start at step 0;
    host only, the programs are unchanged), or the replicas of the snapshot; `pack`, `plan` (with `jump` and
    `backend = device_backend`, as `device_setup`), the device arrays in the module's float type
    (`ftconv`; the probe slot of every chain a copy of its replica 1, idle until its first probe) and

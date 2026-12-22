@@ -253,14 +253,16 @@ above (the records so far; no `convergence/`, `device/`, `device_profile/`), a `
 per independent capacity sample per carrier (level median of the largest integrated autocorrelation time of the
 Haar coefficients in production, times the production sweeps per step; `tau_table.txt`).
 
-**Start-pair test** (campaign H28; [sampler.md](sampler.md) §11.1, planted starts). Chains planted on the two sides of
+**Start-pair test** (campaigns H28, H30; [sampler.md](sampler.md) §11.1, planted starts). Chains planted on the two sides of
 a known slow coordinate (`replica_start_from`; the group of an entry is the chain's start kind, `chains/<c>/start`)
 are judged by the decay of the gap between the two groups. `scripts/replicas/gap_relax.jl [--pool] [--window prod|all]
-[--groups A,B] <out dir> <run dir> ...` ([testing.md](testing.md) `test_gap_relax.jl`; the rules in the header of
+[--groups A,B] [--key <observable>]... <out dir> <run dir> ...` ([testing.md](testing.md) `test_gap_relax.jl`; the rules in the header of
 `scripts/replicas/gap_relax_lib.jl`) reads `replicas/<c>/knodes`, `ktot`, `row_sweeps`, `chains/<c>/start` and
-`config.toml`; observables: the solar placement x = (k_NL1 1 − k_DE1 9)/(k_NL1 1 + k_DE1 9), every net and
+`config.toml`; a group is a start kind or a union `A1+A2` of start kinds. Observables: the solar placement
+x = (k_NL1 1 − k_DE1 9)/(k_NL1 1 + k_DE1 9) (only where the system has both nodes), every net and
 country-level Haar coefficient of every k field (the solar one separating NL1 1 from DE1 9 marked `nlde`), the
-carrier totals. Per observable the gap g(t) = mean_A − mean_B over the chains; on the window (production by default)
+carrier totals. The **key observables** (verdict lines and series) are x, the `nlde` contrast and the solar total,
+and those named by `--key` (a name with or without the `nlde` mark). Per observable the gap g(t) = mean_A − mean_B over the chains; on the window (production by default)
 g0 (head) and g_end (last third); **met** when \|g_end\| < 2 s_pool (s_pool the within-group spread over the last
 third); **informative** when the start gap is resolved (z0 = \|g0\|/s_pool ≥ 2); the rate λ of a log-linear fit on the
 stretch above the noise (2 se(t) from the chain spread), τ_fit = 1/λ; the decay bound τ_pt = Δt/ln(g0/g_end) and the
@@ -270,13 +272,35 @@ within each group; the chains that crossed (position past half-way between the g
 
 | file | content |
 |---|---|
-| `gap_relax.csv` | per observable: `g0, g_end, s_pool, z0, informative, z_end, met`, `lambda_per_step` with its bootstrap sd and 95 % interval, `tau_fit_steps` and its interval, `n_fit` (records fitted), `tau_pt_steps`, `tau_lb_steps`, `dt_steps`, `sweeps_per_step` (production row sweeps per step), `tau_fit_sweeps`, `tau_lb_sweeps`, `crossed` (chain indices) |
-| `gap_series.csv` | per record (step) g(t) and se(t) of x, the `nlde` contrast and the solar total |
-| `gap_relax.toml` | groups and their chains, window, records, sweeps per step, the verdict lines of the three, the observables not met and the informative ones |
+| `gap_relax.csv` | per observable: `g0, g_end, s_pool, z0, informative, z_end, met`, `lambda_per_step` with its bootstrap sd and 95 % interval, `tau_fit_steps` and its interval, `n_fit` (records fitted), `tau_pt_steps`, `tau_lb_steps`, `dt_steps`, `sweeps_per_step` (production row sweeps per step, what the program ran; with `--pool` the mean over the runs), `tau_fit_sweeps`, `tau_lb_sweeps`, `crossed` (chain indices), `chain_sweeps_per_step` (mean over the chains of their own production sweeps per step, `inner`), `tau_fit_chain_sweeps`, `tau_lb_chain_sweeps` |
+| `gap_series.csv` | per record (step) g(t) and se(t) of the key observables |
+| `gap_relax.toml` | groups and their chains, window, records, both sweeps per step, the verdict lines of the key observables, the observables not met and the informative ones |
 
-`scripts/replicas/planted_check.jl <config> <snapshot> ...` prints, per chain of a replica snapshot, the start kind,
-x with its basin (NL x > 0.5, DE x < −0.5), the two nodes' solar capacities, the carrier totals and the adaptation
-state: the check of the states a planted start would take.
+**Start-memory estimator** (campaign H30; the pooled readout of planted starts). `scripts/replicas/start_memory.jl
+[--key <contrast>] [--horizon <steps>] [--ref <steps>] [--base <out dir> --ratio <F_log>,<F_prop>] <out dir> <run dir>
+...` (definitions: the header of `start_memory_lib.jl`; [testing.md](testing.md) `test_start_memory.jl`). All run dirs
+are pooled (one rung). A chain's source is its `replica_start_from` entry (snapshot path and chain), its planted value
+the node capacities of that snapshot chain, so the snapshots must be readable (`read_snapshot_capacities`). A(t) is the
+regression of the chains' state at step t on the planted values, pooled over the net and country Haar coefficients of a
+set (`solar`, `solar-key` without the `--key` contrast, `onwind`, `all`), each in units of its spread over the chains in
+the last third. B(t) = A(t)/A_ref with A_ref the mean over the records up to `--ref` steps (default 100; 0: from the
+planted state). Ā is the mean of B over the horizon H, τ the single exponential with the same mean; errors from a
+delete-one-chain jackknife stratified by source (at least 2 chains a source). With `--base` (this script's out dir of
+the baseline) each set is tested against the baseline for two ratios F of the relaxation times, Ā of the rung over
+h_r = H min(F, 1) against the baseline's over H min(1/F, 1): verdict `grows` (slower than F_log times), `flat` (not that,
+and faster than F_prop times) or `undecided`, in steps and in per-chain sweeps. Writes:
+
+| file | content |
+|---|---|
+| `start_memory.toml` | runs, chains, sources, horizon, reference, sweeps per step (per chain: `inner`; program: `row_sweeps`); per set: `coefficients`, `mean_memory`, `se`, `df`, `reference_memory`, `tau_steps`, `tau_chain_sweeps`, `tau_program_sweeps` with 95 % intervals, `late_memory` (mean B over the last third), alternative estimators (`alt_tau_planted`, `alt_tau_exp`, `alt_tau_exp_production_free_amplitude`, `alt_tau_late`); with `--base`: `tau_over_base_*`, `t_log_steps`, `t_prop_steps`, `verdict_*`, `proportional_rejected_*` |
+| `start_memory.csv` | A(t) and its error per set and record |
+| `start_memory_terms.csv` | per set and chain: its source and its term of A(t); what `--base` reads |
+
+`scripts/replicas/planted_check.jl [--key <contrast>]... <config> [k:]<snapshot> ...` prints, per chain of a replica
+snapshot, the start kind, where the system has the two nodes x with its basin (NL x > 0.5, DE x < −0.5) and their
+solar capacities, the coefficient of every `--key` contrast (GW; `"<carrier> c<d>#<j>"`), the carrier totals and the
+adaptation state: the check of the states a planted start would take. A `k:` argument is read as a capacity-only
+start reads it (capacities only; the snapshot's time levels may differ from the configuration's).
 
 ## Run records of the cluster runs
 

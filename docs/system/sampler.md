@@ -469,7 +469,7 @@ loop; its runs are not measurements of the sampler.
    of the year to round-off), and no weather step moves it (the schedule is off): the sampler at
    fixed weather, for the comparison with the LP and MGA ([validation.md](validation.md) §2.7).
    The replicas then differ only in their dispatch, whose noise they average in the drift.
-   **Planted starts** (device driver; `replica_start_from`, entries `"[<group>=]<snapshot>#<chain>"` cycled over
+   **Planted starts** (device driver; `replica_start_from`, entries `"[<group>=][k:]<snapshot>#<chain>"` cycled over
    the chains): chain c starts instead from the replica states of the named chain of a replica snapshot
    (`planted_sets`, `read_replica_snapshot`): every replica's capacities, dispatch and weather (`m`, `z0`, the
    innovations) bitwise as written. The snapshot must come from a run with the same `seed` (the weather model's
@@ -480,7 +480,16 @@ loop; its runs are not measurements of the sampler.
    gates are fresh (every replica active), the streams are this run's, and the `replica_init_sweeps` sweeps at fixed
    $k$ follow as at any start. The group names the chain's start kind (the start-pair test groups chains by it,
    [data.md](data.md) §8). A run whose own snapshot exists resumes from it and is not planted again. The purpose: the
-   start-pair mixing test (campaign H28), chains planted on both sides of a known slow coordinate.
+   start-pair mixing test (campaigns H28, H30), chains planted on both sides of a known slow coordinate.
+   **Capacity-only planted starts** (`k:` entries) take from the snapshot chain only the capacity vector its
+   replicas share (`read_snapshot_capacities`). The chain is a new chain: the set-up state with that $k$ in place
+   of the start kind's, then `init_replicas` as above (fresh weather from this run's streams, the compensated
+   initialisation, `replica_init_sweeps`), with a new chain's adaptation, gates and $\Gamma$. The snapshot's run
+   may differ in `seed`, time levels and number of replicas. Checked, else refused: the number of space modes of
+   the finest level, the length of $k$, and that this problem's $k$ basis gives for the vector the node
+   capacities the snapshot's run recorded last (1e-8), i.e. the same nodes, $k$ fields and basis. $k$ has no time
+   axis, so it carries over between time levels exactly. The purpose: a start pair where no snapshot at the rung
+   holds one.
 3. `mlda_warmup` + `nsamples` steps of `replica_step!` per chain, with a lag probe every
    `replica_probe_every` steps. The Langevin step adapts from the probes during the warmup and is
    frozen in production; the probes continue in production as diagnostics.

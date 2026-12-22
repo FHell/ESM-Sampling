@@ -6,6 +6,19 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 concrete next steps. Update it at the end of every work session.
 
 ## 2026-12-22 (login01): start pairs for the relaxation ladder; notes corrected
+- **Campaign H30 (E47) prepared**, not submitted (`campaigns/H30/`). Built for it:
+  capacity-only planted starts (`k:` entries of `replica_start_from`, `read_snapshot_capacities`;
+  `device/test/test_replica_start_k.jl`), union groups, `--key` and the per-chain sweeps columns in
+  `gap_relax.jl` (`--pool` now takes the mean sweeps per step over the runs: H28's pooled τ is 1 932 steps = 2 898 row
+  sweeps, not 1 932; all other H28 numbers reproduce), `planted_check.jl` at every rung. Power (`campaigns/H30/power.jl`):
+  for a two-basin observable like x, 8 or 16 chains over 3 000 steps cannot tell τ = 2 000 from 12 000 steps.
+- **H30's primary estimator, versioned** (`scripts/replicas/start_memory.jl`, `start_memory_lib.jl`,
+  `test/test_start_memory.jl`): the pooled memory with planted values from the source snapshot, referenced to the memory
+  left after 100 steps (the first 10 steps lose a third of it), τ from the mean over the horizon, stratified
+  delete-one-chain jackknife; a rung is judged against H28 by stretch tests (mean memory over H against H28's over H/F).
+  H28 solar: τ 1 231 steps [636, 2 032] (from the planted state 891, unscaled 1 843); the single contrast's gap test
+  carries no verdict. Power (`campaigns/H30/power_memory.jl`): 8 chains per rung separate flat from proportional to N
+  in most draws at 256 nodes (57–99 %), not a factor 2; 76 nodes is not expected to decide.
 - **Snapshots secured**: H21's snapshots at 76 × 24 h, 256 × 24 h and 40 × 6 h existed only on the purgeable scratch; copied to
   `$ESM_PROJ/archive/H21/<run>/snapshot_step{4460,4160,4460}.h5` (sha256 identical to the scratch copies).
 - **Which coarse contrasts separate H21's chains** (`results/start_pairs/`, last 1 000 production steps, every net and country
@@ -15,7 +28,15 @@ concrete next steps. Update it at the end of every work session.
   not ([−34, −44, −54, −23] there: a slow wander, not two basins). 76 also has one chain with a solar block of its own (c3#18: chain
   1 at 52 GW, the others −2 to 5). At 40 × 6 h no solar contrast is separated: that snapshot holds no start pair, so the T rung needs
   the daily run's capacities as starts.
-- **Next**: campaign H30 (E47), the start-pair relaxation test of H28 on the ladder, in preparation.
+- **"Flat from 76 to 256 nodes" (H21) is withdrawn**: `sep_tau.jl` centres every chain on its own mean. With the between-chain variance
+  every solar relaxation time at 76 and 256 nodes is a lower bound (the run length), and the median split R-hat of the coarse solar contrasts is 1.28, 1.59,
+  2.12 at 40, 76, 256 nodes (40 × 6 h: 1.26). At 256 nodes the c3#8 gap is not a memory of the low and high starts: near 0 over the
+  first 1 000 steps, it opened to 12–15 GW afterwards (chains wandering apart, not two starts failing to meet).
+- **Memory of the planted start, pooled over the coarse contrasts** (H28, `results/start_pairs/memory.{jl,txt}`): the regression of the state
+  at step t on the source's start value over all contrasts of a carrier, 4 sources × 4 replicates, from step 0: solar τ ≈ 1 300 steps
+  (jackknife ± a factor 1.27; the six 8-chain subsets 950–1 900), solar without c2#5 890, onwind 660 (factor 1.7), c2#5 alone 1 960 (scratch version; the versioned `scripts/replicas/start_memory.jl` gives solar 1 231 [636, 2 032]; H28's
+  gap test 1 930 [650, 5 570]). Far tighter than one contrast: 8 chains per rung separate a flat τ from one proportional to N.
+- **Next**: campaign H30 (E47), the start-pair relaxation test of H28 on the ladder, in preparation, to be judged by this estimator.
 - Corrected: roadmap (H18, H19, H28 read), ledger rows E43, E45, E46, campaigns row H29 (all seven tasks done), and the copy of
   CLAUDE.md in `/p/projects/coen/esm/` (was the version of d1ea936).
 
@@ -30,8 +51,8 @@ f7e8924), the window hold (`replica_window_hold`, ff2e252), the device code docu
 sampler, the src driver a regression reference (fe25cdd), the CPU profile job `device/scripts/cpuperf/` (d4579cf).
 
 **Read** (campaigns.md H27, H28, H29; E43, E45, E46):
-- **H28 (start-pair baseline, 40 × 24 h, default sampler with the window hold)**: the NL/DE solar gap closes, τ ≈ 1 930 steps = sweeps
-  (CI 650–5 570, 16 chains pooled), asymmetrically (NL-planted chains move to DE). The mode is not a hard trap; the slowest known coarse
+- **H28 (start-pair baseline, 40 × 24 h, default sampler with the window hold)**: the NL/DE solar gap closes, τ ≈ 1 930 steps
+  (CI 650–5 570, 16 chains pooled; about 2 050 per-chain and 2 900 program sweeps), asymmetrically (NL-planted chains move to DE). The mode is not a hard trap; the slowest known coarse
   mode at 40 × 24 h relaxes in about 2 000 sweeps, 4–8× the within-basin sweeps per independent sample. The prediction (not met) failed.
 - **H27 (pair step on the device)**: both η_p cross by dissolving the solar block, at 3–5× the cost per step and more sweeps per
   independent sample; rule 5 says shifted (onwind +22 to +28 GW in both seeds and both η_p), but the shift does not grow with η_p and
@@ -59,7 +80,7 @@ data.md §8), `scripts/replicas/sep_tau.jl` (results/k_haar/sep.jl parametrised:
 **Read** (campaigns.md rows H21, H24, H25, H26; E42, E43):
 - **H21 line 3 (256 × 24 h, production 2 660 of 3 000)**: carriers met 6/6, 6 of 56 coarse coefficients unmet (solar c3, c4 at z 4.9,
   4.7). Sweeps per independent capacity sample 367–1 199 (none a lower bound), against 178–465 at 40 and 509–1 448 at 76 nodes
-  (24 h): **flat from 76 to 256 nodes** — the first evidence on the N axis that the mixing half can scale; the coarse solar contrasts
+  (24 h): **flat from 76 to 256 nodes** (withdrawn 2026-12-22: the estimator misses contrasts in which the chains stay apart, see there) — the first evidence on the N axis that the mixing half can scale; the coarse solar contrasts
   still do not all meet at any N.
 - **H24 line 4 (40 × 6 h, `:traj`, production 1 480 of 1 500)**: well mixed like H21 line 4 (largest coarse z 1.5); sweeps per
   independent sample 146–340 against 391–1 157 (different windows; `:traj` costs 57× per sweep at 6 h). `:traj` stays off.

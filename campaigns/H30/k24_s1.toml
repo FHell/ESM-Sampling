@@ -1,0 +1,30 @@
+# Campaign H30 (docs/campaigns.md, row H30; campaigns/H30/campaign.toml; ledger E47), line k24_s1: the start-pair relaxation
+# test at 40 nodes x 24 h, control: capacity-only starts (k:) from the snapshot of H21 line 1, against H28's full-state starts; key x and solar c2#5.
+# Replicate 1 (stream_seed = 1). Chain c (group S<c>) starts from chain c of the snapshot; chains 1, 3 of the H21 run had the
+# low start, 2, 4 the high start (analysis groups S1+S3, S2+S4). seed = 1 is the source runs' (model and temperatures).
+data = "data/processed/model.h5"
+out = "results/h30_k24_s1.h5"
+basis = "haar"
+storage = "soc"
+renewables = "load"
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+nchains = 4
+chain_starts = ["low", "high"]  # not used: the starts are planted
+replica_start_from = [
+    "S1=k:${ESM_PROJ}/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5#1",
+    "S2=k:${ESM_PROJ}/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5#2",
+    "S3=k:${ESM_PROJ}/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5#3",
+    "S4=k:${ESM_PROJ}/archive/H21/H21-rep40_24h-3658848_1/snapshot_step4190.h5#4",
+]
+mlda_warmup = 800
+nsamples = 3000
+device_backend = "gpu"
+device_sweeps = 10              # replica steps per host checkpoint (a record every 10 steps)
+device_sampler = "replicas"
+replicas = 8
+checkpoint_minutes = 20
+seed = 1
+stream_seed = 1

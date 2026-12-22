@@ -1,0 +1,150 @@
+# Campaign H30 (docs/campaigns.md, row H30; ledger E47; docs/system/hpc.md). Prepared on login01 (files only: no hpc/new_campaign.sh yet, no
+# submission); the commit pinned by hpc/new_campaign.sh must contain the capacity-only planted start (`k:` entries of `replica_start_from`)
+# scripts/replicas/start_memory.jl and gap_relax.jl with `--key`, union groups and the per-chain sweeps columns. power_memory.jl (this
+# directory): the power calculation below; power.jl: the single key contrast's.
+id = "H30"
+question = """
+How does the relaxation time of the coarse capacity contrasts grow with the number of nodes N and of time steps T? The start-pair test of
+H28 (40 nodes x 24 h) repeated on a ladder: 76 and 256 nodes at 24 h, and 40 nodes at 6 h, judged by the memory of the planted start
+pooled over all coarse solar contrasts (scripts/replicas/start_memory.jl). H28 by that estimator: tau = 1 231 steps, 95 % interval
+636-2 032 (1 298 per-chain and 1 745 program sweeps; 16 chains, 4 source states). The project's target (CLAUDE.md, roadmap.md "Current
+focus") is at most logarithmic growth of the sweeps per independent sample in T and N, and of the cost per independent sample beyond
+T N log(T N)."""
+design = """
+Lines (list.txt, one config each, campaigns/H30/<line>.toml): the device replica driver (FAMILIES=all, today's defaults), 4 chains x 8
+replicas (small batches: the batched program runs the largest sweep count of its chains), 800 warm-up + 3 000 production steps, records
+every 10 steps, seed = 1 (the source runs'), stream_seed = replicate number s. In every line chain c (group S<c>) is planted from chain c
+of a snapshot of H21, whose chains 1, 3 had the low and 2, 4 the high capacity start: the analysis groups are S1+S3 against S2+S4.
+Inputs (archived, read only): $ESM_PROJ/archive/H21/.
+  n76_s1..s4   76 x 24 h, full-state planted (H21-rep76_24h-3658849_2/snapshot_step4460.h5); key contrast solar c1#3 (planted
+               -56.9, -43.0, -62.0, -50.5 GW for S1..S4; gap S1+S3 - S2+S4 = -12.7 GW). x exists at 76 nodes but the pair does not
+               separate it (x = +0.91, +0.99, +0.08, +0.91).
+  n256_s1..s4  256 x 24 h, full-state planted (H21-rep256_24h-3658850_3/snapshot_step4160.h5, a mid-run snapshot); key contrast solar
+               c3#8 (-18.0, -7.2, -15.6, -6.7 GW; gap -9.9 GW).
+  t6_s1..s4    40 x 6 h, capacity-only starts (k: entries, sampler.md §11.1: the snapshot chain's per-node capacities, fresh weather and
+               dispatch) from H21-rep40_24h-3658848_1/snapshot_step4190.h5 (the 6 h run's own snapshot holds no separated pair); key x
+               (+0.95, -1.00, +0.82, -0.84) and solar c2#5 (-55.8, +3.3, -34.2, +4.0 GW).
+  k24_s1, s2   control: 40 x 24 h with the same capacity-only starts, against H28's full-state starts from the same snapshot: does the
+               start type change tau (needed to read t6 against H28)?
+Stages: stage 1 = s1, s2 of n256, t6 and k24 (8 chains per rung); extension = s3, s4 of n256 or t6 (to 16 chains), by the rule in
+"predictions". n76 is optional and not part of stage 1: its logarithmic and proportional ratios (1.17, 1.9) are too close for a verdict
+even with 16 chains."""
+predictions = """
+Stated before the data (2026-12-22).
+PRIMARY: the memory of the planted start over the solar contrasts (definitions: scripts/replicas/start_memory_lib.jl; data.md §8).
+  A(t): regression of the state at step t on the planted value of the chain's source, pooled over every net and country Haar coefficient of
+  solar, each in units of its spread over the rung's chains in the last third; planted values from the source snapshot. Referenced to the
+  memory left after the first 100 steps, B(t) = A(t) / A_ref (the loss in the first steps of a new chain is left out). Statistic: the mean
+  of B from step 55 to 3 800; tau: the single exponential with the same mean. Errors: delete-one-chain jackknife stratified by source.
+VERDICT per rung against H28 by the same estimator, no form of the decay assumed: for a ratio F, the rung's mean memory over 3 745 steps
+  is compared with H28's over 3 745 / F (what it would be if every relaxation time were F times longer), one-sided at 95 %, both errors.
+  F_log = the logarithmic ratio, F_prop = the proportional one:
+      rung        F_log   F_prop   H28's mean memory over 3745/F_log, /F_prop
+      256 x 24 h  1.50    6.4      0.403 ± 0.058,  0.780 ± 0.035
+      40 x 6 h    1.145   4.0      0.331 ± 0.065,  0.676 ± 0.048
+      76 x 24 h   1.174   1.9      0.335 ± 0.065,  0.467 ± 0.055
+  "grows"      F_log rejected from above (the rung is slower than logarithmic growth gives); "grows, slower than proportional" if F_prop
+               is rejected too;
+  "flat"       not "grows", and F_prop rejected (faster than proportional scaling gives);
+  "undecided"  neither rejected.
+  In numbers, with a rung error of 0.05-0.08 in the mean memory: 256 x 24 h "grows" if the rung's mean memory exceeds 0.53-0.59 (tau
+  above about 2 650-3 150 steps), else "flat" if below 0.61-0.68 (the two thresholds overlap: "undecided" needs a much larger error);
+  40 x 6 h "grows" above 0.47-0.52 (tau above about 2 150-2 500). "flat" therefore means "compatible with logarithmic growth and not
+  proportional"; a factor 2 is mostly not seen (see POWER).
+  Verdicts are given in steps (decides the extension) and in per-chain sweeps (the unit of the project's target: the same test with F
+  multiplied by H28's sweeps per step over the rung's).
+EXTENSION (n256, t6): the verdict in steps "undecided" after stage 1 -> submit s3, s4 and judge the 16 chains by the same rule; still
+  undecided: report tau with its interval. n76 is reported, not extended: F_log = 1.17 and F_prop = 1.9 are too close to separate (about
+  even odds of a verdict at 16 chains).
+N: the clean comparison is 40 -> 256 (same region); 76 is secondary. T: 40 x 6 h against H28.
+k24 (control): k24 against H28 with --ratio 1,1; |t_log_steps| < 2.2 means no detected difference of the start type. If it differs, t6 is
+  judged against k24 (8 chains) instead of H28, and H28 is given beside.
+SECONDARY (reported, no verdict of their own): the same memory for solar without the rung's key contrast, onwind and all carriers (a
+  "flat" solar verdict with another set "grows" is reported as such); tau from the planted state (--ref 0) and the alternative estimators
+  in start_memory.toml; the rung's key contrast by gap_relax.jl (groups S1+S3 against S2+S4; production and --window all) and its
+  crossings; per-chain and program sweeps; GPU seconds per independent sample (tau x seconds per step) against 40 x 24 h, allowed to grow
+  like T N log(T N) (256 x 24 h: x 7.6; 76 x 24 h: x 2.0; 40 x 6 h: x 4.6). Seconds per step alone already grow faster (4 chains: 1.92 at
+  40 x 24 h, 19 at 76, 45-55 at 256, 17 at 40 x 6 h): reported apart from the mixing verdict.
+PREDICTIONS:
+  256: "grows" (weakly held). Evidence: on H21's records, same 2 660 production steps and 4 chains at every rung, the median split R-hat of
+    the coarse solar contrasts is 1.28, 1.59, 2.12 at 40, 76, 256 nodes and every solar relaxation time at 76 and 256 is a lower bound
+    (results/start_pairs/multi.txt). That is spread between chains, not yet the memory of a planted start. In sweeps: "grows" (sweeps per
+    step were about 3 times H28's).
+  76: "undecided" (the design cannot decide).
+  40 x 6 h: "flat" in steps (split R-hat 1.26 against 1.28 at 40 x 24 h).
+  k24: no detected difference from H28.
+POWER (power_memory.jl: H28-based synthetic chains against a 16-chain baseline drawn from the same model; fraction of 1 000 draws):
+  data model: H28's residuals (resid)          truth: times x 1         x 2                  x 6.4 (256) / x 4 (40 x 6 h)
+    256 x 24 h    8 chains                     flat 0.99, grows 0.00   flat 0.77, grows 0.15  grows 0.90, flat 0.02
+                  16 chains                    flat 1.00, grows 0.00   flat 0.81, grows 0.19  grows 0.99, flat 0.00
+    40 x 6 h      8 chains                     flat 0.90, grows 0.03   flat 0.44, grows 0.34  grows 0.85, flat 0.04
+                  16 chains                    flat 0.96, grows 0.02   flat 0.43, grows 0.50  grows 0.98, flat 0.01
+    76 x 24 h     8 / 16 chains                flat 0.48 / 0.59        (x 1.9: grows 0.27 / 0.39)
+  data model: multi-mode Gaussian (modes, a time of its own per coefficient, drawn anew for baseline and rung; more pessimistic)
+    256 x 24 h    8 chains                     flat 0.89, grows 0.06   flat 0.66, grows 0.19  grows 0.57, flat 0.18
+                  16 chains                    flat 0.90, grows 0.10   flat 0.71, grows 0.25  grows 0.77, flat 0.15
+    40 x 6 h      8 / 16 chains                flat 0.77 / 0.80        -                      grows 0.54 / 0.74
+  H28's own 1 296 eight-chain subsets (2 chains per source): tau 5/50/95 % = 1 000 / 1 227 / 1 674; against the other 8 chains: "flat" in all.
+  The single key contrast has no comparable power (power.jl: for a two-basin observable like x neither 8 nor 16 chains separate
+  tau = 2 000 from 12 000): it carries no verdict.
+CAVEATS:
+  1. 4 source states per rung (H21's four chains), other states at every rung: the errors are those of the chains given these states; how
+     much tau depends on which states are planted is not measured.
+  2. The reference window and the scale are choices. H28's solar tau: 1 231 steps (as stated), 1 224 and 1 302 with a reference of 50 or
+     300 steps, 891 from the planted state (the first 10 steps lose a third of the memory), 1 333 with within-source scales, 1 843
+     unscaled (in MW).
+  3. tau is a mean relaxation time over the horizon, not the slowest mode's; the late memory in start_memory.toml shows the slow rest.
+  4. The warm-up (800 steps, the step adaptation from fresh) is included: leaving it out loses most of the decay at tau near 1 000.
+  5. 76 nodes covers a different, larger region than 40 and 256, and has 27 solar coefficients (10 at 40 and 256).
+  6. The planted chains of a rung share their states across lines s1..s4 (replicates of the streams only).
+  7. A capacity-only start has a fresh, unrelaxed dispatch: k24 measures its effect against H28.
+  8. 256's source snapshot is mid-run (production step 2 660 of 3 000)."""
+list = "campaigns/H30/list.txt"
+create = "bash hpc/new_campaign.sh H30"
+submit = """Stage 1 (lines s1, s2; gpupreempt, one H100 each, preemptible; --time from the estimates below with margin):
+  sbatch --time=4-00:00:00 --array=5-6   hpc/jobs/gpu_array.sbatch H30 campaigns/H30/list.txt   # n256   (est. 48-59 h per line)
+  sbatch --time=1-16:00:00 --array=9-10  hpc/jobs/gpu_array.sbatch H30 campaigns/H30/list.txt   # t6     (est. 19 h per line)
+  sbatch --time=10:00:00   --array=13-14 hpc/jobs/gpu_array.sbatch H30 campaigns/H30/list.txt   # k24    (est. 2.5-4.5 h per line)
+Extension (only for a rung left undecided by the rule): --array=7-8 (n256), 11-12 (t6) with the same --time.
+Optional, not in stage 1 (no verdict expected): --time=1-16:00:00 --array=1-2 (n76, est. 21 h per line).
+Before submitting (on a login node, in the campaign's code; `source hpc/env.sh; esm_load_julia`): the inputs must exist and plant the pairs:
+  H=$ESM_PROJ/archive/H21
+  julia --project=. scripts/replicas/planted_check.jl --key "solar c1#3" campaigns/H21/rep76_24h.toml  $H/H21-rep76_24h-3658849_2/snapshot_step4460.h5
+  julia --project=. scripts/replicas/planted_check.jl --key "solar c3#8" campaigns/H21/rep256_24h.toml $H/H21-rep256_24h-3658850_3/snapshot_step4160.h5
+  julia --project=. scripts/replicas/planted_check.jl --key "solar c2#5" campaigns/H30/t6_s1.toml     k:$H/H21-rep40_24h-3658848_1/snapshot_step4190.h5
+  julia --project=. scripts/replicas/planted_check.jl --key "solar c2#5" campaigns/H30/k24_s1.toml    k:$H/H21-rep40_24h-3658848_1/snapshot_step4190.h5
+(the values in "design" above)."""
+fallback = """The inputs are the archived, checksummed copies of H21's snapshots. If one is gone it cannot be remade bitwise (H21's runs are
+1-2 GPU-days each): settle with the user before rerunning an H21 line as stage 0."""
+resume = """gpupreempt cancels a preempted task after its snapshot (no requeue; docs/system/hpc.md §5); the driver snapshots every 20 minutes and
+at a stop. A resumed run continues from its own snapshot (not planted again). Resume by hand under the task's run id:
+  sbatch --export=ALL,RUN_ID=<run id, e.g. H30-n256_s1-<job>_5> --time=<remaining> --array=<n> hpc/jobs/gpu_array.sbatch H30 campaigns/H30/list.txt
+Look for preempted tasks: sacct -X -u $USER -S <date> -s PR,CA. A task stopped at --time (exit 75) has no out.h5:
+scripts/replicas/snapshot_out.jl <run dir> <out dir> (docs/system/data.md §8)."""
+collect = "bash hpc/collect.sh H30   # summaries; out.h5 stays in the archive; read from the archive directories"
+estimates = """Measured seconds per step, 4 chains x 8 replicas (H21): 1.92 at 40 x 24 h (1 sweep per step), 19.0 at 76 x 24 h (up to 6 sweeps),
+17.0 at 40 x 6 h, about 45-55 at 256 x 24 h; compile and setup about 0.5 h. 3 800 steps per line.
+  rung   h per line    GPU-h stage 1 (2 lines)   GPU-h with extension (4 lines)
+  n256   48-59         96-118                    192-236
+  t6     18.4          37                        74
+  k24    2.5-4.5       5-9                       5-9 (no extension)
+  total                138-164                   271-319
+  (n76, optional: 21 h per line, 42 GPU-h for two lines)
+The seconds per step depend on the adapted sweeps per step (a rung at inner_max = 10 would exceed the estimate; --time has a margin of
+1.6x at n256, 1.9x at n76, 2x at t6)."""
+analysis = """
+After collect, with the archive (out.h5 read only), from the repository root, `source hpc/env.sh; esm_load_julia`; <runs> = a rung's run
+directories under $ESM_PROJ/archive/H30/ (all of a rung in one call: they are pooled).
+  Baseline (once):
+  julia --project=. scripts/replicas/start_memory.jl --key "solar c2#5" results/h30_memory/h28 /p/projects/coen/esm/archive/H28/H28-h28_s1-4071655_1 /p/projects/coen/esm/archive/H28/H28-h28_s2-4071655_2
+  Per rung (primary: the toml's ["solar"] table), K = the rung's key contrast:
+  julia --project=. scripts/replicas/start_memory.jl --key "solar c3#8" --base results/h30_memory/h28 --ratio 1.5,6.4   results/h30_memory/n256 <runs>
+  julia --project=. scripts/replicas/start_memory.jl --key "solar c2#5" --base results/h30_memory/h28 --ratio 1.145,4   results/h30_memory/t6   <runs>
+  julia --project=. scripts/replicas/start_memory.jl --key "solar c1#3" --base results/h30_memory/h28 --ratio 1.174,1.9 results/h30_memory/n76  <runs>
+  julia --project=. scripts/replicas/start_memory.jl --key "solar c2#5" --base results/h30_memory/h28 --ratio 1,1       results/h30_memory/k24  <runs>
+  A run stopped at its time limit: snapshot_out.jl first; all runs are then cut to the common length (stretch_test takes the common horizon).
+  Secondary:
+  julia --project=. scripts/replicas/gap_relax.jl --pool --groups S1+S3,S2+S4 --key "<K>" results/h30_<rung> <runs>
+  julia --project=. scripts/replicas/gap_relax.jl --window all --pool --groups S1+S3,S2+S4 --key "<K>" results/h30_<rung>_all <runs>
+Seconds per step: from the runs' run.log (production step lines) or stages.csv. Copy results/h30_memory/*/start_memory.{toml,csv} and
+results/h30*/*/gap_relax.{csv,toml} into campaigns/H30/."""
