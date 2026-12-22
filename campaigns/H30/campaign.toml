@@ -148,3 +148,9 @@ directories under $ESM_PROJ/archive/H30/ (all of a rung in one call: they are po
   julia --project=. scripts/replicas/gap_relax.jl --window all --pool --groups S1+S3,S2+S4 --key "<K>" results/h30_<rung>_all <runs>
 Seconds per step: from the runs' run.log (production step lines) or stages.csv. Copy results/h30_memory/*/start_memory.{toml,csv} and
 results/h30*/*/gap_relax.{csv,toml} into campaigns/H30/."""
+commit = "c7d265da107a7c8a0233ff58a695f7be3632893c"
+created = "2026-12-22T21:37:23+01:00"
+code = "/p/projects/coen/esm/campaigns/H30/code"
+runs = "/p/tmp/hellmann/esm/runs/H30"
+archive = "/p/projects/coen/esm/archive/H30"
+reactant = "cuda"
