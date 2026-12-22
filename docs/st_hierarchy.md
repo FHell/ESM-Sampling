@@ -10,6 +10,9 @@
 > (`device/scripts/exchange_predict.jl`); phase 1c (§11) whether the per-unit capacity scores see the
 > unmet coordinates (`device/scripts/score_gap.jl`).
 
+> **Corrected 2026-12-22** ([move_ladder.md](move_ladder.md) §2): the limit of one slot's slack per draw (§0, §3) holds for the charts tried here, not for every
+> line move. A common logit shift of each half moves of the order of √m slots' slack.
+
 ## 0. Verdict of phase 1
 
 **The construction as built will not pass the acceptance test.** On the 40-node daily states of campaign

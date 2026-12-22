@@ -123,6 +123,9 @@ average count the 128), so half the machine is 64.
   like something we would want."). The capacity scores are the criterion of the mixing half;
   moving along the cost-flat valleys of the dispatch (the seasonal storage pattern, docs/st_hierarchy.md)
   is wanted as well, as a second goal that does not gate the first.
+- **Fixed weather first** (2026-12-22, the user: "We should really make sure we have fixed weather year
+  mixing before we do the sampling over weather years."; "cancel all stochastic weather runs for now."):
+  no runs with stochastic weather until mixing at a fixed weather year is shown (docs/move_ladder.md).
 - **Moves scale linearly in T × N** (2026-11-07, the user: "record the rule that the moves we
   built should be Linear or at most log linear in TxN"): one sweep of every move family costs at
   most $O(TN\log(TN))$ in the time steps $T$ times the nodes $N$ (per chain): the cost per move is

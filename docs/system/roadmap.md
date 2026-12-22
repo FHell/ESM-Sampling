@@ -23,6 +23,11 @@ difference. The moves that could carry it change one unit at two end steps. The 
 be tested: no rung resolves these classes, so no exponent is fitted. The hierarchy therefore has to
 show first that it mixes at 40 nodes daily; the ladder comes after.
 
+**Fixed weather first** (the user, 2026-12-22): mixing at a fixed weather year is shown before weather years are sampled; every
+stochastic-weather run is on hold (campaign H30). The work now is a ladder of test systems at fixed weather and capacities, from flat slots
+to the real dispatch, with moves that shift each half of an exchange by a common price (tilt moves), which are not limited
+to one slot's slack as the line moves below are (ledger E48, [../move_ladder.md](../move_ladder.md)).
+
 What the first attempt at a principled hierarchy showed (ledger E36, [../st_hierarchy.md](../st_hierarchy.md);
 arrays and predictors only, no GPU run):
 - **Coarse line moves do not move more.** A family with one kernel for every tree cell × window of

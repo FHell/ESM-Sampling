@@ -5,6 +5,12 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## 2026-12-22, evening (login01): fixed weather first; the move ladder
+- The user put mixing at a fixed weather year before sampling weather years and cancelled the stochastic-weather runs: H30's two controls cancelled during
+  start-up, the rest not submitted.
+- H11's fixed-2013 runs read for mixing (E49): totals meet in 80–250 steps, coarse solar contrasts not converged.
+- The move ladder started (E48, [move_ladder.md](move_ladder.md)): the tilt move and its prototype on flat slots.
+
 ## 2026-12-22 (login01): start pairs for the relaxation ladder; notes corrected
 - **Campaign H30 (E47) prepared**, not submitted (`campaigns/H30/`). Built for it:
   capacity-only planted starts (`k:` entries of `replica_start_from`, `read_snapshot_capacities`;
