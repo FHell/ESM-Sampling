@@ -1,6 +1,6 @@
 # Literature: n log n sampling and what is near our problem
 
-38 papers from arXiv (2026-12-22/23). The PDFs are not versioned; `ids.txt` lists arXiv id and file name (`https://arxiv.org/pdf/<id>`). What they give for the dispatch is worked out in [../theory/](../theory/README.md).
+44 papers from arXiv (2026-12-22/23). The PDFs are not versioned; `ids.txt` lists arXiv id and file name (`https://arxiv.org/pdf/<id>`). What they give for the dispatch is worked out in [../theory/](../theory/README.md).
 **Read**: C = the statements and the proof used were read closely; S = the statement used was read; A = abstract, or skimmed only, not relied on in a proof.
 
 ## Exchange walks with one conservation law (the "n log n proofs")
@@ -50,6 +50,16 @@
 | Anari et al. 2021, [2106.04105](https://arxiv.org/abs/2106.04105) | entropic independence; modified log-Sobolev inequalities for fractionally log-concave laws when several blocks are exchanged at once (Theorem 5) | S |
 | Alimohammadi et al. 2021, [2102.02708](https://arxiv.org/abs/2102.02708) | fractional log-concavity, sector stability | A |
 | Stanley, Windisch 2016, [1605.08386](https://arxiv.org/abs/1605.08386) | heat-bath walks on lattice points of polytopes with Markov bases: expander in fixed dimension | A |
+
+## Barriers and auxiliary variables: sampling polytopes like an interior-point method
+| paper | gives | read |
+|---|---|---|
+| **Gu, Shi, Tian, Yang 2026, [2610.23775](https://arxiv.org/abs/2610.23775)** | uniform law on a polytope with m limits in Õ(m) rounds with an auxiliary variable per limit; the Poincaré constant 16 m in the metric of the logarithmic barrier (Lemma 3, Remark 2 for log-concave laws). **Basis of theory/08** | S |
+| Gopi et al. 2023, [2302.06085](https://arxiv.org/abs/2302.06085) | the proximal sampler with other geometries than the Euclidean one | A |
+| Chen, Chewi, Salim, Wibisono 2022, [2202.06386](https://arxiv.org/abs/2202.06386) | the Gaussian proximal sampler under a Poincaré inequality (Theorem 4); used for Prop. 6 of theory/08 | S |
+| Kook, Vempala 2023, [2307.12943](https://arxiv.org/abs/2307.12943) | Dikin walks and cooling for log-concave laws with barriers | A |
+| Chewi et al. 2020, [2005.09669](https://arxiv.org/abs/2005.09669) | Newton–Langevin diffusion: a rate that does not depend on the target, by Brascamp–Lieb | A |
+| Daitch, Spielman 2008, [0803.0988](https://arxiv.org/abs/0803.0988) | the linear systems of interior-point methods for flow networks with gains in near-linear time (Theorem 4.5) | S |
 
 ## Langevin and geometry: the other route
 | paper | gives | read |

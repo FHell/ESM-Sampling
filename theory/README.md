@@ -12,23 +12,26 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | [05_joint_exchanges.md](05_joint_exchanges.md) | Kirchhoff's voltage law: when pair exchanges are slow (a formula), joint exchanges that hold the binding lines, **Theorem 3** ($n\log n$ at low temperature with hard walls, voltage law and losses), **Theorem 6** (the choice of basis that removes the network from the bound), a test on the extracted grids |
 | [06_near_degenerate.md](06_near_degenerate.md) | steps near a change of basis: a counterexample for the simplex basis; **Theorem 5** (one balance with hard walls, any capacities, at the limit: four sweeps); **adaptive bases** |
 | [07_dump_exchange.md](07_dump_exchange.md) | a prediction for the slow cost at 76 nodes (links behind tight lines, few steps), and the definition of the joint exchange to build |
+| [08_full_model.md](08_full_model.md) | **the full dispatch as one linear program**: **Theorems 7, 8** ($n\log^2n$ draws with hard limits, voltage law, links, lossy stores, if the density vanishes at the limits), **Theorem 9** (without that, $n^{3/2}$ draws are needed for some linear programs), cost per round |
 
 ## Verdict (2026-12-23)
 
-**Can the $n\log n$ proofs be extended to the dispatch? For a smoothed version yes; for the exact target with its hard walls only partly.** Fixed weather and capacities throughout.
+**Can the $n\log n$ proofs be extended to the full dispatch? In the number of draws yes, up to one more logarithm, if the ensemble is changed slightly: its density has to vanish at the limits. For the present ensemble, flat up to the limits, only partly.** Fixed weather and capacities throughout.
 
 | system | result | status |
 |---|---|---|
+| **the whole dispatch as a linear program**: hard limits, voltage law, links, stores with losses, any temperature; density $e^{-\beta C}\prod(\text{distance to limit})^b$, $b>0$ | $O(TN\log^2TN)$ line draws per independent sample, constant without network, temperature or condition number | **proved** (08, Theorems 7 and 8; the first rests on a method of Gu, Shi, Tian, Yang 2026). Needs $b>0$: a decision about the ensemble |
+| the same with $b=0$ | $O(TN\log TN)$ *rounds* of $O(\log)$ sweeps each; and for some linear programs, not shown for the dispatch, at least $n^{3/2}/16$ draws with line moves | proved (08 §8.5) |
 | dispatch with rounded kinks *and a small quadratic cost*: AC grid with Kirchhoff's laws (planar, similar lines), a fixed number of DC links with loop draws, loss-free stores with gas at their node | exchanges at all distances in space and at dyadic distances in time relax in $O(\log T+\kappa+\frac\Lambda h\log N)$ sweeps of $O(TN)$ draws | **proved** (01, Theorem 1 with corollaries a, c, d, f; the regularity step only sketched). The scaling is proved, the constant is not useful: $\kappa\sim10^5$ for realistic walls |
 | hard walls, loss-free transport network with storage, in equal blocks | $O(TN\log TN)$ steps at every temperature and for all limits | **follows from known theorems** (02, Theorem 2) |
 | any linear program at low temperature (hard walls, voltage law, losses), no price-setting unit or further line near a limit | joint exchanges from the simplex tableau: $O(n\log n)$ draws; pair exchanges can be arbitrarily slow on the same target | proved (05, Theorem 3 and Prop. 1). At the real temperature the condition fails for part of the steps |
 | hard walls, one balance, a partner unit that all exchanges go through: the partner at its limit and all others pressing on it, or equal costs with the largest unit as partner | relaxation in at most 4 sweeps for all capacities, costs and temperatures | proved (06, Theorem 5) |
 | hard walls, one conservation law, equal boxes, random pairs | $O(n\log n)$ draws, the rate of the simplex | proved on paper (02 §2.1) |
 | smooth terms, any network and losses | joint exchanges in the basis of largest volume: the bound contains only the condition number of the compensating coordinates | proved (05, Theorem 6) |
-| **the actual target**: hard walls *and* Kirchhoff's voltage law on a mesh *and* storage losses | the exchange property behind Theorem 2 fails in some instances; not covered by Theorems 3 and 5: several critical walls moved by the same units, units pressing both ways | **open** |
+| **the present ensemble** ($b=0$): hard walls *and* Kirchhoff's voltage law on a mesh *and* storage losses | $n\log n$ is not excluded for the dispatch, but cannot follow from linearity alone (08, Theorem 9); not covered by Theorems 2, 3 and 5 | **open** |
 
 *Draws are not operations.* The theorems count draws; a long exchange that re-routes every line costs $O(N)$. With single pairs, a budget of $O(N\log N)$ per step cannot relax the coarse modes, for any partner law (01 §1.6, a bound that holds for the true
-target). Staying inside the scaling rule therefore needs collective, response-shaped cells whose halo grows with the cell (03 §3.3), or cheaper long exchanges (04 §4.4). That is a statement about design, not yet a proof.
+target). Staying inside the scaling rule therefore needs collective, response-shaped cells whose halo grows with the cell (03 §3.3), or cheaper long exchanges (04 §4.4). That is a statement about design, not yet a proof. The rounds of 08 need one linear solve each, the same as a step of an interior-point solver: near-linear cost is known without the voltage law, with it the count is $T\,N^3$ (08 §8.6).
 
 **The coupling of time and space is not the obstacle**: a store followed by the gas unit of its own node changes no flow, so the two parts separate with a constant that contains neither $T$ nor $N$.
 
@@ -43,6 +46,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_blocks.py [procs]` | Theorem 2: exact gaps of small networks, and outside its hypotheses | ~ 1 min |
 | `scripts/check_corner.py` | 05, Prop. 1: exact gaps of pairs and joint exchanges at a sharp corner | 4 s |
 | `scripts/check_onewall.py` | 06, Theorem 5 with controls outside its hypotheses, Prop. 3 | 12 s |
+| `scripts/check_barrier.py [procs]` | 08: rate of a round on 30 small polytopes, Prop. 5, the numbers of Theorem 9 | 11 s |
 | `scripts/joint_check.py GRID.h5 [steps] [procs]` | 05 §5.7: joint exchanges against pairs in the proxy of the certificate | 10 s |
 | `scripts/dump_check.py GRID.h5 [steps] [procs]` | 07: the same with the dump as a coordinate and the plain families; `STEPS=out.csv` step by step | 10 s; 40 s for the year |
 | `scripts/proxy_scaling.py space\|time`, `scripts/proxy_local.py`, `scripts/proxy_spacetime.py` | scaling of move families on synthetic grids; the last: storage and grid together | 1–2 min |

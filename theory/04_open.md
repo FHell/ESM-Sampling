@@ -3,6 +3,8 @@
 The target at fixed weather and capacities is $e^{-\beta C}$, $C$ piecewise linear and (nearly, §4.3) convex, with Kirchhoff's voltage law on a meshed grid, storage losses and walls of 3 000 EUR/MWh. §4.1–4.3 are obstructions to proving mixing, §4.4 to
 turning a proof into $TN\log TN$ *operations*, §4.5 concerns the rest of the ensemble.
 
+**Later the same day:** [08_full_model.md](08_full_model.md) goes round §4.1–4.3 by a small change of the ensemble, a factor that vanishes at the limits. Then the whole dispatch mixes in $O(TN\log^2TN)$ draws, with constants free of the network and the temperature. Without that factor the obstructions below stand, and 08 Theorem 9 shows that they are real for linear programs in general. §4.4 and §4.5 are untouched.
+
 ## 4.1 Hard walls against overlapping moves (an obstruction of the method)
 
 Both halves of the proof of Theorem 1 split the transport step $z=T(x)-x$ into pieces $\delta_j$ along the moves, and they ask for different splittings.
@@ -30,8 +32,8 @@ $D\cdot$gap = 0.036 where a transport network guarantees 1 (the median over the 
 
 ## 4.3 Smaller obstructions
 
-- **No curvature.** A piecewise linear cost has none between the kinks, so the floor $H$ of Theorem 1 is zero. A small quadratic cost repairs it at the price of a changed target (admissible: ensemble.md §3.1 calls the density a modelling choice). A proof without it would replace the curvature floor by the covariance, in
-  the spirit of Klartag 2303.14938.
+- **No curvature.** A piecewise linear cost has none between the kinks, so the floor $H$ of Theorem 1 is zero. A small quadratic cost repairs it at the price of a changed target (admissible: ensemble.md §3.1 calls the density a modelling choice). A proof without it replaces the curvature floor by the covariance, with
+  Klartag 2303.14938: done for the relaxation time in 08, Prop. 6.
 - **Storage losses.** In Theorem 2 the number of blocks is no longer conserved. For Theorem 1 the round trip has a kink at zero power (charging and discharging lose differently), so a storage exchange with its gas follower is a bent line in the coordinates in which a gas exchange is straight; the theorem covers straight ones only. With the kink rounded the bend is
   bounded, so I expect a constant factor, not proved.
 - **The cost is not quite convex.** In a step with surplus, more injection costs the dump price (5 EUR/MWh), so losses are welcome there and the kink of a store at zero power points the wrong way (slope $-5\eta^-$ to $-5/\eta^+$). It is weak, of the order $10^{-3}$ per MW after $\beta_v$ against 2.9 for a wall, but every result

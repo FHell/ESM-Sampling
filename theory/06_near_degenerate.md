@@ -74,10 +74,10 @@ $$\mathrm{KL}(\text{law after }L\text{ draws}\,|\,\pi)\le(1-\lambda)^L\big(\math
 Repeating it, the bias settles at no more than $\frac{q}{1-q}\log\#$, $q=(1-\lambda)^L$. There are at most $2^{n+B}$ bases, so $\log\#=O(TN)$ for a year, and holding a basis for $L=\frac1\lambda\log(\log\#/\epsilon)$ draws, i.e. **of the order of $\log(TN/\epsilon)$ relaxation times**, makes it smaller than $\epsilon$. The bound says what matters: not how often the basis changes, but how much the choice reveals about the present state. A choice from the
 state many sweeps ago, or from other chains, reveals little.
 
-*Not covered:* a new basis from the present state at every draw, without the weight of point 3. That has a different stationary law.
+*Not covered:* a new basis from the present state at every draw, without the weight of point 3. That has a different stationary law. Two ways to follow the state at every draw and stay exact, without a weight, are in [08_full_model.md](08_full_model.md) §8.7: choose the basis from an auxiliary variable, or choose the held coordinates one after another.
 
 ## 6.4 Open
 
 1. One balance with units pressing both ways, partner = widest coordinate; and with it 02 §2.1 for unequal boxes and costs.
-2. Two critical walls moved by the same units (voltage law). Step 3 needs one partner per unit.
+2. Two critical walls moved by the same units (voltage law). Step 3 needs one partner per unit. *Solved in 08 (Theorem 7) for an ensemble whose density vanishes at the limits; open for the flat one.*
 3. A temperature-free version of Theorem 6: there only the compensating coordinates pay a condition number, but they still pay it.

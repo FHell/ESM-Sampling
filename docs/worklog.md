@@ -15,6 +15,8 @@ concrete next steps. Update it at the end of every work session.
 - Steps near a change of basis (`theory/06_near_degenerate.md`): the simplex basis can lose a factor $n$; one balance with hard walls at its limit relaxes in four sweeps for all capacities, costs and temperatures under a sign condition (Theorem 5); bases that adapt to the state are covered if held for a few sweeps.
 - Correction: the templates' loops are 9 of the 22 independent ones at 76 nodes (1 of 7 at 40); the loop results of `theory/03` hold the other links fixed.
 - Prediction for the slow cost at 76 nodes, before its diagnosis (`theory/07_dump_exchange.md`): within the steps, DC links behind tight AC lines, few steps; and the joint exchange defined ready to build.
+- The full dispatch as one linear program (`theory/08_full_model.md`): with a factor in the density that vanishes at every limit, $O(TN\log^2TN)$ line draws per independent sample, whatever the network, the losses and the temperature; without it some linear programs need at least $n^{3/2}/16$. Based on a method of Gu, Shi, Tian, Yang (October 2026). One linear solve per round; near-linear cost with the voltage law is open.
+- **Decision needed (user):** may the ensemble contain that factor (theory/08 §8.2)?
 - To do: compare the prediction with the diagnosis; joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder

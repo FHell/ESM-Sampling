@@ -103,7 +103,7 @@ $$\frac1\lambda\ \le\ n\Big(1+\kappa\max_k\sum_b\tilde a_{bk}^2\Big)\ \le\ n(1+\
 *Proof.* Exchanging nonbasic $k$ for basic $b$ multiplies the determinant by $|\tilde a_{bk}|$ (Cramer), so at a local maximum none exceeds 1. In Theorem 4, $L_ba_{bk}^2/h_k\le\kappa\tilde a_{bk}^2$. $\square$
 
 No network, no margin, no number of binding lines, no imbalance $\kappa_W$: in the smooth setting near-degenerate steps cost nothing. For a quadratic energy $\kappa=1$. The rule in words: *tight coordinates are moved one at a time, wide ones compensate*. It must be the volume: taking simply the tightest independent coordinates first gives nearly dependent bases (tried: $10^4$ to $10^6$ sweeps in the test of §5.7, with the templates' loops only).
-Such a basis is found by a pivoted QR factorisation and a few exchanges.
+Such a basis is found by a pivoted QR factorisation and a few exchanges. Drawing the basis at random, by volume, removes the factor $B$ (08, Prop. 5).
 
 ## 5.6 A bound without temperature and curvature, up to a geometric factor
 
