@@ -56,5 +56,12 @@ $x^*$ an LP optimum, $n$ the number of coordinates. A run has arrived if both si
   If it is measured, it gets a plain line draw along the shift of each long store's level (what `:slevel` does); without it the arm would fail in $T$ for a known reason. Estimate from H31's 40-node run ([../theory/11_weights.md](../theory/11_weights.md) §11.5): at $b=0$ a few times slower per round, really slow only for that shift; nothing known at 76 or 256 nodes.
 - The prediction of the theory work for stage B (11 §11.4) was written before any result.
 
+**The user's decision (2026-12-23, night, before any data of stage B):** the arm with the present density is wanted, and: *"I heavily lean towards keeping the linear density and treating the alternative as an analytical regularisation for now."*
+- The present, linear density stays the ensemble. $b>0$ is a means of proof and a reference in this test, not a candidate for the sampler. The main question becomes: **do the new rounds sample the present density in a number of passes that hardly grows with $T$ and $N$?**
+- **Stage B, in this order:** (1) $b=0$, $k=8$, $\beta=2\cdot10^{-4}/3$, with the draw along the level shift; (2) $b=2$ with $2/T$ on level limits; (3) $b=2$ on every limit; both at $\beta=2\cdot10^{-4}$ without that draw. For $b=0$ also without the draw (stores over $T$ only) and $k=2,4$ at one middle size. The growth rule of §4 holds for every arm.
+- **Arrival at $b=0$:** far-apart starts agree, first and last fifth agree within three errors, and the mean cost agrees with an exact value where quadrature is possible.
+- **Stage C** runs $b=0$ first, at the present ensemble's $\beta_v=4\cdot10^{-5}$: then it has the target of H31's 40-node runs, and cost, gas, dump and the contrasts must agree with them (after a check that both describe the dispatch by the same variables). This replaces rules 3 and 4 of stage C for this arm; rules 1 and 2 hold. $b>0$ at 40 nodes only if it answers a question that is still open then.
+- **"The idea fails"** is judged per arm: a fail of $b=0$ with a pass of $b=2$ says that the density matters, and goes back to the user.
+
 ## 5. Results
 None yet.

@@ -12,7 +12,8 @@
 **Read** the verdict table in [README.md](README.md), then [08](08_full_model.md), [11](11_weights.md), [10](10_beyond_lines.md). [01](01_subspace_gibbs.md) only for the entropy method; 02 to 07 are special cases and the grid geometry; 09 is about the present sampler.
 
 ## 2. Decisions of the project owner
-- *"I accept the modified density."* Before it was known that $b=2$ on every level limit pins the stores (11 §11.2); the recommendation since then is 2 on power, line, link, shed and dump limits, $2/T$ on level limits. Weights and $\beta$ are not fixed.
+- **Latest (2026-12-23, after this handover was written):** *"I heavily lean towards keeping the linear density and treating the alternative as an analytical regularisation for now."* The ensemble keeps the linear density.
+- *"I accept the modified density."* (superseded by the line above) Before it was known that $b=2$ on every level limit pins the stores (11 §11.2); the recommendation since then is 2 on power, line, link, shed and dump limits, $2/T$ on level limits. Weights and $\beta$ are not fixed.
 - The test **E51** ([../docs/barrier_test.md](../docs/barrier_test.md)) shall also run the new method with the present density ($b=0$), on the small systems and at 40 nodes ("I think yes", 2026-12-23).
 - Theory first: few numerical checks, small and deterministic; nothing on the real model without asking.
 
