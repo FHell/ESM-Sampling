@@ -359,3 +359,24 @@ follows from lag differences, and **τ₁₀₀ = 1 + 2 Σ ρ(k) up to lag 100**
   0.2 % of the cost. The hydro contrast moved from −46.3 to −47.2 TWh and is level within its spread over the last 700 sweeps. The equilibrium values for 76 nodes given above are to be replaced by H31's late ones.
 - So "export 1.44" does not support the combination. Its hydro factor (1.43) stands. The net export of the combination is not measured; nor is a loop draw in the full sweep. The 76-node runs with loops are short (200 sweeps recorded).
 - **Consequences**: a loop draw joins the required moves; the net export replaces `exph` as the spatial observable (H32). The hydro τ (9 → 38 sweeps) and the slow part of the cost at 76 nodes are not explained by loops.
+
+## 14. The slow part of the cost at 76 nodes: plan and predictions (2026-12-23, before the measurement)
+**Observation** (H31, arm FG, 76 × 24 h, last 1 000 sweeps, interim): gas −0.43 TWh, dump −0.44 TWh, cost −52 MEUR, about 120 EUR per MWh of gas. Dump replaces gas one for one. Open: within a step (space, lines at their limit) or across steps (storage).
+
+**Measurement** (`device/scripts/step_lp.jl`, in preparation; output `results/diag76/steps.h5`). For the states at sweep 562 and 2 000, every step and chain: the linear program of that step alone with storage, weather and capacities held. If the excess of the sampled cost
+over these programs falls between the two states, the slow part is within steps; if the optimum itself falls, it is across steps.
+
+**Prediction of the theory session** (`theory/07_dump_exchange.md`, quadratic proxy, made while `results/diag76/` did not exist):
+- There is a slow part within steps at 76 nodes, nearly absent at 40: the autocorrelation of a step's dump after 500 sweeps is 0.22 with the moves of FG (40 nodes: 0.01).
+- Its kind is narrow lines, not price differences: DC links of many GW behind AC lines with a few MW of room. A single link or loop moves only as far as the tightest line it crosses.
+- 17 % of the chain-steps keep more than 5 % of the dump's variance after 500 sweeps; half of the slow variance sits in about 3 of 365 steps (mostly mid-April to mid-July).
+- Drawing every loop does not remove it (0.13 after 500 sweeps); joint exchanges that hold the tight lines do (slowest mode 3.6 sweeps; 4.9 with a basis from an earlier state).
+- Refuted by: an excess that is not concentrated in those steps or does not fall between the states; loop draws that level the cost by themselves (H32, FG against FG+O).
+- Not covered: a second slow part through the stores, which are held in the proxy (at 40 nodes §11 points there).
+
+**Decision rule.** The joint move is built only if the measurement also points within the steps. As defined it is outside the scaling rule (about 2.3 times the work of N pairs per step, growing like N²): it would answer the question at 76 nodes; a local version is open.
+
+**Loops.** The templates of `:gpair` contain 9 of the 22 independent loops at 76 nodes and 1 of 7 at 40, so the loop results of §13 are for that subset. H32 draws all of them.
+
+**Division of work** (agreed between the two sessions at the user's request). Theory session: `theory/`, `literature/`, definitions of moves and predictions before the measurement. This session: kernels, tests, measurements on the real model, campaigns, `docs/system/` and this
+document. Each commits its own files and reports errors in the other's by message. The port of the exchange moves to the GPU waits until the set of moves is settled.
