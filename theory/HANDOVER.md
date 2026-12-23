@@ -49,6 +49,11 @@ $$\mathrm{Var}f\ \le\ C\Big(\mathbb E\nabla f^\top G^{-1}\nabla f+\sum_s\mathbb 
 
 **E. All coordinates at once.** Prop. 8 as a theorem, with an error that does not grow with $n$: then a sample costs a few interior-point steps.
 
+**From the two outside reports of 2026-12-23** (each with an addendum on what was checked):
+- *Space* ([reviews/02](reviews/02_sparsity.md)): exact directions inside each step plus one chain over the year per store node. Exact, with a proved loss factor $K$ from single steps. $K$ grows from 40 to 76 nodes, so stores that replace each other need joint blocks. Next: which stores, and does $K$ stay bounded with them.
+- *No chain* ([reviews/03](reviews/03_new_samplers.md)): independent draws plus one convex solve, in another ensemble with explicit density. It gives the free energy of the capacities in closed form. Next: the capacity scores of one recorded 40-node year from one solve, against the equilibrium run. If units above 200 MW agree, the capacities can be studied without sampling the dispatch.
+- *Priced limits:* exact Gaussian rounds for the whole year (reviews/02 §4), slow where there is much room.
+
 **F. Older, now less urgent:** an entropy argument for sign-consistent splittings (04 §4.1); two critical walls moved by the same units, units pressing both ways (06 §6.4); flat directions cut by several lines (05 §5.8).
 
 ## 5. What to do when E51 reports
