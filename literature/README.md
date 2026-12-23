@@ -1,6 +1,6 @@
 # Literature: n log n sampling and what is near our problem
 
-44 papers from arXiv (2026-12-22/23). The PDFs are not versioned; `ids.txt` lists arXiv id and file name (`https://arxiv.org/pdf/<id>`). What they give for the dispatch is worked out in [../theory/](../theory/README.md).
+46 papers from arXiv (2026-12-22/23). The PDFs are not versioned; `ids.txt` lists arXiv id and file name (`https://arxiv.org/pdf/<id>`). What they give for the dispatch is worked out in [../theory/](../theory/README.md).
 **Read**: C = the statements and the proof used were read closely; S = the statement used was read; A = abstract, or skimmed only, not relied on in a proof.
 
 ## Exchange walks with one conservation law (the "n log n proofs")
@@ -69,3 +69,9 @@
 | Cui, Tong, Zahm 2024, [2410.11771](https://arxiv.org/abs/2410.11771); Tong, Morzfeld, Marzouk 2019, [1908.09429](https://arxiv.org/abs/1908.09429) | locality of marginals; MALA within Gibbs for local targets | A |
 | Klartag 2023, [2303.14938](https://arxiv.org/abs/2303.14938) | KLS up to √log n: a log-concave law with unit covariance has a Poincaré constant O(log n), without smoothness | A |
 | Kook et al. 2022, [2202.01908](https://arxiv.org/abs/2202.01908), [2210.07219](https://arxiv.org/abs/2210.07219) | Riemannian HMC with a barrier in polytopes: rates that do not depend on their shape, polynomial in the dimension | A |
+
+## Line expansion
+| paper | gives | read |
+|---|---|---|
+| Neumann, Brown 2019, [1907.10548](https://arxiv.org/abs/1907.10548) | heuristics for line expansion with impedances updated between linear programs, PyPSA's procedure; within 1.5 % of an exact formulation in a German case | S |
+| Degleris, El Gamal, Rajagopal 2024, [2404.01255](https://arxiv.org/abs/2404.01255) | network expansion by gradients through the dispatch; not convex; lower bounds from a relaxation | S |

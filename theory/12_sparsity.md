@@ -19,7 +19,7 @@ Status: right. Notes 01 to 11 hold the capacities fixed; this note says what cha
 | stores | one node, neighbouring steps, and the year closes to a cycle | clean, a cycle in time |
 | **capacities**: $p_t\le k$, charging and releasing $\le k$, level $\le hk$; wind and solar as $\text{availability}_t\cdot k$ in the balance | **one node, all steps** | 219 at 40 nodes, 431 at 76, about 5.5 per node |
 | CO₂ | all nodes, all steps | only a price, so no coupling. A hard cap would be one hub over everything |
-| line expansion | two nodes, all steps | not in the model. It would also make the voltage law bilinear: no linear program any more |
+| line expansion | two nodes, all steps | not in the model, but a typical use of PyPSA: [13](13_line_expansion.md). With fixed impedances one more hub per line; with impedances that follow the capacity no longer a linear program |
 | several weather years | all years share the capacities | the hubs then connect the years too; given the capacities the years are independent |
 
 Two facts make this structure tempting. **Given the capacities**, the steps are linked by stores only. **Given the dispatch**, all capacities are independent, one number each. So both halves are easy. §12.4 shows why taking them in turn is slow all the same.

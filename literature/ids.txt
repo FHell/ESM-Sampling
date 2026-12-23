@@ -42,3 +42,5 @@ hep-lat/9207003 grabenstein_pinn_1992_kinematics_mgmc
 2307.12943 kook_vempala_2023_gaussian_cooling_dikin
 2005.09669 chewi_etal_2020_mirror_langevin
 0803.0988 daitch_spielman_2008_lossy_flow_interior_point
+1907.10548 neumann_brown_2019_transmission_heuristics
+2404.01255 degleris_etal_2024_gradient_network_expansion
