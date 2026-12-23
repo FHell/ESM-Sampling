@@ -1,0 +1,52 @@
+# Literature: n log n sampling and what is near our problem
+
+33 papers from arXiv (2026-12-22/23). The PDFs are not versioned; `ids.txt` lists arXiv id and file name (`https://arxiv.org/pdf/<id>`). What they give for the dispatch is worked out in [../theory/](../theory/README.md).
+**Read**: C = the statements and the proof used were read closely; S = the statement used was read; A = abstract, or skimmed only, not relied on in a proof.
+
+## Exchange walks with one conservation law (the "n log n proofs")
+| paper | gives | read |
+|---|---|---|
+| A. Smith 2014, [1107.5829](https://arxiv.org/abs/1107.5829) | pair Gibbs sampler on the simplex: total variation mixing in at most a constant times n log n, not before (1−C) n log n (Theorem 1.1). Coupling. The analogy the ladder started from | S |
+| A. Smith 2011, [1108.5415](https://arxiv.org/abs/1108.5415) | Gibbs samplers on simplex-like state spaces, narrower matrices | A |
+| Caputo 2008, [0807.3415](https://arxiv.org/abs/0807.3415) | spectral gap of binary collision (Kac-type) models from the case N = 3 in one step (Theorem 1.1) | S |
+| Caputo, Labbé, Lacoin 2019, 2020, [1904.01088](https://arxiv.org/abs/1904.01088), [2007.10108](https://arxiv.org/abs/2007.10108) | *adjacent* exchanges on the simplex / convex gradient interfaces: diffusive, N² log N, cutoff. Why neighbour exchanges alone fail | A |
+| Barthe, Milman 2012, [1202.5318](https://arxiv.org/abs/1202.5318) | spectral gaps of conservative spin systems by transference | A |
+| Pillai, Smith 2015, 2016, [1507.08554](https://arxiv.org/abs/1507.08554), [1605.08122](https://arxiv.org/abs/1605.08122) | Kac's walk on the sphere in n log n; walks with more constraints (SO(n)): polynomial bounds only. More conservation laws make it much harder | A |
+
+## Gibbs samplers for log-concave targets
+| paper | gives | read |
+|---|---|---|
+| **Ascolani, Lavenant, Zanella 2024, [2410.00858](https://arxiv.org/abs/2410.00858)** | entropy contraction 1 − 1/(κ\*M) of the coordinate-block Gibbs sampler (Theorem 3.2). **Extended to arbitrary overlapping subspaces in theory/01** | C |
+| Wadia 2024, [2412.17899](https://arxiv.org/abs/2412.17899) | mixing time of Gibbs for strongly log-concave targets | A |
+| Secchi, Zanella 2025, [2509.26175](https://arxiv.org/abs/2509.26175) | Metropolis steps instead of exact draws: gap of order 1/(κd) | A |
+| Goyal et al. 2025, [2506.22258](https://arxiv.org/abs/2506.22258) | conductance of Gibbs samplers from isoperimetry | A |
+| Laddha, Vempala 2020, [2009.11338](https://arxiv.org/abs/2009.11338) | coordinate hit-and-run on convex bodies: polynomial, far from n log n | A |
+| Qin, Wang 2022; Qin, Ju, Wang 2023, [2208.11299](https://arxiv.org/abs/2208.11299), [2312.12782](https://arxiv.org/abs/2312.12782) | spectral telescope; hybrid Gibbs against exact Gibbs | A |
+| Lee, Shen, Tian 2020, [2010.03106](https://arxiv.org/abs/2010.03106) | composite targets, restricted Gaussian oracle | A |
+| Caputo, Menz, Tetali 2014, [1405.0608](https://arxiv.org/abs/1405.0608) | approximate tensorisation of entropy (weak dependence) | A |
+| Chen, Eldan 2022, [2203.04163](https://arxiv.org/abs/2203.04163) | localization schemes for mixing bounds | A |
+
+## Multilevel methods
+| paper | gives | read |
+|---|---|---|
+| Kazashi, Müller, Scheichl 2024, [2407.12149](https://arxiv.org/abs/2407.12149) | multigrid Monte Carlo for Gaussian fields: convergence independent of the grid size | A |
+| Grabenstein, Pinn 1992, [hep-lat/9207003](https://arxiv.org/abs/hep-lat/9207003) | acceptance of coarse moves in multigrid Monte Carlo: the energy of the coarse shape decides (the design rule for cells) | A |
+| Fox, Parker 2015, [1505.03512](https://arxiv.org/abs/1505.03512) | Gibbs samplers as linear solvers, accelerated | A |
+| Jiang, Park, Xu 2025, [2507.01415](https://arxiv.org/abs/2507.01415) | randomised subspace correction for convex *optimisation*, arbitrary decompositions: the counterpart of Theorem 1 | A |
+
+## Strongly log-concave distributions (hard walls)
+| paper | gives | read |
+|---|---|---|
+| **Cryan, Guo, Mousa 2019, [1903.06081](https://arxiv.org/abs/1903.06081)** | bases-exchange walk: modified log-Sobolev constant ≥ 1/r, so r log r-type mixing (Theorem 1) | S |
+| **Brändén, Huh 2019, [1902.03719](https://arxiv.org/abs/1902.03719)** | Lorentzian polynomials; M-convex functions give them (Theorem 3.14) | S |
+| Anari et al. 2020, [2004.07220](https://arxiv.org/abs/2004.07220) | log-concave polynomials IV: tight mixing, fast implementations | A |
+| Brändén, Leake, Pak 2020, [2008.05907](https://arxiv.org/abs/2008.05907) | Lorentzian polynomials of contingency tables (transport polytopes) | A |
+
+## Langevin and geometry: the other route
+| paper | gives | read |
+|---|---|---|
+| **Chen, Cheng, Niles-Weed, Weare 2024, [2408.13115](https://arxiv.org/abs/2408.13115)** | unadjusted Langevin with sparse interactions: the largest per-coordinate error is dimension-free up to logarithms, exponent of the condition number grows with the growth rate of the graph (Theorem 2.4) | S |
+| Lacker, Zhou 2025, [2509.08619](https://arxiv.org/abs/2509.08619) | the same in relative entropy, weaker convexity assumptions | A |
+| Cui, Tong, Zahm 2024, [2410.11771](https://arxiv.org/abs/2410.11771); Tong, Morzfeld, Marzouk 2019, [1908.09429](https://arxiv.org/abs/1908.09429) | locality of marginals; MALA within Gibbs for local targets | A |
+| Klartag 2023, [2303.14938](https://arxiv.org/abs/2303.14938) | KLS up to √log n: a log-concave law with unit covariance has a Poincaré constant O(log n), without smoothness | A |
+| Kook et al. 2022, [2202.01908](https://arxiv.org/abs/2202.01908), [2210.07219](https://arxiv.org/abs/2210.07219) | Riemannian HMC with a barrier in polytopes: rates that do not depend on their shape, polynomial in the dimension | A |

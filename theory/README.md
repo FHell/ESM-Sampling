@@ -1,0 +1,43 @@
+# Theory: can the dispatch be sampled in $TN\log TN$?
+
+Running notes, started 2026-12-22. Question of the project owner: there are proofs of $n\log n$ sampling for other systems; can they be extended to this one, or can another approach show that kind of scaling?
+Working notes, not a description of the system (that is `docs/system/`). Papers: [../literature/](../literature/README.md).
+
+| note | content |
+|---|---|
+| [01_subspace_gibbs.md](01_subspace_gibbs.md) | **Theorem 1** (new, proved here): entropy contraction of Gibbs steps along arbitrary overlapping directions, with the constant of a multilevel preconditioner. Corollaries for exchanges in space and time. A bound from below that also holds with hard walls |
+| [02_hard_walls.md](02_hard_walls.md) | hard walls without a condition number: one conservation law by coupling; **Theorem 2** (a combination of known results): loss-free transport networks with storage, by strongly log-concave distributions. Where it fails |
+| [03_certificate.md](03_certificate.md) | Theorem 1 as a computation: predicts the mixing of a move set before it is built. Comparison with the measured arms, scaling of the families, and **the loop flows** |
+| [04_open.md](04_open.md) | what stands between these results and the real target, and other open problems |
+
+## Verdict (2026-12-23)
+
+**Can the $n\log n$ proofs be extended to the dispatch? For a smoothed version yes; for the exact target with its hard walls only partly.** Fixed weather and capacities throughout.
+
+| system | result | status |
+|---|---|---|
+| dispatch with rounded kinks *and a small quadratic cost*: AC grid with Kirchhoff's laws (planar, similar lines), a fixed number of DC links with loop draws, loss-free stores with gas at their node | exchanges at all distances in space and at dyadic distances in time relax in $O(\log T+\kappa+\frac\Lambda h\log N)$ sweeps of $O(TN)$ draws | **proved** (01, Theorem 1 with corollaries a, c, d, f; the regularity step only sketched). The scaling is proved, the constant is not useful: $\kappa\sim10^5$ for realistic walls |
+| hard walls, loss-free transport network with storage, in equal blocks | $O(TN\log TN)$ steps at every temperature and for all limits | **follows from known theorems** (02, Theorem 2) |
+| hard walls, one conservation law, equal boxes | $O(n\log n)$ draws, the rate of the simplex | proved on paper (02 §2.1) |
+| **the actual target**: hard walls *and* Kirchhoff's voltage law on a mesh *and* storage losses | the exchange property behind Theorem 2 fails in some instances | **open** |
+
+*Draws are not operations.* The theorems count draws; a long exchange that re-routes every line costs $O(N)$. With single pairs, a budget of $O(N\log N)$ per step cannot relax the coarse modes, for any partner law (01 §1.6, a bound that holds for the true
+target). Staying inside the scaling rule therefore needs collective, response-shaped cells whose halo grows with the cell (03 §3.3), or cheaper long exchanges (04 §4.4). That is a statement about design, not yet a proof.
+
+**The coupling of time and space is not the obstacle**: a store followed by the gas unit of its own node changes no flow, so the two parts separate with a constant that contains neither $T$ nor $N$.
+
+**What the theory is good for now.** Its constant can be computed for a given move set before the move is built. It ranked the eleven measured arms at 76 nodes (rank correlation 0.95) and pointed to a missing direction, loop flows through the DC links, which a test on the real model confirmed (03 §3.4).
+
+## Scripts
+`PY=/p/projects/coen/esm/env/venv/bin/python`, `OPENBLAS_NUM_THREADS=1 nice -n 19`; outputs in `results/theory/` (not versioned).
+
+| script | what | time |
+|---|---|---|
+| `scripts/check_theorem1.py` | Theorem 1: 4 060 cases, exact or by quadrature | < 1 min |
+| `scripts/check_blocks.py [procs]` | Theorem 2: exact gaps of small networks, and outside its hypotheses | ~ 1 min |
+| `scripts/proxy_scaling.py space\|time`, `scripts/proxy_local.py`, `scripts/proxy_spacetime.py` | scaling of move families on synthetic grids; the last: storage and grid together | 1–2 min |
+| `scripts/extract_grid.sh` | templates, limits, tree and states of the 40- and 76-node model for the certificate (Julia; reads `results/gcomb/`) | 3 min |
+| `scripts/certificate.py GRID.h5 LAGS.log [steps] [procs]` | the certificate against the measured arms; `NEW=1` arms not built, `OBS=net` the net export | 1 min at 23 steps |
+| `scripts/slow_modes.py GRID.h5 LAGS.log` | what the slow part of the export contrast consists of | 1 min |
+| `scripts/loop_check.sh`, `scripts/loop_check.jl` | the loop-flow draw on the real model (kernels of `device/src`, unchanged) | 25 min, 4 threads |
+| `scripts/loop_table.py SKIP DIR... [-- OLD_DIR...]` | $\tau_{100}$ of those runs | s |
