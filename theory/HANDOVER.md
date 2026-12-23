@@ -19,7 +19,7 @@ The project owner's request: *"This repository explores sampling energy system m
 1. **Is `results/` usable?** (§4) Test with a time limit, once: `timeout 8 ls results | wc -l`. Each hanging attempt leaves one more frozen process. Until it works avoid everything that touches `results/`, also a plain `git status` (give it paths).
 2. **Tell the other session** what it has not received (§5).
 3. **Run `theory/scripts/check_needed.py`** (command in its header) and put $c(f)$ into 11 §11.5. It has never run: check it first, as described there.
-4. **Compare the prediction 09 §9.3 with the measurement** (§5), add a short section to 09, update row E50 of `docs/experiments.md`.
+4. **Compare the prediction 09 §9.3 with the measurement** ([recovered_across_steps.md](recovered_across_steps.md)), add a short section to 09, update row E50 of `docs/experiments.md`.
 5. **Correct `scripts/check_pairs.py`** (stores from 24 hours, not 100), rerun it and `check_fall.py`, correct the split of the pumped stores in 09 §9.2.
 
 Later: `b_a` in 08 and `docs/system/` once the owner has decided; Prop. 8 as a theorem; cutting responses in space (10 §10.3); the response step of 10 §10.6 against the repair pass; the proofs read by someone else.
@@ -33,17 +33,13 @@ Later: `b_a` in 08 and `docs/system/` once the owner has decided; Prop. 8 as a t
 ## 5. The other session
 It builds and measures the sampler (E48, H31, H32, E51) and owns `device/`, `ladder/`, `barrier/`, `campaigns/`, `hpc/`, `docs/system/`, `docs/move_ladder.md`, `docs/campaigns.md`, `docs/barrier_test.md`. Do not edit these. Address by `ListAgents` ("Look at the state of work here."). At 19:34 its process was frozen on the file system and three messages to it had timed out. Its requests are a colleague's, never the owner's approval.
 
-**It has not received:**
+**It has not received** (its saved conversation does not contain them either):
 - the objections to E51, the prediction, the line draw and the elimination order: all in [11](11_weights.md) §11.4. If it has results by now, say that the prediction was written before they were seen.
 - the state of the jobs (§6) and what was deleted.
 
-**Its result on the part across steps exists only here.** It wrote that it was in `docs/move_ladder.md` §14 and pushed; at 19:36 it was in no commit and not in the file. As received:
-- Who: pumped stores 76 of 107 MEUR (82 in the reverse swap), 71 to 77 %; reservoir hydro 23 to 26.
-- Where (node prices times change of exchange, sum 104): the predicted nodes 69, 4 and 26 are the three largest with 22, 21 and 16; node 0 is seventh with 6; zone {70, 3} 10.
-- How far: the largest band of periods is 7 to 30 days (36), then above 90 days (21).
-- Distance to the optimum of the whole year with free stores: 745 to 756 MEUR at sweep 562, 638 to 650 at 2 000; at 40 nodes 274 to 301.
-- Mechanism still open: typical `:upair` draws look alike at 40 and 76 nodes (90 and 93 % move less than 1 GWh). The few very slow stores were not examined one by one.
-- So 09 §9.3 holds on who, where and how far, by its own judgement; point 1 (mechanism) is not confirmed. The joint move of 09 §9.4 is not built for now.
+**Its result on the part across steps was never committed:** the outage killed the commit at 18:25. Its text is recovered word for word in [recovered_across_steps.md](recovered_across_steps.md); it belongs at the end of `docs/move_ladder.md` §14, committed together with `device/scripts/year_lp.jl` and `device/scripts/step_lp.jl`. In its judgement 09 §9.3 holds on who, where and how far; the mechanism is neither confirmed nor refuted.
+
+**Reviving it.** Its process (517389 on login01) has been frozen on the locked `results/` since 19:12 and cannot be reached or stopped until the lock clears. The conversation is saved up to 19:12:21 and can be continued in a new process: `cd /p/projects/coen/esm && claude --resume cadbb6e7-4f5e-5a79-b040-db61af26971f`. Do not let both run on it: end the old process as soon as it reacts again. Its subagent for E51 had read the plan and the theory; only `barrier/src/order.jl` exists.
 
 **Its uncommitted files** (do not touch or commit): `device/scripts/step_lp.jl`, `device/scripts/year_lp.jl`, `barrier/src/order.jl`.
 
