@@ -40,7 +40,8 @@ ftcompile(f) = f()
 
 include("core.jl")
 include("upair.jl")       # unit-rule random pairs in time (:upair), array form only (Float64 build); not scheduled
-export UpairUnit, upair_sweep!
+include("gpair.jl")       # gas exchanges between nodes with re-routed flows (:gpair, :rupair), array form only
+export UpairUnit, upair_sweep!, RUnit, gpair_sweep!, rupair_sweep!
 
 """
     ft32(ex)
