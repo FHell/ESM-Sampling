@@ -41,7 +41,7 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | **the present ensemble** ($b=0$): hard walls *and* Kirchhoff's voltage law on a mesh *and* storage losses | $n\log n$ is not excluded for the dispatch, but cannot follow from linearity alone (08, Theorem 9); not covered by Theorems 2, 3 and 5. At 40 nodes harmless for six of seven observables (11 §11.5) | **open** |
 
 *Draws are not operations.* The theorems count draws; a long exchange that re-routes every line costs $O(N)$. With single pairs, a budget of $O(N\log N)$ per step cannot relax the coarse modes, for any partner law (01 §1.6, a bound that holds for the true
-target). Staying inside the scaling rule therefore needs collective, response-shaped cells whose halo grows with the cell (03 §3.3), or cheaper long exchanges (04 §4.4). That is a statement about design, not yet a proof. The rounds of 08 need one linear solve each, the same as a step of an interior-point solver: near-linear cost is known without the voltage law, with it the count is $T\,N^3$ (08 §8.6).
+target). Staying inside the scaling rule therefore needs collective, response-shaped cells whose halo grows with the cell (03 §3.3), or cheaper long exchanges (04 §4.4). That is a statement about design, not yet a proof. The rounds of 08 need one linear solve each, the same as a step of an interior-point solver: near-linear cost is known without the voltage law, with it, or with stores at every node, elimination costs at least $T\,N^{5/2}$ (08 §8.6; [reviews/02](reviews/02_sparsity.md)).
 
 **The coupling of time and space is not the obstacle**: a store followed by the gas unit of its own node changes no flow, so the two parts separate with a constant that contains neither $T$ nor $N$.
 
@@ -66,6 +66,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_hub.py` | 12: one capacity over $T$ steps, held and followed; two competing capacities | 10 s |
 | `scripts/check_lines.py` | 13: expansion of one line of a triangle: optima, slope formula, PyPSA's iteration, convex cases | 2 s |
 | `scripts/line_landscape.py 12 4 8 25 OUT.json [--rating=0.7] [--sites] [--freeze=FILE]` | 13 §13.6: descents over the line capacities of the 40-node grid, humps, frozen impedances | 4 min on 8 cores; `--freeze` 1 min |
+| `scripts/check_store_chains.py 40\|76\|76late STEPS FIRST HOPS STRIDE` | reviews/02: loss factor of store chains with followers within a few hops | 8 s |
 | `scripts/check_langevin.py` | 14: variance with a lagging dispatch, noise, one gas unit | 3 s |
 | `scripts/check_lag_theorem.py` | 15, Theorem 13: both sides of all inequalities on a grid, 34 cases | 35 s on 8 cores |
 | `scripts/check_response_score.py` | 15, Prop. 14: four scores by quadrature; noise of the gas units' scores on recorded 40-node states | 2 s |

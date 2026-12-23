@@ -39,7 +39,7 @@ As a matrix: block-tridiagonal in time (cyclic), with a border of $N_K$ columns 
 ## 12.3 Elimination
 
 Order: inside a step first, then the store levels by bisection in time, **capacities last**. Every cut in time now holds $2N_s+N_K$ numbers. In 10, Theorem 11 (a statement about the graph only, so it holds as it stands)
-$$h\le h_{\rm step}+2N_s\lceil\log_2T\rceil+N_K .$$
+$$h\le h_{\rm step}+N_s(\lceil\log_2T\rceil+1)+N_K .$$
 - At $T=365$: 219 on top of 2 106 at 40 nodes, 431 on top of 4 374 at 76. The stores remain the larger part.
 - Cost of a factorisation: $O(T(N_s+N_K)^3)$, linear in $T$ as before.
 - *Dense directions:* a capacity at the top of the tree moves the whole year at all nodes, $O(TN)$ entries, so all of them cost $O(TN\,N_K)=O(TN^2)$ per pass. That is the same class as the stores: within the relaxed scaling rule, outside $TN\log TN$. They should be solved for when needed, not stored.

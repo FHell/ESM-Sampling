@@ -105,10 +105,11 @@ A round needs one factorisation of $A^\top DA$, $D=\mathrm{diag}(u_a^{-2})$, for
 
 | case | one solve | source |
 |---|---|---|
-| no voltage law; lossy stores and links allowed (flow network with gains) | near-linear in $TN$ | Daitch, Spielman 2008, Theorem 4.5 |
+| no voltage law; lossy stores and links allowed (flow network with losses, no gains above 1) | near-linear in $TN$, times $\log\kappa$ | Daitch, Spielman 2008, Theorem 4.5 |
 | voltage law, one step, planar grid | $O(N^{3/2})$ to factorise, $O(N\log N)$ per solve | nested dissection |
 | the full year with voltage law | $O(T\,S^3)$ by elimination in time, $S$ the number of stores | block elimination |
 
+- The cube is the cost of *this order*, stores last, not of the voltage law. Dissection in space and time together gives $O(TN^{5/2})$ for $S\propto N$, and with a store at every node no order does better ([reviews/02](reviews/02_sparsity.md) §1).
 - The last row is linear in $T$ and cubic in $N$. **Status: deviation** from the scaling rule. For $S=200$ and four-hour steps it is a few $10^{10}$ operations (an estimate), small for a GPU; for full Europe it is not.
 - $n$ single line draws with dense directions cost $O(nm)$ if done one by one. Moving all directions at once (a Gaussian step with the factorised matrix) avoids that, but then the step is no longer exact; its error over many rounds is not bounded here.
 - Open: a near-linear solver for grid and stores together with the voltage law. The splitting of 01 §1.4 (d) is a candidate, its constant degrades where the gas unit at a store's node is pinned.

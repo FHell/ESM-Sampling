@@ -55,7 +55,7 @@ the span of level $l$, $\lambda=\lambda_{\min}\big(\frac49\cdot\frac14\cdot\frac
 
 **What the directions are.** The leaves move alone. A node higher up moves with everything below it following in the way that costs least to second order. So the response of a grid to a store, the joint exchanges of 07 and the joint move of 09 §9.4 are all among them, for all steps and stores, without a table of cases.
 
-**Height for a year.** Inside a step first, then the store levels by bisection in time: $h\le h_{\rm step}+2N_s\lceil\log_2T\rceil$, $N_s$ stores (2 because the year is a cycle), at fixed capacities; as variables they add their number ([12](12_sparsity.md) §12.3). So per independent sample, with §8.4,
+**Height for a year.** Inside a step first, then the store levels by bisection in time: $h\le h_{\rm step}+N_s(\lceil\log_2T\rceil+1)$, $N_s$ stores (one extra cut opens the cycle of the year; an earlier version had a factor 2, and the counts in §10.4 still contain it), at fixed capacities; as variables they add their number ([12](12_sparsity.md) §12.3). So per independent sample, with §8.4,
 $$O\big(h\,\log^2(TN)\big)\text{ parallel steps},\qquad O\big(TN\,h\,\log^2(TN)\big)\text{ operations},\qquad h=O(N_s\log T).$$
 
 - *In time:* $T\log T$ up to the logarithms of the rounds. Within the rule.
@@ -78,6 +78,7 @@ A Gaussian step for the whole year needs one factorisation and one solve. On the
 Operation counts, not run times. They are small. The question is what one such step is worth.
 
 - **With an accept test for the whole vector.** Propose from the Gaussian at the mode of $\pi_r$. The logarithm of the weight fluctuates with variance about $\frac53\sum_a\tau_a^3/(b+k)\le\frac53\frac n{b+k}$, $\tau_a$ the leverage of limit $a$, $\sum\tau_a=n$. So $k$ must be of order $n$, and with it the number of rounds. Smaller steps of Langevin type need of the order of $\sqrt n$ of them (known for well-conditioned densities). In both cases it is the test over all coordinates that costs. Theorem 11 avoids it: every line has its own.
+- **With priced limits there is an exact version** (review, [reviews/02](reviews/02_sparsity.md) §4). `docs/system/ensemble.md` §6 prices every limit, no wall is hard. For a wall of slope $s$ and $w=s\cdot\text{overshoot}/2$: $e^{-2w_+}=\int_0^\infty N(w;-\gamma,\gamma)\,d\gamma$. Given one $\gamma$ per wall the whole year is exactly Gaussian: one solve per round, flat density, no accept test. But a coordinate with room $W$ needs about $sW/4$ rounds, some 700 for 1 GW. A complement where many tight lines meet, not a sampler by itself.
 - **Without a test,** all coordinates move and the number of solves would be $O(k/b)$ per independent sample. *But the obvious version is wrong at leading order.* The mean of $\pi_r$ differs from its mode by $M^{-1}\sum_a\tau_aa_a/u_a$. That is of order $1/k$ per round, and a relaxation takes $k/b$ rounds.
 
 **Proposition 8** (leading order in $1/k$, by the diffusion limit; not a full proof). Rounds with $N(\text{mode},M^{-1})$ in place of $\pi_r$ sample $\pi(x)\sqrt{\det G(x)}$, $G=\sum_aa_aa_a^\top/u_a^2$. At a single limit this is $u^{b-1}$ instead of $u^b$: **with $b=1$ the barrier is gone.** Finding the mode with $b+k+\tau_a$ in place of $b+k$ removes the error to this order.
