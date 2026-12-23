@@ -154,6 +154,12 @@ function step_lp(p, dnet, inj, c, t)
     balc = JP.@constraint(m, [n in 1:N], bal[n] - shed[n] + dump[n] == -(dnet[c, t, n] + inj[n]))
     JP.@objective(m, Min, Δt * (sum(p.mc[g] * x[g] for g in 1:nu) + M.c_shed * sum(shed) + M.c_dump * sum(dump) + M.c_viol * sum(ov)))
     JP.optimize!(m)
+    if JP.termination_status(m) != ML.JuMP.MOI.OPTIMAL      # a rare numerical failure of the simplex after presolve
+        println("step $t chain $c: $(JP.termination_status(m)), solving again with the interior-point method")
+        JP.set_attribute(m, "presolve", "off")
+        JP.set_attribute(m, "solver", "ipm"); JP.set_attribute(m, "run_crossover", "on")
+        JP.optimize!(m)
+    end
     JP.termination_status(m) == ML.JuMP.MOI.OPTIMAL || error("step $t chain $c: $(JP.termination_status(m))")
     θv = JP.value.(θ); xv = JP.value.(x); uv = JP.value.(u)
     lprice = [(JP.dual(lo[e]) - JP.dual(up[e])) / Δt for e in 1:nL]
