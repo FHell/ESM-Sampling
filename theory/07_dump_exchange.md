@@ -43,3 +43,11 @@ The mean states come from sweep 562, which is not in equilibrium.
 **What it looks like.** Mostly pairs: a unit (gas or dump) against one of the few widest units of the step (90 % shift two), *with the DC links re-routed so that the tight lines keep their flow*. In a step 16 lines and 8 links are held on average. Neither half is enough: pairs over re-routed templates with random partners leave 0.04 after 100 sweeps where the joint exchanges leave nothing, releasing only tight lines and links leaves 0.03 (sample of 45 steps, plain pairs 0.10).
 
 **Shapes and work.** Fixed: $D$ directions with $N$ gas, $U$ link and $N$ angle entries. $D(L+U)\approx27\,000$ line terms per step, 2.3 times those of $N$ pairs. **Status: deviation** from the scaling rule: $D$ and $L$ both grow with $N$, and a unit's move changes the flow on 72 of 130 lines by more than 1 %. Whether the directions can be cut to a neighbourhood is open. For the question at 76 nodes this does not matter; for full Europe it does.
+
+## 7.4 Compared with the diagnosis
+
+The other session measured the excess step by step in both states (move_ladder.md §14, mean of four chains).
+
+- *Held:* a slow part within the steps exists, it sits in a few steps, and the first two of the list (193, 175) are the first two measured. The twenty named steps carry 40 % of the fall of the excess; 8 of them are among the measured top twenty, 1.1 expected by chance.
+- *Did not hold:* the concentration. The other 60 % is spread over the year; the rank correlation of the predicted slow variance with the fall is 0.37 (0.74 with the excess itself).
+- *Not covered, as said in §7.2:* 63 % of the slow cost is across steps, in the timing of the stores. That is [09_stores.md](09_stores.md).
