@@ -1,6 +1,6 @@
 # Theory: can the dispatch be sampled in $TN\log TN$?
 
-**New here? Start with [HANDOVER.md](HANDOVER.md)**: how firm the results are, the open problems by importance, ideas that failed.
+**New here? Start with [HANDOVER.md](HANDOVER.md)**: how firm the results are, the open problems by importance, ideas that failed. **To set up experiments: [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md)**: approaches ranked, what to measure, predictions and rules.
 
 Running notes, started 2026-12-22. Question of the project owner: there are proofs of $n\log n$ sampling for other systems; can they be extended to this one, or can another approach show that kind of scaling?
 Working notes, not a description of the system (that is `docs/system/`). Papers: [../literature/](../literature/README.md).
@@ -33,6 +33,7 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | the same, order and cost: levels of an elimination tree instead of single lines | $O(N_s\log T\,\log^2TN)$ parallel steps, $O(TN\cdot N_s\log T\,\log^2TN+T N_s^3\log TN)$ operations, $N_s$ stores; the second term is the factorisation of every round | **proved** (10, Theorem 11). Within the scaling rule in time, a factor of about $N_s^2$ outside it in space |
 | the same system, **no chain**: independent draws at fixed prices plus one convex solve ([reviews/03](reviews/03_new_samplers.md), Theorem A) | one independent sample per solve; density $e^{-\beta C}J$, $J$ explicit | **proved.** Not the flat density: on single steps cost and gas agree with it, line flows are 10 to 30 % narrower; the level of long stores is pinned like $1/\sqrt T$ |
 | capacities as well, in that ensemble (reviews/03, Theorem B1) | free energy in closed form, convex for fixed impedances; no lag, no noise | **proved**; the number of solves only with a curvature number not bounded in $N$ |
+| **sizes where the whole linear program cannot be solved** ([reviews/04](reviews/04_beyond_optimisation.md)) | a sample of the whole dispatch is a solution to the gap $n/\beta$, so no easier; the *capacities* only need a coarse model plus one correction per block, error an explicit sum of covariances | both **proved**; no useful bound on that sum. One node: errors at most 5 % (once 12 %) with coarse prices; a real year untested |
 | the same with $b=0$ | $O(TN\log TN)$ *rounds* of $O(\log)$ sweeps each; and for some linear programs, not shown for the dispatch, at least $n^{3/2}/16$ draws with line moves | proved (08 §8.5) |
 | dispatch with rounded kinks *and a small quadratic cost*: AC grid with Kirchhoff's laws (planar, similar lines), a fixed number of DC links with loop draws, loss-free stores with gas at their node | exchanges at all distances in space and at dyadic distances in time relax in $O(\log T+\kappa+\frac\Lambda h\log N)$ sweeps of $O(TN)$ draws | **proved** (01, Theorem 1 with corollaries a, c, d, f; the regularity step only sketched). The scaling is proved, the constant is not useful: $\kappa\sim10^5$ for realistic walls |
 | hard walls, loss-free transport network with storage, in equal blocks | $O(TN\log TN)$ steps at every temperature and for all limits | **follows from known theorems** (02, Theorem 2) |
@@ -70,6 +71,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/line_landscape.py 12 4 8 25 OUT.json [--rating=0.7] [--sites] [--freeze=FILE]` | 13 §13.6: descents over the line capacities of the 40-node grid, humps, frozen impedances | 4 min on 8 cores; `--freeze` 1 min |
 | `scripts/check_store_chains.py 40\|76\|76late STEPS FIRST HOPS STRIDE` | reviews/02: loss factor of store chains with followers within a few hops | 8 s |
 | `scripts/check_solve_sampler.py n40_last DAYS SAMPLES SWEEPS 1` | reviews/03: independent draws plus one solve against the flat law, single steps at 40 nodes | 11 s a day |
+| `scripts/check_zoom.py DAYS STORE_HOURS scarce\|ample COARSE_HOURS [BETA]` | reviews/04: values of the capacities of one node from a coarse model plus one correction per day | 1–10 s |
 | `scripts/check_langevin.py` | 14: variance with a lagging dispatch, noise, one gas unit | 3 s |
 | `scripts/check_lag_theorem.py` | 15, Theorem 13: both sides of all inequalities on a grid, 34 cases | 35 s on 8 cores |
 | `scripts/check_response_score.py` | 15, Prop. 14: four scores by quadrature; noise of the gas units' scores on recorded 40-node states | 2 s |

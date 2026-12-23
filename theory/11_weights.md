@@ -6,9 +6,9 @@ Status: proved on paper where marked, read by nobody else. The numbers of §11.2
 **In short.**
 - **Not shown to be needed.** The factor $\prod_au_a^b$ is what makes the proof work (08, Theorem 7). Nothing shows that the dispatch is slow without it.
 - **$b=2$ on every limit is wrong for stores.** Level limits repeat at every step; together they pin the seasonal level, the more the finer the time steps.
-- **Repair:** a weight $b_a$ per limit. Theorem 7 holds unchanged for any positive weights (§11.3), **the count of line draws (Theorem 8) does not**: it grows with one over the smallest weight. Recommendation, for that reason in doubt: $b_a=2$ on power, line, link, shed and dump limits, $2/T$ on level limits.
+- **Repair:** a weight $b_a$ per limit. Theorem 7 holds unchanged for any positive weights (§11.3), **the count of line draws (Theorem 8) does not**: it grows with one over the smallest weight. The recommendation $2/T$ on level limits **failed in E51** (§11.4, Outcome).
 - **Evidence from the 40-node run (§11.5):** for the seasonal contrasts, gas, dump and cost the present density leaves the rounds at most a few times slower than $b=2$. Only the mean level of the hydro stores would be slow, and for that a plain extra draw exists.
-- **What would decide it:** the new method run with $b=0$ (E51; the owner's decision).
+- **E51 has run the new method with $b=0$:** on one node it needs no more passes at 4 096 steps than at 64, once each store's level is shifted as a whole and its energy exchanged between random pairs of steps (§11.4, Outcome).
 
 ## 11.1 The evidence
 
@@ -63,6 +63,12 @@ One pressed limit, exact round, integrated autocorrelation time in rounds; the l
 2. At $k=8$ with one pass: cost, gas, dump 4 to 7; slowest observable ($\log u$ of a tight limit) 7 to 12, at every size. Growth $R\le1.5$ for $T=64$ to 4 096 and $N=16$ to 1 024. Least certain: $N=1\,024$ with many lines at their limits.
 3. At $b=0$, $k=8$, same algorithm: distances about 9, $\log u$ about 27, no growth in $N$ for one step; growth with $T$ exactly where a store is stiff, gone with a plain draw along the shift.
 4. Arrival from far starts is not covered by Theorem 7. Starts must lie strictly inside; a distance 1 000 times too small needs about 20 rounds at $k=8$, 11 at $k=4$.
+
+**Outcome** (E51, stages A and B, 2026-12-23; [../docs/barrier_test.md](../docs/barrier_test.md) §5; the prediction above is unchanged).
+- *Item 2 holds for $b=2$ on every limit:* at $k=8$ cost 6 to 8, slowest observable 10 to 13 (predicted 7 to 12), $R\le1.3$ in $T$ and in $N$, also at $N=1\,024$.
+- *Item 1:* smaller $k$ is better, as said. Whether a second pass pays was not evaluated at the larger sizes.
+- *Item 3 is half wrong.* For one step the growth in $N$ stays small (46 to 87 passes, $R$ 1.9 ± 1.3), and the seasonal store grows without the draw along the shift (at least 11-fold) and not with it. **But the short store still grew with that draw**, from 67 to 329 passes: where gas sets the price at many equal steps, its energy has to be moved between distant steps, and neither the rounds nor the shift do that. $T$ random pairs of steps per round do ($R$ 1.2 at $k=2$). Conjecture A of the handover now contains them.
+- *The recommendation of §11.2 is refuted:* $2/T$ on level limits is slow (τ up to 700, $R$ 22 for the short store). On such limits a weight has to be zero rather than small.
 
 **Objections to the plan of E51** (sent before any result; (b) is adopted, (a) is prepared in the code and waits for the owner, `docs/barrier_test.md` §4). (a) No arm with $b=0$: the new method at $b=2$ is compared with the old one at $b=0$, so a pass cannot say which of the two helped. Use $\beta=\frac13\cdot2\cdot10^{-4}$ there for the same expected excess cost. The arrival identity then contains the density at the limit, $u_a(x^*)\rho_a(0)$, in place of $b\,\mathbb E\,1/u_a$. (b) The weight should be an array over the limits from the start; record the spread of the mean level of every long store at $b_a=2$ and at $2/T$.
 

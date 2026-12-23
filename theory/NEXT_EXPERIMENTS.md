@@ -1,0 +1,254 @@
+# Next steps: approaches, and the experiments that would decide between them
+
+2026-12-24. For an agent that sets up the experiments and does not know the earlier conversations. Rules of the project: [../CLAUDE.md](../CLAUDE.md). The mathematics: [HANDOVER.md](HANDOVER.md). The running test of the new sampler: [../docs/barrier_test.md](../docs/barrier_test.md) (E51). The present sampler: [../docs/move_ladder.md](../docs/move_ladder.md).
+The labels X0 to X9 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
+All predictions and rules below were written before the data. They are not edited afterwards; outcomes go below them.
+
+## In short
+- **Three questions decide whether the theory can be completed for the real ensemble**, and each has a measurement that answers it:
+  1. *Does the number of passes stay flat when grid and time grow together?* So far each was tested alone. → **X1, X2**
+  2. *Can the directions be kept local in space without losing much?* That is what separates $TN\log TN$ from $TN^3$. → **X3, X4, X5**
+  3. *Can the capacities be moved with a quiet or even closed score, also where the whole system is too large to solve?* → **X7, X8, X9**
+- **Urgent: X0.** The 40-node test keeps only its last state (`barrier/scripts/stage_c.jl` as of 2026-12-24, 00:06) and is about to run. X2, X8 and through X8 also X9 need its states.
+- **Then X3, X4 and X7**: minutes of computing on recorded states, no new runs.
+- **X1 and X2 matter most.** They either give the theorem its exact form or name the function that breaks it.
+- Bottleneck: states that have arrived at 76 and 256 nodes. None exist (X6).
+
+## 1. Where things stand
+
+**Words.** *Limit*: one inequality, distance $u_a(x)\ge0$. *Round*: draw a Gamma variable per limit, compute directions from them, draw along the directions. *Pass*: every direction once. $b$: exponent of the factor $\prod_au_a^b$ in the density; the project keeps $b=0$. $k$: parameter of the Gamma variables. $\tau$: passes to an independent sample. $G(x)=\sum_aa_aa_a^\top/u_a(x)^2$: how much room the limits leave in every direction.
+
+| | known | not known |
+|---|---|---|
+| **passes, $b>0$** | flat in $T$ and $N$: proved (08), measured (E51: τ 10 to 13 from 64 to 4 096 steps and 16 to 1 024 nodes) | – |
+| **passes, $b=0$** | one node: flat in $T$ with $k=2$, a shift of each store's level and $T$ random pairs of steps per store (E51: R 1.2 and 1.6 over a factor 64; one seed). One step: 46 to 87 passes from 16 to 1 024 nodes at $k=8$ | grid *and* time with these moves; a proof |
+| **cost per pass** | exact directions: linear in $T$; exponents 1.7 to 2.8 in $N$, partly still rising (E51). Any elimination order needs at least $TN^{5/2}$ (reviews/02) | how much local directions lose |
+| **local directions** | exact at any cut-off; loss at most a factor of order $K$, computed step by step. 90 % of the steps have $K\le10$ at 40 nodes, $\le41$ at 76 | whether joint blocks of stores keep $K$ bounded |
+| **present sampler** | flat in $T$; at 76 nodes slow in cost: 63 % across steps, mostly pumped stores over 7 to 30 days, in the *timing of the total storage exchange*; loop draws took 94 MEUR off in 500 sweeps | equilibrium at 76 and 256 nodes |
+| **capacities** | convergence theorem with lag (15); score along a unit's own line unbiased and never noisier; closed free energy in a neighbouring ensemble (reviews/03) | the gain where units are scarce; the difference of that ensemble over a year |
+
+**One result of E51 that is in no document yet** (`results/barrier/tab_zero.txt`, not versioned): stores on a grid at $b=0$, $k=8$, with the level shift, *without* the pairs. Slowest named observable 51, 95, 85 passes (16 nodes × 16, 64, 256 steps), 107 (64 × 16), 93 (64 × 64), errors 20 to 40 %. No sign of growth, but small sizes and wide errors.
+
+## 2. Approaches, ranked
+
+| | approach | would give | speaks for it | speaks against it | chance (guess) |
+|---|---|---|---|---|---|
+| **I** | rounds at the present density, plus level shifts and pairs of steps; prove the pass count | a theorem for the real ensemble | E51 on one node, with shifts and pairs; harmless numbers at 40 nodes (11 §11.5) | no proof idea yet for grid × time; Theorem 9 excludes a proof from linearity alone | 50 % that it scales, 25 % for a full proof |
+| **II** | in I, replace the exact directions by *steps + one chain over the year per store node*, with joint blocks for stores that replace each other (reviews/02) | near-linear cost in space | exact at any cut-off; the loss factor is a small computation per step | grows from 40 to 76 nodes in the plain version | 60 % that few blocks suffice at 256 nodes |
+| **III** | carry the missing directions into the present sampler: pairs in time followed by whoever sets the price, exchanges between stores | arrived states soon; the GPU code stays | the loop draws did exactly this | each move has to be found one by one | 60 % for 76 nodes |
+| **IV** | capacities: score along the own line first, closed free energy second | much less noise; perhaps capacities without dispatch sampling | noise 0.01 instead of 2.3 capital costs where nothing is scarce | the closed form belongs to another ensemble | 80 % / 40 % |
+| **V** | the law of the capacities from many models of medium size that meet only in the capacities: one coarse model of the whole, plus one correction per region and period in which only that block is fine (reviews/04, "zoom expansion") | capacities of systems whose linear program cannot be solved; the models grow only through their coarse part, so relaxation times hardly grow | one node, our temperature, with coarse prices: errors of the coarse model of up to 60 % fall to at most 5 % (once 12 %) | no useful error bound for a real system; tested on one node and on single steps only, in the neighbouring ensemble | 45 % |
+
+I and II belong together: I alone stops at about 1 000 nodes. III is the fallback and at the same time the source of reference states. V is the insurance: if the passes of I stay flat, I and II are cheaper and have no expansion error.
+
+## 3. The experiments
+
+| | question | needs | cost | for |
+|---|---|---|---|---|
+| **X0** | keep states and three more observables in E51's 40-node test | before that test starts | about 0.6 GB | X2, X8, X9 |
+| **X1** | passes on grid × time | prototype `barrier/`, small extension | about 120 core-h, `standby` | I |
+| **X2** | worst ratio of spread to room, and which function has it | states from X1, X0 | under 1 h per size | I |
+| **X3** | loss factor with joint blocks of stores | recorded states | minutes | II |
+| **X4** | iterations of a solver with the local directions as preconditioner | as X3 | minutes | II, IV |
+| **X5** | local instead of exact directions in the prototype | X3 | about 50 core-h | II |
+| **X6** | arrived states at 76 and 256 nodes; which store move is missing | `ladder_real.jl`; stage C's verdict first | about 620 core-h | all |
+| **X7** | noise of the score where units are scarce | recorded runs with moving capacities | minutes | IV |
+| **X8** | closed capacity scores of one 40-node year | a reference (X0) | minutes, new script | IV |
+| **X9** | the same scores from the zoom expansion, without a fine model of the whole | the solver of X8 | minutes to an hour | V |
+
+### X0. Additions to the 40-node test (E51, stage C)
+Its settings and rules are fixed and stay as they are. To add before the long runs start (the script keeps the last state only):
+- **Keep every 10th state** after burn-in (single precision, one file per run, in the run directory under `/p/tmp`, not in the project folder: its space is nearly used up).
+- Record per long store the mean level and the half-year contrast, and per pair of neighbouring stores the contrast "one up, the other down".
+- One short run with two passes per round. *Prediction (11 §11.4, there for $b=2$):* τ in rounds falls by less than 15 %, so the second pass does not pay.
+
+### X1. Grid and time together
+**Question.** Does τ stay flat when both grow, at the present density?
+
+**Set-up.** System `gt:NxT:4` of the prototype (a store at every fourth node). $b=0$ (`zero`), $k=2$, one pass per round, level shift and $T$ random pairs per store and round.
+- Sizes: $N=16$ with $T=64,256,1\,024$; $T=64$ with $N=16,64,256$; and $64\times256$.
+- Two kinds of stores: seasonal (`hours` $=0.1\,T$) and short (6 steps). Different things are slow in them.
+- Three grid seeds, two far-apart starts, at least 100 τ per run.
+- To write: `meshed` has to fill `B.lines` for `barrier/src/pairs.jl`, as `one_store` does; the short store as an option of `make`.
+- Time: 0.06 s per pass at $64\times64$ on 4 threads (measured, $k=8$, without pairs); about 2 s at $256\times64$ (extrapolated).
+
+**Prediction.** Flat in both directions (70 %). The slowest observable is the mean level or the contrast of a store whose own node has a small gas unit. If it fails, then in $N$, through an exchange between two stores.
+
+**Rule.** $R$ = τ of the slowest observable at the largest size over the smallest, a factor 16 in either direction. $R\le2.2$: compatible with logarithmic growth (which gives 1.7 in $T$, 2.0 in $N$). $R\ge4$: fails. Between: undecided. Judged on the mean over the seeds; the spread over the seeds is reported.
+
+**What the theory does with it.** Flat: conjecture A of the handover, with the pairs in it, is the statement to prove. Growing: X2 names the function; it is either a move to add or the core of a counterexample.
+
+### X2. The worst ratio
+**Question.** What is the constant in the conjecture, and which function attains it? The conjecture in its present form, for every function $f$ of the dispatch:
+$$\mathrm{Var}f\ \le\ C\,D(f),\qquad D(f)=\mathbb E\,\nabla f^\top G^{-1}\nabla f+\sum_s\mathbb E\,\mathrm{Var}(f\mid\text{all but the level shift of store }s)+\sum_sT\,\mathbb E_{t,t'}\mathbb E\,\mathrm{Var}(f\mid\text{all but the pair }(s,t,t')),$$
+$(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can do for $f$. It needs independent states only, from any sampler, and no autocorrelation time.
+
+**Set-up.** Linear functions $f=g\cdot x$ from a space $V$: every store's level averaged over each eighth of the horizon; gas minus dump per quarter of the grid and eighth; gas, dump, cost.
+- First term: one factorisation and $\dim V$ solves per state, with the prototype's own factorisation (its matrix $M$ with $v_a=u_a$, up to the factor $k$). 500 states are enough.
+- Second and third: for a line with direction $d$, $(g\cdot d)^2$ times the variance of an exponential on an interval, a closed formula; `pairs.jl` knows the intervals.
+- $C(V)$ = largest generalised eigenvalue of the covariance against $D$. **Pick the function on the states of one start and evaluate its ratio on those of the other**; otherwise the maximum is biased upwards. At least $20\dim V$ independent states.
+- Report the function in words: which stores, which part of the year, which signs. Repeat without the third term and without the second.
+- Systems: E51's one-node stores ($T=64$ to 4 096), those of X1, then 40 nodes from X0.
+
+**Prediction.** $C(V)$ between 2 and 8 at every size, growing by less than a factor 1.5 over the whole range (65 %). Without the shift it grows like $T$ (computed: $1.4\,T$ for a stiff store, 11 §11.2). Without the pairs it grows at least threefold for the short store from 64 to 4 096 steps. Over all systems τ and $C(V)$ have the same order (rank correlation at least 0.8).
+
+**Rule.** Growth $\le1.5$ and $C(V)\le20$: conjecture supported on $V$. Growth $\ge3$: refuted as written. A measured $C(V)$ is a lower bound for the true constant.
+
+**What the theory does with it.** The function is the main result. If it lives on one store, the one-store theorem (§6) is the hard part. If it is an exchange between stores or a flow around tight lines, the conjecture needs another term, and II needs the same blocks.
+
+### X3. Joint blocks of stores
+**Question.** How many stores have to be drawn together so that local directions lose only a bounded factor, and does that number grow with the grid?
+
+**Background.** $K_t$ compares, for a change of the store levels at step $t$, the least energy with local followers to the least energy with followers anywhere (reviews/02, Prop. S). Passes grow at most in proportion to the largest $K_t$. Two hops, stores of one node: median / 90 % / largest 1.7 / 10 / 682 at 40 nodes, 4.1 / 41 / 231 at 76. Even followers anywhere leave 1.5 / 5.3 / 20 at 76: what is missing there are exchanges *between* stores.
+
+**Set-up.** Extend `scripts/check_store_chains.py` (`python -I … 40 364 0 1,2,3 1`, 8 s) by block rules:
+1. stores of one node (now); 2. all stores within two hops of a centre, overlapping; 3. stores in the same price region in most steps, at most 16 together;
+4. *greedy:* where $K_t>10$, merge the stores that dominate its eigenvector; repeat until 90 % of the steps have $K_t\le10$ and none above 30.
+- One set of blocks for the whole year: a chain cannot change its stores from step to step.
+- States: 40 nodes; 76 nodes from H32 (`H32-n76_t24-4138398_22`, with loop draws, lower in cost than the states used so far); 256 nodes from H31 (`H31-n256_t24-4134018_10`), **not arrived, an indication only**. `load_case` needs the one-step optima of `device/scripts/step_lp.jl` for a new state, or capacities and outputs directly from the snapshot.
+- Report: $K_t$ (median, 90 %, largest); size of the largest block; $\sum(\text{block size})^2$, which is the cost; carriers and distance of the merged stores; the share of steps that forced a merge.
+
+**Prediction.** At 76 nodes blocks of up to 8 stores are enough. Merged are mainly batteries, hydrogen and pumped stores of one price region, more than two hops apart (50 %).
+
+**Rule.** II goes on if rule 4 reaches its target with at most 16 stores per block at all three sizes and $\sum(\text{block size})^2$ grows no faster than $N\log N$. If the largest block grows like $N$, a coarse level is needed (spectral coarse spaces, reviews/02 idea E).
+
+**What the theory does with it.** The rule that works becomes the hypothesis of the theorem "$K$ is bounded". Without it there is no statement to prove.
+
+### X4. Local directions as a preconditioner
+**Question.** Is the loss due to a few bad functions or to many?
+
+**Set-up.** On the states of X3: conjugate gradients for $Gx=f$, preconditioned by the sum of the exact solves of the steps and of the store chains. Right-hand sides: random, gas, half-year contrast. Report iterations to $10^{-6}$ and $10^{-10}$ and the ten smallest eigenvalues.
+
+**Prediction.** 30 to 80 iterations to $10^{-6}$ at every size; at most ten eigenvalues below 0.1 at 40 and 76 nodes. (Measured before on excerpts of the year: 25 to 62 to $10^{-12}$.)
+
+**Rule.** At most 100 iterations at 256 nodes and growth of at most 2.5 from 40 nodes: good enough for solves. That already makes X8 and approach V affordable at large sizes, whatever X5 says.
+
+**What the theory does with it.** Few bad functions: prove "$K$ bounded except for few modes" and draw those separately. Many: X3's blocks are the only way.
+
+### X5. Local directions in the prototype
+**Question.** How many more passes do they cost in fact?
+
+**Set-up.** In `barrier/`, replace the elimination tree of the year by: the tree inside each step with levels held, then one chain over the year per block of X3 with followers within two hops. Everything else as in X1. Sizes $16\times64$, $64\times64$, $256\times64$; then the 40 nodes of stage C. The directions depend on the Gamma variables only, so the sampler stays exact; the prototype's tests cover that.
+
+**Prediction.** 1.5 to 3 times the passes of the full tree (60 %).
+
+**Rule** (from reviews/02): fails above 4 times at any size, or if the factor grows by more than 1.5 from 16 to 256 nodes. Operations per pass are recorded; their exponent in $N$ from 64 to 256 nodes has to be below 1.5.
+
+**What the theory does with it.** If the factor stays far below the largest $K_t$, the bound by the *worst* step is too pessimistic and an averaged version is worth proving. To see that, compare τ of the stores with large $K_t$ to the others.
+
+### X6. Arrived states at 76 and 256 nodes
+**First wait for stage C.** If it passes at 40 nodes, run the prototype at 76 nodes before anything here: its directions contain the joint move that the present sampler lacks, so it answers the same question better.
+
+**Question.** What is the equilibrium cost at 76 and 256 nodes, and which store move is missing in the present sampler?
+
+**Set-up.** `device/scripts/ladder_real.jl`, arm FG+O (N gas pairs, loop draws), as in H32.
+
+| nodes | start | arm | sweeps, time |
+|---|---|---|---|
+| 76 | last state of `H32-n76_t24-4138398_22` (from above in cost) | FG+O | 5 000, about 17 h |
+| 76 | optimum of the year (from below): store energies from `results/diag76/year_floor.h5`, the rest from the one-step programs | FG+O | the same |
+| 76 | as the first | FG+O plus the store pairs `:sxpair`, `:sxpairn`, `:sxlong`, `:sxlongn`, counts raised to about one per store and step | the same |
+| 256 | last state of `H31-n256_t24-4134018_10` | FG+O | 4 000, about 52 h |
+| 256 | from below, if the year's optimum can be computed in reasonable time | FG+O | the same |
+
+- **The start from below is the point.** All starts so far came from above and fell together: they agreed without having arrived. Two runs that approach from both sides enclose the answer.
+- Keep a state every 50 sweeps.
+
+**Prediction.** The two sides meet at 76 nodes within 3 000 sweeps (60 %); 256 nodes do not arrive in 4 000 (70 %). The store pairs lower the cost by less than 10 MEUR against the control after 1 000 sweeps (65 %), because the diagnosis puts the slow part in the timing of the *total* storage exchange, which exchanges between stores do not change.
+
+**Rule.** *Arrived:* both sides agree in cost, gas, dump and hydro contrast within three errors, and so do the first and last fifth of the second half. *Store pairs:* more than 30 MEUR lower: they are the missing direction, and the eigenvectors of X3 point the right way. Less than 10: the missing one is the pair in time followed by the distant price setter ([09](09_stores.md) §9.4). Between: undecided.
+
+**What the theory does with it.** Repeats X2 and X3 on arrived states: the only way to see growth with $N$ on real grids.
+
+### X7. The score where units are scarce
+**Question.** How much quieter is the score along a unit's own line when the capacities are near their optimum? So far it is known only for runs in which gas was almost never scarce.
+
+**Set-up.** The two runs of H11 at fixed weather with moving capacities, `/p/tmp/hellmann/esm/runs/H11/H11-fixed40_{all,fast}-*/snapshot.h5`: 4 chains with 4 replicas each that share the capacities, so the noise can be read directly. The state vector has to be read with the package's own loader, not by hand.
+- For every gas unit and state: the yearly score in use, and the sum over the steps of the own-line score ([15](15_lag_theorem.md) §15.4, formulas; `scripts/check_response_score.py` for one node). Then wind and solar with the averaged price of §15.4.
+- Noise = spread between the replicas of a chain. Both means must agree within their errors.
+- Exact test first: on 100 recorded lines the average of the score in use over the line equals the own-line score, by quadrature, to $10^{-8}$.
+
+**Prediction.** 5 to 50 times less noise for scarce units (mean score at least 0.3 capital costs), more than 100 times for the others (70 %).
+
+**Rule.** At least 3 times less for scarce units: build it into the capacity step, beside the present score first. Less: the pair line for those steps in which the partner has room, chosen per step and never by the current state. *The pair line alone is no option:* its variance is unbounded where everything is full.
+
+**What the theory does with it.** The noise enters Theorem 13 as $\sigma$ and decides how many sweeps a capacity step needs and how warm the capacities run.
+
+### X8. Closed capacity scores for one year
+**Question.** Does the neighbouring ensemble of reviews/03 give the same capacity scores as ours over a whole year? Then the capacities could be studied by one convex solve per step, without lag and noise.
+
+**Set-up.** 40 nodes × 365 steps, weather 2013, capacities of H31. Minimise $\Psi(\pi)=\pi\cdot b+\sum_j\log z_j$ (reviews/03 §A; `Model` in `scripts/check_solve_sampler.py` does one step) with the store equations included. Newton's method; the matrix has the structure that `year_solver` in `scripts/check_needed.py` solves in seconds. The score of a unit is $f_j(u_j)$.
+- Reference: own-line scores of the states from X0. If they are not there: FG+O at 40 nodes, 500 sweeps, a state every 10 sweeps (about 1 h).
+- Report Newton steps for 30, 90 and 365 steps and, if easy, at 76 nodes.
+
+**Prediction.** Scarce units within 5 %; units near the price-setting one off by 10 to 20 % over the year (single steps: 15 to 50 %); storage capacities worse than units, because the ensemble pins long stores (60 %).
+
+**Rule** (stated in reviews/03): it fails as a replacement if units above 200 MW differ by more than the error of the reference. Graded report for units with a mean score above 0.05 capital costs: within 10 %, 10 to 30 %, more.
+
+**What the theory does with it.** Agreement: Theorem 12 (mixing of the capacities) applies directly, without a dispatch chain. Disagreement only for units near the price-setting one: still a good start and a good control variate for the score.
+
+### X9. The zoom expansion on a real year
+**Question.** Can the capacity scores of the whole system be put together from models in which only one block is fine?
+
+**Background** ([reviews/04](reviews/04_beyond_optimisation.md) with its addendum). $F\approx F_\varnothing+\sum_b(F_{\{b\}}-F_\varnothing)$: $F_\varnothing$ coarse everywhere, $F_{\{b\}}$ fine in block $b$ (region × period) only. The error is an explicit sum of covariances between blocks. No bound says anything at real size, so the measurement decides.
+
+**Set-up.** The solver of X8, 40 nodes × 365 days with all stores, once fine and once as expansion: regions of about six nodes × months, elsewhere one price per region and five days. Deterministic, no sampling. The one-node version is `scripts/check_zoom.py`.
+- **Coarsen the prices, not the variables** (mode `prices` of the script): every daily variable stays, only the prices are constant within a coarse step and region. The report's version with merged variables is off by 7 to 43 % for gas already on one node at our temperature; with coarse prices all errors are at most 5 %, in one case 12 % for solar.
+- $\beta=4\cdot10^{-5}$ per EUR and nothing else; the report's own test in time was 24 times colder.
+- Compare the value of every capacity above 200 MW: coarse, expansion, fine. Also with two-day prices outside.
+- Report separately: units behind congested lines, seasonal stores, short stores.
+- Then 76 nodes with the same block size.
+
+**Prediction.** At most 10 % for all capacities above 200 MW away from tight lines, seasonal stores included; 10 to 30 % behind tight lines (55 %).
+
+**Rule** (stated in the report): fails if the error for units above 200 MW exceeds 10 % of the capital cost, or grows from 40 to 76 nodes.
+
+**What the theory does with it.** Good: bound the interaction between the blocks' fine prices, which is a question about the matrix $A\,\mathrm{diag}(\tau)A^\top$ and close to X3 and X4; then repeat with scores from the sampler, that is, at the flat density. Bad at congested lines only: other regions, cut where lines are free. Bad for stores: finer prices for the store equations than for the balances.
+
+## 4. Order
+1. **Now:** X0; X3 and X4 in one script; X7.
+2. **Next:** X1 with X2 on its states. X8 once X0 has states, then X9 with its solver.
+3. **After X3:** X5. **After stage C:** X6, or the prototype at 76 nodes.
+
+| outcome | then |
+|---|---|
+| X1 flat, X2 flat | prove the conjecture: one store, then one step on a grid, then both joined |
+| X1 or X2 grows, with a sparse function | add that direction and repeat |
+| X1 or X2 grows, no sparse direction carries it | evidence against $TN\log TN$ at the present density; the question of the density returns to the project owner |
+| X3 bounded, X5 below 4 | the method is near-linear in space as well: write the full cost statement |
+| X3 grows like $N$ | coarse level, or the method ends near 1 000 nodes |
+| X7 good | capacity step with the new score; then the lag of Theorem 13 can be measured |
+| X8 good | capacities first, dispatch afterwards: another order of the whole project |
+| X9 good | sizes beyond today's linear programs come within reach for the capacities, whatever X1 says |
+
+## 5. What makes evidence usable for a proof
+- **The slow function matters more than τ.** Always report *which* function is slowest and what it looks like (stores, steps, signs).
+- **Met is not arrived.** Starts from both sides, or an exact value.
+- **Three seeds** on synthetic systems. Every growth statement of E51 rests on one.
+- **The same moves at every size**, counts per store and step included.
+- Passes, operations and seconds separately. The theorems count draws.
+- No statistic from 76 or 256 nodes without the words "not arrived" until X6 is done.
+- State prediction and rule before the data. Report failures of the predictions above as such.
+
+## 6. What the theory does meanwhile
+- **One store, prices given, $b=0$:** the level path is a random walk between two walls with bounded steps. Claim to prove: with the shift and $T$ random pairs $C\le c\log T$. The function from X2 on the one-node systems shows where a proof has to be careful.
+- **One step on a grid, $b=0$:** is the constant bounded for exchanges along tight lines? Theorem 9 shows what must not be used.
+- **Prop. S with averaged instead of worst $K_t$**, if X4 finds few bad functions.
+- **Capacities as variables** in the same rounds (12 §12.4): one small test later, the capacity of the gas unit of a one-node system as a further coordinate, $T=64$ to 4 096.
+
+## 7. Not worth doing
+- $b=2$ on level limits pins the stores; $2/T$ on them is slow (E51: grows 22-fold).
+- Shifts on tiled windows instead of random pairs (E51: no gain).
+- $k=8$; it is up to three times slower than $k=2$ at $b=0$.
+- The exact tree beyond about 1 000 nodes.
+- Runs with stochastic weather (rule of the project owner until mixing at fixed weather is shown).
+- More far starts from above at 256 nodes with the arms known to cool slowly.
+
+## 8. Practical
+- **Machine:** login node, `nice -n 19`, 4 threads per process, at most 16 in all. Anything above 15 minutes is a campaign: `docs/system/hpc.md` §5, §6 and §8.4; CPU jobs `--partition=priority --qos=standby`, **never the QOS `priority`**; at most 100 jobs; ask for the full time, no chains of jobs.
+- **Space:** the project's group folder is at its limit in bytes and was at its limit in files on 2026-12-23. States and series go to `/p/tmp/hellmann/esm/runs`, few large files instead of many small ones.
+- **`barrier/`** is being extended for stage C (on 2026-12-24 `real.jl` and `pairs.jl` were not yet committed). Look at `git log` and `git status` before changing it.
+- **Python:** `/p/projects/coen/esm/env/venv/bin/python -I`, `OPENBLAS_NUM_THREADS=1`. **Julia:** `source hpc/env.sh; esm_load_julia; julia --project=.` (prototype), `--project=device` (present sampler).
+- **Pitfalls of the recorded states:** stores have another order in the state than in the model file (`load_case` in `scripts/check_pairs.py`); battery capacities are fitted in `check_needed.py`; discharge beyond a hydro store's rating is spill; a "binding" line of a solver's solution is not always one with a price.
+- τ estimators: `device/scripts/lagtau.jl` (pooled lags) and `barrier/scripts/batch_tau.jl` (batch means); use both.
+- Results go below the predictions here or, for campaigns, into the ledger with a link from here.

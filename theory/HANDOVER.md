@@ -6,14 +6,15 @@
 *Can the dispatch of an energy system over $T$ steps and $N$ nodes be sampled in $O(TN\log TN)$?* The project owner asked for a careful look at whether existing $n\log n$ proofs extend to it, or whether another approach shows such scaling.
 
 - **If the density vanishes at the limits, yes in the number of draws:** $O(TN\log^2TN)$ for the whole dispatch with hard limits, voltage law, links and lossy stores (08, Theorems 7, 8). In operations it is near-linear in $T$ and a factor of about $N_s^2$ ($N_s$ stores) too many in space, because of the factorisation in every round (10, Theorem 11). With small weights on some limits the count of draws grows with one over the smallest weight (11 §11.3).
-- **For the present, flat density it is open.** There is no proof, no counterexample that fits on a grid, and at 40 nodes the numbers look harmless (11 §11.5).
+- **For the present, flat density it is open, and the measurements speak for it.** There is no proof and no counterexample that fits on a grid. At 40 nodes the numbers look harmless (11 §11.5). In E51 one node with a store needs the same number of passes from 64 to 4 096 steps, once each store's level is also shifted as a whole and its energy exchanged between random pairs of steps.
+- **What to measure next, and why:** [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md).
 - Fixed weather and capacities throughout. Weather and capacities: 04 §4.5, 10 §10.6; capacities as variables: 12; line expansion: 13; mixing of the capacity step: 14, 15.
 
 **Read** the verdict table in [README.md](README.md), then [08](08_full_model.md), [11](11_weights.md), [10](10_beyond_lines.md). [01](01_subspace_gibbs.md) only for the entropy method; 02 to 07 are special cases and the grid geometry; 09 is about the present sampler.
 
 ## 2. Decisions of the project owner
 - **Latest (2026-12-23, after this handover was written):** *"I heavily lean towards keeping the linear density and treating the alternative as an analytical regularisation for now."* The ensemble keeps the linear density.
-- *"I accept the modified density."* (superseded by the line above) Before it was known that $b=2$ on every level limit pins the stores (11 §11.2); the recommendation since then is 2 on power, line, link, shed and dump limits, $2/T$ on level limits. Weights and $\beta$ are not fixed.
+- *"I accept the modified density."* (superseded by the line above) Before it was known that $b=2$ on every level limit pins the stores (11 §11.2); the recommendation of $2/T$ on level limits that followed has failed in E51 (11 §11.4, Outcome).
 - The test **E51** ([../docs/barrier_test.md](../docs/barrier_test.md)) shall also run the new method with the present density ($b=0$), on the small systems and at 40 nodes ("I think yes", 2026-12-23).
 - Theory first: few numerical checks, small and deterministic; nothing on the real model without asking.
 
@@ -35,13 +36,13 @@ The list from before that check:
 
 **A. The flat density on a grid times time.** *Is there a constant, at most logarithmic in $T$ and $N$, with* $\mathrm{Var}f\le c_*\,\mathbb E\nabla f^\top G^{-1}\nabla f$, $G=\sum_aa_aa_a^\top/u_a^2$, *for the dispatch at $b=0$?* Then the rounds of 08 work without changing the ensemble.
 - Known: $c_*\le16m$ for every polytope (useless); at least about 4.
-- **Without help the answer is no:** the shift of a stiff store's level has $c=1.40\,T$ (11 §11.2). The right conjecture adds one draw per store along that shift $S_s$:
-$$\mathrm{Var}f\ \le\ C\Big(\mathbb E\nabla f^\top G^{-1}\nabla f+\sum_s\mathbb E\,\mathrm{Var}(f\,|\,\text{all but the shift }S_s)\Big).$$
-  A conjecture, not tested beyond §11.5. Intermediate scales in time (shifts over a season) may be needed as well. With capacities as variables, also the plain draw of each capacity (12 §12.4).
+- **Without help the answer is no:** the shift of a stiff store's level has $c=1.40\,T$ (11 §11.2), and E51 found a second slow kind, energy moved between distant steps at equal prices. The right conjecture adds, per store $s$, one draw along the shift $S_s$ and $T$ draws along random pairs of steps $P_{s,t,t'}$ (start uniform, distance log-uniform):
+$$\mathrm{Var}f\ \le\ C\Big(\mathbb E\nabla f^\top G^{-1}\nabla f+\sum_s\mathbb E\,\mathrm{Var}(f\,|\,\text{all but }S_s)+\sum_sT\,\mathbb E_{t,t'}\mathbb E\,\mathrm{Var}(f\,|\,\text{all but }P_{s,t,t'})\Big).$$
+  A conjecture; how to measure $C$ and the worst $f$: [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md), X2. With capacities as variables, also the plain draw of each capacity (12 §12.4).
 - *First step:* one store, $T$ steps, prices given, no network: a random walk between two walls with bounded steps. Then one step on a grid with lines at their limits.
 - Data: 0.9 to 2.9 for six observables at 40 nodes, 88 for the mean hydro level.
 
-**B. One pass per round.** How good is one sweep over the tree levels for step 2 of a round at $k=2$ to 8, and where a level limit has a small exponent $b_a(1+\kappa)$? Theorem 8 needs large $k$. Prediction 11 §11.4: one pass is enough. E51 measures it.
+**B. One pass per round.** How good is one sweep over the tree levels for step 2 of a round at $k=2$ to 8, and where a level limit has a small exponent $b_a(1+\kappa)$? Theorem 8 needs large $k$. E51 runs one pass per round and passes its growth rule that way; what a second pass would bring is not measured at larger sizes.
 
 **C. The factor $N_s$ in space.** Every store answers every other in the exact directions. Directions cut off with $\lVert M^{1/2}(\tilde W-W)\rVert\le\epsilon$ keep the sampler exact and cost a factor $\big(\frac{1+\epsilon}{1-\epsilon}\big)^2$. Wanted: decay of the response with distance when the room to the limits ranges from 1 MW to 10 GW (10 §10.3, 04 §4.4). Until then the method is outside the project's scaling rule in space.
 
@@ -49,20 +50,19 @@ $$\mathrm{Var}f\ \le\ C\Big(\mathbb E\nabla f^\top G^{-1}\nabla f+\sum_s\mathbb 
 
 **E. All coordinates at once.** Prop. 8 as a theorem, with an error that does not grow with $n$: then a sample costs a few interior-point steps.
 
-**From the two outside reports of 2026-12-23** (each with an addendum on what was checked):
+**From the three outside reports of 2026-12-23 and 24** (each with an addendum on what was checked):
 - *Space* ([reviews/02](reviews/02_sparsity.md)): exact directions inside each step plus one chain over the year per store node. Exact, with a proved loss factor $K$ from single steps. $K$ grows from 40 to 76 nodes, so stores that replace each other need joint blocks. Next: which stores, and does $K$ stay bounded with them.
 - *No chain* ([reviews/03](reviews/03_new_samplers.md)): independent draws plus one convex solve, in another ensemble with explicit density. It gives the free energy of the capacities in closed form. Next: the capacity scores of one recorded 40-node year from one solve, against the equilibrium run. If units above 200 MW agree, the capacities can be studied without sampling the dispatch.
 - *Priced limits:* exact Gaussian rounds for the whole year (reviews/02 §4), slow where there is much room.
+- *Too large for a linear program* ([reviews/04](reviews/04_beyond_optimisation.md)): sampling the whole dispatch is as hard as solving it to a gap of $n/\beta$ (proved), but the capacities need no such dispatch: one coarse model plus one correction per block in which only that block is fine. On one node the errors are at most 5 % (once 12 %), if the prices are made coarse and not the variables. No useful bound; next is a real year.
 
 **F. Older, now less urgent:** an entropy argument for sign-consistent splittings (04 §4.1); two critical walls moved by the same units, units pressing both ways (06 §6.4); flat directions cut by several lines (05 §5.8).
 
-## 5. What to do when E51 reports
-Compare with the prediction in 11 §11.4 **as written**, and add an "Outcome" paragraph there, as in 09 §9.3. What would change the picture:
-- $b=0$ scales as well as $b=2$: the ensemble need not change, and A becomes the main problem.
-- $b=0$ grows with $N$ although the level draw is there: A is false as conjectured; look at which function is slow.
-- Even $b=2$ grows: Theorem 7 forbids it for exact rounds, so either the passes fail (B) or there is an error in the proof or the code. Compare with step 2 run to convergence.
-
-Also open on the measuring side: why a few pumped stores are so slow at 76 nodes (09 §9.3, Outcome). My mechanism is neither confirmed nor refuted.
+## 5. E51: what it showed and what comes
+- Stages A and B are done and compared with the prediction (11 §11.4, Outcome): $b=0$ passes in $T$ on one node with shifts and random pairs of steps. **The ensemble need not change, and problem A is the main one.**
+- Stage C (the real 40 nodes) has its rules and is being prepared. Its verdict decides whether the new sampler goes on to 76 nodes.
+- Not measured: grid and time together with these moves. [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md) lists this and the other gaps, with predictions and rules.
+- Also open on the measuring side: why a few pumped stores are so slow at 76 nodes (09 §9.3, Outcome). My mechanism is neither confirmed nor refuted.
 
 ## 6. Ideas that failed, so they are not tried again
 - Extending Theorem 1 to hard walls by a linear splitting: impossible for overlapping directions (04 §4.1).
@@ -70,7 +70,7 @@ Also open on the measuring side: why a few pumped stores are so slow at 76 nodes
 - Larger blocks for the flat density in general: gain at most $p^2\log^2n$ (10, Theorem 10).
 - Circuit imbalance as the network's constant: no useful bound (05 §5.2).
 - A Gaussian for step 2 without accept test: samples the wrong density, one power of $u$ is lost; needs the correction by leverages (10 §10.4).
-- One weight $b$ for all limits: 11 §11.2. A limit that repeats over time counts $T$ times.
+- One weight $b$ for all limits: 11 §11.2. A limit that repeats over time counts $T$ times. Weights $2/T$ on such limits instead: slow (E51).
 
 ## 7. Practical
 - Scripts, with run times, are listed in [README.md](README.md); almost all take seconds. `/p/projects/coen/esm/env/venv/bin/python -I` with `OPENBLAS_NUM_THREADS=1 nice -n 19`; outputs in `results/theory/` (not versioned).
