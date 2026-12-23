@@ -9,7 +9,7 @@
 3. *With the accepted density the number of line draws is no longer the problem* (08, Theorem 8). The cost of a draw is, and the order: one after the other. Here sparsity helps: along an elimination tree **whole levels of directions are drawn at once, exactly**, in $h\ll n$ steps.
 4. *Everything at once* costs one sparse solve. Exactly, it needs an accept test that sees all coordinates. Without the test the obvious version loses one power of the new factor at every limit.
 
-Checks: `scripts/check_beyond.py` (23 s), `scripts/count_factor.py` (s).
+Checks: `scripts/check_beyond.py` (23 s), `scripts/check_capacity.py` (1 s), `scripts/count_factor.py` (s).
 
 ## 10.1 The counterexample and sparsity
 
@@ -102,15 +102,53 @@ $\beta_0=4\cdot10^{-5}$ (estimates, MEUR):
 - The factor needs hard limits. Shedding stays a variable with a price, so a feasible point always exists.
 
 **What does the factor add by itself?** A unit pressed to zero runs at $(1+b)/(\beta\,\Delta t\,\bar c)$ on average, as today if $\beta=(1+b)\beta_0$, and less at the recommended value. Units smaller than that scale have a flat law on their box today and sit in its middle; that stays. So gas and surplus do not grow. *Unserved load does:* as a variable of its own it is never zero, $(1+b)/(\beta\cdot2\,880)$ per node and step, about 5 MWh, 0.14 TWh a year at 76 nodes (now 0.008). It can be avoided by keeping
-shed and dump as one variable with a kink in the cost: Theorem 7 allows any convex cost, since its proof uses $\nabla^2(-\log\pi)\succeq bG$ only. The inner step stays exact, its rate (Theorems 8 and 11) is then not covered. Lines without a price are pushed towards the middle of their range; that costs nothing.
+shed and dump as one variable with a kink in the cost: Theorem 7 allows any convex cost, since its proof uses $\nabla^2(-\log\pi)\succeq bG$ only. The inner step stays exact, its rate (Theorems 8 and 11) is then not covered. Better: keep two variables and integrate the unserved load out where the kink is wanted (§10.6). Lines without a price are pushed towards the middle of their range; that costs nothing.
 
 **How often is the factorisation renewed?** Once per round, since $r$ is new. Older directions stay exact and lose only speed.
 
 **How do directions that depend on the state keep the target exact?** They depend on $r$, not on $x$: $u_a\approx k/r_a$. Given $r$, everything is fixed, and the line draws are heat baths for $\pi_r$. No accept step for the choice, nothing frozen.
 
-## 10.6 Open
+## 10.6 Capacities and weather
+
+Two further questions of the other session. Only gas, batteries, hydrogen, wind and solar are investable; wind and solar enter through the balance and have no box.
+
+**How to normalise the factor.** A factor $J(k)$ does not change $\pi(v|x,k)$, only the capacity marginal ([ensemble.md](../docs/system/ensemble.md) §5). One box $0\le p\le k$ in MW contributes this power of $k$ to $Z$ per step (exact for the free case, leading order in $\beta\bar ck$ for the pressed one; checked by quadrature):
+
+| factor | free in the box | pressed at 0 or at $k$ |
+|---|---|---|
+| today, $b=0$, physical measure | $1$ | $0$ |
+| $p^b(k-p)^b$ | $1+2b$ | $+b$ |
+| $p^b\,(1-p/k)^b$, i.e. $k^{-b}$ per box | $1+b$ | $\mathbf0$ |
+| $(p/k)^b(1-p/k)^b$ | $\mathbf1$ | $-b$ |
+
+**No normalisation is neutral for both.** $(u_a/k)^b$ on both limits, the obvious choice, keeps today's power for free coordinates but charges every idle or full step $b/k$. Without any, idle capacity is subsidised by $b/k$ a step.
+
+- **Recommendation for power boxes** (units, charging, releasing): $p^b(1-p/k)^b$. Idle units feel no force, as today, and the score of a step is $\frac{b\,p}{k\,(k-p)}$: zero when idle, and with mean $\beta\bar c$, the scarcity price, when pressed at $k$.
+- **For storage levels** $0\le e\le hk$: both limits relative to $hk$. A level has no coordinate of its own (it follows from charging and releasing), so inside its box it should contribute nothing. A full or empty instant then costs $b/k$. This matters for batteries and hydrogen only.
+- *A wrong choice is bounded.* It changes the power by at most $b$ per box and step. Summed over all units, capacity times force is at most $b\,n_{\rm box}/\beta$, the size of the excess cost one has accepted. For one unit it is a subsidy of $bT/(\beta k)$: with $b=2$, $T=365$, $\beta=2.1\cdot10^{-4}$ about 3 500 EUR/MW a year at 1 GW and 35 000 at 100 MW, against 44 000 of capital cost for gas. So for small units it is not negligible, and the idle case should be neutral.
+- *Finer steps.* The force $r\,T\,b/k$ grows with $T$ at fixed $\beta$, but so does the excess cost, today already. With $\beta$ set by the excess, $T/\beta$ is constant and so are the subsidies in EUR/MW.
+- *Near $k=0$* a unit is always free and the marginal gets the power $rT(1+b)$, 0.2 at daily steps. The box must keep an interior: use $k+\kappa_0$, as today.
+- For $b>0$ the density vanishes at the limits, so the score identity has no boundary terms (checked, $3\cdot10^{-11}$). Its variance is finite for $b>1$.
+
+**What happens to the dispatch when weather or capacities change.** It never becomes infeasible, if two things are respected.
+
+1. **Integrate the unserved load out.** At given residual $r$ (demand minus supply) shed $s$ and dump $d=s-r$ enter only through
+$$\psi(r)=-\log\int s^b(s-r)^b\,e^{-\beta\Delta t\,(c_{\rm shed}s+c_{\rm dump}(s-r))}\,ds .$$
+$\psi$ is convex (Prékopa), smooth and *finite for every $r$*, with the slopes $\approx-5$ and $3\,000$ EUR/MWh of today's kink far from 0. Weather enters through $r$ alone. So for the outer steps the balance is priced as it is now; afterwards $s$ is drawn given $r$, one number per node and step. This is exact, and Theorems 7, 8 and 11 keep their two variables in between.
+2. **Hold the utilisation, not the output.** Every box of a unit or store scales with its capacity: output, charging, releasing, spill, level, and the inflow is proportional to the rating. So with $p'=p\,k'/k$ all distances scale, $u_a'=u_a\,k'/k>0$, and the storage equation still holds. Angles and links stay, so do all line flows. The difference goes into $r$ at the node. *This replaces "dispatchable units at fixed output", which fails when $k'<p$.*
+
+The state after such a step has positive density and may be expensive, exactly as today. **What replaces the repair pass:** move the dispatch by the response to the change,
+$$v\ \leftarrow\ v-\alpha\,H^{-1}\big[\nabla\Phi_{x',k'}(v)-\nabla\Phi_{x,k}(v_{\rm old})\big],\qquad\Phi=-\log\pi,\ H=\nabla^2\Phi_{x',k'}(v),$$
+gradients in utilisations, $\alpha\le1$ at most 0.9 of the way to the nearest limit, one factorisation. Only the *change* of the gradient is used, so the fluctuations survive; for a Gaussian family with fixed $H$ the map is exact. It brings in the units that set the price, through the network, where today only the own node answers. Large changes in several pieces. Then rounds as usual.
+
+*What stays as it is.* The following is a map towards the new equilibrium and does not leave the ensemble invariant, today as here (ensemble.md §4.4). The weather prior does not read the dispatch, so nothing is accepted or rejected. After a burst of new weather the start is far from equilibrium; Theorem 7 then gives a rate but no useful number of rounds, so the gate stays.
+
+Checks: `scripts/check_capacity.py` (1 s). The response step is a proposal, not tested.
+
+## 10.7 Open
 
 1. The constants. $9h$ levels per unit of relaxation is a bound from the worst curvature within a round; how many passes over the levels a round needs at $k=8$ is to be measured, first on a small network.
 2. Cutting the response in space (§10.3), to bring $N_s$ down to a logarithm.
 3. Proposition 8 as a theorem, with an error that does not grow with $n$.
-4. Capacities and weather, unchanged (08 §8.8).
+4. The response step of §10.6 on a small network, against the repair pass.
+5. The averaging of the capacities over weather and dispatch, unchanged (04 §4.5).
