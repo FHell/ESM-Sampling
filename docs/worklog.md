@@ -10,6 +10,8 @@ concrete next steps. Update it at the end of every work session.
   start-up, the rest not submitted.
 - H11's fixed-2013 runs read for mixing (E49): totals meet in 80–250 steps, coarse solar contrasts not converged.
 - The move ladder started (E48, [move_ladder.md](move_ladder.md)): the tilt move and its prototype on flat slots.
+- Real storage nodes and the meshed grid (move_ladder.md §8): the follower rule is what stops the sampler's long storage move within a node. Next: the gas-only pair move on the real
+  40-node state.
 - R0–R4 built, reviewed and measured (`ladder/`, move_ladder.md §7): mixing and cooling flat in size with the tilt moves. Next: the random-pair control in time, storage at real
   nodes, then the meshed grid (R5).
 

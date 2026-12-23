@@ -12,6 +12,8 @@
 
 > **Corrected 2026-12-22** ([move_ladder.md](move_ladder.md) §2): the limit of one slot's slack per draw (§0, §3) holds for the charts tried here, not for every
 > line move. A common logit shift of each half moves of the order of √m slots' slack.
+> **Corrected 2026-12-23** ([move_ladder.md](move_ladder.md) §8): §10.2 reads single draws of the unit rule in time as having no drift. In sweeps with O(T) draws per unit, at single real nodes,
+> it mixes the half-year contrast in 3–5 sweeps.
 
 ## 0. Verdict of phase 1
 

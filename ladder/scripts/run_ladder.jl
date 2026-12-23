@@ -43,12 +43,13 @@ function run_case(case, o)
         res = M.mix_run(r, String(arm); maxsweeps=parse(Int, o["sweeps"]), wall, seed)
         res["violation"] < 1e-8 || println("INVALID ", case, ": violation ", res["violation"])
         row = [case, res["sweeps"], res["seconds_per_sweep"], res["slot_evals_per_sweep"]]
+        haskey(res, "cells") && println("cells ", case, " ", res["cells"])
         for ob in res["obs"]
             append!(row, [ob["tau"], ob["closed"], ob["rhat"], ob["efold"], ob["meet"]])
         end
     else
-        beta1 = isempty(o["beta1"]) ? Dict("R1" => 1024.0, "R2" => 128.0, "R3" => 128.0, "R4" => 256.0)[rung] : parse(Float64, o["beta1"])
-        eqarm = Dict("R1" => "tilt", "R2" => "tilt", "R3" => "traj16+tilt", "R4" => "nested")[rung]
+        beta1 = isempty(o["beta1"]) ? Dict("R1" => 1024.0, "R2" => 128.0, "R3" => 128.0, "R4" => 256.0, "R5" => 256.0)[rung] : parse(Float64, o["beta1"])
+        eqarm = Dict("R1" => "tilt", "R2" => "tilt", "R3" => "traj16+tilt", "R4" => "nested", "R5" => variant == "slack" ? "smoother+gcell" : "smoother+gprice")[rung]
         res = M.cool_run(r, String(arm), eqarm; beta1, seed, wall, eqwall=min(wall, 40.0))
         tag *= "_b$(round(Int, beta1))"
         row = [case, beta1, res["eq_excess"], res["eq_early"], res["eq_late"], res["smin"], res["timed_out"], join(res["excess"], ";")]

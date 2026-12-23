@@ -91,6 +91,8 @@ function make_rung(name, n, variant; seed=1)
     name == "R2" && return rung2(n; variant, seed)
     name == "R3" && return rung3(n; variant, seed)
     name == "R4" && return rung4(n; variant, seed)
+    name == "R3r" && return rung3r(n; variant, seed)
+    name == "R5" && return grid_rung(n, variant; seed)
     error("unknown rung $name")
 end
 
@@ -110,6 +112,17 @@ function observe!(out, r::Rung, st::State)
         out[1] = a
         out[2] = b
         r.name == "R1" && (out[3] = cost(s, st))
+    elseif r.name == "R3r"
+        T = s.T
+        a = 0.0
+        b = 0.0
+        @inbounds for t in 1:T
+            t <= T ÷ 2 && (a += st.e[1, t])
+            t > T ÷ 2 && (b += st.e[1, t])
+        end
+        out[1] = (a / (T ÷ 2) - b / (T - T ÷ 2)) / 1e3
+        out[2] = (a + b) / T / 1e3
+        out[3] = cost(s, st)
     elseif r.name in ("R2", "R3")
         T = s.T
         a = 0.0

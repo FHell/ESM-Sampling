@@ -76,8 +76,8 @@ end
 
 @testset "conservation and boxes under every arm" begin
     for (name, n, v, arms) in (("R0", 32, "box", ["smoother", "addwin", "tilt", "rpair"]), ("R0", 16, "free", ["tilt"]),
-                               ("R1", 32, "b300", ["smoother", "addwin", "tilt"]), ("R2", 32, "slack", ["smoother", "addwin", "tilt"]),
-                               ("R3", 32, "binding", ["addwin", "tilt", "traj16", "traj32", "traj16+tilt"]),
+                               ("R1", 32, "b300", ["smoother", "addwin", "tilt"]), ("R2", 32, "slack", ["smoother", "addwin", "tilt", "rtime", "rtimed", "rslong", "rgas"]),
+                               ("R3", 32, "binding", ["addwin", "tilt", "traj16", "traj32", "traj16+tilt", "rtime", "rtimed", "rtime32", "traj64"]),
                                ("R4", 32, "slack", ["smoother", "addwin", "tilt", "nested"]),
                                ("R4", 32, "binding", ["smoother", "addwin", "tilt", "nested"]),
                                ("R4", 32, "comb", ["smoother", "addwin", "tilt", "nested"]))
@@ -495,7 +495,7 @@ end
     s = tiny_store(; Emax=4.0)
     f(st) = [st.p[1, 1] + st.p[1, 2], (st.p[1, 1] + st.p[1, 2])^2, M.cost(s, st), st.x[3, 2]^2, st.e[1, 1]^2]
     ref, rse = reference(s, 2.0, f, 30_000_000)
-    for arm in ("smoother", "tilt", "addwin", "traj16", "traj16+tilt")
+    for arm in ("smoother", "tilt", "addwin", "traj16", "traj16+tilt", "rtime", "rtimed", "traj64")
         est, se = mcmc(s, 2.0, f, start_of(s), arm, 100_000)
         compare("R2 $arm", est, se, ref, rse)
     end
@@ -506,10 +506,23 @@ end
         q = M.nstore(s)
         f(st) = [st.p[1, 1], (st.p[1, 1] + st.p[1, 2])^2, M.cost(s, st), st.e[q, 1], st.e[q, 1]^2, st.p[q, 2]^2]
         ref, rse = reference(s, 2.0, f, 30_000_000)
-        for arm in ("smoother", "tilt", "addwin", "traj16", "traj16+tilt")
+        for arm in ("smoother", "tilt", "addwin", "traj16", "traj16+tilt", "rtime", "rtimed", "traj64")
             est, se = mcmc(s, 2.0, f, start_of(s), arm, 100_000)
             compare("R3 $label $arm", est, se, ref, rse)
         end
+    end
+end
+
+@testset "restricted followers (R3r controls) against importance sampling" begin
+    # three generators, shed and dump as the last two units, one store with a binding box
+    load = [1.1, 1.3, 0.9, 0.7]
+    s = M.System(1, 4, fill(1, 4), vcat(zeros(3, 4), fill(-0.5, 1, 4)), repeat([0.9, 0.9, 0.9, 0.5], 1, 4), [1.0, 2.0, 3.0, -0.5],
+                 reshape(load, 1, 4); snode=[1], splo=[0.0], sphi=[0.5], Emax=[0.35], inflow=fill(0.2, 1, 4))
+    f(st) = [st.p[1, 1], (st.p[1, 1] + st.p[1, 2])^2, M.cost(s, st), st.x[1, 1]^2, st.x[3, 2], st.e[1, 1]]
+    ref, rse = reference(s, 2.0, f, 40_000_000)
+    for arm in ("smoother+rslong", "smoother+rgas")
+        est, se = mcmc(s, 2.0, f, start_of(s), arm, 100_000)
+        compare("R3r controls $arm", est, se, ref, rse)
     end
 end
 
@@ -521,5 +534,261 @@ end
             est, se = mcmc(s, 2.0, f, start_of(s), arm, 200_000)
             compare("R4 $label $arm", est, se, ref, rse)
         end
+    end
+end
+
+@testset "segment tree against naive" begin
+    rng = Xoshiro(1)
+    for T in (1, 2, 3, 7, 16, 365)
+        e = rand(rng, T)
+        tr = M.SegTree(T)
+        M.seg_build!(tr, e)
+        for _ in 1:500
+            a, b = rand(rng, 1:T), rand(rng, 1:T)
+            inside(a, b) = a == b ? Int[] : [mod1(a + j, T) for j in 1:mod(b - a, T)]
+            T == 1 && continue
+            a == b && continue
+            v = 0.1 * randn(rng)
+            mn, mx = M.cyc_minmax(tr, a, b)
+            I = inside(a, b)
+            @test mn ≈ minimum(e[I]) && mx ≈ maximum(e[I])
+            M.cyc_add!(tr, a, b, v)
+            e[I] .+= v
+        end
+        @test all(t -> M.seg_minmax(tr, t, t)[1] ≈ e[t], 1:T)
+    end
+end
+
+function apply_rtime(s, st, q, t1, t2, E)
+    ws = M.Workspace(64)
+    out = copy(st)
+    ws.pos_step[1] = t1
+    ws.pos_step[2] = t2
+    g1, g2 = M.gather_twin!(ws, s, out, q, 2)
+    J, _ = M.eval_twin_parts(ws, g1, g2, 2, E)
+    J == -Inf && return nothing
+    D = M.commit_pairsteps!(ws, out, q)
+    t = t1
+    while t != t2
+        t = mod1(t + 1, s.T)
+        out.e[q, t] -= D
+    end
+    return out, J
+end
+
+@testset "random pair in time: composition, constraints, log-Jacobian" begin
+    for (name, variant) in (("R2", "slack"), ("R3", "binding"))
+        r, st, _ = mixed_state(name, 16, variant; arm="tilt+rtime", sweeps=30)
+        s = r.sys
+        for q in 1:M.nstore(s), (t1, t2) in ((2, 9), (14, 3), (5, 6))
+            ws = M.Workspace(64)
+            ws.pos_step[1] = t1
+            ws.pos_step[2] = t2
+            g1, g2 = M.gather_twin!(ws, s, st, q, 2)
+            (g1 != 0 && g2 != 0) || continue
+            lo, hi = M.twin_range(ws, g1, g2)
+            hi - lo > 1e-6 || continue
+            E1, E2 = 0.11 * hi, 0.07 * lo
+            a1, J1 = apply_rtime(s, st, q, t1, t2, E1)
+            @test M.violation(s, a1) < 1e-9 || any(x -> x < 0 || x > s.Emax[q], a1.e[q, :])
+            a2, J2 = apply_rtime(s, a1, q, t1, t2, E2)
+            a12, J12 = apply_rtime(s, st, q, t1, t2, E1 + E2)
+            @test same(a2, a12)
+            @test isapprox(J1 + J2, J12; atol=1e-8)
+            back, Jb = apply_rtime(s, a1, q, t1, t2, -E1)
+            @test same(back, st)
+            @test isapprox(J1, -Jb; atol=1e-8)
+            # Jacobian: free coordinates are, at each of the two steps, the release and all but one unit (the last follows)
+            us = s.node_units[s.snode[q]]
+            free = us[1:end-1]
+            last = us[end]
+            x0 = vcat([st.p[q, t1]], st.x[free, t1], [st.p[q, t2]], st.x[free, t2])
+            function F(v)
+                z = copy(st)
+                k = 0
+                for t in (t1, t2)
+                    tot = st.p[q, t] + sum(st.x[us, t])
+                    z.p[q, t] = v[k+=1]
+                    for u in free
+                        z.x[u, t] = v[k+=1]
+                    end
+                    z.x[last, t] = tot - z.p[q, t] - sum(z.x[free, t])
+                end
+                o, _ = apply_rtime(s, z, q, t1, t2, E1)
+                return vcat([o.p[q, t1]], o.x[free, t1], [o.p[q, t2]], o.x[free, t2])
+            end
+            @test isapprox(fd_logdet(F, x0; h=1e-7), J1; atol=1e-4)
+        end
+    end
+end
+
+# ---- R5: meshed grid ----
+
+function grid_state(s; arm="smoother+gcell", sweeps=40, seed=3, β=5.0, kw...)
+    r = M.GridRung(s, "R5", "test", s.N, β, ["a", "b", "cost"])
+    a, b = M.far_starts(r)
+    st = M.GridState(0.5 .* (a.x .+ b.x), 0.5 .* (a.th .+ b.th), 0.5 .* (a.f .+ b.f))
+    sm = M.Sampler(r, arm; kw...)
+    rng = Xoshiro(seed)
+    for _ in 1:sweeps
+        M.sweep!(rng, sm, st, β)
+    end
+    return r, st, sm
+end
+
+gsame(a, b; tol=1e-8) = maximum(abs, a.x .- b.x) < tol && maximum(abs, a.th .- b.th) < tol && maximum(abs, a.f .- b.f) < tol
+
+function apply_grid(s, st, op, E)
+    ws = M.Workspace(4s.N + 64)
+    w = M.GridWork(s.N)
+    out = copy(st)
+    M.prep_grid!(ws, s, out, op) || error("frozen half")
+    J, _ = M.eval_grid_J(ws, w, s, op, E)
+    J == -Inf && return nothing
+    M.commit_grid!(ws, w, s, out, op)
+    return out, J
+end
+
+@testset "R5 moves: constraints, composition, log-Jacobian" begin
+    s0 = M.GridSys(4)
+    s = M.with_F(s0, M.cap_for(s0, 0.2))
+    for arm in ("smoother", "smoother+gcell", "smoother+gcellg", "smoother+gprice", "smoother+gadd")
+        _, st, _ = grid_state(s; arm, sweeps=300, gfrac=10.0)
+        @test M.violation(s, st) < 1e-8
+    end
+    _, st, _ = grid_state(s0; arm="smoother+gcell", sweeps=30, gfrac=10.0)
+    nchecked = 0
+    nleak = 0
+    cases = []
+    # local operators with leak, a global one, and one with held lines
+    for (h, w, r0, c0, halo, glob, nheld) in ((2, 2, 1, 1, 1, false, 0), (2, 1, 2, 2, 1, false, 0), (4, 4, 1, 1, 2, true, 0),
+                                              (2, 2, 1, 1, 1, false, 2), (4, 4, 1, 1, 2, true, 2), (2, 2, 3, 3, 1, false, 0))
+        A, B, rect = M.halves(4, h, w, r0, c0)
+        op = M.cell_op(s0, A, B, rect, halo, glob, Int[])
+        if nheld > 0
+            held = op.lines[[2, length(op.lines) - 1]]
+            op = M.cell_op(s0, A, B, rect, halo, glob, held)
+        end
+        (isempty(op.A) || isempty(op.B)) && continue
+        ws = M.Workspace(200)
+        M.prep_grid!(ws, s0, st, op) || continue
+        E1, E2 = 0.02, -0.013
+        r1 = apply_grid(s0, st, op, E1)
+        r1 === nothing && continue
+        a1, J1 = r1
+        @test M.violation(s0, a1) < 1e-9
+        for l in op.held
+            @test abs(a1.f[l] - st.f[l]) < 1e-9
+        end
+        a2, J2 = apply_grid(s0, a1, op, E2)
+        a12, J12 = apply_grid(s0, st, op, E1 + E2)
+        @test gsame(a2, a12)
+        @test isapprox(J1 + J2, J12; atol=1e-8)
+        back, Jb = apply_grid(s0, a1, op, -E1)
+        @test gsame(back, st)
+        @test isapprox(J1, -Jb; atol=1e-8)
+        # Jacobian: independent coordinates are the potentials of all nodes but node 1 and the first unit of every node,
+        # plus the first unit of node 1 (the last node's total closes the balance: node 1's total follows from theta)
+        # (potentials relative to node 1: the constant of th is a gauge)
+        x0 = vcat(st.th[2:end] .- st.th[1], st.x[1:2:end])
+        function F(v)
+            z = copy(st)
+            z.th[2:end] .= v[1:s0.N-1] .+ st.th[1]
+            for n in 1:s0.N
+                inj = sum(s0.b[l] * (z.th[n] - z.th[k]) for (k, l) in s0.adj[n])
+                z.x[2n-1] = v[s0.N-1+n]
+                z.x[2n] = inj + s0.load - z.x[2n-1]
+            end
+            for l in eachindex(s0.b)
+                z.f[l] = s0.b[l] * (z.th[s0.lfrom[l]] - z.th[s0.lto[l]])
+            end
+            o, _ = apply_grid(s0, z, op, E1)
+            return vcat(o.th[2:end] .- o.th[1], o.x[1:2:end])
+        end
+        # the coordinates (theta, first units) carry a constant Jacobian against (first units, second units but one):
+        # the Laplacian is fixed, so log|det| of the map is the same in both
+        @test isapprox(fd_logdet(F, x0; h=1e-6), J1; atol=1e-4)
+        nchecked += 1
+        nleak += !op.global_
+    end
+    @test nchecked >= 4
+    @test nleak >= 2
+end
+
+"Uniform proposals of the unit outputs on the balance surface, potentials from the balance, line limits by rejection."
+function grid_reference(s, β, f, nsample; seed=17)
+    rng = Xoshiro(seed)
+    N = s.N
+    Lr = Matrix(s.lap)[2:end, 2:end]
+    Li = inv(Lr)
+    nb = 50
+    st = M.GridState(zeros(2N), zeros(N), zeros(length(s.b)))
+    k = length(f(st))
+    S = zeros(nb, k); W = zeros(nb); inj = zeros(N)
+    for i in 1:nsample
+        rest = N * s.load
+        for u in 1:2N-1
+            st.x[u] = s.hi * rand(rng)
+            rest -= st.x[u]
+        end
+        0 <= rest <= s.hi || continue
+        st.x[2N] = rest
+        for n in 1:N
+            inj[n] = st.x[2n-1] + st.x[2n] - s.load
+        end
+        mul!(view(st.th, 2:N), Li, view(inj, 2:N))
+        ok = true
+        for l in eachindex(s.b)
+            st.f[l] = s.b[l] * (st.th[s.lfrom[l]] - st.th[s.lto[l]])
+            ok &= abs(st.f[l]) <= s.F
+        end
+        ok || continue
+        w = exp(-β * M.cost(s, st))
+        b = mod1(i, nb)
+        W[b] += w
+        @views S[b, :] .+= w .* f(st)
+    end
+    est = vec(sum(S; dims=1)) ./ sum(W)
+    se = [sqrt(sum((S[b, j] - est[j] * W[b])^2 for b in 1:nb) * nb / (nb - 1)) / sum(W) for j in 1:k]
+    return est, se
+end
+
+function grid_mcmc(s, β, f, arm, nsweep; seed=23, kw...)
+    r = M.GridRung(s, "R5", "test", s.N, β, ["a", "b", "cost"])
+    a, _ = M.far_starts(r)
+    sm = M.Sampler(r, arm; kw...)
+    st = copy(a); rng = Xoshiro(seed)
+    for _ in 1:500
+        M.sweep!(rng, sm, st, β)
+    end
+    nb = 50; len = nsweep ÷ nb; k = length(f(st))
+    B = zeros(nb, k)
+    for b in 1:nb, _ in 1:len
+        M.sweep!(rng, sm, st, β)
+        @views B[b, :] .+= f(st)
+    end
+    B ./= len
+    return vec(mean(B; dims=1)), vec(std(B; dims=1)) ./ sqrt(nb)
+end
+
+@testset "R5 tiny grids against independent samplers" begin
+    f(st) = [st.x[1] + st.x[2], (st.x[1] + st.x[2])^2, st.f[1], st.f[1]^2, st.f[2]^2, st.x[3]^2]
+    s2 = M.GridSys(2; hi=1.0)
+    for F in (Inf, 0.15)
+        s = M.with_F(s2, F)
+        ref, rse = grid_reference(s, 2.0, f, 20_000_000)
+        for arm in ("smoother", "smoother+gcell", "smoother+gprice", "smoother+gadd")
+            est, se = grid_mcmc(s, 2.0, f, arm, 200_000)
+            compare("R5 2x2 F=$F $arm", est, se, ref, rse)
+        end
+    end
+    # 4x4: local (leaking) operators against the smoother alone
+    s4 = M.GridSys(4)
+    s = M.with_F(s4, M.cap_for(s4, 0.2))
+    g(st) = [sum(st.x[1:8]), sum(st.x[1:8])^2, st.f[5]^2, st.x[3]^2, M.cost(s, st)]
+    ref, rse = grid_mcmc(s, 2.0, g, "smoother", 400_000; seed=5)
+    for arm in ("smoother+gcell", "smoother+gprice", "smoother+gadd")
+        est, se = grid_mcmc(s, 2.0, g, arm, 100_000; gfrac=10.0)
+        compare("R5 4x4 local $arm", est, se, ref, rse)
     end
 end

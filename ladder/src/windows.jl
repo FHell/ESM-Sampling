@@ -109,13 +109,20 @@ box cut by what the followers can take: [n - sum h_F, n - sum l_F], n = p + sum_
 The release slots of each half form a group. Returns false if a half is frozen.
 """
 function prep_twin!(ws::Workspace, s::System, st::State, q, o, w)
-    reset!(ws)
     T = s.T
+    @inbounds for i in 1:w
+        ws.pos_step[i] = mod1(o + i, T)
+    end
+    return gather_twin!(ws, s, st, q, w)
+end
+
+"The groups of the steps `ws.pos_step[1:w]` (first half up, second half down)."
+function gather_twin!(ws::Workspace, s::System, st::State, q, w)
+    reset!(ws)
     us = s.node_units[s.snode[q]]
     # followers first
     @inbounds for i in 1:w
-        t = mod1(o + i, T)
-        ws.pos_step[i] = t
+        t = ws.pos_step[i]
         first = ws.n + 1
         for u in us
             add_slot!(ws, st.x[u, t], s.ulo[u, t], s.uhi[u, t], s.ucost[u], u)
@@ -220,12 +227,26 @@ function move_twin!(rng, ws::Workspace, s::System, st::State, q, o, w, β)
     return E
 end
 
-"Dyadic windows in time, random cyclic offset per level (T a power of two)."
+"Window lengths: 2, 4, ... below T, then T rounded down to even (T itself for a power of two)."
+function twin_widths(T)
+    ws = Int[]
+    w = 2
+    while w < T
+        push!(ws, w)
+        w *= 2
+    end
+    push!(ws, 2 * (T ÷ 2))
+    return ws
+end
+
+"""
+Dyadic windows in time, random cyclic offset per level. For T not a power of two the windows of one level cover the
+cycle with an overlap (every move is exact on its own, the order is state independent).
+"""
 function sweep_twin!(rng, ws::Workspace, s::System, st::State, β, kind::Symbol)
     T = s.T
     for q in 1:nstore(s)
-        w = 2
-        while w <= T
+        for w in twin_widths(T)
             o = rand(rng, 0:T-1)
             for a in 0:w:T-1
                 if kind === :add
@@ -234,7 +255,6 @@ function sweep_twin!(rng, ws::Workspace, s::System, st::State, β, kind::Symbol)
                     move_twin!(rng, ws, s, st, q, o + a, w, β)
                 end
             end
-            w *= 2
         end
     end
     return

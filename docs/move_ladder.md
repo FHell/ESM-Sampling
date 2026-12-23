@@ -130,3 +130,53 @@ smoother (`pair`, and `level` with storage).
    contrast (H15, H18). If it does here, R2 and R3 miss what makes the real case hard.
 2. The storage systems are synthetic: smooth load, three gas tranches, hard walls. A rung with the real nodes is needed before the grid × time rungs mean anything for T.
 3. Meshed flows (R5), exports of stored energy (R6) and all together (R7): not built.
+
+## 8. Results: random pairs in time, real nodes (R3r), meshed grid (R5) (2026-12-23, login01)
+τ of the coarsest contrast in sweeps; × = window not closed. All checks pass (18 test sets). `ladder/scripts/campaign2.sh` (collected from the
+runs, not itself run end to end).
+
+**R3r: real storage nodes.** One node at a time of the 40-node model (weather 2013, state of campaign H23's control run, costs and β_v of the sampler), everything
+outside the node held. Half-year contrast of the stored energy, T = 365, five hydro units (104, 102, 110, 114, 105 of valley.md):
+
+| move (with the smoother) | τ, sweeps | s per sweep (unit 104) |
+|---|---|---|
+| random pairs, all units of the node follow in proportion (the rule of the sampler's `:slong`), T draws per sweep | × at all five, up to 27 000 sweeps | 1.2·10⁻³ |
+| **random pairs, only the gas unit follows, T draws** | **4.5 / 4.1 / 4.3 / 3.4 / 3.3** | 4·10⁻⁴ |
+| the same, 32 draws | 47 / 44 / 44 / 43 / 32 | 2·10⁻⁴ |
+| random pairs, units follow by tilt, T draws | 61 / 12 / 19 / 8.4 / 8.9 | 2.6·10⁻³ |
+| `traj`, K = 64 (followers by tilt, not the device's gas-only rule) | × / 46 / × / 60 / 61 | 1.5·10⁻² |
+| `twin` (tilt windows) | × / × / × / 24 / 20 | 1.8·10⁻² |
+
+Gas-only pairs at finer steps: 3.9 (unit 104) and 3.3 (102) at T = 1 460, 4.2 at 8 760; cost ∝ T^1.1.
+
+- **What blocks the sampler's move is its follower rule, at least within a node.** In proportion, every unit has to move, and the first one at its bound (nuclear at capacity)
+  stops the draw: median 96–117 MWh per draw, as in the real system (112–163, st_hierarchy.md §10.1). Gas against gas is cost-flat and blocked only by the gas
+  unit and the reservoir: 560–610 MWh median, mean 1.6–7 GWh.
+- **The theorem of st_hierarchy.md §10.3 then applies**: random partners at all separations on a flat landscape, O(T) draws per sweep, a number of sweeps independent of T. §10.2 there
+  concluded from single draws that the unit rule in time has no drift toward the other start; sweeps were not run. With T draws per sweep it mixes; with a fixed number
+  of draws τ grows as T/draws.
+- **The tilt windows are not the right move for this case.** They move every follower, the pinned cheap ones included. Not tested: tilt windows with gas alone following.
+
+**R2, R3 with random pairs in time** (followers by tilt, T draws; T = 16 to 4 096): R2 4.6 / 5.6 / 5.6 / 4.9 / 5.7 at β = 10 and 11 / 19 / 20 / 20 / 26 at β = 100, as good as `twin` at an eighth of
+the cost; R3 at β = 10 4.1 / 5.0 / 5.7 / 4.4 / 7.0. R3 at β = 100, with the energy box binding, 30 / 15 / 33 / 55 / ×: growing, where `traj16` with `twin` gives 16 / 5.7 / 8.2 / 13.
+So R0–R3 do not need the tilt except where the energy box binds.
+
+**R5: meshed grid, one step** (N = 16 / 64 / 256 / 1 024 / 4 096; net export of one half):
+
+| lines binding at the optimum | smoother | additive | tilt cells | tilt cells, lines at their limit held |
+|---|---|---|---|---|
+| none | × at all | 17 / 174 / × / × / × | **3.9 / 6.2 / 4.9 / 6.9 / ×** | |
+| 5 % | × at all | 17 / 81 / 152 / × / × | **3.9 / 4.5 / 5.7 / 6.9 / ×** | 3.9 / 5.0 / 5.8 / 9.4 / × |
+| 20 % | × / 314 / × / × / × | 18 / 16 / 34 / 37 / × | 4.4 / 4.6 / 8.6 / 14.2 / × | 4.5 / 5.8 / 11 / × / × |
+
+- The potentials follow by a fixed operator (a solve on the cell and a halo, the leak taken by the units of the ring); cost exponent 1.34 over 64–4 096, about 1.2 at the top.
+- N = 4 096 is unresolved everywhere (52–256 sweeps). At 20 % the growth is 1.9 and 1.65 per factor 4: inside the failure rule, but doubtful.
+- With binding lines the draws no longer grow with the cell (20 %: they shrink, 0.21 to 0.10): the nearest line wall stops them, and the blocking lines are spread out, so
+  cells cannot be cut along a few of them. Open remedy: random long-range exchanges with a flat cost, or draws that go on past a line by holding it from there on.
+- Cooling to the optimum: 4–8 sweeps per doubling of β at N = 16 to 256.
+
+**Revised reading of the two ingredients.** (1) Exchanges between *marginal* units (cost-flat, nothing pinned has to move), (2) partners at *all* distances, O(1) draws per slot and
+sweep. Where both hold, plain pairs mix in O(log) sweeps and are cheapest. Tilt cells are for couplings that pairs cannot cross: binding energy boxes, lines, networks.
+
+**Next.** The gas-only pair move with O(T) draws per unit on the real 40-node dispatch, against the known equilibrium of H23 (hydro half-year contrast −10.15 TWh, PHS −0.95). Only
+this tells whether the network adds a barrier of its own.
