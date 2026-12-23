@@ -73,10 +73,24 @@ $O(TN\log N)$ up to logarithms per sweep at one draw per node and step.
 **Direction.** One step, one internal cell of a fixed binary tree over the nodes: the gas units of one half gain $E$
 MW in total, those of the other half lose $E$, each half by one common shift of the logits of its utilizations. Only
 units strictly inside their box take part. The flows follow by a fixed linear operator (the whole component, or the
-cell with a halo, where the gas units of the ring take what leaks). **Compensation.** The log-Jacobian
+cell with a halo of one line hop or of half the cell's extent (`grown_halo`), where the gas units of the ring take what leaks). **Compensation.** The log-Jacobian
 $\sum_i\log w_i-\log W$ per half, $w_i=\kappa_i y_i(1-y_i)$, $W=\sum_i w_i$. **Draw.** Slice sampling on the
 interval of feasible $E$. **Cost.** $O(TN\log N)$ per sweep with the local operator below a bounded number of
 global top cells; $O(TN^2)$ with global operators.
+
+## `gloop`: loop flows over the DC links
+
+**Status: missing** in the sampler: the kernel exists in array form (`device/src/gloop.jl`, test
+`device/test/test_gloop.jl`) and is not scheduled or compiled. Models without line and link losses only.
+
+**Direction.** One step, one independent loop of the graph whose nodes are the AC components and whose edges are the DC
+links (a fundamental cycle basis; a link inside one component is a loop by itself): $t$ MW over one link, back over the
+others and the AC lines, with the angle change that carries the links' injections. No unit output and no nodal residual
+changes. **Compensation.** None (a fixed direction). **Draw.** Exact over the part of the line on which every link of the
+loop is within its capacity, with the kinks of the line limits; a state outside stays.
+**Cost.** $O(L)$ per draw, every loop once per step: $O(TKL)$ with $K$ loops (7, 22, 3 at 40, 76, 256 nodes).
+**Status: deviation** from the scaling rule if $K$ grows with $N$; it then needs a local return or a bounded number of
+loops per step.
 
 ## `xloc` and `xlocc`: localized cross-node pairs
 

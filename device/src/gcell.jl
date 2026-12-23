@@ -132,8 +132,11 @@ function random_merges(rng, N, ea, ek)
     return merges
 end
 
-"The tree with the flow operator of every cell. d0: depth from which a cell inside one component is local."
-function gas_tree(G::GridTemplates, sys, levels; d0::Int=typemax(Int), halo::Int=1, merges=nothing)
+"""
+The tree with the flow operator of every cell. d0: depth from which a cell inside one component is local; halo: the line
+hops of a local cell's domain beyond the cell, a number or a function (neighbour lists, cell nodes) -> hops (`grown_halo`).
+"""
+function gas_tree(G::GridTemplates, sys, levels; d0::Int=typemax(Int), halo=1, merges=nothing)
     N = sys.N
     GS = ML.GridSolver(sys)
     comp = GS.comp
@@ -175,7 +178,7 @@ function gas_tree(G::GridTemplates, sys, levels; d0::Int=typemax(Int), halo::Int
         D = Set(all_)
         if !isglobal
             front = collect(all_)
-            for _ in 1:halo
+            for _ in 1:(halo isa Integer ? halo : halo(nbr, all_))
                 front = unique([m for n in front for m in nbr[n] if !(m in D)])
                 union!(D, front)
             end
@@ -208,6 +211,23 @@ function gas_tree(G::GridTemplates, sys, levels; d0::Int=typemax(Int), halo::Int
         end
     end
     return GasTree(cells, comp, opts)
+end
+
+"Half the cell's extent in line hops (the largest hop distance between two of its nodes), at least one."
+function grown_halo(nbr, nodes)
+    far = 0
+    for a in nodes
+        dist = Dict(a => 0); queue = [a]; left = Set(nodes); delete!(left, a)
+        while !isempty(queue) && !isempty(left)
+            x = popfirst!(queue)
+            for y in nbr[x]
+                haskey(dist, y) && continue
+                dist[y] = dist[x] + 1; push!(queue, y)
+                y in left && (delete!(left, y); far = max(far, dist[y]))
+            end
+        end
+    end
+    return max(1, cld(far, 2))
 end
 
 # ---------------------------------------------------------------------------

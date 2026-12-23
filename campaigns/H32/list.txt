@@ -1,0 +1,28 @@
+campaigns/H32/configs/n40_t24.toml script device/scripts/ladder_real.jl GN+O 10000 start=start_n40.h5 seed=1
+campaigns/H32/configs/n40_t24.toml script device/scripts/ladder_real.jl GN+O 10000 start=start_n40.h5 seed=2
+campaigns/H32/configs/n40_t24.toml script device/scripts/ladder_real.jl LMG+O 10000 start=start_n40.h5 seed=1
+campaigns/H32/configs/n40_t24.toml script device/scripts/ladder_real.jl LMG+O 10000 start=start_n40.h5 seed=2
+campaigns/H32/configs/n40_t24.toml script device/scripts/ladder_real.jl LMGH+O 10000 start=start_n40.h5 seed=1
+campaigns/H32/configs/n40_t24.toml script device/scripts/ladder_real.jl LMGH+O 10000 start=start_n40.h5 seed=2
+campaigns/H32/configs/n76_t24.toml script device/scripts/ladder_real.jl GN+O 10000 start=start_n76.h5 seed=1
+campaigns/H32/configs/n76_t24.toml script device/scripts/ladder_real.jl GN+O 10000 start=start_n76.h5 seed=2
+campaigns/H32/configs/n76_t24.toml script device/scripts/ladder_real.jl LMG+O 10000 start=start_n76.h5 seed=1
+campaigns/H32/configs/n76_t24.toml script device/scripts/ladder_real.jl LMG+O 10000 start=start_n76.h5 seed=2
+campaigns/H32/configs/n76_t24.toml script device/scripts/ladder_real.jl LMGH+O 10000 start=start_n76.h5 seed=1
+campaigns/H32/configs/n76_t24.toml script device/scripts/ladder_real.jl LMGH+O 10000 start=start_n76.h5 seed=2
+campaigns/H32/configs/n256_t24.toml script device/scripts/ladder_real.jl GN+O 6000 start=start_n256.h5 seed=1
+campaigns/H32/configs/n256_t24.toml script device/scripts/ladder_real.jl GN+O 6000 start=start_n256.h5 seed=2
+campaigns/H32/configs/n256_t24.toml script device/scripts/ladder_real.jl LMG+O 6000 start=start_n256.h5 seed=1
+campaigns/H32/configs/n256_t24.toml script device/scripts/ladder_real.jl LMG+O 6000 start=start_n256.h5 seed=2
+campaigns/H32/configs/n256_t24.toml script device/scripts/ladder_real.jl LMGH+O 6000 start=start_n256.h5 seed=1
+campaigns/H32/configs/n256_t24.toml script device/scripts/ladder_real.jl LMGH+O 6000 start=start_n256.h5 seed=2
+campaigns/H32/configs/n40_t24.toml script device/scripts/ladder_real.jl FG 500 start=start_n40.h5 seed=1
+campaigns/H32/configs/n40_t24.toml script device/scripts/ladder_real.jl FG+O 500 start=start_n40.h5 seed=1
+campaigns/H32/configs/n76_t24.toml script device/scripts/ladder_real.jl FG 500 start=start_n76.h5 seed=1
+campaigns/H32/configs/n76_t24.toml script device/scripts/ladder_real.jl FG+O 500 start=start_n76.h5 seed=1
+campaigns/H32/configs/n40_t24.toml script device/scripts/ladder_real.jl FC 400 seed=1
+campaigns/H32/configs/n40_t24.toml script device/scripts/ladder_real.jl FC+O 400 seed=1
+campaigns/H32/configs/n76_t24.toml script device/scripts/ladder_real.jl FC 400 seed=1
+campaigns/H32/configs/n76_t24.toml script device/scripts/ladder_real.jl FC+O 400 seed=1
+campaigns/H32/configs/n256_t24.toml script device/scripts/ladder_real.jl FC+O 400 seed=1
+campaigns/H32/configs/n40_t3.toml script device/scripts/ladder_real.jl FC+O 300 seed=1

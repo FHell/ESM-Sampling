@@ -5,8 +5,10 @@
 #
 # RUN: a run directory with history.csv and ladder.txt (ladder_real.jl; the campaign's collected runs/*), or
 # `ARM:N:T:file.h5[,continuation.h5...]` for the histories of gpair_check.jl / upair_check.jl.
-# Prints the tables and writes nothing.
+# Prints the tables and writes nothing. The last table is an addition (campaign H32, move_ladder.md §13: Sokal's τ grows with
+# the run length); the estimator of campaigns/H31/campaign.toml is the table before it, unchanged.
 using ESMSampling, Statistics, Printf, TOML
+include(joinpath(@__DIR__, "lagtau.jl"))
 const H5 = ESMSampling.HDF5
 
 const OBS = ("Khyd", "Kphs", "exph", "op", "dump", "gas")
@@ -115,6 +117,9 @@ function main(specs)
                 # spread: the meeting time of each pair (one chain of each start)
                 out["pairs_$o"] = [meeting(r.X[o], [i], [h + i], 2XC)[1] for i in 1:h]
             end
+            for o in ("op", "gas", "dump")
+                out["drift_$o"] = trend_sd(tail(vec(mean(r.X[o]; dims=1)), 0.25))
+            end
             for o in ARRIVE
                 out["arr_$o"] = holds(smooth(vec(mean(r.X[o]; dims=1))) .- ref[o], tol[o])
             end
@@ -126,14 +131,20 @@ function main(specs)
     end
     f(t) = t === nothing ? "-" : string(t)
     println("\nmeeting time of the two start groups, sweeps (\"-\": not met); at x = 0.05; wide: x = 0.1, tight: x = 0.03; pairs: one chain of each start, x = 0.1; rms: normalised gap, second half")
-    @printf("%-5s %5s %-5s %6s | %6s %6s %6s %9s %6s | %6s %6s %6s %9s %6s\n", "N", "T", "arm", "sweeps",
-            "Khyd", "wide", "tight", "pairs", "rms", "Kphs", "wide", "tight", "pairs", "rms")
+    @printf("%-5s %5s %-5s %6s | %6s %6s %6s %9s %6s | %6s %6s %6s %9s %6s | %s\n", "N", "T", "arm", "sweeps",
+            "Khyd", "wide", "tight", "pairs", "rms", "Kphs", "wide", "tight", "pairs", "rms",
+            "drift over the last quarter, sd (! above 1: not level): op gas dump")
     keys_ = sort(collect(keys(res)); by=k -> (k[3], k[1], k[2]))
     for k in keys_
         o = res[k]
-        @printf("%-5d %5d %-5s %6d | %6s %6s %6s %9s %6.3f | %6s %6s %6s %9s %6.3f\n", k..., o["sweeps"],
+        @printf("%-5d %5d %-5s %6d | %6s %6s %6s %9s %6.3f | %6s %6s %6s %9s %6.3f |", k..., o["sweeps"],
                 f(o["meet_Khyd"]), f(o["wide_Khyd"]), f(o["tight_Khyd"]), join(f.(o["pairs_Khyd"]), "/"), o["rms_Khyd"],
                 f(o["meet_Kphs"]), f(o["wide_Kphs"]), f(o["tight_Kphs"]), join(f.(o["pairs_Kphs"]), "/"), o["rms_Kphs"])
+        for q in ("op", "gas", "dump")
+            d = o["drift_$q"]
+            @printf(" %6.2f%s", d, abs(d) > 1 ? "!" : " ")
+        end
+        println()
     end
     println("\narrival time at the reference, sweeps (4-chain mean; \"-\": not arrived)")
     @printf("%-5s %5s %-5s | %6s %6s %6s %6s %6s\n", "N", "T", "arm", ARRIVE...)
@@ -161,4 +172,49 @@ function main(specs)
     end
 end
 
-isempty(ARGS) ? println("usage: h31_table.jl RUN... (see the header)") : main(ARGS)
+const LAGOBS = ("Khyd", "Kphs", "exph", "op")
+const POOLARMS = ("FG", "FG1", "FGKF")
+
+"""
+The pooled lag estimate (lagtau.jl) on the late halves: per size, σ²_c pooled over the lines of FG, FG1, FGKF; every line cut
+to the same number of late sweeps (that of the shortest of the pool). FC lines (H32) use the same variances.
+"""
+function lag_table(specs)
+    runs = map(load, specs)
+    println("\npooled lag estimate, τ_K = 1 + 2 Σ ρ(k ≤ K) on the late halves, variance per chain pooled over FG, FG1, FGKF of the size",
+            " (L: lower bound, E: standard error above a quarter; lines must have met)")
+    println("exph start check (lagtau.jl; chains against their common mean): S their spread is beyond the errors from τ_K, D first and",
+            " last fifth of the late half differ; either: the τ of exph is not one")
+    @printf("%-5s %5s %-5s %6s %5s |%s | %s\n", "N", "T", "arm", "late", "K",
+            join((@sprintf(" %-36s", "$o: τ_100, τ_K (ρ(K))") for o in LAGOBS)), "exph: spread fifth flag")
+    for (N, T) in sort(unique((r.N, r.T) for r in runs))
+        rs = [r for r in runs if (r.N, r.T) == (N, T)]
+        pool = [r for r in rs if r.arm in POOLARMS]
+        isempty(pool) && continue
+        n = minimum(size(r.X["Khyd"], 2) for r in pool) ÷ 2
+        late(x) = x[:, size(x, 2)-min(n, size(x, 2))+1:end]
+        for r in sort([r for r in rs if r.arm in (POOLARMS..., "FC")]; by=r -> r.arm)
+            m = min(n, size(r.X["Khyd"], 2) ÷ 2)
+            K = max(100, m ÷ 20)
+            @printf("%-5d %5d %-5s %6d %5d |", N, T, r.arm, m, K)
+            for o in LAGOBS
+                v = lag_var([late(p.X[o]) for p in pool])
+                l = lag_line([r.X[o][:, end-m+1:end]], v; Kl=K)
+                @printf(" %-36s", l === nothing ? "too short" :
+                        @sprintf("%.1f±%.1f%s, %.1f±%.1f%s (%.2f)", l.short.τ, l.short.se, lag_flag(l.short), l.long.τ, l.long.se,
+                                 lag_flag(l.long), l.long.ρ))
+            end
+            v = lag_var([late(p.X["exph"]) for p in pool])
+            x = r.X["exph"][:, end-m+1:end]
+            l = lag_line([x], v; Kl=K)
+            if l !== nothing
+                ref = fill(mean(x), size(x, 1))
+                c = start_check([x], v, l.long.τ, ref)
+                @printf(" | %5.2f %6.2f %s", c.spread, c.fifth, start_flag(c))
+            end
+            println()
+        end
+    end
+end
+
+isempty(ARGS) ? println("usage: h31_table.jl RUN... (see the header)") : (main(ARGS); lag_table(ARGS))

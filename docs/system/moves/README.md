@@ -11,7 +11,7 @@ family name and whether the device port has it.
 | document | families | role |
 |---|---|---|
 | [coordinates.md](coordinates.md) | `atom`, `unit`, `potential`; commitment atoms | single coordinates: the irreducible core of the move set |
-| [pairs.md](pairs.md) | `pair`, `xpair`, `gpair`, `rupair`, `xloc`, `xlocc`, `spair` | injection-balanced shifts between two units, at one node, across nodes, or across two steps |
+| [pairs.md](pairs.md) | `pair`, `xpair`, `gpair`, `rupair`, `gnear`, `gcell`, `gloop`, `xloc`, `xlocc`, `spair` | injection-balanced shifts between two units, at one node, across nodes, or across two steps |
 | [cells.md](cells.md) | `cell`, `cellpair` | coarse spatial directions embedded at the fine level (multigrid atoms) |
 | [transport.md](transport.md) | `tpot`, `tmode`, `tline`, `tcut`, `tmode0`, `tline0`, and `tpotL`, `tmodeL`, `tlineL`, `tcutL` | transport in space with share-preserving, learned or no compensation |
 | [storage.md](storage.md) | `tsoc`, `tsocL`, storage plateau and shape moves, `slong`, `slevel`, `traj`, `upair`, `sxpair`, `sxlong` | transport in time: states of charge over one instant, a dyadic block, any cyclic interval, or the whole trajectory (a level shift, or a draw of the whole cycle with the node's follower); and between two storage units across nodes with the flows re-routed |
@@ -76,6 +76,7 @@ step over all their coordinates, the dyadic storage blocks $O(T\log T)$ steps pe
 | `gpair`, `rupair` | none (device only) | array form only (`device/src/gpair.jl`), not scheduled or compiled |
 | `gcell` | none (device only) | array form only (`device/src/gcell.jl`), not scheduled or compiled |
 | `gnear` | none (device only) | array form only (`device/src/gnear.jl`), not scheduled or compiled |
+| `gloop` | none (device only) | array form only (`device/src/gloop.jl`), not scheduled or compiled |
 | `sxpair` | all, with `storage_xpair > 0` (SoC form, complete level) | `:sxpair` (cross-node), `:sxpairn` (same node); no requirement tracking |
 | `sxlong` | all, in the long-range storage sweep with `storage_xlong > 0` | `:sxlong`, `:sxlongn`; no requirement tracking; in the first-exit region |
 | `amode`, `amode0`, `amodeL` | adaptive | as `:tdir`, `:tdir0`, `:tdirL` (modes learned on the host) |

@@ -10,6 +10,7 @@ include(joinpath(@__DIR__, "..", "scripts", "gcell_check.jl"))
 using Test
 
 const cfgpath = length(ARGS) >= 1 ? ARGS[1] : "campaigns/H31/configs/n76_t24.toml"
+const HALO = get(ENV, "GCELL_HALO", "1") == "grown" ? DV.grown_halo : 1     # grown: the domains of arm LMGH
 cfg = ML.load_config(cfgpath)
 cfg.cache_dir = get(ENV, "UPAIR_CACHE", "results/upair/cache"); cfg.cache_mirror = ""
 V = upair_setup("far"; cfg)
@@ -25,7 +26,7 @@ S.ω[rand(rng, size(S.ω)...).<0.05] .= 1.002
 r = copy(DV.cost_parts(M, S)[1])
 op(S) = DV.cost_parts(M, S)[2].op
 merges = DV.gas_merges(N, collect(zip(G.bus0, G.bus1)), collect(zip(G.lbus0, G.lbus1)), V.P.E.parts[1:end-1])
-tr = DV.gas_tree(G, V.P.E.sys, V.P.E.parts[1:end-1]; d0=0, halo=1, merges)
+tr = DV.gas_tree(G, V.P.E.sys, V.P.E.parts[1:end-1]; d0=0, halo=HALO, merges)
 law = DV.near_law(GN, merges)
 β = V.P.βv
 tol = 1e-11 * maximum(abs.(op(S))) + 1e-3
