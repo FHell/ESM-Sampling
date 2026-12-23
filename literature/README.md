@@ -1,6 +1,6 @@
 # Literature: n log n sampling and what is near our problem
 
-46 papers from arXiv (2026-12-22/23). The PDFs are not versioned; `ids.txt` lists arXiv id and file name (`https://arxiv.org/pdf/<id>`). What they give for the dispatch is worked out in [../theory/](../theory/README.md).
+48 papers from arXiv (2026-12-22/23). The PDFs are not versioned; `ids.txt` lists arXiv id and file name (`https://arxiv.org/pdf/<id>`). What they give for the dispatch is worked out in [../theory/](../theory/README.md).
 **Read**: C = the statements and the proof used were read closely; S = the statement used was read; A = abstract, or skimmed only, not relied on in a proof.
 
 ## Exchange walks with one conservation law (the "n log n proofs")
@@ -75,3 +75,9 @@
 |---|---|---|
 | Neumann, Brown 2019, [1907.10548](https://arxiv.org/abs/1907.10548) | heuristics for line expansion with impedances updated between linear programs, PyPSA's procedure; within 1.5 % of an exact formulation in a German case | S |
 | Degleris, El Gamal, Rajagopal 2024, [2404.01255](https://arxiv.org/abs/2404.01255) | network expansion by gradients through the dispatch; not convex; lower bounds from a relaxation | S |
+
+## Two temperatures: the capacity step
+| paper | gives | read |
+|---|---|---|
+| **Stoltz, Vanden-Eijnden 2018, [1708.08800](https://arxiv.org/abs/1708.08800)** | temperature-accelerated molecular dynamics, the scheme of our capacity step: exponential convergence at nearly the rate of the averaged dynamics (Theorem 2), error of the stationary law linear in the ratio of speeds (Theorem 3); smooth, compact, constants not explicit | S |
+| A multiscale perspective on maximum marginal likelihood estimation 2024, [2406.04187](https://arxiv.org/abs/2406.04187) | slow and fast Langevin with bounds uniform in time under strong convexity | A |

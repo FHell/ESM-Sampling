@@ -1,12 +1,13 @@
 # 13. Line expansion
 
 2026-12-23. The project owner, on [12](12_sparsity.md): *line capacity expansion is a typical use case for PyPSA.* Note 12 only says that it is not in the model.
-Status: Prop. 11 is short and proved here, read by nobody else. The examples are one triangle of lines, solved exactly (`scripts/check_lines.py`, 2 s). Nothing was run on the real grid. That the limit becomes a fixed one on the angles was known in the project ([formulations.md](../docs/system/formulations.md) §3).
+Status: Prop. 11 is short and proved here, read by nobody else. The examples are one triangle of lines, solved exactly (`scripts/check_lines.py`, 2 s). A test on the 40-node grid is in §13.6. That the limit becomes a fixed one on the angles was known in the project ([formulations.md](../docs/system/formulations.md) §3).
 
-**In short.** There are two different problems, and the choice between them belongs to the project owner.
+**In short.** There are two different problems; the project owner keeps both.
 - **Impedances fixed** while the capacity varies, as in each single solve of PyPSA: still one linear program. A line is a hub like any other, and note 12 applies unchanged.
 - **Impedances that follow the capacity**, the physical case: *at given capacities* the dispatch is exactly the problem of notes 01 to 11, so nothing proved there is lost. But dispatch and capacities together are no longer convex, and there can be several separate optima.
 - With the project's two temperatures this moves the whole difficulty into the capacity chain, which has no time dimension.
+- **On the 40-node grid only one optimum was found** (three variants, eight far-apart starts each, §13.6).
 
 ## 13.1 Impedances fixed
 $|f_{lt}|\le k_l$ is one more limit repeated over all steps. The hub sits on an edge, touches two nodes, and stays local in space.
@@ -51,7 +52,7 @@ As a transport model, and with a common factor on all three lines, the same case
 | capacity temperature, default $\beta_k=4\cdot10^{-8}$/€ | 25 MEUR | 0.4 units: not noticed |
 
 - *At one temperature*, with $\beta_v$, Theorems 7, 8 and 11 fail for dispatch and capacities together, and any local move of the capacity can be stuck for good.
-- *With two temperatures* only humps of several times 25 MEUR matter. Humps of many lines can add up, so this has to be looked at on the real grid.
+- *With two temperatures* only humps of several times 25 MEUR matter. Humps of many lines can add up; on the real grid none was found (§13.6).
 - With whole circuits instead of continuous capacities, finding the optimum is NP-hard (Moulin, Poss, Sagastizábal 2010, abstract only). So nothing like a general $n\log n$ theorem can be expected at low capacity temperature. For continuous capacities I know of no such statement.
 
 ## 13.4 PyPSA's own procedure
@@ -72,7 +73,42 @@ At that end the true cost still falls by 67 000 € per MW and year. The case is
 - **Following a capacity step is easier than for a unit:** hold the angles. All limits and the voltage law stay satisfied at every step, and only the balances of the two end nodes change, $2T$ numbers. Units at these nodes or an exchange across the line take that up, with the weights of 12 §12.4.
 - **Everything computed from the impedances has to be renewed after a capacity step:** the angle patterns of pairs, joint exchanges and loops. The impedances are the same at all time steps, so this costs $O(N^2)$ once for $O(N)$ dense patterns, not once per step. For $T>N$ that is within $O(TN)$.
 
-## 13.6 Open
-1. **How rough is $V$ on the real grid?** Descend with the slope of Prop. 11 from far-apart line capacities on the 40-node grid with a few dozen steps, and compare the end points and the humps between them with $1/\beta_k$. Minutes of small linear programs. Not run.
-2. A bound for the capacity chain if $V$ is convex up to an error $\Delta$: the simple one loses $e^{\beta_k\Delta}$ with $\Delta$ summed over all lines. Wanted: only the humps within one mesh count.
-3. The averaging error of the two temperatures (problem D of the handover), now for a landscape that is not convex.
+## 13.6 How rough is the cost on the real grid?
+2026-12-23, `scripts/line_landscape.py`, about 4 min per variant on 8 cores. 40 nodes, 79 lines, 2013, 12 days of 4 steps. Gas, wind, solar and battery capacities and the dispatch are optimised for given line capacities; every line may grow to three times its size, impedances follow. Left out: hydrogen, line losses, storage over more than a day (reservoirs have a yearly budget). Eight far-apart starts (as today, all double, all triple, random halves tripled, random sizes), descent with the full linearisation.
+
+| variant | lines added, GW | spread of the 8 end costs, MEUR/a | largest difference on one line, GW | hump between end points | PyPSA's iteration above the optimum, MEUR/a |
+|---|---|---|---|---|---|
+| as in the model | 177 | 0.07 | 0.4 | none | 35 to 44 (0.04 %) |
+| ratings times 0.7 | 171 | 0.22 | 0.6 | none | 88 to 125 (0.1 %) |
+| the same, sites of wind, solar and batteries fixed for a strong grid | 280 | 0.50 | 0.1 | none | 247 to 270 (0.2 %) |
+
+- **One optimum in all three variants.** The starts were 4 600 to 16 000 MEUR/a above it in the first. The two optima of the triangle do not show up here.
+- **Convex wherever looked:** half way between random pairs of line capacities around the optimum (spread 10 % and 30 %, 24 pairs, first two variants) the cost was always below the mean of the ends, by 17 to 280 MEUR/a.
+- That is evidence for this grid and these steps, not a proof. Humps between other points are possible.
+
+**What freezing the impedances costs.** Impedances fixed at the optimum, line capacities spread around it:
+
+| spread of the capacities | true cost above the optimum, MEUR/a | frozen minus true: mean | standard deviation |
+|---|---|---|---|
+| 10 % | 330 to 910 | 100 to 120 | 50 to 55 |
+| 30 % | 720 to 2 740 | 310 to 400 | 140 to 180 |
+
+In units of $1/\beta_k=25$ MEUR the standard deviation is 2 at a spread of 10 % and 6 to 7 at 30 %. So the frozen ensemble is a recognisably different one: it charges roughly a fifth more for leaving the optimum. For comparison, the ensemble as a whole is allowed an excess of about one unit per capacity, some 300 units.
+
+## 13.7 Both versions, and what can be proved for each
+The owner keeps both (2026-12-23), and accepts established heuristics where they make proofs possible.
+
+| | impedances frozen at a reference | impedances follow |
+|---|---|---|
+| cost over the capacities | convex, always | convex on the 40-node grid as far as seen, not in general |
+| dispatch at given capacities | 08, 10, 11 | the same |
+| relaxation of the capacities | [14](14_capacity_chain.md), Theorem 12 | the same theorem **if** the cost is convex; otherwise open |
+| error | the table above | none |
+
+- **Proposal:** prove for the frozen version, sample the following one. The slope of Prop. 11 costs nothing extra, and the frozen version is the reference for which the theory holds.
+- *Refreshing the reference now and then*, as PyPSA does, reduces the error, but the law sampled is then no longer one fixed density.
+- A bounded-perturbation argument from the frozen to the following version is useless: it loses $e^{\beta_k\cdot\rm range}$, here $e^{7}$ to $e^{27}$.
+
+## 13.8 Open
+1. More steps, hydrogen and seasonal storage, the 76-node grid; a search for humps in directions that weaken a line next to a congested one.
+2. A condition on a mesh under which the cost is convex. The triangle needs a line that is strengthened for one group of hours and overloads its neighbour in another.

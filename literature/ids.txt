@@ -44,3 +44,5 @@ hep-lat/9207003 grabenstein_pinn_1992_kinematics_mgmc
 0803.0988 daitch_spielman_2008_lossy_flow_interior_point
 1907.10548 neumann_brown_2019_transmission_heuristics
 2404.01255 degleris_etal_2024_gradient_network_expansion
+1708.08800 stoltz_vandeneijnden_2018_tamd
+2406.04187 multiscale_maximum_marginal_likelihood_2024
