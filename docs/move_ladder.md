@@ -197,12 +197,55 @@ random pairs in time with only the node's gas unit following. Runs: `device/scri
 - **The plateau is set by the rest of the state.** Hydro trajectories of the `traj` state put into the control state return to about −9.3 in 1–3 sweeps; the reverse goes to about
   −10.0 in 3–5. So the stored energy is in equilibrium *given* the rest, and a slow variable sits outside the storage nodes' gas–storage pairs.
 - Most of the missing 0.8 TWh is one unit, 104 (−4.65 against −5.37). In far start A the gas unit at its node is at zero in 97–99 % of the steps: the only follower is pinned.
-- PHS: only 3 of 21 units have a gas unit at their node (2.03 of 2.14 TWh); all 16 hydro and 40 H2 units do.
+- `:upair` covers the long units only (`storage_long_hours`): 3 of 21 PHS units (2.03 of 2.14 TWh), all 16 hydro and 40 H2 units. Every node has a gas unit.
 - Cost: `:upair` 0.07–0.10 s per sweep against 8–10 s for the fast families. The range scan is O(T) per draw, so O(T²) per unit and sweep: outside the scaling rule at fine steps
   until a segment tree replaces it.
 
-**Reading (a hypothesis, not tested).** `:upair` leaves every node's injection in every step unchanged. The seasonal pattern of exports between nodes, i.e. where the gas is burnt in
+**Reading (a hypothesis; tested in §10: right about the flows, not about their half-year means).** `:upair` leaves every node's injection in every step unchanged. The seasonal pattern of exports between nodes, i.e. where the gas is burnt in
 which half-year, then moves only by the local families. Gas costs the same at every node, so these directions are cost-flat too, up to the lines.
 
 **Next.** (a) Which group of variables holds the plateau: transplant gas, flows and the other units group by group. (b) Add gas-for-gas exchanges between nodes at all distances, and
 the two-step form of them (a node exports more in step a and less in step b).
+
+## 10. Results: gas exchanges between nodes remove the plateau (2026-12-23, login01)
+Same system as §9. New kernels (`device/src/gpair.jl`, array form, not scheduled; `device/test/test_gpair.jl`): `:gpair`, gas against gas between any two nodes in one step with the flows re-routed;
+`:rupair`, the `:upair` line with the gas unit of any node as follower. Runs: `device/scripts/group_transplant.jl`, `gpair_check.jl`; output `results/gpair/`.
+
+**What held the plateau** (one group taken from the `traj` state into the control state, gas covers the difference, then `:upair` alone; mean after 20 of 100 sweeps, TWh; equilibrium −10.15, unit 104 −5.35):
+
+| group taken over | hydro contrast | unit 104 |
+|---|---|---|
+| none | −9.34 | −4.64 |
+| all flows | −9.48 | **−5.31** |
+| half-year means of the flows | −9.03 | −4.54 |
+| non-gas generators / other storage / residuals (dump) | −9.08 / −9.15 / −8.71 | −4.59 / −4.62 / −4.59 |
+| flows + residuals | −9.84 | −5.32 |
+| flows + residuals + non-gas generators | −9.97 | −5.34 |
+| flows + residuals + non-gas + other storage | −10.14 | −5.35 |
+
+Flows are necessary (every combination with them fixes unit 104, none without does) but not sufficient; the total needs the split between gas and dump as well. It is the flows step by step, not their seasonal
+means. Some of each swap falls into the residual (up to 29 TWh for the flows, 16 for the residuals), so single rows are indicative.
+
+**With `:gpair`** (T·40 draws per sweep) and `:upair`; FG: with the fast families, UG: these two alone, all else held. Second half of each run:
+
+| start, arm | sweeps | hydro contrast (sd) | hydro level (sd) | PHS contrast | op, 10¹⁰ EUR | dump, TWh |
+|---|---|---|---|---|---|---|
+| control, UG | 400 | −10.13 (0.14) | 12.9 (0.53) | −0.958 | 5.960 | 35.4 |
+| control, FG | 99 | −10.12 (0.11) | 12.75 (0.75) | −0.954 | 5.960 | 35.4 |
+| `traj`, FG | 97 | −10.13 (0.11) | 12.72 (0.73) | −0.955 | 5.960 | 35.4 |
+| **far-apart starts, FG** | 206 | −10.12 (0.11) | 12.75 (0.76) | **−1.055** | **5.976** | **37.9** |
+| the same with `:rupair` | 189 | −10.14 (0.13) | 12.73 (0.76) | −1.025 | 5.970 | 37.4 |
+| benchmark H23 | | −10.15 (0.11–0.14) | 12.7 (0.75–0.79) | −0.95 | | |
+
+- **The seasonal hydro pattern mixes.** The control reaches the equilibrium in about 15 sweeps (not in 20 000 before), the equilibrated state stays, and the far-apart starts (+3.8 / −3.8) meet: −9.6 / −9.8 after 20–30 sweeps,
+  −10.0 / −9.9 after 40–50. Its autocorrelation time in equilibrium is about 3–5 sweeps (rough).
+- **The far starts are not equilibrated as a whole.** Dump is 8 TWh too high after 40 sweeps, 4 after 100, 2.4 after 180; the operating cost and the PHS contrast follow. It still falls, more slowly than exponentially.
+  Both starts share this excess, so their agreement does not show it: it has to be judged against the equilibrium.
+- `:rupair` is not needed; it speeds up the first sweeps and perhaps the tail a little (four chains do not settle that).
+- `:upair` and `:gpair` alone leave the far starts where the held variables put them (op ten times too high): the fast families are needed there.
+- `:gpair` moves 4.4 GWh (median) per draw; its draws end at the gas box (95 %) and at line limits (5 %).
+- **Cost.** 0.35 s per sweep against 8 s for the fast families, but O(N log N) per draw and T·N draws: O(TN² log N) per sweep, outside the scaling rule. At a fixed number of dense draws per step it would be inside, with fewer
+  exchanges per node as N grows. Nothing here says how the number of sweeps grows with T or N.
+
+**Next.** (1) What the slow tail of the far starts is. (2) How τ depends on the number of `:gpair` draws per step. (3) A form inside the scaling rule: gas-only tilt cells on the tree (R5's cells with the gas units alone
+moving), since pairs at a distance d need about as many draws as nodes to move a cell's total. (4) Then sizes: 40, 76, 256 nodes and 24 h to 3 h steps.
