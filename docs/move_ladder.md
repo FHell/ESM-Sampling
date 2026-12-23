@@ -448,3 +448,17 @@ Rules and predictions in `campaigns/H32/campaign.toml`; table `device/scripts/h3
 **(a) Exchanges, 40 → 76 nodes.** τ of the hydro contrast within 100 sweeps: N pairs (GN+O) 14 → 47, the combination with fixed halo (LMG+O) 16 → over 65, with growing halo (LMGH+O) 14 → over 60; with the long window at 76 nodes 46, 114, 95 (errors 15, 12, 17). So the combination is about two to two and a half times slower than the N pairs at 76 nodes, not the factor 1.4 of §13 (shorter runs, no loops), and the growing halo gains little. Net export at 76: 18, 65, 50 (errors 9, 11, 8).
 
 **Consequence.** Loop draws belong to the standard move set. Whether N pairs, and with them the combination, slow down further at 256 nodes is what the running arms show.
+
+**Full sweeps from the far starts at the largest sizes** (2026-12-23, 22:30; not paired by design, H31's arms beside it; operating cost, mean of the 20 sweeps up to s and of 4 chains, MEUR):
+
+| system | arm | s = 100 | 200 | 300 | 400 | 600 | 800 | s per sweep |
+|---|---|---|---|---|---|---|---|---|
+| 256 × 24 h | FC+O (combination inside the rule, loops) | 40 026 | 38 368 | 37 953 | 37 720 | | | 39 |
+| | FG (N pairs, no loops) | 38 027 | 37 361 | 37 073 | 36 911 | 36 741 | 36 662 | 47 |
+| | FGKF (N pairs, residual ends, no loops) | 39 025 | 37 171 | 36 833 | 36 703 | 36 605 | | 65 |
+| 40 × 3 h | FC+O | 87 070 | 87 052 | 87 051 | | | | 46 |
+| | FG | 87 205 | 87 158 | 87 142 | 87 135 | 87 118 | 87 113 | 45 |
+| | FGKF | 87 188 | 87 146 | 87 129 | 87 124 | 87 106 | 87 099 | 51 |
+
+- At 256 nodes the combination cools more slowly than the N pairs, by far more than the time per sweep makes up (400 sweeps of it, 810 MEUR above FG's 400). The grid has only 4 links and 3 loops, so loops cannot help much there. None of the arms is near equilibrium: the cost still falls and the hydro contrast still drifts.
+- At 40 nodes × 3 h it is below FG's and FGKF's cost of 800 sweeps after 100, and level: the loops are what was missing there.
