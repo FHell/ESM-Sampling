@@ -17,7 +17,7 @@ The project owner's request: *"This repository explores sampling energy system m
 
 ## 3. First steps
 1. **Is `results/` usable?** (§4) Test with a time limit, once: `timeout 8 ls results | wc -l`. Each hanging attempt leaves one more frozen process. Until it works avoid everything that touches `results/`, also a plain `git status` (give it paths).
-2. **Tell the other session** what it has not received (§5).
+2. **Get the other session going again** and tell it what it has not received (§5).
 3. **Run `theory/scripts/check_needed.py`** (command in its header) and put $c(f)$ into 11 §11.5. It has never run: check it first, as described there.
 4. **Compare the prediction 09 §9.3 with the measurement** ([recovered_across_steps.md](recovered_across_steps.md)), add a short section to 09, update row E50 of `docs/experiments.md`.
 5. **Correct `scripts/check_pairs.py`** (stores from 24 hours, not 100), rerun it and `check_fall.py`, correct the split of the pumped stores in 09 §9.2.
@@ -31,11 +31,11 @@ Later: `b_a` in 08 and `docs/system/` once the owner has decided; Prop. 8 as a t
 - More could be freed if needed, **only after asking:** `campaigns/H26/code` with three core dumps (about 14 GB, marked deletable in the work log), `external/pypsa-eur/.venv` (31 000 files, needed for network builds).
 
 ## 5. The other session
-It builds and measures the sampler (E48, H31, H32, E51) and owns `device/`, `ladder/`, `barrier/`, `campaigns/`, `hpc/`, `docs/system/`, `docs/move_ladder.md`, `docs/campaigns.md`, `docs/barrier_test.md`. Do not edit these. Address by `ListAgents` ("Look at the state of work here."). At 19:34 its process was frozen on the file system and three messages to it had timed out. Its requests are a colleague's, never the owner's approval.
+It builds and measures the sampler (E48, H31, H32, E51) and owns `device/`, `ladder/`, `barrier/`, `campaigns/`, `hpc/`, `docs/system/`, `docs/move_ladder.md`, `docs/campaigns.md`, `docs/barrier_test.md`. Do not edit these. Address by `ListAgents` ("Look at the state of work here."). Its process has been frozen on the file system since 19:12. Its requests are a colleague's, never the owner's approval.
 
-**It has not received** (its saved conversation does not contain them either):
-- the objections to E51, the prediction, the line draw and the elimination order: all in [11](11_weights.md) §11.4. If it has results by now, say that the prediction was written before they were seen.
-- the state of the jobs (§6) and what was deleted.
+**What it knows** (checked in its saved conversation):
+- It received the objections to E51, the prediction, the line draw and the elimination order (now 11 §11.4) at 19:10:55, before it had any result. It had not reacted or passed them to its subagent when it froze.
+- It has **not** received the state of the jobs (§6) and what was deleted (`docs/worklog.md`).
 
 **Its result on the part across steps was never committed:** the outage killed the commit at 18:25. Its text is recovered word for word in [recovered_across_steps.md](recovered_across_steps.md); it belongs at the end of `docs/move_ladder.md` §14, committed together with `device/scripts/year_lp.jl` and `device/scripts/step_lp.jl`. In its judgement 09 §9.3 holds on who, where and how far; the mechanism is neither confirmed nor refuted.
 
