@@ -3,7 +3,7 @@
 Second obstruction of [04_open.md](04_open.md) (§4.2), worked on 2026-12-23. Status: the statements below are proved here unless marked; nobody else has read them. A search (2026-12-23) found no earlier sampler built from simplex-tableau directions, which does not prove there is none.
 
 **In short.** With the voltage law, pair exchanges really can be slow, and a formula says when (§5.3). The right moves are joint exchanges: one unit moves, the price-setting units compensate and hold the binding lines still. With them the voltage law, losses and hard walls cost nothing at low temperature
-(Theorem 3, $n\log n$). In between, two partial results (§5.5, §5.6). **Not solved:** steps in which a price-setting unit or a further line is itself close to a limit; at the real temperature that is common.
+(Theorem 3, $n\log n$). For smooth walls a rule for the basis removes the network from the bound altogether (Theorem 6, §5.5), and a test on the extracted grids confirms it (§5.7). A partial result at any temperature (§5.6). Hard-walled steps in which a price-setting unit or a further line is itself close to a limit, which is common, are the subject of [06_near_degenerate.md](06_near_degenerate.md).
 
 ## 5.1 Setting
 
@@ -95,7 +95,15 @@ $$\frac1\lambda\ \le\ n\Big(1+\max_k\frac1{h_k}\sum_bL_ba_{bk}^2\Big).$$
 the inequality passes to the limit by lower semicontinuity as in their §5. $\square$
 
 - Against Theorem 1: of the $N+E$ walls all but those of the basic coordinates may be hard, and neither the voltage law nor losses matter. For the $B=E+1$ basic ones the condition number remains, about $10^5$ with real walls. The gain is one of kind, not yet of numbers.
-- *Any* basis of $W$ may be used, not only the optimal one. The basis with the largest determinant has $|a_{bk}|\le1$ for all entries (Cramer's rule), so the sum is at most $\sum_bL_b$: no ill-conditioned loadings, whatever $\kappa_W$. But then the smooth walls sit on coordinates that may well be at their limit.
+- *Any* basis of $W$ may be used, not only the optimal one, and there is a best rule:
+
+**Theorem 6 (choice of the basis).** Let every coordinate have a term $\varphi_i$ with $\varphi_i''\ge h_i>0$, the basic ones also $\varphi_b''\le\kappa h_b$. Measure each coordinate in its own width, $\tilde x_i=\sqrt{h_i}\,x_i$, and take a basis whose determinant in these units no exchange of one coordinate increases. Then all weighted tableau entries satisfy $|\tilde a_{bk}|\le1$ and
+$$\frac1\lambda\ \le\ n\Big(1+\kappa\max_k\sum_b\tilde a_{bk}^2\Big)\ \le\ n(1+\kappa B).$$
+
+*Proof.* Exchanging nonbasic $k$ for basic $b$ multiplies the determinant by $|\tilde a_{bk}|$ (Cramer), so at a local maximum none exceeds 1. In Theorem 4, $L_ba_{bk}^2/h_k\le\kappa\tilde a_{bk}^2$. $\square$
+
+No network, no margin, no number of binding lines, no imbalance $\kappa_W$: in the smooth setting near-degenerate steps cost nothing. For a quadratic energy $\kappa=1$. The rule in words: *tight coordinates are moved one at a time, wide ones compensate*. It must be the volume: taking simply the tightest independent coordinates first gives nearly dependent bases (tried: $10^4$ to $10^6$ sweeps in the test of §5.7, with the templates' loops only).
+Such a basis is found by a pivoted QR factorisation and a few exchanges.
 
 ## 5.6 A bound without temperature and curvature, up to a geometric factor
 
@@ -121,16 +129,34 @@ cones $\sigma$ in which $c$ is the $m$-th generator, and $\sum_\sigma\rho_{\sigm
 
 ## 5.7 What it suggests for the sampler
 
-**Basis exchanges.** For every step predict from weather and capacities alone (never from the current dispatch, or the draw is no longer exact) which lines bind and which units set the price, e.g. by a small linear program per step. Use the $N-1$ directions $\rho_k$ of that basis, next to the existing pairs. Each is a straight line, so the exact line draw applies as for
+**Basis exchanges.** For every step choose a basis by the rule of Theorem 6 (§5.5), from the widths of the units and lines in a pilot state or a prediction. It may adapt to the state if it is then held for a few sweeps; choosing it anew from the current dispatch at every draw changes the target (06 §6.3). Use the directions $\rho_k$ of that basis, next to the existing pairs. Each is a straight line, so the exact line draw applies as for
 pairs. Adding directions with fixed probabilities never makes the target wrong, and a wrong prediction costs only efficiency. For steps between two bases use both; the gap is at least that of each set times its share of the draws.
 
 - *Operations.* $\rho_k$ moves $r+2$ units and leaves the $r$ binding lines alone. Of the other lines only those whose slack is within reach need checking; (M) says what "within reach" is. At 76 nodes 2 to 13 of 130 lines are within 5 % of their limit in a step. Whether that keeps a sweep inside the scaling rule is not worked out; a dense update of all lines would not.
 - *Relation to the cells of the ladder.* A response-shaped cell whose halo takes up the change is the same idea with the halo chosen by distance. Here it is chosen by price: the compensating units are those that are free to move.
-- *Before building:* the certificate (03) can compare pairs with and without the $\rho_k$ on the extracted grids, and Prop. 1 can be evaluated on existing states. Neither has been run.
+
+**Test on the extracted grids** (`scripts/joint_check.py`, the quadratic proxy of 03 with *all* loops, dump held, 180 steps each; the basis of Theorem 6 from the proxy's widths). Sweeps of the slowest mode over the steps, and $\tau_{100}$ of the export over the AC lines and of the net export:
+
+| moves per step | draws | 40 nodes: median / 90 % / max | lines, net | 76 nodes: median / 90 % / max | lines, net |
+|---|---|---|---|---|---|
+| $N$ pairs + every loop | $N+K$ | 3.8 / 10 / 5 600 | 3.1, 3.5 | 16 000 / > 10⁶ / > 10⁷ | 18, 7.7 |
+| $4N$ pairs + every loop | $4N+K$ | 3.1 / 10 / 5 400 | 2.0, 1.4 | the same | 18, 4.9 |
+| **joint exchanges**, basis from the same mean state | 46, 97 | **2.5 / 3.0 / 4** | 3.1, 2.5 | **3.5 / 5.9 / 10** | 2.4, 2.7 |
+| the same, basis from one earlier state | 46, 97 | 3.0 / 5.1 / 11 | 3.5, 3.1 | 5.0 / 12 / 37 | 2.8, 3.3 |
+| the same, bases from two earlier states | 92, 194 | 1.3 / 1.8 / 3 | 1.8, 1.6 | 1.7 / 2.5 / 16 | 1.4, 1.7 |
+| one earlier state + $N$ pairs + loops | 86, 173 + $K$ | 1.3 / 1.9 / 6 | 1.6, 1.7 | 2.0 / 3.5 / 21 | 1.5, 1.9 |
+
+- *Loops drawn one by one are not enough.* The links are wide (15 GW), the lines they cross can be tight (a few MW): only combinations that leave the tight lines alone move far. The basis finds them. More pairs do not help.
+- *A joint exchange is mostly a pair with the right partner*, 90 % of the gas moves shift 2 units; the DC links re-route to hold the tight lines. The basis holds 3 lines and 4 links at 40 nodes, 15 and 9 at 76.
+- *One predicted basis is somewhat fragile*, two, or one with pairs, are not. (At 40 nodes the earlier state is one of the five that make up the mean, which flatters the prediction; at 76 one of many.)
+- *The margin (M) is indeed not there*: in the median step 30 (40 nodes) and 57 (76 nodes) of the 81 and 136 compensating coordinates can be carried to a limit by the others, 1 and 2 of them gas units. What the proxy confirms is Theorem 6, not Theorem 3.
+- *It does not solve the cost in operations*: a gas move changes the flow on 72 of 130 lines by more than 1 % (54 of 79 at 40 nodes). As built here it is as dense as a pair over the whole grid.
+- With the dump as a second kind of unit, and as a definition ready to build: [07_dump_exchange.md](07_dump_exchange.md).
+- Limits: a quadratic proxy, one step at a time, no storage; a prediction, not a measurement.
 
 ## 5.8 Open
 
-1. **Near-degenerate steps**, where (M) fails for a few basic coordinates. A natural target: a law that is a product up to a few coupled coordinates, treated by a comparison argument, with a constant exponential in "a few" at worst.
-2. **Flat directions**: units with nearly equal costs on a polytope cut by several lines. Theorem 3 says nothing; 02 §2.1 covers no lines. Proposition 2 would, given $S$.
+1. **Near-degenerate steps**, where (M) fails: worked on in [06_near_degenerate.md](06_near_degenerate.md). One critical wall is solved if all units press on it; in general the simplex basis can lose a factor $n$.
+2. **Flat directions**: units with nearly equal costs. Without lines solved in 06 (Theorem 5, case ii); cut by several lines open.
 3. $S$ for one energy balance.
-4. The number of price-setting units per step at the real temperature, hence the size of $\rho_k$: to be read off existing states.
+4. Joint exchanges whose compensating units and lines stay local, without losing the bound of Theorem 6.

@@ -77,7 +77,8 @@ nodes the first three do; the cost does not:
   low; the proxy underestimates the spread of the loops by about a quarter. The ranking of the arms is not affected as far as can be seen.
 - **The full sweep has the same gap.** In campaign H31 at 40 nodes × 24 h, arm FG (all plain families and N pairs), the line export has $\tau_{100}\approx63$ against 11 for the hydro contrast: the likely reason is that single links and angles, with the residuals
   taking the difference, hardly move loops. Whether a loop draw closes the gap there is not tested.
-- **Cost.** One draw per link and step, $O(L)$ each. The number of DC links does not grow with the grids used (8, 27, 4 at 40, 76, 256 nodes): $O(TN)$ per sweep, inside the scaling rule. Measured 0.007 of 0.59 s per sweep at 40 nodes, 0.28 of 2.2 s at 76 (37 loops, dense; the 22 independent ones suffice).
+- **Cost.** One draw per link and step, $O(L)$ each. The number of DC links does not grow with the grids used (8, 27, 4 at 40, 76, 256 nodes): $O(TN)$ per sweep, inside the scaling rule. Measured 0.007 of 0.59 s per sweep at 40 nodes, 0.28 of 2.2 s at 76 (37 loops, dense).
+- **Not all loops** (found later the same day). Loops were built as differences of transfer templates. The 37 span only 9 of the 22 independent loops at 76 nodes, 1 of 7 at 40: links inside one AC island are in no template. Everything in this section, computed and measured, holds those links fixed. With all of them, drawing loops one by one is no longer enough at 76 nodes in the proxy (05 §5.7, [07_dump_exchange.md](07_dump_exchange.md)).
 - Does it matter for the capacity scores? Not examined. Loop flows move no energy between regions, but they occupy line capacity.
 
 ## 3.5 Limits

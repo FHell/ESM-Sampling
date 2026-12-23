@@ -12,6 +12,7 @@ OBS=net: the net export (lines and links across the cut) instead of the export o
  K<n> n whole-grid pairs drawn with probability ~ |phi|^2 (the choice p_j ~ l_j of Theorem 1) instead of uniformly"""
 import os, sys, re, numpy as np, h5py
 from concurrent.futures import ProcessPoolExecutor
+from scipy.linalg import svd
 f = h5py.File(sys.argv[1]); g = lambda k: np.array(f[k]).T
 N, T = int(f["N"][()]), int(f["T"][()]); Df, Du = g("Df"), g("Du"); ptr, cols = g("cols_ptr"), g("cols") - 1
 bus0, bus1, ls, cap = g("bus0") - 1, g("bus1") - 1, g("ls"), g("cap"); nodes = g("nodes") - 1; kap = g("kappa"); phi = g("phi")
@@ -42,6 +43,33 @@ def pair_law(kind):                                       # probability of the u
     assert abs(P.sum() - 1) < 1e-9                        # one draw
     return P + P.T
 
+def all_loops():
+    """Every loop flow of 1 MW: (line flows in MW, link utilizations) per column, their number of independent ones, and the templates' line flows recomputed with the
+    same operator (they agree to 1e-5, too coarse for a rank). The templates hold only some of the loops (9 of 22 independent ones at 76 nodes, 1 of 7 at 40): a link
+    inside one AC island returns over the lines; a link between islands closes over a tree of islands (largest links); plus the templates' loops."""
+    lb, l0, l1 = g("lb"), g("lbus0") - 1, g("lbus1") - 1; isl = np.arange(N)
+    def join(a, b): isl[isl == isl[a]] = isl[b]
+    for a, b in zip(bus0, bus1): join(a, b)
+    comp = isl.copy(); tree = []
+    for e in np.argsort(-cap, kind="stable"):
+        if isl[l0[e]] != isl[l1[e]]: tree.append(e); join(l0[e], l1[e])
+    A = np.zeros((L, N)); A[np.arange(L), bus0] = 1; A[np.arange(L), bus1] = -1; flow = lb[:, None] * A @ np.linalg.pinv(A.T @ (lb[:, None] * A), rcond=1e-12, hermitian=True)
+    ids = {c: i for i, c in enumerate(np.unique(comp))}; J = np.zeros((len(ids), U))
+    for e in range(U): J[ids[comp[l0[e]]], e] += 1; J[ids[comp[l1[e]]], e] -= 1
+    out = []
+    for e in range(U):
+        if e in tree: continue
+        q = np.zeros(U); q[e] = 1
+        if tree: q[tree] -= np.linalg.lstsq(J[:, tree], J[:, e], rcond=None)[0]
+        q[np.abs(q) < 1e-9] = 0; assert np.abs(J @ q).max() < 1e-9
+        inj = np.zeros(N); np.add.at(inj, l0, -q); np.add.at(inj, l1, q); out.append(np.r_[flow @ inj, q / cap])
+    M = np.zeros((N, Kc)); M[node_of, np.arange(Kc)] = 1; ref = int(np.flatnonzero((np.abs(Df).sum(0) + np.abs(Du).sum(0)) == 0)[0]); M[node_of[ref]] -= 1
+    for e in range(U): M[l0[e]] -= cap[e] * Du[e]; M[l1[e]] += cap[e] * Du[e]
+    D = flow @ M; assert np.abs(D - Df).max() < 1e-3; n_ind = len(out)
+    for n in range(N):
+        for i, x in enumerate(col[n]): out += [np.r_[D[:, x] - D[:, y], Du[:, x] - Du[:, y]] for y in col[n][i + 1:]]
+    out = np.array(out); return out[np.unique(np.round(out, 6), axis=0, return_index=True)[1]].T, n_ind, D
+
 LAW = {k: pair_law(k) for k in "GN"}
 nc = np.array([len(col[n]) for n in range(N)])
 def widths(c, t):
@@ -70,7 +98,7 @@ def operators(c, t):
     Cs = np.array(Cs).T; ops["C"] = Cs @ Cs.T             # every cell once
     a = np.zeros(N + L + U); a[N:N + L] = across * wf
     if os.environ.get("OBS") == "net": a[N + L:] = acrossU * cap * wu
-    B = Q[:, keep]; B = B - B.mean(1, keepdims=True); u, s, _ = np.linalg.svd(B, full_matrices=False); u = u[:, s > 1e-9 * s[0]]
+    B = Q[:, keep]; B = B - B.mean(1, keepdims=True); u, s, _ = svd(B, full_matrices=False, lapack_driver="gesvd"); u = u[:, s > 1e-9 * s[0]]
     out = {k: u.T @ M @ u for k, M in ops.items()}; Hs = []
     for A, B_ in merges:
         A, B_ = A[isgas[A]], B_[isgas[B_]]

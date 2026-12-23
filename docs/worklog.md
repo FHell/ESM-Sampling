@@ -11,7 +11,11 @@ concrete next steps. Update it at the end of every work session.
 - The theorem's constant computed for the exchange arms of move_ladder.md §13 (E50) points to loop flows through the DC links as the slow part of the line export; confirmed with a loop draw at 40 and 76 nodes.
 - Kirchhoff's voltage law (`theory/05_joint_exchanges.md`): a formula for when pair exchanges are slow; joint exchanges that hold the binding lines (from the simplex tableau) mix in $O(n\log n)$ draws at low temperature with hard walls, voltage law and losses,
   as long as no price-setting unit or further line is near a limit. Paper work only, one exact three-unit check.
-- To do: judge the joint exchanges on the extracted grids with the certificate before building any; decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proof of Theorem 1 read by someone else.
+- Joint exchanges judged in the quadratic proxy on the 40- and 76-node grids (05 §5.7): slowest mode at most 10 sweeps at 76 nodes against more than 10⁴ for pairs with every loop drawn singly; as dense as pairs over the whole grid. The basis has to follow the widths (Theorem 6).
+- Steps near a change of basis (`theory/06_near_degenerate.md`): the simplex basis can lose a factor $n$; one balance with hard walls at its limit relaxes in four sweeps for all capacities, costs and temperatures under a sign condition (Theorem 5); bases that adapt to the state are covered if held for a few sweeps.
+- Correction: the templates' loops are 9 of the 22 independent ones at 76 nodes (1 of 7 at 40); the loop results of `theory/03` hold the other links fixed.
+- Prediction for the slow cost at 76 nodes, before its diagnosis (`theory/07_dump_exchange.md`): within the steps, DC links behind tight AC lines, few steps; and the joint exchange defined ready to build.
+- To do: compare the prediction with the diagnosis; joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder
 - The user put mixing at a fixed weather year before sampling weather years and cancelled the stochastic-weather runs: H30's two controls cancelled during

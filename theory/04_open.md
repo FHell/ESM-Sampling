@@ -18,7 +18,7 @@ exchange property holds, which leads to §4.2.
 
 ## 4.2 Kirchhoff's voltage law on a mesh (an obstruction of substance for pairs)
 
-**Worked out in [05_joint_exchanges.md](05_joint_exchanges.md).** Result: the obstruction belongs to the pair exchanges, not to the target. With joint exchanges that hold the binding lines, $n\log n$ is proved at low temperature away from degenerate steps; near-degenerate steps and flat directions stay open.
+**Worked out in [05_joint_exchanges.md](05_joint_exchanges.md).** Result: the obstruction belongs to the pair exchanges, not to the target. With joint exchanges that hold the binding lines, $n\log n$ is proved at low temperature away from degenerate steps. Steps near a change of basis: [06_near_degenerate.md](06_near_degenerate.md) (solved for one critical wall that all units press on, and for units of equal cost without lines; open in general). For smooth walls the choice of basis removes the network from the bound (05, Theorem 6).
 
 Put gas outputs and line flows side by side: the possible changes form a subspace $W$, and every limit is a box on one coordinate. Every $z\in W$ is a sign-consistent sum of *elementary vectors* of $W$, those of minimal support (Rockafellar).
 
@@ -58,4 +58,4 @@ Theorem 2 has the same problem: a step weighs all partners.
 
 ## 4.6 A question left by the runs
 
-Loop draws let the cost at 76 nodes fall by 10 million EUR in 200 sweeps, not finished (03 §3.4). Where does it level off, and do loops explain all of its slow part?
+Loop draws let the cost at 76 nodes fall by 10 million EUR in 200 sweeps, not finished (03 §3.4). Where does it level off, and do loops explain all of its slow part? A prediction, made before the diagnosis on the real states: [07_dump_exchange.md](07_dump_exchange.md).

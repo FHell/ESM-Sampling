@@ -19,7 +19,7 @@ $\Delta_i'^2+\Delta_j'^2=(1-2\theta(1-\theta))(\Delta_i+\Delta_j)^2$. Average ov
 
 - Equal boxes and equal linear costs: $a=1/3$, the rate of the simplex. So $O(n\log n)$ draws with hard walls.
 - $a\to0$ if boxes are very unequal: the small box saturates and all of the difference stays with the large one. The remedy is to split large units into blocks of the size of the
-  small ones, or §1.4 (b)'s choice of the first node.
+  small ones, or §1.4 (b)'s choice of the first node. For equal costs there is a better one: always exchange with the *largest* unit, then $n\log n$ holds for arbitrary boxes ([06_near_degenerate.md](06_near_degenerate.md), Theorem 5).
 - Not scripted; worked out on paper.
 
 ## 2.2 Networks: strongly log-concave distributions
