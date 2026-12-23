@@ -343,8 +343,16 @@ follows from lag differences, and **τ₁₀₀ = 1 + 2 Σ ρ(k) up to lag 100**
 
 - **A combination inside the rule comes within a factor 1.4 of N pairs** (hydro 1.43, export 1.44; errors 10–20 %), the other contrasts equal. From the far starts with the fast families it needs about 1.3 times the sweeps of H31's FG (hydro gap 0.1 after 50 against 38).
 - **Cost**, exchange only, seconds per sweep (4 chains, 4 threads) at 40 / 76 / 256 nodes: 0.42 / 1.04 / 4.1, N pairs 0.35 / 1.07 / 13.3. Work per step and node 122 / 147 / 164 (like log N), N pairs 119 / 206 / 736.
-- The export contrast is the slowest in every arm. Its τ falls steadily with the number of pairs over the whole grid when they act alone, hardly in the combination (99, 93, 88 with 0, 4, 16).
+- (See the correction at the end of this section: loop flows.) The export contrast is the slowest in every arm. Its τ falls steadily with the number of pairs over the whole grid when they act alone, hardly in the combination (99, 93, 88 with 0, 4, 16).
 - Trees redrawn between sweeps show no clear gain.
 - **40 nodes** (control state), hydro / export: 40 pairs 9 ± 5 / 80, cells + 4 9 / 77, the combination 15 ± 5 / 70. **So with N pairs the hydro τ grows from about 9 to about 38 sweeps from 40 to 76 nodes, all else held.** The two grids differ in more than size
   (76: six AC components, more lines at their limit), but this is no evidence of a flat τ in N.
 - At equilibrium at 256 nodes nothing is measured yet.
+
+**Correction (2026-12-23, later): the export column above is not a measure of the exchange.** Found by the theory notes (experiment E50, `theory/03_certificate.md`), recomputed from their histories for this note.
+- The export contrast (`exph`) counts the AC lines only. Power sent over a DC link and back over another link and the AC lines (a *loop flow*) changes it, but no unit's output and no node's balance. That is its slow part.
+- The **net export** (lines and links) is fast already with N pairs: τ (lags up to 20) 3.6 ± 0.4 sweeps at 40 nodes, 6.5 ± 1.7 at 76.
+- With one exact draw per loop and step added to the N pairs, `exph` itself falls to 2.7 ± 0.5 (40) and 4.5 ± 1.9 (76); net export, gas and hydro contrasts keep their means and τ within the errors.
+- At 76 nodes the export numbers of the table are also biased by the common start: without loop draws the four chains' means of `exph` differ by several TWh and still drift (mean 7.4, with loops 11.4), so the pooled variance and τ₁₀₀ are too low.
+- So "export 1.44" does not support the combination. Its hydro factor (1.43) stands. The net export of the combination is not measured; nor is a loop draw in the full sweep. The 76-node runs with loops are short (200 sweeps recorded).
+- **Consequences**: a loop draw joins the required moves; the net export replaces `exph` as the spatial observable (H32). The hydro τ (9 → 38 sweeps) and the slow part of the cost at 76 nodes are not explained by loops.
