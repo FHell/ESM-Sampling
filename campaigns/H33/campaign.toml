@@ -46,3 +46,22 @@ estimates = """ms per round on login01, 4 threads: 16x64 7, 16x256 27, 64x64 53,
 nodes. 256x64: 2.8 h and 94 s of linear programs. About 120 core-hours in all. States: about 6 GB under /p/tmp."""
 resume = "Rounds are keyed by seed and number: a stopped run continues with the same chain, bit for bit (checked: history and states equal)."
 collect = "bash hpc/collect.sh H33"
+amendment_k4 = """
+2026-12-24, 01:00, after the one-step runs at k = 1 and 2 (lines 33-52 up to 256 nodes) and an exploration on one grid (256 nodes, seed 2, the
+slowest): slowest of the common set 528 (k = 1), 114 (2), 53 (3), 38 (4), 51 (8) passes, 67 for k = 2 and 8 in turn. Before any other data at k = 4.
+READING: a collective direction keeps the tight limits it touches only if none of their Gamma variables is small, and P(r u < e) ~ e^k: with
+n tight limits a step is cut by about n^(-1/k), against a loss of about k in the step itself. The best k grows like log n.
+RUNS: list_k4.txt, 46 lines, the same code: one step 16 to 1 024 nodes, seeds 1-4; grid x time as before, seeds 1-3; k = 4.
+PREDICTION: one step, k = 4: R (16 -> 1 024) at most 2.5 and the seeds within a factor 2 of each other at 256 nodes (65 %); cost at most 1.5
+times slower than at k = 2. Grid x time: k = 4 no slower than k = 2 at the largest sizes and up to 1.5 times slower at the smallest (60 %).
+RULE: the thresholds of `rules`, for k = 4 by itself. k = 4 replaces k = 2 if its slowest common observable is lower at every largest size (mean
+over the seeds) and the verdict in N improves; the seed used for the exploration is reported separately."""
+submit_k4 = """The list lies in the clone (the campaign's code is pinned and unchanged):
+  L=../../../ESM-Sampling/campaigns/H33/list_k4.txt
+  sbatch --array=1-28 -c 4 --time=03:00:00; --array=29-40 -c 4 --time=06:00:00; --array=41-46 -c 8 --time=12:00:00   (hpc/jobs/cpu_array.sbatch H33 $L)"""
+commit = "97e88b2b7a1a67e78e126f88c731bf3a45718962"
+created = "2026-12-24T00:37:21+01:00"
+code = "/p/projects/coen/esm/campaigns/H33/code"
+runs = "/p/tmp/hellmann/esm/runs/H33"
+archive = "/p/projects/coen/esm/archive/H33"
+reactant = "cpu"

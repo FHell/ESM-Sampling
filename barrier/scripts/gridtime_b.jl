@@ -2,7 +2,8 @@
 # Per round: T random pairs of steps for every store (src/pairs.jl), with arm "PG" also N gas exchanges per step between two random nodes of the
 # whole grid, then the shift of every store's level path and one pass along the computed directions. All of them are exact for pi.
 #   nice -n 19 julia --project=. -t 4 barrier/scripts/gridtime_b.jl [CONFIG.toml] SPEC ARM K ROUNDS SEED [burn=1000] [limit=SECONDS per start] [dir=DIR] [check]
-# SPEC: gt:16x64:4 (seasonal stores, 0.1 T hours), gt:16x64:4:short (6 steps) or grid:16 (one step, no stores); SEED: of the grid and of the chains. ARM: P or PG.
+# SPEC: gt:16x64:4 (seasonal stores, 0.1 T hours), gt:16x64:4:short (6 steps) or grid:16 (one step, no stores); SEED: of the grid and of the chains. ARM: P or PG. K: one number, or several
+# with commas, taken in turn from round to round.
 # CONFIG (campaigns, hpc/run.sh): the directory of its `out` is DIR, its `stop_file` ends the run with exit code 75; without it DIR = /p/tmp/hellmann/esm/runs/E51x.
 # Output: DIR/<name>.jls as stage_b.jl (for growth_b.jl, batch_tau.jl); DIR/snapshot_<name>.<A|B>.states.f32: every 10th state after the burn-in, Float32, n
 # numbers per state in the polytope's order. A stopped run continues from DIR/snapshot_<name>.<A|B>.part.
@@ -82,12 +83,13 @@ function check(sys, pl, x0, PM, GP)
     end
     println("check: pairs in time move limits outside their store and node by $worst")
 end
-function chain(sys, pl, R, x0, PM, GP; k, n, seed, burn, limit, file, states, stop)
-    C = BR.Chain(pl, x0; k, seed, shifts=BR.level_shifts(sys)); X = zeros(Float32, length(R.names) + 2, n); row = zeros(length(R.names) + 2); done = 0; tm = zeros(5)
+function chain(sys, pl, R, x0, PM, GP; ks, n, seed, burn, limit, file, states, stop)
+    C = BR.Chain(pl, x0; k=ks[1], seed, shifts=BR.level_shifts(sys)); X = zeros(Float32, length(R.names) + 2, n); row = zeros(length(R.names) + 2); done = 0; tm = zeros(5)
     if isfile(file); s = deserialize(file); done = size(s.X, 2); C.x .= s.x; C.u .= s.u; C.round = s.round; C.pass = 1; X[:, 1:done] .= s.X; tm .= s.tm; println("continues after round $done"); end
     kept(i) = max(0, (i - burn) ÷ 10); nc = length(C.x); open(f -> truncate(f, 4nc * kept(done)), states, isfile(states) ? "r+" : "w")
     note() = save(file, (; X=X[:, 1:done], x=C.x, u=C.u, round=C.round, tm)); t0 = ts = time(); C.time .= 0; halt = false; ip = pl.S.perm; y = zeros(Float32, nc)
     while done < n && !halt && time() - t0 < limit
+        length(ks) > 1 && (C.p = ks[mod1(done + 1, length(ks))]; C.k .= C.p; C.q .= C.p)      # b = 0; the round number alone sets k: exact
         PM === nothing || (tm[1] += @elapsed BR.pairs!(C, PM)); GP === nothing || (tm[2] += @elapsed gpairs!(C, GP)); BR.step!(C, 1); done += 1
         BR.record!(row, R, C); X[:, done] .= row
         done > burn && (done - burn) % 10 == 0 && (y[ip] .= C.x; open(f -> write(f, y), states, "a"))
@@ -97,7 +99,7 @@ function chain(sys, pl, R, x0, PM, GP; k, n, seed, burn, limit, file, states, st
 end
 function main(args)
     a = filter(z -> !occursin("=", z), args); o = Dict(split(z, "="; limit=2) for z in args if occursin("=", z)); cfg = endswith(a[1], ".toml") ? TOML.parsefile(popfirst!(a)) : Dict()
-    spec, arm, k, n, seed = a[1], a[2], parse(Float64, a[3]), parse(Int, a[4]), parse(Int, a[5]); arm in ("P", "PG") || error("arm $arm"); burn = parse(Int, get(o, "burn", "1000"))
+    spec, arm, ks, n, seed = a[1], a[2], parse.(Float64, split(a[3], ",")), parse(Int, a[4]), parse(Int, a[5]); k = length(ks) == 1 ? ks[1] : a[3]; arm in ("P", "PG") || error("arm $arm"); burn = parse(Int, get(o, "burn", "1000"))
     dir = haskey(cfg, "out") ? dirname(cfg["out"]) : String(get(o, "dir", "/p/tmp/hellmann/esm/runs/E51x")); mkpath(dir); stop = get(cfg, "stop_file", ""); limit = parse(Float64, get(o, "limit", "Inf"))
     sys = make(spec, seed); more!(sys); name = "$(sys.name)$(sys.T == 1 ? "" : endswith(spec, "short") ? "short" : "season")_zero$(arm)_kappa$(k)_np1_s$seed"
     base = joinpath(dir, "snapshot_$name")                # hpc/run.sh leaves files of this name out of the archive
@@ -106,7 +108,7 @@ function main(args)
     if "check" in a; check(sys, pl, ref.starts[1], PM, GasPairs(sys, pl)); flush(stdout); end
     println("$name: n $(length(pl.bc)), m $(length(pl.a0)), $(Threads.nthreads()) threads"); flush(stdout)
     rs = map(1:2) do s
-        r = chain(sys, pl, R, ref.starts[s], PM, GP; k, n, seed=100seed + s, burn, limit, file="$base.$("AB"[s]).part", states="$base.$("AB"[s]).states.f32", stop)
+        r = chain(sys, pl, R, ref.starts[s], PM, GP; ks, n, seed=100seed + s, burn, limit, file="$base.$("AB"[s]).part", states="$base.$("AB"[s]).states.f32", stop)
         r.halt && (println("stopped by $stop"); exit(75)); r
     end
     op = BR.op_counts(pl.S); c = (n=length(pl.bc), m=length(pl.a0), height=BR.height(pl.S), nnzL=op.nnzL, factor=op.factor, directions=op.directions, touched=0, terms=0, evals=0.0, s_gamma=rs[1].tm[3], s_factor=rs[1].tm[4], s_pass=rs[1].tm[5])
