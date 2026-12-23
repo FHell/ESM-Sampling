@@ -1,0 +1,53 @@
+# Test: a density that vanishes at the limits (experiment E51)
+
+2026-12-23. Development note, not a description of the system. The user agreed to this test ("Yes please, build the small test"): $b=2$, $\beta=2\cdot10^{-4}$, small synthetic systems first, then 40 nodes with daily steps, at fixed weather and fixed capacities.
+**Everything else keeps the present density** (code, campaigns, `docs/system/`). Theory: [../theory/08_full_model.md](../theory/08_full_model.md) §8.2–8.4, [../theory/10_beyond_lines.md](../theory/10_beyond_lines.md) §10.3–10.6.
+**§1 to §4 were written before any code or data.**
+
+## 1. The density and the sampler
+The dispatch as a linear program: coordinates $x$, limits $u_a(x)=a_a\cdot x+a_{a0}\ge0$ (hard), cost $c\cdot x$;
+$$\pi(x)\propto e^{-\beta c\cdot x}\prod_a u_a(x)^b .$$
+Shed and dumped power are two variables per node and step, charging and releasing two per store. One **round** from $x$, parameter $k$ (8):
+1. for every limit $r_a\sim\Gamma(k,\text{rate }u_a(x))$;
+2. heat baths for $\pi_r(x)\propto e^{-(\beta c+\sum_ar_aa_a)\cdot x}\prod_au_a(x)^{b+k}$, started at the present $x$, along directions computed from $r$ alone: with $v_a=(b+k)/r_a$, $M=\sum_a\frac{b+k}{v_a^2}a_aa_a^\top=LL^\top$, the columns of $L^{-\top}$, one level of the elimination tree after the other. One **pass** = every level once.
+
+The target is invariant for every $k$ and every number of passes; only the rate depends on them.
+Proved: a round with an exact step 2 relaxes in at most $1+k/b=5$ rounds, for every size. Not proved: how many passes a round needs at $k=8$ (the bound is $9h$ levels, $h$ the tree's height).
+
+## 2. Questions
+1. Is the number of passes to an independent sample bounded, or logarithmic, in $T$ and $N$?
+2. Do far-apart starts **arrive**, in the cost too, and in how many passes?
+3. What does an independent sample cost, in operations and seconds, against the present sampler (H31, arm FG)?
+4. What does the ensemble look like: excess cost, gas, dump, unserved load, seasonal storage, capacity scores, against the present one and the LP?
+
+## 3. Stages
+| stage | systems | purpose |
+|---|---|---|
+| A | polytopes with 1 to 3 coordinates, random costs | exactness against quadrature |
+| B | ladder systems: gas and surplus on independent steps; one store over $T=64$ to $4096$ steps; meshed grid of one step, $N=16$ to $1024$, lines at their limits; both together | growth in $T$ and $N$ |
+| C | the real 40 nodes × 24 h, weather 2013, the capacities of H31, two far-apart starts | arrival, cost, ensemble |
+
+76 nodes, where the present sampler does not settle, only after C passes.
+
+## 4. Rules, stated before the data
+**Checks that must hold** (else a bug): stage A quantiles and means to quadrature accuracy or four standard errors; invariance under a change of $k$ (4, 8, 32) and of the number of passes; balances to round-off.
+
+**Arrival.** Independent of any other run: in equilibrium
+$$\beta\,\mathbb E[c\cdot x-c\cdot x^*]=n+b\sum_a\Big(1-u_a(x^*)\,\mathbb E\frac1{u_a(x)}\Big),$$
+$x^*$ an LP optimum, $n$ the number of coordinates. A run has arrived if both sides agree within three standard errors **and** first and last fifth of the run agree **and** the starts agree, in cost, gas, dump, hydro and PHS contrast. Starts that agree only with each other have met, not arrived.
+
+**τ** by the pooled lag estimate (`device/scripts/lagtau.jl`), in passes; no τ for an observable that has not arrived. Observables: cost, gas, dump, seasonal contrasts, and the slowest of 50 random linear functions and of $\log u_a$ for the tightest limits.
+
+**Growth** (stage B), $R$ = τ of the slowest observable at the largest size over the smallest (64 times in $T$, 64 in $N$): passes if $R\le2.5$ (logarithmic growth gives 2.0 in $T$ and 2.5 in $N$); fails if $R\ge8$ ($\sqrt{\cdot}$); between: undecided.
+
+**Stage C passes** if all four hold:
+1. every observable above has arrived from both starts within 300 passes;
+2. seconds per independent sample of the slowest observable at most ten times those of H31's FG for its hydro contrast on the same cores (a prototype; more than that is a fail for now);
+3. the excess cost is between 0.5 and 2 times the prediction of the theory notes at these values, $1185\,(1+b)\,\beta_0/\beta\approx710$ MEUR ($\beta_0=4\cdot10^{-5}$), and unserved load at most 0.2 TWh a year;
+4. the capacity scores of gas agree with the scarcity prices of the LP at least as well as those of the present ensemble do (rank correlation over the nodes, and total), with the normalisation $p^b(1-p/k)^b$.
+
+**The idea fails** if stage B fails in $T$ or in $N$, or if the starts do not arrive at 40 nodes in 1 000 passes.
+**What a pass does not show:** anything about varying weather or capacities, 76 or 256 nodes, or the scaling rule in space: the exact directions cost a factor of the number of stores too much ($O(TN\,h)$ per pass, $h=O(N_s\log T)$). The operations per pass are therefore recorded at every size.
+
+## 5. Results
+None yet.
