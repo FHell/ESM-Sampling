@@ -5,6 +5,12 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## 2026-12-23 (login01): file limit of the project folder
+- From about 18:20 no new file could be created under `/p/projects/coen` ("No space left on device"): the group folder held 20 971 505 files, 15 below 20 × 1024 × 1024, presumably its limit (`df -i /p/projects/coen`); this project held about 290 000 of them.
+- Removed at the user's request: Reactant's GPU autotuning cache (124 782 files of 90 bytes in `env/julia_depot/scratchspaces/3c362404-…/xla_persistent_cache_0_0_438/`; rebuilt by the next GPU compiles, 17 s instead of 10 s until then) and the code checkouts `campaigns/⟨id⟩/code` of the finished campaigns H0 to H30 except H26 (about 41 000 files).
+  To get one back: `git worktree add --detach /p/projects/coen/esm/campaigns/⟨id⟩/code ⟨commit⟩` with the commit of `campaigns/⟨id⟩/campaign.toml`, then prepare it (hpc.md §6). H21, H24, H25 are the local branches `cpu-variant/⟨id⟩`.
+- **Open:** these runs logged the error in their last step and lack the archive copy or the ledger line; the results are in `/p/tmp/hellmann/esm/runs/` (4138397_20 and 4138398_26 not looked at). H31: 4134018_10, 4134021_15, 4134022_18, 4134023_19. H32: 4138395_1, _2, _3, 4138397_19, _20, _23, _24, 4138398_25, _26.
+
 ## 2026-12-23 (login01): theory of n log n sampling
 - Literature (`literature/`, 38 papers) and theory notes (`theory/`): entropy contraction for Gibbs steps along arbitrary directions, with it $TN\log TN$ draws for the dispatch with smoothed, strongly convex terms;
   hard walls covered for loss-free transport networks only; the real target (hard walls with the voltage law and storage losses) is open.
