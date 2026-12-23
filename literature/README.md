@@ -1,6 +1,6 @@
 # Literature: n log n sampling and what is near our problem
 
-33 papers from arXiv (2026-12-22/23). The PDFs are not versioned; `ids.txt` lists arXiv id and file name (`https://arxiv.org/pdf/<id>`). What they give for the dispatch is worked out in [../theory/](../theory/README.md).
+38 papers from arXiv (2026-12-22/23). The PDFs are not versioned; `ids.txt` lists arXiv id and file name (`https://arxiv.org/pdf/<id>`). What they give for the dispatch is worked out in [../theory/](../theory/README.md).
 **Read**: C = the statements and the proof used were read closely; S = the statement used was read; A = abstract, or skimmed only, not relied on in a proof.
 
 ## Exchange walks with one conservation law (the "n log n proofs")
@@ -41,6 +41,15 @@
 | **Brändén, Huh 2019, [1902.03719](https://arxiv.org/abs/1902.03719)** | Lorentzian polynomials; M-convex functions give them (Theorem 3.14) | S |
 | Anari et al. 2020, [2004.07220](https://arxiv.org/abs/2004.07220) | log-concave polynomials IV: tight mixing, fast implementations | A |
 | Brändén, Leake, Pak 2020, [2008.05907](https://arxiv.org/abs/2008.05907) | Lorentzian polynomials of contingency tables (transport polytopes) | A |
+
+## Geometry of linear programs, moves of more than two units
+| paper | gives | read |
+|---|---|---|
+| **Ekbatani, Natura, Végh 2021, [2108.03616](https://arxiv.org/abs/2108.03616)** | circuit imbalance measures: sign-consistent decompositions (Lemma 2.1), tableau entries (Prop. 3.1), value 1 for regular spaces (Theorem 3.4). Used in theory/05 | S |
+| Dadush et al. 2021, [2111.07913](https://arxiv.org/abs/2111.07913) | circuit diameter of polyhedra in terms of the imbalance | A |
+| Anari et al. 2021, [2106.04105](https://arxiv.org/abs/2106.04105) | entropic independence; modified log-Sobolev inequalities for fractionally log-concave laws when several blocks are exchanged at once (Theorem 5) | S |
+| Alimohammadi et al. 2021, [2102.02708](https://arxiv.org/abs/2102.02708) | fractional log-concavity, sector stability | A |
+| Stanley, Windisch 2016, [1605.08386](https://arxiv.org/abs/1605.08386) | heat-bath walks on lattice points of polytopes with Markov bases: expander in fixed dimension | A |
 
 ## Langevin and geometry: the other route
 | paper | gives | read |

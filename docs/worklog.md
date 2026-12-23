@@ -6,10 +6,12 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 concrete next steps. Update it at the end of every work session.
 
 ## 2026-12-23 (login01): theory of n log n sampling
-- Literature (`literature/`, 33 papers) and theory notes (`theory/`): entropy contraction for Gibbs steps along arbitrary directions, with it $TN\log TN$ draws for the dispatch with smoothed, strongly convex terms;
+- Literature (`literature/`, 38 papers) and theory notes (`theory/`): entropy contraction for Gibbs steps along arbitrary directions, with it $TN\log TN$ draws for the dispatch with smoothed, strongly convex terms;
   hard walls covered for loss-free transport networks only; the real target (hard walls with the voltage law and storage losses) is open.
 - The theorem's constant computed for the exchange arms of move_ladder.md §13 (E50) points to loop flows through the DC links as the slow part of the line export; confirmed with a loop draw at 40 and 76 nodes.
-- To do: decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proof of Theorem 1 read by someone else.
+- Kirchhoff's voltage law (`theory/05_joint_exchanges.md`): a formula for when pair exchanges are slow; joint exchanges that hold the binding lines (from the simplex tableau) mix in $O(n\log n)$ draws at low temperature with hard walls, voltage law and losses,
+  as long as no price-setting unit or further line is near a limit. Paper work only, one exact three-unit check.
+- To do: judge the joint exchanges on the extracted grids with the certificate before building any; decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proof of Theorem 1 read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder
 - The user put mixing at a fixed weather year before sampling weather years and cancelled the stochastic-weather runs: H30's two controls cancelled during

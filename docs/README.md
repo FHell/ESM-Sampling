@@ -79,4 +79,4 @@ The other files are working notes, not a description of the system; where they a
   storage unit (embedded HMM, `device/src/ehmm.jl`) with its tests and a direct check on arrays
   (experiment E40, 2026-11-29).
 - [../theory/README.md](../theory/README.md): theory notes: which $n\log n$ sampling proofs extend to the dispatch, a computed
-  certificate for move sets, loop flows (experiment E50, 2026-12-23); the papers are in [../literature/](../literature/README.md).
+  certificate for move sets, loop flows (experiment E50, 2026-12-23), joint exchanges for Kirchhoff's voltage law; the papers are in [../literature/](../literature/README.md).

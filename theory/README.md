@@ -9,6 +9,7 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | [02_hard_walls.md](02_hard_walls.md) | hard walls without a condition number: one conservation law by coupling; **Theorem 2** (a combination of known results): loss-free transport networks with storage, by strongly log-concave distributions. Where it fails |
 | [03_certificate.md](03_certificate.md) | Theorem 1 as a computation: predicts the mixing of a move set before it is built. Comparison with the measured arms, scaling of the families, and **the loop flows** |
 | [04_open.md](04_open.md) | what stands between these results and the real target, and other open problems |
+| [05_joint_exchanges.md](05_joint_exchanges.md) | Kirchhoff's voltage law: when pair exchanges are slow (a formula), joint exchanges that hold the binding lines, **Theorem 3** ($n\log n$ at low temperature with hard walls, voltage law and losses), two partial results at any temperature |
 
 ## Verdict (2026-12-23)
 
@@ -18,8 +19,9 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 |---|---|---|
 | dispatch with rounded kinks *and a small quadratic cost*: AC grid with Kirchhoff's laws (planar, similar lines), a fixed number of DC links with loop draws, loss-free stores with gas at their node | exchanges at all distances in space and at dyadic distances in time relax in $O(\log T+\kappa+\frac\Lambda h\log N)$ sweeps of $O(TN)$ draws | **proved** (01, Theorem 1 with corollaries a, c, d, f; the regularity step only sketched). The scaling is proved, the constant is not useful: $\kappa\sim10^5$ for realistic walls |
 | hard walls, loss-free transport network with storage, in equal blocks | $O(TN\log TN)$ steps at every temperature and for all limits | **follows from known theorems** (02, Theorem 2) |
+| any linear program at low temperature (hard walls, voltage law, losses), no price-setting unit or further line near a limit | joint exchanges from the simplex tableau: $O(n\log n)$ draws; pair exchanges can be arbitrarily slow on the same target | proved (05, Theorem 3 and Prop. 1). At the real temperature the condition fails for part of the steps |
 | hard walls, one conservation law, equal boxes | $O(n\log n)$ draws, the rate of the simplex | proved on paper (02 §2.1) |
-| **the actual target**: hard walls *and* Kirchhoff's voltage law on a mesh *and* storage losses | the exchange property behind Theorem 2 fails in some instances | **open** |
+| **the actual target**: hard walls *and* Kirchhoff's voltage law on a mesh *and* storage losses | the exchange property behind Theorem 2 fails in some instances; near-degenerate steps and units of nearly equal cost are not covered by Theorem 3 | **open** |
 
 *Draws are not operations.* The theorems count draws; a long exchange that re-routes every line costs $O(N)$. With single pairs, a budget of $O(N\log N)$ per step cannot relax the coarse modes, for any partner law (01 §1.6, a bound that holds for the true
 target). Staying inside the scaling rule therefore needs collective, response-shaped cells whose halo grows with the cell (03 §3.3), or cheaper long exchanges (04 §4.4). That is a statement about design, not yet a proof.
@@ -35,6 +37,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 |---|---|---|
 | `scripts/check_theorem1.py` | Theorem 1: 4 060 cases, exact or by quadrature | < 1 min |
 | `scripts/check_blocks.py [procs]` | Theorem 2: exact gaps of small networks, and outside its hypotheses | ~ 1 min |
+| `scripts/check_corner.py` | 05, Prop. 1: exact gaps of pairs and joint exchanges at a sharp corner | 4 s |
 | `scripts/proxy_scaling.py space\|time`, `scripts/proxy_local.py`, `scripts/proxy_spacetime.py` | scaling of move families on synthetic grids; the last: storage and grid together | 1–2 min |
 | `scripts/extract_grid.sh` | templates, limits, tree and states of the 40- and 76-node model for the certificate (Julia; reads `results/gcomb/`) | 3 min |
 | `scripts/certificate.py GRID.h5 LAGS.log [steps] [procs]` | the certificate against the measured arms; `NEW=1` arms not built, `OBS=net` the net export | 1 min at 23 steps |

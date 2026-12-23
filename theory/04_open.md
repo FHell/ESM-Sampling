@@ -16,7 +16,9 @@ $x_i$ by a multiple of $z_i-z_j$, so a unit at its lower limit with $z_i>0$ is p
 For one energy balance the *statement* is nevertheless true (02 §2.1, by a coupling), so here the method fails and not the sampler. Wanted: an entropy argument for state-dependent, sign-consistent splittings. The discrete theory (02 §2.2) is one, but only where the
 exchange property holds, which leads to §4.2.
 
-## 4.2 Kirchhoff's voltage law on a mesh (an obstruction of substance)
+## 4.2 Kirchhoff's voltage law on a mesh (an obstruction of substance for pairs)
+
+**Worked out in [05_joint_exchanges.md](05_joint_exchanges.md).** Result: the obstruction belongs to the pair exchanges, not to the target. With joint exchanges that hold the binding lines, $n\log n$ is proved at low temperature away from degenerate steps; near-degenerate steps and flat directions stay open.
 
 Put gas outputs and line flows side by side: the possible changes form a subspace $W$, and every limit is a box on one coordinate. Every $z\in W$ is a sign-consistent sum of *elementary vectors* of $W$, those of minimal support (Rockafellar).
 
@@ -24,12 +26,7 @@ Put gas outputs and line flows side by side: the possible changes form a subspac
 - **With the voltage law on a mesh** there are more: exchanges among $r+2$ units that hold the flow on $r$ lines fixed. When $r$ lines bind, pair exchanges can all be blocked while such a joint exchange is open.
 
 Then not only the proof fails. At low temperature the law concentrates at a corner of the feasible set, where it looks the same at every $\beta$ up to scale, and the speed of pair exchanges depends on how the corner's edges lie to the moves; a sharp corner can make it arbitrarily slow. `check_blocks.py` has a small instance with
-$D\cdot$gap = 0.036 where a transport network guarantees 1 (the median over the instances is 1.0, so such corners are not typical there). A theorem for the real grid must therefore contain a geometric constant of the network (how many lines bind together, how ill-conditioned their loadings are), or allow moves of more than two units. Two leads:
-
-- *Circuit imbalance* of the constraint matrix, known from linear programming, measures how far $W$ is from a network: it is 1 for a transport network. A bound in terms of it instead of $\kappa$ would be the natural statement.
-- *Weaker forms of strong log-concavity* (fractional log-concavity, entropic independence), which give fast mixing if several blocks are exchanged at once. Whether the DC power flow has such a property, with a constant independent of $N$, is not known to me.
-
-(Both from memory, the papers are not in `literature/` and were not read.) At 76 nodes 2 to 13 of 130 lines are within 5 % of their limit in a step.
+$D\cdot$gap = 0.036 where a transport network guarantees 1 (the median over the instances is 1.0, so such corners are not typical there). A theorem for the real grid must therefore contain a geometric constant of the network, or allow moves of more than two units. The second way is taken in 05. Circuit imbalance, a natural candidate for the constant, is a worst case over all bases without a useful bound (05 §5.2). At 76 nodes 2 to 13 of 130 lines are within 5 % of their limit in a step.
 
 ## 4.3 Smaller obstructions
 
