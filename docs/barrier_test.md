@@ -75,4 +75,25 @@ $x^*$ an LP optimum, $n$ the number of coordinates. A run has arrived if both si
 The logarithm in the entries is left out (at most a factor 1.6). With exact directions the method reaches about 1 000 nodes with the long stores; beyond that, and with batteries and hydrogen in the tree, it needs directions cut off in space, which also removes the $N_s^3$. The operations of the factorisation, those of the passes and the memory are recorded separately at every size.
 
 ## 5. Results
-None yet.
+
+### Stages A and B (2026-12-23, night)
+Code `barrier/` (host prototype, not part of the packages); outputs `results/barrier/` (not versioned). Checked by the main session: the tests rerun (517 of 517), the sampler read against §1, τ recomputed with another estimator (batch means, `barrier/scripts/batch_tau.jl`): agrees within the errors.
+Stage A: all quantiles and means within 2.2 standard errors of quadrature, for $b=0$ and $b>0$. Exact mean cost at $b=0$ met on eight of the nine solvable systems of stage B to 0.1 %, and to about 0.2 % where the reference grid is coarser.
+
+**τ of the slowest observable in passes** (one round = one pass; two far-apart starts, burn-in 1 000; one seed). $R$ over a factor 64 in size; passes at 2.5, fails at 8.
+
+| arm | short store, T = 64 … 4 096 | seasonal store, same | grid, N = 16 … 1 024 |
+|---|---|---|---|
+| $b=0$, $k=8$, whole-path shift | 67, 142, 253, 329: R 4.9 ± 1.3, **undecided** | 83, 67, 52, 127: R 1.5 ± 0.9 | 46, 57, 94, 87: R 1.9 ± 1.3 |
+| the same without the shift | 70, 128, 231 (to 1 024): 3.3 | 68, 294, 738 (to 1 024): ≥ 11 | – |
+| $b=2$ on all limits, $k=8$ | 11, 12, 13, 13: 1.3 | 11, 13, 13, 13: 1.2 | 10, 12, 11, 12: 1.2 |
+| $b=2$, $2/T$ on level limits, $k=8$ | 31, 135, 313, 697: 22, **fails** | 31, 12, 122, 222: 7.2 | – |
+
+- **The present density:** cost, gas and unserved load have τ 12 to 20 at every size, without growth. Only the store levels are slower.
+- **The modified density is no alternative.** With $b=2$ on every limit it is fast, as the theory predicted (11 §11.4: cost 4–7, slowest 7–12, R ≤ 1.5), but the mean level of the seasonal store has a spread up to 24 times smaller than under the present density. The remedy $2/T$ makes the levels slow: its Gamma variables are mostly near zero and now and then large, and then hold the level at random steps.
+- Smaller $k$ is better at $b=0$: $k=2$ shortens τ of the cost threefold, of the slowest observable 1.5 to 3 times (middle sizes).
+- **Operations** (counts; 4 stores per 16 nodes): in T factor and memory linear, solves and draws T log T. In N the exponents from 256 to 1 024 nodes: draws 2.0, memory 1.7, factor 2.8, **solves for the directions 2.5**, the last two still rising. At 10⁴ × 10⁴ the exact form is out of reach (weeks to months per pass on a core).
+
+**The short store: what is slow and what helps** (`barrier/scripts/window_b.jl`, added after these results). Between two surplus periods gas sets the price at every step, and the store may release its energy at any time at no cost: a fixed sum over many equal slots.
+Shifts of the level on tiled windows of every length do not help (T = 256: τ of the mean level 97 → 91): they contain few pairs of distant steps. **T random pairs of steps per round**, uniform start, log-uniform distance, both ends balanced by gas or dump, do (97 → 14 at $k=8$, 66 → 13 at $k=2$), as `:upair` does in the present sampler. Exact mean costs are kept. Growth to T = 4 096: running.
+
