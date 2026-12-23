@@ -109,3 +109,19 @@ Shifts of the level on tiled windows of every length do not help (T = 256: τ of
 - Cost: the pairs take 0.75 ms per pass at T = 1 024 and 8.1 ms at 4 096, as much as the levels of the tree there; as programmed O(T²/log T), with a tree of range minima O(T log² T).
 - **Reading.** The directions from the limits remove the slow cost, but not the valleys in which nothing holds the state: there every move is short because each single step has little energy to give. Such valleys need many moves between distant steps, whatever the density. The same holds for the present sampler (`:upair`).
 
+
+### Stage C: settings and rules, stated before its data (2026-12-23, 23:55)
+The 40 nodes × 24 h of H31 and H32 (weather 2013, their capacities), $b=0$, $\beta=\beta_v=4\cdot10^{-5}$, $k=2$, one pass per round; per round and store the shift of the whole level path and $T$ random pairs in time. Two far-apart starts, two seeds.
+**Same target?** Not quite, as a polytope needs two variables where the device sampler has one:
+- *Shed and dump.* Harmless: the balance fixes only their difference $r$, and $\int e^{-\beta(c_ss+c_dd)}$ along it is $e^{-\beta\,\mathrm{cost}(r)}$ times a constant. All other variables have exactly the same law; the expected cost is higher by $1/\beta$ per node and step, 365 MEUR here. (Exact if neither is bounded above.)
+- *Charge and release* of PHS, batteries and hydrogen: a real difference. With both at once a store can burn energy, which the device's single net variable cannot. Hydro has no charge and is not affected. The amount burnt is recorded; cost, gas and dump are compared with it in view.
+- Every other term of the device's cost (losses, walls, violation prices) is listed as kept, linearised or dropped.
+
+**Reference:** H32's arm with loop draws (FG+O from H31's state, FC+O), which is lower in cost than H31's FG.
+**Checks first:** the LP optimum of the new form equals the year optimum of `year_lp.jl` (lower bound, same relaxation) to 0.01 % or the difference is explained term by term; balances and voltage law to round-off; the pairs and shifts keep them.
+**Passes if**
+1. cost, gas, dump, hydro and PHS contrast arrive from both starts within 300 passes (starts agree within three errors, first and last fifth agree);
+2. seconds per independent sample of the slowest of these at most ten times those of the reference for its slowest one, on the same 4 cores;
+3. the hydro contrast, gas and dump agree with the reference within three combined errors, or the difference is explained by the burnt energy or by a remaining drift of the reference.
+
+**Fails** if the starts do not arrive within 1 000 passes, or if 3 is violated without an explanation. Between: undecided.
