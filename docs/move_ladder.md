@@ -431,3 +431,20 @@ $R$ = sweeps until the start groups meet in the hydro half-year contrast (tolera
   Since the user's relaxation of the rule (O(N²T log NT) if the coefficients are good) the N pairs count by their coefficient: extrapolated, families / pairs take 3 400 / 3 700 s per sweep at 1 000 nodes × 8 760 steps and 39 000 / 420 000 s at 10 000 × 10 000, on 4 CPU threads for 4 chains. Level with the families to about 1 000 nodes; at 10 000 the coefficient would have to fall by about ten.
 
 **Consequence.** Time resolution is not the problem; the network and the cost are. The moves inside the scaling rule and the loop draws are measured in H32; the cost across steps is the subject of §14 and E51.
+
+## 16. H32, interim: 40 and 76 nodes (2026-12-23, night)
+Rules and predictions in `campaigns/H32/campaign.toml`; table `device/scripts/h32_table.jl`. The 256-node exchange arms are running, so the growth verdict is open.
+
+**(b) The loop draw helps the cooling: yes, at both sizes and at equal wall time.** Drop of the cost with loop draws minus without, same start and seed, 4 chains paired:
+
+| from | arms | 40 nodes, MEUR | 76 nodes, MEUR |
+|---|---|---|---|
+| H31's last state, 500 sweeps | FG+O − FG | −13.3 ± 0.6 | **−94 ± 2** |
+| far starts, 400 sweeps | FC+O − FC | −50 ± 2 | **−332 ± 6** |
+
+- Seconds per sweep are the same within 4 %. At 76 nodes 91 of the 107 MEUR come in the first 100 sweeps (gas −0.8 TWh). H31's states at 76 nodes, all without loop draws, were therefore at least 94 MEUR too expensive.
+- **They do not remove the slow part.** From the first to the last fifth of the last 250 sweeps the cost falls by 3.4 ± 1.4 MEUR with loops and 3.4 ± 2.0 without. By the letter of the test (three errors) both are level, so it cannot decide; the prediction of the theory (reduce, not remove) is not refuted, and the equal rates fit it. What remains is slower than 500 sweeps and probably the part across steps (§14).
+
+**(a) Exchanges, 40 → 76 nodes.** τ of the hydro contrast within 100 sweeps: N pairs (GN+O) 14 → 47, the combination with fixed halo (LMG+O) 16 → over 65, with growing halo (LMGH+O) 14 → over 60; with the long window at 76 nodes 46, 114, 95 (errors 15, 12, 17). So the combination is about two to two and a half times slower than the N pairs at 76 nodes, not the factor 1.4 of §13 (shorter runs, no loops), and the growing halo gains little. Net export at 76: 18, 65, 50 (errors 9, 11, 8).
+
+**Consequence.** Loop draws belong to the standard move set. Whether N pairs, and with them the combination, slow down further at 256 nodes is what the running arms show.
