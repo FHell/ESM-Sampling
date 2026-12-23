@@ -1,0 +1,16 @@
+campaigns/H33/configs/gt.toml script barrier/scripts/gridtime_b.jl grid:16 P 8 16000 1
+campaigns/H33/configs/gt.toml script barrier/scripts/gridtime_b.jl grid:16 P 8 16000 2
+campaigns/H33/configs/gt.toml script barrier/scripts/gridtime_b.jl grid:16 P 8 16000 3
+campaigns/H33/configs/gt.toml script barrier/scripts/gridtime_b.jl grid:16 P 8 16000 4
+campaigns/H33/configs/gt.toml script barrier/scripts/gridtime_b.jl grid:64 P 8 16000 1
+campaigns/H33/configs/gt.toml script barrier/scripts/gridtime_b.jl grid:64 P 8 16000 2
+campaigns/H33/configs/gt.toml script barrier/scripts/gridtime_b.jl grid:64 P 8 16000 3
+campaigns/H33/configs/gt.toml script barrier/scripts/gridtime_b.jl grid:64 P 8 16000 4
+campaigns/H33/configs/gt.toml script barrier/scripts/gridtime_b.jl grid:256 P 8 16000 1
+campaigns/H33/configs/gt.toml script barrier/scripts/gridtime_b.jl grid:256 P 8 16000 2
+campaigns/H33/configs/gt.toml script barrier/scripts/gridtime_b.jl grid:256 P 8 16000 3
+campaigns/H33/configs/gt.toml script barrier/scripts/gridtime_b.jl grid:256 P 8 16000 4
+campaigns/H33/configs/gt.toml script barrier/scripts/gridtime_b.jl grid:1024 P 8 12000 1
+campaigns/H33/configs/gt.toml script barrier/scripts/gridtime_b.jl grid:1024 P 8 12000 2
+campaigns/H33/configs/gt.toml script barrier/scripts/gridtime_b.jl grid:1024 P 8 12000 3
+campaigns/H33/configs/gt.toml script barrier/scripts/gridtime_b.jl grid:1024 P 8 12000 4

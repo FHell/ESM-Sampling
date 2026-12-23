@@ -59,6 +59,10 @@ over the seeds) and the verdict in N improves; the seed used for the exploration
 submit_k4 = """The list lies in the clone (the campaign's code is pinned and unchanged):
   L=../../../ESM-Sampling/campaigns/H33/list_k4.txt
   sbatch --array=1-28 -c 4 --time=03:00:00; --array=29-40 -c 4 --time=06:00:00; --array=41-46 -c 8 --time=12:00:00   (hpc/jobs/cpu_array.sbatch H33 $L)"""
+amendment_k8 = """
+2026-12-24, 01:20, on the theory's note 17 (loss bounded for k > 8 whatever the size, open for k <= 4): one step at k = 8, seeds 1-4 (list_k8.txt,
+16 lines), before its data (known: seed 1 at k = 8 from E51, seed 2 at 256 nodes 51 passes). PREDICTION: slower than k = 4 by 1.2 to 2 at 16
+nodes, R (16 -> 1 024) smaller than at k = 4. RULE: as for k = 4. Submitted like list_k4.txt, 3 h."""
 commit = "97e88b2b7a1a67e78e126f88c731bf3a45718962"
 created = "2026-12-24T00:37:21+01:00"
 code = "/p/projects/coen/esm/campaigns/H33/code"
