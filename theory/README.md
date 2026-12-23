@@ -18,10 +18,11 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | [09_stores.md](09_stores.md) | why pairs in time stall at 76 nodes (**a prediction, written before the measurement**), the joint move with the stores, how often condition (M) holds |
 | [10_beyond_lines.md](10_beyond_lines.md) | is the counterexample sparse (**Prop. 7**), do larger blocks help (**Theorem 10**), whole levels of directions at once along an elimination tree (**Theorem 11**), everything at once; $b$, $\beta$ and the counts on the real networks; what the factor means for capacities and weather |
 | [11_weights.md](11_weights.md) | **is the factor at the limits needed? (not shown; at 40 nodes only for the level of the hydro stores)**; why $b=2$ on level limits pins the stores, one weight per limit (**corollary of Theorem 7**), prediction for and objections to the test E51 |
+| [12_sparsity.md](12_sparsity.md) | **capacities as variables**: each is a hub over all time steps, so the structure is not a plain space-time grid; what survives (**Prop. 9**, elimination) and what the hub does to mixing (**Prop. 10**, following with weights) |
 
 ## Verdict (2026-12-23)
 
-**Can the $n\log n$ proofs be extended to the full dispatch? In the number of draws yes, up to one more logarithm, if the ensemble is changed slightly: its density has to vanish at the limits. For the present ensemble, flat up to the limits, only partly.** Fixed weather and capacities throughout.
+**Can the $n\log n$ proofs be extended to the full dispatch? In the number of draws yes, up to one more logarithm, if the ensemble is changed slightly: its density has to vanish at the limits. For the present ensemble, flat up to the limits, only partly.** Fixed weather and capacities throughout (capacities as variables: 12).
 
 | system | result | status |
 |---|---|---|
@@ -59,6 +60,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_beyond.py` | 10: sparse form, cut, tree directions, the Gaussian shortcut | 23 s |
 | `scripts/check_capacity.py` | 10 §10.6: powers of the capacity, score identity, unserved load integrated out | 1 s |
 | `scripts/check_needed.py [chains]` | 11 §11.5: spread against room to the limits at 40 nodes | 3 s |
+| `scripts/check_hub.py` | 12: one capacity over $T$ steps, held and followed; two competing capacities | 10 s |
 | `scripts/count_factor.py MODEL.h5 [all]` | 10: cost of a factorisation on the real networks | 1–20 s |
 | `scripts/joint_check.py GRID.h5 [steps] [procs]` | 05 §5.7: joint exchanges against pairs in the proxy of the certificate | 10 s |
 | `scripts/dump_check.py GRID.h5 [steps] [procs]` | 07: the same with the dump as a coordinate and the plain families; `STEPS=out.csv` step by step | 10 s; 40 s for the year |

@@ -26,7 +26,7 @@ the block of $H$ from $s$ outside $A$ to $t$ in $A$ has rank at most $|S|$, and 
 $2|S|\ge\frac1n\big(j(n-i)+(n-j)i\big)\ge\sigma-\frac{\sigma^2}{2n}\ge\frac49n$. $\square$
 
 - In $V$ the bound of Theorem 9, $n^{3/2}/16$ draws, is at most of the order $V^{3(D-1)/2D}$: $V^{3/4}$ in the plane, $V$ for **planar grid × time**. *So this construction does not contradict $TN\log TN$ draws for the dispatch, even with the old density.*
-- A year is long in time. A cut in time is crossed by the store levels only, and long DC links do not cross it. Such a body hidden in a dispatch has at most $\frac92$ times as many dimensions as a step has variables, whatever $T$.
+- A year is long in time. A cut in time is crossed by the store levels only, and long DC links do not cross it. Such a body hidden in a dispatch has at most 9 times as many dimensions as a step has variables, whatever $T$ ($\frac92$ for one cut, twice that because the year is a cycle). With capacities as variables: [12](12_sparsity.md), Prop. 9.
 - *What this is not:* a proof that sparse low-dimensional programs are harmless with the old density. It disposes of this construction. The general statement is open, and no longer needed.
 
 ## 10.2 Blocks instead of lines, with the old density
@@ -55,7 +55,7 @@ the span of level $l$, $\lambda=\lambda_{\min}\big(\frac49\cdot\frac14\cdot\frac
 
 **What the directions are.** The leaves move alone. A node higher up moves with everything below it following in the way that costs least to second order. So the response of a grid to a store, the joint exchanges of 07 and the joint move of 09 §9.4 are all among them, for all steps and stores, without a table of cases.
 
-**Height for a year.** Inside a step first, then the store levels by bisection in time: $h\le h_{\rm step}+2N_s\lceil\log_2T\rceil$, $N_s$ stores (2 because the year is a cycle). So per independent sample, with §8.4,
+**Height for a year.** Inside a step first, then the store levels by bisection in time: $h\le h_{\rm step}+2N_s\lceil\log_2T\rceil$, $N_s$ stores (2 because the year is a cycle), at fixed capacities; as variables they add their number ([12](12_sparsity.md) §12.3). So per independent sample, with §8.4,
 $$O\big(h\,\log^2(TN)\big)\text{ parallel steps},\qquad O\big(TN\,h\,\log^2(TN)\big)\text{ operations},\qquad h=O(N_s\log T).$$
 
 - *In time:* $T\log T$ up to the logarithms of the rounds. Within the rule.

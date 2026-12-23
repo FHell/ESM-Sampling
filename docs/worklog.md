@@ -39,6 +39,7 @@ concrete next steps. Update it at the end of every work session.
 - **Decided (user, 2026-12-23):** E51 also runs the new method with the present density (b = 0), on the small systems and at 40 nodes ("I think yes to your last question").
 - **Decision needed (user):** weights and β of the new density, if it is adopted; recommendation 2 on power, line, link, shed and dump limits, 2/T on store levels, β ≈ 2·10⁻⁴.
 - **The theory session is closed** (user, the same day: two sessions had become confusing). `theory/` and `literature/` are free for the remaining session; entry point for mathematical work: [../theory/HANDOVER.md](../theory/HANDOVER.md).
+- Resumed the same day as purely mathematical work (user). Sparsity with capacities as variables (`theory/12_sparsity.md`): each capacity is a hub over all time steps, local in space. Counting arguments and elimination survive (about 10 % more tree height); drawing capacities and dispatch in turn needs of the order of $T$ rounds or more, with the dispatch following in the right weights the number grows like $\log T$ in small exact examples. Corrected: a factor 2 in the remark after Prop. 7 (`theory/10`).
 - To do: joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder
