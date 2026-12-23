@@ -129,11 +129,21 @@ Shifts of the level on tiled windows of every length do not help (T = 256: τ of
 The 40 nodes × 24 h of H31 and H32 (weather 2013, their capacities), $b=0$, $\beta=\beta_v=4\cdot10^{-5}$, $k=2$, one pass per round; per round and store the shift of the whole level path and $T$ random pairs in time. Two far-apart starts, two seeds.
 **Same target?** Not quite, as a polytope needs two variables where the device sampler has one:
 - *Shed and dump.* Harmless: the balance fixes only their difference $r$, and $\int e^{-\beta(c_ss+c_dd)}$ along it is $e^{-\beta\,\mathrm{cost}(r)}$ times a constant. All other variables have exactly the same law; the expected cost is higher by $1/\beta$ per node and step, 365 MEUR here. (Exact if neither is bounded above.)
-- *Charge and release* of PHS, batteries and hydrogen: a real difference. With both at once a store can burn energy, which the device's single net variable cannot. Hydro has no charge and is not affected. The amount burnt is recorded; cost, gas and dump are compared with it in view.
+- *Charge and release* of PHS, batteries and hydrogen: a real difference. With both at once a store can burn energy, which the device's single net variable cannot. The amount burnt is recorded; cost, gas and dump are compared with it in view.
 - Every other term of the device's cost (losses, walls, violation prices) is listed as kept, linearised or dropped.
+- *What was found when it was built (2026-12-24, 00:35, before the long runs):*
+  - Kept exactly: running costs, shed, dump, voltage law, line and link flows. Nothing is linearised.
+  - The device's priced walls (width 0.35 MW, 33 to 35 MEUR in all) are hard limits here. H32's states exceed them by at most a few MW.
+  - Dropped: spill of hydro beyond full release, free in the device (80 of 5 840 unit-steps, about 300 MW in sum).
+  - The LP optimum burns 5.9 TWh in the stores (dump 19.3 TWh).
 
 **Reference:** H32's arm with loop draws (FG+O from H31's state, FC+O), which is lower in cost than H31's FG.
+*Made precise before the long runs, since the reference runs disagree with each other:* the reference is **line 20 of H32 (FG+O from H31's state)**, second half. Seasonal contrast of hydro −10.03 ± 0.01 TWh, gas 487.67, dump 35.41 TWh; these three decide point 3.
+FC+O from the far starts (line 24) still drifts in gas and dump (τ 47 and 44 of 200 sweeps); it agrees in hydro (−10.02). For pumped storage the two differ (−0.98 against −1.03 TWh, some eight errors): there is no reference for it, and our value is reported beside both.
 **Checks first:** the LP optimum of the new form equals the year optimum of `year_lp.jl` (lower bound, same relaxation) to 0.01 % or the difference is explained term by term; balances and voltage law to round-off; the pairs and shifts keep them.
+**Outcome of the checks (00:35):** LP optimum 58 645.523 MEUR in both. On the same states the two codes agree in linear observables to 3e-11, in cost plus violation price to 0.24 of 59 600 MEUR (the walls and the spill). Pairs and shifts keep the distances to 4e-10 MW. Tests 525 of 525.
+**Cost:** 5.6 s per round and chain on 4 threads (factorisation 0.9, pass 4.6 to 5.2; 10.4 s on one thread), 2.3 GB. The reference: 1.65 s per chain and sweep. Long runs: campaign H34.
+
 **Passes if**
 1. cost, gas, dump, hydro and PHS contrast arrive from both starts within 300 passes (starts agree within three errors, first and last fifth agree);
 2. seconds per independent sample of the slowest of these at most ten times those of the reference for its slowest one, on the same 4 cores;

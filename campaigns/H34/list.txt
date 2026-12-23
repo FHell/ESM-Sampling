@@ -1,0 +1,6 @@
+campaigns/H34/configs/n40_t24.toml script barrier/scripts/stage_c.jl A 2 1500 seed=1 data=/p/projects/coen/esm/campaigns/H34/data/n40_t24.jls
+campaigns/H34/configs/n40_t24.toml script barrier/scripts/stage_c.jl B 2 1500 seed=1 data=/p/projects/coen/esm/campaigns/H34/data/n40_t24.jls
+campaigns/H34/configs/n40_t24.toml script barrier/scripts/stage_c.jl A 2 1500 seed=2 data=/p/projects/coen/esm/campaigns/H34/data/n40_t24.jls
+campaigns/H34/configs/n40_t24.toml script barrier/scripts/stage_c.jl B 2 1500 seed=2 data=/p/projects/coen/esm/campaigns/H34/data/n40_t24.jls
+campaigns/H34/configs/n40_t24.toml script barrier/scripts/stage_c.jl A 2 600 seed=1 np=2 data=/p/projects/coen/esm/campaigns/H34/data/n40_t24.jls
+campaigns/H34/configs/n40_t24.toml script barrier/scripts/stage_c.jl B 2 600 seed=1 np=2 data=/p/projects/coen/esm/campaigns/H34/data/n40_t24.jls

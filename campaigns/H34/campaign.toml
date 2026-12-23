@@ -1,0 +1,26 @@
+# Campaign H34 (docs/campaigns.md, row H34; ledger E51, stage C; docs/barrier_test.md, "Stage C"). CPU only, weather 2013, fixed capacities.
+# Everything from `question` to `rules` was written before the long runs.
+id = "H34"
+question = """
+Do rounds of Gamma variables and line draws along computed directions sample the dispatch of the real 40 nodes x 24 h at the present density
+(b = 0), from far-apart starts, in few passes, and do they agree with the present sampler?"""
+design = """
+barrier/scripts/stage_c.jl: k = 2, beta = 4e-5; per round T random pairs of steps and one level shift per store, then the pass(es). List:
+  1-4   starts A, B (chains 1 and 3 of H31/H32), seeds 1, 2; one pass per round, 1 500 rounds
+  5-6   starts A, B, two passes per round, 600 rounds (theory/11 §11.4 predicts tau in rounds falls by less than 15 %, there for b = 2)
+Every 10th state after round 300 is kept, Float32 (snapshot_*.states.f32 in the run directory, not archived; coordinates.h5 names the numbers):
+input for X2, X8 and X9 of theory/NEXT_EXPERIMENTS.md."""
+rules = "docs/barrier_test.md, 'Stage C: settings and rules', with the reference made precise (H32 line 20) before the long runs."
+predictions = """
+Main session, before the long runs (seen: 20 to 39 rounds from the starts): both starts arrive within 150 passes in cost, gas and dump (75 %)
+and within 300 in the seasonal contrasts (65 %). Slowest tau of the deciding observables 15 to 50 passes. Hydro contrast agrees with the
+reference (75 %). Net dump and cost are above the reference by the energy burnt, about 5 to 8 TWh of dump-like loss."""
+list = "campaigns/H34/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H34"
+prepare = """Login node, from the campaign's code, 2 min (the problem as plain arrays, the two starts):
+  cd /p/projects/coen/esm/campaigns/H34/code && source hpc/env.sh && esm_load_julia
+  nice -n 19 julia --project=device -t 4 barrier/scripts/extract_c.jl campaigns/H34/configs/n40_t24.toml /p/projects/coen/esm/campaigns/H34/data/n40_t24.jls"""
+submit = "sbatch --array=1-6 -c 4 --time=08:00:00 hpc/jobs/cpu_array.sbatch H34 campaigns/H34/list.txt    # CPU standby, requeued"
+estimates = "5.6 s per round (one pass), 10.9 s (two), 4 cores: 2.5 h and 1.8 h per run, 53 core-hours; 2.3 GB; states 66 MB per run."
+resume = "A stopped run writes its state (exit 75) and continues with the same chain up to round-off; every 5 minutes as well."
+analysis = "nice -n 19 julia --project=. -t 1 barrier/scripts/table_c.jl 300 FILE_A.jls FILE_B.jls"

@@ -1,0 +1,76 @@
+# E51, stage C: the 40 nodes x 24 h of campaign H32 with the present density (b = 0, beta = 4e-5), one start per process.
+#   nice -n 19 julia --project=. -t 4 barrier/scripts/stage_c.jl START K ROUNDS [seed=1] [np=1] [limit=SECONDS] [burn=300] [dir=DIR] [data=FILE] [tag=TEXT]
+# START: A or B, the far starts of H31 and H32 (chains 1 and 3 of `make_starts!`), moved 2 % inside. Per round: T random pairs in time and the
+# shift of the whole level path for every store, then np passes. Every round is recorded; every 5 minutes and at the end the history and the
+# state are written to DIR/C_<start>_k<k>_np<np>_s<seed><tag>.jls, from which a restarted run continues (the draws are keyed by seed and
+# round: the same chain up to round-off). DIR: default /p/tmp/hellmann/esm/runs/E51.
+# Beside it snapshot_<same name>.states.f32: every 10th state after `burn` rounds, Float32, n numbers per state one after the other, in the order of
+# DIR/coordinates.h5 (kind, step, item: node, or link, unit, store of the device's lists; node; carrier; unit of the number; capacity).
+# Through hpc/run.sh (script mode) the first argument is the run directory's config.toml: then DIR is that directory, its STOP file ends the run
+# (exit 75, continues on a restart), and the states file is not archived (its name begins with "snapshot"). data=FILE must then be absolute.
+include(joinpath(@__DIR__, "..", "src", "Barrier.jl"))
+using Printf, Serialization, Statistics, LinearAlgebra, Random, HDF5
+const BR = Barrier
+BLAS.set_num_threads(1)
+const PARTS = ("Gamma + shifts", "factor", "passes", "pairs", "recording", "directions (thread s)")
+function save(out, d) ; tmp = out * ".tmp"; serialize(tmp, d); mv(tmp, out; force=true); end
+"what every coordinate is: arrays in the order of the coordinates"
+function write_map(path, R)
+    d = R.d; n = BR.ncoord(R.sys.P); kind = fill("", n); step = zeros(Int, n); item = zeros(Int, n); node = zeros(Int, n); car = fill("", n); unit = fill("MW", n); cap = zeros(n)
+    put(M, k, f) = for t in axes(M, 2), i in axes(M, 1); j = M[i, t]; j == 0 && continue; kind[j] = k; step[j] = t; (item[j], node[j], car[j], cap[j]) = f(i); end
+    put(R.idx.theta, "angle", n -> (n, n, "", 0.0)); put(R.idx.link, "link flow", k -> (k, d.lbus0[k], "", d.kcap[k])); put(R.idx.shed, "shed", n -> (n, n, "", 0.0))
+    put(R.idx.unit, "output", i -> (R.units[i], d.unode[R.units[i]], d.ucar[R.units[i]], d.Acap[R.units[i]]))
+    E(q) = d.ks[q] * d.h[q] / d.dt; put(R.idx.lev, "level", i -> (q = R.stores[i]; (q, d.snode[q], d.scar[q], E(q)))); put(R.idx.ch, "charge", i -> (q = R.stores[i]; (q, d.snode[q], d.scar[q], d.ks[q])))
+    unit[kind.=="angle"] .= "angle against the reference node"; unit[kind.=="level"] .= "MW x step (24 h), start of the step"; all(!=(""), kind) || error("a coordinate without a name")
+    tmp = "$path.$(getpid())"
+    h5open(tmp, "w") do f
+        for (k, v) in ("kind" => kind, "carrier" => car, "unit" => unit); u = unique(v); f["$(k)_names"] = u; f[k, deflate=3] = Int32[findfirst(==(z), u) for z in v]; end      # numbers into <name>_names, from 1
+        for (k, v) in ("step" => step, "item" => item, "node" => node); f[k, deflate=3] = Int32.(v); end
+        f["capacity", deflate=3] = Float32.(cap); f["reference_node"] = R.ref; f["store_eta_in"] = d.etain; f["store_eta_out"] = d.etaout; f["store_inflow_per_rating"] = d.qt; f["store_rating_MW"] = d.ks
+        attributes(f)["derived"] = "release = eta_out (level(t) - level(t+1) + eta_in charge + inflow rating); dump = balance of the node (barrier/src/real.jl)"
+    end
+    mv(tmp, path; force=true)
+end
+function main(args)
+    a = filter(z -> !occursin("=", z), args); rundir = endswith(a[1], ".toml") ? dirname(abspath(popfirst!(a))) : ""; stopfile = joinpath(rundir, "STOP")
+    isempty(rundir) || ccall(:signal, Ptr{Cvoid}, (Cint, Ptr{Cvoid}), 15, Ptr{Cvoid}(1))      # SIGTERM ignored: run.sh makes the STOP file
+    o = Dict(split(z, "="; limit=2) for z in args if occursin("=", z)); opt(k, v) = String(get(o, k, v))
+    start, k, n = a[1], parse(Float64, a[2]), parse(Int, a[3]); seed, np, burn = parse.(Int, (opt("seed", "1"), opt("np", "1"), opt("burn", "300"))); limit = parse(Float64, opt("limit", "Inf"))
+    dir = opt("dir", isempty(rundir) ? "/p/tmp/hellmann/esm/runs/E51" : rundir); mkpath(dir); base = joinpath(dir, "C_$(start)_k$(a[2])_np$(np)_s$seed$(opt("tag", ""))"); out = base * ".jls"; states = joinpath(dir, "snapshot_" * basename(base) * ".states.f32")
+    d = deserialize(opt("data", "results/barrier/n40_t24.jls")); R = BR.real_system(d); sys = R.sys; pl = BR.Plan(BR.weigh(sys, "zero"); order=sys.order); PM = BR.PairMoves(pl, sys.lines)
+    isfile(joinpath(dir, "coordinates.h5")) || write_map(joinpath(dir, "coordinates.h5"), R)
+    x0 = BR.from_device(R, d.states[1], start == "A" ? 1 : start == "B" ? 3 : error("start $start"); inner=0.02)
+    C = BR.Chain(pl, x0; k, seed=100seed + (start == "A" ? 1 : 2), shifts=BR.level_shifts(sys))
+    nc = BR.ncoord(sys.P); rng = Xoshiro(77); names = vcat([q.first for q in sys.obs], ["random $q" for q in 1:20], collect(BR.EXTRA))
+    F = permutedims(reduce(hcat, vcat([BR.dense(q.second, nc) for q in sys.obs], [randn(rng, nc) ./ sys.scale ./ sqrt(nc) for _ in 1:20]))); f0 = vcat([q.second.c for q in sys.obs], zeros(20))
+    X = zeros(length(names), n + 1); done = 0; tm = zeros(6); tpass = Float64[]
+    if isfile(out)
+        s = deserialize(out); (s.start, s.k, s.seed, s.np, s.burn) == (start, k, seed, np, burn) || error("$out: another run")
+        done = min(size(s.X, 2) - 1, n); C.x .= s.x; C.u .= s.u; C.round = s.round; C.pass = np; X[:, 1:done+1] .= s.X[:, 1:done+1]; tm .= s.tm; tpass = s.tpass; println("continues after round $done")
+    end
+    kept(i) = max(0, (i - burn) ÷ 10); open(f -> truncate(f, 4nc * kept(done)), states, isfile(states) ? "r+" : "w")      # states after rounds burn + 10, burn + 20, ...
+    isfile(out) && filesize(states) != 4nc * kept(done) && error("$states does not fit $out")
+    rec(i) = (x = BR.coordinates(C); @views mul!(X[1:length(f0), i], F, x); @views X[1:length(f0), i] .+= f0; X[length(f0)+1:end, i] .= BR.extras(R, x))
+    done == 0 && rec(1)
+    at(nm) = findfirst(==(nm), names); show_ = [at(nm) for nm in ("Khyd", "Kphs", "Kh2", "exph", "op", "gas_TWh", "dump_TWh", "shed_TWh", "burnt_TWh")]
+    line(i) = (@printf("round %5d | %s\n", i, join((@sprintf("%s %.6g", names[j], X[j, i+1]) for j in show_), " ")); flush(stdout))
+    mem = 8e-9 * (length(C.Mx) + length(C.Lx) + length(pl.asm) + 2length(pl.S.Rj) + length(pl.S.Li) + 6length(C.u) + 4nc + C.ntask * (nc + 2length(C.u)) + BR.NB * (nc + length(C.u)))
+    @printf("start %s k %g seed %d threads %d: n %d, m %d; arrays of the sampler %.2f GB, process %.2f GB\n", start, k, seed, C.ntask, nc, length(C.u), mem, Sys.maxrss() / 2^30); line(done)
+    write_() = save(out, (; start, k, seed, np, burn, names, X=X[:, 1:done+1], x=C.x, u=C.u, round=C.round, tm, tpass, passes=done, threads=C.ntask, rss=Sys.maxrss() / 2^30, lost=C.lost, kept=C.kept, drift=C.drift,
+                     evals=sum(w.evals for w in C.work) / max(1, sum(w.draws for w in C.work)), terms=sum(w.terms for w in C.work)))
+    t0 = time(); ts = time(); C.time .= 0; first_ = true
+    while done < n
+        t1 = time(); tp = @elapsed BR.pairs!(C, PM); BR.step!(C, np); for _ in 2:np; BR.step!(C, np); end; t2 = time(); done += 1; rec(done + 1)
+        done > burn && (done - burn) % 10 == 0 && open(f -> write(f, Float32.(BR.coordinates(C))), states, "a")
+        if first_; C.time .= 0; foreach(w -> (w.solve = 0.0), C.work); first_ = false             # the first pass compiles
+        else tm .+= vcat(C.time, tp, time() - t2, sum(w.solve for w in C.work)); C.time .= 0; foreach(w -> (w.solve = 0.0), C.work); push!(tpass, t2 - t1); end
+        (done <= 20 || done % 10 == 0) && line(done)
+        time() - ts > 300 && (write_(); ts = time())
+        time() - t0 > limit && break
+        if !isempty(rundir) && isfile(stopfile); write_(); rm(stopfile; force=true); println("stop file: state saved after round $done"); exit(75); end
+    end
+    write_(); m = max(length(tpass), 1)
+    @printf("done %d rounds; seconds per round %.2f: %s; process %.2f GB; pivots lost %d, distances kept %d, drift %.1e; evaluations per draw %.1f\n", done, sum(tpass) / m,
+            join(("$(PARTS[i]) $(round(tm[i] / m; sigdigits=3))" for i in 1:6), ", "), Sys.maxrss() / 2^30, C.lost, C.kept, C.drift, sum(w.evals for w in C.work) / max(1, sum(w.draws for w in C.work)))
+end
+main(ARGS)
