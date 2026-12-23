@@ -16,7 +16,7 @@ The project owner's request: *"This repository explores sampling energy system m
 - Finished work is committed without asking. The other session pushes `main`, these commits included.
 
 ## 3. First steps
-1. **Is `results/` usable?** (§4) Test with a time limit, once: `timeout 8 ls results | wc -l`. Each hanging attempt leaves one more frozen process. Until it works avoid everything that touches `results/`, also a plain `git status` (give it paths).
+1. **Work from a machine where `results/` is not locked** (§4). Test with a time limit, once: `timeout 8 ls results | wc -l`. On login01 avoid everything that touches `results/`, also a plain `git status` (give it paths); each attempt leaves one more frozen process.
 2. **Get the other session going again** and tell it what it has not received (§5).
 3. **Run `theory/scripts/check_needed.py`** (command in its header) and put $c(f)$ into 11 §11.5. It has never run: check it first, as described there.
 4. **Compare the prediction 09 §9.3 with the measurement** ([../docs/move_ladder.md](../docs/move_ladder.md) §14, "The part across steps"), add a short section to 09, update row E50 of `docs/experiments.md`.
@@ -25,9 +25,10 @@ The project owner's request: *"This repository explores sampling energy system m
 Later: `b_a` in 08 and `docs/system/` once the owner has decided; Prop. 8 as a theorem; cutting responses in space (10 §10.3); the response step of 10 §10.6 against the repair pass; the proofs read by someone else.
 
 ## 4. The file system
-- From about 18:20 no file could be created under `/p/projects/coen` ("No space left on device"). The group folder stood at 20 971 505 files, presumably at its limit. We removed about 166 000 of ours (what, and how to restore: `docs/worklog.md`, "file limit of the project folder"). At 19:34 the count was 17.9 million, so the limit is no longer the cause.
-- **`results/` still hung at 19:32** on login01: listing, reading and writing. `docs/`, `theory/`, `campaigns/`, `archive/`, `ledger/` and `/p/tmp` worked. The jobs on csp14c06 to c08 hung as well when they wrote to the project folder. Processes wait in `cxiWaitEventWait` and cannot be killed.
-- The owner was advised to report it to PIK support; whether they did is not known. A text for the report is in the conversation; the facts are the ones above.
+- **The limit:** the folder group `coen` had reached its soft limit of 20 971 520 files (hard limit 31 457 280), and no new file could be created ("No space left on device") from about 18:20 to 19:12. We removed about 166 000 of ours (what, and how to restore: `docs/worklog.md`); others removed far more. At 19:42 there were 17.7 million. **The space is next:** 49.74 of 50 TB (soft limit; hard 60). Look with `/usr/lpp/mmfs/bin/mmlsquota -j coen --block-size auto p`.
+- **Why `results/` stayed locked:** on each machine a few operations that were creating a file at 19:11, in the last seconds of the outage, never returned (`cxiWaitEventWait`). Each still holds the lock of its folder, and everything on the *same machine* that looks something up there waits behind it. On login01 these are two test writes, one of the theory session in `results/theory/` (19:11:34) and one of the other session in `results/` (19:11:44); on csp14c08 a `mkdir` of run 4138398_25 in `archive/H32/` (19:11:14). Why the file system never woke them is not known; that needs administrator tools.
+- **It is not cluster-wide:** at 19:42 `results/` could be listed and read on csp14c08 and csp14c10, `archive/H32/` on login01 and csp14c10. So work from another login node (login02, login03: not tested) until login01 is repaired. These processes cannot be killed; it takes the administrators (restart of the file system client or of the node).
+- **Do not cancel the stuck jobs.** Slurm takes a node out of service when it cannot kill a process ("Kill task failed"). csp14c06 and csp14c07 have been draining for that reason since 18:37 and 18:38, through jobs `tw-ftb` (4138570) and `tw-arch2` (4138573) of the project `julia-trait-bound`. csp14c08 will probably follow when 4138397_24 reaches its time limit at about 21:40. Other users have jobs on these nodes.
 - More could be freed if needed, **only after asking:** `campaigns/H26/code` with three core dumps (about 14 GB, marked deletable in the work log), `external/pypsa-eur/.venv` (31 000 files, needed for network builds).
 
 ## 5. The other session
