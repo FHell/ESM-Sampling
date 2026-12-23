@@ -21,6 +21,7 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | [12_sparsity.md](12_sparsity.md) | **capacities as variables**: each is a hub over all time steps, so the structure is not a plain space-time grid; what survives (**Prop. 9**, elimination) and what the hub does to mixing (**Prop. 10**, following with weights) |
 | [13_line_expansion.md](13_line_expansion.md) | **line expansion**: with fixed impedances as in 12; with impedances that follow the capacity the dispatch keeps its structure, the capacities can have several optima (**Prop. 11**, a triangle), on the 40-node grid only one was found; where PyPSA's iteration stops; what freezing the impedances costs |
 | [14_capacity_chain.md](14_capacity_chain.md) | **mixing of the capacities' Langevin step**: two temperatures, one cost; relaxation time without $T$ for a convex cost (**Theorem 12**); the lag of the dispatch exactly (**Prop. 12**), why it has to follow; scores with less noise |
+| [15_lag_theorem.md](15_lag_theorem.md) | **how many sweeps per capacity step** (**Theorem 13**: discrete steps, kinks, explicit constants) and **the score along the response** (**Prop. 14**: unbiased, never noisier, a by-product of exact line draws); its noise at 40 nodes |
 
 ## Verdict (2026-12-23)
 
@@ -66,6 +67,8 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_lines.py` | 13: expansion of one line of a triangle: optima, slope formula, PyPSA's iteration, convex cases | 2 s |
 | `scripts/line_landscape.py 12 4 8 25 OUT.json [--rating=0.7] [--sites] [--freeze=FILE]` | 13 §13.6: descents over the line capacities of the 40-node grid, humps, frozen impedances | 4 min on 8 cores; `--freeze` 1 min |
 | `scripts/check_langevin.py` | 14: variance with a lagging dispatch, noise, one gas unit | 3 s |
+| `scripts/check_lag_theorem.py` | 15, Theorem 13: both sides of all inequalities on a grid, 34 cases | 35 s on 8 cores |
+| `scripts/check_response_score.py` | 15, Prop. 14: four scores by quadrature; noise of the gas units' scores on recorded 40-node states | 2 s |
 | `scripts/count_factor.py MODEL.h5 [all]` | 10: cost of a factorisation on the real networks | 1–20 s |
 | `scripts/joint_check.py GRID.h5 [steps] [procs]` | 05 §5.7: joint exchanges against pairs in the proxy of the certificate | 10 s |
 | `scripts/dump_check.py GRID.h5 [steps] [procs]` | 07: the same with the dump as a coordinate and the plain families; `STEPS=out.csv` step by step | 10 s; 40 s for the year |

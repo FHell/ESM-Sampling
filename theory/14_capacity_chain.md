@@ -64,10 +64,10 @@ So one may choose the $W$ with the least noise. Today the extra output meets a b
 ## 14.5 What follows
 1. **Mixing of the capacities is a question of the widest flat direction, not of $T$.** What helps is a step that is long along the valleys: pairs of nodes at fixed total (`langevin_pair_eta`), or the empirical covariance as metric. The pair step has a bias at large steps (E43); an accept test needs $F$, which is not available, so the step size stays limited by the stiff directions.
 2. **Total cost of a sample:** (relaxation time of the capacities in steps) × (sweeps per step) × $O(TN)$. The first factor has no $T$ and at best a $\log N$; the second is bounded if the dispatch follows and its relaxation is.
-3. The scores along the response are the most promising change that the theory suggests. Not built, not tested.
+3. The scores along the response are the most promising change that the theory suggests. Not built; worked out and checked on small examples and recorded states in [15](15_lag_theorem.md) §15.4.
 
 ## 14.6 Open
-1. A version of the convergence theorem with explicit constants for a convex cost with kinks: how many sweeps per step suffice, given $a$, $S$, $r$ and the relaxation time of the dispatch. Prop. 12 says what to expect.
+1. ~~A version of the convergence theorem with explicit constants for a convex cost with kinks.~~ Done: [15](15_lag_theorem.md), Theorem 13.
 2. How the widest valley grows with $N$ in the metric of the step.
 3. The discretisation error per capacity: Chen, Cheng, Niles-Weed, Weare 2024 (in the literature folder) bound it per coordinate when interactions are sparse. Capacities interact through prices, which is not sparse.
 4. Moving weather: a third speed.
