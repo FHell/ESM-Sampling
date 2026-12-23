@@ -17,7 +17,7 @@ $s$ is the error of the sampled score, $\mathbb E_{\pi_k}s=0$.
 
 **Assumptions**
 1. $m\le\nabla^2V\le L$ with $m>0$, and $\eta L\le1$.
-2. The $n$ sweeps shrink the relative entropy to $\pi_{k'}$ by a factor $q<1$. (This is what Theorems 1, 8 and 11 provide, each for its system.)
+2. The $n$ sweeps shrink the relative entropy to $\pi_{k'}$ by a factor $q<1$. (Theorem 1 provides this, for smooth costs. For hard limits it is **not** available: Theorem 7 contracts the variance over a round, not the entropy; Theorems 8 and 11 contract the entropy only inside a round. See §15.6.)
 3. $s$ is sub-Gaussian under every $\pi_k$: $\log\mathbb E\,e^{\langle x,s\rangle}\le\sigma^2|x|^2/2$. And $\eta r^2|s|^2\le2$.
 4. The range of $u$ does not depend on $k$.
 
@@ -119,3 +119,5 @@ the cost of the price-setting unit, plus a scarcity rent, minus an idle rent. Th
 2. $\sigma$ in the theorem is a worst-case constant, larger than the standard deviation when the score comes from rare events.
 3. Several units sharing a partner: following one capacity after the other is covered (the jumps add), all at once is not worked out.
 4. Weather that moves as well.
+5. **The link to the dispatch theorems.** Theorem 13 needs a contraction of the relative entropy, Theorem 7 gives one of the variance. Either an entropy version of Theorem 7, or Theorem 13 with the $\chi^2$ distance, where the jump $J$ has to be bounded in that distance too. Until then there is no single theorem for capacities and dispatch with hard limits.
+6. With hard limits assumption 4 excludes following at fixed output: a unit at its limit has no state left when $k$ falls. Fixed utilisation or fixed quantile are fine.
