@@ -249,3 +249,41 @@ means. Some of each swap falls into the residual (up to 29 TWh for the flows, 16
 
 **Next.** (1) What the slow tail of the far starts is. (2) How τ depends on the number of `:gpair` draws per step. (3) A form inside the scaling rule: gas-only tilt cells on the tree (R5's cells with the gas units alone
 moving), since pairs at a distance d need about as many draws as nodes to move a cell's total. (4) Then sizes: 40, 76, 256 nodes and 24 h to 3 h steps.
+
+## 11. Results: the slow tail of the far starts, and how many exchanges a step needs (2026-12-23, login01)
+Same system. Logs in `results/gpair/` (`tail_*.log`, `kinds_*.log`, `ndraw_tau.log`, `far_FGK*.log`, `far_FGKF*.log`).
+
+**What is left after 200 sweeps from the far starts** (arm FG, against 16 equilibrium chains): dump +2.05 TWh (of 35.46, sd 0.16), gas +1.07, run-of-river +0.60, nuclear +0.13, PHS charging −1.07 (of 19.89, sd 0.11). The excess
+operating cost, 1.4·10⁸ EUR (0.2 %), is the gas. Two long PHS units (at nodes 1 and 4) charge too little in April to August; hydro, H₂ and batteries are at equilibrium. A dump-to-gas exchange within a step has almost
+nothing to move (excess 0.05 TWh), so the guess that this is the missing move is refuted; what is short is charging from dump in one step against gas in another.
+
+**End kinds** (`kinds = true`): each end of `:gpair`, and each of the two steps of `:upair`/`:rupair`, is the gas unit or the node's residual, drawn without looking at the state. FGK: own-node kinds and `:gpair` with kinds; FGKF: also
+`:rupair` with an independent node and kind per step. Far starts, four-chain means:
+
+| sweep | dump, TWh: FG / FGK / FGKF | op excess, 10⁸ EUR | PHS contrast |
+|---|---|---|---|
+| 20 | 50.4 / 44.2 / 41.8 | 14.3 / 22.3 / 18.6 | −1.05 / −1.12 / −1.11 |
+| 100 | 39.7 / 37.0 / 36.5 | 3.1 / 3.0 / 1.8 | −1.08 / −1.05 / −1.04 |
+| about 200 | 37.55 / 36.31 / 36.12 | 1.4 / 1.1 / 0.8 | −1.03 / −1.03 / −1.01 |
+| equilibrium (sd) | 35.46 (0.16) | 0 (0.06) | −0.955 (0.027) |
+
+- With all kinds the excess is about half, PHS throughput is restored, and seasonal hydro arrives after about 10 to 20 sweeps instead of 40 to 50. The equilibrated state stays (100 sweeps). **The tail is not removed**; what holds
+  the last 0.6 TWh of gas was not identified (half of the dump excess is in July, node 29 exports too little then).
+- The far starts are extreme (operating cost ten times the equilibrium's). How fast the state recovers from a change of the capacities, which the sampler needs, is a different and still open measurement.
+
+**Number of `:gpair` draws per step** (control state, `:upair` and `:gpair` only, all else held):
+
+| draws per step | first sweep with mean ≤ −10.0 | τ hydro contrast, sweeps (chains) | s per sweep (both moves) | τ × s |
+|---|---|---|---|---|
+| 1 | 124 | 79 (52–93) | 0.06 | 4.7 |
+| 4 | 35 | 49 (24–92) | 0.07 | 3.4 |
+| 16 | 18 | 24 (13–37) | 0.18 | 4.2 |
+| 40 | 15 | 17 (14–21) | 0.38 | 6.4 |
+
+- One dense draw per step equilibrates, at about the same work per independent sample. T dense draws per sweep are within the scaling rule; how τ then grows with N is open (each node takes part less often).
+- With the fast families running, τ of the hydro contrast at 40 draws is 3 to 5 sweeps (§10, short runs).
+- τ of the export contrast is not resolved (50 to 340 sweeps, not monotone, chains differ by factors 2 to 4). The 400-sweep run had given 4.6: **short runs underestimate it**, and the export pattern is slower than the hydro pattern
+  when all else is held.
+
+**Next.** The scaling itself: the time for the far starts to meet, and τ, at 40, 76 and 256 nodes and at 24 h, 6 h and 3 h steps, fixed weather and capacities (campaign H31). Then the gas-only tilt cells as the form that keeps the
+number of sweeps bounded inside the scaling rule.

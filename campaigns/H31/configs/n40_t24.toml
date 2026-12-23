@@ -1,0 +1,14 @@
+# Campaign H31 (campaigns/H31/campaign.toml): size n40_t24. The problem of an operation-mixing run (one historical weather year, the
+# heuristic capacities of that year at the daily reference level; scripts/mixing/opmix_problem.jl), as H23's control config. Run by
+# device/scripts/ladder_real.jl through hpc/run.sh in script mode, which sets out, checkpoint, stop_file and the caches.
+out = "results/h31_n40_t24.h5"
+data = "data/processed/model.h5"
+basis = "haar"
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+weather_year = 2013             # the historical year of every size
+nchains = 4
+device_backend = "cpu"
+checkpoint_minutes = 10.0

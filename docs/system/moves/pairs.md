@@ -36,13 +36,19 @@ Laplacian per component (`GridSolver`).
 `device/test/test_gpair.jl`) and are not scheduled or compiled. Models without line and link losses only.
 
 **`gpair`.** One step, the gas units of two nodes $n\ne m$ drawn uniformly: $+t$ MW at $n$, $-t$ MW at $m$, the
-flows re-routed by fixed columns (angles $L^{+}(e_n-e_m)$; a node of another AC component through a link that joins
-it to the reference component, drawn without looking at the state). Nodal residuals are unchanged while both units
+flows re-routed by fixed columns (angles $L^{+}(e_n-e_m)$; a node of another AC component through a link that leads
+towards the reference component, by a fixed way over several links if there is no direct one; the first link is drawn
+without looking at the state). Nodal residuals are unchanged while both units
 stay in their box. Jacobian 1; the exact draw is over the whole line, with all kinks of the line limits.
 
 **`rupair`.** The line of `upair` ([storage.md](storage.md)) with the gas unit of any node $m$ as follower, its power
 re-routed to the storage node at both steps. The invariants are $y_m - j/\kappa_m$ and the flows minus the
 template times $j$; a shear, Jacobian 1.
+
+**End kinds** (option `kinds`). Each end is the gas unit or the node's residual (no unit follows: dump or
+unserved load takes the change), drawn with probability 1/2 without looking at the state; `rupair` can take an
+independent node and kind for each of its two steps (`follow = :free`). At a residual end the utilization is itself
+the invariant; the Jacobian stays 1.
 
 **Cost. Status: deviation** from the scaling rule: $O(N\log N)$ per draw; with a draw per node and step,
 $O(TN^2\log N)$ per sweep (`rupair` in addition the $O(T)$ range scan of `upair`).

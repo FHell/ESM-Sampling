@@ -18,6 +18,9 @@ concrete next steps. Update it at the end of every work session.
   the state. Next: find the variables that hold it; long-range gas exchanges between nodes.
 - Gas exchanges between nodes (`device/src/gpair.jl`: `:gpair`, `:rupair`; move_ladder.md §10) remove the plateau: seasonal hydro mixes at 40 × 24 h, fixed weather and capacities, also from far-apart starts. Open:
   the slow tail of dump, cost and PHS from the far starts; a form inside the scaling rule; larger N and T.
+- Slow tail (move_ladder.md §11): under-used long PHS and gas against dump across steps; residual ends for the exchanges halve it, the rest is unexplained (0.1 % of the cost). One exchange per step suffices to
+  equilibrate. Next: gas-only tilt cells.
+- Campaign H31 prepared and submitted: meeting time of the far starts and τ against N (40, 76, 256) and T (24, 6, 3 h) (`campaigns/H31/`).
 
 ## 2026-12-22 (login01): start pairs for the relaxation ladder; notes corrected
 - **Campaign H30 (E47) prepared**, not submitted (`campaigns/H30/`). Built for it:

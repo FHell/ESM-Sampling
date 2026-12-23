@@ -19,9 +19,12 @@ const SNAPS = Dict("ctrl" => "$H23/H23-t40_24h_ctrl-3659492_1/snapshot.h5",
                    "traj" => "$H23/H23-t40_24h_traj-3659492_2/snapshot.h5")
 const CARR = ("hydro", "PHS", "H2")
 
-function upair_setup(start)
-    cfg = ML.load_config("campaigns/H23/t40_24h_ctrl.toml")
-    cfg.cache_dir = joinpath(get(ENV, "UPAIR_CACHE", "results/upair/cache")); cfg.cache_mirror = ""
+"Problem, device state (the far starts, or a H23 snapshot: start = ctrl | traj) and unit lists; cfg: default H23's control."
+function upair_setup(start; cfg=nothing)
+    if cfg === nothing
+        cfg = ML.load_config("campaigns/H23/t40_24h_ctrl.toml")
+        cfg.cache_dir = joinpath(get(ENV, "UPAIR_CACHE", "results/upair/cache")); cfg.cache_mirror = ""
+    end
     pr = opmix_problem(cfg, "heuristic")
     P, s0 = pr.P, pr.s0
     L = ML.nlevels(P) - 1

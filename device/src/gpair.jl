@@ -3,8 +3,10 @@
 # Check: device/scripts/gpair_check.jl; test: device/test/test_gpair.jl.
 #
 # Transfer templates. For every node i a fixed column: the angle change θ_i = L⁺(e_i − e_ref) (`ML.reroute!`, computed
-# once) for a node of the reference AC component; for a node of another component one column per link that joins it to the
-# reference component (link utilization ∓1/cap, plus θ_b of the link's other end b). Moving 1 MW of injection from node n
+# once) for a node of the reference AC component; for a node of another component one column per link that leads from its
+# component towards the reference component (over the fewest links): the AC transfer to that link's end, the link
+# (utilization ±1/cap), and the other end's first column (so components several links away are reached; a component with
+# one node and direct links gets the column "link, then AC"). Moving 1 MW of injection from node n
 # to node m changes θ and the link utilizations by (column of n) − (column of m); the column choice is drawn without
 # looking at the state.
 #
@@ -25,6 +27,16 @@
 # Efficiencies: the gas covers the grid-side load x_τ, which includes η_in and η_out, so no residual appears from them;
 # x_a ≠ −x_b in general, and the fuel difference is part of F. With m = n the move is `:upair`.
 # Region: the storage box as `:upair` (first-exit region of the raised instants, identity outside); the gas box soft.
+#
+# End kinds. Each end of a line is "gas" (the unit at the node follows, as above) or "residual" (no unit follows: the
+# node's residual takes the change). The kinds are drawn uniformly and independently of the state (`kinds = true` in the
+# sweeps). `:gpair`: the two ends n, m in the four combinations. `:rupair`: the followers of the two steps, each with its
+# own node and kind — `follow = :own` both at the storage node (`:upair` with end kinds), `:free` independent nodes
+# (uniform; gas ends over the gas nodes, residual ends over all nodes), `:same` one node for both steps (`:rupair`).
+# Measure with kinds: the residual is not a coordinate (it is a function of the state). At a residual end y is left alone,
+# so the invariant is θ − Dθ·x, u − Du·x (x = t for `:gpair`, the load change x_τ for the storage steps) with y itself
+# fixed; the change of variables is again the identity on (y) and a shear in (θ, u): a translation along a
+# state-independent direction (gpair) or along the raised instants of e (storage) at fixed invariants, Jacobian 1.
 #
 # A saturating link (|u| > 1) delivers cap·clamp(u) while the angles carry the nominal transfer: the residuals of its ends
 # take the difference (part of F and of the cache; only templates through links, i.e. nodes of another AC component).
@@ -60,20 +72,38 @@ function grid_templates(M, sys)
     Ul = length(M.kcap)
     θs, us = Vector{Float64}[], Vector{Float64}[]
     cols = [Int[] for _ in 1:N]
-    angle(i) = (x = zeros(N); i == ref || ML.reroute!(x, GS, i, ref); x)
-    for i in 1:N
-        if GS.comp[i] == rc
-            push!(θs, angle(i)); push!(us, zeros(Ul)); push!(cols[i], length(θs))
-        else
-            for k in 1:Ul
-                a, b = sys.link_bus0[k], sys.link_bus1[k]
-                other, sgn = a == i ? (b, 1.0) : b == i ? (a, -1.0) : (0, 0.0)
-                (other > 0 && GS.comp[other] == rc) || continue
-                u = zeros(Ul); u[k] = sgn / M.kcap[k]           # ships from i to `other`
-                push!(θs, angle(other)); push!(us, u); push!(cols[i], length(θs))
-            end
-            isempty(cols[i]) && error("gpair: node $i has no link to the reference component")
+    angle(i, a) = (x = zeros(N); i == a || ML.reroute!(x, GS, i, a); x)        # injection at i, withdrawal at a
+    # distance of every AC component from the reference component over the links
+    ends = collect(zip(collect(Int, sys.link_bus0), collect(Int, sys.link_bus1)))
+    depth = Dict(rc => 0)
+    d = 0
+    while true
+        new = Int[]
+        for (a, b) in ends, (x, y) in ((a, b), (b, a))
+            get(depth, GS.comp[x], -1) == d && !haskey(depth, GS.comp[y]) && push!(new, GS.comp[y])
         end
+        isempty(new) && break
+        d += 1
+        foreach(c -> depth[c] = d, new)
+    end
+    # the columns of node i, the components nearer to the reference first
+    for i in sort(1:N; by=i -> (get(depth, GS.comp[i], typemax(Int)), i))
+        c = GS.comp[i]
+        haskey(depth, c) || error("gpair: node $i has no path of links to the reference component")
+        if c == rc
+            push!(θs, angle(i, ref)); push!(us, zeros(Ul)); push!(cols[i], length(θs))
+            continue
+        end
+        for k in 1:Ul                                   # one column per link towards the reference component
+            a, b = ends[k]
+            near, far, sgn = GS.comp[a] == c ? (a, b, 1.0) : (b, a, -1.0)       # sgn: shipping from `near` to `far`
+            (GS.comp[near] == c && get(depth, GS.comp[far], -1) == depth[c] - 1) || continue
+            M.kcap[k] > 0 || continue
+            j = cols[far][1]                            # one fixed way on from `far`
+            u = copy(us[j]); u[k] += sgn / M.kcap[k]
+            push!(θs, angle(i, near) .+ θs[j]); push!(us, u); push!(cols[i], length(θs))
+        end
+        isempty(cols[i]) && error("gpair: node $i has no usable link towards the reference component")
     end
     Dθ = reduce(hcat, θs); Du = reduce(hcat, us)
     Df = [lb[e] * (Dθ[bus0[e], k] - Dθ[bus1[e], k]) for e in eachindex(lb), k in axes(Dθ, 2)]
@@ -319,6 +349,7 @@ struct GpairLine{P}
     yn::Float64; ym::Float64; rn::Float64; rm::Float64
     G::GridTemplates
     others::Vector{Tuple{Int,Float64}}   # (node, residual) of the link ends other than n and m
+    kn::Bool; km::Bool                   # end kinds: true "gas", false "residual"
 end
 
 "The link ends of the direction that are neither n nor m, with their residuals at step τ."
@@ -331,17 +362,26 @@ function link_others(G::GridTemplates, F::LineFn, r, c, τ, n, m)
     return out
 end
 
-function gpair_line!(W::GpairWork, G, N::GasNodes, θ, u, y, r, M, c, τ, n, m, cn, cm)
+"Gas utilization of node n at step τ (0 without a gas unit: only residual ends use such a node)."
+@inline node_y(y, N::GasNodes, c, τ, n) = N.g[n] > 0 ? y[c, τ, N.g[n]] : 0.0
+
+function gpair_line!(W::GpairWork, G, N::GasNodes, θ, u, y, r, M, c, τ, n, m, cn, cm; kn::Bool=true, km::Bool=true)
+    ((kn && N.g[n] == 0) || (km && N.g[m] == 0)) && error("gpair: a gas end at a node without a gas unit")
     linefn!(W.A, G, θ, u, c, τ, cn, cm, M.c_viol * M.Δt)
-    return GpairLine(τ, n, m, N.p[c, n], N.p[c, m], y[c, τ, N.g[n]], y[c, τ, N.g[m]], r[c, τ, n], r[c, τ, m], G,
-                     link_others(G, W.A, r, c, τ, n, m))
+    return GpairLine(τ, n, m, N.p[c, n], N.p[c, m], node_y(y, N, c, τ, n), node_y(y, N, c, τ, m), r[c, τ, n], r[c, τ, m], G,
+                     link_others(G, W.A, r, c, τ, n, m), kn, km)
 end
+
+"One end: the follower's generator term and the node's balance (gas), or the balance alone (residual); dem = x."
+@inline end_bal(M, gas::Bool, p, y, r, x) = gas ? gas_bal(M, p, y, r, x, x) : bal_val(M.Δt, M.c_shed, M.c_dump, r + x)
+"What the end's residual takes of the change x."
+@inline end_res(gas::Bool, p, y, x) = gas ? x - gas_dp(p, y, x) : x
 
 "Generator and balance terms of the two nodes (and of the other ends of the links) at t."
 @inline function gpair_nodes(M, W::GpairWork, l::GpairLine, t)
     A = W.A
-    v = gas_bal(M, l.pn, l.yn, l.rn + link_short(l.G, A, l.n, t), t, t) +
-        gas_bal(M, l.pm, l.ym, l.rm + link_short(l.G, A, l.m, t), -t, -t)
+    v = end_bal(M, l.kn, l.pn, l.yn, l.rn + link_short(l.G, A, l.n, t), t) +
+        end_bal(M, l.km, l.pm, l.ym, l.rm + link_short(l.G, A, l.m, t), -t)
     for (i, r) in l.others
         v += bal_val(M.Δt, M.c_shed, M.c_dump, r + link_short(l.G, A, i, t))
     end
@@ -354,11 +394,19 @@ end
 "Breakpoints (sorted, into W.ts), F at them (W.F) and the outward slopes of the tails."
 function gpair_breaks!(W::GpairWork, M, l::GpairLine)
     ts = W.ts; n = 0
-    for x in gas_kinks(l.pn, l.yn, l.rn)
-        n += 1; ts[n] = x
+    if l.kn
+        for x in gas_kinks(l.pn, l.yn, l.rn)
+            n += 1; ts[n] = x
+        end
+    else
+        n += 1; ts[n] = -l.rn
     end
-    for x in gas_kinks(l.pm, l.ym, l.rm)
-        n += 1; ts[n] = -x
+    if l.km
+        for x in gas_kinks(l.pm, l.ym, l.rm)
+            n += 1; ts[n] = -x
+        end
+    else
+        n += 1; ts[n] = l.rm
     end
     A = W.A
     @inbounds for i in 1:A.n
@@ -366,8 +414,8 @@ function gpair_breaks!(W::GpairWork, M, l::GpairLine)
     end
     sort!(view(ts, 1:n); alg=QuickSort)
     if !isempty(A.links)                       # the residuals' sign changes where a link saturates: found per segment
-        rn(t) = l.rn + link_short(l.G, A, l.n, t) + t - gas_dp(l.pn, l.yn, t)
-        rm(t) = l.rm + link_short(l.G, A, l.m, t) - t - gas_dp(l.pm, l.ym, -t)
+        rn(t) = l.rn + link_short(l.G, A, l.n, t) + end_res(l.kn, l.pn, l.yn, t)
+        rm(t) = l.rm + link_short(l.G, A, l.m, t) + end_res(l.km, l.pm, l.ym, -t)
         n0 = n
         n = add_zeros!(ts, n0, rn, n)
         n = add_zeros!(ts, n0, rm, n)
@@ -403,11 +451,11 @@ end
 "Write the state at t."
 function gpair_commit!(θ, u, y, r, G, N::GasNodes, l::GpairLine, c, cn, cm, t)
     τ = l.τ
-    r[c, τ, l.n] += t - gas_dp(l.pn, l.yn, t)
-    r[c, τ, l.m] += -t - gas_dp(l.pm, l.ym, -t)
+    r[c, τ, l.n] += end_res(l.kn, l.pn, l.yn, t)
+    r[c, τ, l.m] += end_res(l.km, l.pm, l.ym, -t)
     link_residuals!(r, u, G, c, τ, cn, cm, t)
-    y[c, τ, N.g[l.n]] = l.yn + t / l.pn.κ
-    y[c, τ, N.g[l.m]] = l.ym - t / l.pm.κ
+    l.kn && (y[c, τ, N.g[l.n]] = l.yn + t / l.pn.κ)
+    l.km && (y[c, τ, N.g[l.m]] = l.ym - t / l.pm.κ)
     @inbounds for i in axes(G.Dθ, 1)
         θ[c, τ, i] += t * (G.Dθ[i, cn] - G.Dθ[i, cm])
     end
@@ -428,10 +476,12 @@ struct RUnit
     n::Int
 end
 
-"One rupair line: the storage ends of the two steps and the follower's state at them."
+"One rupair line: the storage ends of the two steps and the two followers' states (step a: node ma, b: node mb)."
 struct RupairLine{S,P}
-    p::S; pg::P
-    n::Int; m::Int; a::Int; b::Int
+    p::S; pa::P; pb::P
+    n::Int; ma::Int; mb::Int; a::Int; b::Int
+    ka::Bool; kb::Bool                                               # follower kinds: true "gas", false "residual"
+    cols_a::Tuple{Int,Int}; cols_b::Tuple{Int,Int}                   # (column of n, column of the follower) per step
     ea::Float64; ea1::Float64; eb::Float64; eb1::Float64
     ja::Float64; jb::Float64
     ya::Float64; yb::Float64; ra::Float64; rb::Float64
@@ -441,26 +491,32 @@ struct RupairLine{S,P}
     rna::Float64; rnb::Float64                                       # residuals of the storage node (links only)
 end
 
-function rupair_line!(W::GpairWork, G, N::GasNodes, p, θ, u, e, y, r, M, c, n, m, a, b, cn, cm)
+"""
+The line: the follower of step a at node m (columns cn, cm), that of step b at node mb (cnb, cmb; default the same), of
+kinds ka, kb.
+"""
+function rupair_line!(W::GpairWork, G, N::GasNodes, p, θ, u, e, y, r, M, c, n, m, a, b, cn, cm; mb::Int=m, cnb::Int=cn,
+                      cmb::Int=cm, ka::Bool=true, kb::Bool=true)
     T = size(e, 2)
     a1 = mod1(a + 1, T); b1 = mod1(b + 1, T)
     cvdt = M.c_viol * M.Δt
-    if m != n
-        linefn!(W.A, G, θ, u, c, a, cm, cn, cvdt)
-        linefn!(W.B, G, θ, u, c, b, cm, cn, cvdt)
-    else
-        W.A.n = 0; W.B.n = 0
-        empty!(W.A.links); empty!(W.B.links)
+    ((ka && N.g[m] == 0) || (kb && N.g[mb] == 0)) && error("rupair: a gas follower at a node without a gas unit")
+    for (F, mm, cc, cf, τ) in ((W.A, m, cn, cm, a), (W.B, mb, cnb, cmb, b))
+        if mm != n
+            linefn!(F, G, θ, u, c, τ, cf, cc, cvdt)
+        else
+            F.n = 0; empty!(F.links)
+        end
     end
     ea, ea1, eb, eb1 = e[c, a], e[c, a1], e[c, b], e[c, b1]
-    g = N.g[m]
     mn, mx = upair_range(e, c, a, b)
     lo, hi = -mn, 1.0 - mx
     inbox = lo <= 0.0 <= hi
     inbox || ((lo, hi) = (0.0, 0.0))
-    return RupairLine(p, N.p[c, m], n, m, a, b, ea, ea1, eb, eb1, upair_load(p, ea, ea1), upair_load(p, eb, eb1),
-                      y[c, a, g], y[c, b, g], r[c, a, m], r[c, b, m], lo, hi, inbox, G,
-                      link_others(G, W.A, r, c, a, n, m), link_others(G, W.B, r, c, b, n, m), r[c, a, n], r[c, b, n])
+    return RupairLine(p, N.p[c, m], N.p[c, mb], n, m, mb, a, b, ka, kb, (cn, cm), (cnb, cmb), ea, ea1, eb, eb1,
+                      upair_load(p, ea, ea1), upair_load(p, eb, eb1), node_y(y, N, c, a, m), node_y(y, N, c, b, mb),
+                      r[c, a, m], r[c, b, mb], lo, hi, inbox, G,
+                      link_others(G, W.A, r, c, a, n, m), link_others(G, W.B, r, c, b, n, mb), r[c, a, n], r[c, b, n])
 end
 
 @inline rupair_x(l::RupairLine, t) = (upair_load(l.p, l.ea, l.ea1 + t) - l.ja, upair_load(l.p, l.eb + t, l.eb1) - l.jb)
@@ -473,21 +529,25 @@ end
 end
 
 "Follower and balance terms of one step when the load changes by x (with a saturating link: the other ends too)."
-@inline function rupair_nodes(M, l::RupairLine, F::LineFn, y0, r, rn, others, x)
-    v = gas_bal(M, l.pg, y0, r + link_short(l.G, F, l.m, x), x, x)
+@inline function rupair_nodes(M, l::RupairLine, F::LineFn, m, gas::Bool, pg, y0, r, rn, others, x)
+    v = end_bal(M, gas, pg, y0, r + link_short(l.G, F, m, x), x)
     isempty(F.links) && return v
-    l.n != l.m && (v += bal_val(M.Δt, M.c_shed, M.c_dump, rn + link_short(l.G, F, l.n, x)))
+    l.n != m && (v += bal_val(M.Δt, M.c_shed, M.c_dump, rn + link_short(l.G, F, l.n, x)))
     for (i, ri) in others
         v += bal_val(M.Δt, M.c_shed, M.c_dump, ri + link_short(l.G, F, i, x))
     end
     return v
 end
 
+"The node terms of the two steps at the load changes xa, xb."
+@inline rupair_ends(M, W::GpairWork, l::RupairLine, xa, xb) =
+    rupair_nodes(M, l, W.A, l.ma, l.ka, l.pa, l.ya, l.ra, l.rna, l.oa, xa) +
+    rupair_nodes(M, l, W.B, l.mb, l.kb, l.pb, l.yb, l.rb, l.rnb, l.ob, xb)
+
 "F(t) for t in R: storage terms, the node terms and the overloads of the two steps."
 @inline function rupair_F(M, W::GpairWork, l::RupairLine, t)
     xa, xb = rupair_x(l, t)
-    return rupair_storage(l, t) + rupair_nodes(M, l, W.A, l.ya, l.ra, l.rna, l.oa, xa) +
-           rupair_nodes(M, l, W.B, l.yb, l.rb, l.rnb, l.ob, xb) + W.A(xa) + W.B(xb)
+    return rupair_storage(l, t) + rupair_ends(M, W, l, xa, xb) + W.A(xa) + W.B(xb)
 end
 
 "Add the t at which the load of step a (up = true) or b changes by x, if it lies inside (lo, hi)."
@@ -519,11 +579,19 @@ function rupair_breaks!(W::GpairWork, M, l::RupairLine)
             t = clamp01(l.eb1) - l.eb - (x + p.qt) * p.Δt / p.h
             l.lo < t < l.hi && (n += 1; ts[n] = t)
         end
-        for x in gas_kinks(l.pg, l.ya, l.ra)
-            n = rupair_push!(ts, n, l, x, true)
+        if l.ka
+            for x in gas_kinks(l.pa, l.ya, l.ra)
+                n = rupair_push!(ts, n, l, x, true)
+            end
+        else
+            n = rupair_push!(ts, n, l, -l.ra, true)
         end
-        for x in gas_kinks(l.pg, l.yb, l.rb)
-            n = rupair_push!(ts, n, l, x, false)
+        if l.kb
+            for x in gas_kinks(l.pb, l.yb, l.rb)
+                n = rupair_push!(ts, n, l, x, false)
+            end
+        else
+            n = rupair_push!(ts, n, l, -l.rb, false)
         end
         @inbounds for i in 1:W.A.n
             n = rupair_push!(ts, n, l, W.A.x[i], true)
@@ -532,19 +600,24 @@ function rupair_breaks!(W::GpairWork, M, l::RupairLine)
             n = rupair_push!(ts, n, l, W.B.x[i], false)
         end
         # residual sign changes where a link saturates: zeros in x, from the kinks of x, then mapped to t
-        for (F, y0, r, rn, others, up) in ((W.A, l.ya, l.ra, l.rna, l.oa, true), (W.B, l.yb, l.rb, l.rnb, l.ob, false))
+        for (F, m, gas, pg, y0, r, rn, others, up) in ((W.A, l.ma, l.ka, l.pa, l.ya, l.ra, l.rna, l.oa, true),
+                                                      (W.B, l.mb, l.kb, l.pb, l.yb, l.rb, l.rnb, l.ob, false))
             isempty(F.links) && continue
             xs = W.lw
             k = 0
-            for x in gas_kinks(l.pg, y0, r)[1:3]
-                k += 1; xs[k] = x
+            if gas
+                for x in gas_kinks(pg, y0, r)[1:3]
+                    k += 1; xs[k] = x
+                end
+            else
+                k += 1; xs[k] = -r
             end
             for i in 1:F.n
                 k += 1; xs[k] = F.x[i]
             end
             sort!(view(xs, 1:k); alg=QuickSort)
             k0 = k
-            k = add_zeros!(xs, k0, x -> r + link_short(l.G, F, l.m, x) + x - gas_dp(l.pg, y0, x), k)
+            k = add_zeros!(xs, k0, x -> r + link_short(l.G, F, m, x) + end_res(gas, pg, y0, x), k)
             k = add_zeros!(xs, k0, x -> rn + link_short(l.G, F, l.n, x), k)
             for (i, ri) in others
                 k = add_zeros!(xs, k0, x -> ri + link_short(l.G, F, i, x), k)
@@ -563,8 +636,8 @@ function rupair_breaks!(W::GpairWork, M, l::RupairLine)
     return n
 end
 
-"Write the state at t: the raised instants, the follower, the flows and the follower node's residual of the steps a and b."
-function rupair_commit!(θ, u, e, y, r, G, N::GasNodes, l::RupairLine, c, cn, cm, t)
+"Write the state at t: the raised instants, the followers, the flows and the follower nodes' residuals of the steps a, b."
+function rupair_commit!(θ, u, e, y, r, G, N::GasNodes, l::RupairLine, c, t)
     T = size(e, 2)
     j = l.a
     @inbounds while j != l.b
@@ -572,11 +645,10 @@ function rupair_commit!(θ, u, e, y, r, G, N::GasNodes, l::RupairLine, c, cn, cm
         e[c, j] += t
     end
     xa, xb = rupair_x(l, t)
-    g = N.g[l.m]
-    for (τ, x, y0) in ((l.a, xa, l.ya), (l.b, xb, l.yb))
-        r[c, τ, l.m] += x - gas_dp(l.pg, y0, x)
-        y[c, τ, g] = y0 + x / l.pg.κ
-        l.m == l.n && continue
+    for (τ, x, y0, m, gas, pg, (cn, cm)) in ((l.a, xa, l.ya, l.ma, l.ka, l.pa, l.cols_a), (l.b, xb, l.yb, l.mb, l.kb, l.pb, l.cols_b))
+        r[c, τ, m] += end_res(gas, pg, y0, x)
+        gas && (y[c, τ, N.g[m]] = y0 + x / pg.κ)
+        m == l.n && continue
         link_residuals!(r, u, G, c, τ, cm, cn, x)
         @inbounds for i in axes(G.Dθ, 1)
             θ[c, τ, i] += x * (G.Dθ[i, cm] - G.Dθ[i, cn])
@@ -639,8 +711,7 @@ function rupair_parts(M, G, W, l::RupairLine, t)
     cvdt = M.c_viol * M.Δt
     a = W.A.n > 0 ? line_cost(G, W.A, xa, cvdt) : (0.0, 0.0)
     b = W.B.n > 0 ? line_cost(G, W.B, xb, cvdt) : (0.0, 0.0)
-    return (rupair_nodes(M, l, W.A, l.ya, l.ra, l.rna, l.oa, xa) + rupair_nodes(M, l, W.B, l.yb, l.rb, l.rnb, l.ob, xb),
-            a[1] + b[1], a[2] + b[2], rupair_storage(l, t))
+    return (rupair_ends(M, W, l, xa, xb), a[1] + b[1], a[2] + b[2], rupair_storage(l, t))
 end
 
 # ---------------------------------------------------------------------------
@@ -668,22 +739,33 @@ function gmerge(sts, C)
 end
 
 """
-    gpair_sweep!(θ, u, ω, r, M, G, N, β, rngs; ndraw, keep) -> GStats
+    gpair_sweep!(θ, u, ω, r, M, G, N, β, rngs; ndraw, keep, kinds) -> GStats
 
 `ndraw` draws per step and chain (default: one per gas node), steps in order, the two nodes uniform over the gas nodes
-(n ≠ m), the link columns uniform. Chains in parallel (`rngs`: one generator per chain).
+(n ≠ m), the link columns uniform. Chains in parallel (`rngs`: one generator per chain). `kinds`: each end "gas" or
+"residual" with probability 1/2 each (residual ends uniform over all nodes).
 """
-function gpair_sweep!(θ, u, ω, r, M, G::GridTemplates, N::GasNodes, β, rngs; ndraw::Int=length(N.nodes), keep::Int=101)
+function gpair_sweep!(θ, u, ω, r, M, G::GridTemplates, N::GasNodes, β, rngs; ndraw::Int=length(N.nodes), keep::Int=101,
+                      kinds::Bool=false)
     C, T = size(θ, 1), size(θ, 2)
     sts = [GStats(1) for _ in 1:C]
     Threads.@threads for c in 1:C
         rng = rngs[c]; st = sts[c]; W = GpairWork(G)
         nn = length(N.nodes)
         for τ in 1:T, _ in 1:ndraw
-            i = rand(rng, 1:nn); j = mod1(i + rand(rng, 1:nn-1), nn)
-            n, m = N.nodes[i], N.nodes[j]
+            kn, km = kinds ? (rand(rng, Bool), rand(rng, Bool)) : (true, true)
+            if !kinds
+                i = rand(rng, 1:nn); j = mod1(i + rand(rng, 1:nn-1), nn)
+                n, m = N.nodes[i], N.nodes[j]
+            else
+                n = kn ? rand(rng, N.nodes) : rand(rng, 1:M.N)
+                m = n
+                while m == n
+                    m = km ? rand(rng, N.nodes) : rand(rng, 1:M.N)
+                end
+            end
             cn, cm = rand(rng, G.cols[n]), rand(rng, G.cols[m])
-            l = gpair_line!(W, G, N, θ, u, ω, r, M, c, τ, n, m, cn, cm)
+            l = gpair_line!(W, G, N, θ, u, ω, r, M, c, τ, n, m, cn, cm; kn, km)
             nb = gpair_breaks!(W, M, l)
             t = pl_invcdf(W.ts, W.F, nb, W.sl, W.sr, β, rand(rng), W.lw)
             st.draws += 1
@@ -700,14 +782,22 @@ function gpair_sweep!(θ, u, ω, r, M, G::GridTemplates, N::GasNodes, β, rngs; 
     return gmerge(sts, C)
 end
 
+"The columns (of the storage node n, of the follower m) of one step, drawn uniformly; the same column when m = n."
+function step_cols(rng, G::GridTemplates, n, m)
+    cm = rand(rng, G.cols[m])
+    return (m == n ? cm : rand(rng, G.cols[n])), cm
+end
+
 """
-    rupair_sweep!(θ, u, e, ω, r, M, ks, kg, G, N, units, β, rngs; ndraw, keep) -> GStats
+    rupair_sweep!(θ, u, e, ω, r, M, ks, kg, G, N, units, β, rngs; ndraw, keep, follow, kinds) -> GStats
 
 `ndraw` draws per unit and chain: a uniform, b − a uniform on 1…T−1, the follower's node uniform over the gas nodes;
-units in a random interleaving. Chains in parallel.
+units in a random interleaving. Chains in parallel. `follow`: `:same` (that), `:own` (both followers at the unit's node),
+`:free` (a node per step); `kinds`: each step's follower "gas" or "residual" with probability 1/2.
 """
 function rupair_sweep!(θ, u, e, ω, r, M, ks, kg, G::GridTemplates, N::GasNodes, units::Vector{RUnit}, β, rngs;
-                       ndraw::Int=size(e, 2), keep::Int=101)
+                       ndraw::Int=size(e, 2), keep::Int=101, follow::Symbol=:same, kinds::Bool=false)
+    follow in (:same, :own, :free) || error("rupair: follow = $follow")
     C, T = size(e, 1), size(e, 2)
     sts = [GStats(1) for _ in 1:C]
     ps = [upair_params(M, ks, kg, x.q, N.g[N.nodes[1]], x.n) for x in units]     # storage fields only are used
@@ -718,10 +808,19 @@ function rupair_sweep!(θ, u, e, ω, r, M, ks, kg, G::GridTemplates, N::GasNodes
             x = units[i]; n = x.n
             a = rand(rng, 1:T)
             b = mod1(a + rand(rng, 1:T-1), T)
-            m = rand(rng, N.nodes)
-            cm = rand(rng, G.cols[m]); cn = m == n ? cm : rand(rng, G.cols[n])
+            ka, kb = kinds ? (rand(rng, Bool), rand(rng, Bool)) : (true, true)
+            node(gas) = follow == :own ? n : gas ? rand(rng, N.nodes) : rand(rng, 1:M.N)
+            m = follow == :same && !kinds ? rand(rng, N.nodes) : node(ka)
+            cn, cm = step_cols(rng, G, n, m)
+            mb, cnb, cmb = m, cn, cm
+            if follow == :same
+                kb && N.g[m] == 0 && (kb = false)
+            else
+                mb = node(kb)
+                cnb, cmb = step_cols(rng, G, n, mb)
+            end
             es = view(e, :, :, x.q)
-            l = rupair_line!(W, G, N, ps[i][c], θ, u, es, ω, r, M, c, n, m, a, b, cn, cm)
+            l = rupair_line!(W, G, N, ps[i][c], θ, u, es, ω, r, M, c, n, m, a, b, cn, cm; mb, cnb, cmb, ka, kb)
             st.draws += 1
             st.held += !l.inbox
             l.hi > l.lo || continue
@@ -735,7 +834,7 @@ function rupair_sweep!(θ, u, e, ω, r, M, ks, kg, G::GridTemplates, N::GasNodes
             end
             t == 0.0 && continue
             st.dcost[1] += rupair_F(M, W, l, t) - rupair_F(M, W, l, 0.0)
-            rupair_commit!(θ, u, es, ω, r, G, N, l, c, cn, cm, t)
+            rupair_commit!(θ, u, es, ω, r, G, N, l, c, t)
         end
     end
     return gmerge(sts, C)

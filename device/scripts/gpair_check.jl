@@ -9,6 +9,10 @@
 #   UGR   upair + rupair (T draws per unit: hydro, PHS of any duration, long H2) + gpair, everything else held
 #   FG    fast families + :slevel, then as UG
 #   FGR   fast families + :slevel, then as UGR
+#   …K    end kinds (gas or residual): upair at the unit's own node with the four kind combinations (`rupair_sweep!`,
+#         follow = :own, same units) and gpair with kinds
+#   …KF   as …K, plus rupair with an independent follower (node, kind) per step (follow = :free)
+# GPAIR_NDRAW (environment): gpair draws per step and sweep (default: one per gas node); suffix _n<k> in the file names.
 include(joinpath(@__DIR__, "upair_check.jl"))
 
 function gpair_setup(V)
@@ -31,7 +35,11 @@ end
 function gpair_run(V, G_, arm::String, name::String, minutes, maxsw, outdir; seed=5)
     S = deepcopy(V.S); T = V.M.T; C = V.C
     full = startswith(arm, "F")
-    moves = endswith(arm, "R") ? ("upair", "rupair", "gpair") : ("upair", "gpair")
+    kinds, free = occursin("K", arm), endswith(arm, "KF")
+    moves = endswith(arm, "R") || free ? ("upair", "rupair", "gpair") : ("upair", "gpair")
+    ndraw_g = parse(Int, get(ENV, "GPAIR_NDRAW", string(length(G_.GN.nodes))))
+    ru_own = [DV.RUnit(u.q, u.n) for u in V.units]
+    orng = [MersenneTwister(4000seed + c) for c in 1:C]
     pl = full ? V.pl((DV.FAMILIES_FAST..., :slevel)) : nothing
     st = full ? flat_of(V, S) : nothing
     g = full ? DV.guard_zeros(C, length(pl.fams)) : nothing
@@ -88,14 +96,20 @@ function gpair_run(V, G_, arm::String, name::String, minutes, maxsw, outdir; see
         r = copy(r0); dc = zeros(C)
         for m in moves
             t1 = time()
-            if m == "upair"
+            if m == "upair" && kinds
+                x = DV.rupair_sweep!(S.θ, S.u, S.e, S.ω, r, V.M, V.ks, V.kg, G_.G, G_.GN, ru_own, V.P.βv, orng; ndraw=T,
+                                     follow=:own, kinds=true)
+                push!(tl[m].t, time() - t1)
+                add!(tl[m], x.draws, x.held, x.moved, x.sample, x.walls)
+            elseif m == "upair"
                 x = DV.upair_sweep!(S.e, S.ω, r, V.M, V.ks, V.kg, V.units, V.P.βv, urng; ndraw=T, keep=101)
                 push!(tl[m].t, time() - t1)
                 add!(tl[m], sum(x.draws), sum(x.guarded), sum(x.moved), reduce(vcat, x.sample), zeros(Int, length(DV.WALLS)))
             else
                 x = m == "rupair" ?
-                    DV.rupair_sweep!(S.θ, S.u, S.e, S.ω, r, V.M, V.ks, V.kg, G_.G, G_.GN, G_.ru, V.P.βv, crng; ndraw=T) :
-                    DV.gpair_sweep!(S.θ, S.u, S.ω, r, V.M, G_.G, G_.GN, V.P.βv, grng)
+                    DV.rupair_sweep!(S.θ, S.u, S.e, S.ω, r, V.M, V.ks, V.kg, G_.G, G_.GN, G_.ru, V.P.βv, crng; ndraw=T,
+                                     follow=free ? :free : :same, kinds=free) :
+                    DV.gpair_sweep!(S.θ, S.u, S.ω, r, V.M, G_.G, G_.GN, V.P.βv, grng; ndraw=ndraw_g, kinds)
                 push!(tl[m].t, time() - t1)
                 add!(tl[m], x.draws, x.held, x.moved, x.sample, x.walls)
             end
@@ -107,14 +121,14 @@ function gpair_run(V, G_, arm::String, name::String, minutes, maxsw, outdir; see
         full && (st = flat_of(V, S))
         record!(sw)
         done = time() - t0 > 60minutes || sw == maxsw
-        (sw % 5 == 0 || done) && save()
+        (sw % max(5, sw ÷ 20) == 0 || done) && save()
         done && break
     end
     for m in moves
         a = tl[m]
         @printf("%-6s %.2f s/sweep; energy per draw mean %.0f MWh, median %.0f MWh; box-guarded %.4f; walls (sampled sides) %s\n", m,
                 mean(a.t), a.moved / a.draws, isempty(a.sample) ? 0.0 : median(a.sample), a.held / a.draws,
-                m == "upair" ? "-" : join(("$(DV.WALLS[i]) $(round(a.walls[i] / max(sum(a.walls), 1); digits=3))" for i in eachindex(DV.WALLS)), ", "))
+                m == "upair" && !kinds ? "-" : join(("$(DV.WALLS[i]) $(round(a.walls[i] / max(sum(a.walls), 1); digits=3))" for i in eachindex(DV.WALLS)), ", "))
     end
     @printf("done: %d sweeps, cost bookkeeping mismatch max %.3g EUR\n", length(Ls) - 1, maximum(mism))
 end
@@ -124,6 +138,7 @@ if abspath(PROGRAM_FILE) == @__FILE__
     maxsw = length(ARGS) >= 4 ? parse(Int, ARGS[4]) : 1000
     outdir = length(ARGS) >= 5 ? ARGS[5] : "results/gpair"
     mkpath(outdir)
+    suffix = haskey(ENV, "GPAIR_NDRAW") ? "_n" * ENV["GPAIR_NDRAW"] : ""
     if endswith(start, ".h5")
         V = upair_setup("ctrl"); read_opmix_snapshot!(start, V.S) === nothing && error("no state $start")
         name = replace(basename(start), ".h5" => "")
@@ -133,5 +148,5 @@ if abspath(PROGRAM_FILE) == @__FILE__
     G_ = gpair_setup(V)
     println("start $start arm $arm: T = $(V.M.T), N = $(V.M.N), gas nodes $(length(G_.GN.nodes)), upair units $(length(V.units)), ",
             "rupair units $(length(G_.ru)); threads $(Threads.nthreads())")
-    gpair_run(V, G_, arm, name, minutes, maxsw, outdir)
+    gpair_run(V, G_, arm, name * suffix, minutes, maxsw, outdir)
 end
