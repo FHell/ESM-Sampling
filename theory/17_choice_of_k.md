@@ -6,7 +6,8 @@
 - **Right in kind, but the maximum over the limits is too pessimistic.** For linear observables (gas, dump, cost, balances between regions) only an *average* over the Gamma variables counts. With $k>8$ the loss is bounded by a number, for every polytope, any size and any elimination order (**Prop. 16**). No $\log n$.
 - **Small $k$ can cost a power.** For the single best direction the average is finite only for $k>4$. Below, the loss can grow with $q$, the room the rest of the system has where one limit has little: like $q$ for $k=1,2$ (up to a logarithm), $\sqrt q$ for $k=3$, $\log q$ for $k=4$.
 - This suggests, but does not prove, that a fixed $k$ between about 5 and 10 does at every size. The best $k$ on a given grid can be smaller, because the bound without this loss grows like $k+1$.
-- **What this does not show:** that rounds are fast. It removes one possible reason for slowness. Conjecture A of the [handover](HANDOVER.md) does not contain $k$ and is not touched by the finding.
+- **Tested the same night (§17.4):** on grids of one step up to 256 nodes the loss at $k=8$ is at most 3.4 without a trend, at $k=2$ it reaches $10^5$. The slow grid is slow because of the small $k$. Use $k=8$.
+- **What the proposition does not show:** that rounds are fast. It removes one possible reason for slowness. Conjecture A of the [handover](HANDOVER.md) does not contain $k$ and is not touched by the finding.
 
 ## 17.1 The statement
 Density flat inside the limits ($b=0$), distances $u_a(x)$, $\Gamma_a=r_au_a$ independent $\mathrm{Gamma}(k)$ variables given $x$. The directions are computed from $M=\sum_a\frac{r_a^2}k\,a_aa_a^\top$. Let $w_1,\dots,w_n$ be conjugate ($w_i^\top Mw_j=\delta_{ij}$) from an elimination in any order that does not depend on $x$. $G=\sum_aa_aa_a^\top/u_a^2$.
@@ -46,3 +47,34 @@ On the kept states of a grid, for the slow linear observable $f$ and each $k$ (i
 A relaxation time is at least $\mathrm{Var}f/\sum_j\mathbb E\mathrm{Var}(f|\text{line }j)$, counted in passes of independent draws.
 **Predictions** (2026-12-24, before looking at any state): $L_4\le10$ and $L_8\le3$ at all sizes from 16 to 1 024 nodes, without a trend in $n$ at $k=8$ (75 %). $L_2$ is at least 5 times $L_8$ on the slow grid (65 %). $c_f$ on the slow grid (seed 2) is at least twice that of the other three grids (60 %): then most of what is left at $k\ge4$ comes from the grid itself and no $k$ cures it.
 **Rule.** If $L_8$ grows by more than 2 from 16 to 1 024 nodes, the average is not enough in practice and Prop. 16 is only of theoretical use. If $L_k$ is flat at $k\ge5$ and the passes still grow, the cause is $c_f$ or a function that is not linear.
+
+## 17.4 Outcome (2026-12-24, the same night)
+Computed by the session that measures (`barrier/scripts/loss_k.jl`, tables in `results/barrier/lossk/`, not versioned): one step, 16 nodes with four grids, 64 with two, 256 with the slow one, 200 to 400 states each. 1 024 nodes and the other grids of 256 were still running.
+
+| largest over the grids | 16 nodes | 64 | 256, slow grid |
+|---|---|---|---|
+| $c_f$, six named observables | 1.4 | 1.5 | 1.1 |
+| $c$ of the worst linear function, found on one start, judged on the other | 2 | 2 | 1 |
+| $L_2$ | $2\cdot10^5$ | $4\cdot10^4$ | 1 550 |
+| $L_4$ | 46 | 42 | 22 |
+| $L_8$ | 3.4 | 3.2 | 3.0 |
+| $L_{16}$ | 1.7 | 1.7 | 1.6 |
+
+**Against the predictions**
+- $L_4\le10$: **wrong.** It holds for the balances between regions (2 to 5) and fails for cost, gas, dump and shed (up to 46).
+- $L_8\le3$: missed narrowly (3.4). No trend with the size: right so far, up to 256 nodes.
+- $L_2\ge5L_8$ on the slow grid: right (37 times for the left–right balance).
+- $c_f$ of the slow grid twice that of the others: **wrong** as far as can be seen. Its 1.1 lies within the 0.5 to 1.5 of the smaller grids. **The slowness was the small $k$, not the grid.** So the session's reading was right about the cause; the average instead of the maximum is what limits it at $k=8$.
+
+**What it says about conjecture A.** For one step the worst linear function has a constant of 1 to 3, without growth from 16 to 256 nodes and *without any extra term*. That is the best evidence for it so far. It says nothing about functions that are not linear, nor about stores.
+
+**How much is left to explain.** The measured $\tau$ is $1+2\sum\rho$, about *twice* a relaxation time, while $\mathrm{Var}f\,\mathbb EN/(\mathbb EA)^2$ is one relaxation time. In the same units, for a function with a single rate, the left–right balance on the slow grid:
+
+| $k$ | 2 | 4 | 8 |
+|---|---|---|---|
+| $2\,\mathrm{Var}f\,\mathbb EN/(\mathbb EA)^2-1$ | 89 | 27 | 27 |
+| measured, slowest observable | 114 | 38 | 51 ± 10 |
+
+So the open factor is 1.3, 1.4 and 1.9, not 3 to 4. A mixture of fast and slow parts in the observable alone gives such a factor. (The two are no strict bounds on each other: step (1) of the proof estimates the room of a line from below, and a pass runs through the directions in order.)
+
+**Consequence.** Among 2, 4, 8 and 16, $k=8$ has the smallest worst case of $\mathrm{Var}f\,\mathbb EN/(\mathbb EA)^2$: 7 to 16, against up to 30 at $k=4$, up to 27 at 16, and over 1 000 at 2. For a comparison of sizes $k=8$ is the safe choice; $k=4$ can be a little faster on single grids.
