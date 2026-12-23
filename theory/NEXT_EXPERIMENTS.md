@@ -30,7 +30,10 @@ All predictions and rules below were written before the data. They are not edite
 
 **One result of E51 that is in no document yet** (`results/barrier/tab_zero.txt`, not versioned): stores on a grid at $b=0$, $k=8$, with the level shift, *without* the pairs. Slowest named observable 51, 95, 85 passes (16 nodes × 16, 64, 256 steps), 107 (64 × 16), 93 (64 × 64), errors 20 to 40 %. No sign of growth, but small sizes and wide errors.
 
-**Reported by the session that measures (2026-12-24, about 00:25; not yet in a document):** one step on a grid at $b=0$, $k=2$: slowest observable 14.0 ± 3.5, 19.8, 29.0, 38.9 ± 8.6 passes for 16, 64, 256, 1 024 nodes. The balance of gas minus dump between the left and right half grows 4.7 ± 1.1-fold, the cost 1.6-fold. A test with $N$ random gas exchanges between any two nodes per round is running. If that flattens it, the conjecture needs a fourth term, for pairs in space.
+**Reported by the session that measures (2026-12-24, about 00:25; not yet in a document):** one step on a grid at $b=0$, $k=2$: slowest observable 14.0 ± 3.5, 19.8, 29.0, 38.9 ± 8.6 passes for 16, 64, 256, 1 024 nodes. The balance of gas minus dump between the left and right half grows 4.7 ± 1.1-fold, the cost 1.6-fold. 
+- **$N$ gas exchanges per round between random nodes do not help** (reported later the same day): 13.3 ± 1.9, 19.0 ± 2.9, 34.4 ± 8.3, 38.1 ± 8.9 passes. Mean costs agree. So the conjecture gets no term for pairs in space.
+- Slow at 1 024 nodes is a *collective* shift of the left–right balance and of the dump (dump 32 ± 5 passes, at 256 nodes 2.4 ± 0.2).
+- **Part of the growth may be the grid:** every size is one random grid, and the values jump between them. Three more seeds per size, $k=1$, and kept states for X2 are part of the campaign for X1 (H33).
 
 ## 2. Approaches, ranked
 
