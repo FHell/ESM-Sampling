@@ -7,6 +7,7 @@
 
 - **If the density vanishes at the limits, yes in the number of draws:** $O(TN\log^2TN)$ for the whole dispatch with hard limits, voltage law, links and lossy stores (08, Theorems 7, 8). In operations it is near-linear in $T$ and a factor of about $N_s^2$ ($N_s$ stores) too many in space, because of the factorisation in every round (10, Theorem 11). With small weights on some limits the count of draws grows with one over the smallest weight (11 §11.3).
 - **For the present, flat density it is open, and the measurements speak for it.** There is no proof and no counterexample that fits on a grid. At 40 nodes the numbers look harmless (11 §11.5). In E51 one node with a store needs the same number of passes from 64 to 4 096 steps, once each store's level is also shifted as a whole and its energy exchanged between random pairs of steps.
+- **A second product:** the solver inside the sampler, with free capacities, is a near-optimal optimiser with a proven gap ([16](16_optimiser.md)). Whether it scales hangs on the same open question as the sampler's cost in space.
 - **What to measure next, and why:** [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md).
 - Fixed weather and capacities throughout. Weather and capacities: 04 §4.5, 10 §10.6; capacities as variables: 12; line expansion: 13; mixing of the capacity step: 14, 15.
 
@@ -16,6 +17,7 @@
 - **Latest (2026-12-23, after this handover was written):** *"I heavily lean towards keeping the linear density and treating the alternative as an analytical regularisation for now."* The ensemble keeps the linear density.
 - *"I accept the modified density."* (superseded by the line above) Before it was known that $b=2$ on every level limit pins the stores (11 §11.2); the recommendation of $2/T$ on level limits that followed has failed in E51 (11 §11.4, Outcome).
 - The test **E51** ([../docs/barrier_test.md](../docs/barrier_test.md)) shall also run the new method with the present density ($b=0$), on the small systems and at 40 nodes ("I think yes", 2026-12-23).
+- *"PyPSA with capacity optimisation is not possible at the largest sizes using sota generic solvers like Gurobi. Our work might well produce a novel custom optimizer that will enable solving PyPSA."* (2026-12-24) So write "generic solvers", and treat the optimiser as a wanted outcome (P7 in the ledger, note 16).
 - Theory first: few numerical checks, small and deterministic; nothing on the real model without asking.
 
 ## 3. How firm the results are
@@ -38,6 +40,7 @@ The list from before that check:
 - Known: $c_*\le16m$ for every polytope (useless); at least about 4.
 - **Without help the answer is no:** the shift of a stiff store's level has $c=1.40\,T$ (11 §11.2), and E51 found a second slow kind, energy moved between distant steps at equal prices. The right conjecture adds, per store $s$, one draw along the shift $S_s$ and $T$ draws along random pairs of steps $P_{s,t,t'}$ (start uniform, distance log-uniform):
 $$\mathrm{Var}f\ \le\ C\Big(\mathbb E\nabla f^\top G^{-1}\nabla f+\sum_s\mathbb E\,\mathrm{Var}(f\,|\,\text{all but }S_s)+\sum_sT\,\mathbb E_{t,t'}\mathbb E\,\mathrm{Var}(f\,|\,\text{all but }P_{s,t,t'})\Big).$$
+  *Possibly a fourth term,* for gas exchanges between random pairs of nodes: on one step of a grid the left–right balance of gas grows 4.7 ± 1.1-fold from 16 to 1 024 nodes (reported by the measuring session on 2026-12-24, test of the remedy running).
   A conjecture; how to measure $C$ and the worst $f$: [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md), X2. With capacities as variables, also the plain draw of each capacity (12 §12.4).
 - *First step:* one store, $T$ steps, prices given, no network: a random walk between two walls with bounded steps. Then one step on a grid with lines at their limits.
 - Data: 0.9 to 2.9 for six observables at 40 nodes, 88 for the mean hydro level.
@@ -54,7 +57,9 @@ $$\mathrm{Var}f\ \le\ C\Big(\mathbb E\nabla f^\top G^{-1}\nabla f+\sum_s\mathbb 
 - *Space* ([reviews/02](reviews/02_sparsity.md)): exact directions inside each step plus one chain over the year per store node. Exact, with a proved loss factor $K$ from single steps. $K$ grows from 40 to 76 nodes, so stores that replace each other need joint blocks. Next: which stores, and does $K$ stay bounded with them.
 - *No chain* ([reviews/03](reviews/03_new_samplers.md)): independent draws plus one convex solve, in another ensemble with explicit density. It gives the free energy of the capacities in closed form. Next: the capacity scores of one recorded 40-node year from one solve, against the equilibrium run. If units above 200 MW agree, the capacities can be studied without sampling the dispatch.
 - *Priced limits:* exact Gaussian rounds for the whole year (reviews/02 §4), slow where there is much room.
-- *Too large for a linear program* ([reviews/04](reviews/04_beyond_optimisation.md)): sampling the whole dispatch is as hard as solving it to a gap of $n/\beta$ (proved), but the capacities need no such dispatch: one coarse model plus one correction per block in which only that block is fine. On one node the errors are at most 5 % (once 12 %), if the prices are made coarse and not the variables. No useful bound; next is a real year.
+- *Too large for generic solvers* ([reviews/04](reviews/04_beyond_optimisation.md)): sampling the whole dispatch is as hard as solving it to a gap of $n/\beta$ (proved; read the other way round, a solver: note 16), but the capacities need no such dispatch: one coarse model plus one correction per block in which only that block is fine. On one node the errors are at most 5 % (once 12 %), if the prices are made coarse and not the variables. No useful bound; next is a real year.
+
+**The optimiser** (note 16). *Is the loss factor $K_t$ of steps + store chains bounded independently of the temperature,* that is, by a number that depends only on which limits are pressed? And can the capacities, which touch every step, be iterated with a bounded number of solves? Test: X10.
 
 **F. Older, now less urgent:** an entropy argument for sign-consistent splittings (04 §4.1); two critical walls moved by the same units, units pressing both ways (06 §6.4); flat directions cut by several lines (05 §5.8).
 

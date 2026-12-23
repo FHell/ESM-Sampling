@@ -110,6 +110,7 @@ The recorded 40-node year with all stores, at near-optimal capacities: values of
 *Checks.* About 42 s on one thread in all. Scripts `zoomt.py` to `zoomt3.py` and `zooms.py` in the session's scratch folder `review3/`, not in the repository.
 
 ## Addendum: check by the author of the notes (2026-12-24)
+- **Wording, corrected by the project owner:** the largest programs are out of reach of *generic* solvers such as Gurobi, not unsolvable. "Cannot be solved" in this report is to be read that way. Proposition 1 then has a second side: a scalable solve inside the sampler is also a near-optimal solver ([../16_optimiser.md](../16_optimiser.md)).
 - **Proposition 1, Theorem 2 and the corollary hold as written.** Theorem 2 never uses $H_b\ge0$. *Theorem 3:* invariance re-derived in one line: the probability flow $-\theta_i\partial_i\rho$ is balanced by $\rho\,[\lambda_i(F_i\theta)-\lambda_i(\theta)]=-\theta_i\rho\,\partial_iU$. That the process reaches the whole space, and how fast, is not covered.
 - **The corollary is far from any real size**, not only for seasonal stores: $M\sigma^2$ is at least of the order of the number of pressed limits, so $\varepsilon$ is already well above 1 at 40 nodes (an estimate). The case for the expansion rests on measurements.
 - **The test in time was run 24 times too cold.** $\beta=9.6\cdot10^{-4}$ per EUR against $4\cdot10^{-5}$ in the ensemble. The test in space has the right value; I reproduced both.

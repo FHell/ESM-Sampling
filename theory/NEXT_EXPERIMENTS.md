@@ -1,15 +1,16 @@
 # Next steps: approaches, and the experiments that would decide between them
 
 2026-12-24. For an agent that sets up the experiments and does not know the earlier conversations. Rules of the project: [../CLAUDE.md](../CLAUDE.md). The mathematics: [HANDOVER.md](HANDOVER.md). The running test of the new sampler: [../docs/barrier_test.md](../docs/barrier_test.md) (E51). The present sampler: [../docs/move_ladder.md](../docs/move_ladder.md).
-The labels X0 to X9 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
+The labels X0 to X10 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
 All predictions and rules below were written before the data. They are not edited afterwards; outcomes go below them.
 
 ## In short
 - **Three questions decide whether the theory can be completed for the real ensemble**, and each has a measurement that answers it:
   1. *Does the number of passes stay flat when grid and time grow together?* So far each was tested alone. → **X1, X2**
   2. *Can the directions be kept local in space without losing much?* That is what separates $TN\log TN$ from $TN^3$. → **X3, X4, X5**
-  3. *Can the capacities be moved with a quiet or even closed score, also where the whole system is too large to solve?* → **X7, X8, X9**
-- **Urgent: X0.** The 40-node test keeps only its last state (`barrier/scripts/stage_c.jl` as of 2026-12-24, 00:06) and is about to run. X2, X8 and through X8 also X9 need its states.
+  3. *Can the capacities be moved with a quiet or even closed score, also where the whole system is too large for generic solvers?* → **X7, X8, X9**
+- **A second product (added later on 2026-12-24, after a remark of the project owner):** the same linear algebra may give an optimiser for sizes where Gurobi and the like fail ([16](16_optimiser.md)). → **X4, then X10**
+- **X0 is taken over** by the session that measures (2026-12-24, 00:13), which then plans X1, X3 with X4, and X7.
 - **Then X3, X4 and X7**: minutes of computing on recorded states, no new runs.
 - **X1 and X2 matter most.** They either give the theorem its exact form or name the function that breaks it.
 - Bottleneck: states that have arrived at 76 and 256 nodes. None exist (X6).
@@ -29,6 +30,8 @@ All predictions and rules below were written before the data. They are not edite
 
 **One result of E51 that is in no document yet** (`results/barrier/tab_zero.txt`, not versioned): stores on a grid at $b=0$, $k=8$, with the level shift, *without* the pairs. Slowest named observable 51, 95, 85 passes (16 nodes × 16, 64, 256 steps), 107 (64 × 16), 93 (64 × 64), errors 20 to 40 %. No sign of growth, but small sizes and wide errors.
 
+**Reported by the session that measures (2026-12-24, about 00:25; not yet in a document):** one step on a grid at $b=0$, $k=2$: slowest observable 14.0 ± 3.5, 19.8, 29.0, 38.9 ± 8.6 passes for 16, 64, 256, 1 024 nodes. The balance of gas minus dump between the left and right half grows 4.7 ± 1.1-fold, the cost 1.6-fold. A test with $N$ random gas exchanges between any two nodes per round is running. If that flattens it, the conjecture needs a fourth term, for pairs in space.
+
 ## 2. Approaches, ranked
 
 | | approach | would give | speaks for it | speaks against it | chance (guess) |
@@ -37,9 +40,11 @@ All predictions and rules below were written before the data. They are not edite
 | **II** | in I, replace the exact directions by *steps + one chain over the year per store node*, with joint blocks for stores that replace each other (reviews/02) | near-linear cost in space | exact at any cut-off; the loss factor is a small computation per step | grows from 40 to 76 nodes in the plain version | 60 % that few blocks suffice at 256 nodes |
 | **III** | carry the missing directions into the present sampler: pairs in time followed by whoever sets the price, exchanges between stores | arrived states soon; the GPU code stays | the loop draws did exactly this | each move has to be found one by one | 60 % for 76 nodes |
 | **IV** | capacities: score along the own line first, closed free energy second | much less noise; perhaps capacities without dispatch sampling | noise 0.01 instead of 2.3 capital costs where nothing is scarce | the closed form belongs to another ensemble | 80 % / 40 % |
-| **V** | the law of the capacities from many models of medium size that meet only in the capacities: one coarse model of the whole, plus one correction per region and period in which only that block is fine (reviews/04, "zoom expansion") | capacities of systems whose linear program cannot be solved; the models grow only through their coarse part, so relaxation times hardly grow | one node, our temperature, with coarse prices: errors of the coarse model of up to 60 % fall to at most 5 % (once 12 %) | no useful error bound for a real system; tested on one node and on single steps only, in the neighbouring ensemble | 45 % |
+| **V** | the law of the capacities from many models of medium size that meet only in the capacities: one coarse model of the whole, plus one correction per region and period in which only that block is fine (reviews/04, "zoom expansion") | capacities of systems whose linear program generic solvers cannot solve; the models grow only through their coarse part, so relaxation times hardly grow | one node, our temperature, with coarse prices: errors of the coarse model of up to 60 % fall to at most 5 % (once 12 %) | no useful error bound for a real system; tested on one node and on single steps only, in the neighbouring ensemble | 45 % |
 
-I and II belong together: I alone stops at about 1 000 nodes. III is the fallback and at the same time the source of reference states. V is the insurance: if the passes of I stay flat, I and II are cheaper and have no expansion error.
+| **VI** | **the solver as a product**: capacity expansion by an interior-point method whose linear systems are solved by steps + chains, with bounds from coarse prices ([16](16_optimiser.md)) | near-optimal capacities and their alternatives (MGA) with a proven gap, at sizes where generic solvers fail | gap $n/\beta$ proved and checked on one node; operations about 100 times below a factorisation, if 200 iterations suffice | needs $\beta$ up to $10^4$ times colder; the capacities touch all steps; a specialised solver exists (PIPS-IPM++) | 40 % for a proven 0.1 % on one GPU node |
+
+I and II belong together: I alone stops at about 1 000 nodes. III is the fallback and at the same time the source of reference states. V is the insurance: if the passes of I stay flat, I and II are cheaper and have no expansion error. VI shares its open question with II (are local directions enough?) and does not depend on I.
 
 ## 3. The experiments
 
@@ -49,12 +54,13 @@ I and II belong together: I alone stops at about 1 000 nodes. III is the fallbac
 | **X1** | passes on grid × time | prototype `barrier/`, small extension | about 120 core-h, `standby` | I |
 | **X2** | worst ratio of spread to room, and which function has it | states from X1, X0 | under 1 h per size | I |
 | **X3** | loss factor with joint blocks of stores | recorded states | minutes | II |
-| **X4** | iterations of a solver with the local directions as preconditioner | as X3 | minutes | II, IV |
+| **X4** | iterations of a solver with the local directions as preconditioner | as X3 | minutes | II, IV, VI |
 | **X5** | local instead of exact directions in the prototype | X3 | about 50 core-h | II |
 | **X6** | arrived states at 76 and 256 nodes; which store move is missing | `ladder_real.jl`; stage C's verdict first | about 620 core-h | all |
 | **X7** | noise of the score where units are scarce | recorded runs with moving capacities | minutes | IV |
-| **X8** | closed capacity scores of one 40-node year | a reference (X0) | minutes, new script | IV |
+| **X8** | closed capacity scores of one 40-node year | a reference (X0) | minutes, new script | IV, VI |
 | **X9** | the same scores from the zoom expansion, without a fine model of the whole | the solver of X8 | minutes to an hour | V |
+| **X10** | iterations of the local solver on the way to the optimum, capacities included | X4, the solver of X8 | minutes at 40 nodes, a campaign at 256 | VI |
 
 ### X0. Additions to the 40-node test (E51, stage C)
 Its settings and rules are fixed and stay as they are. To add before the long runs start (the script keeps the last state only):
@@ -205,9 +211,27 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 
 **What the theory does with it.** Good: bound the interaction between the blocks' fine prices, which is a question about the matrix $A\,\mathrm{diag}(\tau)A^\top$ and close to X3 and X4; then repeat with scores from the sampler, that is, at the flat density. Bad at congested lines only: other regions, cut where lines are free. Bad for stores: finer prices for the store equations than for the balances.
 
+### X10. The local solver on the way to the optimum
+**Question.** Do the iterations stay bounded when the system gets colder, larger, and the capacities are free? That decides whether approach VI is a solver or only a nice formula.
+
+**Background.** [16](16_optimiser.md): the solver of X8 with free capacities, $\beta$ raised step by step, ends at the linear program's optimum, with a proven gap $n/\beta$. On one node with exact factorisation that works.
+
+**Set-up.** The capacity-expansion program of `scripts/lp_baseline.jl` (campaign H2, hard limits, no line losses), 40 nodes × 365 steps, 2013. HiGHS needs about 5 minutes for it.
+1. *Exact linear algebra first*: the factorisation of `year_solver`, capacities eliminated last. Check cost and capacities against HiGHS and the proven gap against the true one. Count Newton steps down to 0.01 %.
+2. *Then the same Newton systems with conjugate gradients*, preconditioner of X4 (steps + store chains; with the blocks of X3 if they are known). Two ways for the capacities: dense border of 219 columns, and iterated too, preconditioned by the diagonal of their own matrix.
+3. Report per temperature: Newton steps, iterations to $10^{-2}$, $10^{-4}$ and $10^{-8}$, the gap proven by the prices of the inexact solution. Then 76 nodes, and 256 nodes as a campaign.
+- In between, at no effort: `solver = pdlp` of HiGHS on the same programs, to 0.1 % and 0.01 %.
+- As outer method a standard primal–dual one is better than my path in steps of 5 (its Newton steps grow like $n^{0.27}$). For step 2 only the matrices matter.
+
+**Prediction.** Step 1 agrees within the proven gap (90 %). Iterations to $10^{-4}$ at a gap of 0.1 % are 2 to 5 times those at $\beta=4\cdot10^{-5}$ (55 %), because rooms then range over more orders of magnitude. The iterated capacities need the most work: at least as many iterations as the dispatch (60 %).
+
+**Rule.** Go on if at a gap of 0.1 % at most 200 iterations per Newton step are enough at every size, and they grow by at most 2.5 from 40 to 256 nodes. Stop if they grow in proportion to $\beta$ (sixfold or more from a gap of 1 % to 0.1 %), or if PDLP reaches 0.1 % at 256 nodes in less time than the operations of step 2 would take.
+
+**What the theory does with it.** Bounded: look for a bound on $K_t$ (Prop. S) that does not contain the temperature, that is, one that depends only on which limits are pressed. Not bounded: the vectors that converge slowly are directions between stores or between capacities, the same ones the sampler lacks when cold.
+
 ## 4. Order
 1. **Now:** X0; X3 and X4 in one script; X7.
-2. **Next:** X1 with X2 on its states. X8 once X0 has states, then X9 with its solver.
+2. **Next:** X1 with X2 on its states. X8 once X0 has states, then X9 and X10 with its solver. (X10 needs no states: it can go first if the optimiser matters more.)
 3. **After X3:** X5. **After stage C:** X6, or the prototype at 76 nodes.
 
 | outcome | then |
@@ -219,7 +243,8 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 | X3 grows like $N$ | coarse level, or the method ends near 1 000 nodes |
 | X7 good | capacity step with the new score; then the lag of Theorem 13 can be measured |
 | X8 good | capacities first, dispatch afterwards: another order of the whole project |
-| X9 good | sizes beyond today's linear programs come within reach for the capacities, whatever X1 says |
+| X9 good | sizes beyond today's generic solvers come within reach for the capacities, whatever X1 says |
+| X10 good | an optimiser is a product of its own: primal–dual outer method, GPU in batches over the steps, PyPSA's models as input |
 
 ## 5. What makes evidence usable for a proof
 - **The slow function matters more than τ.** Always report *which* function is slowest and what it looks like (stores, steps, signs).

@@ -81,3 +81,12 @@
 |---|---|---|
 | **Stoltz, Vanden-Eijnden 2018, [1708.08800](https://arxiv.org/abs/1708.08800)** | temperature-accelerated molecular dynamics, the scheme of our capacity step: exponential convergence at nearly the rate of the averaged dynamics (Theorem 2), error of the stationary law linear in the ratio of speeds (Theorem 3); smooth, compact, constants not explicit | S |
 | A multiscale perspective on maximum marginal likelihood estimation 2024, [2406.04187](https://arxiv.org/abs/2406.04187) | slow and fast Langevin with bounds uniform in time under strong convexity | A |
+
+## Solvers for energy system models (for theory/16)
+| paper | gives | read |
+|---|---|---|
+| Rehfeldt et al. 2022, [EJOR 296, 60–71](https://ideas.repec.org/a/eee/ejores/v296y2022i1p60-71.html); [2412.07731](https://arxiv.org/abs/2412.07731); [2603.03498](https://arxiv.org/abs/2603.03498) | PIPS-IPM++: parallel interior-point solver for linear programs in blocks with a linking part; energy system models; more than 10⁹ nonzeros | A |
+| Wetzel, Cao, Sasanpour 2025, [SEGAN 44, 101893](https://elib.dlr.de/222279/1/1-s2.0-S2352467725002759-main.pdf) | PIPS-IPM++ on REMix models: about ten times faster than a generic interior-point solver; the number of capacity decisions drives the effort | A |
+| Kardoš, Kourounis, Schenk 2019, [1907.05420](https://arxiv.org/abs/1907.05420) | interior-point methods that use the structure of many periods and storage | A |
+| Bubeck, Eldan 2014, [1412.1587](https://arxiv.org/abs/1412.1587); Chewi 2021, [2112.10947](https://arxiv.org/abs/2112.10947) | the entropic barrier is self-concordant with parameter n | A |
+| Survey 2025, [2506.02174](https://arxiv.org/abs/2506.02174); cuPDLP 2023, [2311.12180](https://arxiv.org/abs/2311.12180) | first-order methods for linear programs on GPUs | A |
