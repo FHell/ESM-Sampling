@@ -251,7 +251,8 @@ functions without the device, would bring it in. Not pursued: the GPU kernel cac
 ## 6. Data and scale
 
 - **The scaling rule** (CLAUDE.md, design rules; [moves/README.md](moves/README.md)): every
-  move family at most $O(TN\log(TN))$ per sweep. The device families are within it; two carry
+  move family at most $O(TN\log(TN))$ per sweep, or $O(N^2T\log(NT))$ with a good measured
+  coefficient. The device families are within it; two carry
   per-move costs growing with N or T that dominate a full-Europe hourly sweep. Changes, in the
   order of [../move_scaling.md](../move_scaling.md) §4 (E33), all exact line moves:
   1. long storage sites restricted to the first-exit region (every raised instant inside its

@@ -26,7 +26,10 @@ How to add a family, with its tests and its device port: [adding_a_move.md](addi
 One sweep of every family costs at most $O(TN\log(TN))$ in the time steps $T$ times the nodes $N$
 (per chain): a cost per move bounded independently of $N$ and $T$ up to logarithmic factors, and
 $O(TN)$ moves per sweep; a dense move ($O(N)$ per move) only at $O(T)$ moves per sweep (CLAUDE.md,
-design rules; the user, 2026-11-07). Each family's document states its cost per sweep. The
+design rules; the user, 2026-11-07). Each family's document states its cost per sweep.
+A family at $O(N^2T\log(NT))$ is not ruled out if its measured coefficient is good at the target
+sizes ($N$, $T$ up to about 10 000, typically $T>N$; CLAUDE.md), memory included; it keeps its
+"Status: deviation" note with the coefficient. The
 nested bases are within it: the Haar atoms and the cell levels touch $O(N\log N)$ nodes per
 step over all their coordinates, the dyadic storage blocks $O(T\log T)$ steps per unit.
 

@@ -139,6 +139,12 @@ average count the 128), so half the machine is 64.
   (docs/system/moves/adding_a_move.md); families outside the rule carry a "Status: deviation" note
   (docs/system/moves/README.md, "Scaling rule") and are brought within it or replaced before
   full-Europe sizes.
+  **Relaxed** (2026-12-23, the user: "Actually N^2 T log NT might also be acceptable if the
+  coefficients are good... So don't necessarily rule this type of idea out. Both T and N can grow to
+  about 10.000, but typically PyPSA is run with T > N"): $O(TN\log(TN))$ stays the aim;
+  $O(N^2T\log(NT))$ per sweep is not ruled out if its measured coefficient is good, judged by
+  extrapolation to the target sizes ($N$, $T$ up to about 10 000, typically $T>N$), memory included.
+  In $T$ the cost stays linear up to logarithms.
 
 ## Testing rules
 

@@ -63,5 +63,16 @@ $x^*$ an LP optimum, $n$ the number of coordinates. A run has arrived if both si
 - **Stage C** runs $b=0$ first, at the present ensemble's $\beta_v=4\cdot10^{-5}$: then it has the target of H31's 40-node runs, and cost, gas, dump and the contrasts must agree with them (after a check that both describe the dispatch by the same variables). This replaces rules 3 and 4 of stage C for this arm; rules 1 and 2 hold. $b>0$ at 40 nodes only if it answers a question that is still open then.
 - **"The idea fails"** is judged per arm: a fail of $b=0$ with a pass of $b=2$ says that the density matters, and goes back to the user.
 
+**Cost at the target sizes** (2026-12-23, night). The user: $O(N^2T\log NT)$ may be acceptable if the coefficients are good; $T$ and $N$ up to about 10 000, typically $T>N$. So the $O(TN\,h)$ of a pass is no longer a reason against the method; two other parts are. Counts at 256 nodes × 365 steps (`theory/scripts/count_factor.py`), extrapolated with $N_s\propto N$: factorisation $\propto N_s^3T$ per round, factor in memory $\propto N_s^2T$, per chain:
+
+| | stores | factorisation, operations | factor, GB | entries drawn along per pass |
+|---|---|---|---|---|
+| 1 000 nodes × 8 760 | hydro, PHS | $7\cdot10^{12}$ | 66 | $3\cdot10^{11}$ |
+| | all | $9\cdot10^{14}$ | 1 300 | $3\cdot10^{12}$ |
+| 10 000 × 10 000 | hydro, PHS | $8\cdot10^{15}$ | 7 500 | $4\cdot10^{13}$ |
+| | all | $10^{18}$ | 150 000 | $4\cdot10^{14}$ |
+
+The logarithm in the entries is left out (at most a factor 1.6). With exact directions the method reaches about 1 000 nodes with the long stores; beyond that, and with batteries and hydrogen in the tree, it needs directions cut off in space, which also removes the $N_s^3$. The operations of the factorisation, those of the passes and the memory are recorded separately at every size.
+
 ## 5. Results
 None yet.
