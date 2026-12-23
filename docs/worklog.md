@@ -14,6 +14,8 @@ concrete next steps. Update it at the end of every work session.
   40-node state.
 - R0–R4 built, reviewed and measured (`ladder/`, move_ladder.md §7): mixing and cooling flat in size with the tilt moves. Next: the random-pair control in time, storage at real
   nodes, then the meshed grid (R5).
+- The gas-only pair move on the real 40-node state (`device/src/upair.jl`, move_ladder.md §9): most of the way in 5–10 sweeps, then a plateau at −9.3 TWh (equilibrium −10.15) set by the rest of
+  the state. Next: find the variables that hold it; long-range gas exchanges between nodes.
 
 ## 2026-12-22 (login01): start pairs for the relaxation ladder; notes corrected
 - **Campaign H30 (E47) prepared**, not submitted (`campaigns/H30/`). Built for it:

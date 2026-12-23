@@ -180,3 +180,29 @@ sweep. Where both hold, plain pairs mix in O(log) sweeps and are cheapest. Tilt 
 
 **Next.** The gas-only pair move with O(T) draws per unit on the real 40-node dispatch, against the known equilibrium of H23 (hydro half-year contrast −10.15 TWh, PHS −0.95). Only
 this tells whether the network adds a barrier of its own.
+
+## 9. Results: gas-only pairs on the real 40-node dispatch (2026-12-23, login01)
+Fixed weather 2013 and capacities of campaign H23, 40 × 24 h, 4 chains. New kernel `:upair` (`device/src/upair.jl`, array form, not scheduled; `device/test/test_upair.jl`):
+random pairs in time with only the node's gas unit following. Runs: `device/scripts/upair_check.jl` (per sweep: the fast families, then T draws per long-storage unit),
+`upair_transplant.jl`; output in `results/upair/`. Hydro half-year contrast in TWh (all 16 units; benchmark of H23 −10.15, reached there by `traj`):
+
+| start | present moves (`:slong`) | with `:upair`, T draws |
+|---|---|---|
+| H23 control, −8.2 to −8.7 | unchanged after 105 sweeps | −9.2 to −9.4 in 5–10 sweeps, then **flat** to 122 sweeps |
+| H23 `traj`, −10.0 to −10.3 | — | stays (sd about 0.10) |
+| two far-apart starts, gap 7.5 | +0.8 / −5.3 after 105 sweeps | −3.3 / −6.4 after 125: gap 3.9 within about 5 sweeps, then slow |
+
+- **Fast, but not sufficient.** The move does in 5–10 sweeps what the control did not do in 20 000, then stops at a value that is not the equilibrium. 32 draws reach the same plateau
+  about ten times slower; `:upair` alone for 600 sweeps (all else held) and five passes of the fast families per sweep give the same plateau.
+- **The plateau is set by the rest of the state.** Hydro trajectories of the `traj` state put into the control state return to about −9.3 in 1–3 sweeps; the reverse goes to about
+  −10.0 in 3–5. So the stored energy is in equilibrium *given* the rest, and a slow variable sits outside the storage nodes' gas–storage pairs.
+- Most of the missing 0.8 TWh is one unit, 104 (−4.65 against −5.37). In far start A the gas unit at its node is at zero in 97–99 % of the steps: the only follower is pinned.
+- PHS: only 3 of 21 units have a gas unit at their node (2.03 of 2.14 TWh); all 16 hydro and 40 H2 units do.
+- Cost: `:upair` 0.07–0.10 s per sweep against 8–10 s for the fast families. The range scan is O(T) per draw, so O(T²) per unit and sweep: outside the scaling rule at fine steps
+  until a segment tree replaces it.
+
+**Reading (a hypothesis, not tested).** `:upair` leaves every node's injection in every step unchanged. The seasonal pattern of exports between nodes, i.e. where the gas is burnt in
+which half-year, then moves only by the local families. Gas costs the same at every node, so these directions are cost-flat too, up to the lines.
+
+**Next.** (a) Which group of variables holds the plateau: transplant gas, flows and the other units group by group. (b) Add gas-for-gas exchanges between nodes at all distances, and
+the two-step form of them (a node exports more in step a and less in step b).

@@ -356,6 +356,22 @@ round's padded width: one unit per node, so B ≤ N) from the plans of the campa
 > does the move bring the sweeps per step down). What it supersedes (`:slong`/`:slongL`, likely the one-unit blocks
 > for units with a follower) and whether it becomes a default wait for these.
 
+## `upair`: random pairs in time, only the gas unit follows
+
+**Status: missing** in the sampler: the kernel exists in array form (`device/src/upair.jl`, `upair_sweep!`,
+test `device/test/test_upair.jl`) and is not scheduled or compiled.
+
+**Direction.** A long storage unit with a gas unit at its node, two steps $a\ne b$ drawn uniformly (all
+separations). The state of charge rises by $t$ at the cyclic instants $a+1\dots b$, as for `slong`, so only the
+steps $a$ and $b$ change power. The gas unit takes the change by the unit rule of `traj`:
+$c = y - j/\kappa_g$ is kept at both steps ($y$ the gas utilization, $j$ the storage load), so the node's injection
+is unchanged while $y\in[0,1]$; beyond that the residual takes the rest. No other unit moves.
+
+**Compensation.** None: $(e,y)\to(e,c)$ is a shear of determinant 1. **Draw.** Exact, from the piecewise
+exponential density on the first-exit region of `slong`. **Cost.** O(1) per line, but the range of the state of
+charge over the raised instants is a scan, O(T) per draw; with the T draws per unit and sweep that mixing needs,
+$O(T^2)$ per unit. **Status: deviation** from the scaling rule until a segment tree gives $O(\log T)$ per draw.
+
 ## `sxpair` and `sxlong`: storage pairs across nodes
 
 "Store more here, less there, with the flows compensating": a second storage unit, not a

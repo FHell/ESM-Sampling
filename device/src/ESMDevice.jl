@@ -39,6 +39,8 @@ Float32 and not in TF32 on GPUs.
 ftcompile(f) = f()
 
 include("core.jl")
+include("upair.jl")       # unit-rule random pairs in time (:upair), array form only (Float64 build); not scheduled
+export UpairUnit, upair_sweep!
 
 """
     ft32(ex)
