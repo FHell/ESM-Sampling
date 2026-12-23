@@ -19,7 +19,7 @@ The project owner's request: *"This repository explores sampling energy system m
 1. **Is `results/` usable?** (§4) Test with a time limit, once: `timeout 8 ls results | wc -l`. Each hanging attempt leaves one more frozen process. Until it works avoid everything that touches `results/`, also a plain `git status` (give it paths).
 2. **Get the other session going again** and tell it what it has not received (§5).
 3. **Run `theory/scripts/check_needed.py`** (command in its header) and put $c(f)$ into 11 §11.5. It has never run: check it first, as described there.
-4. **Compare the prediction 09 §9.3 with the measurement** ([recovered_across_steps.md](recovered_across_steps.md)), add a short section to 09, update row E50 of `docs/experiments.md`.
+4. **Compare the prediction 09 §9.3 with the measurement** ([../docs/move_ladder.md](../docs/move_ladder.md) §14, "The part across steps"), add a short section to 09, update row E50 of `docs/experiments.md`.
 5. **Correct `scripts/check_pairs.py`** (stores from 24 hours, not 100), rerun it and `check_fall.py`, correct the split of the pumped stores in 09 §9.2.
 
 Later: `b_a` in 08 and `docs/system/` once the owner has decided; Prop. 8 as a theorem; cutting responses in space (10 §10.3); the response step of 10 §10.6 against the repair pass; the proofs read by someone else.
@@ -37,11 +37,11 @@ It builds and measures the sampler (E48, H31, H32, E51) and owns `device/`, `lad
 - It received the objections to E51, the prediction, the line draw and the elimination order (now 11 §11.4) at 19:10:55, before it had any result. It had not reacted or passed them to its subagent when it froze.
 - It has **not** received the state of the jobs (§6) and what was deleted (`docs/worklog.md`).
 
-**Its result on the part across steps was never committed:** the outage killed the commit at 18:25. Its text is recovered word for word in [recovered_across_steps.md](recovered_across_steps.md); it belongs at the end of `docs/move_ladder.md` §14, committed together with `device/scripts/year_lp.jl` and `device/scripts/step_lp.jl`. In its judgement 09 §9.3 holds on who, where and how far; the mechanism is neither confirmed nor refuted.
+**Its result on the part across steps:** the outage had killed its commit; made up for it at the owner's request, text word for word from its saved conversation: end of `docs/move_ladder.md` §14, with `year_lp.jl` and `step_lp.jl`. In its judgement 09 §9.3 holds on who, where and how far; the mechanism is neither confirmed nor refuted. It does not know that this is committed.
 
 **Reviving it.** Its process (517389 on login01) has been frozen on the locked `results/` since 19:12 and cannot be reached or stopped until the lock clears. The conversation is saved up to 19:12:21 and can be continued in a new process: `cd /p/projects/coen/esm && claude --resume cadbb6e7-4f5e-5a79-b040-db61af26971f`. Do not let both run on it: end the old process as soon as it reacts again. Its subagent for E51 had read the plan and the theory; only `barrier/src/order.jl` exists.
 
-**Its uncommitted files** (do not touch or commit): `device/scripts/step_lp.jl`, `device/scripts/year_lp.jl`, `barrier/src/order.jl`.
+**Its uncommitted file** (do not touch or commit): `barrier/src/order.jl`.
 
 ## 6. Jobs (the other session's; for information)
 At 19:34, 23 tasks shown as running:
