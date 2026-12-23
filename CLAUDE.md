@@ -145,6 +145,9 @@ average count the 128), so half the machine is 64.
   $O(N^2T\log(NT))$ per sweep is not ruled out if its measured coefficient is good, judged by
   extrapolation to the target sizes ($N$, $T$ up to about 10 000, typically $T>N$), memory included.
   In $T$ the cost stays linear up to logarithms.
+  The same day: "I would strongly prefer NT log NT but if it seems useful to explore N^2T log NT ish
+  stuff, do so.": $N^2T$ forms may be explored without asking, e.g. to learn whether a move mixes;
+  a plan that builds on one says how it gets to $O(TN\log(TN))$, or why it cannot (a reading).
 
 ## Testing rules
 
