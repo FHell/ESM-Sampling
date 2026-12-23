@@ -42,13 +42,13 @@ and the fall is at most the best shift of every store on its own at fixed prices
 | | 40 nodes, sweep 3 000 | 76 nodes, sweep 562 |
 |---|---|---|
 | hydro | 29 (1.4 per GW) | 187 (2.1 per GW) |
-| pumped, in `:upair` | 29 | 205 |
-| pumped, **not** in `:upair` (short, or no gas at the node) | 137 (6.4 per GW with the row above) | 375 (11.7 per GW with the row above) |
+| pumped, in `:upair` | 68 | 353 |
+| pumped, **not** in `:upair` (short, or no gas at the node) | 98 (6.4 per GW with the row above) | 226 (11.7 per GW with the row above) |
 | all | 195 | 766 |
 
 An upper bound; part of it is thermal and stays, as the 40-node column shows, where nothing slow is left. The excess per GW at 76 nodes over 40 nodes is about 260 MEUR for the pumped stores and 60 for hydro. The zone {70, 3} can contribute at most 43 MEUR: its water moves between prices of −5 and 11, not to the price of gas.
 
-*Correction (2026-12-23, found by the other session, checked against `model76.h5` and the code).* `:upair` takes every store with at least `storage_long_hours` = 24 hours, not 100 as assumed here: 15 of the 43 pumped stores at 76 nodes instead of 8, and the hydrogen stores. In the table the split of the pumped stores into the two rows is therefore wrong; their sum and all other rows are not affected. `scripts/check_pairs.py` (the `>= 100`) still has to be changed and rerun.
+*Correction (2026-12-23, found by the other session, checked against `model76.h5` and the code).* `:upair` takes every store with at least `storage_long_hours` = 24 hours, not 100 as first assumed: 15 of the 43 pumped stores at 76 nodes instead of 8, and the hydrogen stores. The two rows of pumped stores above are corrected (before: 29 and 137 at 40 nodes, 205 and 375 at 76); their sum and all other rows were not affected. The prediction below is unchanged as written.
 
 ## 9.3 Prediction
 
@@ -60,6 +60,9 @@ An upper bound; part of it is thermal and stays, as the 40-node column shows, wh
 
 *Confidence:* 1 high, 3 and 4 fair, 2 moderate (the bound does not say how the fall is divided), 5 moderate (it uses a price region without lines as follower).
 *Would refute it:* a fall carried mostly by hydro with running own gas; or an arm with own-gas pairs that settles once the pumped stores are included.
+
+**Outcome** ([../docs/move_ladder.md](../docs/move_ladder.md) §14, "The part across steps", measured by the other session after this was committed). Point 2 holds: pumped stores 71 to 77 %, the zone 10 of 104, nodes 69, 4 and 26 the largest three; node 0 is only seventh. Point 3 holds for the pumped stores: periods of 7 to 30 days carry most.
+**Point 1, the mechanism, is not confirmed and not refuted:** typical draws look alike at 40 and 76 nodes, and the few very slow stores were not examined singly. Points 4 and 5 were not tested. The confidence "high" for point 1 was too high.
 
 ## 9.4 The joint move with the stores
 

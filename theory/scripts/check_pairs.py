@@ -44,7 +44,7 @@ def load_case(name):
     c = dict(s, e=S["e"][:], car=dc, sn=sn, gas=gas, cap=D["unit_capacity_MW"][:], out=D["sampled_output_MW"][:],
              r=(D["sampled_shed_MWh"][:] - D["sampled_dump_MWh"][:]) / DT, price=D["lp_price_EUR_MWh"][:],
              dump=D["lp_dump_MWh"][:] / DT, gasn=D["lp_gas_MWh"][:] / DT, sweeps=int(S["counters/sweeps"][()]))
-    c["units"] = [q for q in range(len(dc)) if dc[q] in ("hydro", "PHS") and s["h"][q] >= 100 and sn[q] in gas
+    c["units"] = [q for q in range(len(dc)) if dc[q] in ("hydro", "PHS") and s["h"][q] >= 24 and sn[q] in gas
                   and s["k"][q] * s["h"][q] / DT >= 1 and c["cap"][gas[sn[q]]].min() >= 1]
     kn = np.zeros((c["price"].shape[0], 4))
     for n, i in gas.items():

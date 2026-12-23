@@ -1,13 +1,14 @@
 # 11. Is the factor at the limits needed, and with which weight?
 
 2026-12-23. The project owner asked: *how certain are we that the new density is needed?* Also: a flaw in the recommendation of [10](10_beyond_lines.md) §10.5 and its repair, and a prediction for the test E51 ([../docs/barrier_test.md](../docs/barrier_test.md)), **written before any result of E51 was known here**.
-Status: proved on paper where marked, read by nobody else. The numbers of §11.2 and §11.4 are closed formulas evaluated once, without a script in the repository.
+Status: proved on paper where marked, read by nobody else. The numbers of §11.2 and §11.4 are closed formulas evaluated once, without a script in the repository; §11.5 is a computation on sampled states.
 
 **In short.**
 - **Not shown to be needed.** The factor $\prod_au_a^b$ is what makes the proof work (08, Theorem 7). Nothing shows that the dispatch is slow without it.
 - **$b=2$ on every limit is wrong for stores.** Level limits repeat at every step; together they pin the seasonal level, the more the finer the time steps.
 - **Repair:** a weight $b_a$ per limit. The theorem holds unchanged for any positive weights (§11.3). Recommendation: $b_a=2$ on power, line, link, shed and dump limits, $2/T$ on level limits.
-- **What would decide it:** the new method run with $b=0$. E51 as planned has no such arm.
+- **Evidence from the 40-node run (§11.5):** for the seasonal contrasts, gas, dump and cost the present density leaves the rounds at most a few times slower than $b=2$. Only the mean level of the hydro stores would be slow, and for that a plain extra draw exists.
+- **What would decide it:** the new method run with $b=0$ (E51; the owner's decision).
 
 ## 11.1 The evidence
 
@@ -15,6 +16,7 @@ Status: proved on paper where marked, read by nobody else. The numbers of §11.2
 *Against:*
 - That counterexample is dense and cannot be laid out on a planar grid times time with a bad bound (10, Prop. 7).
 - The slowness at 76 nodes has other explanations: missing exchanges within a step (07), the wrong follower across steps (09). At 40 nodes the present density mixes.
+- At 40 nodes the deciding number is small for every observable but the hydro level (§11.5).
 - Rounds and tree levels (10 §10.3) leave the target exactly invariant at $b=0$ too; $k>0$ is enough. Only the proved rate is missing.
 
 *A guess, not a result:* about 3 in 4 that $b=0$ also scales with the new method, if a plain draw along the shift of a whole store level is kept (`:slevel` does this).
@@ -29,7 +31,7 @@ Take a store whose path over the year is short against its size $E$, so that the
 | 365 | 0.289 | 0.013 | 0.189 |
 | 2 920 | 0.289 | 0.005 | 0.189 |
 
-So with one $b$ for all limits the ensemble depends on the time resolution and closes the flat seasonal valleys. This is the extreme case; a store that fills and empties in the year is pinned less. How much the real stores are affected is not computed.
+So with one $b$ for all limits the ensemble depends on the time resolution and closes the flat seasonal valleys. This is the extreme case; a store that fills and empties in the year is pinned less. For the hydro stores at 40 nodes see §11.5.
 
 The other side of the same coin: at $b=0$, $\mathrm{Var}f/\mathbb E\nabla f^\top G^{-1}\nabla f=1.40\,T$ for the shift (512 at $T=365$), so rounds alone need of the order of $1.4\,kT$ steps for it. A plain line draw along the shift needs one.
 
@@ -58,17 +60,33 @@ One pressed limit, exact round, integrated autocorrelation time in rounds; the l
 3. At $b=0$, $k=8$, same algorithm: distances about 9, $\log u$ about 27, no growth in $N$ for one step; growth with $T$ exactly where a store is stiff, gone with a plain draw along the shift.
 4. Arrival from far starts is not covered by Theorem 7. Starts must lie strictly inside; a distance 1 000 times too small needs about 20 rounds at $k=8$, 11 at $k=4$.
 
-**Objections to the plan of E51.** (a) No arm with $b=0$: the new method at $b=2$ is compared with the old one at $b=0$, so a pass cannot say which of the two helped. Use $\beta=\frac13\cdot2\cdot10^{-4}$ there for the same expected excess cost. The arrival identity then contains the density at the limit, $u_a(x^*)\rho_a(0)$, in place of $b\,\mathbb E\,1/u_a$. (b) The weight should be an array over the limits from the start; record the spread of the mean level of every long store at $b_a=2$ and at $2/T$.
+**Objections to the plan of E51** (sent before any result; (b) is adopted, (a) is prepared in the code and waits for the owner, `docs/barrier_test.md` §4). (a) No arm with $b=0$: the new method at $b=2$ is compared with the old one at $b=0$, so a pass cannot say which of the two helped. Use $\beta=\frac13\cdot2\cdot10^{-4}$ there for the same expected excess cost. The arrival identity then contains the density at the limit, $u_a(x^*)\rho_a(0)$, in place of $b\,\mathbb E\,1/u_a$. (b) The weight should be an array over the limits from the start; record the spread of the mean level of every long store at $b_a=2$ and at $2/T$.
 
 **Line draw** of $e^{-st}\prod_a(u_a+t\,d_a)^{q_a}$: log-concave, so exact by rejection, with the mode from damped Newton steps, a constant envelope around it and exponential tails from the tangents where the log density has dropped by about 1. With one accept test instead: a Gaussian at the mode with the curvature there, widened by about 10 %, as an independence step. That is exact only if mode and curvature do not depend on the present point, so Newton must run to convergence.
 **Order of elimination** for a year: inside a step first (shed or dump, units, charge, discharge and spill at their node; then angles by nested dissection; links last), then store levels by bisection in time with two cuts first, as counted in `scripts/count_factor.py`. Alternate up and down the tree.
 
-## 11.5 A number from the existing 40-node run (not computed yet)
+## 11.5 The number from the existing 40-node run
 
-$c(f)=\mathrm{Var}f\,/\,\mathbb E\nabla f^\top G^{-1}\nabla f$ at $b=0$ for hydro and pumped contrasts and levels, gas, dump and cost. A linear $f$ relaxes in about $k\,c(f)$ rounds; with the factor $c\le1/b$. Values of a few units would say that the factor is not needed for these observables, hundreds that it, or an extra draw, is.
-`scripts/check_needed.py` is written but **has never run**: treat it as untested. It checks its own solve (residual) and that the demand implied by the data is the same in all four chains; look at both before using a number. It needs `results/diag76/steps.h5`.
+$c(f)=\mathrm{Var}f\,/\,\mathbb E\nabla f^\top G^{-1}\nabla f$ at $b=0$: how much an observable spreads, against the room its limits leave (08 §8.5). A linear $f$ relaxes in about $k\,c(f)$ rounds; a factor $b$ on every limit forces $c\le1/b$. Variances from the last 2 000 sweeps of H31's 40-node run, $G$ of the whole year at its four last states (85 000 coordinates, 157 000 limits; `scripts/check_needed.py`, 3 s).
+
+| observable | spread | room $(\mathbb E\nabla f^\top G^{-1}\nabla f)^{1/2}$ | $c(f)$ |
+|---|---|---|---|
+| hydro, first against second half-year | 0.138 TWh | 0.084 | 2.7 |
+| pumped stores, the same | 0.023 TWh | 0.018 | 1.7 |
+| pumped stores, mean level | 0.023 TWh | 0.013 | 2.9 |
+| gas | 0.043 TWh | 0.046 | 0.9 |
+| dump | 0.18 TWh | 0.14 | 1.7 |
+| cost | 5.9 MEUR | 5.9 | 1.0 |
+| **hydro, mean level** | 0.76 TWh | 0.081 | **88** |
+
+- **For six of seven observables the present density is harmless:** at $k=8$ about 7 to 24 rounds, against at most 5 with $b=2$.
+- **The exception is the one of §11.2,** the shift of whole store levels. There rounds alone would need some 700, but the present sampler has a draw for it and relaxes it in about one sweep.
+- **The same number shows the price of $b=2$ on every level limit:** the spread of the mean hydro level would be at most about $0.081/\sqrt2=0.06$ TWh instead of 0.76, if the distances to the limits stayed as they are (they change with the density, so this is an estimate).
+
+*What it does not show.* Seven linear observables at one size. Other functions can have a larger $c$, and $c$ may grow with the network: 76 nodes cannot be used, its run has not arrived. Gas, dump and cost have an autocorrelation time of about 200 sweeps, so their variances are good to some 20 %.
+*Checks:* error of the solve below $10^{-4}$; storage powers against the recorded ones to 1.7 MW; the demand implied by the data is the same in all four chains to 2.3 MW. The battery capacities are not in the snapshot and are fitted, one number per node, to the recorded injections; without batteries all values are the same to 2 %.
 
 ## 11.6 Open
 1. $b=0$ against $b=2$ with the same method (E51, objection a). **Decision of the project owner pending.**
-2. §11.5.
+2. $c(f)$ at a larger network, once a run there has arrived.
 3. The rate of a pass with small exponents at level limits (§11.3).

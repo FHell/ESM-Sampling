@@ -79,6 +79,16 @@ def state(ch):
     comp = sp.csgraph.connected_components(sp.coo_matrix((np.ones(len(l0)), (l0, l1)), (N, N)), directed=False)[1]
     ref = {np.where(comp == z)[0][0] for z in set(comp)}
     TH = np.array([n for n in range(N) if n not in ref])
+    # the run's battery capacities are not in the snapshot: fitted, one number per node, to the recorded injections (checked below)
+    data_inj, rest = D["storage_injection_MW"][:, :, ch], D["storage_injection_MW"][:, :, ch].copy()
+    def per_mw(q):
+        d = c["h"][q] * (np.roll(c["e"][q, :, ch], -1) - c["e"][q, :, ch]) / DT - c["q"][q]
+        return np.where(d > 0, d / c["ei"][q] if c["ei"][q] > 0 else 0.0, -np.minimum(-d * c["eo"][q], 1.0))
+    bat = np.where(c["car"] == "battery")[0]
+    for q in np.where(c["car"] != "battery")[0]:
+        rest[c["sn"][q]] -= c["k"][q] * per_mw(q)
+    for q in bat:
+        y = per_mw(q); c["k"][q] = max((y @ rest[c["sn"][q]]) / (y @ y), 0.0)
     EM = c["k"] * c["h"]
     Q = np.where((c["k"] > 1) & (EM > 10))[0]
     nu, nt, nk, nq = len(U), len(TH), len(k0), len(Q); nx = nu + nt + nk; nl = nx + nq
@@ -155,12 +165,19 @@ def state(ch):
         F[at(t, i), 6] += DT * cn[g]
     F[:, 5] = -(RC.T @ (r < 0).ravel().astype(float)) * DT / 1e6
     F[:, 6] += RC.T @ (DT * np.where(r > 0, SHED, -DUMP).ravel())
-    X = year_solver(G, nl, nx)(F)
-    resid = (np.abs(G @ X - F).max(0) / np.abs(F).max(0)).max()
+    solve = year_solver(G, nl, nx)
+    X, hist = solve(F), []
+    for _ in range(6):                                            # iterative refinement; error in the energy norm, relative to the result
+        res = F - G @ X; dX = solve(res)
+        hist.append(np.sqrt(np.abs((res * dX).sum(0) / (F * X).sum(0))).max()); X = X + dX
+    resid = hist[-1]
     # consistency of the data: flows from the angles; the balance up to its constant (demand and fixed supply) is the same in all chains
     supply = np.zeros((N, T)); np.add.at(supply, un, out)
     np.subtract.at(supply, l0, fl); np.add.at(supply, l1, fl); np.subtract.at(supply, k0, kf); np.add.at(supply, k1, kf)
     info = dict(n=nl * T, limits=A.shape[0], units=nu, stores=nq, flow=np.abs(b[:, None] * (th[l0] - th[l1]) - fl).max(), resid=resid)
+    if ch == 0:
+        print("error of the solve per refinement:", " ".join(f"{z:.1e}" for z in hist), flush=True)
+        print(f"batteries: {len(bat)}, {c['k'][bat].sum() / 1e3:.2f} GW; storage power against the record: up to {np.abs(inj - data_inj).max():.2g} MW off", flush=True)
     return (F * X).sum(0), info, r + supply - inj
 
 
