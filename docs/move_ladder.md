@@ -380,3 +380,20 @@ over these programs falls between the two states, the slow part is within steps;
 
 **Division of work** (agreed between the two sessions at the user's request). Theory session: `theory/`, `literature/`, definitions of moves and predictions before the measurement. This session: kernels, tests, measurements on the real model, campaigns, `docs/system/` and this
 document. Each commits its own files and reports errors in the other's by message. The port of the exchange moves to the GPU waits until the set of moves is settled.
+
+### Result (2026-12-23, evening)
+`device/scripts/step_lp.jl`, `results/diag76/steps.h5` (states of H31 FG, 76 nodes, sweeps 562 and 2 000, 4 chains; 40 nodes at sweep 3 000). Checks: no step's sampled cost lies below its program's optimum; the solution put back into `cost_parts` gives the program's value (0.07 EUR over the year).
+Shares and ranking recomputed from the file with separate code.
+
+| fall from sweep 562 to 2 000, MEUR | mean of 4 chains | share |
+|---|---|---|
+| sampled cost | 168 | |
+| **across steps**: optimum with the storage held | 107 (100 to 116) | 63 % |
+| **within steps**: excess over that optimum | 62 ± 4 | 37 % |
+
+- **Within steps, the prediction holds where it named the steps.** The 20 steps named beforehand (5.5 % of the year) carry 40 % of the fall of the excess (24.5 of 61.6 MEUR; none of 100 000 random sets of 20 steps reaches that); 8 of them are among the 20 with the largest fall (1.1 expected by chance), among them the first two (193, 175).
+  Their excess falls from 7.8 to 6.6 MEUR per step, that of the others from 3.87 to 3.76. The other 60 % are spread over the year and were not predicted.
+- **The larger part is across steps**, which the proxy could not see (it holds the storage). A bound without any network (one bus per step) falls by the same amount (111 MEUR, 77 to 136 per chain), so on average it is the *timing of the total storage exchange*, not where the storage sits. In 30-day sums, storage takes in more in
+  days 31–60 and 181–240 and gives more in days 271–330; the cost falls mostly there. The hydro contrast moved from −46.3 to −47.2 TWh at the same time, although its fluctuations have a τ of tens of sweeps: **a short τ of the contrast does not show that its mean has arrived.**
+- About 5.3 TWh of gas and dump sit at the same node and step in both states and at 40 nodes in the same amount per node and step: thermal, not slow.
+- **Decision.** The joint move within a step is not built alone: it would address the smaller part. Wanted is a joint move that includes the stores. Next: which stores and distances in time hold the across part, how far the state is from the optimum of the whole year, and the theory session's definition with storage.
