@@ -13,6 +13,8 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | [06_near_degenerate.md](06_near_degenerate.md) | steps near a change of basis: a counterexample for the simplex basis; **Theorem 5** (one balance with hard walls, any capacities, at the limit: four sweeps); **adaptive bases** |
 | [07_dump_exchange.md](07_dump_exchange.md) | a prediction for the slow cost at 76 nodes (links behind tight lines, few steps), and the definition of the joint exchange to build |
 | [08_full_model.md](08_full_model.md) | **the full dispatch as one linear program**: **Theorems 7, 8** ($n\log^2n$ draws with hard limits, voltage law, links, lossy stores, if the density vanishes at the limits), **Theorem 9** (without that, $n^{3/2}$ draws are needed for some linear programs), cost per round |
+| [09_stores.md](09_stores.md) | why pairs in time stall at 76 nodes (**a prediction, written before the measurement**), the joint move with the stores, how often condition (M) holds |
+| [10_beyond_lines.md](10_beyond_lines.md) | is the counterexample sparse (**Prop. 7**), do larger blocks help (**Theorem 10**), whole levels of directions at once along an elimination tree (**Theorem 11**), everything at once; $b$, $\beta$ and the counts on the real networks |
 
 ## Verdict (2026-12-23)
 
@@ -20,7 +22,8 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 
 | system | result | status |
 |---|---|---|
-| **the whole dispatch as a linear program**: hard limits, voltage law, links, stores with losses, any temperature; density $e^{-\beta C}\prod(\text{distance to limit})^b$, $b>0$ | $O(TN\log^2TN)$ line draws per independent sample, constant without network, temperature or condition number | **proved** (08, Theorems 7 and 8; the first rests on a method of Gu, Shi, Tian, Yang 2026). Needs $b>0$: a decision about the ensemble |
+| **the whole dispatch as a linear program**: hard limits, voltage law, links, stores with losses, any temperature; density $e^{-\beta C}\prod(\text{distance to limit})^b$, $b>0$ | $O(TN\log^2TN)$ line draws per independent sample, constant without network, temperature or condition number | **proved** (08, Theorems 7 and 8; the first rests on a method of Gu, Shi, Tian, Yang 2026). Needs $b>0$: accepted by the project owner on 2026-12-23, $b$ and $\beta$ open |
+| the same, order and cost: levels of an elimination tree instead of single lines | $O(N_s\log T\,\log^2TN)$ parallel steps, $O(TN\cdot N_s\log T\,\log^2TN)$ operations, $N_s$ stores | **proved** (10, Theorem 11). Within the scaling rule in time, a factor $N_s$ outside it in space |
 | the same with $b=0$ | $O(TN\log TN)$ *rounds* of $O(\log)$ sweeps each; and for some linear programs, not shown for the dispatch, at least $n^{3/2}/16$ draws with line moves | proved (08 §8.5) |
 | dispatch with rounded kinks *and a small quadratic cost*: AC grid with Kirchhoff's laws (planar, similar lines), a fixed number of DC links with loop draws, loss-free stores with gas at their node | exchanges at all distances in space and at dyadic distances in time relax in $O(\log T+\kappa+\frac\Lambda h\log N)$ sweeps of $O(TN)$ draws | **proved** (01, Theorem 1 with corollaries a, c, d, f; the regularity step only sketched). The scaling is proved, the constant is not useful: $\kappa\sim10^5$ for realistic walls |
 | hard walls, loss-free transport network with storage, in equal blocks | $O(TN\log TN)$ steps at every temperature and for all limits | **follows from known theorems** (02, Theorem 2) |
@@ -47,6 +50,11 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_corner.py` | 05, Prop. 1: exact gaps of pairs and joint exchanges at a sharp corner | 4 s |
 | `scripts/check_onewall.py` | 06, Theorem 5 with controls outside its hypotheses, Prop. 3 | 12 s |
 | `scripts/check_barrier.py [procs]` | 08: rate of a round on 30 small polytopes, Prop. 5, the numbers of Theorem 9 | 11 s |
+| `scripts/check_pairs.py 76\|40\|76late` | 09: what limits a time pair, on the sampled states | 1 s |
+| `scripts/check_fall.py 76\|40\|76late [procs]` | 09: bound on what the timing of the stores can still gain | 3 s |
+| `scripts/check_margin.py` | 09: binding lines, price setters, margins in the one-step optima | 2 s |
+| `scripts/check_beyond.py` | 10: sparse form, cut, tree directions, the Gaussian shortcut | 23 s |
+| `scripts/count_factor.py MODEL.h5 [all]` | 10: cost of a factorisation on the real networks | 1–20 s |
 | `scripts/joint_check.py GRID.h5 [steps] [procs]` | 05 §5.7: joint exchanges against pairs in the proxy of the certificate | 10 s |
 | `scripts/dump_check.py GRID.h5 [steps] [procs]` | 07: the same with the dump as a coordinate and the plain families; `STEPS=out.csv` step by step | 10 s; 40 s for the year |
 | `scripts/proxy_scaling.py space\|time`, `scripts/proxy_local.py`, `scripts/proxy_spacetime.py` | scaling of move families on synthetic grids; the last: storage and grid together | 1–2 min |

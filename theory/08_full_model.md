@@ -36,7 +36,7 @@ $b=0$ is the present ensemble with hard limits. For $b>0$ the density falls to z
 
 *What it changes.* A unit pressed against its limit by a reduced cost $\bar c$ has mean distance $(1+b)/(\beta\bar c)$ instead of $1/(\beta\bar c)$, if nothing else interferes. For the total, integrating $\mathrm{div}\big((x-x^*)\pi\big)$ gives
 $$\mathbb E[c\cdot x]-c\cdot x^*=\frac1\beta\Big(n+b\sum_a\Big(1-u_a(x^*)\,\mathbb E\frac1{u_a}\Big)\Big)\ \le\ \frac{n+bm}\beta .$$
-With $m/n\approx3$ and $b=1$ the bound on the excess cost is four times that of $b=0$. **Raising $\beta$ by that factor restores it, and costs nothing**: the theorems do not contain $\beta$.
+With $m/n\approx3$ and $b=1$ the bound on the excess cost is four times that of $b=0$; what to expect is a factor $1+b$, since limits that do not bind contribute nothing ([10](10_beyond_lines.md) §10.5). **Raising $\beta$ restores it, and costs nothing**: the theorems do not contain $\beta$.
 
 *What is lost.* Two dispatches of equal cost are no longer equally likely: the one further from the limits is preferred, and the exact optimum, a corner, has density zero. The ensemble still concentrates near the optimum at a stated excess cost.
 *What is gained besides mixing.* The capacity score of a limit $K$ becomes $\mathbb E[b/(K-g)]$, a smooth function of the state instead of a price paid in rare violations. Its variance is finite only for $b>1$.
@@ -92,7 +92,7 @@ $$\boxed{\ O\big(TN\,\log^2(TN)\big)\ \text{line draws per independent sample of
 $\rho=\frac14$. The density is even and log-concave, so it is at least $\frac14$ everywhere and $\mathrm{Var}(x_i)\ge\frac16$. *Chords.* For a direction $d=(s,t)$ let $\ell_+$ be the distance to the boundary. $\mathbb P(\ell_+>\ell)=\mathbb P(x+\ell d\in K)$ is log-concave in $\ell$ (Prékopa) with slope $-\rho\lVert d\rVert_1$ at 0, hence at most $e^{-\ell\lVert d\rVert_1/4}$. So the variance of a draw is on average at most $\frac1{12}\cdot\frac{128}{\lVert d\rVert_1^2}$. *Spread.*
 $\lVert t\rVert_\infty\le\lVert s\rVert_1/\sqrt n$ gives $\lVert s\rVert_1\lVert t\rVert_1\ge\sqrt n\lVert s\rVert_2^2$ and $\lVert d\rVert_1^2\ge2\sqrt n\lVert d\rVert_2^2$. *Sum* the Rayleigh quotients of the $x_i$: $\mathrm{gap}\le\max_d\frac{32\lVert d\rVert_2^2}{3\lVert d\rVert_1^2}\big/\frac{2n}6\le16n^{-3/2}$. $\square$
 
-*What it means.* No argument that uses only "linear program" can give $n\log n$ for line draws at $b=0$; it must use the structure of the grid. *Why the barrier helps:* a flat density puts the state within about $1/n$ of its nearest limit, and a direction $d$ is stopped by the sum of its entries, $\lVert d\rVert_1$. With $b\ge1$ the nearest limit is about $n^{-1/2}$ away, and what counts is $\lVert d\rVert_2$ (up to logarithms). In 07 the same thing appears as "DC links of gigawatts behind lines with a few megawatts of room".
+*What it means.* (Is it sparse, do larger blocks help: 10 §10.1, §10.2.) No argument that uses only "linear program" can give $n\log n$ for line draws at $b=0$; it must use the structure of the grid. *Why the barrier helps:* a flat density puts the state within about $1/n$ of its nearest limit, and a direction $d$ is stopped by the sum of its entries, $\lVert d\rVert_1$. With $b\ge1$ the nearest limit is about $n^{-1/2}$ away, and what counts is $\lVert d\rVert_2$ (up to logarithms). In 07 the same thing appears as "DC links of gigawatts behind lines with a few megawatts of room".
 
 *For the dispatch at $b=0$* everything is in one number, the best constant $c_*$ in $\mathrm{Var}f\le c_*\mathbb E\nabla f^\top G^{-1}\nabla f$, between about 4 (independent units) and $16m$. For linear $f$ (total gas, total dump, one capacity score) the quotient can be computed from sampled states. Not done.
 
@@ -133,9 +133,9 @@ $\mathbb E\,\mathrm{Var}(f|\text{line},y)\le\mathbb E\,\mathrm{Var}(f|\text{line
 *Not found elsewhere:* taking the barrier into the target, which removes the factor $m$; the inner step by line draws (Theorem 8); Theorem 9; Prop. 5 for samplers. A search of a few queries does not prove there is nothing.
 
 *Open.*
-1. **Is the barrier acceptable as part of the ensemble**, and which $b$? A question for the project owner.
+1. The barrier as part of the ensemble: **accepted by the project owner on 2026-12-23.** Open: $b$ and $\beta$, recommendation $b=2$ (10 §10.5).
 2. $c_*$ of the dispatch at $b=0$ (§8.5): is the present ensemble a harmless case?
-3. The cost of a round with voltage law and stores (§8.6).
+3. The cost of a round with voltage law and stores (§8.6): answered in part by 10 §10.3 (levels of a tree, exact) and §10.4 (counts on the real networks).
 4. The rate of the inner heat baths at moderate $k$, without $k\sim\log m$.
 5. Capacities. At one temperature they are further coordinates of the same linear program (limits are jointly linear in dispatch and capacity), and Theorem 7 holds for dispatch and capacities together. The model uses two temperatures, for which there is no joint density; what remains true is that the capacity marginal is log-concave. The averaging argument of 04 §4.5 is still needed.
 6. Weather: unchanged, 04 §4.5.
