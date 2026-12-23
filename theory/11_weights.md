@@ -6,7 +6,7 @@ Status: proved on paper where marked, read by nobody else. The numbers of §11.2
 **In short.**
 - **Not shown to be needed.** The factor $\prod_au_a^b$ is what makes the proof work (08, Theorem 7). Nothing shows that the dispatch is slow without it.
 - **$b=2$ on every limit is wrong for stores.** Level limits repeat at every step; together they pin the seasonal level, the more the finer the time steps.
-- **Repair:** a weight $b_a$ per limit. The theorem holds unchanged for any positive weights (§11.3). Recommendation: $b_a=2$ on power, line, link, shed and dump limits, $2/T$ on level limits.
+- **Repair:** a weight $b_a$ per limit. Theorem 7 holds unchanged for any positive weights (§11.3), **the count of line draws (Theorem 8) does not**: it grows with one over the smallest weight. Recommendation, for that reason in doubt: $b_a=2$ on power, line, link, shed and dump limits, $2/T$ on level limits.
 - **Evidence from the 40-node run (§11.5):** for the seasonal contrasts, gas, dump and cost the present density leaves the rounds at most a few times slower than $b=2$. Only the mean level of the hydro stores would be slow, and for that a plain extra draw exists.
 - **What would decide it:** the new method run with $b=0$ (E51; the owner's decision).
 
@@ -44,6 +44,8 @@ $$\pi(x)\propto e^{-\beta c\cdot x}\prod_au_a(x)^{b_a},\qquad r_a\sim\mathrm{Gam
 *Proof.* As for Theorem 7. The scores $k_a/u_a-r_a$ are independent with variance $k_a/u_a^2$, so by Bessel and the projection argument $\mathrm{Var}(g|x)\ge\nabla f^\top\big(\sum_ak_a\frac{a_aa_a^\top}{u_a^2}\big)^{-1}\nabla f=\frac1\kappa\nabla f^\top G_b^{-1}\nabla f$ with $G_b=\sum_ab_a\frac{a_aa_a^\top}{u_a^2}$. The Hessian of $-\log\pi$ is $G_b$, so $\mathrm{Var}f\le\mathbb E\nabla f^\top G_b^{-1}\nabla f\le\kappa\,\mathbb E\mathrm{Var}(g|x)$ (Brascamp and Lieb). $\square$
 
 *Check* (`scripts/check_barrier.py`, part 1b): 16 small polytopes, 2 and 3 limits, weights 0.5 to 3, $\kappa=1,2$: largest eigenvalue 84 to 100 % of $\frac\kappa{1+\kappa}$, no violation. Two cases lie at the bound; there the coarser of the two grids exceeds it by 1 %, the finer one does not.
+
+**Not with Theorem 8.** That theorem needs $k_a=\kappa b_a\ge C\log(m/\delta)$ at every limit, so $\kappa\ge C\log(m/\delta)/\min_ab_a$: with $2/T$ on level limits the proved count of draws is a factor $T$ larger. The loss is real for this algorithm: $T$ copies of one limit with weight $2/T$ and a parameter $k$ each act like one limit with weight 2 and parameter $kT$, and relax in $1+kT/2$ rounds. (Found by the review, [reviews/01](reviews/01_proof_check.md).)
 
 *Not covered:* how good one pass of step 2 is where a single level limit with a small exponent $b_a(1+\kappa)$ matters, an empty or full store. The Gaussian directions are poor there.
 

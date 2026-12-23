@@ -59,7 +59,8 @@ the span of level $l$, $\lambda=\lambda_{\min}\big(\frac49\cdot\frac14\cdot\frac
 $$O\big(h\,\log^2(TN)\big)\text{ parallel steps},\qquad O\big(TN\,h\,\log^2(TN)\big)\text{ operations},\qquad h=O(N_s\log T).$$
 
 - *In time:* $T\log T$ up to the logarithms of the rounds. Within the rule.
-- *In space:* a factor $N_s$ too much. **Status: deviation.** It comes from the exact response, in which every store answers every other. Responses fade with distance; directions $\tilde W$ cut off with $\lVert M^{1/2}(\tilde W-W)\rVert\le\epsilon<1$ keep the sampler exact and cost only a factor $\big(\frac{1+\epsilon}{1-\epsilon}\big)^2$ in the rate. How far one can cut with distances to limits between 1 MW and 10 GW is open.
+- *Not counted above:* the factorisation $M=LL^\top$, new in every round: $O(TN_s^3)$ operations, $O(TN_s^3\log TN)$ per sample. For $N_s\propto N$ it is the larger term, a factor of about $N_s^2$ outside the rule. The number of draws is not affected.
+- *In space:* a factor $N_s$ too much already in the draws. **Status: deviation.** It comes from the exact response, in which every store answers every other. Responses fade with distance; directions $\tilde W$ cut off with $\lVert M^{1/2}(\tilde W-W)\rVert\le\epsilon<1$ keep the sampler exact and cost only a factor $\big(\frac{1+\epsilon}{1-\epsilon}\big)^2$ in the rate. How far one can cut with distances to limits between 1 MW and 10 GW is open.
 - *A line draw need not be exact.* One Metropolis step per line, with its own accept test, costs a constant factor in the rate (Secchi, Zanella 2025, for one coordinate at a time). The new line density $e^{-st}\prod(u_a+t\,d_a)^{b+k}$ is then easy to handle.
 
 ## 10.4 Everything at once

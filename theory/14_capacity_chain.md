@@ -18,7 +18,7 @@ Both follow $U$, the dispatch at $1/\beta_v$, the capacities at $1/\beta_k=1000/
 *What is missing for us:* "fast enough" is not quantified, and it contains the factor $\beta_v/\beta_k-1\approx1000$; our cost has kinks; steps are discrete; the weather moves too.
 
 ## 14.2 The ideal chain
-**Theorem 12.** Let $\rho_K\propto e^{-\beta_kG}$ with $G$ convex on a box in $d$ dimensions, and let the capacities diffuse with a constant metric $P$ and exact scores. Then, with a universal constant $C$,
+**Theorem 12.** Let $\rho_K\propto e^{-\beta_kG}$ with $G$ convex on a box in $d$ dimensions, and let the capacities diffuse with a constant metric $P$ and exact scores. Then, with a universal constant $C$ (for $d=1$ read $\log d$ as 1),
 $$\lambda_{\max}(P^{-1}\mathrm{Cov}\,k)\ \le\ t_{\rm rel}\ \le\ C\log d\ \lambda_{\max}(P^{-1}\mathrm{Cov}\,k).$$
 
 *Proof.* The Dirichlet form is $\mathbb E\langle P\nabla f,\nabla f\rangle$. Below: linear $f$. Above: Klartag 2023 (Theorem 1.2) gives $\mathrm{Var}f\le C\log d\;\mathbb E|\nabla f|^2$ for log-concave laws with covariance 1. Transform linearly: $\mathrm{Var}f\le C\log d\;\mathbb E\langle\mathrm{Cov}\,\nabla f,\nabla f\rangle\le C\log d\,\lambda_{\max}(P^{-1}\mathrm{Cov})\,\mathbb E\langle P\nabla f,\nabla f\rangle$. $\square$

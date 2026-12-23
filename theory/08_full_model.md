@@ -3,9 +3,9 @@
 Written 2026-12-23. Fixed weather and capacities. Status: proved here unless marked, read by nobody else. Theorem 7 combines published results; what is new is where it is applied (§8.8).
 
 **In short.**
-- Written as a linear program, the whole dispatch is a polytope with a linear cost. **If the density also contains a factor that vanishes at every limit, one independent sample takes $O(n\log^2n)$ line draws**, $n=O(TN)$. The constant contains no network, no losses, no temperature and no condition number (Theorems 7 and 8).
+- Written as a linear program, the whole dispatch is a polytope with a linear cost. **If the density also contains a factor that vanishes at every limit, $O(n\log^2n)$ line draws lead from one sample to a nearly uncorrelated one**, $n=O(TN)$; the first sample takes about $n^{3/2}$. The constant contains no network, no losses, no temperature and no condition number (Theorems 7 and 8).
 - That factor changes the ensemble. It is a modelling choice of the kind ensemble.md §3.1 allows, except on one point: the density is then no longer a decreasing function of the cost alone (§8.2). **This needs a decision by the project owner.**
-- Without the factor there is no such theorem for linear programs in general: there is one on which every sampler made of exact line draws needs at least $n^{3/2}/16$ draws (Theorem 9). Whether the dispatch is a harmless case is open.
+- Without the factor there is no such theorem for linear programs in general: there is one on which every sampler that picks exact line draws with fixed probabilities needs at least $n^{3/2}/16$ of them (Theorem 9). Whether the dispatch is a harmless case is open.
 - These are counts of *draws*. A round costs about as much as one step of an interior-point solver; near-linear cost is known without the voltage law, open with it (§8.6).
 
 ## 8.1 One polytope
@@ -50,7 +50,7 @@ One **round** from $x$, with a parameter $k>0$:
 
 $k/r_a$ is a noisy copy of the distance $u_a$, with relative error $1/\sqrt k$. Step 2 is therefore a *local* problem: every distance keeps its size up to a factor near 1. Both steps are conditional draws of one joint law, so $\pi$ is invariant, exactly.
 
-**Theorem 7.** For every polytope without lines, every cost, $\beta$, $b>0$, $k>0$: on functions of mean zero a round has norm at most
+**Theorem 7.** For every polytope without lines and with interior points, every cost for which $\pi$ is integrable, $\beta$, $b>0$, $k>0$: on functions of mean zero a round has norm at most
 $$\frac k{k+b},\qquad\text{i.e. it relaxes in at most }1+\frac kb\text{ rounds.}$$
 
 *Proof.* The norm is $\sup_g\mathrm{Var}(f)/\mathrm{Var}(g)$ over functions $g(r)$ with $f(x)=\mathbb E[g|x]$. Given $x$ the scores $s_a=\partial_{u_a}\log p(r_a|u_a)=k/u_a-r_a$ are independent with variance $k/u_a^2$. Write $f(x)=F(u(x))$; then $\partial_aF=\mathrm{Cov}(g,s_a|x)$ and by Bessel's inequality
@@ -75,6 +75,9 @@ $(x,r)$ of probability $\sqrt q$. On $4S$ the two laws agree up to a factor, so 
 $\tilde\pi(Y)\le\tilde\pi(S)\,q'^{R/2.5}$. Summed over shells: $\tilde\pi$ and $\pi_r$ differ by $O(\sqrt q)$.
 *(3) Start.* With $\tilde x$ the mode of $\tilde\pi$, $\mathrm{KL}(N(x,M^{-1})|\tilde\pi)\le2n+2|x-\tilde x|_M^2$. A point of $S$ has $|y-\tilde x|_M^2\le5n$ (strong convexity), and $|y-x|_M^2\le(b+k)m/64$ on $S$. So the entropy at the start is polynomial, and Pinsker's inequality ends the proof. $\square$
 
+**What the proof needs** (reviewed, [reviews/01](reviews/01_proof_check.md)). Step (2) locates every distance by its own $r_a$, so $k\ge C\log(m/\delta)$ must hold at *every* limit, with $C\approx675$: about $2\cdot10^4$ at 76 nodes and 2 920 steps. The scaling is proved, the constant is useless. With weights $b_a$ (11 §11.3) the count gets the factor $\max(1,1/\min_ab_a)$.
+*What "independent" means.* Rounds shrink the correlation of any two square-integrable functions. From a given previous sample to independence in total variation it takes one more logarithm on this route.
+
 **Together.** From a start with bounded density relative to $\pi$, $R=(1+\frac kb)\log\frac C\epsilon$ rounds reach $\epsilon$ (take $\delta=\epsilon/(CR)$). With $m=O(n)$, $n=O(TN)$ and fixed $b,\epsilon$:
 $$\boxed{\ O\big(TN\,\log^2(TN)\big)\ \text{line draws per independent sample of the full dispatch, up to factors }\log\log\ }$$
 
@@ -84,7 +87,7 @@ $$\boxed{\ O\big(TN\,\log^2(TN)\big)\ \text{line draws per independent sample of
 
 ## 8.5 Without the barrier
 
-**Known upper bound.** For $b=0$, and any log-concave law on $P$, $\mathrm{Var}f\le16m\,\mathbb E\,\nabla f^\top G^{-1}\nabla f$ (Gu et al. 2026, Lemma 3 and Remark 2). In the proof above $\frac1b$ becomes $16m$: at most $1+16mk$ rounds. So the present ensemble with hard limits mixes in $O(TN\log)$ *rounds* for every network: polynomial, but useless as a number.
+**Known upper bound.** For $b=0$, and any log-concave law on $P$, $\mathrm{Var}f\le16m\,\mathbb E\,\nabla f^\top G^{-1}\nabla f$ (Gu et al. 2026, Lemma 3 and Remark 2). In the proof above $\frac1b$ becomes $16m$: at most $1+16mk$ rounds. (They assume a bounded polytope; cut off shed and dump by one more limit.) So the present ensemble with hard limits mixes in $O(TN\log)$ *rounds* for every network: polynomial, but useless as a number.
 
 **Theorem 9.** For $n=2^q\ge2$ there is a polytope of dimension $n$ with $4n$ limits such that every sampler of the uniform law made of exact line draws, with any directions and fixed probabilities, has $\mathrm{gap}\le16\,n^{-3/2}$.
 

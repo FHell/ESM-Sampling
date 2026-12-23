@@ -5,7 +5,7 @@
 ## 1. The question and where it stands
 *Can the dispatch of an energy system over $T$ steps and $N$ nodes be sampled in $O(TN\log TN)$?* The project owner asked for a careful look at whether existing $n\log n$ proofs extend to it, or whether another approach shows such scaling.
 
-- **If the density vanishes at the limits, yes in the number of draws:** $O(TN\log^2TN)$ for the whole dispatch with hard limits, voltage law, links and lossy stores (08, Theorems 7, 8). In operations it is near-linear in $T$ and a factor $N_s$ (number of stores) too many in space (10, Theorem 11).
+- **If the density vanishes at the limits, yes in the number of draws:** $O(TN\log^2TN)$ for the whole dispatch with hard limits, voltage law, links and lossy stores (08, Theorems 7, 8). In operations it is near-linear in $T$ and a factor of about $N_s^2$ ($N_s$ stores) too many in space, because of the factorisation in every round (10, Theorem 11). With small weights on some limits the count of draws grows with one over the smallest weight (11 §11.3).
 - **For the present, flat density it is open.** There is no proof, no counterexample that fits on a grid, and at 40 nodes the numbers look harmless (11 §11.5).
 - Fixed weather and capacities throughout. Weather and capacities: 04 §4.5, 10 §10.6; capacities as variables: 12; line expansion: 13; mixing of the capacity step: 14, 15.
 
@@ -18,7 +18,9 @@
 - Theory first: few numerical checks, small and deterministic; nothing on the real model without asking.
 
 ## 3. How firm the results are
-Nobody but their author has read the proofs. **A careful reading is worth more than a new theorem.** Weak spots first:
+**A first independent check is done** (2026-12-23, by an agent without part in the work: [reviews/01_proof_check.md](reviews/01_proof_check.md)). It re-derived Theorems 1, 7, 8, 9, 11, 12, 13, Prop. 14 and the corollary with weights. The theorems hold, two of them after small repairs. What did not hold were claims made by joining them: the draw count with small weights, the operation count of Theorem 11, "independent" and the first sample, an entropy version of Theorem 7 (impossible). All corrected in the notes. No human has read the proofs. Not checked: Theorem 10, Props. 7, 8, 12, 13, corollaries (a) to (f) of 01, the tables of 11 and 15.
+
+The list from before that check:
 
 | result | what to check |
 |---|---|
@@ -43,7 +45,7 @@ $$\mathrm{Var}f\ \le\ C\Big(\mathbb E\nabla f^\top G^{-1}\nabla f+\sum_s\mathbb 
 
 **C. The factor $N_s$ in space.** Every store answers every other in the exact directions. Directions cut off with $\lVert M^{1/2}(\tilde W-W)\rVert\le\epsilon$ keep the sampler exact and cost a factor $\big(\frac{1+\epsilon}{1-\epsilon}\big)^2$. Wanted: decay of the response with distance when the room to the limits ranges from 1 MW to 10 GW (10 §10.3, 04 §4.4). Until then the method is outside the project's scaling rule in space.
 
-**D. Weather and capacities.** Two temperatures, so no joint density; an averaging argument is missing: how relaxed must the dispatch be between capacity steps, and what error has the averaged score (04 §4.5). The response step of 10 §10.6 is a proposal, untested. At one temperature: 12, with a bound on $c$ for one capacity and a general load curve as the first step. **Line expansion** with impedances that follow the capacity (13): not convex in general; on the 40-node grid one optimum from all starts (13 §13.6). The owner keeps both versions, frozen and following impedances. **The capacity chain itself:** 14 with relaxed dispatch; in 15 the lag has a theorem with constants (Theorem 13, discrete steps, kinks) and the score along the response is worked out (Prop. 14). Open there: **the link to Theorem 7** (13 needs contraction of the entropy, 7 gives it for the variance; 15 §15.6), the gain near an optimum with scarce units (needs states from a run with moving capacities), several units sharing a partner, moving weather.
+**D. Weather and capacities.** Two temperatures, so no joint density; an averaging argument is missing: how relaxed must the dispatch be between capacity steps, and what error has the averaged score (04 §4.5). The response step of 10 §10.6 is a proposal, untested. At one temperature: 12, with a bound on $c$ for one capacity and a general load curve as the first step. **Line expansion** with impedances that follow the capacity (13): not convex in general; on the 40-node grid one optimum from all starts (13 §13.6). The owner keeps both versions, frozen and following impedances. **The capacity chain itself:** 14 with relaxed dispatch; in 15 the lag has a theorem with constants (Theorem 13, discrete steps, kinks) and the score along the response is worked out (Prop. 14). Open there: **the link to Theorem 7** (13 needs contraction of the entropy, 7 gives it for the variance, and an entropy version is impossible; 15 §15.6), the gain near an optimum with scarce units (needs states from a run with moving capacities), several units sharing a partner, moving weather.
 
 **E. All coordinates at once.** Prop. 8 as a theorem, with an error that does not grow with $n$: then a sample costs a few interior-point steps.
 

@@ -17,8 +17,8 @@ $s$ is the error of the sampled score, $\mathbb E_{\pi_k}s=0$.
 
 **Assumptions**
 1. $m\le\nabla^2V\le L$ with $m>0$, and $\eta L\le1$.
-2. The $n$ sweeps shrink the relative entropy to $\pi_{k'}$ by a factor $q<1$. (Theorem 1 provides this, for smooth costs. For hard limits it is **not** available: Theorem 7 contracts the variance over a round, not the entropy; Theorems 8 and 11 contract the entropy only inside a round. See §15.6.)
-3. $s$ is sub-Gaussian under every $\pi_k$: $\log\mathbb E\,e^{\langle x,s\rangle}\le\sigma^2|x|^2/2$. And $\eta r^2|s|^2\le2$.
+2. The $n$ sweeps shrink the relative entropy to $\pi_{k'}$ by a factor $q<1$. (Theorem 1 provides this, for smooth costs. For hard limits it is **not** available: Theorem 7 contracts the variance over a round, and no such contraction of the entropy exists; Theorems 8 and 11 contract the entropy only inside a round. See §15.6.)
+3. $s$ is sub-Gaussian under every $\pi_k$: $\log\mathbb E\,e^{\langle x,s\rangle}\le\sigma^2|x|^2/2$. And $\eta r^2|s|^2\le\frac12$.
 4. The range of $u$ does not depend on $k$.
 
 **Quantities of the run**
@@ -53,10 +53,11 @@ $$n\ \ge\ \frac{2\tau J}{\epsilon^2}\cdot\frac{r^2\sigma^2}m .$$
 For a quadratic cost with stiffness $S_0$ when relaxed and $a$ when held (14 §14.3), $r\sigma^2/m=(a-S_0)/S_0=:R_s$ and $J\approx\eta m R_f/r$, $R_f$ the same ratio for the following map. The number of sweeps in one relaxation time $1/(\eta m)$ of the capacities is then
 $$\boxed{\ \frac n{\eta m}\ \ge\ \frac{2\,\tau\,R_s\,R_f}{\epsilon^2}\ }$$
 - **Step size and temperature ratio cancel.** Smaller steps with fewer sweeps each cost the same. What counts are the two ratios.
+- Left out in the box: the term $\eta r^2S/4$ of (i), which adds $r^2R_s/4$ to $R_f$. It is tiny, but not zero for exact following with the held score.
 - The lower limit is one sweep per step and $\eta L\le1$.
 - **The bound is pessimistic.** For quadratic costs the true error is of second order (Prop. 12). It is a guarantee and a ranking of the levers, not a design number.
 
-**Check** (one unit, load, priced violations, on a grid; $r=0.1$ and $0.01$; steps from 0.3 to 3 MW; $q=0.5$ to $0.01$). All inequalities hold in all 34 cases (in three of them the condition on the step in assumption 1 or 3 fails). The measured distance is mostly 10 to 100 times below (iii) with the measured $B$, and 70 to several thousand times below everything put together: $m$ is the smallest curvature, and (ii) is a worst case. At $r=0.1$, steps of 1 MW, $q=0.5$:
+**Check** (one unit, load, priced violations, on a grid; $r=0.1$ and $0.01$; steps from 0.3 to 3 MW; $q=0.5$ to $0.01$). All inequalities hold in all 34 cases (in 10 of them the condition on the step in assumption 1 or 3 fails). The measured distance is mostly 10 to 100 times below (iii) with the measured $B$, and 70 to several thousand times below everything put together: $m$ is the smallest curvature, and (ii) is a worst case. At $r=0.1$, steps of 1 MW, $q=0.5$:
 
 | dispatch follows | score | jump $J$ | distance in widths |
 |---|---|---|---|
@@ -70,11 +71,11 @@ $$\boxed{\ \frac n{\eta m}\ \ge\ \frac{2\,\tau\,R_s\,R_f}{\epsilon^2}\ }$$
 Take a direction $d$ in the dispatch, say "gas unit up, partner down". Fix everything off the line; $Z_d(k)$ is the integral of $e^{-\beta_vC}$ along the line within its limits.
 
 **Proposition 14.** Let $s_d=\partial_k\log Z_d(k)$.
-(a) $\mathbb E\,s_d=\partial_k\log Z(k)$ for every direction, and for every mixture of directions whose weights do not depend on the state.
+(a) If $d$ moves every hard limit that contains $k$, then $\mathbb E\,s_d=\partial_k\log Z(k)$. The same for every mixture of such directions whose weights do not depend on the state. For a capacity that bounds many steps: one line per step, and the sum.
 (b) $\mathrm{Var}\,s_d\le\mathrm{Var}\,s$ for every unbiased score $s$ that lets the dispatch react along $d$ only. The same with a block of coordinates for the line; the larger the block, the smaller the variance. For the whole dispatch it is 0.
 (c) If the dispatch follows by keeping its quantile on the line, its score $s'$ is $-(s_d-\mathbb E s_d)$: jump and noise shrink together.
 
-*Proof.* (a) $Z=\int Z_d\,dx_\perp$; differentiate. (b) Along the line the divergence theorem gives $\mathbb E[s\mid\text{line}]=s_d$, so $s_d$ is a conditional mean of $s$ (Rao–Blackwell). (c) In the coordinates ($x_\perp$, quantile), $\pi_k=Z_d(x_\perp,k)/Z(k)$. $\square$
+*Proof.* (a) $Z=\int Z_d\,dx_\perp$; differentiate. If a limit contains $k$ but is not moved by $d$, the range of $x_\perp$ depends on $k$ and its share is missing; hence the condition. (b) Along the line the divergence theorem gives $\mathbb E[s\mid\text{line}]=s_d$, so $s_d$ is a conditional mean of $s$ (Rao–Blackwell). (c) In the coordinates ($x_\perp$, quantile), $\pi_k=Z_d(x_\perp,k)/Z(k)$. $\square$
 
 **What it is in practice**
 - *A unit with a limit, $p\le k$:* $s_d$ is the density of the line's law at $p=k$, and 0 if the line ends somewhere else. For a price difference $\lambda$ (per MW, times $\beta_v\Delta t$) and a line of length $\ell$: $\lambda/(1-e^{-\lambda\ell})$. An exact line draw computes the normaliser anyway.
@@ -119,5 +120,5 @@ the cost of the price-setting unit, plus a scarcity rent, minus an idle rent. Th
 2. $\sigma$ in the theorem is a worst-case constant, larger than the standard deviation when the score comes from rare events.
 3. Several units sharing a partner: following one capacity after the other is covered (the jumps add), all at once is not worked out.
 4. Weather that moves as well.
-5. **The link to the dispatch theorems.** Theorem 13 needs a contraction of the relative entropy, Theorem 7 gives one of the variance. Either an entropy version of Theorem 7, or Theorem 13 with the $\chi^2$ distance, where the jump $J$ has to be bounded in that distance too. Until then there is no single theorem for capacities and dispatch with hard limits.
+5. **The link to the dispatch theorems.** Theorem 13 needs a contraction of the relative entropy, Theorem 7 gives one of the variance. An entropy version of Theorem 7 does not exist, for any $b,k>0$: a round enlarges a tiny distance $\epsilon$ to a limit by a bounded random factor only, so a start at distance $\epsilon$ keeps the share $1-O(1/\log\frac1\epsilon)$ of its entropy ([reviews/01](reviews/01_proof_check.md), problem 4). Left: Theorem 13 with the $\chi^2$ distance, where the jump has to be bounded in that distance too, or with a contraction only for laws of bounded density. Until then there is no single theorem for capacities and dispatch with hard limits.
 6. With hard limits assumption 4 excludes following at fixed output: a unit at its limit has no state left when $k$ falls. Fixed utilisation or fixed quantile are fine.

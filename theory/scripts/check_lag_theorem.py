@@ -69,7 +69,7 @@ def case(a):
     s2 = max(proxy(s[i], pi[i]) for i in np.where(keep)[0]); F = max((mu[i] @ s[i]**2 / mb[i] - b[i]**2) for i in np.where(keep)[0])
     Jt = J + eta * r * r * S / 4; bi = q / (1 - q) * Jt; bii = np.sqrt(2 * s2 * Hu); dist = np.sqrt(m) * w2(mb, rho)
     biii = r * Bb / np.sqrt(m) + .85 * eta * r * r * F; full = r * np.sqrt(2 * s2 * bi / m) + .85 * eta * r * r * F
-    ok = eta * L <= 1 and eta * r * r * abs(s[keep]).max()**2 <= 2; tol = 1e-9
+    ok = eta * L <= 1 and eta * r * r * abs(s[keep]).max()**2 <= .5; tol = 1e-9
     good = Hu <= bi + tol and Bb <= bii + tol and dist <= biii + .02 * np.sqrt(m) * dk + tol
     # decay from a far start with a relaxed dispatch: distance against (1 - eta m)^n W_0 + the constant part
     p = np.zeros((NK, NG)); p[8] = pi[8]; W0 = np.sqrt(m) * w2(p.sum(1), rho); worst = 0.; Bm = 0.; Fm = F; N = int(min(400, 5 / (eta * m)))

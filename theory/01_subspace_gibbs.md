@@ -1,6 +1,6 @@
 # 1. Entropy contraction of Gibbs steps along arbitrary directions
 
-Status: Theorem 1 is proved here (the regularity step is taken over from the paper it extends, see "Regularity"), and
+Status: Theorem 1 is proved here (regularity step repaired after a review, see "Regularity"), and
 checked numerically by `scripts/check_theorem1.py`. It has not been read by anyone else yet. A search (2026-12-22) found no
 earlier statement for sampling; the counterpart in convex optimisation is Jiang, Park, Xu (2507.01415).
 
@@ -75,8 +75,9 @@ full step along an optimal map; it holds here because the step $s\le\lambda$ kee
 derivative is a positive matrix up to a similarity.) Average over $j$ and use Steps 3 and 4:
 $\sum_jp_j\mathrm{KL}((T_j)_\#\mu|\pi)\le(1-s)\mathrm{KL}(\mu|\pi)+s\,\mathrm{KL}(T_\#\mu|\pi)=(1-s)\mathrm{KL}(\mu|\pi)$. Take $s=\lambda$. $\square$
 
-*Regularity.* The Brenier map is only differentiable almost everywhere (Alexandrov) in general. As in ALZ (their Prop. 5.9 and the approximation around it), prove the inequality for
-$\mu$ with smooth positive densities where $T$ is a diffeomorphism, and pass to the limit by lower semicontinuity. I have not written this step out.
+*Regularity.* The Brenier map is only differentiable almost everywhere (Alexandrov) in general. That is enough here (argument of [reviews/01](reviews/01_proof_check.md), checked). Let $U$ grow at most quadratically and take $s<\lambda$; $T=M^{-1}\nabla\varphi$, $\varphi$ convex.
+On a coset of $V_j$, in the coordinate $\zeta=L_j^{1/2}\xi$, $T_j$ is the gradient of $\psi=\frac12|\zeta|^2+s(\varphi-\frac12|\cdot|_M^2)$. Since $sE_j^\top ME_j\preceq\frac s\lambda L_j$, $\psi-\frac12(1-\frac s\lambda)|\zeta|^2$ is convex.
+So $T_j$ is injective with Lipschitz inverse, McCann's change of variables holds with Alexandrov's second derivatives, and step 4 is needed almost everywhere only. Then $s\to\lambda$.
 
 *Numerical check* (`scripts/check_theorem1.py`): 4 000 random Gaussian cases with overcomplete directions, largest (contraction factor − bound)
 = −0.012; the bound equals the exact Gaussian gap to 2·10⁻¹⁵; 60 non-Gaussian cases in the plane (soft walls) by quadrature, −0.127. No violation.
