@@ -133,8 +133,8 @@ $\mathbb E\,\mathrm{Var}(f|\text{line},y)\le\mathbb E\,\mathrm{Var}(f|\text{line
 *Not found elsewhere:* taking the barrier into the target, which removes the factor $m$; the inner step by line draws (Theorem 8); Theorem 9; Prop. 5 for samplers. A search of a few queries does not prove there is nothing.
 
 *Open.*
-1. The barrier as part of the ensemble: **accepted by the project owner on 2026-12-23.** Open: $b$ and $\beta$, recommendation $b=2$ (10 §10.5).
-2. $c_*$ of the dispatch at $b=0$ (§8.5): is the present ensemble a harmless case?
+1. The barrier as part of the ensemble: **accepted by the project owner on 2026-12-23.** Open: the weights and $\beta$; not one $b$ for all limits ([11](11_weights.md) §11.2, §11.3).
+2. $c_*$ of the dispatch at $b=0$ (§8.5): is the present ensemble a harmless case? At 40 nodes yes for six of seven observables ([11](11_weights.md) §11.5); in general open, conjecture in [HANDOVER.md](HANDOVER.md) §4 A.
 3. The cost of a round with voltage law and stores (§8.6): answered in part by 10 §10.3 (levels of a tree, exact) and §10.4 (counts on the real networks).
 4. The rate of the inner heat baths at moderate $k$, without $k\sim\log m$.
 5. Capacities. At one temperature they are further coordinates of the same linear program (limits are jointly linear in dispatch and capacity), and Theorem 7 holds for dispatch and capacities together. The model uses two temperatures, for which there is no joint density; what remains true is that the capacity marginal is log-concave. The averaging argument of 04 §4.5 is still needed.

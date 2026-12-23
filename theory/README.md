@@ -1,6 +1,6 @@
 # Theory: can the dispatch be sampled in $TN\log TN$?
 
-**New here? Start with [HANDOVER.md](HANDOVER.md).**
+**New here? Start with [HANDOVER.md](HANDOVER.md)**: how firm the results are, the open problems by importance, ideas that failed.
 
 Running notes, started 2026-12-22. Question of the project owner: there are proofs of $n\log n$ sampling for other systems; can they be extended to this one, or can another approach show that kind of scaling?
 Working notes, not a description of the system (that is `docs/system/`). Papers: [../literature/](../literature/README.md).
@@ -25,7 +25,7 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 
 | system | result | status |
 |---|---|---|
-| **the whole dispatch as a linear program**: hard limits, voltage law, links, stores with losses, any temperature; density $e^{-\beta C}\prod(\text{distance to limit})^b$, $b>0$ | $O(TN\log^2TN)$ line draws per independent sample, constant without network, temperature or condition number | **proved** (08, Theorems 7 and 8; the first rests on a method of Gu, Shi, Tian, Yang 2026). Needs $b>0$: accepted by the project owner on 2026-12-23, $b$ and $\beta$ open |
+| **the whole dispatch as a linear program**: hard limits, voltage law, links, stores with losses, any temperature; density $e^{-\beta C}\prod(\text{distance to limit})^b$, $b>0$ | $O(TN\log^2TN)$ line draws per independent sample, constant without network, temperature or condition number | **proved** (08, Theorems 7 and 8; the first rests on a method of Gu, Shi, Tian, Yang 2026). Needs $b>0$: accepted by the project owner on 2026-12-23; any positive weight per limit will do (11), weights and $\beta$ open |
 | the same, order and cost: levels of an elimination tree instead of single lines | $O(N_s\log T\,\log^2TN)$ parallel steps, $O(TN\cdot N_s\log T\,\log^2TN)$ operations, $N_s$ stores | **proved** (10, Theorem 11). Within the scaling rule in time, a factor $N_s$ outside it in space |
 | the same with $b=0$ | $O(TN\log TN)$ *rounds* of $O(\log)$ sweeps each; and for some linear programs, not shown for the dispatch, at least $n^{3/2}/16$ draws with line moves | proved (08 §8.5) |
 | dispatch with rounded kinks *and a small quadratic cost*: AC grid with Kirchhoff's laws (planar, similar lines), a fixed number of DC links with loop draws, loss-free stores with gas at their node | exchanges at all distances in space and at dyadic distances in time relax in $O(\log T+\kappa+\frac\Lambda h\log N)$ sweeps of $O(TN)$ draws | **proved** (01, Theorem 1 with corollaries a, c, d, f; the regularity step only sketched). The scaling is proved, the constant is not useful: $\kappa\sim10^5$ for realistic walls |
@@ -34,7 +34,7 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | hard walls, one balance, a partner unit that all exchanges go through: the partner at its limit and all others pressing on it, or equal costs with the largest unit as partner | relaxation in at most 4 sweeps for all capacities, costs and temperatures | proved (06, Theorem 5) |
 | hard walls, one conservation law, equal boxes, random pairs | $O(n\log n)$ draws, the rate of the simplex | proved on paper (02 §2.1) |
 | smooth terms, any network and losses | joint exchanges in the basis of largest volume: the bound contains only the condition number of the compensating coordinates | proved (05, Theorem 6) |
-| **the present ensemble** ($b=0$): hard walls *and* Kirchhoff's voltage law on a mesh *and* storage losses | $n\log n$ is not excluded for the dispatch, but cannot follow from linearity alone (08, Theorem 9); not covered by Theorems 2, 3 and 5 | **open** |
+| **the present ensemble** ($b=0$): hard walls *and* Kirchhoff's voltage law on a mesh *and* storage losses | $n\log n$ is not excluded for the dispatch, but cannot follow from linearity alone (08, Theorem 9); not covered by Theorems 2, 3 and 5. At 40 nodes harmless for six of seven observables (11 §11.5) | **open** |
 
 *Draws are not operations.* The theorems count draws; a long exchange that re-routes every line costs $O(N)$. With single pairs, a budget of $O(N\log N)$ per step cannot relax the coarse modes, for any partner law (01 §1.6, a bound that holds for the true
 target). Staying inside the scaling rule therefore needs collective, response-shaped cells whose halo grows with the cell (03 §3.3), or cheaper long exchanges (04 §4.4). That is a statement about design, not yet a proof. The rounds of 08 need one linear solve each, the same as a step of an interior-point solver: near-linear cost is known without the voltage law, with it the count is $T\,N^3$ (08 §8.6).
@@ -52,7 +52,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_blocks.py [procs]` | Theorem 2: exact gaps of small networks, and outside its hypotheses | ~ 1 min |
 | `scripts/check_corner.py` | 05, Prop. 1: exact gaps of pairs and joint exchanges at a sharp corner | 4 s |
 | `scripts/check_onewall.py` | 06, Theorem 5 with controls outside its hypotheses, Prop. 3 | 12 s |
-| `scripts/check_barrier.py [procs]` | 08: rate of a round on 30 small polytopes, Prop. 5, the numbers of Theorem 9 | 11 s |
+| `scripts/check_barrier.py [procs]` | 08: rate of a round on 30 small polytopes, on 16 with one weight per limit (11), Prop. 5, the numbers of Theorem 9 | 13 s |
 | `scripts/check_pairs.py 76\|40\|76late` | 09: what limits a time pair, on the sampled states | 1 s |
 | `scripts/check_fall.py 76\|40\|76late [procs]` | 09: bound on what the timing of the stores can still gain | 3 s |
 | `scripts/check_margin.py` | 09: binding lines, price setters, margins in the one-step optima | 2 s |

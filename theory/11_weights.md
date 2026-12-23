@@ -43,6 +43,8 @@ $$\pi(x)\propto e^{-\beta c\cdot x}\prod_au_a(x)^{b_a},\qquad r_a\sim\mathrm{Gam
 
 *Proof.* As for Theorem 7. The scores $k_a/u_a-r_a$ are independent with variance $k_a/u_a^2$, so by Bessel and the projection argument $\mathrm{Var}(g|x)\ge\nabla f^\top\big(\sum_ak_a\frac{a_aa_a^\top}{u_a^2}\big)^{-1}\nabla f=\frac1\kappa\nabla f^\top G_b^{-1}\nabla f$ with $G_b=\sum_ab_a\frac{a_aa_a^\top}{u_a^2}$. The Hessian of $-\log\pi$ is $G_b$, so $\mathrm{Var}f\le\mathbb E\nabla f^\top G_b^{-1}\nabla f\le\kappa\,\mathbb E\mathrm{Var}(g|x)$ (Brascamp and Lieb). $\square$
 
+*Check* (`scripts/check_barrier.py`, part 1b): 16 small polytopes, 2 and 3 limits, weights 0.5 to 3, $\kappa=1,2$: largest eigenvalue 84 to 100 % of $\frac\kappa{1+\kappa}$, no violation. Two cases lie at the bound; there the coarser of the two grids exceeds it by 1 %, the finer one does not.
+
 *Not covered:* how good one pass of step 2 is where a single level limit with a small exponent $b_a(1+\kappa)$ matters, an empty or full store. The Gaussian directions are poor there.
 
 ## 11.4 Prediction for E51 ($b=2$ on all limits)

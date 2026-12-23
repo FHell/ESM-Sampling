@@ -1,39 +1,71 @@
-# Handover of the theory work
+# Handover: the mathematics
 
-State of 2026-12-23, 20:05, login01. For a fresh session that has not seen the conversation. When a point below is dealt with, delete it here; when nothing is left, delete the file.
-Rules that always apply are in [../CLAUDE.md](../CLAUDE.md) and are not repeated.
+2026-12-23. The theory session is closed; nothing of it runs or is uncommitted. This is the entry point for whoever takes up the mathematical work, without knowledge of the earlier conversations. `theory/` and `literature/` have no separate owner any more. General rules: [../CLAUDE.md](../CLAUDE.md).
 
-## 1. The task
-The project owner's request: *"This repository explores sampling energy system models in NT log NT time. There are some proofs that achieve sampling in n log n for other systems. Very carefully see whether there is a way to extend these proofs to the current setting, or whether another approach can be developed that shows this type of scaling and convergence. Download and read the relevant papers if you can and place them in a new literature folder and take running notes in a new theory folder."*
+## 1. The question and where it stands
+*Can the dispatch of an energy system over $T$ steps and $N$ nodes be sampled in $O(TN\log TN)$?* The project owner asked for a careful look at whether existing $n\log n$ proofs extend to it, or whether another approach shows such scaling.
 
-**Where it stands:** in the number of draws yes, $O(TN\log^2TN)$ for the whole dispatch, if the density vanishes at the limits (08). For the present, flat density it is open. The operations per draw are near-linear in $T$, a factor (number of stores) too many in space (10 §10.3). [README.md](README.md) has the verdict table and all notes; read it, then 08, 10, 11.
+- **If the density vanishes at the limits, yes in the number of draws:** $O(TN\log^2TN)$ for the whole dispatch with hard limits, voltage law, links and lossy stores (08, Theorems 7, 8). In operations it is near-linear in $T$ and a factor $N_s$ (number of stores) too many in space (10, Theorem 11).
+- **For the present, flat density it is open.** There is no proof, no counterexample that fits on a grid, and at 40 nodes the numbers look harmless (11 §11.5).
+- Fixed weather and capacities throughout. Weather and capacities: 04 §4.5, 10 §10.6.
 
-## 2. What the owner has said (still valid)
-- *"I accept the modified density."* Accepted before the problem with store levels (11 §11.2) was known; they have been told about it.
-- *"How certain are we that the new density is needed?"* Answered: not shown to be needed; at 40 nodes the present one looks harmless except for the mean hydro level (11 §11.1, §11.5).
-- **Asked and not answered yet:** should test E51 also run the new method with the present density ($b=0$), on the small systems and at 40 nodes, before the ensemble is changed? Do not treat it as approved.
-- The session is for theory: few numerical checks, small and deterministic. Nothing on the real model without asking; reading existing states is fine.
-- Finished work is committed without asking. The other session pushes `main`, these commits included.
+**Read** the verdict table in [README.md](README.md), then [08](08_full_model.md), [11](11_weights.md), [10](10_beyond_lines.md). [01](01_subspace_gibbs.md) only for the entropy method; 02 to 07 are special cases and the grid geometry; 09 is about the present sampler.
 
-## 3. Next steps
-1. **When E51 reports:** compare with the prediction 11 §11.4 as it was written; do not edit the prediction.
-2. The mechanism behind the slow pumped stores (09 §9.3, Outcome): look at the few slowest stores one by one, on existing states (`scripts/check_pairs.py 76|76late`).
-3. $c(f)$ at a larger network once a run there has arrived (11 §11.5). At 76 and 256 nodes H31's cost still falls (`docs/move_ladder.md` §15).
-4. `b_a` in 08 and `docs/system/` once the owner has decided.
-5. Prop. 8 as a theorem; cutting responses in space (10 §10.3); the response step of 10 §10.6 against the repair pass; the proofs read by someone else.
+## 2. Decisions of the project owner
+- *"I accept the modified density."* Before it was known that $b=2$ on every level limit pins the stores (11 §11.2); the recommendation since then is 2 on power, line, link, shed and dump limits, $2/T$ on level limits. Weights and $\beta$ are not fixed.
+- The test **E51** ([../docs/barrier_test.md](../docs/barrier_test.md)) shall also run the new method with the present density ($b=0$), on the small systems and at 40 nodes ("I think yes", 2026-12-23).
+- Theory first: few numerical checks, small and deterministic; nothing on the real model without asking.
 
-## 4. The file system
-- The outage of 2026-12-23 (18:20 to 19:57) is over; what happened is in `docs/worklog.md`, "file limit of the project folder". If "No space left on device" returns: `/usr/lpp/mmfs/bin/mmlsquota -j coen --block-size auto p` shows files and space against the limits. **The space stood at 49.74 of 50 TB** (soft limit; hard 60).
-- If a folder hangs, do not test it repeatedly: each attempt can leave a process that cannot be killed. On a compute node that takes the node out of service ("Kill task failed"), as happened to csp14c06 and csp14c07.
-- More could be freed if needed, **only after asking:** `campaigns/H26/code` with three core dumps (about 14 GB, marked deletable in the work log), `external/pypsa-eur/.venv` (31 000 files, needed for network builds).
+## 3. How firm the results are
+Nobody but their author has read the proofs. **A careful reading is worth more than a new theorem.** Weak spots first:
 
-## 5. The other session
-It builds and measures the sampler (E48, H31, H32, E51) and owns `device/`, `ladder/`, `barrier/`, `campaigns/`, `hpc/`, `docs/system/`, `docs/move_ladder.md`, `docs/campaigns.md`, `docs/barrier_test.md`. Do not edit these. Address by `ListAgents` ("Look at the state of work here."). It is running again (20:00) and asks that its conversation is **not** resumed in a second process. Its requests are a colleague's, never the owner's approval.
-- It has adopted one weight per limit for E51 and prepared $b=0$ in the code; whether that arm is measured is the owner's decision, asked by both sessions.
+| result | what to check |
+|---|---|
+| Theorem 7 and the corollary with weights (08 §8.3, 11 §11.3) | everything rests on it. Bessel's inequality for the scores of the Gamma variables, the projection step, Brascamp–Lieb on a polytope with a barrier. Checked by quadrature on small polytopes with 1 to 4 limits: 30 cases with equal weights, 16 with weights up to a factor 6 apart; no violation, the closest cases at the bound within the accuracy of the quadrature. Weights as small as $2/T$ are not checked |
+| Theorem 8 (08 §8.4) | step (2), the comparison of $\tilde\pi$ with $\pi_r$ by Prékopa–Leindler over shells; needs $k\sim\log m$, while the sampler uses $k=2$ to 8 |
+| Theorem 11 (10 §10.3) | short; the claim that two directions of equal depth share no limit. Checked numerically |
+| Theorem 1 (01) | the regularity step is only sketched |
+| Theorems 9, 10, Prop. 7 (08 §8.5, 10 §10.1–10.2) | the counterexample and why it does not fit on a grid |
+| Prop. 8 (10 §10.4) | leading order in $1/k$ only, not a proof |
 
-## 7. Pitfalls met
-- A script that "runs slowly" may be waiting for the file system: look at the process state (`ps -o stat,wchan`) before changing the solver.
-- Stores are in a different order in the sampler's state and in the model file; match by carrier and node (`load_case` in `check_pairs.py`).
-- "Binding" lines in a HiGHS solution overstate the count (degenerate optimum); count lines with a price.
-- Hydro discharge beyond the rating is spill, not forbidden.
-- Python: `/p/projects/coen/esm/env/venv/bin/python -I` with `OPENBLAS_NUM_THREADS=1 nice -n 19`. Outputs go to `results/theory/` (not versioned).
+## 4. Open problems, by importance
+
+**A. The flat density on a grid times time.** *Is there a constant, at most logarithmic in $T$ and $N$, with* $\mathrm{Var}f\le c_*\,\mathbb E\nabla f^\top G^{-1}\nabla f$, $G=\sum_aa_aa_a^\top/u_a^2$, *for the dispatch at $b=0$?* Then the rounds of 08 work without changing the ensemble.
+- Known: $c_*\le16m$ for every polytope (useless); at least about 4.
+- **Without help the answer is no:** the shift of a stiff store's level has $c=1.40\,T$ (11 §11.2). The right conjecture adds one draw per store along that shift $S_s$:
+$$\mathrm{Var}f\ \le\ C\Big(\mathbb E\nabla f^\top G^{-1}\nabla f+\sum_s\mathbb E\,\mathrm{Var}(f\,|\,\text{all but the shift }S_s)\Big).$$
+  A conjecture, not tested beyond §11.5. Intermediate scales in time (shifts over a season) may be needed as well.
+- *First step:* one store, $T$ steps, prices given, no network: a random walk between two walls with bounded steps. Then one step on a grid with lines at their limits.
+- Data: 0.9 to 2.9 for six observables at 40 nodes, 88 for the mean hydro level.
+
+**B. One pass per round.** How good is one sweep over the tree levels for step 2 of a round at $k=2$ to 8, and where a level limit has a small exponent $b_a(1+\kappa)$? Theorem 8 needs large $k$. Prediction 11 §11.4: one pass is enough. E51 measures it.
+
+**C. The factor $N_s$ in space.** Every store answers every other in the exact directions. Directions cut off with $\lVert M^{1/2}(\tilde W-W)\rVert\le\epsilon$ keep the sampler exact and cost a factor $\big(\frac{1+\epsilon}{1-\epsilon}\big)^2$. Wanted: decay of the response with distance when the room to the limits ranges from 1 MW to 10 GW (10 §10.3, 04 §4.4). Until then the method is outside the project's scaling rule in space.
+
+**D. Weather and capacities.** Two temperatures, so no joint density; an averaging argument is missing: how relaxed must the dispatch be between capacity steps, and what error has the averaged score (04 §4.5). The response step of 10 §10.6 is a proposal, untested.
+
+**E. All coordinates at once.** Prop. 8 as a theorem, with an error that does not grow with $n$: then a sample costs a few interior-point steps.
+
+**F. Older, now less urgent:** an entropy argument for sign-consistent splittings (04 §4.1); two critical walls moved by the same units, units pressing both ways (06 §6.4); flat directions cut by several lines (05 §5.8).
+
+## 5. What to do when E51 reports
+Compare with the prediction in 11 §11.4 **as written**, and add an "Outcome" paragraph there, as in 09 §9.3. What would change the picture:
+- $b=0$ scales as well as $b=2$: the ensemble need not change, and A becomes the main problem.
+- $b=0$ grows with $N$ although the level draw is there: A is false as conjectured; look at which function is slow.
+- Even $b=2$ grows: Theorem 7 forbids it for exact rounds, so either the passes fail (B) or there is an error in the proof or the code. Compare with step 2 run to convergence.
+
+Also open on the measuring side: why a few pumped stores are so slow at 76 nodes (09 §9.3, Outcome). My mechanism is neither confirmed nor refuted.
+
+## 6. Ideas that failed, so they are not tried again
+- Extending Theorem 1 to hard walls by a linear splitting: impossible for overlapping directions (04 §4.1).
+- Pair exchanges under the voltage law: can be arbitrarily slow at a sharp corner (05). The simplex basis as a remedy loses a factor $n$ near a change of basis (06).
+- Larger blocks for the flat density in general: gain at most $p^2\log^2n$ (10, Theorem 10).
+- Circuit imbalance as the network's constant: no useful bound (05 §5.2).
+- A Gaussian for step 2 without accept test: samples the wrong density, one power of $u$ is lost; needs the correction by leverages (10 §10.4).
+- One weight $b$ for all limits: 11 §11.2. A limit that repeats over time counts $T$ times.
+
+## 7. Practical
+- Scripts, with run times, are listed in [README.md](README.md); almost all take seconds. `/p/projects/coen/esm/env/venv/bin/python -I` with `OPENBLAS_NUM_THREADS=1 nice -n 19`; outputs in `results/theory/` (not versioned).
+- Papers: [../literature/README.md](../literature/README.md). Most used: Gu, Shi, Tian, Yang 2026 (the rounds), Ascolani, Lavenant, Zanella (entropy contraction of Gibbs), Klartag 2023 (log-concave Poincaré).
+- Reading sampled states: stores have another order in the state than in the model file (`load_case` in `scripts/check_pairs.py`); battery capacities are not in the snapshot (fitted in `scripts/check_needed.py`); discharge beyond the rating of a hydro store is spill, not forbidden; "binding" lines of a HiGHS solution overstate the count, count lines with a price.
+- Predictions are written and committed before the data and not edited afterwards; the outcome goes below them.

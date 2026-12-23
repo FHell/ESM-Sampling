@@ -4,6 +4,7 @@
    intervals, triangles, quadrilaterals with random costs; quadrature that crowds towards the edges (a uniform mesh is wrong there).
 2. Prop. 5: volume-sampled exchanges give exactly 1/n, by enumeration.
 3. Theorem 9: wall density 1/4 and variance >= 1/6 of the Hadamard section, by facets and volume (n = 2, 4).
+   1b. The same with one weight b_a per limit and k_a = kappa b_a (11 §11.3): at most kappa/(1+kappa).
 4. The spread inequality of Theorem 9 for random directions (n up to 64).
 """
 import itertools
@@ -19,9 +20,10 @@ rng = np.random.default_rng(1)
 def round_eigs(U, w, b, c, k, step):
     """two largest eigenvalues of a round; U: (points, limits) distances, w: quadrature weights.
     r_a on a trapezoidal grid in log r (spacing `step`), which is spectrally accurate for the Gamma law"""
-    pi = w * np.exp(-c) * np.prod(U**b, axis=1); pi /= pi.sum()
+    pi = w * np.exp(-c) * np.prod(U**b, axis=1); pi /= pi.sum()   # b, k: numbers, or one value per limit
+    ks = np.broadcast_to(k, U.shape[1])
     dens, err = [], 0
-    for a in range(U.shape[1]):
+    for a, k in enumerate(ks):
         z = np.arange(np.log(1e-9**(1 / k) / U[:, a].max()), np.log((25 + 3 * k) / U[:, a].min()), step)
         y = np.log(U[:, a:a + 1]) + z
         p = np.exp(k * y - np.exp(y)) * step / Gam(k)
@@ -82,6 +84,27 @@ with Pool(int(sys.argv[1]) if len(sys.argv) > 1 else 4) as pool:
     res = dict(zip(order, pool.map(case, [cases[i] for i in order], chunksize=1)))
 for i in range(len(cases)): print(res[i][1])
 print("   violations:", sum(not r[0] for r in res.values()), "of", len(cases))
+
+
+
+def case_w(t):
+    b, kap, seed, hs, steps = t
+    b = np.array(b); m, r = len(b), []
+    for h, st in zip(hs, steps):
+        U, w, c = domain(m, h, seed)
+        r.append(round_eigs(U, w, b, c, kap * b, st))
+    lim = kap / (1 + kap)
+    ok = r[1][0] <= lim + max(1e-3, 3 * r[1][1])
+    return ok, f"   b_a {str(tuple(b.tolist())):22} kappa {kap}   {r[0][0]:.4f} -> {r[1][0]:.4f}  ({r[1][1]:.0e})  <=  {lim:.4f}   {'ok' if ok else 'VIOLATED'}"
+
+
+cw = [(b, kap, seed) + (((.2, .1), (.5, .35)) if len(b) == 2 else ((.8, .6), (.8, .6)))
+      for b in ((.5, 2.), (3., .5), (.5, 1., 3.), (2., .5, 2.)) for kap in (1, 2) for seed in range(2)]
+print("1b. one weight per limit, k_a = kappa b_a, against kappa/(1+kappa)")
+with Pool(int(sys.argv[1]) if len(sys.argv) > 1 else 4) as pool:
+    res = pool.map(case_w, cw, chunksize=1)
+for q in res: print(q[1])
+print("   violations:", sum(not q[0] for q in res), "of", len(cw))
 
 print("2. volume-sampled exchanges: largest deviation of n * sum p d d'/(d'Hd) from H^-1")
 worst = 0
