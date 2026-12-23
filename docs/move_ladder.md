@@ -410,3 +410,23 @@ the three largest (22, 21, 16), node 1 is seventh. Days to weeks for the pumped 
 Correction to its count: `:upair` moves 15 of the 43 pumped stores, not 8 (its limit is lower than the 100 h assumed there).
 
 **Consequence.** A better pair in time would have to follow the price-setting units through the network and include the short pumped stores. It is not built for now: the test of the modified density ([barrier_test.md](barrier_test.md)) comes first, whose directions contain that move.
+
+## 15. Results: growth of the full sweeps with T and N (H31, 2026-12-23)
+Campaign H31, 20 runs, 4 chains each (two far-apart start groups), fixed weather 2013 and capacities; rule and predictions in `campaigns/H31/campaign.toml`, stated before the data. Table: `device/scripts/h31_table.jl` on the run directories.
+$R$ = sweeps until the start groups meet in the hydro half-year contrast (tolerance 0.05 of the initial gap), over that at 40 nodes × 24 h. $R\le2$ compatible with logarithmic growth, $R\ge3.1$ fails.
+
+| arm | 40 × 24 h | T: 40 × 3 h (R) | verdict in T | N: 256 × 24 h (R) | verdict in N |
+|---|---|---|---|---|---|
+| FG (N gas pairs per step) | 18 | 18 (1.0; τ 0.7) | compatible | 65 (3.6) | **fails** |
+| FGKF (all, residual ends) | 12 | 12 (1.0; τ 0.5) | compatible | 20 (1.7), but the cost arrives 5.3 times later | undecided |
+| FG1 (one gas pair per step) | 105 | 207 (1.97) | compatible, at the threshold (2.7 at 6 h) | not met in 800 (> 7.1) | **fails** |
+| S (present moves, control) | not met | not met | – | not met | – |
+
+- **T:** FG and FGKF do not slow down from 365 to 2 920 steps, in any of the observables.
+- **N:** our prediction for FG and FGKF (ratio at most 1.5 at every size) is wrong. 76 nodes is already slow (R 3.6 for FG, 6.8 for FGKF), 256 not slower than 76 in this contrast (the cost is: R of its arrival 3.5 and 7.0 for FG): no clean growth law from three grids.
+- **The fail of FG depends on the tolerance.** With the wider tolerance (0.1) R is 2.2, chain by chain 2.1 to 2.2, both in the undecided range. One realisation of 4 chains per cell.
+- **Met is not arrived.** Over the last quarter of the runs the cost still falls by 7 to 8 sd at 76 nodes and 10 to 13 sd at 256 (FG, FGKF); at 256 nodes the hydro contrast of FG drifts too (−7.4 to −7.2 TWh from sweep 600 to 800, all chains together). The references for the arrival times at these sizes are therefore not equilibrium values, although they pass the rule's own drift check (tolerances of 1 % of the cost).
+- τ at 256 nodes is not resolved for any arm.
+- **Seconds per sweep** (4 threads, 4 chains), families / gas pairs: 6.3 / 0.24 at 40, 11.4 / 0.78 at 76, 36.8 / 10.1 at 256 nodes; 40.7 / 2.0 at 40 × 3 h. The families grow about as TN, the N gas pairs as about N² (outside the scaling rule).
+
+**Consequence.** Time resolution is not the problem; the network and the cost are. The moves inside the scaling rule and the loop draws are measured in H32; the cost across steps is the subject of §14 and E51.

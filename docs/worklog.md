@@ -11,6 +11,14 @@ concrete next steps. Update it at the end of every work session.
   To get one back: `git worktree add --detach /p/projects/coen/esm/campaigns/⟨id⟩/code ⟨commit⟩` with the commit of `campaigns/⟨id⟩/campaign.toml`, then prepare it (hpc.md §6). H21, H24, H25 are the local branches `cpu-variant/⟨id⟩`.
 - **Open:** these runs logged the error in their last step and lack the archive copy or the ledger line; the results are in `/p/tmp/hellmann/esm/runs/`; more tasks were stuck in that step at 19:34, full list in theory/HANDOVER.md §6. H31: 4134018_10, 4134021_15, 4134022_18, 4134023_19. H32: 4138395_1, _2, _3, 4138397_19, _20, _23, _24, 4138398_25, _26.
 
+## 2026-12-23 (login01): the move ladder on the real grids, H31, H32
+- H31 done and judged (move_ladder.md §15): flat in T, not shown in N; the cost is not in equilibrium at 76 and 256 nodes.
+- Loop flows drawn once per step (`device/src/gloop.jl`), halo growing with the cell, H32 prepared and submitted (all 28 lines; 13–18 this evening).
+- The slow cost at 76 nodes (move_ladder.md §14): 37 % within the steps, 63 % across; of the latter about three quarters are pumped storage, mostly over 7 to 30 days (`device/scripts/step_lp.jl`, `year_lp.jl`).
+- E51 (a density that vanishes at the limits, barrier_test.md): plan, rules, changes before the data; the code (`barrier/`) is being written.
+- After the outage: `hpc/repair_archive.sh` made up the archive copies and index lines of 15 finished runs of H31 and H32; none missing now (that closes the open point of the section above).
+- **Open:** judge H32; E51 stages A and B; the user's decision on $b=0$ in E51; the space of the project folder (49.74 of 50 TB, shared with the group).
+
 ## 2026-12-23 (login01): theory of n log n sampling
 - Literature (`literature/`, 38 papers) and theory notes (`theory/`): entropy contraction for Gibbs steps along arbitrary directions, with it $TN\log TN$ draws for the dispatch with smoothed, strongly convex terms;
   hard walls covered for loss-free transport networks only; the real target (hard walls with the voltage law and storage losses) is open.

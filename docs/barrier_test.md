@@ -49,5 +49,11 @@ $x^*$ an LP optimum, $n$ the number of coordinates. A run has arrived if both si
 **The idea fails** if stage B fails in $T$ or in $N$, or if the starts do not arrive at 40 nodes in 1 000 passes.
 **What a pass does not show:** anything about varying weather or capacities, 76 or 256 nodes, or the scaling rule in space: the exact directions cost a factor of the number of stores too much ($O(TN\,h)$ per pass, $h=O(N_s\log T)$). The operations per pass are therefore recorded at every size.
 
+**Changes before any data (2026-12-23, evening),** after the objections of the theory work ([../theory/11_weights.md](../theory/11_weights.md) §11.4):
+- One weight per limit, $b_a$, with $k_a=\kappa b_a$; the bound becomes $1+\kappa$ rounds for any positive weights. Reason: a level limit repeats at every step, so $b=2$ on each of them holds the mean level of a stiff store almost fixed (sd about 0.013 of its size at $T=365$ against 0.29 without the factor), the more so the finer the steps. Stage B runs two settings: $b=2$ on every limit, and $b=2$ on power, line, link, shed and dump limits with $2/T$ on level limits. The sd of the mean level of every long store is recorded.
+- The bound is about starts of bounded relative density; it does not cover the arrival from far starts. Starts lie strictly inside all limits.
+- An arm with the present density ($b=0$, $k>0$) would separate the effect of the density from that of the method. The code allows it and stage A tests it; whether it is measured in stages B and C is the user's decision, open. The identity of §4 does not hold as written at $b=0$.
+- The prediction of the theory work for stage B (11 §11.4) was written before any result.
+
 ## 5. Results
 None yet.

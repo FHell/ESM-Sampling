@@ -288,6 +288,8 @@ the same run id, sent SIGTERM, reused the run directory (a second attempt in `ru
 - **Campaign:** `hpc/new_campaign.sh ⟨id⟩ [⟨commit⟩]` makes the pinned worktree, prepares it, and
   starts `campaigns/⟨id⟩/campaign.toml` in the clone (id, commit, paths; question and design to
   fill in from the ledger row).
+- **A finished run without archive copy or index line** (its last step failed, e.g. no space on the project folder):
+  `bash hpc/repair_archive.sh ⟨id⟩` lists them, with `go` it adds what is missing.
 - **Results come back through git.** `hpc/collect.sh ⟨id⟩ [globs]` copies, for every archived
   run, `run.toml`, the configs and the small result files (default `summary*`, `*.csv`,
   `*.txt`) into `campaigns/⟨id⟩/runs/⟨run id⟩/` of the clone, with the campaign's runs index,
