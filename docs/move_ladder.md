@@ -351,8 +351,11 @@ follows from lag differences, and **τ₁₀₀ = 1 + 2 Σ ρ(k) up to lag 100**
 
 **Correction (2026-12-23, later): the export column above is not a measure of the exchange.** Found by the theory notes (experiment E50, `theory/03_certificate.md`), recomputed from their histories for this note.
 - The export contrast (`exph`) counts the AC lines only. Power sent over a DC link and back over another link and the AC lines (a *loop flow*) changes it, but no unit's output and no node's balance. That is its slow part.
-- The **net export** (lines and links) is fast already with N pairs: τ (lags up to 20) 3.6 ± 0.4 sweeps at 40 nodes, 6.5 ± 1.7 at 76.
-- With one exact draw per loop and step added to the N pairs, `exph` itself falls to 2.7 ± 0.5 (40) and 4.5 ± 1.9 (76); net export, gas and hydro contrasts keep their means and τ within the errors.
+- The **net export** (lines and links) is fast already with N pairs: τ (lags up to 20) 3.6 ± 0.4 sweeps at 40 nodes, 9.2 ± 1.9 at 76 (300 sweeps).
+- With one exact draw per loop and step added to the N pairs, `exph` itself falls to 2.7 ± 0.5 (40) and 4.5 ± 1.9 (76); net export, gas and hydro contrasts keep their means and τ within the errors. The cost does so at 40 nodes only (next item but one).
 - At 76 nodes the export numbers of the table are also biased by the common start: without loop draws the four chains' means of `exph` differ by several TWh and still drift (mean 7.4, with loops 11.4), so the pooled variance and τ₁₀₀ are too low.
+- **The 76-node state was not in equilibrium in cost.** With loop draws the cost falls by 6 MEUR over 200 sweeps (mean of 50-sweep blocks: 52.7, 49.4, 47.6, 46.8 above 74 900 MEUR, not level yet); without them it stays at 57 to 60. In H31 itself (interim, arm FG, all
+  families moving) it falls much further from that state on: from about +57 at sweep 562 to −98 at sweep 1 800, still about 12 MEUR per 220 sweeps, with a spread of 2 to 9 MEUR within such a stretch. All four chains do this together, so *the starts have met but have not arrived*. The amount is
+  0.2 % of the cost. The hydro contrast moved from −46.3 to −47.2 TWh and is level within its spread over the last 700 sweeps. The equilibrium values for 76 nodes given above are to be replaced by H31's late ones.
 - So "export 1.44" does not support the combination. Its hydro factor (1.43) stands. The net export of the combination is not measured; nor is a loop draw in the full sweep. The 76-node runs with loops are short (200 sweeps recorded).
 - **Consequences**: a loop draw joins the required moves; the net export replaces `exph` as the spatial observable (H32). The hydro τ (9 → 38 sweeps) and the slow part of the cost at 76 nodes are not explained by loops.
