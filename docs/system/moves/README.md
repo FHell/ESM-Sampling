@@ -74,6 +74,7 @@ step over all their coordinates, the dyadic storage blocks $O(T\log T)$ steps pe
 | `traj` | none (device only) | `:traj` with `storage_traj = true` (off by default): the whole cycle of a long storage unit with its node's follower, embedded HMM on lattice pools; O(T N K²) per sweep |
 | `upair` | none (device only) | array form only (`device/src/upair.jl`), not scheduled or compiled |
 | `gpair`, `rupair` | none (device only) | array form only (`device/src/gpair.jl`), not scheduled or compiled |
+| `gcell` | none (device only) | array form only (`device/src/gcell.jl`), not scheduled or compiled |
 | `sxpair` | all, with `storage_xpair > 0` (SoC form, complete level) | `:sxpair` (cross-node), `:sxpairn` (same node); no requirement tracking |
 | `sxlong` | all, in the long-range storage sweep with `storage_xlong > 0` | `:sxlong`, `:sxlongn`; no requirement tracking; in the first-exit region |
 | `amode`, `amode0`, `amodeL` | adaptive | as `:tdir`, `:tdir0`, `:tdirL` (modes learned on the host) |

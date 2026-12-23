@@ -287,3 +287,33 @@ nothing to move (excess 0.05 TWh), so the guess that this is the missing move is
 
 **Next.** The scaling itself: the time for the far starts to meet, and τ, at 40, 76 and 256 nodes and at 24 h, 6 h and 3 h steps, fixed weather and capacities (campaign H31). Then the gas-only tilt cells as the form that keeps the
 number of sweeps bounded inside the scaling rule.
+
+## 12. Results: gas-only tilt cells on the real grids (2026-12-23, login01)
+`:gcell` (`device/src/gcell.jl`, array form, not scheduled; `device/test/test_gcell.jl`): one step, one cell of a fixed binary tree over the nodes; the gas units of one half gain E MW, those of the other lose it, each half by one common logit
+shift; the flows follow by a fixed operator. Global operator here (O(TN²), a test of the quality); a local form exists and passes the tests, not measured. Runs `device/scripts/gcell_check.jl`, output `results/gcell/`.
+
+**Far starts** (as H31, whose FG and FG1 are compared; first sweep at which the hydro gap is at or below the fraction):
+
+| N | arm | 0.2 | 0.1 | 0.05 |
+|---|---|---|---|---|
+| 40 | fast families + `:upair` + cells (N−1 draws per step) | 11 | 14 | 15 |
+| 40 | with `:gpair` instead (N draws) / one draw per step | 14 / 84 | 15 / 100 | 16 / 105 |
+| 76 | cells | 19 | 57 | not in 64 |
+| 76 | `:gpair` (N draws) / one draw per step | 17 / 162 | 38 / 371 | 63 / not in 547 |
+
+**In equilibrium, exchange moves and `:upair` only, all else held** (τ in sweeps; at 76 nodes n/τ is 11 to 82, so ± 30–50 %):
+
+| | 40 cells | 40 `:gpair` | 76 cells | 76 `:gpair` |
+|---|---|---|---|---|
+| hydro contrast | 10 | 17 | 37 | 19 |
+| export contrast | 84 (n.r.) | 96 (n.r.) | 59 (n.r.) | 28 |
+| operating cost | 14 | – | 97 (n.r.) | 31 (n.r.) |
+
+- **The cells do not replace the pairs at 76 nodes.** Better than pairs at 40, about half as good at 76. The pairs' τ in equilibrium does not grow from 40 to 76.
+- **Likely reason: lines at their limit** (inferred). At 76 nodes a line stops 87 % of the draws of the root cell and about half of those of the next two levels (40 nodes: 5 %, 46 %, 23 %); the mean exchange of the levels 1 to 3 is 4 to 6 GWh, against 28 to 66 at 40.
+  A cell's transfer uses many lines at once and the first at its limit stops all of it; a pair is stopped by a line in about 5 % of its draws. R5 showed the same with 20 % of the lines binding (§8).
+- Not the reason: pinned units. 98 to 100 % of the cells have movable units on both sides, at both sizes.
+- 40 and 76 nodes also differ in region and AC structure (2 against 6 components): one step in N, not a law.
+
+**Next.** Combinations within the scaling rule, first at the 76-node equilibrium with all else held: cells for what they do well, pairs with a partner law that favours near nodes (short re-routing, local cost), a few pairs over the whole
+grid per step, and trees redrawn between sweeps. And from H31: τ of the full sweeps with one exchange per step, which counts more for the sampler than the time from the far starts.

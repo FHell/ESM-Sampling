@@ -53,6 +53,19 @@ the invariant; the Jacobian stays 1.
 **Cost. Status: deviation** from the scaling rule: $O(N\log N)$ per draw; with a draw per node and step,
 $O(TN^2\log N)$ per sweep (`rupair` in addition the $O(T)$ range scan of `upair`).
 
+## `gcell`: tilt exchange of gas between two halves of a cell
+
+**Status: missing** in the sampler: the kernel exists in array form (`device/src/gcell.jl`, test
+`device/test/test_gcell.jl`) and is not scheduled or compiled. Models without losses only.
+
+**Direction.** One step, one internal cell of a fixed binary tree over the nodes: the gas units of one half gain $E$
+MW in total, those of the other half lose $E$, each half by one common shift of the logits of its utilizations. Only
+units strictly inside their box take part. The flows follow by a fixed linear operator (the whole component, or the
+cell with a halo, where the gas units of the ring take what leaks). **Compensation.** The log-Jacobian
+$\sum_i\log w_i-\log W$ per half, $w_i=\kappa_i y_i(1-y_i)$, $W=\sum_i w_i$. **Draw.** Slice sampling on the
+interval of feasible $E$. **Cost.** $O(TN\log N)$ per sweep with the local operator below a bounded number of
+global top cells; $O(TN^2)$ with global operators.
+
 ## `xloc` and `xlocc`: localized cross-node pairs
 
 **Direction.** A node $n$ uniformly, a partner $m$ uniformly among the nodes within
