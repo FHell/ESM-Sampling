@@ -33,7 +33,7 @@ All predictions and rules below were written before the data. They are not edite
 **Reported by the session that measures (2026-12-24, about 00:25; not yet in a document):** one step on a grid at $b=0$, $k=2$: slowest observable 14.0 ± 3.5, 19.8, 29.0, 38.9 ± 8.6 passes for 16, 64, 256, 1 024 nodes. The balance of gas minus dump between the left and right half grows 4.7 ± 1.1-fold, the cost 1.6-fold. 
 - **$N$ gas exchanges per round between random nodes do not help** (reported later the same day): 13.3 ± 1.9, 19.0 ± 2.9, 34.4 ± 8.3, 38.1 ± 8.9 passes. Mean costs agree. So the conjecture gets no term for pairs in space.
 - Slow at 1 024 nodes is a *collective* shift of the left–right balance and of the dump (dump 32 ± 5 passes, at 256 nodes 2.4 ± 0.2).
-- **Part of the growth may be the grid:** every size is one random grid, and the values jump between them. Three more seeds per size, $k=1$, and kept states for X2 are part of the campaign for X1 (H33).
+- **Much of the growth is the grid, and $k$ matters** (H33, first results): 256 nodes, four grids, $k=2$: 24, 114, 19, 16 passes. On the slow one (seed 2) 528, 114, 53, 38, 51 passes for $k=1,2,3,4,8$. Its slowest direction is a joint exchange of about six units with the loaded lines held (05), not a pair. Runs at $k=4$ on all systems are under way. What the theory says about $k$: [17](17_choice_of_k.md).
 
 ## 2. Approaches, ranked
 
@@ -96,6 +96,7 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 - First term: one factorisation and $\dim V$ solves per state, with the prototype's own factorisation (its matrix $M$ with $v_a=u_a$, up to the factor $k$). 500 states are enough.
 - Second and third: for a line with direction $d$, $(g\cdot d)^2$ times the variance of an exponential on an interval, a closed formula; `pairs.jl` knows the intervals.
 - $C(V)$ = largest generalised eigenvalue of the covariance against $D$. **Pick the function on the states of one start and evaluate its ratio on those of the other**; otherwise the maximum is biased upwards. At least $20\dim V$ independent states.
+- **Added 2026-12-24:** on the grids also the loss $L_k=\mathbb EN/\mathbb EA$ of [17](17_choice_of_k.md) §17.3 for $k=2,4,8$, with the predictions and the rule stated there. It separates slowness that a larger $k$ cures from slowness that it does not.
 - Report the function in words: which stores, which part of the year, which signs. Repeat without the third term and without the second.
 - Systems: E51's one-node stores ($T=64$ to 4 096), those of X1, then 40 nodes from X0.
 
@@ -267,7 +268,7 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 ## 7. Not worth doing
 - $b=2$ on level limits pins the stores; $2/T$ on them is slow (E51: grows 22-fold).
 - Shifts on tiled windows instead of random pairs (E51: no gain).
-- $k=8$; it is up to three times slower than $k=2$ at $b=0$.
+- ~~$k=8$; it is up to three times slower than $k=2$ at $b=0$.~~ Withdrawn on 2026-12-24: on a slow grid $k=2$ is more than twice as slow as $k=8$. Not worth doing is $k=1$ or 2 at large sizes; 4 to 8 is the range to compare.
 - The exact tree beyond about 1 000 nodes.
 - Runs with stochastic weather (rule of the project owner until mixing at fixed weather is shown).
 - More far starts from above at 256 nodes with the arms known to cool slowly.
