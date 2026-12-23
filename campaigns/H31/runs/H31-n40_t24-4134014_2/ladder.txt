@@ -1,0 +1,6 @@
+arm = "FG"
+N = 40
+T = 365
+chains = 4
+seed = 1
+sweeps = 3000

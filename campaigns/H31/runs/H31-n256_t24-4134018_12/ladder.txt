@@ -1,0 +1,6 @@
+arm = "FGKF"
+N = 256
+T = 365
+chains = 4
+seed = 1
+sweeps = 600

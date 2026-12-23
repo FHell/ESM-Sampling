@@ -1,0 +1,6 @@
+arm = "S"
+N = 40
+T = 1460
+chains = 4
+seed = 1
+sweeps = 300
