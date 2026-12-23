@@ -95,5 +95,17 @@ Stage A: all quantiles and means within 2.2 standard errors of quadrature, for $
 - **Operations** (counts; 4 stores per 16 nodes): in T factor and memory linear, solves and draws T log T. In N the exponents from 256 to 1 024 nodes: draws 2.0, memory 1.7, factor 2.8, **solves for the directions 2.5**, the last two still rising. At 10⁴ × 10⁴ the exact form is out of reach (weeks to months per pass on a core).
 
 **The short store: what is slow and what helps** (`barrier/scripts/window_b.jl`, added after these results). Between two surplus periods gas sets the price at every step, and the store may release its energy at any time at no cost: a fixed sum over many equal slots.
-Shifts of the level on tiled windows of every length do not help (T = 256: τ of the mean level 97 → 91): they contain few pairs of distant steps. **T random pairs of steps per round**, uniform start, log-uniform distance, both ends balanced by gas or dump, do (97 → 14 at $k=8$, 66 → 13 at $k=2$), as `:upair` does in the present sampler. Exact mean costs are kept. Growth to T = 4 096: running.
+Shifts of the level on tiled windows of every length do not help (T = 256: τ of the mean level 97 → 91): they contain few pairs of distant steps. **T random pairs of steps per round**, uniform start, log-uniform distance, both ends balanced by gas or dump, do (97 → 14 at $k=8$, 66 → 13 at $k=2$), as `:upair` does in the present sampler. Exact mean costs are kept.
+
+| $b=0$ with whole-path shift and T random pairs | T = 64 | 256 | 1 024 | 4 096 | R |
+|---|---|---|---|---|---|
+| short store, $k=2$: slowest of all | 13.4 ± 1.3 | 14.7 ± 2.2 | 14.0 ± 1.6 | 16.1 ± 1.8 | **1.2 ± 0.2** |
+| short store, $k=8$ | 50 ± 18 | 55 ± 16 | 47 ± 19 | 32 ± 5 | 0.6 ± 0.3 |
+| seasonal store, $k=2$: slowest of all | 14.9 ± 1.9 | 12.8 ± 1.1 | 14.3 ± 1.4 | 24.2 ± 4.5 | **1.6 ± 0.4** (named: 2.1 ± 0.5) |
+| cost, either store, $k=2$ | 4.1, 4.2 | 3.4, 3.7 | 4.3, 3.8 | 3.8, 3.9 | 0.9 |
+
+- **With the pairs the present density passes the growth rule in T.** Far starts arrive within 63 passes at every size. The half-year contrast of the seasonal store may still grow slowly (9.9 → 24.2, R 2.4 ± 0.5, at the threshold).
+- Limits: the move was added after the first result on the same systems, one seed each, one node.
+- Cost: the pairs take 0.75 ms per pass at T = 1 024 and 8.1 ms at 4 096, as much as the levels of the tree there; as programmed O(T²/log T), with a tree of range minima O(T log² T).
+- **Reading.** The directions from the limits remove the slow cost, but not the valleys in which nothing holds the state: there every move is short because each single step has little energy to give. Such valleys need many moves between distant steps, whatever the density. The same holds for the present sampler (`:upair`).
 
