@@ -9,7 +9,7 @@ concrete next steps. Update it at the end of every work session.
 - From about 18:20 no new file could be created under `/p/projects/coen` ("No space left on device"): the group folder held 20 971 505 files, 15 below 20 × 1024 × 1024, presumably its limit (`df -i /p/projects/coen`); this project held about 290 000 of them.
 - Removed at the user's request: Reactant's GPU autotuning cache (124 782 files of 90 bytes in `env/julia_depot/scratchspaces/3c362404-…/xla_persistent_cache_0_0_438/`; rebuilt by the next GPU compiles, 17 s instead of 10 s until then) and the code checkouts `campaigns/⟨id⟩/code` of the finished campaigns H0 to H30 except H26 (about 41 000 files).
   To get one back: `git worktree add --detach /p/projects/coen/esm/campaigns/⟨id⟩/code ⟨commit⟩` with the commit of `campaigns/⟨id⟩/campaign.toml`, then prepare it (hpc.md §6). H21, H24, H25 are the local branches `cpu-variant/⟨id⟩`.
-- **Open:** these runs logged the error in their last step and lack the archive copy or the ledger line; the results are in `/p/tmp/hellmann/esm/runs/` (4138397_20 and 4138398_26 not looked at). H31: 4134018_10, 4134021_15, 4134022_18, 4134023_19. H32: 4138395_1, _2, _3, 4138397_19, _20, _23, _24, 4138398_25, _26.
+- **Open:** these runs logged the error in their last step and lack the archive copy or the ledger line; the results are in `/p/tmp/hellmann/esm/runs/`; more tasks were stuck in that step at 19:34, full list in theory/HANDOVER.md §6. H31: 4134018_10, 4134021_15, 4134022_18, 4134023_19. H32: 4138395_1, _2, _3, 4138397_19, _20, _23, _24, 4138398_25, _26.
 
 ## 2026-12-23 (login01): theory of n log n sampling
 - Literature (`literature/`, 38 papers) and theory notes (`theory/`): entropy contraction for Gibbs steps along arbitrary directions, with it $TN\log TN$ draws for the dispatch with smoothed, strongly convex terms;
@@ -26,7 +26,9 @@ concrete next steps. Update it at the end of every work session.
 - **Decided (user, 2026-12-23): "I accept the modified density."** The ensemble may contain the factor (distance to each limit)^b (theory/08 §8.2). Not yet in `docs/system/` or the code.
 - On the user's two questions (theory/10): the counterexample is dense and cannot be drawn sparsely in low dimension; larger blocks do not rescue the old density; with the new one, whole levels of directions along an elimination tree can be drawn at once, exactly. One factorisation of the year: 2·10⁹ operations at 76 nodes, 5·10⁹ at 256 (365 steps, hydro and pumped stores).
 - Capacities and weather under the new density (theory/10 §10.6): normalisation p^b(1−p/k)^b for power boxes; no outer step makes the dispatch infeasible if the unserved load is integrated out and utilisations are held; a response step instead of the repair pass (proposal, untested).
-- **Decision needed (user):** b and β of the new density; recommendation b = 2, β ≈ 2·10⁻⁴ (theory/10 §10.5).
+- Is the new density needed? Not shown (theory/11). b = 2 on every level limit would pin the seasonal storage; the theorem also holds with one weight per limit. Prediction for E51 and objections to its plan: theory/11 §11.4, written before any result.
+- **Decisions needed (user):** (a) should E51 also run the new method with the present density (b = 0); (b) weights and β of the new density; recommendation 2 on power, line, link, shed and dump limits, 2/T on store levels, β ≈ 2·10⁻⁴.
+- Handover for a fresh session: [../theory/HANDOVER.md](../theory/HANDOVER.md).
 - To do: compare the prediction with the diagnosis; joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder

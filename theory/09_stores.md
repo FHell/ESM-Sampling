@@ -48,6 +48,8 @@ and the fall is at most the best shift of every store on its own at fixed prices
 
 An upper bound; part of it is thermal and stays, as the 40-node column shows, where nothing slow is left. The excess per GW at 76 nodes over 40 nodes is about 260 MEUR for the pumped stores and 60 for hydro. The zone {70, 3} can contribute at most 43 MEUR: its water moves between prices of −5 and 11, not to the price of gas.
 
+*Correction (2026-12-23, found by the other session, checked against `model76.h5` and the code).* `:upair` takes every store with at least `storage_long_hours` = 24 hours, not 100 as assumed here: 15 of the 43 pumped stores at 76 nodes instead of 8, and the hydrogen stores. In the table the split of the pumped stores into the two rows is therefore wrong; their sum and all other rows are not affected. `scripts/check_pairs.py` (the `>= 100`) still has to be changed and rerun.
+
 ## 9.3 Prediction
 
 1. **Mechanism.** The part across steps is slow because the stores' partner in the pair is the own gas unit, while the price is set elsewhere. Congestion is what is new at 76 nodes, not size, and not time distance.
@@ -73,7 +75,7 @@ It balances the extra MW, leaves every tight coordinate where it is, and does no
 
 *Invariance.* $(e,z)\mapsto(e,\,z_s-\rho^s_n\,x_s(e))$ is a shear with determinant 1, as for `:upair`. The table comes from a pilot state and is frozen, so the draw is a heat bath.
 
-**All pumped and hydro stores take part** (91 at 76 nodes instead of 56): no gas unit at the node is needed.
+**All pumped and hydro stores take part** (91 at 76 nodes instead of 63, see the correction in §9.2): no gas unit at the node is needed.
 **How many:** $T$ per store and sweep, as now. **Work:** $2(N+L+U)\approx470$ terms per draw, $1.6\cdot10^7$ per sweep, about 1.5 times the joint exchanges of 07. The range of the level needs a segment tree, $O(\log T)$.
 **Status: deviation** from the scaling rule: $O(T\,N_s(N+L))$ per sweep, $N_s$ the number of stores.
 **Tables age.** A shift of gigawatts changes which lines are tight. Use the directions of two or three pilot states side by side (06, Theorem 5: near a change of basis both are needed).

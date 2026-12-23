@@ -86,6 +86,8 @@ The leverages come out of the same factorisation. What remains is an error of or
 
 ## 10.5 Questions of the other session
 
+**Superseded in one point by [11](11_weights.md):** $b=2$ on level limits pins the stores; they get the weight $2/T$ per step.
+
 **Which $b$ and $\beta$, and what excess cost?** From the identity in 08 §8.2 with $x^*$ in the middle of the optimal face: every coordinate pressed against a limit costs $(1+b)/\beta$ instead of $1/\beta$, flat ones nothing. So the excess is $(1+b)$ times that of the same program without the factor, and falls like $1/\beta$. The new form also has more coordinates: shed and dumped power as two variables per node, charging and releasing as two per pumped store. Each adds $1/\beta$ per step. With the measured 628 and 1 430 MEUR at
 $\beta_0=4\cdot10^{-5}$ (estimates, MEUR):
 

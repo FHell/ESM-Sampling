@@ -1,0 +1,74 @@
+# 11. Is the factor at the limits needed, and with which weight?
+
+2026-12-23. The project owner asked: *how certain are we that the new density is needed?* Also: a flaw in the recommendation of [10](10_beyond_lines.md) §10.5 and its repair, and a prediction for the test E51 ([../docs/barrier_test.md](../docs/barrier_test.md)), **written before any result of E51 was known here**.
+Status: proved on paper where marked, read by nobody else. The numbers of §11.2 and §11.4 are closed formulas evaluated once, without a script in the repository.
+
+**In short.**
+- **Not shown to be needed.** The factor $\prod_au_a^b$ is what makes the proof work (08, Theorem 7). Nothing shows that the dispatch is slow without it.
+- **$b=2$ on every limit is wrong for stores.** Level limits repeat at every step; together they pin the seasonal level, the more the finer the time steps.
+- **Repair:** a weight $b_a$ per limit. The theorem holds unchanged for any positive weights (§11.3). Recommendation: $b_a=2$ on power, line, link, shed and dump limits, $2/T$ on level limits.
+- **What would decide it:** the new method run with $b=0$. E51 as planned has no such arm.
+
+## 11.1 The evidence
+
+*For needing it:* only that the rate $1+k/b$ has no counterpart at $b=0$ (known bound $1+16mk$, useless), and that some linear programs are slow for line draws at $b=0$ (08, Theorem 9), for larger blocks too (10, Theorem 10).
+*Against:*
+- That counterexample is dense and cannot be laid out on a planar grid times time with a bad bound (10, Prop. 7).
+- The slowness at 76 nodes has other explanations: missing exchanges within a step (07), the wrong follower across steps (09). At 40 nodes the present density mixes.
+- Rounds and tree levels (10 §10.3) leave the target exactly invariant at $b=0$ too; $k>0$ is enough. Only the proved rate is missing.
+
+*A guess, not a result:* about 3 in 4 that $b=0$ also scales with the new method, if a plain draw along the shift of a whole store level is kept (`:slevel` does this).
+
+## 11.2 Level limits repeat
+
+Take a store whose path over the year is short against its size $E$, so that the level can shift as a whole. With $U\in(0,1)$ the position of the path, all $T$ pairs of level limits have distances $UE$ and $(1-U)E$, and the shift has the density $[U(1-U)]^{bT}$, a Beta law with standard deviation $\frac1{2\sqrt{2bT+3}}$:
+
+| $T$ | $b=0$ | $b=2$ on every step | total weight 2 ($b_a=2/T$) |
+|---|---|---|---|
+| 64 | 0.289 | 0.031 | 0.189 |
+| 365 | 0.289 | 0.013 | 0.189 |
+| 2 920 | 0.289 | 0.005 | 0.189 |
+
+So with one $b$ for all limits the ensemble depends on the time resolution and closes the flat seasonal valleys. This is the extreme case; a store that fills and empties in the year is pinned less. How much the real stores are affected is not computed.
+
+The other side of the same coin: at $b=0$, $\mathrm{Var}f/\mathbb E\nabla f^\top G^{-1}\nabla f=1.40\,T$ for the shift (512 at $T=365$), so rounds alone need of the order of $1.4\,kT$ steps for it. A plain line draw along the shift needs one.
+
+## 11.3 One weight per limit
+
+$$\pi(x)\propto e^{-\beta c\cdot x}\prod_au_a(x)^{b_a},\qquad r_a\sim\mathrm{Gamma}(k_a,\ \text{rate }u_a(x)),\qquad k_a=\kappa\,b_a .$$
+
+**Corollary (of Theorem 7).** For any weights $b_a>0$ a round with an exact step 2 has norm at most $\frac\kappa{1+\kappa}$ on functions of mean zero: it relaxes in at most $1+\kappa$ rounds.
+
+*Proof.* As for Theorem 7. The scores $k_a/u_a-r_a$ are independent with variance $k_a/u_a^2$, so by Bessel and the projection argument $\mathrm{Var}(g|x)\ge\nabla f^\top\big(\sum_ak_a\frac{a_aa_a^\top}{u_a^2}\big)^{-1}\nabla f=\frac1\kappa\nabla f^\top G_b^{-1}\nabla f$ with $G_b=\sum_ab_a\frac{a_aa_a^\top}{u_a^2}$. The Hessian of $-\log\pi$ is $G_b$, so $\mathrm{Var}f\le\mathbb E\nabla f^\top G_b^{-1}\nabla f\le\kappa\,\mathbb E\mathrm{Var}(g|x)$ (Brascamp and Lieb). $\square$
+
+*Not covered:* how good one pass of step 2 is where a single level limit with a small exponent $b_a(1+\kappa)$ matters, an empty or full store. The Gaussian directions are poor there.
+
+## 11.4 Prediction for E51 ($b=2$ on all limits)
+
+One pressed limit, exact round, integrated autocorrelation time in rounds; the last column is the factor by which a distance that is far too small grows per round:
+
+| $b$ | $k$ | $u$ | $\log u$ | any function | growth |
+|---|---|---|---|---|---|
+| 0 | 2 / 4 / 8 | 3.0 / 5.0 / 9.0 | 7.3 / 13.9 / 27.0 | no bound here | $e^{0.50}$ / $e^{0.25}$ / $e^{0.12}$ |
+| 1 | 2 / 4 / 8 | 2.3 / 3.7 / 6.3 | 3.5 / 6.1 / 11.3 | 5 / 9 / 17 | $e^{0.83}$ / $e^{0.45}$ / $e^{0.24}$ |
+| 2 | 2 / 4 / 8 | 2.0 / 3.0 / 5.0 | 2.6 / 4.1 / 7.3 | 3 / 5 / 9 | $e^{1.08}$ / $e^{0.62}$ / $e^{0.34}$ |
+
+1. One pass per round is enough; a second shortens the time per round by less than 15 %. The best $k$ is 2 to 4, not 8.
+2. At $k=8$ with one pass: cost, gas, dump 4 to 7; slowest observable ($\log u$ of a tight limit) 7 to 12, at every size. Growth $R\le1.5$ for $T=64$ to 4 096 and $N=16$ to 1 024. Least certain: $N=1\,024$ with many lines at their limits.
+3. At $b=0$, $k=8$, same algorithm: distances about 9, $\log u$ about 27, no growth in $N$ for one step; growth with $T$ exactly where a store is stiff, gone with a plain draw along the shift.
+4. Arrival from far starts is not covered by Theorem 7. Starts must lie strictly inside; a distance 1 000 times too small needs about 20 rounds at $k=8$, 11 at $k=4$.
+
+**Objections to the plan of E51.** (a) No arm with $b=0$: the new method at $b=2$ is compared with the old one at $b=0$, so a pass cannot say which of the two helped. Use $\beta=\frac13\cdot2\cdot10^{-4}$ there for the same expected excess cost. The arrival identity then contains the density at the limit, $u_a(x^*)\rho_a(0)$, in place of $b\,\mathbb E\,1/u_a$. (b) The weight should be an array over the limits from the start; record the spread of the mean level of every long store at $b_a=2$ and at $2/T$.
+
+**Line draw** of $e^{-st}\prod_a(u_a+t\,d_a)^{q_a}$: log-concave, so exact by rejection, with the mode from damped Newton steps, a constant envelope around it and exponential tails from the tangents where the log density has dropped by about 1. With one accept test instead: a Gaussian at the mode with the curvature there, widened by about 10 %, as an independence step. That is exact only if mode and curvature do not depend on the present point, so Newton must run to convergence.
+**Order of elimination** for a year: inside a step first (shed or dump, units, charge, discharge and spill at their node; then angles by nested dissection; links last), then store levels by bisection in time with two cuts first, as counted in `scripts/count_factor.py`. Alternate up and down the tree.
+
+## 11.5 A number from the existing 40-node run (not computed yet)
+
+$c(f)=\mathrm{Var}f\,/\,\mathbb E\nabla f^\top G^{-1}\nabla f$ at $b=0$ for hydro and pumped contrasts and levels, gas, dump and cost. A linear $f$ relaxes in about $k\,c(f)$ rounds; with the factor $c\le1/b$. Values of a few units would say that the factor is not needed for these observables, hundreds that it, or an extra draw, is.
+`scripts/check_needed.py` is written but **has never run**: treat it as untested. It checks its own solve (residual) and that the demand implied by the data is the same in all four chains; look at both before using a number. It needs `results/diag76/steps.h5`.
+
+## 11.6 Open
+1. $b=0$ against $b=2$ with the same method (E51, objection a). **Decision of the project owner pending.**
+2. §11.5.
+3. The rate of a pass with small exponents at level limits (§11.3).
