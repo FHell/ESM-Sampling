@@ -110,6 +110,21 @@ Shifts of the level on tiled windows of every length do not help (T = 256: τ of
 - **Reading.** The directions from the limits remove the slow cost, but not the valleys in which nothing holds the state: there every move is short because each single step has little energy to give. Such valleys need many moves between distant steps, whatever the density. The same holds for the present sampler (`:upair`).
 
 
+**The grid of one step at $k=2$, and random gas exchanges** (`barrier/scripts/gaspair_b.jl`, 2026-12-24). The exchanges: per round $N$ draws between two random nodes of the whole grid, gas or dump at each end, angles by the voltage law, links held; exact, $O(N)$ per draw.
+
+| $b=0$, $k=2$, one grid per size | N = 16 | 64 | 256 | 1 024 | R |
+|---|---|---|---|---|---|
+| slowest of all | 14.0 ± 3.5 | 19.8 ± 2.2 | 29.0 ± 4.9 | 38.9 ± 8.6 | 2.8 ± 0.9, **undecided** |
+| the same with the exchanges | 13.3 ± 1.9 | 19.0 ± 2.9 | 34.4 ± 8.3 | 38.1 ± 8.9 | 2.9 ± 0.8 |
+| left-right balance of gas minus dump | 8.3 | 11.2 | 24.4 | 38.9 ± 8.6 | 4.7 ± 1.1 |
+| the same with the exchanges | 4.4 | 10.8 | 23.5 | 38.1 ± 8.9 | 8.6 ± 2.1 |
+| cost, without / with | 4.5 / 3.8 | 5.8 / 4.3 | 4.6 / 3.6 | 7.0 / 5.7 | 1.6 / 1.5 |
+| dump, without / with | 4.1 / 1.9 | 6.5 / 5.8 | 4.5 / 2.4 | 23 / 32 | 5.6 / 17 |
+
+- **Random exchanges in space do not do for the grid what random pairs of steps do for a store.** They help at 16 nodes only. (Their larger R comes from the smaller τ at 16 nodes.) Mean costs agree with and without.
+- What is slow at 1 024 nodes is collective: the balance between the halves of the grid and the total dump.
+- Each size is one random grid, and τ jumps between them (dump 2.4 at 256, 32 at 1 024 nodes): how much is growth and how much the grid is open. More grid seeds, and grid with time: E52, campaign H33.
+
 ### Stage C: settings and rules, stated before its data (2026-12-23, 23:55)
 The 40 nodes × 24 h of H31 and H32 (weather 2013, their capacities), $b=0$, $\beta=\beta_v=4\cdot10^{-5}$, $k=2$, one pass per round; per round and store the shift of the whole level path and $T$ random pairs in time. Two far-apart starts, two seeds.
 **Same target?** Not quite, as a polytope needs two variables where the device sampler has one:

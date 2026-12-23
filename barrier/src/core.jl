@@ -71,6 +71,7 @@ mutable struct Work                                       # per task
     w::Vector{Float64}; d::Vector{Float64}; rho::Vector{Float64}
     evals::Int; draws::Int; terms::Int                    # evaluations of the line density, draws, limits x evaluations
     env::Envelope
+    solve::Float64                                        # seconds spent on directions (the rest of a pass: draws and waiting)
 end
 
 mutable struct Chain
@@ -78,10 +79,12 @@ mutable struct Chain
     k::Vector{Float64}; q::Vector{Float64}; p::Float64    # k and b + k per limit; p: their common value, 0 if they differ
     seed::UInt64; round::Int; pass::Int
     x::Vector{Float64}; u::Vector{Float64}; r::Vector{Float64}
-    Mx::Vector{Float64}; Lx::Vector{Float64}; row::Vector{Float64}; dropped::Vector{Bool}
+    Mx::Vector{Float64}; Lx::Vector{Float64}; dropped::Vector{Bool}
     W::Vector{Float64}; D::Vector{Float64}; store::Bool
     ntask::Int; work::Vector{Work}; chunks::Vector{Vector{UnitRange{Int}}}
     shifts::Vector{Shift}; kept::Int; lost::Int                    # fixed directions; distances kept at round-off level (new_round!), pivots lost (factor!)
+    head::Vector{Int}; slot::Vector{Int}; BW::Matrix{Float64}; BD::Matrix{Float64}   # directions computed several at a time (block!)
+    subtrees::Vector{Int}; rest::Vector{Int}; rows::Vector{Vector{Float64}}          # rows of L factored side by side, then the others
     drift::Float64
     time::Vector{Float64}                                 # seconds: Gamma variables, factorisation, passes
 end
@@ -90,10 +93,11 @@ end
 function Chain(pl::Plan, x0; k=8, seed=1, store=false, ntask=Threads.nthreads(), shifts=Vector{Float64}[])
     S = pl.S; n, m = length(pl.bc), length(pl.a0)
     x = x0[S.perm]
-    ch = [Work(zeros(n), zeros(m), zeros(m), 0, 0, 0, Envelope()) for _ in 1:ntask]
+    ch = [Work(zeros(n), zeros(m), zeros(m), 0, 0, 0, Envelope(), 0.0) for _ in 1:ntask]
     c = diff(S.Lp); cost = [0.0 for _ in 1:n]; acc = float.(c)
     for j in 1:n; S.parent[j] != 0 && (acc[S.parent[j]] += acc[j]); end
-    for j in 1:n; cost[j] = 200 + acc[j] + 8 * (pl.lb[j] - pl.la[j] + 1); end      # rough work of a direction
+    head, slot = store ? (zeros(Int, n), zeros(Int, n)) : paths(S); blocked = any(>(0), head); subtrees, rest = split_tree(S, ntask)
+    for j in 1:n; cost[j] = 200 + (head[j] == 0 ? acc[j] : head[j] == j ? 2acc[j] : 0.0) + 8 * (pl.lb[j] - pl.la[j] + 1); end      # rough work of a direction
     chunks = map(S.levels) do lev
         tot = sum(cost[lev]); nt = clamp(ceil(Int, tot / 2e4), 1, min(ntask, length(lev)))
         out = UnitRange{Int}[]; a = 1; s = 0.0
@@ -104,8 +108,9 @@ function Chain(pl::Plan, x0; k=8, seed=1, store=false, ntask=Threads.nthreads(),
         out
     end
     ks = k isa Number ? fill(float(k), m) : float.(k)[pl.lperm]; q = pl.b .+ ks
-    C = Chain(pl, ks, q, all(==(q[1]), q) ? q[1] : 0.0, seed, 0, 0, x, zeros(m), zeros(m), zeros(length(S.Li)), zeros(length(S.Li)), zeros(n), zeros(Bool, n),
-              store ? zeros(pl.offw[end]) : Float64[], store ? zeros(pl.offd[end]) : Float64[], store, ntask, ch, chunks, [Shift(pl, w) for w in shifts], 0, 0, 0.0, zeros(3))
+    C = Chain(pl, ks, q, all(==(q[1]), q) ? q[1] : 0.0, seed, 0, 0, x, zeros(m), zeros(m), zeros(length(S.Li)), zeros(length(S.Li)), zeros(Bool, n),
+              store ? zeros(pl.offw[end]) : Float64[], store ? zeros(pl.offd[end]) : Float64[], store, ntask, ch, chunks, [Shift(pl, w) for w in shifts], 0, 0,
+              head, slot, zeros(NB, blocked ? n : 0), zeros(NB, blocked ? m : 0), subtrees, rest, [zeros(n) for _ in 1:ntask], 0.0, zeros(3))
     slack!(C.u, pl, x)
     minimum(C.u) > 0 || error("the start is not interior: smallest distance $(minimum(C.u))")
     return C
@@ -156,11 +161,33 @@ function assemble!(C::Chain)
     end
 end
 
+"""
+Rows of L that can be factored side by side: disjoint subtrees of at most a (4 ntask)-th of the rows; the rest one after the other. A row needs
+the rows and columns of its own subtree only, so the result does not depend on the split.
+"""
+function split_tree(S::Symbolic, ntask)
+    n = length(S.parent); size_(j) = j - S.first[j] + 1; big(j) = size_(j) > max(n ÷ (4ntask), 200)
+    (ntask == 1 || !any(big, 1:n)) && return Int[], collect(1:n)
+    roots = [j for j in 1:n if !big(j) && (S.parent[j] == 0 || big(S.parent[j]))]
+    return sort(roots; by=size_, rev=true), [j for j in 1:n if big(j)]
+end
+
 "M, then L (up-looking, by rows)"
 function factor!(C::Chain)
-    assemble!(C); S = C.pl.S; Mx, Lx, x = C.Mx, C.Lx, C.row
-    bad = 0
-    @inbounds for k in eachindex(C.row)
+    assemble!(C); S = C.pl.S
+    isempty(C.subtrees) && return factor_rows!(C, C.rest, C.rows[1])
+    bad = Threads.Atomic{Int}(0); next = Threads.Atomic{Int}(1)
+    @sync for t in 1:C.ntask
+        Threads.@spawn while (i = Threads.atomic_add!(next, 1)) <= length(C.subtrees)
+            j = C.subtrees[i]; Threads.atomic_add!(bad, factor_rows!(C, S.first[j]:j, C.rows[t]))
+        end
+    end
+    return bad[] + factor_rows!(C, C.rest, C.rows[1])
+end
+
+function factor_rows!(C::Chain, which, x)
+    S = C.pl.S; Mx, Lx = C.Mx, C.Lx; bad = 0
+    @inbounds for k in which
         dg = d0 = Mx[S.Lp[k]]
         for q in S.Rp[k]:S.Rp[k+1]-1; x[S.Rj[q]] = Mx[S.Rpos[q]]; end
         for q in S.Rp[k]:S.Rp[k+1]-1
@@ -203,10 +230,63 @@ function direction!(w, ow, d, od, pl::Plan, Lx, j)
     end
 end
 
+# Several directions in one sweep through L. The w_j of a path down the tree have nested ranges, so NB of them share one backward solve, which
+# reads L once instead of NB times. All live blocks share one array: a block below a branch overwrites only rows of directions already drawn
+# (those of its ancestors), as directions are drawn from the roots to the leaves.
+const NB = 8
+"head[j]: the first node of j's block (0: solved alone), slot[j]: its place in it. A path goes on to the child with the largest subtree."
+function paths(S::Symbolic; small=100)
+    n = length(S.parent); head = zeros(Int, n); slot = zeros(Int, n); size_(j) = j - S.first[j] + 1; heir = zeros(Int, n)
+    for j in 1:n; p = S.parent[j]; p > 0 && (heir[p] == 0 || size_(j) > size_(heir[p])) && (heir[p] = j); end
+    for j in n:-1:1
+        size_(j) < small && continue
+        p = S.parent[j]
+        if p > 0 && heir[p] == j && slot[p] < NB && 2size_(j) > size_(head[p]); head[j] = head[p]; slot[j] = slot[p] + 1; else head[j] = j; slot[j] = 1; end
+    end
+    return head, slot
+end
+
+"Directions of the block with head h: w to BW[:, first[h]:h], A w to BD[:, la[h]:lb[h]]."
+function block!(C::Chain, h)
+    pl = C.pl; S = pl.S; Lx, BW, BD = C.Lx, C.BW, C.BD; f = S.first[h]
+    @inbounds for i in h:-1:f
+        Base.Cartesian.@nexprs 8 q -> (s_q = 0.0)
+        for p in S.Lp[i]+1:S.Lp[i+1]-1
+            r = S.Li[p]; r > h && break
+            l = Lx[p]; o = NB * (r - 1)
+            Base.Cartesian.@nexprs 8 q -> (s_q = muladd(l, BW[o+q], s_q))
+        end
+        v = -1 / Lx[S.Lp[i]]; o = NB * (i - 1)
+        Base.Cartesian.@nexprs 8 q -> (BW[o+q] = v * s_q)
+        C.head[i] == h && (BW[o+C.slot[i]] = -v)
+    end
+    @inbounds for a in pl.la[h]:pl.lb[h]
+        Base.Cartesian.@nexprs 8 q -> (s_q = 0.0)
+        for z in pl.Ap[a]:pl.Ap[a+1]-1
+            i = pl.Ai[z]; i > h && break
+            l = pl.Av[z]; o = NB * (i - 1)
+            Base.Cartesian.@nexprs 8 q -> (s_q = muladd(l, BW[o+q], s_q))
+        end
+        o = NB * (a - 1)
+        Base.Cartesian.@nexprs 8 q -> (BD[o+q] = s_q)
+    end
+end
+
+"Direction j into the task's own vectors."
+function fetch!(C::Chain, W::Work, j)
+    h = C.head[j]
+    h == 0 && return direction!(W.w, 0, W.d, 0, C.pl, C.Lx, j)
+    h == j && block!(C, j)
+    f = C.pl.S.first[j]; la = C.pl.la[j]; q = C.slot[j]
+    @inbounds @simd for i in f:j; W.w[i-f+1] = C.BW[NB*(i-1)+q]; end
+    @inbounds @simd for a in la:C.pl.lb[j]; W.d[a-la+1] = C.BD[NB*(a-1)+q]; end
+    return
+end
+
 function move!(C::Chain, W::Work, j)
     pl = C.pl; f = pl.S.first[j]; la, lb = pl.la[j], pl.lb[j]; nl = lb - la + 1
     w, ow, d, od = C.store ? (C.W, pl.offw[j], C.D, pl.offd[j]) : (W.w, 0, W.d, 0)
-    C.store || direction!(w, ow, d, od, pl, C.Lx, j)
+    C.store || (t0 = time_ns(); fetch!(C, W, j); W.solve += 1e-9 * (time_ns() - t0))
     s = 0.0
     @inbounds @simd for i in 0:j-f; s += pl.bc[f+i] * w[ow+1+i]; end
     @inbounds @simd for i in 0:nl-1; s += C.r[la+i] * d[od+1+i]; W.rho[1+i] = d[od+1+i] / C.u[la+i]; end

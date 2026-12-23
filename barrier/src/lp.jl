@@ -1,8 +1,8 @@
 # LP optimum of a polytope and interior points (HiGHS, interior-point method with crossover, one thread).
 
 "Minimise cost.x over A x + a0 >= 0. centre = widths: maximise instead tau with u_a >= tau * width_a, tau <= 1."
-function solve_lp(P::Polytope, cost; centre=nothing, scale=ones(ncoord(P)), rows=ones(nlimit(P)))
-    m = JuMP.Model(HiGHS.Optimizer; add_bridges=false); JuMP.set_silent(m); JuMP.set_attribute(m, "threads", 1); JuMP.set_attribute(m, "solver", "ipm")
+function solve_lp(P::Polytope, cost; centre=nothing, scale=ones(ncoord(P)), rows=ones(nlimit(P)), crossover=true, threads=1)
+    m = JuMP.Model(HiGHS.Optimizer; add_bridges=false); JuMP.set_silent(m); JuMP.set_attribute(m, "threads", threads); crossover || JuMP.set_attribute(m, "run_crossover", "off"); JuMP.set_attribute(m, "solver", "ipm")
     n = ncoord(P); JuMP.@variable(m, y[1:n])              # x = scale .* y
     At = sparse(P.A')
     centre !== nothing && JuMP.@variable(m, 0 <= tau <= 1)

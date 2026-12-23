@@ -1,0 +1,48 @@
+# Campaign H33 (docs/campaigns.md, row H33; ledger E52; theory/NEXT_EXPERIMENTS.md X1, states for X2). CPU only, synthetic systems, no weather.
+# Everything from `question` to `rules` was written before any campaign data.
+id = "H33"
+question = """
+Does the number of passes to an independent sample stay flat when grid AND time grow together, at the present density (b = 0), with rounds of
+Gamma variables, k = 2, one pass per round, the shift of every store's level and T random pairs of steps per store? And is the growth seen on
+the grids of one step (E51: slowest observable 14, 20, 29, 39 passes from 16 to 1 024 nodes, one random grid each) a law or the grids?"""
+design = """
+barrier/scripts/gridtime_b.jl, host prototype. A store at every fourth node of a meshed grid; seasonal stores (0.1 T hours at the rating) and
+short ones (6 steps). Three grid seeds, two far-apart starts per run, burn-in 1 000, one process per run. Lines of list.txt:
+  1-18   N x T = 16x64, 16x256, 64x64: seasonal and short, seeds 1-3, 10 000 rounds per start
+  19-30  16x1024, 64x256: the same, 8 000
+  31-32  arm PG (also N random gas exchanges over the grid per step and round) at 16x64, 64x64, seed 1, seasonal: control
+  33-52  one step, N = 16, 64, 256, 1 024: k = 2 with seeds 2-4 (seed 1 is E51's run), k = 1 with seeds 1, 2 (exploration)
+  53-59  256x64: seasonal and short, seeds 1-3, 6 000; PG seed 1 seasonal
+Every 10th state after the burn-in is kept (snapshot_*.states.f32 in the run directory, not archived) for the worst ratio (X2)."""
+estimators = """
+tau in passes by lag differences pooled over the starts (barrier/scripts/growth_b.jl) and by batch means (batch_tau.jl); both reported.
+COMMON SET, the same number of observables at every size (a maximum over 64 stores is larger than one over 4 by chance alone): cost, gas,
+dump, shed, left-right and top-bottom balance, half-year contrast of the mean level and the same shifted, and the mean levels, single
+contrasts and neighbour contrasts of at most 4 evenly placed stores. The slowest of the common set decides; the slowest of all recorded
+functions is reported beside it. Per size the mean over the grid seeds; error: the larger of the seeds' standard error and the mean of the
+runs' errors over sqrt(seeds). A run whose starts or whose first and last fifth differ by more than 3 errors in an observable of the common
+set has not arrived and has no tau; it is reported."""
+predictions = """
+THEORY (NEXT_EXPERIMENTS.md X1, before the data): flat in both directions (70 %); slowest is the mean level or the contrast of a store whose
+own node has a small gas unit; if it fails, then in N, through an exchange between two stores.
+OURS (main session, before the data): flat in T at 16 nodes (75 %). In N from 16 to 256 at T = 64: R between 1.5 and 3 (60 %), because the
+collective balance of the grid grows on one step already; the seeds scatter by a factor 1.5 or more. PG = P within the errors at 64 and 256
+nodes. One step: with four seeds R over 16 to 1 024 stays between 2 and 4 (65 %). k = 1 shortens tau by less than a factor 1.5."""
+rules = """
+R = tau at the largest over tau at the smallest size, common set, mean over the seeds, seasonal and short stores each by itself.
+  in T (16x64 -> 16x1024) and in N (16x64 -> 256x64), a factor 16: R <= 2.2 compatible with logarithmic growth, R >= 4 fails, between
+  undecided (the rule of X1). 64x256 is reported against the product of the two single ratios.
+  one step (16 -> 1 024, a factor 64): R <= 2.5 compatible, R >= 8 fails (barrier_test.md §4).
+  A verdict needs R's error below a quarter of R; otherwise undecided.
+k = 1 is better if tau falls by more than a factor 1.3 at every size; then the 40-node test gets it as an option, not as a new main arm."""
+list = "campaigns/H33/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H33"
+submit = """CPU standby, requeued; 59 tasks. --time about three times the estimate.
+  J=hpc/jobs/cpu_array.sbatch; L=campaigns/H33/list.txt
+  sbatch --array=1-18,31-52 -c 4 --time=03:00:00 $J H33 $L
+  sbatch --array=19-30      -c 4 --time=06:00:00 $J H33 $L
+  sbatch --array=53-59      -c 8 --time=12:00:00 $J H33 $L"""
+estimates = """ms per round on login01, 4 threads: 16x64 7, 16x256 27, 64x64 53, 16x1024 about 110, 64x256 about 220, 256x64 850; one step 26 at 1 024
+nodes. 256x64: 2.8 h and 94 s of linear programs. About 120 core-hours in all. States: about 6 GB under /p/tmp."""
+resume = "Rounds are keyed by seed and number: a stopped run continues with the same chain, bit for bit (checked: history and states equal)."
+collect = "bash hpc/collect.sh H33"

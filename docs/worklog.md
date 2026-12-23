@@ -16,9 +16,11 @@ concrete next steps. Update it at the end of every work session.
 - H31 done and judged (move_ladder.md §15): flat in T, not shown in N; the cost is not in equilibrium at 76 and 256 nodes.
 - Loop flows drawn once per step (`device/src/gloop.jl`), halo growing with the cell, H32 prepared and submitted (all 28 lines; 13–18 this evening).
 - The slow cost at 76 nodes (move_ladder.md §14): 37 % within the steps, 63 % across; of the latter about three quarters are pumped storage, mostly over 7 to 30 days (`device/scripts/step_lp.jl`, `year_lp.jl`).
-- E51 (a density that vanishes at the limits, barrier_test.md): plan, rules, changes before the data; the code (`barrier/`) is being written.
+- E51 (a density that vanishes at the limits, barrier_test.md §5): prototype `barrier/`, stages A and B done and checked (510e467, e6f5049). The present density ($b=0$) keeps its place as main arm (user); with the computed directions its cost relaxes in 4 to 7 passes at every size.
+  Store levels need random pairs of steps besides (597c448: R 1.2 and 1.6 over a factor 64 in T); $b=2$ is fast but pins the seasonal level, $2/T$ is slow.
+- Stage C (the 40 nodes × 24 h of H31/H32): settings and rules stated before its data (b2a8b45); the code is being built.
 - After the outage: `hpc/repair_archive.sh` made up the archive copies and index lines of 15 finished runs of H31 and H32; none missing now (that closes the open point of the section above).
-- **Open:** judge H32; E51 stages A and B; the space of the project folder (49.74 of 50 TB, shared with the group).
+- **Open:** judge H32 (256-node exchange arms still running); E51 stage C, the grids in space (below, barrier_test.md §5), then grid × time; the space of the project folder (49.74 of 50 TB, shared with the group).
 
 ## 2026-12-23 (login01): theory of n log n sampling
 - Literature (`literature/`, 38 papers) and theory notes (`theory/`): entropy contraction for Gibbs steps along arbitrary directions, with it $TN\log TN$ draws for the dispatch with smoothed, strongly convex terms;

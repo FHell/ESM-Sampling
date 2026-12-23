@@ -1,0 +1,149 @@
+# Stage C: a problem of the device code (barrier/scripts/extract_c.jl: plain arrays) as a polytope. Per step: angles but one per AC component,
+# link flows, unit outputs, shed; per store and step: level and, if it can charge, charge. Release from the storage equation, dump from the
+# balance. Differences from device/src/core.jl `cost_parts`:
+#   charge and release are two variables (the device has one net variable), so a store can burn energy: recorded;
+#   shed and dump are two variables (the device: positive and negative part of the residual): no effect on the law of the rest;
+#   prices of c_viol on line overload, box walls, over-rate charging, rising hydro become hard limits;
+#   spill beyond full release (free in the device for stores with inflow) is left out: release <= rating is hard.
+# Level in MW x step.
+
+struct Dispatch
+    sys::System; d::NamedTuple
+    units::Vector{Int}; stores::Vector{Int}               # units and stores of d with capacity
+    ref::Vector{Int}                                      # reference node of every node
+    Q::SparseMatrixCSC{Float64,Int}; q0::Vector{Float64}  # physical quantities = Q x + q0, in the blocks below
+    block::Dict{Symbol,UnitRange{Int}}
+    idx::NamedTuple                                       # coordinates: theta (N,T), link, unit, shed (.,T), lev, ch (store,T); 0: none
+end
+
+function components(N, a, b)
+    c = collect(1:N)
+    for _ in 1:N, (i, j) in zip(a, b); c[i] = c[j] = min(c[i], c[j]); end
+    return c
+end
+
+function real_system(d; name="C_n$(d.N)_T$(d.T)", mincap=1e-6)
+    d.dt == HOURS || error("steps of $(d.dt) h")
+    N, T = d.N, d.T; B = Builder(); dn = @view d.dnet[1, :, :]
+    units = findall(>(mincap), d.Acap); stores = findall(>(mincap), d.ks); links = findall(>(mincap), d.kcap)
+    length(links) == length(d.kcap) || error("a link without capacity")
+    ref = components(N, d.bus0, d.bus1); ns = length(stores); gasat = Dict(d.unode[g] => i for (i, g) in enumerate(units) if d.ucar[g] == "gas")
+    E = [d.ks[q] * d.h[q] / d.dt for q in stores]
+    lev = [var!(B, E[i]; step=t, couples=true) for i in 1:ns, t in 1:T]
+    ix = (theta=zeros(Int, N, T), link=zeros(Int, length(links), T), unit=zeros(Int, length(units), T), shed=zeros(Int, N, T), lev=[a.i[1] for a in lev], ch=zeros(Int, ns, T))
+    lim = zeros(Int, 9, T, ns); unitlim = zeros(Int, length(units)); dumplim = zeros(Int, N)
+    tscale = [minimum((d.lim[e] / d.b[e] for e in eachindex(d.b) if d.bus0[e] == n || d.bus1[e] == n); init=1.0) for n in 1:N]
+    for t in 1:T
+        out = [Aff(-dn[t, n]) for n in 1:N]                 # what is left for the dump, before units and stores
+        th = [ref[n] == n ? Aff(0.0) : var!(B, tscale[n]; step=t) for n in 1:N]
+        for n in 1:N; ix.theta[n, t] = ref[n] == n ? 0 : th[n].i[1]; end
+        for e in eachindex(d.b)
+            a, c = d.bus0[e], d.bus1[e]; f = d.b[e] * (th[a] - th[c]); F = d.lim[e]
+            limit!(B, F - f, :line, F); limit!(B, f + F, :line, F); out[a] = out[a] - f; out[c] = out[c] + f; note!(B, :flow, f)
+        end
+        for k in links
+            K = d.kcap[k]; f = var!(B, K; step=t); ix.link[k, t] = f.i[1]
+            limit!(B, K - f, :link, K); limit!(B, f + K, :link, K); a, c = d.lbus0[k], d.lbus1[k]; out[a] = out[a] - f; out[c] = out[c] + f; note!(B, :linkflow, f)
+        end
+        for (i, g) in enumerate(units)
+            K = d.Acap[g]; p = var!(B, K; step=t); ix.unit[i, t] = p.i[1]; unitlim[i] = length(B.lim) + 1
+            box!(B, p, K, Symbol(d.ucar[g])); pay!(B, p, d.mc[g]); out[d.unode[g]] += p; note!(B, :unit, p)
+        end
+        for (i, q) in enumerate(stores)
+            k = d.ks[q]; can = d.etain[q] > 0; hyd = d.scar[q]
+            ch = can ? var!(B, k; step=t) : Aff(0.0); can && (ix.ch[i, t] = ch.i[1])
+            r = d.etaout[q] * (lev[i, t] + d.etain[q] * ch + k * d.qt[q] - lev[i, mod1(t + 1, T)])
+            lim[1:2, t, i] .= length(B.lim) .+ (1:2); box!(B, lev[i, t], E[i], Symbol("level_", hyd))
+            can && (lim[3:4, t, i] .= length(B.lim) .+ (1:2); box!(B, ch, k, Symbol("charge_", hyd)))
+            lim[5:6, t, i] .= length(B.lim) .+ (1:2); box!(B, r, k, Symbol("release_", hyd))
+            pay!(B, ch + r, d.smc[q]); n = d.snode[q]; out[n] = out[n] + r - ch
+            haskey(gasat, n) && (lim[7:8, t, i] .= unitlim[gasat[n]] .+ (0:1))
+            note!(B, :charge, ch); note!(B, :release, r); note!(B, :level, lev[i, t])
+        end
+        for n in 1:N
+            s = var!(B, 100.0; step=t); ix.shed[n, t] = s.i[1]; limit!(B, s, :shed, 100.0); pay!(B, s, d.c_shed)
+            dumplim[n] = length(B.lim) + 1; x = compact(out[n] + s, length(B.scale)); limit!(B, x, :dump, 1000.0); pay!(B, x, d.c_dump); note!(B, :shed, s); note!(B, :dump, x)
+        end
+        for (i, q) in enumerate(stores); lim[9, t, i] = dumplim[d.snode[q]]; end
+    end
+    for (i, q) in enumerate(stores)
+        n = d.snode[q]; g = get(gasat, n, 0); push!(B.stores, ix.lev[i, :])
+        push!(B.lines, StoreLines(n, d.etain[q] > 0 ? d.etain[q] : 1.0, d.etaout[q], ix.lev[i, :], ix.ch[i, :], g == 0 ? zeros(Int, T) : ix.unit[g, :], lim[:, :, i]))
+    end
+    sys = finish(B, name, T, real_observables(B, d, units, stores), Vector{Aff}[]; beta=3 * d.beta[1])
+    n = length(B.scale); block = Dict{Symbol,UnitRange{Int}}(); at = 0; rows = Aff[]
+    for k in (:charge, :release, :level, :shed, :dump, :unit, :flow, :linkflow); v = get(B.q, k, Aff[]); block[k] = at+1:at+length(v); at += length(v); append!(rows, [compact(a, n) for a in v]); end
+    Q = sparse(reduce(vcat, [fill(r, length(a.i)) for (r, a) in enumerate(rows)]), reduce(vcat, [a.i for a in rows]), reduce(vcat, [a.v for a in rows]), at, n)
+    return Dispatch(sys, d, units, stores, ref, Q, [a.c for a in rows], block, ix)
+end
+
+"The linear observables of campaigns H31 and H32 under their names and definitions (device/scripts/ladder_real.jl `history_row`, `net_export`, `cut_row`)."
+function real_observables(B, d, units, stores)
+    N, T = d.N, d.T; h = T ÷ 2; sg = [t <= h ? 1.0 : -1.0 for t in 1:T]; q(k, m) = reshape(get(B.q, k, Aff[]), m, T); ns = length(stores); w = d.dt / 1e6
+    lev, fl, lk, un = q(:level, ns), q(:flow, length(d.b)), q(:linkflow, length(d.kcap)), q(:unit, length(units)); obs = Pair{String,Aff}[]
+    for (c, short) in (("hydro", "hyd"), ("PHS", "phs"), ("H2", "h2"), ("battery", "bat"))
+        S = findall(i -> d.scar[stores[i]] == c, 1:ns); isempty(S) && continue
+        push!(obs, "K$short" => total([(t <= h ? 1 / h : -1 / (T - h)) * lev[i, t] for i in S for t in 1:T], w))
+        push!(obs, "L$short" => total([lev[i, t] for i in S for t in 1:T], w / T))
+    end
+    for (i, q) in enumerate(stores)                         # every long store by itself
+        d.scar[q] in ("hydro", "PHS") || continue
+        push!(obs, "K $(d.scar[q]) $(d.snode[q])" => total([(t <= h ? 1 / h : -1 / (T - h)) * lev[i, t] for t in 1:T], w), "L $(d.scar[q]) $(d.snode[q])" => total(lev[i, :], w / T))
+    end
+    exl(s, links) = total(vcat([(w * sg[t] * s(d.bus0[e], d.bus1[e])) * fl[e, t] for e in eachindex(d.b) if s(d.bus0[e], d.bus1[e]) != 0 for t in 1:T],
+                               links ? [(w * sg[t] * s(d.lbus0[k], d.lbus1[k])) * lk[k, t] for k in eachindex(d.kcap) if s(d.lbus0[k], d.lbus1[k]) != 0 for t in 1:T] : Aff[]))
+    plus = float.(d.phi .> 0); ex(a, c) = plus[a] - plus[c]
+    push!(obs, "exph" => exl(ex, false), "expnet" => exl(ex, true))
+    for (j, (A, D)) in enumerate(d.cuts)
+        isempty(A) && continue
+        z = zeros(Int, N); z[A] .= 1; z[D] .= 2; cs(a, c) = z[a] == 1 && z[c] == 2 ? 1.0 : z[a] == 2 && z[c] == 1 ? -1.0 : 0.0
+        push!(obs, (j <= 7 ? "cut$j" : "bcut$(j-7)") => exl(cs, true))
+    end
+    gas = [i for (i, g) in enumerate(units) if d.ucar[g] == "gas"]; push!(obs, "gas_TWh" => total([un[i, t] for i in gas for t in 1:T], w))
+    return obs
+end
+
+"Sums that are not linear, as the device defines them: shed and dump netted at every node and step, and the energy burnt by charging and releasing at once."
+const EXTRA = ("op", "dump_TWh", "shed_TWh", "op_poly", "burnt_TWh", "burnt_PHS", "burnt_battery", "burnt_H2", "c_storage")
+function extras(R::Dispatch, x)
+    d = R.d; y = R.Q * x .+ R.q0; v(k) = @view y[R.block[k]]; ch, re, sh, du = v(:charge), v(:release), v(:shed), v(:dump); ns = length(R.stores)
+    burn = Dict{String,Float64}(c => 0.0 for c in d.scar); cs = 0.0
+    for p in eachindex(ch)
+        q = R.stores[mod1(p, ns)]; cs += d.smc[q] * (ch[p] + re[p]) * d.dt; d.etain[q] > 0 || continue
+        dl = d.etain[q] * ch[p] - re[p] / d.etaout[q]     # change of the level; what one net variable would take from the node for it
+        burn[d.scar[q]] += (ch[p] - re[p] - (dl >= 0 ? dl / d.etain[q] : dl * d.etaout[q])) * d.dt / 1e6
+    end
+    s = dd = both = 0.0
+    @inbounds for i in eachindex(sh); r = sh[i] - du[i]; r > 0 ? (s += r) : (dd -= r); both += min(sh[i], du[i]); end
+    poly = dot(R.sys.P.c, x) + poly_const(R)
+    return (poly - both * d.dt * (d.c_shed + d.c_dump) + d.cren[1], dd * d.dt / 1e6, s * d.dt / 1e6, poly + d.cren[1], sum(values(burn)), get(burn, "PHS", 0.0), get(burn, "battery", 0.0), get(burn, "H2", 0.0), cs)
+end
+"the part of the cost that the coordinates leave out, EUR"
+function poly_const(R::Dispatch)
+    d = R.d; q = R.q0; ns = length(R.stores); re, du = @view(q[R.block[:release]]), @view(q[R.block[:dump]])
+    return d.dt * (d.c_dump * sum(du) + sum(d.smc[R.stores[mod1(p, ns)]] * re[p] for p in eachindex(re)))
+end
+
+"""
+Coordinates of a device state (chain c). inner = 0: the state itself with outputs, links and levels clamped to their boxes, charge or
+release alone and shed or dump alone. inner > 0: a point strictly inside: unit outputs, links and levels moved by that share towards the
+middle, charge and release raised by that share of the rating at once, shed and dump both positive (MW: 1000 inner).
+"""
+function from_device(R::Dispatch, s, c; inner=0.0)
+    d = R.d; T, N = d.T, d.N; x = zeros(ncoord(R.sys.P)); ix = R.idx; mid(y) = (1 - inner) * y + inner * 0.5
+    for t in 1:T
+        for n in 1:N; ix.theta[n, t] > 0 && (x[ix.theta[n, t]] = (1 - inner) * (s.theta[c, t, n] - s.theta[c, t, R.ref[n]])); end
+        for k in eachindex(d.kcap); x[ix.link[k, t]] = (1 - inner) * d.kcap[k] * clamp(s.u[c, t, k], -1, 1); end
+        for (i, g) in enumerate(R.units); x[ix.unit[i, t]] = d.Acap[g] * mid(clamp(s.omega[c, t, g], 0, 1)); end
+        for (i, q) in enumerate(R.stores); x[ix.lev[i, t]] = d.ks[q] * d.h[q] / d.dt * mid(clamp(s.e[c, t, q], 0, 1)); end
+    end
+    for t in 1:T, (i, q) in enumerate(R.stores)
+        ix.ch[i, t] == 0 && continue
+        k = d.ks[q]; dl = x[ix.lev[i, mod1(t + 1, T)]] - x[ix.lev[i, t]] - k * d.qt[q]      # charge ein - release / eout = dl
+        x[ix.ch[i, t]] = max(dl, 0.0) / d.etain[q] + inner * k
+        inner > 0 && dl < 0 && (x[ix.ch[i, t]] = inner * k)
+    end
+    r = -(R.Q*x.+R.q0)[R.block[:dump]]                       # shed = 0: the dump of the balance
+    for t in 1:T, n in 1:N; x[ix.shed[n, t]] = max(r[(t-1)*N+n], 0.0) + 1000inner; end
+    return x
+end

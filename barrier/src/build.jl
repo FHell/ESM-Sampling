@@ -17,7 +17,7 @@ Base.:+(a::Aff, s::Real) = Aff(a.i, a.v, a.c + s)
 Base.:-(a::Aff, s::Real) = a + (-s)
 Base.:-(s::Real, a::Aff) = (-1.0) * a + s
 value(a::Aff, x) = a.c + sum(a.v[q] * x[a.i[q]] for q in eachindex(a.i); init=0.0)
-total(v, s=1.0) = (v = collect(v); Aff(reduce(vcat, [a.i for a in v]; init=Int[]), s .* reduce(vcat, [a.v for a in v]; init=Float64[]), s * sum(a.c for a in v; init=0.0)))
+total(v, s=1.0) = (v = collect(v); isempty(v) ? Aff(0.0) : Aff(reduce(vcat, [a.i for a in v]), s .* reduce(vcat, [a.v for a in v]), s * sum(a.c for a in v)))
 function compact(a::Aff, n)
     s = sparsevec(a.i, a.v, n); droptol!(s, 0.0)
     return Aff(copy(s.nzind), copy(s.nzval), a.c)
@@ -30,8 +30,9 @@ mutable struct Builder
     cost::Vector{Aff}
     q::Dict{Symbol,Vector{Aff}}                           # physical quantities by name
     stores::Vector{Vector{Int}}                           # the level coordinates of every store
+    lines::Vector{StoreLines}                             # what the pairs in time need (pairs.jl)
 end
-Builder() = Builder(Float64[], Int[], Bool[], NTuple{2,Float64}[], Aff[], Symbol[], Float64[], Aff[], Dict{Symbol,Vector{Aff}}(), Vector{Int}[])
+Builder() = Builder(Float64[], Int[], Bool[], NTuple{2,Float64}[], Aff[], Symbol[], Float64[], Aff[], Dict{Symbol,Vector{Aff}}(), Vector{Int}[], StoreLines[])
 
 function var!(B, scale; step=1, couples=false, pos=(0.0, 0.0))
     push!(B.scale, scale); push!(B.step, step); push!(B.couples, couples); push!(B.pos, pos)
@@ -55,6 +56,7 @@ struct System
     obs::Vector{Pair{String,Aff}}
     alt::Vector{Vector{Float64}}                          # costs whose LP optima are the far-apart starts
     stores::Vector{Vector{Int}}
+    lines::Vector{StoreLines}
 end
 
 "alt: the altered costs of the starts A and B, affine."
@@ -66,7 +68,7 @@ function finish(B::Builder, name, T, obs, alt; beta=2e-4, dissection=false)
     cands = [time_order(adj, B.step, B.couples)]
     dissection && push!(cands, time_order(adj, B.step, B.couples, [p[i] for i in 1:2, p in B.pos]))
     order = cands[argmin([op_counts(analyse(adj, o)).directions for o in cands])]
-    return System(name, P, T, order, B.kind, B.width, B.scale, B.q, [k => compact(a, n) for (k, a) in obs], [dense(a, n) for a in alt], B.stores)
+    return System(name, P, T, order, B.kind, B.width, B.scale, B.q, [k => compact(a, n) for (k, a) in obs], [dense(a, n) for a in alt], B.stores, B.lines)
 end
 "The shift of every store's whole level path, all other coordinates held (charge, release, units: unchanged)."
 level_shifts(sys::System) = [(w = zeros(ncoord(sys.P)); w[s] .= 1.0; w) for s in sys.stores]
@@ -117,6 +119,7 @@ function one_store(T; size="season", seed=1, rating=1500.0, eta=0.87, gas=16000.
     rng = Xoshiro(2000 + seed); B = Builder(); load = residual_load(rng, T)
     E = size == "season" ? 0.1 * T * rating : size == "short" ? 6.0 * rating : error("size $size")
     e = [var!(B, E; step=t, couples=true) for t in 1:T]; push!(B.stores, [a.i[1] for a in e])
+    push!(B.lines, StoreLines(1, eta, eta, copy(B.stores[1]), [T + 3(t - 1) + 1 for t in 1:T], [T + 3(t - 1) + 2 for t in 1:T], [10(t - 1) + (j < 9 ? j : 10) for j in 1:9, t in 1:T]))
     for t in 1:T
         ch = var!(B, rating; step=t); g = var!(B, gas; step=t); s = var!(B, 100.0; step=t)
         p = eta * (e[t] + eta * ch - e[mod1(t + 1, T)])
@@ -178,7 +181,10 @@ function meshed(N, T=1; every=0, seed=1, scale=1.0, rating=1500.0, hours=0.1T, e
     G = grid_data(N; seed); load = grid_load(G, T; seed); B = Builder()
     stores = every > 0 ? collect(1:every:N) : Int[]; E = hours * rating
     lev = [var!(B, E; step=t, couples=true, pos=G.pos[n]) for n in stores, t in 1:T]
-    for q in eachindex(stores); push!(B.stores, [a.i[1] for a in lev[q, :]]); end
+    for q in eachindex(stores)
+        push!(B.stores, [a.i[1] for a in lev[q, :]])
+        push!(B.lines, StoreLines(stores[q], eta, eta, copy(B.stores[q]), zeros(Int, T), zeros(Int, T), zeros(Int, 9, T)))      # filled below
+    end
     for t in 1:T
         ref = cld(N, 2)
         th = [n == ref ? Aff(0.0) : var!(B, 1.0; step=t, pos=G.pos[n]) for n in 1:N]
@@ -195,15 +201,19 @@ function meshed(N, T=1; every=0, seed=1, scale=1.0, rating=1500.0, hours=0.1T, e
         end
         for (q, n) in enumerate(stores)
             ch = var!(B, rating; step=t, pos=G.pos[n]); p = eta * (lev[q, t] + eta * ch - lev[q, mod1(t + 1, T)])
+            B.lines[q].ch[t] = ch.i[1]; B.lines[q].lim[1:6, t] .= length(B.lim) .+ (1:6)
             box!(B, lev[q, t], E, :level); box!(B, ch, rating, :charge); box!(B, p, rating, :release)
             pay!(B, p + ch, PRICE.store); own[n] = own[n] + p - ch
         end
         for n in 1:N
             for (cap, kind) in ((G.gas[n], :gas), (G.ror[n], :ror), (G.nuc[n], :nuclear))
                 cap > 0 || continue
-                g = var!(B, cap; step=t, pos=G.pos[n]); box!(B, g, cap, kind); pay!(B, g, getfield(PRICE, kind)); own[n] = own[n] + g; note!(B, kind, g)
+                g = var!(B, cap; step=t, pos=G.pos[n])
+                kind == :gas && for S in B.lines; S.node == n && (S.gas[t] = g.i[1]; S.lim[7:8, t] .= length(B.lim) .+ (1:2)); end
+                box!(B, g, cap, kind); pay!(B, g, getfield(PRICE, kind)); own[n] = own[n] + g; note!(B, kind, g)
             end
             s = var!(B, 100.0; step=t, pos=G.pos[n]); limit!(B, s, :shed, 100.0); pay!(B, s, PRICE.shed); own[n] = own[n] + s; note!(B, :shed, s)
+            for S in B.lines; S.node == n && (S.lim[9, t] = length(B.lim) + 1); end
             d = compact(inj[n] + own[n], length(B.scale)); limit!(B, d, :dump, 1000.0); pay!(B, d, PRICE.dump); note!(B, :dump, d); note!(B, :own, own[n])
         end
     end
