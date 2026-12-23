@@ -75,6 +75,7 @@ step over all their coordinates, the dyadic storage blocks $O(T\log T)$ steps pe
 | `upair` | none (device only) | array form only (`device/src/upair.jl`), not scheduled or compiled |
 | `gpair`, `rupair` | none (device only) | array form only (`device/src/gpair.jl`), not scheduled or compiled |
 | `gcell` | none (device only) | array form only (`device/src/gcell.jl`), not scheduled or compiled |
+| `gnear` | none (device only) | array form only (`device/src/gnear.jl`), not scheduled or compiled |
 | `sxpair` | all, with `storage_xpair > 0` (SoC form, complete level) | `:sxpair` (cross-node), `:sxpairn` (same node); no requirement tracking |
 | `sxlong` | all, in the long-range storage sweep with `storage_xlong > 0` | `:sxlong`, `:sxlongn`; no requirement tracking; in the first-exit region |
 | `amode`, `amode0`, `amodeL` | adaptive | as `:tdir`, `:tdir0`, `:tdirL` (modes learned on the host) |

@@ -42,6 +42,7 @@ include("core.jl")
 include("upair.jl")       # unit-rule random pairs in time (:upair), array form only (Float64 build); not scheduled
 include("gpair.jl")       # gas exchanges between nodes with re-routed flows (:gpair, :rupair), array form only
 include("gcell.jl")       # gas-only tilt exchanges between the halves of cells of nodes (:gcell), array form only
+include("gnear.jl")       # :gpair with partners from the cells of a node tree (near pairs), array form only
 export UpairUnit, upair_sweep!, RUnit, gpair_sweep!, rupair_sweep!
 
 """

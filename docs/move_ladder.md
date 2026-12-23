@@ -301,7 +301,7 @@ shift; the flows follow by a fixed operator. Global operator here (O(TN²), a te
 | 76 | cells | 19 | 57 | not in 64 |
 | 76 | `:gpair` (N draws) / one draw per step | 17 / 162 | 38 / 371 | 63 / not in 547 |
 
-**In equilibrium, exchange moves and `:upair` only, all else held** (τ in sweeps; at 76 nodes n/τ is 11 to 82, so ± 30–50 %):
+**In equilibrium, exchange moves and `:upair` only, all else held** (τ in sweeps; Sokal's estimate from short runs of different length, too low and not comparable between columns: use §13):
 
 | | 40 cells | 40 `:gpair` | 76 cells | 76 `:gpair` |
 |---|---|---|---|---|
@@ -309,7 +309,7 @@ shift; the flows follow by a fixed operator. Global operator here (O(TN²), a te
 | export contrast | 84 (n.r.) | 96 (n.r.) | 59 (n.r.) | 28 |
 | operating cost | 14 | – | 97 (n.r.) | 31 (n.r.) |
 
-- **The cells do not replace the pairs at 76 nodes.** Better than pairs at 40, about half as good at 76. The pairs' τ in equilibrium does not grow from 40 to 76.
+- **The cells do not replace the pairs at 76 nodes.** Better than pairs at 40, about half as good at 76. (**Corrected in §13**: an earlier version said that the pairs' τ does not grow from 40 to 76 nodes. That came from runs too short for the estimator; it grows about fourfold for the hydro contrast.)
 - **Likely reason: lines at their limit** (inferred). At 76 nodes a line stops 87 % of the draws of the root cell and about half of those of the next two levels (40 nodes: 5 %, 46 %, 23 %); the mean exchange of the levels 1 to 3 is 4 to 6 GWh, against 28 to 66 at 40.
   A cell's transfer uses many lines at once and the first at its limit stops all of it; a pair is stopped by a line in about 5 % of its draws. R5 showed the same with 20 % of the lines binding (§8).
 - Not the reason: pinned units. 98 to 100 % of the cells have movable units on both sides, at both sizes.
@@ -317,3 +317,34 @@ shift; the flows follow by a fixed operator. Global operator here (O(TN²), a te
 
 **Next.** Combinations within the scaling rule, first at the 76-node equilibrium with all else held: cells for what they do well, pairs with a partner law that favours near nodes (short re-routing, local cost), a few pairs over the whole
 grid per step, and trees redrawn between sweeps. And from H31: τ of the full sweeps with one exchange per step, which counts more for the sampler than the time from the far starts.
+
+## 13. Results: exchanges inside the scaling rule (2026-12-23, login01)
+76-node equilibrium (H31's FG chain at sweep 562), `:upair` and the exchange arm only, all else held. `device/scripts/gcomb_check.jl`, `device/src/gnear.jl` (test `device/test/test_gnear.jl`), output `results/gcomb/`.
+
+**The τ estimate depended on the run length.** Sokal's window on one run centres the run on its own mean and misses slow parts: `:gpair` with one draw per step gives 27, 19 and 137 sweeps from 400, 780 and 4 400 sweeps, although n/τ passes 30.
+The τ of §8 to §12 from short runs are therefore too low, and campaign H31's τ (accepted from n/τ ≥ 20) has the same defect. Used here: all arms hold the same coordinates, so the variance of each chain is pooled over all runs, ρ(k)
+follows from lag differences, and **τ₁₀₀ = 1 + 2 Σ ρ(k) up to lag 100**. It does not depend on the run length, but is a lower bound where ρ(100) is not small (export contrast: 0.25 to 0.76).
+
+**Near pairs.** The node n uniform, a cell of n's tree with probability ∝ 1/size, the partner uniform in that cell. Local operator: the flows are re-routed on the cell and one line hop around it, what leaks out is taken by the gas units of the ring.
+
+| exchange per step (76 nodes) | hydro τ₁₀₀ | export τ₁₀₀ | op τ₁₀₀ | work per step and node | inside the rule |
+|---|---|---|---|---|---|
+| 1 / 4 / 16 pairs over the whole grid | 114 / 101 / 72 | 174 / 134 / 97 | 89 / 77 / 76 | 2.7 / 11 / 43 | yes |
+| **76 pairs over the whole grid (N)** | **38 ± 8** | **65 ± 8** | 72 | 206 | no |
+| cells | 71 ± 8 | 104 ± 7 | 68 | 177 | no |
+| 76 near pairs, global operator | 77 ± 5 | 94 ± 7 | 72 | 206 | no |
+| cells + near pairs + 4, global operators | 65 ± 8 | 70 ± 11 | 59 | 394 | no |
+| local cells + 4 | 74 ± 2 | 99 ± 4 | 66 | 75 | yes |
+| local near pairs + 4 | 68 ± 8 | 106 ± 7 | 66 | 83 | yes |
+| **local cells + local near pairs + 4** | **54 ± 4** | **93 ± 3** | 67 | 147 | yes |
+| the same + 16 | 57 ± 2 | 88 ± 9 | 62 | 180 | yes |
+
+(+ 4: four pairs over the whole grid per step.)
+
+- **A combination inside the rule comes within a factor 1.4 of N pairs** (hydro 1.43, export 1.44; errors 10–20 %), the other contrasts equal. From the far starts with the fast families it needs about 1.3 times the sweeps of H31's FG (hydro gap 0.1 after 50 against 38).
+- **Cost**, exchange only, seconds per sweep (4 chains, 4 threads) at 40 / 76 / 256 nodes: 0.42 / 1.04 / 4.1, N pairs 0.35 / 1.07 / 13.3. Work per step and node 122 / 147 / 164 (like log N), N pairs 119 / 206 / 736.
+- The export contrast is the slowest in every arm. Its τ falls steadily with the number of pairs over the whole grid when they act alone, hardly in the combination (99, 93, 88 with 0, 4, 16).
+- Trees redrawn between sweeps show no clear gain.
+- **40 nodes** (control state), hydro / export: 40 pairs 9 ± 5 / 80, cells + 4 9 / 77, the combination 15 ± 5 / 70. **So with N pairs the hydro τ grows from about 9 to about 38 sweeps from 40 to 76 nodes, all else held.** The two grids differ in more than size
+  (76: six AC components, more lines at their limit), but this is no evidence of a flat τ in N.
+- At equilibrium at 256 nodes nothing is measured yet.

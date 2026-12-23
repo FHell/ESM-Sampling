@@ -53,6 +53,18 @@ the invariant; the Jacobian stays 1.
 **Cost. Status: deviation** from the scaling rule: $O(N\log N)$ per draw; with a draw per node and step,
 $O(TN^2\log N)$ per sweep (`rupair` in addition the $O(T)$ range scan of `upair`).
 
+## `gnear`: gas exchanges with a near partner
+
+**Status: missing** in the sampler: the kernel exists in array form (`device/src/gnear.jl`, test
+`device/test/test_gnear.jl`) and is not scheduled or compiled. Models without losses only.
+
+**Selection.** The node $n$ uniform over the gas nodes, one of the cells of the node tree that contain $n$ with
+probability $\propto 1/\text{size}$, the partner uniform in that cell; drawn without looking at the state.
+**Direction.** That of `gpair`, with the flows re-routed on the cell and one line hop around it (zero angle change
+outside); the gas units of the ring nodes take what leaks. Cells across AC components use the global move of `gpair`.
+**Compensation.** None (a fixed direction). **Cost.** $O(|D|\log|D|)$ per draw, $|D|$ the domain;
+$O(TN\log N)$ up to logarithms per sweep at one draw per node and step.
+
 ## `gcell`: tilt exchange of gas between two halves of a cell
 
 **Status: missing** in the sampler: the kernel exists in array form (`device/src/gcell.jl`, test

@@ -115,8 +115,25 @@ function gas_merges(N, ea, ek, levels)
     return merges
 end
 
+"A random tree: clusters joined along a uniformly drawn line between two of them while there is one, then along links."
+function random_merges(rng, N, ea, ek)
+    root = collect(1:N)
+    members = [[n] for n in 1:N]
+    find(i) = (while root[i] != i; i = root[i]; end; i)
+    merges = Tuple{Vector{Int},Vector{Int}}[]
+    for es in (ea, ek), (a, b) in Random.shuffle(rng, collect(es))
+        i, j = find(a), find(b)
+        i == j && continue
+        push!(merges, (members[i], members[j]))
+        members[i] = vcat(members[i], members[j])
+        root[j] = i
+    end
+    length(merges) == N - 1 || error("gcell: the network is not connected")
+    return merges
+end
+
 "The tree with the flow operator of every cell. d0: depth from which a cell inside one component is local."
-function gas_tree(G::GridTemplates, sys, levels; d0::Int=typemax(Int), halo::Int=1)
+function gas_tree(G::GridTemplates, sys, levels; d0::Int=typemax(Int), halo::Int=1, merges=nothing)
     N = sys.N
     GS = ML.GridSolver(sys)
     comp = GS.comp
@@ -140,7 +157,7 @@ function gas_tree(G::GridTemplates, sys, levels; d0::Int=typemax(Int), halo::Int
         push!(nbr[a], b); push!(nbr[b], a)
     end
     compdom = [gdom(G, GS.nodes[c][2:end], N) for c in 1:nc]
-    merges = gas_merges(N, collect(zip(G.bus0, G.bus1)), ends, levels)
+    merges === nothing && (merges = gas_merges(N, collect(zip(G.bus0, G.bus1)), ends, levels))
     # depth of every merge from the root
     depth = zeros(Int, length(merges))
     d_of = Dict{Vector{Int},Int}()

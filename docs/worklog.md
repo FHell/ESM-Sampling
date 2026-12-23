@@ -22,6 +22,8 @@ concrete next steps. Update it at the end of every work session.
   equilibrate. Next: gas-only tilt cells.
 - Campaign H31 prepared and submitted: meeting time of the far starts and τ against N (40, 76, 256) and T (24, 6, 3 h) (`campaigns/H31/`).
 - Gas-only tilt cells on the real grids (`device/src/gcell.jl`, move_ladder.md §12): no replacement for the pair exchanges at 76 nodes (lines at their limit). Next: combinations inside the scaling rule.
+- Exchanges inside the scaling rule (`device/src/gnear.jl`, move_ladder.md §13): local cells + near pairs + 4 pairs over the grid per step, within 1.4 of N pairs in τ at 76 nodes. Correction: τ from short runs was
+  too low (also H31's estimator); the hydro τ grows about fourfold from 40 to 76 nodes even with N pairs. Next: H31's verdict, then 256 nodes from an equilibrated state.
 
 ## 2026-12-22 (login01): start pairs for the relaxation ladder; notes corrected
 - **Campaign H30 (E47) prepared**, not submitted (`campaigns/H30/`). Built for it:
