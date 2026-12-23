@@ -61,6 +61,10 @@ The other files in `docs/` are development notes, not a description of the syste
   in `standby` at a time (the user, the same day: "You are allowed to submit up to 100 jobs to
   the preemptable CPU queue."), counting each array task, running or pending; an array's
   throttle (`%k`) may be raised within that.
+  GPU jobs are allowed again (2026-12-23, the user: "New rule, you can use preemptable GPU jobs
+  again."; this ends the move of all work to the CPU queue of 2026-12-04). A preempted
+  `gpupreempt` job is cancelled, not requeued: resume it by hand under its run id
+  (docs/system/hpc.md §5).
 - Never resubmit or chain jobs to get past a QOS time limit. Each job asks for a `--time` that
   covers its run's estimate, in a QOS that allows it, preemptible (`standby` up to 7 days, see
   the rule above); runs longer than a week are settled with the user first

@@ -24,6 +24,9 @@ concrete next steps. Update it at the end of every work session.
 - Gas-only tilt cells on the real grids (`device/src/gcell.jl`, move_ladder.md §12): no replacement for the pair exchanges at 76 nodes (lines at their limit). Next: combinations inside the scaling rule.
 - Exchanges inside the scaling rule (`device/src/gnear.jl`, move_ladder.md §13): local cells + near pairs + 4 pairs over the grid per step, within 1.4 of N pairs in τ at 76 nodes. Correction: τ from short runs was
   too low (also H31's estimator); the hydro τ grows about fourfold from 40 to 76 nodes even with N pairs. Next: H31's verdict, then 256 nodes from an equilibrated state.
+- **Preemptible GPU jobs are allowed again** (the user, 2026-12-23; CLAUDE.md "Queues"). The exchange moves exist in array form only, so they
+  need their compiled form before they can use a GPU: this is the next implementation step after the preparation of H32. The older runs that
+  waited for the GPU queue (H21 line 3, H25, H30) sample the weather and stay stopped (fixed weather first).
 
 ## 2026-12-22 (login01): start pairs for the relaxation ladder; notes corrected
 - **Campaign H30 (E47) prepared**, not submitted (`campaigns/H30/`). Built for it:
@@ -202,7 +205,7 @@ question is T (a 76 × 6 h or 256 × 6 h rung) and the coarse solar contrasts at
 **Push** (the user): `main` (87 commits ahead of `origin/main`) and the branches `cpu-variant/H21`, `cpu-variant/H24`,
 `cpu-variant/H25` (their commits 9d4cfc6, 10ed05c, 1e95233 are recorded in the runs).
 
-**The GPU queue is oversubscribed; work goes to the CPU queue** (the user, 2026-12-04). The CPU option (c362c1a, hpc.md §3):
+**The GPU queue is oversubscribed; work goes to the CPU queue** (the user, 2026-12-04). (Lifted 2026-12-23: preemptible GPU jobs are allowed again.) The CPU option (c362c1a, hpc.md §3):
 `ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh <id>` makes a checkout with Reactant's CPU-only build (its own first depot
 `env/julia_depot_cpu`); device lines then run on `cpu_array.sbatch` in standby on the CPU backend. Device tests: `sbatch
 hpc/jobs/devtest.sbatch <cpu checkout> <spec>`. New campaigns go to CPU where the measured rate fits 7 days.
