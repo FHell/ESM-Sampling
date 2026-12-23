@@ -78,7 +78,7 @@ The logarithm in the entries is left out (at most a factor 1.6). With exact dire
 
 ### Stages A and B (2026-12-23, night)
 Code `barrier/` (host prototype, not part of the packages); outputs `results/barrier/` (not versioned). Checked by the main session: the tests rerun (517 of 517), the sampler read against §1, τ recomputed with another estimator (batch means, `barrier/scripts/batch_tau.jl`): agrees within the errors.
-Stage A: all quantiles and means within 2.2 standard errors of quadrature, for $b=0$ and $b>0$. Exact mean cost at $b=0$ met on eight of the nine solvable systems of stage B to 0.1 %, and to about 0.2 % where the reference grid is coarser.
+Stage A: all quantiles and means within 2.2 standard errors of quadrature, for $b=0$ and $b>0$. Mean cost at $b=0$ against the exact value on the nine solvable systems of stage B: within 2.1 standard errors on eight (deviation at most 0.1 %, but 0.4 % for the independent steps at T = 64, whose error is 0.2 %); the short store at T = 4 096 is 0.07 % low, 3.4 standard errors against the finest reference grid run, about 1.7 with the grid error extrapolated.
 
 **τ of the slowest observable in passes** (one round = one pass; two far-apart starts, burn-in 1 000; one seed). $R$ over a factor 64 in size; passes at 2.5, fails at 8.
 
