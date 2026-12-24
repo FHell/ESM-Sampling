@@ -1,0 +1,12 @@
+# Campaign H46 (docs/campaigns.md, row H46; docs/system/hpc.md)
+id = "H46"
+commit = "d3f4a2aaaf9981a722cfe63e559cf74711fb6643"
+created = "2026-12-24T15:11:55+01:00"
+code = "/p/projects/coen/esm/campaigns/H46/code"
+runs = "/p/tmp/hellmann/esm/runs/H46"
+archive = "/p/projects/coen/esm/archive/H46"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do two chains with the same random numbers meet in every coordinate if the random pairs in time are left out after 150 rounds (E62)?"
+design = "barrier/scripts/coupled.jl solver=cg pairs=150, real 40 nodes x 24 h, k = 44, alpha = 0.85, tol 0.1, region 4, 1 200 rounds, tilted starts; tasks: burn 1, 2, net 1, 2 (form, seed)."
+rules = "X15 of theory/NEXT_EXPERIMENTS.md; predictions in docs/barrier_test.md, last section."
+submit = "in the pinned code: K=44 PAIRS=150 OUT=/p/tmp/hellmann/esm/runs/H46 sbatch --export=ALL barrier/scripts/e64_coupled.sbatch"
