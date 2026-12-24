@@ -967,3 +967,20 @@ Tables `campaigns/H48/table_ample.txt`, `scores_ample.txt`, `phs_modes_ample.txt
 - *Limit of the new measure:* a few scores (such as the gas score of one node) come out at 400 to 1 400 rounds. They are candidates for rare large values, which mislead a sum of lag differences; not looked into. The quantile does not depend on them.
 - **A second reservation** (theory session): all sizes shared one $\beta$ per euro, so the larger system was the warmer one relative to its cost ($n/\beta$ = 2.5, 5.1, 14 billion EUR at 40, 76, 256 nodes). Growth at a fixed relative gap to the optimum has not been measured.
 
+### E68, step 2: 76 and 256 nodes (H50, 20:37). Very fast, far too warm
+16 threads, 24 h; the reference is the LP's lower bound (loophole for reservoirs), so the excess is an upper limit:
+
+| | 76, β | 76, β separate | 76, 10β | 256, β | 256, β separate | 256, 10β |
+|---|---|---|---|---|---|---|
+| steps | 54 | 53 | 125 | 65 | 64 | 124 |
+| iterations in all | 938 | 1 152 | 6 889 | 1 170 | 1 251 | 3 612 |
+| iterations to 0.1: median / largest | 2 / 34 | 4 / 39 | | 3 / 39 | 4 / 36 | |
+| seconds (+ set-up 22, 75) | 30 | 29 | 129 | **62** | 56 | 314 |
+| cost above the reference | 8.3 % | 8.3 % | 1.16 % | **54.6 %** | 54.6 % | 5.8 % |
+| the same in n/β of the run | 1.63 | 1.63 | 2.28 | 1.79 | 1.79 | 1.91 |
+
+- *Rule:* time (30 minutes allowed, 2.3 used with the set-up) and iterations (below 200 and no growth: 60 to 65 near the centre at 40 nodes, 23 at 256) are good; the cost is not (1.2 n/β allowed). **Not "good" by the rule, for the temperature, not for the solver.**
+- **At the present β the ensemble is far from near-optimal at 256 nodes:** n/β is 19 billion EUR a year where the whole system costs 63. The centre builds 212 GW of batteries that the optimum does not have. This bears on every plan with moving capacities: β has to grow with the size (theory session's point 3 on the growth numbers). At 10β the capacities are near the reference (wind 177 against 174 GW, solar 474 against 475, gas 58 against 63, batteries 29 against 0).
+- *Predictions:* theory session: at most 1.6 times the iterations at 256 right (0.4 times); separate blocks 3 times as many wrong: no difference at 256 nodes; steps 40 to 90 right at β. Mine: under 30 minutes right.
+- Added, outside the rule: 100β at both sizes (H50).
+
