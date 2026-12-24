@@ -307,19 +307,21 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 
 **Rule.** *Mixing of the scores is shown at a size* if at most 2 % of the scores and none of the contrasts differ between the starts by more than three standard errors, and none by more than five. *Growth* of the 90 % quantile of τ, 40 → 256 nodes: at most 1.7 compatible with logarithmic growth, 2.5 or more fails; 365 → 2 920 steps: 1.8 and 2.8 (the thresholds of H35). Units whose score is zero in all states (never at the limit) are counted and left out.
 
-**Results (2026-12-24, 08:47; H36 at 256 nodes still running).** `barrier/scripts/scores_c.jl`; outputs `results/barrier/e54/h36_0745.txt`, `h35_0845.txt` (not versioned). $k=4$, followers anywhere, two seeds; 90 % quantile over the scores and contrasts of τ in rounds, mean of the seeds:
+**Results (2026-12-24, 08:47; 256 nodes of H36 added 09:47).** `barrier/scripts/scores_c.jl`; outputs `results/barrier/e54/h36_0745.txt`, `h36_256.txt`, `h35_0845.txt` (not versioned). $k=4$, followers anywhere, two seeds; 90 % quantile over the scores and contrasts of τ in rounds, mean of the seeds:
 
 | | 40 nodes | 76 | 256 | 40 nodes, 3 h | R in N, 40 → 256 | R in T |
 |---|---|---|---|---|---|---|
-| form without burning (gas, prices, stores), all | 14.9 ± 0.3 | 14.8 ± 0.3 | running | 14.2 ± 0.4 | | 0.95 ± 0.03 |
+| form without burning (gas, prices, stores), all | 14.9 ± 0.3 | 14.8 ± 0.3 | 21.6 ± 0.5 | 14.2 ± 0.4 | **1.45 ± 0.04** | **0.95 ± 0.03** |
+| – gas contrasts | 12.5 ± 0.6 | 13.8 ± 1.3 | 18.1 ± 1.7 | 12.6 ± 1.0 | 1.45 ± 0.15 | 1.0 ± 0.1 |
+| – price contrasts | 16.9 ± 0.5 | 18.5 ± 1.0 | 24.4 ± 1.8 | 14.8 ± 0.8 | 1.44 ± 0.11 | 0.9 ± 0.05 |
 | form that can burn (gas, prices only), all | 14.2 ± 0.5 | 14.3 ± 0.9 | 17.6 ± 0.4 | 14.8 ± 0.8 | **1.24 ± 0.05** | **1.04 ± 0.07** |
 | – gas contrasts | 12.3 ± 1.6 | 13.6 ± 2.1 | 17.1 ± 1.6 | 14.6 ± 2.6 | 1.4 ± 0.2 | 1.2 ± 0.3 |
 | – price contrasts | 13.2 ± 1.8 | 13.9 ± 1.1 | 18.0 ± 1.9 | 14.3 ± 2.1 | 1.4 ± 0.2 | 1.1 ± 0.2 |
 
-- **Mixing of the scores is shown** by the rule at every size evaluated, with one exception: at 3 h, seed 2 of the form without burning, 1 of 22 contrasts differs between the starts by 3.5 errors (none allowed above 3). No single score differs by more than 3 anywhere. With a dozen such runs of 22 to 26 contrasts one value beyond 3 is not surprising; the rule did not allow for that and stays as stated.
+- **Mixing of the scores is shown** by the rule at every size evaluated, with one exception: at 3 h, seed 2 of the form without burning, 1 of 22 contrasts differs between the starts by 3.5 errors (none allowed above 3). Of the single scores 2 to 3 of 1 066 differ by more than 3 at 256 nodes (0.2 %, 2 % allowed), none at the other sizes. With a dozen such runs of 22 to 26 contrasts one value beyond 3 is not surprising; the rule did not allow for that and stays as stated.
 - **Growth: compatible with logarithmic growth** in N (allowed 1.7) and in T (1.8).
 - Noise of the gas score of one state: median 0.05, 90 % 0.09 annual capital costs at 40 nodes (score in use 2.3), at 3 h 0.07 and 0.12. Gas is ample here (median mean score 0.01, at 3 h 0.16); scarce gas: E58.
-- Predictions: (a) right (correlation after 10 rounds below 0.2 for 90 % of the units); (b) **wrong**: the energy parts of reservoir hydro are not slow (τ about 10), the prices are the slowest (17); (c) right; (d) right.
+- Predictions: (a) right (correlation after 10 rounds below 0.2 for 90 % of the units); (b) **wrong**: the energy parts of reservoir hydro are not slow (τ about 10), the prices are the slowest (17, at 256 nodes 27); (c) right; (d) right by the rule, but there is a growth of about 1.45, close to that of $\log N$ (1.5).
 - Limits: states are 10 rounds apart, so a τ below about 10 is only bounded. The scores of stores carry a part of the order $T/(\beta k)$ from the volume of the walls, so their means are no values in EUR per MW.
 
 ### The worst ratio: settings, stated before the data (E55, X2 of theory/NEXT_EXPERIMENTS.md, 2026-12-24, 05:10)
