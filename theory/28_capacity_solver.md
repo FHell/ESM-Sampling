@@ -1,0 +1,83 @@
+# 28. Capacities in the cheap solver
+
+2026-12-24. Status: Prop. 24 is a short extension of Prop. 17, proved here, read by nobody else. Everything else measured on toy networks (`scripts/check_capacity_solver.py`), checked against the linear program. Nothing on the real system.
+
+## In short
+- A capacity touches every step of the year. That was the open worry for everything with free capacities: the joint draw of [23](23_prices.md) §23.5 and the optimiser of [16](16_optimiser.md). A border of all capacities is dense: 42 000 columns at 10 000 nodes of the toy.
+- **It can be iterated like the stores.** The cheap solver of [18](18_reach.md) (steps exact, chains over the year per tile of nodes) takes the capacities of a tile into the same block as the levels of its stores. **Iterations: 12, 11, 11, 13, 16 at 36, 64, 100, 144, 256 nodes, and no growth from 24 to 384 steps.** No factor of the year, no dense matrix of all capacities.
+- **Together is what counts.** Separate blocks for levels and for capacities are each good alone, but not for both: 19, 39, 55, 98, 154 iterations from 16 to 144 nodes. The coupling of a store's level to its own power, and to the units around it, must be inside the block.
+- **Limit: the cold.** Iterations grow faster the colder: 11, 47, 160 at 64 nodes for gaps to the optimum of about 12, 1 and 0.1 %. At 1 % they stay between 38 and 63 from 36 to 256 nodes. About one direction per node resists; no cheap cure found.
+- *Use:* near-optimal capacities, dispatch and prices for a whole year with a known gap, from some 40 to 60 solves; and the joint draw at one temperature at any size. The wide capacity ensemble at two temperatures still needs [27](27_long_capacity_steps.md).
+
+## 28.1 The block
+After elimination of the inside of every step (angles, units, dumps) the unknowns are the levels $e$ and the capacities $c$ (gas, wind, store power, lines):
+$$A=\sum_tR_t^\top F_tR_t+\Lambda,\qquad R_t(e,c)=(e_{t+1}-e_t,\,c).$$
+$F_t$ is the energy of a step for a given level change and given capacities, $\Lambda$ holds the level limits $0\le e\le Ep$ and the bounds of the capacities. Divide the nodes into tiles; stores and units belong to the tile of their node, a line to that of one end. $\hat F_t$: the part of $F_t$ inside the tiles. $\hat A$: the same for $A$.
+
+**Proposition 24.** *$\hat A=\sum_tR_t^\top\hat F_tR_t+\Lambda$. It is positive definite, and if $\hat F_t\le K_tF_t$ and $F_t\le p_t\hat F_t$ for every step, all eigenvalues of $\hat A^{-1}A$ lie in $[1/K,p]$, with $K=\max_tK_t$, $p=\max_tp_t\le$ the number of tiles. $T$ does not appear.*
+
+*Proof.* $R_t$ takes the variables of a tile to variables of the same tile, so taking the part inside the tiles commutes with $R_t^\top\cdot R_t$ and with the sum. $\Lambda$ couples a level only with the power of its own store, so it lies inside. The blocks of $\hat A$ are principal blocks of $A$, hence positive definite. The inequalities add up; $K,p\ge1$ takes care of $\Lambda$. A form is at most the number of blocks times its block part (Cauchy–Schwarz). $\square$
+
+- *One block* is a chain over the year with a border: for $s$ stores and $d$ capacities of a tile factor $\hat C$ (levels), solve $\hat C^{-1}\hat K$ ($d$ right-hand sides), factor $\hat P-\hat K^\top\hat C^{-1}\hat K$.
+- **Take whole blocks only.** Leaving out some couplings inside a tile, or using more of the capacities' matrix than of the levels', gives a matrix that need not be positive definite. Both were tried, both broke down.
+- *The bound is loose.* 64 nodes, 24 steps: single steps give $K_t$ around 80, the year has 9. At $\beta\times10$ 3 000 against 240. What is soft in one step is stiff in another, and the capacities feel the sum. A bound that uses the sum is missing.
+
+## 28.2 Iterations
+Square grid with voltage law, cyclic time, stores at a quarter of the nodes; gas, wind, store power and lines free; tiles of 4 × 4 nodes; $k=28$ to 34, $\alpha=0.8$, 60 to 400 rounds from the centre. Iterations until the error is 0.1 in the energy norm, a tenth of the spread of one coordinate (22, Prop. 19); median over the last two thirds.
+
+| nodes (capacities), 24 steps | together | apart | apart, capacities diagonal |
+|---|---|---|---|
+| 16 (60) | 1 (one tile) | 19 | 28 |
+| 36 (141) | **12** | 39 | 55 |
+| 64 (256) | **11** | 55 | 70 |
+| 100 (405) | **11** | 98 | |
+| 144 (588) | **13** | 154 | |
+| 256 (1 056) | **16** | | |
+
+- *More steps, 36 nodes:* 12, 9, 13 at 24, 96, 384 steps.
+- *Larger grids, few steps:* 8, 15, 17, 21 to 26, 17 at 64, 144, 256, 400, 576 nodes × 6 steps; 17, 15, 19 at 144, 256, 400 × 12. So **a slow growth remains,** perhaps ending at some hundred nodes. For 10 000 nodes I would expect 20 to 35.
+- *Tiles of 2 × 2* (one store each), 12 steps: 9, 16, 22, 19 at 16, 64, 144, 256 nodes.
+- *Gas mostly at an eighth of the nodes:* 10, 9, 12 at 36, 64, 100.
+- *With the other part frozen:* levels alone 6, capacities alone 9 at 64 nodes. So neither part is hard, only what links them.
+- *Right answer:* all variants give the same chain. Optimum by HiGHS 640.91 million € (36 × 24); mean cost of the sampler 716.9 at $\beta$, 648.2 at $10\beta$, 641.8 at $100\beta$: 11.9, 1.1, 0.14 % above, near (variables)/$\beta$.
+- **Short runs mislead:** in the first rounds from the centre "apart" needed only half as many. Count iterations on states that have arrived.
+- **Round-off:** a distance of $10^{-6}$ MW has a weight of $10^{12}$; the blocks, differences of such numbers, then lose all digits and the factorisation breaks (once in 150 to 250 rounds). Cure: cap the weights at $10^6$ *inside the preconditioner only*. The matrix itself is applied with the true weights, so the draw stays right; it costs a few iterations in those rounds.
+
+## 28.3 The cold
+| factor on $\beta$ | gap | iterations at 64 nodes × 24 | the same at other sizes | smallest eigenvalue | eigenvalues below 0.1 (of 640) |
+|---|---|---|---|---|---|
+| 1 | 12 % | 11 | see above | 0.11 | 0 |
+| 10 | 1.1 % | 47 | 47, 38, 63 at 36, 100, 144 nodes; 62 at 256 × 12; 40, 61 at 36 × 96, × 384 | $4\cdot10^{-3}$ | 24 |
+| 100 | 0.14 % | 160 | about 140 at 36 | $4\cdot10^{-4}$ | 44 |
+| 1 000 | | about 400 | | $4\cdot10^{-5}$ | 52 |
+
+- The smallest eigenvalue falls like $1/\beta$, but **the number of small ones levels off**, at about one per node, a little more with more steps (62 instead of 46 for four times as many).
+- *Which directions?* Capacities exchanged between tiles, with the levels of all tiles following. A second level for all capacities of the grid (Galerkin, so always positive definite) brings the square root of the condition number from 102 to 8 at $100\beta$ if **all** levels follow exactly, but only to 76 if just those of the own tile do. With 96 steps even the exact version leaves 43, from the levels alone. One extra unknown per tile and step: no effect.
+- So a solve at a gap of 1 % costs about 4 times that at 12 %, one at 0.1 % about 14 times. An optimiser that wants 0.01 % needs something else for the last stretch (a crossover to a vertex, or a direct solver for the few limits still undecided).
+
+**Where is the real system on this scale?** What counts is $\beta$ times money per variable, and the toy has only 100 to 2 000 MW of load per node. One comparison: with fixed capacities the toy needs 6, 19, 36 iterations at factors 1, 10, 100, the real system 12 to 22 at 40 to 256 nodes (E64). **So the real 40 to 256 nodes are near factor 10;** at 10 000 nodes the load per node is that of the toy, factor 1. *A rough reading.* Expect 40 to 70 iterations with free capacities at 40 to 256 nodes.
+
+## 28.4 Cost at $N=T=10\,000$
+Stores at a quarter of the nodes, 4.2 capacities per node, tiles of 16 nodes (4 stores, 68 capacities), 625 tiles.
+
+| per round | operations | |
+|---|---|---|
+| parts of $F_t$ inside the tiles, all steps | $\sim2\cdot10^{13}$ | as in 18 §18.1: a capacity touches only its own node (a line two), so the same entries of the inverse as for a store at every node |
+| $\hat C^{-1}\hat K$ and the borders | $\sim1.5\cdot10^{11}$ | |
+| 30 iterations | $\sim10^{12}$ | |
+| stored, single precision | 14 GB | $\hat K$ and $\hat C^{-1}\hat K$, $2T\,s\,d$ numbers per tile |
+
+- Compared with a border of all capacities: 42 000 solves of the year, $\sim10^{15}$ operations.
+- **Linear in $T$; $N^{1.5}$ in space from the factor of the steps,** as before. *GPU:* tiles and steps side by side; the chains in time by cyclic reduction (18).
+- Memory grows with stores × capacities per tile. With several stores per node, as in the real system, smaller tiles are needed; they cost up to 1.7 times the iterations.
+
+## 28.5 What it is good for
+1. **Near-optimal capacities at sizes where the linear program is out of reach.** The centre needs 24 to 62 Newton steps here (more with more steps of the year: 24, 34, 49 at 24, 96, 384), each one solve. On the real 256 nodes × 365 steps a solve with 22 iterations takes 0.6 s on 16 threads (E64). With 60 iterations and 60 steps that is **a few minutes** for a gap near $n/\beta$; HiGHS took 10 to 13 hours for the optimum (16 §16.3). An estimate from toys: X19 in [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md).
+2. *Joint draws at one temperature* at any size, 20 to 35 rounds per independent capacity state (23 §23.5).
+3. *For the long steps* (27): the block of a tile contains the stiffness of its capacities with the dispatch following. That could replace the widths learned in the first third of a run. Not tried.
+4. *What it does not do:* the wide ensemble at $\beta_k=10^{-3}\beta_v$. There the capacities move much further than one Gaussian reaches.
+
+## 28.6 Open
+- A bound for $K$ that uses the sum over the year.
+- The cold: a second level whose levels follow cheaply across tiles.
+- Does the growth with the grid end? And a real grid with its few strong corridors.

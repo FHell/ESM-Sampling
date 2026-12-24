@@ -34,6 +34,7 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | [25_same_numbers.md](25_same_numbers.md) | two chains with the same random numbers meet in every coordinate, by $e$ in 30 to 50 rounds on the toy networks; a test of mixing without statistics, proposed for the real system |
 | [26_skipping_walls.md](26_skipping_walls.md) | **Prop. 22**: walls of the stores that the other auxiliary variables imply need no variable; exact, never slower. The last quantity that grew with the length of the year no longer does. **Prop. 23**: a bound without $T$ and $E$ for a store with a fixed pattern |
 | [27_long_capacity_steps.md](27_long_capacity_steps.md) | **capacities at their own temperature by few long steps**: 100 to 500 rounds per independent state on toys, independent of the ratio of the temperatures; checked against a known law; the steep wall that limits the step, and a free alarm for it |
+| [28_capacity_solver.md](28_capacity_solver.md) | **free capacities without a dense border**: a tile's capacities and store levels in one block, 11 to 16 iterations per solve on toys up to 256 nodes (Prop. 24: a bound without $T$); near-optimal capacities in minutes instead of a linear program (X19); dearer the colder |
 
 ## Verdict (2026-12-23)
 
@@ -53,10 +54,10 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | hard walls, one balance, a partner unit that all exchanges go through: the partner at its limit and all others pressing on it, or equal costs with the largest unit as partner | relaxation in at most 4 sweeps for all capacities, costs and temperatures | proved (06, Theorem 5) |
 | hard walls, one conservation law, equal boxes, random pairs | $O(n\log n)$ draws, the rate of the simplex | proved on paper (02 §2.1) |
 | smooth terms, any network and losses | joint exchanges in the basis of largest volume: the bound contains only the condition number of the compensating coordinates | proved (05, Theorem 6) |
-| **the whole dispatch, rounds with a Gaussian second step** | one solve per round at any $b\ge0$, exact; for $b>0$ $\tilde O(1/b)$ solves per independent sample, from a warm start | **proved** (22, Theorem 16), not refereed. For $b=0$ the number of rounds stays open |
+| **the whole dispatch, rounds with a Gaussian second step** | one solve per round at any $b\ge0$, exact; for $b>0$ $\tilde O(1/b)$ solves per independent sample, from a warm start | **proved** (22, Theorem 16; refereed, reviews/06). For $b=0$ the number of rounds stays open |
 | **the whole dispatch, step 2 of a round as one trajectory** | $\tilde O(n^{1/4})$ solves per round at any $b\ge0$; $\tilde O(n^{1/4}\max(1,1/b))$ solves per independent sample for $b>0$, from a warm start; linear in $T$ only up to $T^{1/4}$ | **proved** (20, Theorem 14; refereed, reviews/05). For $b=0$ the number of rounds stays open |
 | **one store with given prices at $b=0$** | rounds with an exact second step: number independent of $T$ and store size | **proved** for a constant price and free ends (21, Theorem 15; refereed, reviews/05), computed for other prices, open for the cyclic year |
-| **grid with stores over $T$ steps at $b=0$, stores with finite memory** | rounds bounded by a constant of one window of $2L$ steps, no $T$ | **proved** (24, Theorem 21; not refereed). The constant is useless as a number; seasonal stores are not covered |
+| **grid with stores over $T$ steps at $b=0$, stores with finite memory** | rounds bounded by a constant of one window of $2L$ steps, no $T$ | **proved** (24, Theorem 21; refereed, reviews/07). The constant is useless as a number; seasonal stores are not covered |
 | **the present ensemble** ($b=0$): hard walls *and* Kirchhoff's voltage law on a mesh *and* storage losses | $n\log n$ is not excluded for the dispatch, but cannot follow from linearity alone (08, Theorem 9); not covered by Theorems 2, 3 and 5. At 40 nodes harmless for six of seven observables (11 §11.5) | **open** |
 
 *Draws are not operations.* The theorems count draws; a long exchange that re-routes every line costs $O(N)$. With single pairs, a budget of $O(N\log N)$ per step cannot relax the coarse modes, for any partner law (01 §1.6, a bound that holds for the true
@@ -108,6 +109,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_coupled_kink.py` | 25 §25.5: two chains with equal numbers, one store with and without the kink of the form without burning | 2 min |
 | `scripts/count_selected.py` | 18 §18.1: operations for the joint blocks of the stores: half solves, selected inversion, regions along the dissection | 10 s |
 | `scripts/check_links.py M NLINKS ROOM K A [Z]` | 26 §26.6: flows over DC links, rounds alone, with a fixed list of limits, with one exact draw per link | 1–3 min |
+| `scripts/check_capacity_solver.py M T E K ROUNDS A [cold=Q] [region=W] [cap=...] [apart] [few] [lp] [spec]` | 28: capacities and dispatch in one draw by conjugate gradients; optimum by HiGHS; spectrum of the preconditioned matrix | 1 s to 5 min |
 | `scripts/check_long_steps.py R EPS [relax=3] [steps=3000] ...` | 27: long capacity steps of two units against quadrature | 1–5 min |
 | `scripts/check_capacity_network.py long R EPS M T E K ROUNDS A [SEED] [relax=3] [cold=Q] [high\|low]` | 27: the same on a network | 1–10 min |
 | `scripts/check_langevin.py` | 14: variance with a lagging dispatch, noise, one gas unit | 3 s |

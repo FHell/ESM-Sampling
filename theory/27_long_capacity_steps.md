@@ -1,13 +1,13 @@
 # 27. Long capacity steps at two temperatures
 
-2026-12-24. Status: estimates in a quadratic model, and tests on toys: one node against a law known by quadrature (`scripts/check_long_steps.py`), small networks (`scripts/check_capacity_network.py long`). Nothing on the real system. Read by nobody else.
+2026-12-24. Status: estimates in a quadratic model, and tests on toys: one node against a law known by quadrature (`scripts/check_long_steps.py`), small networks (`scripts/check_capacity_network.py long`). Nothing on the real system. §§27.1–27.2 refereed ([reviews/08](reviews/08_skipping_long_steps.md)); the second row of the table there was wrong and is repaired, and how few rounds suffice after the drag is an observation, not derived.
 
 ## In short
 - The capacities have their own temperature, $r=\beta_k/\beta_v\approx10^{-3}$. The chain of [23](23_prices.md) §23.4 moved them a little in every round, and with many capacities it needed 400 to over 1 000 rounds.
 - **Better: few long steps.** Move all capacities by a fifth of their width, drag the dispatch along, take three rounds for the prices, next step. On networks with 32 to 194 capacities **about 100 to 400 rounds per independent state of a typical capacity, for every $r$ from $10^{-2}$ to $10^{-4}$**, no growth with the number of steps. The rounds per step do grow with the nodes, slowly (§27.5).
 - The noise of the prices does not matter at small $r$, and the dispatch only has to *arrive*, not to be sampled for long.
 - **What limits the step is a wall of the capacities' own law:** where supply stops covering the peak, the cost rises steeply. Steps of 0.4 widths run into it and heat the chain (mean off by more than a spread), *without a single refusal*. At 0.2 the means are off by up to 0.1 spreads on one node and about 0.4 for the total cost of the network, at 0.1 by nothing visible and about 0.1.
-- **Free alarm:** the mean squared velocity must be 1. It was 1.1 to 2.9 wherever the result was clearly wrong.
+- **Free alarm:** the mean squared velocity must be 1 (or a little less, §27.3). It was 1.1 to 2.9 wherever the result was clearly wrong.
 - An accept test does not repair long steps: at 0.2 it costs more than it gains, at 0.4 the chain sticks.
 
 ## 27.1 The step
@@ -26,14 +26,17 @@ In a quadratic model: $U''=rH$, $H=-\partial^2\log Z$, $\sigma=1/\sqrt{rH}$, fri
 | error | size | at $r=10^{-3}$ |
 |---|---|---|
 | noise of the prices heats by the factor $1+\dfrac{\epsilon^2\sigma^2r^2\mathrm{Var}\,\bar s}{2\gamma\epsilon}$ | $\le1+\dfrac{\epsilon}{2\gamma}\,r\,\dfrac{\tau_sP}{nH}$ | nothing, unless $\tau_sP/H$ is in the thousands |
-| dispatch not yet arrived, distance $\chi^2$ of its law from the right one, factor $\varrho$ per round | force wrong by $\le\sqrt{r\,\chi^2P/H}\;\varrho^n$ in units of $1/\sigma$ (Cauchy–Schwarz) | a few rounds |
+| dispatch not yet arrived, distance $\chi^2$ of its law from the right one, factor $\varrho$ per round | force wrong by $\le\sqrt{r\,\chi^2P/H}\;\varrho^{n_0+1/2}\,\frac1n\sum_{i<n}\varrho^i$ in units of $1/\sigma$ (Cauchy–Schwarz; $n_0$ exact rounds thrown away, then $n$ averaged) | small only if $\chi^2$ is not huge |
 | step length | $\propto\epsilon^2$, factor given by the steepest place of $U$ | **decides** |
+
+- *Second row:* here $n_0=0$, so averaging more rounds removes this error only like $1/n$; throwing the first ones away removes it like $\varrho^{n_0}$. Valid for $\alpha=0$; with reflections $\varrho$ is a rate for late rounds only.
+- *$\chi^2$ after the drag is not known.* Without a drag it would be hopeless: one capacity step is $\delta^2H=\epsilon^2/r=40$ squared spreads of the dispatch, $\chi^2\sim e^{40}$. That the drag brings it down to a moderate number is an assumption; what supports it is that one round of prices was as good as three and ten as good as three (§27.3, below).
 
 So the smaller $r$, the less exact the prices have to be; what remains is the way itself. In widths it is the same for every $r$; the drag needs more rounds for a longer way in MW, but only slowly.
 
 **Compared** (rounds per independent capacity state): Langevin with a small step per round $4/(Jr)$; with momentum $4/\sqrt{Jr}$, and at least $40\,\tau_d$ because of the lag (23 §23.4); long steps $\approx\tau_\kappa(\epsilon)\times(\text{drag}+3)$ without $r$.
 
-*The lag* is a force proportional to the velocity: it adds to the friction without adding noise, and cools by about its ratio to $\gamma$. After two calm rounds nothing of it was seen; fresh variables after the drag or ten rounds instead of three changed nothing.
+*The lag* (prices at the new capacities, dispatch still behind) is a force against the velocity, $-V_{\kappa x}V_{xx}^{-1}V_{x\kappa}\Delta\kappa$ in a quadratic model: it adds to the friction without adding noise, and cools by about its ratio to $\gamma$. (A price that belongs to the *old* capacities does the opposite and heats, 23 §23.4; the bound $40\,\tau_d$ above is for that case.) After two calm rounds nothing of it was seen; fresh variables after the drag or ten rounds instead of three changed nothing.
 
 ## 27.3 Against a known law
 One node, 48 hours, base and peak unit, shortage at 3 000 €/MWh, no stores; law of both capacities by quadrature. 64 chains × 1 000 steps, $k=20$, $\alpha=0.8$. The peak unit is the harder one: its law is one-sided, wall on one side, slow decay on the other.
@@ -47,6 +50,8 @@ One node, 48 hours, base and peak unit, shortage at 3 000 €/MWh, no stores; la
 | | 0.3 | **+0.62** | 1.44 | 1.13 / 1.54 | 49 |
 | | 0.4 | **+1.33** | 1.79 | 1.45 / 2.92 | 19 |
 | 0.001 | 0.2 | +0.12 ± 0.02 | 1.03 | 1.05 / 1.09 | 22 |
+
+*On the alarm:* for a harmonic force this splitting has the right positions but the squared velocity $1-\epsilon^2\omega^2/4$ ($\omega$: frequency in units of the width; 0.99 at $\epsilon=0.2$, 0.91 if $\omega=3$). So a value above 1 is a sure sign of an error, a value of 1.00 no certificate.
 
 Right up to 0.2, then a sharp end. The method does not fail by its noise: one round of prices instead of three gave the same (+0.12).
 

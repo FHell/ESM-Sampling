@@ -1,7 +1,7 @@
 # Next steps: approaches, and the experiments that would decide between them
 
 2026-12-24. For an agent that sets up the experiments and does not know the earlier conversations. Rules of the project: [../CLAUDE.md](../CLAUDE.md). The mathematics: [HANDOVER.md](HANDOVER.md). The running test of the new sampler: [../docs/barrier_test.md](../docs/barrier_test.md) (E51). The present sampler: [../docs/move_ladder.md](../docs/move_ladder.md).
-The labels X0 to X18 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
+The labels X0 to X19 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
 All predictions and rules below were written before the data. They are not edited afterwards; outcomes go below them.
 
 ## In short
@@ -76,6 +76,7 @@ I and II belong together: I alone stops at about 1 000 nodes. III is the fallbac
 | **X16** | leave out the variables of implied store walls | E61's code, one selection before the factor | as one setting of E61 | I, II, **before the solver** |
 | **X17** | long capacity steps at two temperatures | the solver of E64, prices of X14 | one run of some 10 000 rounds per setting | IV, after the solver |
 | **X18** | one exact draw per link and step | a table links × lines | small | only with free line or link capacities |
+| **X19** | near-optimal capacities from the solver of E64, capacities inside its blocks | E64's code plus a border per block | minutes per year | VI; also starts and capacities for other runs |
 
 ### X0. Additions to the 40-node test (E51, stage C)
 Its settings and rules are fixed and stay as they are. To add before the long runs start (the script keeps the last state only):
@@ -297,6 +298,8 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 
 **Rule.** *Use it* if no observable is slower than before beyond the errors and one kind of level is at least 1.3 times faster. *Drop it at daily steps* otherwise, but try again at hourly steps, where nearly all stores are long.
 
+**Outcome 2026-12-24 (H42, 40 nodes × 365, $k=34$): dropped at daily steps.** Slowest single store value 16 ± 2 against 24 ± 8 and 27 ± 5 (burning), 28 ± 8 against 33 ± 9 and 31 ± 5 (without); contrasts no faster. My prediction (levels and hydro contrast 1.5 times faster) is not confirmed; the acceptance fell only because of the old factor. *Why the toys promised more:* there the length of a store is 20 to 60 steps of full power, at daily steps only reservoirs are that long, and with 365 steps their walls are repeated too rarely to matter much. **Next:** one run at 3 h with conjugate gradients (2 920 steps), beside the same line without the rule. *Prediction, before data:* slowest single store value at least 1.3 times faster (55 %), nothing slower (80 %). Same rule. If it fails there too, the rule waits for hourly steps.
+
 ### X15. Do two chains meet?
 **Question.** How fast do two chains with the same random numbers approach each other on the real system, in every coordinate? ([25](25_same_numbers.md); added 2026-12-24, before any data on it.)
 
@@ -305,7 +308,7 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 **Prediction.** Root mean square below 0.1 within 200 rounds (55 %). Falls by $e$ in 30 to 100 rounds (65 %). The last to meet are levels of large reservoirs or pumped stores and their contrasts between seasons (70 %).
 
 **Rule.** *Mixing at a fixed weather year is shown at this size* if both pairs come below 0.1 in all kinds of coordinates (median over each kind) and the largest single difference below 1. *Not shown* if the distance stops falling above 0.3 without refusals being the cause. Growth: the same at 76 and 256 nodes, at most 1.7 times the rounds from 40 to 256.
-**Outcome 2026-12-24 (E62, form without burning, $k=34$ and 40): not met.** Smallest root mean square 0.27 to 0.30, the prediction (below 0.1 within 200 rounds) failed. Two causes found on toys, both properties of the test: the kink of that form and one-sided refusals ([25](25_same_numbers.md) §25.5). **Amended before the next data:** the form that can burn, solves without round-off refusals, $k=40$; $\alpha=0.7$ beside 0.85 if there is room. *Prediction:* root mean square below 0.1 within 300 rounds if one-sided refusals are rarer than one in 150 rounds (70 %). For the form without burning this test cannot show mixing; its observables and scores decide. **Outcome (H44): prediction failed,** the distance stops at 0.20 also in the burning form, because of the pairs in time (25 §25.5). Repeated without pairs as H46.
+**Outcome 2026-12-24 (E62, form without burning, $k=34$ and 40): not met.** Smallest root mean square 0.27 to 0.30, the prediction (below 0.1 within 200 rounds) failed. Two causes found on toys, both properties of the test: the kink of that form and one-sided refusals ([25](25_same_numbers.md) §25.5). **Amended before the next data:** the form that can burn, solves without round-off refusals, $k=40$; $\alpha=0.7$ beside 0.85 if there is room. *Prediction:* root mean square below 0.1 within 300 rounds if one-sided refusals are rarer than one in 150 rounds (70 %). For the form without burning this test cannot show mixing; its observables and scores decide. **Outcome (H44): prediction failed,** the distance stops at 0.20 also in the burning form, because of the pairs in time (25 §25.5). Repeated without pairs as H46. **Outcome (H46): met in the form that can burn,** both pairs of chains, 40 nodes × 365: root mean square 0.004 and 0.012, largest single difference 0.16 and 0.41, below 0.1 from round 210 and 230 on. The last to meet are hydrogen levels. Without burning not met (medians below 0.02 and 0.08, largest difference 1.6 and 1.7); that small rest is the kink. *By this rule mixing at a fixed weather year is shown at 40 nodes* for the burning form, with the pairs used in the first 150 rounds only. Not shown: growth with size.
 
 ### X17. Long capacity steps on the real system
 **Question.** How many rounds per independent set of capacities on the real 40 nodes at the project's $\beta_k/\beta_v$? ([27](27_long_capacity_steps.md); added 2026-12-24, before any data on it. Only after the solver of E64, and only if the project owner wants moving capacities now.)
@@ -320,6 +323,24 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 **Question.** Do the flows over DC links relax with one exact draw per link and step along its circulation? ([26](26_skipping_walls.md) §26.6; added 2026-12-24, after τ of 38 to 72 rounds was reported.) **Only when lines or links have free capacities**, or something else needs these flows.
 
 **Prediction.** Median $\tau$ of link flows below 10 rounds (75 %), nothing else changes. **Rule.** Use it if so.
+
+### X19. Near-optimal capacities from the solver of E64
+**Question.** Does the solver keep its few iterations when the capacities are free, on the real system? ([28](28_capacity_solver.md); added 2026-12-24, before any data.) If so, near-optimal capacities at 256 nodes cost minutes instead of the 10 to 13 hours of HiGHS, and sizes come within reach where no linear program can be solved. It replaces step 2 of X10.
+
+**Set-up.** One temperature, no sampling. Newton steps with shortened way to the minimum of $\beta\,\text{cost}-\sum\log u$ over dispatch **and** capacities, from any interior start. The solver of E64; its blocks (4 store nodes) get the capacities of their nodes as a border. *Whole* principal blocks (28 §28.1), weights capped inside the preconditioner (28 §28.2).
+1. 40 nodes × 365 at the present $\beta$ and at $10\beta$: cost against the known optimum; iterations to a relative error of $10^{-4}$ in every Newton step; the same with levels and capacities in separate blocks.
+2. 76 and 256 nodes at the present $\beta$.
+
+**Prediction.** Cost within 20 % of (number of variables)/$\beta$ above the optimum (75 %). Median iterations to an error of 0.1 at the centre 40 to 70 at 40 nodes (55 %), at most 1.6 times that at 256 (65 %); separate blocks at least 3 times as many at 256 (75 %). 40 to 90 Newton steps (70 %). At $10\beta$ 2 to 4 times the iterations (70 %).
+
+**Rule.** *Good* if 256 nodes take less than 30 minutes on 16 threads and the cost is where the first prediction puts it. *Not good* above 200 iterations in the median, or if they more than double from 40 to 256 nodes. **When:** after H45 and H47; it needs no new decision about the ensemble, and capacities made this way are ordinary input for all other runs.
+
+### Rounds at optimal capacities (H47, proposed by the measuring session)
+Line draws at the optimal capacities are slow in the contrast of the pumped storage: 36 to 42, 80 and 121 passes at 40 nodes, 256 nodes and 3 h, against 22, 30, 23 with ample gas (H39).
+
+**What the theory says** (2026-12-24, before data). A line draw moves one store and a few partners. When gas is scarce, few units have room in the dear steps, so moving energy there means moving other *stores* against it: the wanted direction is a joint one of many stores and steps, and a line meets a wall in it soon. A Gaussian round draws all of them at once and does not care how many units a direction has. What slows a round is a direction held by many limits of similar room (26 §26.6), and scarcity does not add such limits. *Toy* (`check_gauss_network.py`, gas at 1.2, 0.35, 0.25 of the load, $k=30$): the contrast of the stores over the half years and left–right takes 30, 29, 21 rounds (16 nodes × 96) and 22, 22, 19 (49 × 48).
+
+**Prediction.** Pumped storage contrast with the rounds at optimal capacities at most 1.5 times its rounds with ample gas at 40 nodes (70 %), at most 2 times at 3 h (60 %). Seconds per independent state of it at most a tenth of the line draws' at 256 nodes (65 %).
 
 ### X13. Rounds with a Gaussian second step
 **Question.** Does one Gaussian draw of the whole year per round ([22](22_gaussian_rounds.md)) replace all line draws on the real system? (Added 2026-12-24. **Before more work on far directions:** it needs no directions, so if it works, E59, E60 and X11 are no longer needed.)
