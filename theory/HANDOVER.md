@@ -40,8 +40,8 @@ The list from before that check:
 | **Theorem 21 (24), Props. 18, 19 (22), 20 (23)**: refereed and correct, Theorem 21 after a repair for the open year ([reviews/07](reviews/07_prices_memory.md)) | a bound for the error $e$ of Prop. 20 is missing |
 | **Props. 22, 23 (26)**: refereed and correct after small repairs ([reviews/08](reviews/08_skipping_long_steps.md)) | 22 (2) is about the integrated autocorrelation time only; no bound on refusals when walls are skipped. The estimates of 27 §27.2 are repaired, but how few rounds suffice after the drag is only observed |
 | **Props. 24 (28), 25 (25), 26, 27 (29)**: refereed and correct after small repairs ([reviews/09](reviews/09_price_function.md)) | 24: the bound is loose by a factor of 10 and more. 26 (3) was wrong as first written; the lower bound in 26 (2) is the referee's. How close the draws are to the flat law is measured on toys, no bound |
-| **Prop. 29 (29 §29.9)**: the mean of a flat law is the centre with weights price × mean distance, in [0, 1], sum $n$ | proved, checked on random polytopes and toy grids, *not refereed* |
-| **Prop. 28 (29 §29.8)**: weights with an exponent, convexity, curvature, upper bound, exact response on cubes, simplices, balls | checked by finite differences and closed forms, *not refereed* |
+| **Prop. 29 (29 §29.9)**: the mean of a flat law is the centre with weights price × mean distance, in [0, 1], sum $n$ | refereed ([reviews/10](reviews/10_weights.md)); checked on random polytopes and toy grids |
+| **Prop. 28 (29 §29.8)**: weights with an exponent, convexity, curvature, upper bound, exact response on cubes, simplices, balls | refereed, repairs taken in ([reviews/10](reviews/10_weights.md)); the recipes built on it are measured on toys |
 | Theorem 1 (01) | the regularity step is only sketched |
 | Theorems 9, 10, Prop. 7 (08 §8.5, 10 §10.1–10.2) | the counterexample and why it does not fit on a grid |
 | Prop. 8 (10 §10.4) | leading order in $1/k$ only, not a proof |
