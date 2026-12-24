@@ -69,6 +69,8 @@
 | Cui, Tong, Zahm 2024, [2410.11771](https://arxiv.org/abs/2410.11771); Tong, Morzfeld, Marzouk 2019, [1908.09429](https://arxiv.org/abs/1908.09429) | locality of marginals; MALA within Gibbs for local targets | A |
 | Klartag 2023, [2303.14938](https://arxiv.org/abs/2303.14938) | KLS up to √log n: a log-concave law with unit covariance has a Poincaré constant O(log n), without smoothness | A |
 | Kook et al. 2022, [2202.01908](https://arxiv.org/abs/2202.01908), [2210.07219](https://arxiv.org/abs/2210.07219) | Riemannian HMC with a barrier in polytopes: rates that do not depend on their shape, polynomial in the dimension | A |
+| Beskos et al. 2010, [1001.4460](https://arxiv.org/abs/1001.4460) | Hamiltonian Monte Carlo in high dimension: step size $n^{-1/4}$ for independent coordinates, best acceptance 0.651 (theory/19) | A |
+| Chen, Gatmiry 2023, [2304.04724](https://arxiv.org/abs/2304.04724) | Hamiltonian Monte Carlo with accept test: about $n^{1/4}$ gradients from a warm start for smooth enough laws with isoperimetry (theory/19) | A |
 
 ## Line expansion
 | paper | gives | read |

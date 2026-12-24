@@ -61,8 +61,9 @@ All directions are computed from $r$ alone, also the regions' common responses $
 *Exact*, because the moments only speed up the evaluation of the true density; the decision is the same as without them. **What is not allowed:** to split the acceptance into factors that depend on the state at which the moments were taken. An expansion around $k/r_a$, which depends on $r$ only, would be allowed.
 *Cost per pass:* per store and step the near limits plus $O(q^2)$; per region and step $O(Nq^2)$ for the moments. With regions of about $\sqrt N$ nodes $O(TN^{3/2}\log T)$; with nested regions, each responsible for the ring between itself and its parent, $O(TN\log N\log T)$. Open: how often step 3 needs the full sum, and whether $q=4$ holds at larger sizes.
 
-**Order of work.** Directions with followers anywhere first, as planned in X5: they show whether the passes behave. The far moments are an acceleration of the same sampler with nearly the same directions and can come later.
+**Order of work.** Directions with followers anywhere first, as planned in X5: they show whether the passes behave. (Another way to far followers, without any direction: a trajectory for all coordinates, [19](19_solver_ideas.md).) The far moments are an acceleration of the same sampler with nearly the same directions and can come later.
 **Prediction for X5 with followers anywhere** (2026-12-24, before its data): at most twice the passes of the full elimination tree at every size tested (65 %).
+**Outcome** (E53, H35): right. 1.0 to 1.2 times on the synthetic grids up to 256 × 64, without growth; 0.45 instead of 5.1 s per round on the real 40 nodes.
 
 ## 18.4 What it means for the optimiser
 Note 16 assumed 200 iterations per Newton step. At the sampler's temperature 10 to 45 are enough, with a proved bound. Two things are still missing, and they are the ones named there: **much colder** $\beta$ (does $K$ stay bounded?), and **free capacities**. Both are X10; its preconditioner is now this one.

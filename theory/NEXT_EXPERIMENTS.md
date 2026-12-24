@@ -1,7 +1,7 @@
 # Next steps: approaches, and the experiments that would decide between them
 
 2026-12-24. For an agent that sets up the experiments and does not know the earlier conversations. Rules of the project: [../CLAUDE.md](../CLAUDE.md). The mathematics: [HANDOVER.md](HANDOVER.md). The running test of the new sampler: [../docs/barrier_test.md](../docs/barrier_test.md) (E51). The present sampler: [../docs/move_ladder.md](../docs/move_ladder.md).
-The labels X0 to X10 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
+The labels X0 to X11 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
 All predictions and rules below were written before the data. They are not edited afterwards; outcomes go below them.
 
 ## In short
@@ -51,6 +51,7 @@ All predictions and rules below were written before the data. They are not edite
 I and II belong together: I alone stops at about 1 000 nodes. III is the fallback and at the same time the source of reference states. V is the insurance: if the passes of I stay flat, I and II are cheaper and have no expansion error. VI shares its open question with II (are local directions enough?) and does not depend on I.
 
 **Update, 2026-12-24, after X3 and X4:** II in the form "two hops and few blocks" is refuted. It goes on with followers anywhere ($N^2T\log T$ per pass with a small constant) and a way to make their far part cheap ([18](18_reach.md) §18.3, a sketch). VI has gained: its linear systems need 45 iterations at 256 nodes at the sampler's temperature.
+**Later the same day:** followers anywhere need no more passes than the full tree (E53, H35), and cost 2 to 8 s per round at 256 nodes. A second way past $N^2$: one trajectory for all coordinates per round ([19](19_solver_ideas.md), **X11**).
 
 ## 3. The experiments
 
@@ -67,6 +68,7 @@ I and II belong together: I alone stops at about 1 000 nodes. III is the fallbac
 | **X8** | closed capacity scores of one 40-node year | a reference (X0) | minutes, new script | IV, VI |
 | **X9** | the same scores from the zoom expansion, without a fine model of the whole | the solver of X8 | minutes to an hour | V |
 | **X10** | iterations of the local solver on the way to the optimum, capacities included | X4, the solver of X8 | minutes at 40 nodes, a campaign at 256 | VI |
+| **X11** | one trajectory for all coordinates per round instead of the pass | the prototype, states of H36 | minutes at 40 nodes, a campaign at 76 and 256 | II |
 
 ### X0. Additions to the 40-node test (E51, stage C)
 Its settings and rules are fixed and stay as they are. To add before the long runs start (the script keeps the last state only):
@@ -240,6 +242,21 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 
 **What the theory does with it.** Bounded: look for a bound on $K_t$ (Prop. S) that does not contain the temperature, that is, one that depends only on which limits are pressed. Not bounded: the vectors that converge slowly are directions between stores or between capacities, the same ones the sampler lacks when cold.
 
+### X11. A trajectory instead of a pass
+**Question.** Does one Hamiltonian trajectory for all coordinates per round replace the line draws with followers anywhere, at a cost that does not grow like $N^2$? (Added 2026-12-24, [19](19_solver_ideas.md); my toy grid has no time and no stores.)
+
+**Set-up.** In the prototype, $b=0$, $k=8$. Keep the shift of each store's level and the random pairs as they are; replace the rest of the pass by the trajectory of 19 §19.1.
+1. *Law and count:* one of the small systems, with the exact factor of $M$ as mass matrix. Mean costs against the line draws; acceptance against the number of steps.
+2. *Real 40 nodes × 24 h*, the same. Then the mass matrix of 18 §18.1 (exact steps, one chain per store node), which needs no factor of the year. Steps for an acceptance of 0.65 and rounds to an independent sample for both.
+3. *76 and 256 nodes*, the cheaper of the two, from the states of H36.
+- Report solves and seconds per independent sample on the same threads, also of the capacity scores (E54's estimator).
+
+**Prediction.** With the exact matrix 15 to 35 steps at 40 nodes × 365 (65 %), and 1 to 2 times the rounds of the line draws at the same $k$ (60 %). With the preconditioner 3 to 10 times the steps (60 %). Seconds per independent sample at 256 nodes: 0.5 to 3 times those of followers anywhere (55 %), so no clear winner there.
+
+**Rule.** *Go on* (GPU, 1 000 nodes) if at 256 nodes it needs at most 2 times the seconds of followers anywhere, and its solves per sample grow by at most 2 from 40 to 256 nodes. *Stop* if the rounds are more than 3 times as many, or if more than 300 solves per round are needed at 256 × 365.
+
+**What the theory does with it.** Go on: Theorem 8 with the trajectory, and windows in time to remove the factor $T^{1/4}$. Stop because of rare close limits: the smaller variant in a subspace (19 §19.3).
+
 ## 4. Order
 1. **Now:** X0; X3 and X4 in one script; X7.
 2. **Next:** X1 with X2 on its states. X8 once X0 has states, then X9 and X10 with its solver. (X10 needs no states: it can go first if the optimiser matters more.)
@@ -255,6 +272,7 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 | X7 good | capacity step with the new score; then the lag of Theorem 13 can be measured |
 | X8 good | capacities first, dispatch afterwards: another order of the whole project |
 | X9 good | sizes beyond today's generic solvers come within reach for the capacities, whatever X1 says |
+| E56 fails, or 1 000 nodes come next | X11: it replaces far directions instead of making them cheaper |
 | X10 good | an optimiser is a product of its own: primal–dual outer method, GPU in batches over the steps, PyPSA's models as input |
 
 ## 5. What makes evidence usable for a proof
