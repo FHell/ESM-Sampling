@@ -566,8 +566,21 @@ E68's solver with $\beta$ such that $n/\beta$ is 1.5 % of the cost (it lands at 
 
 **Outcome of the 100β runs at 40 nodes** (prediction sent to the measuring session before any number): cost 1.7 $n/\beta$ above the optimum, right (1.6 to 2.4). 146 steps instead of 160 to 200, wrong. Iterations to a true 0.1 not counted yet: the 440 to 560 reported are those of solves that stopped too early.
 
+**Outcome of X28 (E75, H54; one run each, 16 threads): good by the rule.**
+
+| | steps | iterations in all | seconds, set-up not counted | cost above the reference | in $n/\beta$ |
+|---|---|---|---|---|---|
+| 76 × 365, $3.4\beta$ | 79 | 6 618 | 101 | 2.76 % | 1.84 |
+| 256 × 365, $20\beta$ | 136 | 16 257 | **411** | **3.02 %** | 1.99 |
+
+The reference is a lower bound (its reservoirs may burn energy), so the true excess is a little smaller. *Predictions:* steps and cost right. Iterations right in the revised form (10 000 to 25 000), wrong in the first (4 000 to 10 000). Time wrong in the revised form (15 to 40 minutes), right in the first (under 15). "Iterations depend on the coldness per variable, not on the size" is not settled: 84 per step at 76 nodes, 120 at 256, with regions by hops in both. Wind, solar and gas are within 1 to 5 % of the reference; 16 GW of batteries where the reference has none are the temperature.
+
+*Not a race with a generic solver:* HiGHS took 10 to 13 hours for the same 256 nodes, but to the optimum, not to 3 %. What it shows is that capacities for the larger grids can be had without a reference.
+
 ### X29. The grid without clusters, daily steps (rung C)
 **Set-up.** As X25, 1 730 nodes, capacities from X28, $k=39$, start as X27 says. Before that, for the data: do line limits and impedances of very short lines cause trouble (the test: acceptance and the share of steps factored with twice the digits, 100 rounds)?
+
+*Added 2026-12-25, before any data:* solver with groups by coupling, chosen from the steps the solver points to (18 §18.5), largest group 16 and, on one state, 32; `tol=0.03`; start A from the centre, start B from the centre of a tilted cost. Capacities from X28's solver at $n/\beta=1.5\,\%$ of the cost; 256 nodes took 7 minutes, my estimate of under 2 hours for 1 730 stands. **What is missing is the data:** there is no PyPSA-Eur build with `clusters: all` yet. It depends on no other experiment and should start now.
 
 **Prediction.** 90 % quantile 50 to 80 rounds (55 %); iterations 25 to 50 (50 %); 4 to 10 s per round on 16 threads (60 %). **Rule** (a factor 43 in $N$; a logarithm or $N^{0.17}$ through today's numbers gives 1.7 to 1.9): *compatible* if at most 2.5 times the quantile at 40 nodes, *fails* above 4.
 
