@@ -1,7 +1,7 @@
 # Next steps: approaches, and the experiments that would decide between them
 
 2026-12-24. For an agent that sets up the experiments and does not know the earlier conversations. Rules of the project: [../CLAUDE.md](../CLAUDE.md). The mathematics: [HANDOVER.md](HANDOVER.md). The running test of the new sampler: [../docs/barrier_test.md](../docs/barrier_test.md) (E51). The present sampler: [../docs/move_ladder.md](../docs/move_ladder.md).
-The labels X0 to X22 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
+The labels X0 to X23 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
 All predictions and rules below were written before the data. They are not edited afterwards; outcomes go below them.
 
 ## In short
@@ -13,7 +13,8 @@ All predictions and rules below were written before the data. They are not edite
 - **X0 is taken over** by the session that measures (2026-12-24, 00:13), which then plans X1, X3 with X4, and X7.
 - **Then X3, X4 and X7**: minutes of computing on recorded states, no new runs.
 - **Newest and most far-reaching (added late on 2026-12-24): X21, then X22.** On toys the averages of the dispatch come from one convex problem, and independent draws from about 5 solver steps each, without any mixing ([29](29_price_function.md)). If that holds on the real 40 nodes, the growth of relaxation times stops being the question. Both are cheap.
-- **X1 and X2 matter most** if X22 fails. They either give the theorem its exact form or name the function that breaks it.
+  *Outcome on the real 40 nodes:* the centre is a start, not a check; the draws have the slow store contrasts right at once or after a few rounds, but the total cost needs about 50 rounds. Useful as starts (X23), not instead of mixing.
+- **X1 and X2 matter most** now that X22 gives starts only. They either give the theorem its exact form or name the function that breaks it.
 - Bottleneck: states that have arrived at 76 and 256 nodes. None exist (X6).
 
 ## 1. Where things stand
@@ -387,6 +388,53 @@ Compare per coordinate: (centre − mean of the long run)/spread; the contrasts 
 **Decided the same evening, before data:** by X21's text X22 would not follow. It is run all the same, once, at 40 nodes, because its question is another one: are draws *plus a few exact rounds* arrived states. $e=0.5$ (toys: draws want more than the centre, 29 §29.8), weights from 30 × 32 solves, implied limits out, 32 draws, 30 rounds. Then 8 draws at 256 nodes daily and 40 nodes 3 h for the cost. *Predictions:* 0 rounds: total cost of the draws below the centre's by 1 to 2.5 spreads (65 %); pumped and hydro contrast off by at most 0.5 (65 %), hydrogen by more (60 %); spreads of the contrasts 0.75 to 1.3 of the true ones (70 %). 10 rounds: total cost within two errors (60 %), hydrogen not yet (55 %). 30 rounds: all tracked quantities within two errors (60 %).
 
 **Rule.** *Adopt* draws plus 10 rounds as the way to get dispatch states, and stop work on moves for slow stores, if after 10 rounds all tracked quantities agree and a draw at 256 nodes costs at most 40 rounds' time. *Use as starts only* if the contrasts agree but the cost does not. *Stop* if more than 100 iterations per solve are needed with every preconditioner at hand.
+
+**Result at 40 nodes (measuring session, 2026-12-24, 18:40; raw: `results/barrier/e67/x22_40_compare.txt`): use as starts only.** 32 draws, form that can burn, ample capacities. (Mean of the draws − long runs)/spread, error 0.18:
+
+| | relaxation of the long runs | centre | 0 rounds | 1 | 3 | 10 | 30 |
+|---|---|---|---|---|---|---|---|
+| pumped storage contrast | 11 rounds | 0.01 | −0.03 | 0.08 | 0.08 | 0.11 | 0.14 |
+| reservoir contrast | 19 | 0.26 | 0.44 | 0.55 | 0.42 | 0.28 | 0.02 |
+| hydrogen contrast | 3 | 0.57 | 1.47 | 0.83 | 0.10 | −0.17 | 0.27 |
+| battery contrast | 4 | 0.17 | 0.09 | −0.09 | −0.02 | 0.10 | 0.21 |
+| total cost | 8 | 3.25 | 1.02 | 1.10 | 1.52 | 1.63 | 0.49 |
+| its storage part | 28 | 5.97 | 3.26 | 3.33 | 3.66 | 2.94 | 0.85 |
+| burnt energy | 27 | 19.8 | 1.50 | 1.71 | 1.93 | 1.40 | 0.27 |
+
+Spreads of the contrasts 0.87 to 1.23 of the true ones at once, 1.00 to 1.11 after 10 rounds. After 30 rounds one single store (hydro 34) is 3.0 errors off, one of eight looked at. A draw: 11.3 steps, 100 iterations, 1.5 s on 4 threads, the time of 1.6 rounds.
+
+**Cost at the other sizes** (same session, 18:55; 8 draws each, 4 threads, seconds rough):
+
+| | variables | steps per draw (most) | iterations per draw | seconds |
+|---|---|---|---|---|
+| 40 nodes daily | 136 510 | 11.3 (17) | 100 | 1.5 |
+| 40 nodes, 3 h | 1 092 080 | 13.6 (14) | 109 | 13.8 |
+| 256 nodes daily | 763 580 | 16.8 (21) | 172 | 13.2 |
+
+No solve gave up; 4 to 5 iterations per solve. At 256 nodes a draw costs about 14 rounds, so the cost half of the rule holds and the accuracy half does not. *My predictions:* steps grow by at most 2: wrong (2.3 and 5.5); iterations per solve at most 2.5 times a round's: right.
+
+- *My predictions at 40 nodes:* right: cost of the draws 2.2 spreads below the centre's, contrasts and spreads at 0 rounds (hydrogen the worst). Wrong: total cost right after 10 rounds, hydrogen not yet after 10, everything right after 30; 5 to 9 steps per draw.
+- *Why the cost offset grows first.* It is a sum of a slow part that is too high (storage, 3.3 spreads, 28 rounds) and fast parts that are too low (burnt energy of hydrogen −3.0, dump −1.0, shed −0.7). The fast ones vanish within 10 rounds and uncover the slow one. No further slow quantity is needed. The momentum of the rounds ($\alpha=0.85$, memory of about 7 rounds) flattens the first part of every decay.
+- *How many rounds a start needs:* from round 10 to 30 the cost offset falls by $e$ in about 17 rounds, so 0.1 spreads are reached near round 55 if that goes on. The estimate of 29 §29.9 (a few relaxation times, growing like $\ln\sqrt n$) has the right size.
+- *The slow part exists only in the form that can burn.* The target form has no burnt energy, so its starts may be better; X23.
+
+### X23. Starts for the form without burning where one store is slow
+Stated 2026-12-24, 19:00, before any data. **Why.** At the optimal capacities the contrast of the large pumped store takes about 133 rounds (H47, H48), everything else 10 to 27. Draws have this contrast right without any round. If that survives the change of form, a start needs only the rounds of the *fast* quantities.
+
+**Set-up.** 40 nodes daily, optimal capacities; ample as control if there is time.
+1. 32 draws of the form that can burn, as in X22 ($e=0.5$).
+2. Take the burning out: per store and step keep the level change, set the smaller of charge and release to 0, give the energy saved to the dump of the node. The state stays feasible.
+3. 100 exact rounds of the form without burning, with the pairs in time. Offsets and spreads after 0, 3, 10, 30, 60, 100 rounds against the runs of H48.
+
+*Cost:* 32 × 100 rounds, about half a long run.
+
+**Predictions.** Pumped storage contrast at 0 rounds off by at most 0.5 spreads (55 %; the two forms have different laws, and the error of the draws adds to that). All deciding contrasts and the total cost within two errors at 60 rounds (55 %). The large store alone within three errors at 60 rounds, spread 0.7 to 1.35 (60 %).
+
+**Rule.** *Useful* if at 60 rounds the four contrasts and the total cost agree within two errors, single stores within three, and the spreads of the contrasts are 0.75 to 1.3 of the true ones: then many short chains from draws replace few long ones for this store. *Not useful* if the pumped storage contrast is off by more than 0.5 spreads at 60 rounds: then long runs or better pairs in time. In between: starts for long runs, nothing more.
+
+**What a toy says** (29 §29.10, one store, $T=365$, exact reference, before any data on the real system): projected draws have the contrast 0.6 to 1.5 spreads off and gas and cost far too high; rounds repair the cost in 10 to 30 and the contrast in about 100. So my first prediction may well fail; I leave it.
+
+**Second variant, if the contrast is more than 0.5 spreads off at 0 rounds** (needs the centre in the form without burning): two to four times "walls of the kink given the state, then a draw given the walls". On the toy that has the contrast right to 0.2 to 0.6 spreads and the spreads to 15 % at once; the cost is up to 1.2 off, which the first rounds repair. Weights: one set for all 32 chains, one random solve per chain and alternation; the weight of a wall is the mean over the chains that have one there. Same records, same rule, 30 rounds instead of 60.
 
 ### Rounds at optimal capacities (H47, proposed by the measuring session)
 Line draws at the optimal capacities are slow in the contrast of the pumped storage: 36 to 42, 80 and 121 passes at 40 nodes, 256 nodes and 3 h, against 22, 30, 23 with ample gas (H39).

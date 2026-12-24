@@ -8,8 +8,8 @@
 - **One draw takes 4 to 7 solver steps** (one matrix, two solves each), from 9 to 196 nodes and from 24 to 1 536 steps. Extrapolated to $N=T=10\,000$: about 10. With conjugate gradients 100 to 160 iterations in all, *without growth from 25 to 256 nodes*, as many as 12 rounds (§29.4).
 - **It works for capacities and dispatch together** at one temperature: independent joint draws, cost right to 1 to 2 % of its excess over the optimum.
 - **Better weights (§29.8, use these):** leverages taken in the metric $w^e/u^2$ instead of $1/u^2$, $e=0.35$ for the centre, $e=0.5$ for the draws. Same cost, one more factor in the code; the error of the total cost falls from up to 1.05 to at most 0.24 spreads, everything else stays or improves.
-- **On the real 40 nodes (§29.9)** the centre is computed in 23 s, but its slow contrasts are off by 0.1 to 1.6 spreads and its total cost by 1 to 4. A small local error adds up coherently in sums over the year. So the convex problem gives *starts* near the law; exact rounds have to remove the rest. Whether draws plus a few rounds are arrived states is being measured (X22).
-- If that holds, slow stores matter only through the last few rounds of a start. What remains to mix is the capacities, a small convex problem.
+- **On the real 40 nodes (§29.9)** the centre is computed in 23 s, but its slow contrasts are off by 0.1 to 1.6 spreads and its total cost by 1 to 4. A small local error adds up coherently in sums over the year. So the convex problem gives *starts* near the law; exact rounds have to remove the rest. Draws have the slow store contrasts and all spreads right there, but their total cost needs about 50 rounds (X22): starts, not a replacement of mixing.
+- **What is left of the idea:** a slow direction that the draws get right costs no rounds; the length of a start is set by the quantities the draws get wrong. The form without burning: §29.10.
 - *Limits:* no theorem says how close the draws are to the flat law. The joint density of a draw and its prices is known exactly, that of the draw alone only as an integral; the error of a large system can only be measured. Total cost is the worst quantity (up to 1 spread off with the plain leverages, 0.2 with the better weights). *Capacities much hotter than the dispatch:* the centre gives single capacities to 0.1–0.3 spreads, but random weights make sums over many capacities too narrow (§29.8).
 
 ## 29.1 The price function
@@ -117,10 +117,10 @@ Compared: one independent state by rounds costs $2\tau\approx60$ to 300 solves o
 ## 29.7 Open
 - *A bound for local quantities.* (2) of Prop. 26 bounds a sum over the whole system. Wanted: the price of one capacity off by at most a constant times the leverages of its undecided neighbours.
 - *$\log Z+V\ge n$* (proved: $n\log2$).
-- *The form without burning* has a factor $e^{a|d|}$ per store and step (22 §22.8). No linear or convex extension can keep its law exactly (Prékopa). An approximation, the kink replaced by $a$ times the expected sign of $d$ under a normal law with the spread of the random solves, was tried on five toys with $a|d|$ around 1: better than ignoring the kink in two, worse in three. Test the form that can burn first; for the other form use the draws as starts of exact rounds.
+- *The form without burning* has a factor $e^{a|d|}$ per store and step (22 §22.8). No linear or convex extension can keep its law exactly (Prékopa). **Way round it: §29.10.** An approximation, the kink replaced by $a$ times the expected sign of $d$ under a normal law with the spread of the random solves, was tried on five toys with $a|d|$ around 1: better than ignoring the kink in two, worse in three. 
 - *An exact sampler in the weights.* By Prop. 27 the flat law in the variables $g$ is a product of exponentials times $1/J$. If $1/J$ couples distant weights weakly, chains in $g$ mix in a time independent of size by standard perturbation arguments. The slow store directions are fast in $g$. One accept test for all weights at once would need tiny steps; a local test needs the change of $J$ under one weight.
 - *Why the exponent is about 0.35 to 0.5* for so different polytopes, and a rule that finds it per limit (§29.8).
-- The real system: X21, X22 in [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md).
+- The real system: X21, X22, X23 in [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md).
 
 ## 29.8 Which weights: an exponent between two known centres
 Added 2026-12-24, late. Checks: `scripts/check_weight_exponent.py`, option `e=` in the other two.
@@ -214,7 +214,8 @@ Added 2026-12-24, late. Data: measuring session, E67 (`docs/barrier_test.md`). R
 - **As a check of long runs it fails.** Single coordinates are right to 0.06 spreads, prices of gas, nuclear and lines to 1–2 %, but sums over the year are not.
 - **The reason is size, and I should have seen it.** The cost is off by at most 0.010 per variable ($e=0$) and 0.003 ($e=0.35$; its spread is at most $\sqrt n$), as on the toys. A local error $\varepsilon$ of one sign is of order $\varepsilon\sqrt n$ spreads in a sum over the system (for the total cost at least that, because its variance is at most $n$): 3.7 at $n=136\,510$. No recipe with such an error can be a check at growing size.
 - **As a start it is good:** the plain centre is 10 to 17 spreads off in the slow contrasts. If the error decays like one exponential, exact rounds need about $\ln(10\,\varepsilon\sqrt n)$ relaxation times to bring it from $\varepsilon\sqrt n$ to 0.1 spreads: about 3 here, 7 to 8 at $N=T=10\,000$ ($n\approx10^9$). An estimate; X22 tests it. The size then enters through a logarithm, *if* the relaxation time of the rounds does not grow.
-- *The solver is not the obstacle:* 4 to 6 iterations of conjugate gradients per solve, 23 s for the centre, 1.5 s per draw on 4 threads.
+- *The solver is not the obstacle:* 4 to 6 iterations of conjugate gradients per solve, 23 s for the centre, 1.5 s per draw on 4 threads. From 40 to 256 nodes the steps per draw grow from 11 to 17, from daily steps to 3 h to 14 (X22): more than on toys (5 to 7), still slow against the size.
+- **Draws on the real system (X22):** contrasts of pumped, reservoir and battery storage within 0.5 spreads at once, all spreads right; the total cost needs about 50 rounds. Table in [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md).
 
 **What the weights should be.** Let $p_i$ be the limit at $0^+$ of the density of the distance $u_i$ under the flat law, the mean price of limit $i$, and $\bar u=u(E[x])$ the mean distances. $p_i=0$ for limits that cut no facet. Each facet is counted once: of several limits cutting the same one, one carries $p$ and the others 0.
 
@@ -237,3 +238,31 @@ Added 2026-12-24, late. Data: measuring session, E67 (`docs/barrier_test.md`). R
   Plain leverages give far too much to limits that hardly matter. On the toy grids the same: for lines with small weights 0.02–0.08 of the model at $e=0$, 0.5–1.0 at $e=0.5$; by kind of limit exact and model agree within 5 % at $e=0.5$ (stores' level limits, few, within 45 %).
 - *Tried, not worth it:* correcting the model by a table (kind of limit × size) halves the error of single coordinates (0.10 → 0.06) but not that of the contrasts. *Not tried, because of an estimate:* measuring $w^*$ from short runs. The force on a slow coordinate has in every round a variance of about the stiffness of the round, a hundred times that of the coordinate; its mean to 0.1 spreads so needs of the order of a hundred relaxation times, far more than waiting for the start to be forgotten.
 - *By-product:* an arrived run bounds the optimum of the problem it samples from below by its mean cost minus $n/\beta$, up to the noise of that mean and without a linear program; the mean prices are the dual solution that proves it. Before arrival the number is not a bound.
+
+## 29.10 The form without burning: walls first, then the centre
+Added 2026-12-24, night. Check: `scripts/check_kink_draws.py`, one store, toy; exact reference by a transfer matrix.
+
+**The obstacle.** Without burning the law has a factor $e^{a|d|}$ per store and step (22 §22.8), so it is not log-concave, and Props. 26 to 29 do not apply to it. The rest of its limits are linear in level, charge and other units: "dump not negative" is one limit per sign pattern of the stores at a node.
+
+**The way round it.** Prop. 18 writes the kink as a mixture of walls: given the state, each store and step has a wall $\sigma d\ge s$ or none. *Given the walls the law is flat on a polytope with a linear cost, which is exactly the case of this note.* So alternate:
+1. walls given the state (exact, independent per store and step);
+2. a draw given the walls from a centre with random weights (§29.3, $e=0.5$; every wall is one more limit with its own weight).
+
+If step 2 were exact, this would be an exact two-block sampler of the target; only the error of a single draw enters. Slow store directions cost nothing in it, because step 2 redraws them all. What still has to relax is the sign of $d$ where $a|d|$ is large.
+
+**Toy.** $T=365$, one store of 20 full hours of power (third row 40), one gas unit, dump; 200 chains. (Mean − exact)/spread, error 0.07; "project" is a draw of the form that can burn with the burning taken out:
+
+| $a$ × power | start | seasonal contrast | mean level | total cost | sum of $\lvert d\rvert$ |
+|---|---|---|---|---|---|
+| 0.7 | project | −1.21 | 1.13 | 12.3 | −4.4 |
+| | after 1 / 4 / 8 alternations | −0.67 / −0.33 / −0.36 | 0.35 / 0.10 / 0.02 | −0.26 / −0.31 / −0.06 | −0.35 / 0.23 / 0.24 |
+| 2.8 | project | −1.48 | 0.81 | 19.2 | −5.7 |
+| | 1 / 4 / 8 | −0.75 / −0.26 / −0.39 | 0.29 / −0.03 / 0.10 | 0.50 / −0.01 / −0.05 | −2.2 / −0.29 / −0.08 |
+| 0.28 | project | −0.57 | 0.01 | 3.5 | −7.8 |
+| | 1 / 4 / 8 | −0.35 / −0.24 / −0.18 | 0.03 / −0.09 / −0.19 | −0.34 / −0.36 / −0.33 | −0.13 / 0.51 / 0.55 |
+
+Spreads 0.90 to 1.10 of the exact ones after the alternations, 8 to 9 steps per draw.
+- **Two to four alternations are enough**; what remains, 0.2 to 0.5 spreads, is the error of the draws themselves. About 30 exact rounds take it to 0.17 or less, except the sum of $|d|$ (up to 0.24).
+- **From projected draws the exact rounds need longer:** total cost and gas are repaired in 10 to 30 rounds, but the contrast is still 0.4 to 0.7 off after 30 and 0.1 to 0.3 after 100.
+- **Price of the weights.** They must fit the walls. Exact ones per chain need many solves. One set for all chains, from a single random solve per chain and alternation, does nearly as well for the contrast (0.2 to 0.6 off after 4) and worse for the total cost (−0.5 to −1.2), which the first rounds repair: about 20 steps per alternation. In iterations of the cheap solver two to four alternations then cost what 40 to 80 rounds cost (estimate). *So it pays only where a store needs clearly more than that*, as the large pumped stores do at the optimal capacities (133 rounds).
+- *Limits:* one store without a grid. That errors of one sign add up over a large system (§29.9) holds here as well.
