@@ -607,7 +607,7 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - *Share of level limits with a variable:* hydro 0.005, hydrogen 0.05 to 0.09, pumped storage 0.46 to 0.65, batteries 0.66 to 0.71.
 - **The random directions say almost nothing but voltage angles.** The angles carry a share of 1.00 of the slowest one, because all coordinates enter with their nominal scale and that of the angles is 1 against a spread of 10³ to 10⁴. This holds for the row "random" in *every* table of this file since stage C. So E63 cannot be judged by them; single levels and the storage contrasts decide. Flows over the DC links are slow themselves: median τ of single steps 38 to 72 rounds, up to 160; all but one run parallel to AC lines.
 
-**H42 complete (16:00): neither kept nor dropped by the rule in the burning form, dropped without burning; no use at daily steps in my reading, the theory session decides.** One seed with the rule, against the same setting without it (seed 1 from H40, seed 2 from H42); 7 000 rounds, τ in rounds.
+**H42 complete (15:55): neither kept nor dropped by the rule in the burning form, dropped without burning; no use at daily steps in my reading, the theory session decides.** One seed with the rule, against the same setting without it (seed 1 from H40, seed 2 from H42); 7 000 rounds, τ in rounds.
 
 | | accepted | slowest of the five | slowest single store value |
 |---|---|---|---|
