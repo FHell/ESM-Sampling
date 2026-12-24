@@ -245,6 +245,9 @@ FC+O from the far starts (line 24) still drifts in gas and dump (τ 47 and 44 of
   | PHS contrast, TWh | −4.761 ± 0.005 (both) | −4.739 ± 0.002 | −4.758 ± 0.001 |
 
   Gas falls by 0.15 TWh (0.025 %) and dump by 0.09 to 0.15 TWh, as at 40 nodes: soft against hard walls is the likely cause, not separately shown here.
+- **H37 at 3 h, 40 nodes (2026-12-24, 08:47): the cost limit is missed by a little, and the reason is the state space.** From our states the present sampler goes to 85 947.2 ± 1.7 MEUR (second half of 300 sweeps, no drift), 0.056 % below our 85 995.7; allowed were 0.05 % or a tenth of the gap to H32's best run, which is no gap here: H32 line 28, from far starts, had arrived at the same 85 947.9 ± 1.1.
+  So the present sampler reaches one level from both sides, and ours is 48 MEUR above it: gas 698.09 against 697.71 TWh, dump 233.41 against 232.90. The contrasts agree (hydro −4.676 ± 0.004 against −4.708 ± 0.014, 2.2 errors; PHS −1.3110 ± 0.0006 against −1.3105 ± 0.0024).
+  The device's walls are wide in proportion to one over the step length, at 3 h 8 times as wide as at 24 h (2.8 MW). The gas difference is 6 times that at 24 h (0.39 against 0.06 TWh). That fits soft against hard walls; it was read off afterwards, not predicted.
 - Acceptance of the kink test 0.998 (directions, any length) and 0.999 (pairs): no further trick is needed. The time per round is that of the other form.
 - The full tree does not know the kink; only the local directions sample this form.
 
@@ -282,6 +285,8 @@ Slowest of the common set, $k=4$, mean over three grids, same systems and estima
 - The loss bound $K_t$ (above) is far too pessimistic for the passes: at two hops it reached hundreds. It bounds the worst function, and the observables are not that function.
 - **A factor 64 in T (16 × 4 096, amendment to H35, 2026-12-24, 07:35; 8 000 rounds, three grids): compatible with logarithmic growth.** Seasonal 41.5 ± 6.0 passes (39, 36, 50), $R=2.0\pm0.4$ from 16 × 64; short 22.7 ± 3.2, $R=0.9\pm0.2$ (allowed 2.5). Against 16 × 1 024: 1.3 and 0.9 (predicted at most 1.5).
   One of the six runs (seasonal, grid 2) counts as not arrived by the table's rule: one contrast between two stores differs between the starts by more than three errors. Without it seasonal 44.4 ± 8.7, $R=2.1\pm0.5$, the same verdict. What is slowest there is the half-year contrast of single stores.
+- **Real grids, form that can burn (H35, final, 2026-12-24, 08:47; 2 500 rounds, $k=4$, two seeds):** all runs arrive within 85 rounds with followers anywhere. Slowest of the five: 27 ± 9 passes at 40 nodes, 18 ± 10 at 76, 33 ± 8 at 256, 46 ± 11 at 3 h. $R$ in N 1.2 ± 0.5, in T 1.7 ± 0.7: **undecided**, the runs are too short. H36 (longer, form without burning) decides.
+  Reach 4 at 256 nodes: 88 ± 32 passes and 208 rounds to arrive, so what held on the synthetic 256 × 64 does not hold on the real grid. $k=8$ is no faster (35, 28, 65 ± 30).
 - 256 × 256 (6 000 rounds): 43 ± 9 passes by lag differences, 31 ± 3 by batch means; all three arrived within 133 rounds.
 - Limits: synthetic grids, a store at every fourth node. Real grids and 1 024 × 64: the rest of H35, and H36.
 
@@ -301,6 +306,21 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 **Predictions.** (a) The scores of gas and the prices are nearly independent after 10 rounds: correlation below 0.2 for 90 % of the units at every size (75 %). (b) The slowest are the energy parts of reservoir hydro, with τ like that of the storage contrasts, 20 to 40 rounds (65 %). (c) Contrasts are not slower than single units (75 %). (d) No growth from 40 to 256 nodes (70 %).
 
 **Rule.** *Mixing of the scores is shown at a size* if at most 2 % of the scores and none of the contrasts differ between the starts by more than three standard errors, and none by more than five. *Growth* of the 90 % quantile of τ, 40 → 256 nodes: at most 1.7 compatible with logarithmic growth, 2.5 or more fails; 365 → 2 920 steps: 1.8 and 2.8 (the thresholds of H35). Units whose score is zero in all states (never at the limit) are counted and left out.
+
+**Results (2026-12-24, 08:47; H36 at 256 nodes still running).** `barrier/scripts/scores_c.jl`; outputs `results/barrier/e54/h36_0745.txt`, `h35_0845.txt` (not versioned). $k=4$, followers anywhere, two seeds; 90 % quantile over the scores and contrasts of τ in rounds, mean of the seeds:
+
+| | 40 nodes | 76 | 256 | 40 nodes, 3 h | R in N, 40 → 256 | R in T |
+|---|---|---|---|---|---|---|
+| form without burning (gas, prices, stores), all | 14.9 ± 0.3 | 14.8 ± 0.3 | running | 14.2 ± 0.4 | | 0.95 ± 0.03 |
+| form that can burn (gas, prices only), all | 14.2 ± 0.5 | 14.3 ± 0.9 | 17.6 ± 0.4 | 14.8 ± 0.8 | **1.24 ± 0.05** | **1.04 ± 0.07** |
+| – gas contrasts | 12.3 ± 1.6 | 13.6 ± 2.1 | 17.1 ± 1.6 | 14.6 ± 2.6 | 1.4 ± 0.2 | 1.2 ± 0.3 |
+| – price contrasts | 13.2 ± 1.8 | 13.9 ± 1.1 | 18.0 ± 1.9 | 14.3 ± 2.1 | 1.4 ± 0.2 | 1.1 ± 0.2 |
+
+- **Mixing of the scores is shown** by the rule at every size evaluated, with one exception: at 3 h, seed 2 of the form without burning, 1 of 22 contrasts differs between the starts by 3.5 errors (none allowed above 3). No single score differs by more than 3 anywhere. With a dozen such runs of 22 to 26 contrasts one value beyond 3 is not surprising; the rule did not allow for that and stays as stated.
+- **Growth: compatible with logarithmic growth** in N (allowed 1.7) and in T (1.8).
+- Noise of the gas score of one state: median 0.05, 90 % 0.09 annual capital costs at 40 nodes (score in use 2.3), at 3 h 0.07 and 0.12. Gas is ample here (median mean score 0.01, at 3 h 0.16); scarce gas: E58.
+- Predictions: (a) right (correlation after 10 rounds below 0.2 for 90 % of the units); (b) **wrong**: the energy parts of reservoir hydro are not slow (τ about 10), the prices are the slowest (17); (c) right; (d) right.
+- Limits: states are 10 rounds apart, so a τ below about 10 is only bounded. The scores of stores carry a part of the order $T/(\beta k)$ from the volume of the walls, so their means are no values in EUR per MW.
 
 ### The worst ratio: settings, stated before the data (E55, X2 of theory/NEXT_EXPERIMENTS.md, 2026-12-24, 05:10)
 **Question, prediction and rule** are those of X2 (growth of $C(V)$ at most 1.5 and $C(V)\le20$: the conjecture is supported on $V$; growth 3 or more: refuted as written). $C(V)$ is the largest ratio of $\mathrm{Var}f$ to $D(f)$, what the moves of one round can do for $f$, over linear functions $f$ in $V$. It uses independent states only and may find a slow function that nobody recorded. Fixed here, before any value was computed:
