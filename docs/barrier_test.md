@@ -862,3 +862,14 @@ The variance of the sum is 0.7 to 1.05 times the sum of the variances in both re
 - Steps: 2.3 more at 3 h, 5.5 more at 256 nodes. The theory session's "at most 2 more" is wrong at both, at 3 h only just. Whether the steps keep growing with $N$ is open.
 - So the cost side of X22 holds and the accuracy side (total cost after 10 rounds) does not: **not adopted**. The theory session decides what follows.
 
+### Near-optimal capacities from our own solver: settings and rule, stated before the data (E68, X19 of the theory session, theory/28, 2026-12-24, 19:05)
+**Why.** HiGHS takes 10 to 13 hours for the capacities at 256 nodes and nothing generic solves the sizes beyond. If the solver of E64 keeps its few iterations with free capacities, near-optimal ones cost minutes. No sampling, no change of the ensemble; such capacities are ordinary input for other runs.
+
+**Set-up.** One temperature: Newton (or primal–dual) steps to the minimum of $\beta\,\text{cost}-\sum\log u$ over dispatch and capacities together, cost = operation + capital cost, from an interior start; the form that can burn (all limits linear). Capacities, their potentials and costs as in the reference LP of 2013 (H39), so that its optimum is the reference. Solver of E64 with the capacities of a block's nodes as a border of the block; whole principal blocks only (28 §28.1); weights capped at $10^6$ relative inside the preconditioner only (28 §28.2).
+1. 40 nodes × 24 h at the present $\beta$ and at $10\beta$: cost against the optimum; iterations to a relative error of $10^{-4}$ and to 0.1 in every step; the same with levels and capacities in separate blocks.
+2. 76 and 256 nodes × 24 h at the present $\beta$.
+
+**Rule** (X19). *Good* if 256 nodes take less than 30 minutes on 16 threads and the cost lies within 20 % of (number of variables)/$\beta$ above the optimum. *Not good* above 200 iterations in the median, or if they more than double from 40 to 256 nodes. In between: reported as it is.
+
+**Predictions.** Theory session: cost as in the rule (75 %); median iterations to 0.1 at the centre 40 to 70 at 40 nodes (55 %), at most 1.6 times that at 256 (65 %); separate blocks at least 3 times as many at 256 (75 %); 40 to 90 steps (70 %); at $10\beta$ 2 to 4 times the iterations (70 %). Mine: fewer than 40 iterations to 0.1 at 40 nodes (55 %), since E67 needed 4 to 6 where more was expected; under 30 minutes at 256 nodes (75 %).
+
