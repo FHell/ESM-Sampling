@@ -1,0 +1,49 @@
+# Campaign H35, real systems: arrival, tau and means per size, k and reach, and the ratios of the rules in campaigns/H35/campaign.toml.
+#   nice -n 19 julia --project=. -t 1 barrier/scripts/table_r.jl [BURN=300] [DIR]        (default: /p/tmp/hellmann/esm/runs/H35)
+# DECIDING SET: the same five observables at every size; SECOND SET: the 20 random directions. tau: lag differences pooled over the two starts of a
+# seed; mean over the seeds, error the larger of the seeds' standard error and the runs' errors over the root of their number.
+include(joinpath(@__DIR__, "..", "src", "Barrier.jl"))
+using Printf, Serialization, Statistics
+const BR = Barrier
+const FIVE = ("op", "gas_TWh", "dump_TWh", "Khyd", "Kphs")
+const H32 = "/p/tmp/hellmann/esm/runs/H32"                  # line => what it is; second half of the run
+const REF = Dict("n40_t24" => [20 => "FG+O"], "n76_t24" => [22 => "FG+O", 26 => "FC+O, far"], "n256_t24" => [15 => "LMG+O (exchanges only)", 27 => "FC+O, far"], "n40_t3" => [28 => "FC+O, far"])
+function reference(size, line)
+    d = filter(x -> occursin(size, x) && endswith(x, "_$line"), readdir(H32)); isempty(d) && return nothing
+    rows = [split(l, ",") for l in eachline(joinpath(H32, only(d), "history.csv"))]; h = String.(rows[1]); M = reduce(vcat, [permutedims(parse.(Float64, r)) for r in rows[2:end]]); M = M[M[:, 1].>maximum(M[:, 1])/2, :]
+    v(nm) = (x = M[:, findfirst(==(nm), h)]; nm == "op" ? x .- M[:, findfirst(==("c_line"), h)] .- M[:, findfirst(==("c_link"), h)] .- M[:, findfirst(==("c_wall"), h)] : x)
+    return Dict(nm => (m = [mean(v(nm)[M[:, 2].==c]) for c in 1:4]; (mean(m), std(m) / 2)) for nm in FIVE)
+end
+function pair(files, burn)
+    rs = [deserialize(f) for f in files]; nm = rs[1].names; J = BR.judge(nm, [Float64.(r.X[:, 2:end]) for r in rs]; burn); n = sum(r.passes - burn for r in rs)
+    five = [J[findfirst(==(q), nm)] for q in FIVE]; rnd = [j for (j, q) in zip(J, nm) if startswith(q, "random")]; one = [j for (j, q) in zip(J, nm) if startswith(q, "K ") || startswith(q, "L ")]
+    top(v) = v[argmax([j.τ for j in v])]; bad = [j.name for j in five if abs(j.gap) > 3 || abs(j.fifth) > 3]
+    return (; five, top=top(five), rnd=top(rnd), one=top(one), arrive=maximum(maximum(j.arrive) for j in five), bad, n, passes=[r.passes for r in rs], s=mean(mean(r.tpass) for r in rs), threads=rs[1].threads, lost=sum(r.lost for r in rs), kept=sum(r.kept for r in rs))
+end
+let a = copy(ARGS); burn = !isempty(a) && tryparse(Int, a[1]) !== nothing ? parse(Int, popfirst!(a)) : 300; dir = isempty(a) ? "/p/tmp/hellmann/esm/runs/H35" : a[1]; G = Dict{Any,Dict{Int,Dict{String,String}}}()
+    for (p, _, q) in walkdir(dir), f in q
+        m = match(r"^C_([AB])_k([\d.]+)_np1_s(\d+)L(\d+)_(n\d+_t\d+)\.jls$", f); m === nothing && continue
+        get!(get!(get!(G, (m[5], parse(Float64, m[2]), parse(Int, m[4])), Dict()), parse(Int, m[3]), Dict()), String(m[1]), joinpath(p, f))
+    end
+    order = ["n40_t24", "n76_t24", "n256_t24", "n40_t3"]; S = Dict(); mm(x, e) = (v = mean(x); (v, max(length(x) > 1 ? std(x) / sqrt(length(x)) : 0.0, sqrt(sum(abs2, e)) / length(e))))
+    for key in sort!(collect(keys(G)); by=k -> (k[2], -k[3], findfirst(==(k[1]), order)))
+        P = [(s, pair([d["A"], d["B"]], burn)) for (s, d) in sort!(collect(G[key]); by=first) if length(d) == 2 && all(f -> deserialize(f).passes > 2burn, values(d))]; isempty(P) && continue
+        println("== $(key[1]), k $(key[2]), reach $(key[3])")
+        for (s, r) in P
+            @printf("  seed %d: rounds %s, %.2f s on %d threads; arrival %d%s; slowest of five %.1f±%.1f%s (%s); random %.1f±%.1f%s; single store %.1f±%.1f (%s); pivots lost %d, distances kept %d\n", s, r.passes, r.s, r.threads, r.arrive,
+                    isempty(r.bad) ? "" : " NOT ARRIVED: " * join(r.bad, ", "), r.top.τ, r.top.se, r.top.flag, r.top.name, r.rnd.τ, r.rnd.se, r.rnd.flag, r.one.τ, r.one.se, r.one.name, r.lost, r.kept)
+        end
+        ok = [r for (_, r) in P if isempty(r.bad)]; isempty(ok) || (S[key] = (five=mm([r.top.τ for r in ok], [r.top.se for r in ok]), rnd=mm([r.rnd.τ for r in ok], [r.rnd.se for r in ok])))
+        refs = [(t, reference(key[1], l)) for (l, t) in REF[key[1]]]
+        for (i, q) in enumerate(FIVE)
+            js = [r.five[i] for (_, r) in P]; se = [j.sd * sqrt(max(j.τ, 1) / r.n) for (j, (_, r)) in zip(js, P)]
+            @printf("    %-9s tau %-22s mean %.6g ± %.2g   %s\n", q, join((@sprintf("%.1f±%.1f%s", j.τ, j.se, j.flag) for j in js), ", "), mean(j.mean for j in js), sqrt(sum(abs2, se)) / length(se), join((@sprintf("H32 %s: %.6g ± %.2g", t, R[q]...) for (t, R) in refs if R !== nothing), "; "))
+        end
+    end
+    println("\nratios (verdict needs an error below R/4)")
+    for (x, y, lo, hi, what) in (("n40_t24", "n256_t24", 1.7, 2.5, "N 40 -> 256"), ("n40_t24", "n76_t24", NaN, NaN, "N 40 -> 76"), ("n40_t24", "n40_t3", 1.8, 2.8, "T 365 -> 2920")), k in (4.0, 8.0), h in (99, 4), set in (:five, :rnd)
+        haskey(S, (x, k, h)) && haskey(S, (y, k, h)) || continue
+        (a1, e1), (a2, e2) = getfield(S[(x, k, h)], set), getfield(S[(y, k, h)], set); R = a2 / a1; e = R * hypot(e1 / a1, e2 / a2)
+        @printf("%-14s k %g reach %-2d %-8s %5.1f -> %5.1f  R %.2f ± %.2f  %s\n", what, k, h, set == :five ? "deciding" : "random", a1, a2, R, e, isnan(lo) ? "" : e >= R / 4 ? "undecided (error)" : R <= lo ? "compatible with logarithmic growth" : R >= hi ? "FAILS" : "undecided")
+    end
+end
