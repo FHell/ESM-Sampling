@@ -105,6 +105,11 @@ build_overlay() {   # <run name, e.g. esm40> <model file> <target of this script
     git -C "$pe" checkout -q "$rev"
     cp configs/pypsa-eur/config.esm.yaml "$pe/config/config.esm.yaml"
     cp configs/pypsa-eur/config.$run.yaml "$pe/config/config.$run.yaml"
+    # configs/pypsa-eur/<run name>_*.patch: corrections this build needs, taken back when the script ends (the tracked files are at the
+    # pinned revision before and after). esmall: offshore platforms are nodes of their own, without an onshore region to measure distances from.
+    git -C "$pe" checkout -q -- scripts rules
+    trap 'git -C "$ESM_PROJ/external/pypsa-eur" checkout -q -- scripts rules' EXIT
+    local f; for f in "$ESM_CODE"/configs/pypsa-eur/"$run"_*.patch; do [ -e "$f" ] && git -C "$pe" apply "$f"; done
     (
         cd "$pe"
         export XDG_CACHE_HOME="$ESM_PROJ/external/cache/xdg" TMPDIR="$ESM_PROJ/external/cache/tmp" \
@@ -117,7 +122,7 @@ build_overlay() {   # <run name, e.g. esm40> <model file> <target of this script
     local net="$pe/resources/$run/networks/composed_2050.nc"
     # as pypsa256ts: the network's p_max_pu per generator row and its loads (2013) as the weather
     py scripts/prepare_data.py --raw data/raw --out $out --network "$net" --pypsa-series
-    record $out "PyPSA-Eur $rev, snakemake composed_2050.nc (config.esm.yaml + config.$run.yaml); prepare_data.py --network composed_2050.nc --pypsa-series --out $out"
+    record $out "PyPSA-Eur $rev, snakemake composed_2050.nc (config.esm.yaml + config.$run.yaml, patches ${run}_*.patch if any); prepare_data.py --network composed_2050.nc --pypsa-series --out $out"
 }
 
 build_era5() {

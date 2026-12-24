@@ -1,0 +1,25 @@
+diff --git a/scripts/build_renewable_profiles.py b/scripts/build_renewable_profiles.py
+index 671efa04..cf2b0129 100644
+--- a/scripts/build_renewable_profiles.py
++++ b/scripts/build_renewable_profiles.py
+@@ -104,10 +104,19 @@ if __name__ == "__main__":
+     if snakemake.wildcards.technology.startswith("offwind"):
+         # for offshore regions, the shortest distance to the shoreline is used
+         offshore_regions = availability.coords["bus"].values
+-        regions = regions.loc[offshore_regions]
++        # buses without an onshore region (offshore platforms, only without clustering):
++        # the distance to the representative point of their own offshore region
++        own = gpd.read_file(snakemake.input.resource_regions).set_index("name")
++        platforms = pd.Index(offshore_regions).difference(regions.index)
++        points = own.geometry.loc[platforms].representative_point().to_crs(regions.crs)
++        regions = regions.loc[pd.Index(offshore_regions).difference(platforms, sort=False)]
+         regions = regions.map(lambda g: _simplify_polys(g, minarea=1)).set_crs(
+             regions.crs
+         )
++        if len(platforms):
++            logger.info(f"Offshore platforms without onshore region: {list(platforms)}")
++            points = gpd.GeoDataFrame(geometry=points)
++            regions = pd.concat([regions[["geometry"]], points]).loc[offshore_regions]
+     else:
+         # for onshore regions, the representative point of the region is used
+         regions = regions.representative_point()
