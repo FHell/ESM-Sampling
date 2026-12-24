@@ -346,7 +346,7 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 
 **Prediction.** $a=1$: 30 to 70 passes at 256 nodes (60 %), so more likely than not no clear gain: if rates simply add, long directions are worth what they cost. It works only if the many long directions of a pass are mostly redundant (35 %).
 
-### The score near the optimum: settings, stated before the data (E57, X7 of theory/NEXT_EXPERIMENTS.md, 2026-12-24, 07:50)
+### The score near the optimum: settings, stated before the data (E57, X7 of theory/NEXT_EXPERIMENTS.md, 2026-12-24, 07:41)
 **Question, prediction and rule** are those of X7: how much less noise the own-line score has than the score in use, where gas is scarce (mean score at least 0.3 annual capital costs). At least 3 times less for these units: worth building into the capacity step; less: the pair line. The definitions are those of E54.
 - **States:** the last snapshots of the two runs of H11 at fixed weather with moving capacities (`fixed40_all`, `fixed40_fast`; 4 chains × 4 replicas that share the capacities). Every replica has its own dispatch, so the noise of one state is the spread between the replicas of a chain, pooled over the chains; both scores are taken on the same states.
 - **Exact test first:** on 100 lines of the recorded states the mean of the score in use over the line equals the own-line score to $10^{-8}$, by quadrature.
