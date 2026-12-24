@@ -6,7 +6,7 @@
 # long: records of stage_c.jl with round=gauss, form=burn, the states file beside each. Observables: (centre - mean) / spread, the error of the mean in the same units (tau_of over all runs).
 # Rows with * are not linear in the coordinates: their value at a mean is not their mean. Coordinates: root mean square per kind. Prices of the capacity limits, summed over the steps, against the unclipped ones.
 # draws=N (X22): independent draws, the centre with random weights, reached from the volumetric centre, then rounds of gauss.jl (exact factor, pairs and shifts); the observables after
-# `rounds` go to DIR/draws_<solver><tag>.jls. Only steps, iterations, acceptance are printed: the comparison with long runs has a rule of its own, not yet stated.
+# `rounds` go to DIR/draws_<solver><tag>.jls. Only steps, iterations, acceptance are printed: the comparison with long runs, by its own rule (docs/barrier_test.md, X22), is draws_compare.jl.
 include(joinpath(@__DIR__, "..", "src", "Barrier.jl"))
 using Printf, Serialization, Statistics, LinearAlgebra
 const BR = Barrier
@@ -96,6 +96,6 @@ function main(args)
         push!(info, (; q.steps, q.ok, q.dual, solves=length(its), its, range=V.range, low=minimum(q.u), lost=V.lost - l0, gave=V.gave - g0, acc, solve=t1, rounds=t2))
         @printf("draw %d: steps %d, solves %d, iterations %d, per solve %.1f (largest %d), gave up %d, pivots lost %d, p/u %.2g to %.2g, smallest distance %.2g MW, A'p = c to %.1e, %.1f s; %d of %d rounds accepted (first ten %d), %.1f s\n", i, q.steps, length(its), sum(its), mean(its), maximum(its), V.gave - g0, V.lost - l0, V.range..., minimum(q.u), q.dual, t1, sum(acc; init=0), length(acc), sum(acc[1:min(10, end)]; init=0), t2); flush(stdout)
     end
-    serialize(joinpath(dir, "draws_$name.jls"), (; names, at, Y, X, info, k, alpha, seed)); @printf("%d draws: steps %.1f, most %d, iterations per draw %.0f; the comparison waits for its rule\n", N, mean(q.steps for q in info), maximum(q.steps for q in info), mean(sum(q.its) for q in info))
+    serialize(joinpath(dir, "draws_$name.jls"), (; names, at, Y, X, info, k, alpha, seed, centre=value(back(x, perm)))); @printf("%d draws: steps %.1f, most %d, iterations per draw %.0f; comparison: draws_compare.jl\n", N, mean(q.steps for q in info), maximum(q.steps for q in info), mean(sum(q.its) for q in info))
 end
 main(ARGS)

@@ -817,4 +817,17 @@ The variance of the sum is 0.7 to 1.05 times the sum of the variances in both re
 - *Limits that others imply:* the release ceiling of 16 of 21 pumped stores and 4 of 158 line limits. Left out, the prices of pumped storage improve (release +70 % to +1 %), the means hardly change.
 - *Predictions:* theory session: slow quantities, total cost within 1 spread (−3.7), cost within 0.3 for $e=0.35$ (1.1) wrong; low rather than high, $e=0.35$ closer in cost right. Mine: slow quantities wrong; **more than 50 iterations per solve wrong: 4 to 6, largest 13.** The whole centre takes 1 113 iterations and 23 s on 4 threads.
 - *What it is good for as it stands:* a start within a spread of the mean in every slow quantity but hydrogen, where the plain centre is 10 to 17 spreads off, for the price of some 100 rounds. It is no check of a long run at the level of 0.1 spreads.
-- X22 (draws from centres with random weights) is built and smoke-tested (three draws: 8 to 9 steps, 84 iterations, 1.5 s per draw). By X21's rule it does not follow; the theory session decides.
+- X22 (draws from centres with random weights) is built and smoke-tested (three draws: 8 to 9 steps, 84 iterations, 1.5 s per draw). By X21's rule it does not follow; the theory session decided to run it once all the same (next section).
+
+### Draws from centres with random weights: settings and rule, stated before the data (E67, X22 of the theory session, 2026-12-24, 18:25)
+**Why.** X21 failed: the centre is no substitute for the mean. Draws followed by exact rounds are another question: the rounds remove the error of the start. A local error of 0.01 spreads per variable is coherent and adds up to $0.01\sqrt n$ spreads in a sum, 3.7 at $n=136\,510$, the size found (theory session).
+
+**Set-up.** Real 40 nodes × 24 h, ample, the form that can burn. Centre with exponent $e=0.5$, 30 passes × 32 solves, implied limits left out; 32 draws, weights $g=\sigma/s\cdot\Gamma(s)$, $s=\min(1,2\sigma)$; 30 exact rounds with random pairs in time and level shifts, $k=34$, $\alpha=0.85$; recorded after 0, 1, 3, 10, 30 rounds. References: the four runs of X21. Exponent 0.5, not 0.35: on toys random weights pull the total cost below that of the centre. `volumetric.jl … draws=32`, `draws_compare.jl`. After it the cost: 8 draws each at 256 nodes daily and at 40 nodes × 3 h (steps, iterations, seconds).
+
+**Rule** (X22's; the list and the errors made definite here). Deciding quantities: the contrasts of pumped, reservoir, hydrogen and battery storage and the total cost (`op_poly`, linear in the coordinates) within two errors; the four single pumped and the four single reservoir stores with the largest spread within three. One error: the spread over $\sqrt{32}$ and the error of the long mean, together.
+- *Adopt* draws plus 10 rounds if after 10 rounds all of them agree and a draw at 256 nodes costs at most 40 rounds' time.
+- *Use as starts only* if they agree but the cost does not hold. *Stop* if more than 100 iterations per solve are needed.
+- If only hydrogen misses at 10 and holds at 30: reported as "draws plus 30 rounds", not adopted.
+- Power: one error is 0.18 spreads, so agreement excludes offsets above about 0.4 spreads only; five quantities at two errors all agree by chance alone in about 4 of 5 cases.
+
+**Predictions** (theory session). 0 rounds: total cost of the draws 1 to 2.5 spreads below the centre's (65 %); pumped and reservoir contrast off by at most 0.5 (65 %), hydrogen by more than 0.5 (60 %); spreads of the contrasts 0.75 to 1.3 of the long runs' (70 %). 10 rounds: total cost within two errors (60 %), hydrogen not yet (55 %). 30 rounds: all within two errors (60 %).
