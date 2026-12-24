@@ -19,7 +19,7 @@ def tau(X, B=16): q = len(X) // B; X = X[:q * B]; return q * X.reshape(B, q, -1)
 
 Ed = np.r_[np.c_[idx[:, :-1].ravel(), idx[:, 1:].ravel()], np.c_[idx[:-1].ravel(), idx[1:].ravel()]]; l = len(Ed); b = 10**g0.uniform(2.5, 3.5, l); st = np.sort(g0.permutation(N)[:max(2, N // 4)]); S = len(st)
 load0 = 10**g0.uniform(2, 3.3, N); t = np.arange(T); load = load0[None] * (1 + .15 * np.cos(2 * np.pi * t / T)[:, None] + .1 * g0.normal(size=(T, N))); wcap = 1.3 * load0 * 10**g0.uniform(-.7, .5, N); wind = wcap[None] * np.clip(.45 + .15 * np.cos(2 * np.pi * t / T)[:, None] + .35 * np.repeat(g0.normal(size=(T, 1)), N, 1) + .15 * g0.normal(size=(T, N)), 0, 1)
-F = .5 * np.median(load0) * 10**g0.uniform(-.3, .7, l); G = load0 * (.35 if "scarce" in sys.argv else 1.2) * 10**g0.uniform(-.1, .1, N); P = .25 * load0[st]; Em = Eh * P; bd = 24 * 4e-5
+F = .5 * np.median(load0) * 10**g0.uniform(-.3, .7, l); G = load0 * (.35 if "scarce" in sys.argv else 1.2) * 10**g0.uniform(-.1, .1, N); P = .25 * load0[st]; Em = Eh * P; bd = 24 * 4e-5 * ([float(v[5:]) for v in sys.argv if v.startswith("cold=")] + [1.])[0]
 Bi = sp.csr_matrix((np.r_[np.ones(l), -np.ones(l)], (np.tile(np.arange(l), 2), np.r_[Ed[:, 0], Ed[:, 1]])), (l, N))[:, 1:]; Fl = sp.diags(b) @ Bi; Inc = sp.csr_matrix((np.r_[-np.ones(l), np.ones(l)], (np.r_[Ed[:, 0], Ed[:, 1]], np.tile(np.arange(l), 2))), (N, l)); In = Inc @ Fl      # inflow from angles
 nin = N - 1 + 2 * N; I = sp.identity(N); O = sp.csr_matrix((N, N - 1)); Z = sp.csr_matrix((N, N)); Zl = sp.csr_matrix((l, 2 * N))
 one = sp.vstack([sp.hstack([Fl, Zl]), sp.hstack([-Fl, Zl]), sp.hstack([O, I, Z]), sp.hstack([O, -I, Z]), sp.hstack([O, Z, I]), sp.hstack([-In, -I, I])]).tocsr(); r1 = one.shape[0]

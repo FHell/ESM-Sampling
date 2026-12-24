@@ -170,3 +170,18 @@ $$e^{a|d|}=1+\int_0^\infty ae^{as}\,1[\,|d|\ge s\,]\,ds .$$
 - **How accurate?** With Prop. 19 an *absolute* error of about 1 in the energy norm is enough, that of one coordinate out of $n$. At 256 nodes: 19 iterations with 16 steps (accepted 0.80; 0.97 with 22), 33 with 64 steps (0.93). At $n=6\cdot10^8$ that is a relative error of $4\cdot10^{-5}$ of the noise: hence 50 to 100 iterations in §22.1.
 - The logarithm of the test's residual factor keeps a scatter of 0.2 to 0.5 however long one iterates: round-off in the solves of the steps, I think. To watch at larger sizes; one step of refinement would cure it.
 - Mean costs agree with those of the exact factor (16 nodes: $-1.6588\cdot10^5$ in both).
+
+## 22.10 Colder temperatures
+The excess cost of a typical state is $n/\beta$ (23, Prop. 20). Relative to the total cost it does not depend on $N$ and $T$ but on the length of a step: at hourly steps the present $\beta$ is 24 times too warm for the relative gap it gives at daily steps, and a gap of 0.1 to 1 % needs 10 to 100 times more. So: the toy networks at a $\beta$ larger by a factor $q$ (`cold=q`).
+
+| $q$ | rounds: accepted; $\tau$ of cost, left–right, half years × left–right (16 nodes × 48, scarce, $k=28$) | iterations to $10^{-4}$ / $10^{-6}$ (256 × 16, gas at 1/8 of the nodes) | $K_t$, median / 90 % |
+|---|---|---|---|
+| 1 | 0.98; 7, 15, 37 | 18 / 26 | 1.9 / 11 |
+| 10 | 0.98; 4, 11, 19 | 45 / 53 | 1.9 / 150 |
+| 100 | 0.77; 28, 23, 29 | 65 / 72 | 5.5 / 3 700 |
+| 1 000 | nothing accepted (round-off, see below) | 133 / 178 | 130 / 170 000 |
+
+- **The number of rounds does not visibly depend on the temperature** up to $q=100$ (errors a third). For $b>0$ that is a theorem: the rate in Theorem 16 does not contain the cost at all.
+- **The iterations do:** about 20 to 30 more per decade, because the stores exchange among each other for nearly nothing while their sum is stiff, and a chain per store does not know the difference. A second level (one common chain per region) would be the natural repair. Untested.
+- *Round-off:* at $q=1\,000$ the exact factor of the year in double precision no longer gives acceptable draws. The iterated solver with exact steps still does (accepted 1.00 at $q=100$, 0.65 at 1 000).
+- Newton steps to the first state: 25, 31, 39, 44.

@@ -36,6 +36,7 @@ The list from before that check:
 | **Theorem 14 (20)**: refereed and correct ([reviews/05](reviews/05_proof_check.md)) | the present state as a warm start given $r$ (step (c)), and the true accept test against the smoothed one (step (d)). As good as Chen and Gatmiry's Theorem 1, whose appendix was not checked |
 | **Theorem 15 (21)**: refereed and correct, for free ends | Lemmas 1 and 2 (integration by parts at walls and power ends) and the last paragraph of the proof. Lemmas also checked on a grid. The cyclic year is not covered |
 | **Theorem 16 (22)**: refereed and correct ([reviews/06](reviews/06_gaussian_rounds.md)) | what was wrong around it is repaired in the note: the number of refusals (hence $k$), $c_*$ instead of $C$ at $b=0$, inexact solves (now Prop. 19), the table for one store |
+| **Theorem 21 (24)**: not refereed | step (i), the step from Lipschitz constants to the norm, and the definition of the memory with *both* ends fixed |
 | **Props. 18, 19 (22), 20 (23)**: not refereed | 18 and 19 are short. 20: the exchange of derivative and mean, and a bound for the error $e$, are missing |
 | Theorem 1 (01) | the regularity step is only sketched |
 | Theorems 9, 10, Prop. 7 (08 §8.5, 10 §10.1–10.2) | the counterexample and why it does not fit on a grid |
@@ -45,6 +46,7 @@ The list from before that check:
 
 **A. The flat density on a grid times time.** *Is there a constant, at most logarithmic in $T$ and $N$, with* $\mathrm{Var}f\le c_*\,\mathbb E\nabla f^\top G^{-1}\nabla f$, $G=\sum_aa_aa_a^\top/u_a^2$, *for the dispatch at $b=0$?* Then the rounds of 08 work without changing the ensemble.
 - Known: $c_*\le16m$ for every polytope (useless); at least about 4.
+- **In time, reduced to one number (2026-12-24, [24](24_memory.md), Theorem 21):** if the stores forget their level within $L$ steps, $c_*$ is bounded by a constant of one window of $2L$ steps, whatever $T$. Open: seasonal stores (with the shift as a move), and space.
 - **Without help the answer is no:** the shift of a stiff store's level has $c=1.40\,T$ (11 §11.2), and E51 found a second slow kind, energy moved between distant steps at equal prices. The right conjecture adds, per store $s$, one draw along the shift $S_s$ and $T$ draws along random pairs of steps $P_{s,t,t'}$ (start uniform, distance log-uniform):
 $$\mathrm{Var}f\ \le\ C\Big(\mathbb E\nabla f^\top G^{-1}\nabla f+\sum_s\mathbb E\,\mathrm{Var}(f\,|\,\text{all but }S_s)+\sum_sT\,\mathbb E_{t,t'}\mathbb E\,\mathrm{Var}(f\,|\,\text{all but }P_{s,t,t'})\Big).$$
   *No fourth term for pairs of nodes:* on one step of a grid the left–right balance of gas slows down 4.7 ± 1.1-fold from 16 to 1 024 nodes, and exchanges between random nodes do not change that (reported by the measuring session, 2026-12-24). What is slow is a collective shift of that balance and of the dump. On more grids (H33) 256 nodes need 16 to 114 passes at $k=2$; the slow case comes from the small $k$, not from the grid (17 §17.4).

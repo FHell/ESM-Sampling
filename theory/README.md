@@ -30,6 +30,7 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | [21_one_store.md](21_one_store.md) | **Theorem 15**: one store at the present density ($b=0$), rounds independent of $T$ and of the store's size (constant price, free ends; other prices computed; the cyclic year is open); uniform pairs are not always enough; a draw of a store's whole path |
 | [22_gaussian_rounds.md](22_gaussian_rounds.md) | **Theorem 16**: another law for the auxiliary variables makes the second step of a round exactly Gaussian: **one solve per round** for the present density, no trajectory, no directions; reflections; inexact solves kept exact (Prop. 19); the kink of the form without burning (Prop. 18); tests on networks over time and of the cheap solver up to 4 096 nodes; the budget at $N=T=10\,000$. Refereed: reviews/06 |
 | [23_prices.md](23_prices.md) | **Prop. 20**: the solve of a round gives a price for every limit; their sums are quiet scores for all capacities at once, also scarce ones; a bound on the distance to the optimum for free; the capacity step with momentum |
+| [24_memory.md](24_memory.md) | **Theorem 21**: at the present density the number of rounds is bounded independently of $T$ if the stores forget within a window; memory of one store computed |
 
 ## Verdict (2026-12-23)
 
@@ -52,6 +53,7 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | **the whole dispatch, rounds with a Gaussian second step** | one solve per round at any $b\ge0$, exact; for $b>0$ $\tilde O(1/b)$ solves per independent sample, from a warm start | **proved** (22, Theorem 16), not refereed. For $b=0$ the number of rounds stays open |
 | **the whole dispatch, step 2 of a round as one trajectory** | $\tilde O(n^{1/4})$ solves per round at any $b\ge0$; $\tilde O(n^{1/4}\max(1,1/b))$ solves per independent sample for $b>0$, from a warm start; linear in $T$ only up to $T^{1/4}$ | **proved** (20, Theorem 14; refereed, reviews/05). For $b=0$ the number of rounds stays open |
 | **one store with given prices at $b=0$** | rounds with an exact second step: number independent of $T$ and store size | **proved** for a constant price and free ends (21, Theorem 15; refereed, reviews/05), computed for other prices, open for the cyclic year |
+| **grid with stores over $T$ steps at $b=0$, stores with finite memory** | rounds bounded by a constant of one window of $2L$ steps, no $T$ | **proved** (24, Theorem 21; not refereed). The constant is useless as a number; seasonal stores are not covered |
 | **the present ensemble** ($b=0$): hard walls *and* Kirchhoff's voltage law on a mesh *and* storage losses | $n\log n$ is not excluded for the dispatch, but cannot follow from linearity alone (08, Theorem 9); not covered by Theorems 2, 3 and 5. At 40 nodes harmless for six of seven observables (11 §11.5) | **open** |
 
 *Draws are not operations.* The theorems count draws; a long exchange that re-routes every line costs $O(N)$. With single pairs, a budget of $O(N\log N)$ per step cannot relax the coarse modes, for any partner law (01 §1.6, a bound that holds for the true
@@ -96,6 +98,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_cheap_solver.py M T E K ROUNDS A [SEED] [scarce] [tight] [few] [tol=0.1]` | 22 §22.9: iterations with the cheap matrix, no factor of the year; with `tol` inexact solves and Prop. 19 | 5–300 s |
 | `scripts/check_dual_score.py M T E K ROUNDS A [SEED] [scarce] [lp]` | 23: prices of the solve against line draws and the linear program | 30 s |
 | `scripts/check_price_chain.py exact` / `chain WAY J T R K` | 23: price score against quadrature; capacity step with momentum | 100 s |
+| `scripts/check_memory.py` | 24: how long a store remembers its level | 10 s |
 | `scripts/check_langevin.py` | 14: variance with a lagging dispatch, noise, one gas unit | 3 s |
 | `scripts/check_lag_theorem.py` | 15, Theorem 13: both sides of all inequalities on a grid, 34 cases | 35 s on 8 cores |
 | `scripts/check_response_score.py` | 15, Prop. 14: four scores by quadrature; noise of the gas units' scores on recorded 40-node states | 2 s |
