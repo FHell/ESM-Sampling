@@ -79,7 +79,7 @@ All directions are computed from $r$ alone, also the regions' common responses $
 Note 16 assumed 200 iterations per Newton step. At the sampler's temperature 10 to 45 are enough, with a proved bound. Two things are still missing, and they are the ones named there: **much colder** $\beta$ (does $K$ stay bounded?), and **free capacities**. Both are X10; its preconditioner is now this one.
 
 ## 18.5 Regions by coupling, not by distance
-2026-12-24, night. **Why:** at constant coldness the iterations of the real system rose to 26, 26, 65 at 40 nodes × $4\beta$, 76 × $2\beta$, 256 × $5.6\beta$ (X25), and larger regions did not help. *How:* $F_t$ of all stores and steps, the level limits and one right-hand side taken from end states of those runs (`scripts/extract_levels.jl`), conjugate gradients on the levels alone (`scripts/check_regions.py`). With the regions as built this gives the prototype's counts exactly (26, 21, 68 on these states). One right-hand side per state; not yet run inside the sampler.
+2026-12-24, night. **Why:** at constant coldness the iterations of the real system rose to 26, 26, 65 at 40 nodes × $4\beta$, 76 × $2\beta$, 256 × $5.6\beta$ (X25), and larger regions did not help. *How:* $F_t$ of all stores and steps, the level limits and one right-hand side taken from end states of those runs (`scripts/extract_levels.jl`), conjugate gradients on the levels alone (`scripts/check_regions.py`). With the regions as built this gives the prototype's counts exactly (26, 21, 68 on these states). One right-hand side per state. *Confirmed in the sampler the same night (E70, X26; 6 to 8 rounds per state, largest group 16):* 17.2, 16.8, 21.9 iterations at 40, 76, 256 nodes instead of 26.9, 21.7, 56.8, and 18.1 instead of 19.4 at 40 × 2 920 ($8\beta$); half the seconds per round at 256 nodes.
 
 **What the slow directions are.** At 256 nodes 11 eigenvalues lie below 0.1, the smallest is 0.0115. The eight smallest have 90 % of their energy in one to twelve steps of the year and in two to four regions, nearly always the same four, and 0.87 to 1.0 of it in reservoirs (both chains). (40 nodes: pumped stores of the same few regions, one to four steps.) So nothing in them spans the grid or the year: *in a few steps water of one reservoir replaces that of another for next to nothing, while more water in all of them together is dear.* The regions, made by hops, cut such groups apart.
 
@@ -101,9 +101,24 @@ With Prop. 17 the year's eigenvalues lie in $[1-\max_t\varrho_t,\,1+\max_t\varrh
 | 256, other chain, groups from the first | 71 | 103 | 49 | **25** | 22 |
 
 - **No growth like $N$ is left:** 19, 17, 24 at constant coldness. And it is cheaper: at 256 nodes 521 groups, most of them single stores, $\sum b^2=1\,518$ instead of 7 536 entries per step, $\sum b^3$ an eighth.
-- The groups carry over to an independent chain. Every eighth step is enough to choose them (24 and 27).
+- The groups carry over to an independent chain.
 - *Larger regions by hops:* 68, 64, 56, 52 at 4, 8, 16, 32 nodes. My prediction (16 halves the iterations of 4), taken from toys, was wrong: toy grids have no such group.
 - *A second level* with one unknown per region and step, added to the chains: 71 (all stores), 69 (reservoirs and pumped stores), 60 (the two apart). Useless, as in 28 §28.3 on toys: the slow directions are exchanges *between* regions, not sums over them.
 - *Whole nodes* by the same rule, at most 8 nodes (needed when capacities sit in the blocks): 26 and 29.
 - **Exact as before:** any symmetric positive definite matrix made from $\rho$ and fixed data will do. Choose the groups in the warm-up, then keep them.
-- *Open:* does a largest size of 16 stores suffice at 1 730 nodes, where one reservoir region has many more nodes? If a group must grow with the grid, groups may overlap or be split by a second pass of the same rule. And the choice needs $F_{ij}$ between all stores once: $N_s^2$ numbers in memory, 0.1 GB at 1 730 nodes, some GB at 10 000 (then only pairs within some hops).
+- *Open:* does a largest size of 16 stores suffice at 1 730 nodes, where one reservoir region has many more nodes? If a group must grow with the grid, groups may overlap or be split by a second pass of the same rule.
+
+**How many steps does the choice need?** It takes $F_t$ between all stores, so $N_s^2$ numbers and the dearest dense product of the method. Largest group 16; iterations on the same state / on the other chain:
+
+| steps used | 40 nodes | 76 | 256 |
+|---|---|---|---|
+| all 365 | 19 | 17 | 24 / 25 |
+| 92, evenly spaced | | | 24 / 26 |
+| 46, evenly spaced, three different offsets | 19 | 17 | 24 / 27, 28 / 29, **42 / 42** |
+| 23, evenly spaced | 33 | 21 | **67 / 57** |
+| **picked by the solver**: 12 | 19 | 27 | 40 |
+| **after a second pass: 14 to 24** | **19** | **17** | **25 / 26** |
+
+- Evenly spaced steps are a matter of luck below some 90: a direction that sits in one step is seen only if that step is among them.
+- *Picked by the solver* (`place` in the script): run the solve once with any groups, keep the vectors $z$ of its iterations, form the approximate eigenvectors (Lanczos) with values below 0.5, and take the 12 steps that hold most of their energy, each weighted by one over its value. Choose groups from the coupling in these steps only; repeat once with the new groups and add the 12 new steps. Costs two solves and some 24 dense $F_t$, **whatever the number of steps of the year.** One state per size, single stores as first groups.
+- *Cost at 1 730 nodes, counted:* some 4 300 stores and 6 000 coordinates per step. By the half solves ($F=G-B^\top B$) about $10^{11}$ multiplications per step, seconds; 24 steps are a minute or two, once per run. So no sparse form is needed there. The digits lost in $G-B^\top B$ do not matter for a choice.

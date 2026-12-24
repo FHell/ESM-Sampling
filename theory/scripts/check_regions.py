@@ -1,7 +1,7 @@
 """Regions for the preconditioner of the rounds (theory/18 par. 18.5, X26), on the level systems written by extract_levels.jl: S = D'FD + lam, F_t the energy of the level changes of all stores in step t.
 Preconditioner: chains over the year, one joint block per region. Regions as built (hops), or stores joined by their coupling in the worst step, chosen on one system and used on another.
 Iterations of conjugate gradients to a true error of 0.1 in the energy norm, and by the prototype's stopping rule (last three together below 0.1).
-  python -I theory/scripts/check_regions.py DIR [CHOSEN_ON_DIR] [bound] [soft]     soft: what the softest directions are; bound: Prop. 32 step by step; 10 s to 3 minutes
+  python -I theory/scripts/check_regions.py DIR [CHOSEN_ON_DIR] [bound] [soft] [few]     few: how few steps the choice needs, evenly spaced or picked by the solver's own soft directions, up to 10 minutes at 256 nodes; soft: what the softest directions are; bound: Prop. 32 step by step; 10 s to 3 minutes
 """
 import sys, os, time
 import numpy as np
@@ -51,9 +51,9 @@ def pcg(S, P, b, most=600, ref=None, tol=.1, lag=3, keep=False):
         elif sum(g[-10:]) < 1e-12 and i > 10: break
     n = len(al); T = np.diag([1 / al[i] + (be[i] / al[i - 1] if i else 0) for i in range(n)]); o = [be[i + 1]**.5 / al[i] for i in range(n - 1)]; T += np.diag(o, 1) + np.diag(o, -1)
     return x, hit, stop, np.linalg.eigh(T), Z
-def coupling(S, how="worst", every=1):
+def coupling(S, how="worst", every=1, steps=None):
     g = np.zeros((S.n, S.n), np.float32); m = 0
-    for t in range(0, S.T, every):
+    for t in range(0, S.T, every) if steps is None else steps:
         q = 1 / np.sqrt(np.diag(S.F[t]) + S.lam[t]); c = (S.F[t] * q * q[:, None]).astype(np.float32); a = -.5 * np.log(np.maximum(1 - c * c, 1e-8)); g = np.maximum(g, a) if how == "worst" else g + a; m += 1
     np.fill_diagonal(g, 0); return g if how == "worst" else g / m
 def group(A, cap, least=.02):
@@ -74,6 +74,15 @@ def soft(S, par, m=8):
         for p in par: e[:, p] = q[:, p] * np.matmul(S.F[:, p][:, :, p], q[:, p][..., None])[..., 0]
         t, r = e.sum(1) / e.sum(), np.array([e[:, p].sum() for p in par]) / e.sum(); few = lambda z: int((np.cumsum(np.sort(z)[::-1]) < .9).sum()) + 1
         print(f"  {w[j]:.4f}: 90 % of its energy in {few(t)} steps, {few(r)} regions {np.argsort(-r)[:few(r)]}; " + ", ".join(f"{c} {e[:, S.car == c].sum() / e.sum():.2f}" for c in np.unique(S.car)))
+def place(S, p, m=12):
+    """the m steps where the soft directions of the groups p sit: Ritz values below 0.5, energy of single stores by step, weight 1 / value"""
+    _, _, _, (w, V), Z = pcg(S, Chains(S, p), S.rhs, most=90, keep=True); Z = np.array(Z) * np.array([(-1)**i for i in range(len(Z))])[:, None]; e = np.zeros(S.T)
+    for j in np.nonzero(w < .5)[0]: d = S.D((V[:, j] @ Z).reshape(S.T, S.n).astype(float)); b = np.einsum('ti,tii,ti->t', d, S.F, d); e += b / b.sum() / max(w[j], 1e-3)
+    return np.argsort(-e)[:m]
+def few(S, x):
+    for m in (92, 46, 23): show(S, x, f"{m} steps evenly spaced", group(coupling(S, steps=np.linspace(0, S.T - 1, m).astype(int)), 16))
+    t = np.zeros(0, int); p = [np.array([i]) for i in range(S.n)]
+    for z in (1, 2, 3): t = np.union1d(t, place(S, p)); p = group(coupling(S, steps=t), 16); show(S, x, f"steps picked by the solver, pass {z}: {len(t)}", p)
 def bound(S, p, nm, every=5):
     lo, hi, rho = [], [], []
     for t in range(0, S.T, every):
@@ -83,9 +92,10 @@ def bound(S, p, nm, every=5):
         lo.append(e[0]); hi.append(e[-1]); s is None or rho.append(np.linalg.eigvalsh(s)[-1])
     print(f"  {nm}: single steps, smallest eigenvalue median {np.median(lo):.3f}, least {min(lo):.4f}; largest {max(hi):.2f}" + (f"; rho median {np.median(rho):.2f}, largest {max(rho):.2f}; Prop. 32 violated in {sum((l < 1 - r - 1e-6) or (h > 1 + r + 1e-6) for l, h, r in zip(lo, hi, rho))} steps" if rho else ""))
 if __name__ == "__main__":
-    a = [z for z in sys.argv[1:] if z not in ("bound", "soft")]; S = Sys(a[0]); O = S if len(a) < 2 or a[1] == a[0] else Sys(a[1]); built = [np.nonzero(S.reg4 == r)[0] for r in range(S.reg4.max() + 1)]; x = pcg(S, Chains(S, built), S.rhs)[0]
+    a = [z for z in sys.argv[1:] if z not in ("bound", "soft", "few")]; S = Sys(a[0]); O = S if len(a) < 2 or a[1] == a[0] else Sys(a[1]); built = [np.nonzero(S.reg4 == r)[0] for r in range(S.reg4.max() + 1)]; x = pcg(S, Chains(S, built), S.rhs)[0]
     print(f"{S.n} stores, {S.T} steps; regions chosen on {'the same state' if O is S else a[1]}"); show(S, x, "as built (4 store nodes, hops)", built); A = coupling(O)
     for cap in (1, 8, 16, 32): show(S, x, f"stores by coupling, at most {cap}", group(A, cap))
     Nd = np.unique(S.node); I = (S.node[:, None] == Nd[None]).astype(float); An = I.T @ A @ I; np.fill_diagonal(An, 0); show(S, x, "whole nodes by coupling, at most 8 nodes", [np.nonzero(np.isin(S.node, Nd[q]))[0] for q in group(An / 4, 8)])
     if "soft" in sys.argv: soft(S, built)
+    if "few" in sys.argv: few(S, x)
     if "bound" in sys.argv: bound(S, built, "as built"); bound(S, group(A, 16), "by coupling, at most 16")

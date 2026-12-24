@@ -544,6 +544,10 @@ On X25's states: iterations with blocks of 4, 8, 16 store nodes, and with a seco
 
 **New form (18 §18.5):** the slow directions are exchanges between reservoirs of a few places in single steps, cut apart by the regions. So group *stores by their coupling* in the worst step, at most 16 in a group, chosen once in the warm-up. On extracted systems 19, 17, 24 iterations at 40, 76, 256 nodes instead of 26, 21, 68, and 25 instead of 71 on the other chain with the groups of the first. *Prediction for the sampler, before any run:* 256 nodes 22 to 30 (80 %), 76 nodes 15 to 20, 40 nodes 17 to 22, set-up no slower than now (75 %). **Rule.** *Adopt* if 256 nodes stay at or below 35. The 99 % of the residual's factor was 0.23 at 256 nodes: if it is still above 0.1, `tol=0.03`.
 
+**Outcome in the sampler (E70, reported 2026-12-25): passes, adopted.** Iterations with hops 4 / groups of at most 8 / 16 / 32 stores: 26.9 / 20.8 / **17.2** / 15.2 at 40 × 365, $4\beta$; 21.7 / 19.8 / **16.8** / 15.5 at 76, $2\beta$; 56.8 / 34.2 / **21.9** / 20.2 at 256, $5.6\beta$; 19.4 / 19.3 / **18.1** / 16.7 at 40 × 2 920, $8\beta$. Seconds per round at 256 nodes 2.97 → 1.48 (4 threads). *Predictions:* 40 and 76 nodes right, 256 just below the range, set-up wrong (0.46 instead of 0.37 s). `tol=0.03` costs 3 iterations and is used from X25b on.
+
+*For larger grids and hourly steps:* choose the groups from the 20 to 30 steps that the solver's own soft directions point to, not from evenly spaced ones (18 §18.5).
+
 ### X27. Starts that scale
 **Why.** Every run so far begins with 150 to 300 passes of line draws. They go through the nodes one by one and will not reach 1 730. **Set-up.** At fixed capacities solve for the centre: (a) weights 1, (b) weights with exponent 0.35 (29 §29.8). From there the rounds, no warm-up. 40 and 256 nodes daily, X25's temperatures. Compare with the means of the long runs.
 
