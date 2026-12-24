@@ -36,6 +36,7 @@ concrete next steps. Update it at the end of every work session.
 - H36 judged on four seeds: growth in N and T compatible with logarithmic on the real grids. H42 judged: implied store walls bring nothing at daily steps.
 - E65 / H47 submitted: Gaussian rounds at optimal capacities (40 nodes, daily and 3 h), implied store walls at 3 h. Old runs (`phs_modes.jl`): the slow pumped storage contrast is that of single large stores, which move nearly independently.
 - H45 at 40 nodes: the random pairs in time are needed (pumped storage contrast 28 rounds with them, 127 without). H48 prepared: all sizes with the pairs, ample and optimal capacities; E66 (correlation times from pairs of chains, `memory_pairs.jl`).
+- H48 interim: mean correlation time over all coordinates flat from 40 to 256 nodes and from 365 to 2 920 steps (E66); levels of pumped storage grow 2.2 times in N; at optimal capacities the largest pumped store is slow (135 rounds), not cured. E67 (X21) in work.
 - **Open:** H48 (main arm), H47 (lines 1 to 4, 9 to 12), H45 (Gaussian rounds without pairs over 40, 76, 256 nodes and 3 h; running), judge H35 (1 024 × 64); then the Gaussian rounds at optimal capacities, where the pumped storage contrast is slow.
 
 ## 2026-12-23 (login01): file limit of the project folder

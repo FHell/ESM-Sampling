@@ -748,6 +748,22 @@ The variance of the sum is 0.7 to 1.05 times the sum of the variances in both re
 - *Trial at 40 nodes, without the pairs in time, two pairs of 100 rounds:* mean over all coordinates 28.5, and 0.036 of the correlation left at round 100, against 33.2 ± 1.5 of the long runs. Slowest kinds: levels of hydrogen 76, voltage angles 56, link flows 53, levels of pumped storage 42; reservoirs, gas, sheds 5 to 10.
 - The mean over the scaled directions in the *long* runs has an error of 2 to 5 % as well, because it averages over many coordinates; it is the check of E66 at every size.
 
+**Interim results (17:15).**
+- **E66, three of four sizes: the mean over all coordinates does not grow.** τ 15.9 ± 1.1 rounds at 40 nodes, 13.8 ± 0.7 at 256 nodes, 16.3 ± 0.2 at 40 nodes × 3 h. The long runs agree at 40 nodes: 14.3 ± 0.3 over the scaled directions (difference 11 %).
+
+  | kind | 40 nodes × 24 h | 256 nodes × 24 h | 40 nodes × 3 h | ratio in $N$ | ratio in $T$ |
+  |---|---|---|---|---|---|
+  | levels of pumped storage | 14.5 ± 0.3 | 31.7 ± 1.3 | 13.3 ± 0.4 | **2.2 ± 0.1** | 0.9 |
+  | levels of batteries, hydrogen, reservoirs | 6.9, 3.3, 4.5 | 6.4, 2.4, 6.2 | 8.0, 4.0, 1.2 | 0.9, 0.7, 1.4 ± 0.4 | 1.2, 1.2, 0.3 |
+  | angles, link flows | 58, 55 | 42, 23 | 57, 60 | 0.7, 0.4 | 1.0, 1.1 |
+  | gas, sheds | 9.5, 5.6 | 8.6, 7.9 | 11.4, 6.0 | 0.9, 1.4 ± 0.4 | 1.2, 1.1 |
+  | nuclear, run of river | 6.4 ± 1.8, 9.6 ± 2.1 | 14.7 ± 1.2, 15.2 ± 1.1 | 7.5, 12.0 | 2.3 ± 0.7, 1.6 ± 0.4 | 1.2, 1.3 ± 0.3 |
+
+  By the rule of X20 the growth in $T$ is compatible for every kind but run of river (too wide an error), and the growth in $N$ is *not* compatible for one kind: the levels of pumped storage (2.2 against 1.7 allowed). Every kind stays below 60 rounds. 76 nodes will tell whether it is growth or a property of the stores at 256 nodes. The single stores' contrasts have too much noise with four pairs, as the theory session said.
+- **Ample capacities with the pairs, 76 nodes (2 500 of 7 000 rounds):** slowest of the five 28 ± 7 against 30 ± 5 at 40 nodes, 0.93 accepted.
+- **Optimal capacities, 40 nodes (about 4 000 of 7 000 rounds; H47 without the pairs complete): not cured.** Pumped storage contrast 135 ± 16 rounds with the pairs, 189 ± 33 without, against 28 ± 5 with ample capacities (4.8 times; 3 or more is "not cured") and against 42 passes of the line draws. Both predictions wrong. It is one store: the one with the largest spread takes 150 rounds, the median store 10, random differences 15. Everything else keeps its pace (cost 13, gas 12, hydro contrast 27).
+- So where gas is scarce the Gaussian round is *slower* than the line draws for the single large store, while it is as fast elsewhere. A mixture of both is the obvious remedy to try; E67 may make it unnecessary.
+
 ### The dispatch from one convex problem: settings and rule, stated before the data (E67, X21 of the theory session, theory/29, 2026-12-24, 17:12)
 **Why.** On toys the "volumetric centre" (the minimum of cost minus the weighted sum of log distances, each limit weighted by its leverage) has the mean of every coordinate to 0.01 to 0.15 spreads, slow stores included. If this holds on the real system it checks every long run without mixing. If centres with *random* weights then turn out to be good independent draws (X22, stated on its own after this), the relaxation time of the stores no longer decides anything.
 
@@ -757,4 +773,3 @@ The variance of the sum is 0.7 to 1.05 times the sum of the variances in both re
 **Rule** (X21): *works* if every tracked slow quantity (pumped storage and hydro contrast, the single stores with the largest spread) is off by at most 0.2 spreads or two errors of the long run, and the root mean square over all coordinates is at most 0.15 spreads. *Fails* if a slow contrast is off by more than 0.5 spreads. Then X22 follows, or the reason is looked for.
 
 **Predictions.** Theory session: the slow quantities 65 %, all coordinates 70 %, total cost off by at most 1 spread 60 % and low rather than high 75 %, capacity scores within 10 % of the capital cost 60 %. Mine: the slow quantities within the rule (60 %); more than 50 iterations of conjugate gradients per solve with the present blocks (60 %).
-
