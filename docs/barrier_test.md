@@ -819,7 +819,7 @@ The variance of the sum is 0.7 to 1.05 times the sum of the variances in both re
 - *What it is good for as it stands:* a start within a spread of the mean in every slow quantity but hydrogen, where the plain centre is 10 to 17 spreads off, for the price of some 100 rounds. It is no check of a long run at the level of 0.1 spreads.
 - X22 (draws from centres with random weights) is built and smoke-tested (three draws: 8 to 9 steps, 84 iterations, 1.5 s per draw). By X21's rule it does not follow; the theory session decided to run it once all the same (next section).
 
-### Draws from centres with random weights: settings and rule, stated before the data (E67, X22 of the theory session, 2026-12-24, 18:25)
+### Draws from centres with random weights: settings and rule, stated before the data (E67, X22 of the theory session, 2026-12-24, 18:21)
 **Why.** X21 failed: the centre is no substitute for the mean. Draws followed by exact rounds are another question: the rounds remove the error of the start. A local error of 0.01 spreads per variable is coherent and adds up to $0.01\sqrt n$ spreads in a sum, 3.7 at $n=136\,510$, the size found (theory session).
 
 **Set-up.** Real 40 nodes × 24 h, ample, the form that can burn. Centre with exponent $e=0.5$, 30 passes × 32 solves, implied limits left out; 32 draws, weights $g=\sigma/s\cdot\Gamma(s)$, $s=\min(1,2\sigma)$; 30 exact rounds with random pairs in time and level shifts, $k=34$, $\alpha=0.85$; recorded after 0, 1, 3, 10, 30 rounds. References: the four runs of X21. Exponent 0.5, not 0.35: on toys random weights pull the total cost below that of the centre. `volumetric.jl … draws=32`, `draws_compare.jl`. After it the cost: 8 draws each at 256 nodes daily and at 40 nodes × 3 h (steps, iterations, seconds).
