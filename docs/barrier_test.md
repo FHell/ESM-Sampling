@@ -248,6 +248,8 @@ FC+O from the far starts (line 24) still drifts in gas and dump (τ 47 and 44 of
 - **H37 at 3 h, 40 nodes (2026-12-24, 08:47): the cost limit is missed by a little, and the reason is the state space.** From our states the present sampler goes to 85 947.2 ± 1.7 MEUR (second half of 300 sweeps, no drift), 0.056 % below our 85 995.7; allowed were 0.05 % or a tenth of the gap to H32's best run, which is no gap here: H32 line 28, from far starts, had arrived at the same 85 947.9 ± 1.1.
   So the present sampler reaches one level from both sides, and ours is 48 MEUR above it: gas 698.09 against 697.71 TWh, dump 233.41 against 232.90. The contrasts agree (hydro −4.676 ± 0.004 against −4.708 ± 0.014, 2.2 errors; PHS −1.3110 ± 0.0006 against −1.3105 ± 0.0024).
   The device's walls are wide in proportion to one over the step length, at 3 h 8 times as wide as at 24 h (2.8 MW). The gas difference is 6 times that at 24 h (0.39 against 0.06 TWh). That fits soft against hard walls; it was read off afterwards, not predicted.
+- **H37 at 256 nodes (2026-12-24, 10:44): the cost level is confirmed, the hydro contrast misses its limit by a little.** Second half of 400 sweeps from our states, no drift in cost: 35 825.1 ± 2.1 MEUR, 0.15 % below our 35 879.5 ± 0.3. That is 4 % of the gap between ours and H32's best full run from far starts (37 275; allowed 10 %), which has therefore not arrived.
+  Gas 211.562 ± 0.009 against 212.054 TWh, dump 93.29 ± 0.04 against 93.57, PHS contrast −1.4934 ± 0.0024 against −1.4942 ± 0.0007. Hydro contrast −6.602 ± 0.014 against −6.552 ± 0.002: 3.5 errors (3 allowed), 0.8 % of the contrast. All four chains lie on that side, as at 3 h (2.2 errors). Probably the soft walls again, not shown; with τ about 80 sweeps the run holds only some ten independent values.
 - Acceptance of the kink test 0.998 (directions, any length) and 0.999 (pairs): no further trick is needed. The time per round is that of the other form.
 - The full tree does not know the kink; only the local directions sample this form.
 
@@ -368,6 +370,23 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 
 **Prediction.** $a=1$: 30 to 70 passes at 256 nodes (60 %), so more likely than not no clear gain: if rates simply add, long directions are worth what they cost. It works only if the many long directions of a pass are mostly redundant (35 %).
 
+**Results (H38, 2026-12-24, 10:44): fails by the rule.** Slowest of the five in passes; work = passes × limits × evaluations per round, in $10^{12}$; time = passes × seconds per round on 16 threads. 256 nodes:
+
+| reach | passes | R, 40 → 256 | work | time per independent sample |
+|---|---|---|---|---|
+| anywhere (H36) | 30 ± 8 | 1.3 ± 0.5 | 2.4 | 175 s |
+| **random, $a=1$** | **90 ± 20** | 3.8 ± 1.1 | 1.05 | 193 s |
+| random, $a=1/2$ (one seed) | 35 ± 16 | 1.3 ± 0.7 | 0.69 | 98 s |
+| 4 hops | 135 ± 64 | | 1.6 | 316 s |
+| 2 | 159 ± 87 | | 0.80 | 226 s |
+| 1 | 252 or more | | 0.69 | 277 s |
+| 0 | 347 or more | | 0.49 | 507 s |
+
+- **$a=1$ fails**: three times the passes of followers anywhere (2 allowed), growth 3.8 (above 2.5, though its error is too large for a formal verdict), and the work is not below that of the best fixed reach.
+- **$a=1/2$**, the control: hardly more passes and 3.5 times less work than followers anywhere, the shortest time of all. It still fails the rule as written, because the work of the shortest reaches is as low or lower (their time is not: other costs dominate there). One seed, and its passes were 51 ± 6 an hour before the run ended, so the gain is not established. Its work grows like $N^{3/2}T\log T$ at best.
+- Prediction (30 to 70 passes for $a=1$; no clear gain more likely than not): passes too optimistic, conclusion right.
+- By the rule the far moments are next (E59).
+
 ### The score near the optimum: settings, stated before the data (E57, X7 of theory/NEXT_EXPERIMENTS.md, 2026-12-24, 07:41)
 **Question, prediction and rule** are those of X7: how much less noise the own-line score has than the score in use, where gas is scarce (mean score at least 0.3 annual capital costs). At least 3 times less for these units: worth building into the capacity step; less: the pair line. The definitions are those of E54.
 - **States:** the last snapshots of the two runs of H11 at fixed weather with moving capacities (`fixed40_all`, `fixed40_fast`; 4 chains × 4 replicas that share the capacities). Every replica has its own dispatch, so the noise of one state is the spread between the replicas of a chain, pooled over the chains; both scores are taken on the same states.
@@ -405,6 +424,20 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - *Scores* by the rule of E54. Noise of the gas score of one state for units with a mean of at least 0.3: reported beside E57.
 
 **Predictions.** Arrival within 150 rounds at every size (75 %). Passes at most 2 times H36's (65 %); the growth in N compatible (65 %). The scarce units' score has a noise of 0.1 to 0.5 annual capital costs per state (60 %).
+
+**First results (2026-12-24, 10:44; 40 nodes complete, 76 at 2 600 to 3 800 of 6 000 rounds; 3 h and 256 nodes running).**
+
+| | 40 nodes, optimal | ample (H36) | 76 nodes, optimal | ample (H36) |
+|---|---|---|---|---|
+| rounds to arrive | 97 | 62 | 255 | 78 |
+| slowest of the five, passes | 42 ± 11 (PHS contrast) | 22 ± 3 | 42 ± 9 | 17 ± 2 |
+| cost, passes | 13 | 9 | 12 | 8 |
+| scores, 90 % quantile of τ, rounds | 14.1 ± 0.4 | 14.9 ± 0.3 | 16 ± 1 | 14.8 ± 0.3 |
+
+- *Scores:* mixing is shown by the rule at both sizes and both seeds. (An evaluation at 09:45, before the 40-node runs had ended, had 2 of 22 contrasts at 3.2 errors in seed 1; the complete runs have none above 2.7.)
+- *Slowest total:* 1.9 ± 0.6 and 2.4 ± 0.6 times the passes of H36: around the limit of 2 at 40 nodes, above it at 76, below 4. The slow one is the pumped storage contrast, where H36 had hydro.
+- *Arrival* within 150 rounds: right at 40 nodes, wrong at 76.
+- Gas scores have a noise of 0.31 (40 nodes, median) and 1.1 (76) annual capital costs per state. Many units have next to no capacity at the optimum; their scores are dominated by the volume term $T/(\beta k)$ and are large (up to 200). The scarce units with real capacity have to be looked at apart; open.
 
 ### Far moments, step 1: are they worth building? Settings and rule, stated before the data (E59, 2026-12-24, 09:47)
 **Why.** With followers anywhere the passes behave, but a chain draw at 256 nodes sums over all limits of every step it moves: the work per pass grows like $N^2T$. Shorter or random reach saves work and pays with passes (E56). theory/18 §18.3 proposes to keep the long directions and to make their draws cheaper: a store has its own followers near by and shares $q$ common far responses with the stores of its region; the far limits enter a draw through a few moments per region and step, with a bound that decides the draw, and the full sum is evaluated only when the bound does not decide.
