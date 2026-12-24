@@ -1,0 +1,4 @@
+campaigns/H39/configs/n40_t24.toml script barrier/scripts/extract_c.jl /p/projects/coen/esm/campaigns/H39/data/n40_t24.jls capacities=lp
+campaigns/H39/configs/n76_t24.toml script barrier/scripts/extract_c.jl /p/projects/coen/esm/campaigns/H39/data/n76_t24.jls capacities=lp
+campaigns/H39/configs/n40_t3.toml script barrier/scripts/extract_c.jl /p/projects/coen/esm/campaigns/H39/data/n40_t3.jls capacities=lp
+campaigns/H39/configs/n256_t24.toml script barrier/scripts/extract_c.jl /p/projects/coen/esm/campaigns/H39/data/n256_t24.jls capacities=lp

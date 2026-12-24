@@ -83,7 +83,7 @@ case "$mode" in
     device) esm_need_variant cpunode || exit 2   # a cuda checkout needs the driver on this node
             cmd=(julia --project=device -t "$threads" device/scripts/run_device.jl "$rundir/config.toml") ;;
     script) s="${1:?run.sh: script mode needs a path}"; shift
-            proj=.; case "$s" in device/*) proj=device ;; esac       # device scripts need ESMDevice
+            proj=.; case "$s" in device/*|barrier/scripts/extract_c.jl) proj=device ;; esac       # scripts that need ESMDevice
             cmd=(julia --project=$proj -t "$threads" "$s" "$rundir/config.toml" "$@") ;;
     # Python in the root project's environment (UV_PROJECT_ENVIRONMENT of env.sh, prepared by
     # prepare_env.sh: pypsa, highspy, h5py); offline, never re-resolved (--frozen). It ignores the
