@@ -1,0 +1,13 @@
+# Campaign H34 (campaigns/H34/campaign.toml): the problem of H31 and H32 (n40_t24), read by barrier/scripts/extract_c.jl (step 1); run by
+# barrier/scripts/stage_c.jl through hpc/run.sh in script mode, which uses the directory of `out` only.
+out = "results/h32_n40_t24.h5"
+data = "data/processed/model.h5"
+basis = "haar"
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+weather_year = 2013             # the historical year of every size
+nchains = 4
+device_backend = "cpu"
+checkpoint_minutes = 10.0
