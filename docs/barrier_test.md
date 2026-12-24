@@ -873,3 +873,18 @@ The variance of the sum is 0.7 to 1.05 times the sum of the variances in both re
 
 **Predictions.** Theory session: cost as in the rule (75 %); median iterations to 0.1 at the centre 40 to 70 at 40 nodes (55 %), at most 1.6 times that at 256 (65 %); separate blocks at least 3 times as many at 256 (75 %); 40 to 90 steps (70 %); at $10\beta$ 2 to 4 times the iterations (70 %). Mine: fewer than 40 iterations to 0.1 at 40 nodes (55 %), since E67 needed 4 to 6 where more was expected; under 30 minutes at 256 nodes (75 %).
 
+### H45 complete: the Gaussian rounds without random pairs in time, ample capacities (E64, 19:22)
+Tables: `campaigns/H45/table_final.txt`, `scores_final.txt`. Rounds per independent state, seeds 1, 2:
+
+| without the pairs | 40 × 24 h | 76 × 24 h | 256 × 24 h | 40 × 3 h |
+|---|---|---|---|---|
+| **capacity scores, 90 % quantile** | 25.4±0.9, 26.0±0.8 | 28.3±0.5, 28.9±0.7 | 31.6±0.1, 31.9±0.3 | 26.1±0.5, 26.8±0.4 |
+| rule of the scores | seed 1 not shown (2 contrasts of 22), seed 2 shown | seed 1 shown, seed 2 not shown (3 of 26) | shown, shown | shown, shown |
+| pumped storage contrast | 92±27, 162±43 | 140±39, 165±55 | 102±28, 144±99 | 324±104, 179±31 |
+| slowest single store | 367, 340 | 404, 491 | 221, 240 | 334, 428 |
+| seconds per round (threads) | 0.23 (4) | 0.36 (8) | 0.58 (16) | 0.78 (8) |
+
+- **Scores, the criterion of the project: growth 1.24 ± 0.03 in $N$ (40 → 256) and 1.03 ± 0.03 in $T$ (365 → 2 920),** compatible by the rule (≤ 1.7, ≤ 1.8; error far below R/4). Without the pairs a contrast between the two starts still misses three errors at one seed at 40 and at 76 nodes.
+- Slowest dispatch contrast: R N 0.97 ± 0.48, R T 1.98 ± 0.79, both undecided (error).
+- *Resolution:* states are kept every 10 rounds, so no correlation time below 10 can be seen. With the pairs the 90 % quantile (15 to 16 at 40 and 76 nodes) is near this floor, and a growth measured there comes out too small.
+
