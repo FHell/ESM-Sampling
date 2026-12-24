@@ -205,11 +205,26 @@ FC+O from the far starts (line 24) still drifts in gas and dump (τ 47 and 44 of
 - *Two passes per round* (lines 5, 6; 600 rounds): τ of the hydro contrast 8.7 ± 1.5 rounds against 21, of the slowest random direction 25 ± 5 against 53. In rounds the second pass gains a factor of about 2, so per pass it costs nothing and gains nothing. The prediction (less than 15 % fewer rounds, theory/11 §11.4, there for $b=2$) was wrong here.
 - Predictions: arrival within 150 passes in cost, gas, dump (75 %) and 300 in the contrasts (65 %): right. Slowest τ 15 to 50: right. Hydro contrast agrees with the reference (75 %): wrong by a small but clear amount.
 
-**A form without burning (design, 2026-12-24, 01:40; before the long runs are finished; not built).** After 430 of 1 500 rounds gas is 2.9 TWh above and dump 2.8 TWh below the reference, while 7.1 TWh are burnt. Whether the burning explains that is to be tested by taking it away:
+**A form without burning (design, 2026-12-24, 01:40, before the long runs were finished; built the same night, results below).** After 430 of 1 500 rounds gas is 2.9 TWh above and dump 2.8 TWh below the reference, while 7.1 TWh are burnt. Whether the burning explains that is to be tested by taking it away:
 - One variable per store and step, the change $d$ of the level. The node then gets $I(d)=\min(d_-,\,d_+)$ with $d_-=-\eta_{out}d$ and $d_+=-d/\eta_{in}$, which is concave. "Dump $\ge0$" with the smaller of the two is two linear limits: the states still form a polytope, with fewer coordinates, and it is the device's (spill and walls apart).
 - Only the cost of dump and of the store's use has a kink at $d=0$, in the direction that destroys log-concavity. It is weak (dump 5 EUR/MWh: $1.5\cdot10^{-3}$ per MW and step). A line draw uses a fixed linear part of the cost, then accepts or rejects with the rest (Metropolis): exact for the present density. To be watched: the acceptance on directions over many steps.
 - Where a node has several stores that charge, every combination of signs gives a limit: $2^m$ for $m$ stores (at most 3 here: 8 limits per node and step instead of 1).
 - *Test:* hydro contrast, gas and dump within three errors of the reference, burning absent by construction.
+
+**Results of the form without burning (2026-12-24, 04:10; trial, 600 rounds from A and from B, burn-in 150, $k=4$, directions of steps and store nodes; long runs: campaign H36).** `real_system(d; burn=false)`, `stage_c.jl form=net dirs=local`; 557 of 557 tests, among them small systems with an exaggerated kink against exact recursions. On the device's own states both codes give the same numbers, and states handed back to the device (`barrier/scripts/to_device.jl`) have the same cost, gas and dump there and no penalty.
+
+| | form without burning | H32 line 20 | form that can burn |
+|---|---|---|---|
+| gas, TWh | 487.723 ± 0.004 | 487.669 ± 0.002 | 490.61 |
+| dump, TWh | 35.410 ± 0.016 | 35.408 ± 0.041 | 32.59 |
+| hydro contrast, TWh | −10.016 ± 0.026 | −10.031 ± 0.014 | −9.975 ± 0.008 |
+| PHS contrast, TWh | −0.951 ± 0.003 | −0.978 ± 0.005 | −0.959 |
+| cost, MEUR | 59 559.5 ± 0.4 | 59 553.2 ± 0.3 | 59 899 |
+
+- **The burning explained the difference**: gas from +2.94 to +0.05 TWh, dump from −2.8 to 0.00, hydro contrast within the errors.
+- What is left: gas 0.054 TWh (0.011 %, 13 errors) and cost 6 MEUR (0.01 %) above line 20. Probable reason, not shown: the device's walls are priced and 0.35 MW wide, ours are hard, so its units sit at full rating more often. Campaign H37 tests it by starting the device sampler from our states.
+- Acceptance of the kink test 0.998 (directions, any length) and 0.999 (pairs): no further trick is needed. The time per round is that of the other form.
+- The full tree does not know the kink; only the local directions sample this form.
 
 ### Directions that stay local in space (E53: X3 and X4 of theory/NEXT_EXPERIMENTS.md, 2026-12-24)
 **Question.** The exact directions cost about $N^{2.5}$ per step. Can they be replaced by the directions of single steps (levels held) plus one chain over the year per block of stores, with followers within two hops? The loss is bounded by $K_t$ (theory/reviews/02, Prop. S). Code `barrier/scripts/local_dirs.py`, on recorded states of 40 and 76 nodes (H32) and of 256 (H31, **not arrived; this holds for every number at 256**).

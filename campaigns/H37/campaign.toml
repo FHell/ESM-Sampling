@@ -1,5 +1,5 @@
 # Campaign H37 (docs/campaigns.md, row H37; ledger E51, stage C: agreement of the two samplers). CPU only, weather 2013, fixed capacities.
-# Everything from `question` to `rules` was written on 2026-12-24, 04:55, before the campaign's runs and before any mean of H36 was looked at.
+# Everything from `question` to `rules` was written on 2026-12-24, 04:20, before the campaign's runs and before any mean of H36 was looked at.
 id = "H37"
 question = """
 Does the present sampler (device code, array form) stay where the new rounds arrive? (a) 40 nodes: gas of the new rounds is 0.054 TWh above H32's line
@@ -33,3 +33,9 @@ submit = """CPU standby, requeued; as the start states appear.
   sbatch --array=5-6 -c 4 --time=20:00:00 hpc/jobs/cpu_array.sbatch H37 campaigns/H37/list.txt"""
 estimates = "Per sweep of 4 chains (H32): 40 nodes 6.6 s, 76 about 15 s, 3 h 45 s, 256 38 s: 1, 2, 4, 4.5 h; 55 core-hours."
 collect = "bash hpc/collect.sh H37"
+commit = "12d6a10331453b84998f3a64df8f7a9fc9edb920"
+created = "2026-12-24T04:22:32+01:00"
+code = "/p/projects/coen/esm/campaigns/H37/code"
+runs = "/p/tmp/hellmann/esm/runs/H37"
+archive = "/p/projects/coen/esm/archive/H37"
+reactant = "cpu"

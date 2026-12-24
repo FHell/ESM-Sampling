@@ -1,5 +1,5 @@
 # Campaign H36 (docs/campaigns.md, row H36; ledger E51, stage C, in the form without burning, and its growth with N and T). CPU only, weather 2013,
-# fixed capacities. Everything from `question` to `rules` was written on 2026-12-24, 04:25, before the campaign's runs. Seen before: the trial at 40
+# fixed capacities. Everything from `question` to `rules` was written on 2026-12-24, 04:14, before the campaign's runs. Seen before: the trial at 40
 # nodes (600 rounds from A and B: arrival at most 82 rounds, hydro contrast -10.016+-0.026, gas 487.723+-0.004, dump 35.410+-0.016 TWh) and the
 # unfinished runs of H35 in the form that can burn energy (slowest of the deciding five 27, 17, 28 passes at 40 and 76 nodes x 24 h, 40 x 3 h).
 id = "H36"
