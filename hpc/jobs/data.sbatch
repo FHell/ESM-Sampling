@@ -1,8 +1,8 @@
 #!/bin/bash
 # Build the model files on the cluster (needs internet: QOS io on a login node, 4 cores, 3 days;
 # requeued if interrupted, resumes from the kept downloads and snakemake outputs):
-#   sbatch hpc/jobs/data.sbatch small|pypsa256|pypsa256ts|pypsa40|all  (pypsa256ts needs no internet, only the pypsa256 build;
-#   pypsa40 reuses the pypsa256 build's clone, environment and downloads)
+#   sbatch hpc/jobs/data.sbatch small|pypsa256|pypsa256ts|pypsa40|pypsaall|all  (pypsa256ts needs no internet, only the pypsa256 build;
+#   pypsa40 and pypsaall reuse the pypsa256 build's clone, environment and downloads)
 #SBATCH --account=icone
 #SBATCH --partition=io
 #SBATCH --qos=io

@@ -1,0 +1,9 @@
+# ESM-Sampling: the esm256 configuration (config.esm.yaml) without clustering, as an overlay read after
+# it (snakemake --configfile config/config.esm.yaml config/config.esmall.yaml): every bus of the
+# simplified network (one voltage level, stubs removed; 1 730 buses in the 10 countries) stays a node
+# (rung C of theory/NEXT_EXPERIMENTS.md; hpc/prepare_data.sh pypsaall).
+run:
+  name: esmall
+clustering:
+  cluster_network:
+    n_clusters: all
