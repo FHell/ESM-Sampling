@@ -32,6 +32,7 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | [23_prices.md](23_prices.md) | **Prop. 20**: the solve of a round gives a price for every limit; their sums are quiet scores for all capacities at once, also scarce ones; a bound on the distance to the optimum for free; the capacity step with momentum |
 | [24_memory.md](24_memory.md) | **Theorem 21**: at the present density the number of rounds is bounded independently of $T$ if the stores forget within a window; memory of one store computed |
 | [25_same_numbers.md](25_same_numbers.md) | two chains with the same random numbers meet in every coordinate, by $e$ in 30 to 50 rounds on the toy networks; a test of mixing without statistics, proposed for the real system |
+| [26_skipping_walls.md](26_skipping_walls.md) | **Prop. 22**: walls of the stores that the other auxiliary variables imply need no variable; exact, never slower. The last quantity that grew with the length of the year no longer does. **Prop. 23**: a bound without $T$ and $E$ for a store with a fixed pattern |
 
 ## Verdict (2026-12-23)
 
@@ -94,12 +95,13 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_store_bound.py E T CELLS PRICES SIZE [WEIGHT] [SEED]` | 21: upper bound of the constant for all functions of a store's path | 1–80 s |
 | `scripts/check_store_exact.py E STEPS CELLS SIZE` | 21: the constant itself for 2 to 4 levels | s |
 | `scripts/check_gauss_rounds.py wall\|grid\|store\|node ...` | 22: rounds with a Gaussian second step, acceptance and passes | 5–30 s |
-| `scripts/check_gauss_network.py M T E K ROUNDS A [seg\|shift\|none] [SEED] [scarce] [left\|right]` | 22: the same on a grid with voltage law, stores and time | 5–300 s |
+| `scripts/check_gauss_network.py M T E K ROUNDS A [seg\|shift\|none] [SEED] [scarce] [cold=Q] [thin=Z kw=K] [left\|right]` | 22: the same on a grid with voltage law, stores and time | 5–300 s |
 | `scripts/check_kink.py A B0 K [ALPHA]` | 22 §22.8: the kink as a mixture of walls, against quadrature | 5 s |
-| `scripts/check_cheap_solver.py M T E K ROUNDS A [SEED] [scarce] [tight] [few] [tol=0.1] [region=W] [cold=Q]` | 22 §22.9: iterations with the cheap matrix, no factor of the year; with `tol` inexact solves and Prop. 19 | 5–300 s |
+| `scripts/check_cheap_solver.py M T E K ROUNDS A [SEED] [scarce] [tight] [few] [tol=0.1] [region=W] [cold=Q] [thin=Z kw=K]` | 22 §22.9: iterations with the cheap matrix, no factor of the year; with `tol` inexact solves and Prop. 19 | 5–300 s |
 | `scripts/check_dual_score.py M T E K ROUNDS A [SEED] [scarce] [lp]` | 23: prices of the solve against line draws and the linear program | 30 s |
 | `scripts/check_price_chain.py exact` / `chain WAY J T R K` | 23: price score against quadrature; capacity step with momentum | 100 s |
-| `scripts/check_memory.py` | 24: how long a store remembers its level | 10 s |
+| `scripts/check_memory.py` | 24: how long a store remembers its level | 60 s |
+| `scripts/check_walls.py E T K KW Z A ROUNDS all\|skip FORCE CHAINS [shift]` | 26: one store, variables for all walls or only those not implied, against quadrature | 5 s to 5 min |
 | `scripts/check_capacity_network.py joint 1 0 M T E K ROUNDS A [SEED] [cold=Q] [damped] [high\|low]` | 23 §23.5: capacities as further coordinates of the draw, against the linear program; far starts | 10–110 s |
 | `scripts/check_coupling.py M T E K ROUNDS A shift SEED [scarce] [cold=Q]` | 25: distance of two chains with the same random numbers | 5–100 s |
 | `scripts/check_langevin.py` | 14: variance with a lagging dispatch, noise, one gas unit | 3 s |

@@ -1,8 +1,8 @@
 """Rounds with a Gaussian second step (theory/22) solved WITHOUT a factor of the year: exact factors of the single steps, conjugate gradients on the store levels,
 preconditioned by one cyclic chain per store (matrix M^ of theory/18, Prop. 17). How do the iterations grow with the grid? System as in check_gauss_network.py.
 Every iteration is one solve of all steps. Errors in the energy norm, relative to the zero start, from the identity of Hestenes and Stiefel.
-  python -I theory/scripts/check_cheap_solver.py M T E K ROUNDS A [SEED] [scarce] [tight] [few]      [tol=0.1] [region=W] [cold=Q]
-region: joint blocks for all stores in tiles of W x W nodes instead of one chain per store; cold: factor on beta;
+  python -I theory/scripts/check_cheap_solver.py M T E K ROUNDS A [SEED] [scarce] [tight] [few]      [tol=0.1] [region=W] [cold=Q] [thin=Z kw=K]
+region: joint blocks for all stores in tiles of W x W nodes instead of one chain per store; cold: factor on beta; thin, kw: skip implied level walls (theory/26);
 few: gas at an eighth of the nodes only; tol: solve only to this absolute error in the energy norm (one unit: one standard deviation of one coordinate) and make the round exact by the test with the residual (Prop. 19), otherwise 1e-9; grid M x M; M = 16, T = 16: 0.2 s per round, M = 32: 3 s
 """
 import sys, time
@@ -15,7 +15,8 @@ g0 = np.random.default_rng(5); rng = np.random.default_rng(seed); N = m * m; idx
 def noise(k):
     y = np.linspace(np.log(1e-9), np.log(1 + 9 / k**.5), 40001); t = np.exp(y); d = np.exp(-k * (1 - t)**2 / 2) * -np.expm1(-2 * k * t); c = np.r_[0, np.cumsum((d[1:] + d[:-1]) / 2)]; c = c / c[-1]; keep = np.r_[True, np.diff(c) > 1e-17]
     return (lambda t: ndtri(np.clip(np.interp(np.log(t), y[keep], c[keep]), 1e-15, 1 - 1e-15))), (lambda z: np.exp(np.interp(ndtr(z), c[keep], y[keep])))
-score, draw = noise(k)
+score, draw = noise(k); kw = ([float(v[3:]) for v in sys.argv if v.startswith("kw=")] + [k])[0]; thin = ([float(v[5:]) for v in sys.argv if v.startswith("thin=")] + [0.])[0]; scw, drw = noise(kw); ks = np.array([kw, kw, k, k])[:, None, None]
+scs = lambda t: np.concatenate([scw(t[:2]), score(t[2:])]); drs = lambda z: np.concatenate([drw(z[:2]), draw(z[2:])])
 
 Ed = np.r_[np.c_[idx[:, :-1].ravel(), idx[:, 1:].ravel()], np.c_[idx[:-1].ravel(), idx[1:].ravel()]]; l = len(Ed); b = 10**g0.uniform(2.5, 3.5, l); st = np.sort(g0.permutation(N)[:max(2, N // 4)]); S = len(st)
 load0 = 10**g0.uniform(2, 3.3, N); t = np.arange(T); load = load0[None] * (1 + .15 * np.cos(2 * np.pi * t / T)[:, None] + .1 * g0.normal(size=(T, N))); wcap = 1.3 * load0 * 10**g0.uniform(-.7, .5, N); wind = wcap[None] * np.clip(.45 + .15 * np.cos(2 * np.pi * t / T)[:, None] + .35 * np.repeat(g0.normal(size=(T, 1)), N, 1) + .15 * g0.normal(size=(T, N)), 0, 1)
@@ -32,6 +33,24 @@ def slack(x, e):
 def back(vi, vs):
     """transpose of the map to the slacks"""
     return (oneT @ vi.T).T, vs[0] - vs[1] + DisT(vs[2] - vs[3] - vi[:, sh])
+
+sq = np.array([0] + [i for h in (2**np.arange(int(np.log2(T)), -1, -1)) for i in range(h, T, 2 * h)]);
+def moments(k):                                                                     # mean and deviation of 1/t, and of the estimate of a step made from its two power limits, as functions of the step
+    y = np.linspace(np.log(1e-9), np.log(1 + 9 / k**.5), 4001); q = np.exp(y); w = np.exp(-k * (1 - q)**2 / 2) * -np.expm1(-2 * k * q); w /= w.sum(); s = q > .15; q, w = q[s][::4], w[s][::4] / w[s][::4].sum(); i1 = w @ (1 / q); A0, A1 = np.meshgrid(q, q, indexing="ij"); W2 = np.outer(w, w); d = np.linspace(-.999, .999, 81); est, sd = [], []
+    for v in d: a_, b_ = A0 / (1 - v), A1 / (1 + v); z = (a_**2 * (1 - 1 / a_) + b_**2 * (1 / b_ - 1)) / (a_**2 + b_**2); est.append((W2 * z).sum()); sd.append((W2 * (z - est[-1])**2).sum()**.5)
+    return i1, (w @ (1 / q - i1)**2)**.5 / i1, d, np.array(est), np.array(sd) / np.gradient(np.array(est), d)
+i1, rel, dg, eg, sg_ = (*moments(kw)[:2], *moments(k)[2:])
+def needed(rs):                                                                    # which level walls get a variable? decided from rho only, wall after wall
+    rl, ru, r0, r1_ = rs; w = r0**2 + r1_**2; step = (r0**2 * (P - 1 / r0) + r1_**2 * (1 / r1_ - P)) / w; step = np.interp(step / P, eg, dg); sd = np.interp(step, dg, sg_) * P; step = step * P      # estimate of e_{t+1} - e_t from its two power limits
+    D = np.r_[np.zeros((1, S)), np.cumsum(step, 0)]; V = np.r_[np.zeros((1, S)), np.cumsum(sd**2, 0)]; need = np.zeros((2, T, S), bool); guess = np.array([1 / rl / i1, Em - 1 / ru / i1]); var = (rel / i1 / np.array([rl, ru]))**2; shift = rng.integers(T); tt_ = np.arange(T)[:, None]
+    for q in (sq + shift) % T:
+        ga = D[q] - D[:T]; va = np.abs(V[q] - V[:T]); gb = ga + np.where(tt_ <= q, -1, 1) * D[T]; vb = V[T] - va
+        for f in (0, 1):
+            ok = np.zeros(S, bool)
+            for g, v in ((ga, va), (gb, vb)):
+                est = guess + g; dist = est if f == 0 else Em - est; ok |= (need & (dist > thin * np.sqrt(var + v))).any((0, 1))
+            need[f, q] = ~ok
+    return need
 
 ran = []
 side_ = ([int(v[7:]) for v in sys.argv if v.startswith("region=")] + [0])[0]; reg = (st // m // max(side_, 1)) * m + st % m // max(side_, 1); same = (reg[:, None] == reg) if side_ else np.eye(S, dtype=bool); si, sj = np.nonzero(same)
@@ -69,21 +88,23 @@ for it in range(150):                                                         # 
     if dec < 1e-3: break
 print(f"{N} nodes, {S} stores of {Eh:g} steps, T {T}, limits {ui.size + us.size}, k {k:g}, A {a}{', scarce' if scarce else ''}{', tight lines' if tight else ''}{', gas at 1/8 of the nodes' if few else ''}: centre after {it + 1} Newton steps, {time.time() - t0:.0f} s, iterations to 1e-6 median {np.median(newton):.0f}, largest {max(newton)}", flush=True)
 
-ui, us = slack(x, e); ti, ts = draw(rng.normal(size=ui.shape)), draw(rng.normal(size=us.shape)); its, acc, cost, KP, res = [], [], [], [], []; t0 = time.time()
+ui, us = slack(x, e); ti, ts = draw(rng.normal(size=ui.shape)), drs(rng.normal(size=us.shape)); its, acc, cost, KP, res, used = [], [], [], [], [], []; t0 = time.time()
 for it in range(R):
-    mix = lambda v: draw(-a * score(v) + (1 - a * a)**.5 * rng.normal(size=v.shape)); ti, ts = mix(ti), mix(ts); ri, rs = ti / ui, ts / us; Wi, Ws = k * ri**2, k * rs**2
+    mix = lambda v, sc, dr: dr(-a * sc(v) + (1 - a * a)**.5 * rng.normal(size=v.shape)); ti, ts = mix(ti, score, draw), mix(ts, scs, drs); ri, rs = ti / ui, ts / us; on = np.ones(rs.shape, bool)
+    if thin: on[:2] = needed(rs)
+    used.append(on[:2].mean()); rs = np.where(on, rs, 0); Wi, Ws = k * ri**2, ks * rs**2
     Yr = Year(Wi, Ws, T if it == R - 1 else 0); a0s = np.stack([0 * e, Em + 0 * e, P + 0 * e, P + 0 * e]); q = (1 - a * a)**.5                                 # y - x solves M (y - x) = -(1 + a) (M x - f) + noise
     if tol:
-        kap = (1 + a) / (1 - a); mul = lambda x, e: back(*(lambda v, z: (Wi * (v - ain), Ws * (z - a0s)))(*slack(x, e))); hx, he = back(k * ri - Wi * ain, k * rs - Ws * a0s); mx, me = mul(x, e); nx, ne = back(Wi**.5 * rng.normal(size=ui.shape), Ws**.5 * rng.normal(size=us.shape))
+        kap = (1 + a) / (1 - a); mul = lambda x, e: back(*(lambda v, z: (Wi * (v - ain), Ws * (z - a0s)))(*slack(x, e))); hx, he = back(k * ri - Wi * ain, ks * rs - Ws * a0s); mx, me = mul(x, e); nx, ne = back(Wi**.5 * rng.normal(size=ui.shape), Ws**.5 * rng.normal(size=us.shape))
         bx, be = hx - cin + (mx + kap**.5 * nx) / kap, he + (me + kap**.5 * ne) / kap; z = 2 / (1 + 1 / kap); fx, fe = Yr.solve(z * bx, z * be, tol, absolute=True); mx, me = mul(fx, fe); rx, re = (1 + 1 / kap) * mx - 2 * bx, (1 + 1 / kap) * me - 2 * be
         dx, de = fx - 2 * x, fe - 2 * e; corr = -((dx * rx).sum() + (de * re).sum()) / 2; res.append(corr)
     else:
-        corr = 0.; vi, vs = k * ri * (1 - ri * ui), k * rs * (1 - rs * us); gx, ge = back((1 + a) * vi + q * Wi**.5 * rng.normal(size=ui.shape), (1 + a) * vs + q * Ws**.5 * rng.normal(size=us.shape)); dx, de = Yr.solve(gx - (1 + a) * cin, ge)
-    its.append(Yr.its); KP += Yr.KP; vi, vs = slack(x + dx, e + de); lw = lambda r, u: np.log(-np.expm1(-2 * k * r * u)).sum()
+        corr = 0.; vi, vs = k * ri * (1 - ri * ui), ks * rs * (1 - rs * us); gx, ge = back((1 + a) * vi + q * Wi**.5 * rng.normal(size=ui.shape), (1 + a) * vs + q * Ws**.5 * rng.normal(size=us.shape)); dx, de = Yr.solve(gx - (1 + a) * cin, ge)
+    its.append(Yr.its); KP += Yr.KP; vi, vs = slack(x + dx, e + de); lw = lambda r, u: np.log(-np.expm1(-2 * (k if u.ndim == 2 else ks) * r * u), where=r > 0, out=np.zeros(r.shape)).sum()
     ok = min(vi.min(), vs.min()) > 0 and np.log(rng.random()) < corr + lw(ri, vi) + lw(rs, vs) - lw(ri, ui) - lw(rs, us); acc.append(ok)
     if ok: x, e, ui, us = x + dx, e + de, vi, vs
-    ti, ts = ri * ui, rs * us
+    ti, ts = ri * ui, np.where(on, rs * us, ts)
     lo, hi = -e.min(0), (Em - e).min(0); e = e + (lo + (hi - lo) * rng.random(S)); ui, us = slack(x, e); cost.append((cin * x).sum())                       # exact shift of the whole level (no cost: uniform)
 its = np.array(its); h = R // 2; KP = np.array(KP)
-print(f"   {(time.time() - t0) / R:.2f} s per round, accepted {np.mean(acc[h:]):.2f}; iterations to 1e-2, 1e-4, 1e-6: median {np.median(its[h:], 0)}, largest {its[h:].max(0)}, first round {its[0]}; all steps of the last round: K_t median, 90 %, largest {np.quantile(KP[:, 0], [.5, .9, 1]).round(1)}, p_t {np.quantile(KP[:, 1], [.5, .9, 1]).round(1)}, last round {its[-1]}; cost {np.mean(cost[h:]):.6g} (first half {np.mean(cost[R // 4:h]):.6g})")
+print(f"   {(time.time() - t0) / R:.2f} s per round, accepted {np.mean(acc[h:]):.2f}, level walls with a variable {np.mean(used):.3f}; iterations to 1e-2, 1e-4, 1e-6: median {np.median(its[h:], 0)}, largest {its[h:].max(0)}, first round {its[0]}; all steps of the last round: K_t median, 90 %, largest {np.quantile(KP[:, 0], [.5, .9, 1]).round(1)}, p_t {np.quantile(KP[:, 1], [.5, .9, 1]).round(1)}, last round {its[-1]}; cost {np.mean(cost[h:]):.6g} (first half {np.mean(cost[R // 4:h]):.6g})")
 if tol: print(f"   solved to an energy norm of the error of {tol:g}: iterations made median {np.median(ran[-(R - h):]):.0f}; log ratio of the test with the residual, standard deviation {np.std(res[h:]):.2f}")

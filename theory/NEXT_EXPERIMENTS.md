@@ -1,7 +1,7 @@
 # Next steps: approaches, and the experiments that would decide between them
 
 2026-12-24. For an agent that sets up the experiments and does not know the earlier conversations. Rules of the project: [../CLAUDE.md](../CLAUDE.md). The mathematics: [HANDOVER.md](HANDOVER.md). The running test of the new sampler: [../docs/barrier_test.md](../docs/barrier_test.md) (E51). The present sampler: [../docs/move_ladder.md](../docs/move_ladder.md).
-The labels X0 to X15 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
+The labels X0 to X16 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
 All predictions and rules below were written before the data. They are not edited afterwards; outcomes go below them.
 
 ## In short
@@ -73,6 +73,7 @@ I and II belong together: I alone stops at about 1 000 nodes. III is the fallbac
 | **X13** | rounds with a Gaussian second step: one solve instead of all line draws | the prototype, states of H36 | minutes at 40 nodes | II, first |
 | **X14** | capacity scores from the prices of the solve, also for scarce units | E61's runs, one more solve per round | none of its own | IV, after X13 |
 | **X15** | two chains with the same random numbers: do they meet in every coordinate? | E61's code, equal seeds | two short runs | I, II, with X13 |
+| **X16** | leave out the variables of implied store walls | E61's code, one selection before the factor | as one setting of E61 | I, II, **before the solver** |
 
 ### X0. Additions to the 40-node test (E51, stage C)
 Its settings and rules are fixed and stay as they are. To add before the long runs start (the script keeps the last state only):
@@ -284,6 +285,15 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 **Prediction.** Means agree within the errors for at least 95 % of the units above 200 MW (85 %). Scatter of one round for units with a mean of at least 0.3 capital costs: at most 0.1 capital costs (median; 65 %), against 0.31 and 1.1 in E58. $\tau\le2$ rounds with $\alpha\ge0.7$ (75 %).
 
 **Rule.** *Use it* for the capacity step if scatter$^2\times\tau$ (in seconds) is at most a tenth of the present score's for the scarce units. *Drop it* if it is not smaller. The capacity step with momentum (23 §23.4) only after that.
+
+### X16. Leave out implied walls
+**Question.** Do the levels of the large stores, the slow part of E61, relax faster if walls that the other variables imply get none? ([26](26_skipping_walls.md); added 2026-12-24, after interim numbers of E61: single store levels 35 rounds, slowest random direction 90 to 120, $k=34$, $\alpha=0.85$.)
+
+**Set-up.** The rounds of E61 at $k=34$, $\alpha=0.85$, shift kept, pairs kept and left out; rule of 26 §26.2 with $z=5.3$, $k_w=50$, both corrections. Two starts, 2 000 rounds. Beforehand once: which kinds of coordinates carry the variance of the slowest random directions?
+
+**Prediction.** Single reservoir levels and the hydro contrast at least 1.5 times faster (65 %); slowest random direction at least 1.3 times (45 %); accepted at most 0.03 lower (75 %); pairs no longer needed (55 %). Nothing for batteries and pumped storage of 6 h at daily steps.
+
+**Rule.** *Use it* if no observable is slower than before beyond the errors and one kind of level is at least 1.3 times faster. *Drop it at daily steps* otherwise, but try again at hourly steps, where nearly all stores are long.
 
 ### X15. Do two chains meet?
 **Question.** How fast do two chains with the same random numbers approach each other on the real system, in every coordinate? ([25](25_same_numbers.md); added 2026-12-24, before any data on it.)

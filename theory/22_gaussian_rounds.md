@@ -2,18 +2,18 @@
 
 2026-12-24. The project owner: *"explore the theory space for stuff like NT^1.25 as well. Keep in mind that the absolutely largest numbers we care about are maybe N = T = 10.000"*, and: *"sampling near optimal might be simpler and more robust than identifying an actual optimum. We also want to keep GPU compatibility in mind."*
 
-Status: Theorem 16 refereed and correct ([reviews/06](reviews/06_gaussian_rounds.md)); several statements around it were wrong and are corrected here. Props. 18 and 19 are not refereed (the formula of 19 is the referee's).
+Status: Theorem 16 refereed and correct ([reviews/06](reviews/06_gaussian_rounds.md)); several statements around it were wrong and are corrected here. Props. 18 and 19 are correct too ([reviews/07](reviews/07_prices_memory.md)); that review's corrections to §§22.8 to 22.10 are worked in.
 
 ## In short
 - **At that size exponents rank wrongly:** $T^{1/4}=10$ is less than $\log_2T=13$. What counts is the number of solves per independent sample (§22.1).
 - **A better round (Theorem 16).** Draw the auxiliary variable of each limit from another law than Gamma. Then all coordinates together are *exactly Gaussian* given these variables, up to an accept test that hardly ever refuses. **One solve per round (and new factors, as in every kind of round), no trajectory, no $n^{1/4}$, no directions**, for the present flat density and for every $b$. Exact for every choice of parameters, also with inexact solves if their residual enters the test (Prop. 19). The *number of rounds* is bounded by the theorem for $b>0$ only; for the present density with stores there is no such bound, only measurements.
 - **Reflecting both draws** (over-relaxation, also exact) makes up for the larger $k$ this needs. On a toy grid up to 256 nodes the means of cost and gas need 3 to 6 rounds of *one* solve per independent value, the left–right balance 4 to 15; the trajectories of 19, without reflections, 12 to 31 rounds of 8 to 12 solves.
-- **Store levels still need their own move:** one exact shift of the whole level per round on a network, segments as well for a store at a flat price.
-- **First real data** (E61, the measuring session, 40 nodes × 365 steps, 388 360 limits): 64 to 86 % of the draws accepted at $k=30$.
-- **Solves with the cheap matrix:** about 20 to 35 iterations suffice at 256 toy nodes, growing slowly with the grid (§22.9).
-- **Network with voltage law, stores and time** (up to 100 nodes or 384 steps, 50 000 limits): 5 to 50 rounds of one solve, no visible growth with either. One exact shift of each store's whole level per round is needed; segments add nothing there (§22.4).
-- **The kink of the form without burning** can be written as a mixture of walls, so it becomes one more linear limit per store and step and costs nothing in the accept test (§22.8, exact).
-- *Not shown:* the number of rounds on the real system, the number of iterations at $10^4$ nodes.
+- **Store levels:** one exact shift of the whole level per round, and no variables for walls that the others imply ([26](26_skipping_walls.md)). Then no quantity seen so far takes longer the longer the year is.
+- **First real data** (E61, the measuring session, 40 nodes × 365 steps, 388 360 limits, before the runs are complete): at $k=34$, $\alpha=0.85$ 94 % accepted, and the slowest of five observables needs 14 to 23 **rounds of one solve**, as many as passes of line draws. The means agree.
+- **Solves with the cheap matrix:** 20 to 35 iterations at 256 toy nodes and up to 64 steps, more with more steps (50 to 60 at 128) and with colder temperatures; joint blocks for the stores of a region halve that or better (§22.9).
+- **Network with voltage law, stores and time** (up to 100 nodes or 384 steps, 50 000 limits): 4 to 30 rounds of one solve with the walls of 26 (up to 56 without), no visible growth with either (§22.4).
+- **The kink of the form without burning** can be written as a mixture of walls, so it becomes one more linear limit per store and step and costs little in the accept test (§22.8, exact).
+- *Not shown:* the number of rounds beyond the real 40 nodes, the number of iterations at $10^4$ nodes and steps.
 
 ## 22.1 The budget at $N=T=10\,000$
 $6\cdot10^8$ coordinates, some $10^9$ limits. Entries of the factors of all steps: about $10^{10}$ (square grid with 61 per node for the angles, counted, plus about 40 for the rest as on the real 256 nodes): 80 GB in double precision, 40 in single. One solve with the cheap matrix (20 §20.5): $4\cdot10^{10}$ operations. New factors: about $10^{12}$.
@@ -25,9 +25,9 @@ $6\cdot10^8$ coordinates, some $10^9$ limits. Entries of the factors of all step
 | trajectory, $k=8$ (20) | about 180, times up to $\sqrt{Kp}$ | $10^{13}$ to $10^{14}$ | 180 and more solves |
 | the same, blocks of time by levels of a tree | $\log_2T\cdot$ about 15 | the same | the same: $T^{1/4}<\log_2T$ |
 | the same, integrators of order 4 | $n^{1/8}=13$ instead of $n^{1/4}=170$, times 3 to 5 each | some $10^{12}$ to $10^{13}$ | – |
-| **Gaussian draw (Theorem 16), $k\approx48$** | **1 exact, or about 50 to 100 with the cheap matrix** | $\mathbf{3}$ **to** $\mathbf{5\cdot10^{12}}$ | 50 to 100 solves |
+| **Gaussian draw (Theorem 16), $k\approx48$** | **1 exact, or some 50 to 200 with the cheap matrix** | $\mathbf{3\cdot10^{12}}$ **to** $\mathbf{10^{13}}$ | 50 to 200 solves |
 
-Estimates, not measurements: 180 is extrapolated from 19 §19.2, 50 to 100 from §22.9. **Per round, not per independent sample:** a round with $k=48$ moves a sixth as far (in variance) as one with $k=8$. So a plain Gaussian round gains little over the trajectory; the gain comes with the reflections (§22.3), which nobody has tried on trajectories. The integrators' exponent is known for independent coordinates (Beskos et al. 1001.4460). At $10^{11}$ to $10^{12}$ useful operations a second a Gaussian round is some 3 to 50 s.
+Estimates, not measurements: 180 is extrapolated from 19 §19.2, 50 to 200 from §22.9 with joint blocks (one chain per store: rather several hundred). No run has both sizes large. **Per round, not per independent sample:** a round with $k=48$ moves a sixth as far (in variance) as one with $k=8$. So a plain Gaussian round gains little over the trajectory; the gain comes with the reflections (§22.3), which nobody has tried on trajectories. The integrators' exponent is known for independent coordinates (Beskos et al. 1001.4460). At $10^{11}$ to $10^{12}$ useful operations a second a Gaussian round is some 3 to 100 s.
 
 ## 22.2 The round
 As in 08 §8.2: $\pi\propto e^{-c\cdot x}\prod_au_a^b$ on the polytope $P=\{u_a\ge0\}$, $b\ge0$ ($b=0$: the present density). Choose $k>0$ and an integer $j>b$ ($j=1$ for $b<1$). Let $t$ have the density
@@ -114,12 +114,12 @@ Each leaves its conditional law invariant, so the round stays exact (step 3 unch
 | 49, 48, 12, gas scarce | 28 | 8 | 12 | 6 | 1 | 17 | 18 |
 
 - One run each, $\tau$ good to a third; accepted 0.87 to 1.00. Means agree between seeds, $k$, $\alpha$ and move sets, also with scarce gas.
-- **No visible growth** over a factor 16 in time and 6 in nodes, although $k$ rises from 24 to 30. The slowest is the difference of the half years: 12, 19, 27 rounds at 24, 96, 384 steps, which could be a slow growth.
+- **No visible growth** over a factor 16 in time and 6 in nodes, although $k$ rises from 24 to 30, except perhaps the slowest, the difference of the half years: 12, 19, 27 rounds at 24, 96, 384 steps. Longer runs make this clearer (14, 31, 56), and without superfluous wall variables it is gone: 19, 12, 13 ([26](26_skipping_walls.md) §26.4).
 - Without the shift the mean level needs 80 to 160 rounds. Segments of $T/4$ in addition change nothing beyond the noise. So the store of the table above, slow at a *flat* price, is the harder case, not the typical one.
 - $\alpha=0$ is 3 to 5 times slower.
 
 ## 22.5 Why near-optimal is easier than optimal
-On the toy networks over time the slowest observable needs 13 to 47 rounds of one solve each. An interior-point method makes as many or more (30 to 100; 138 in 16 §16.2), each with a more extreme matrix than the last, and at the end the vertex. The sampler stays at one temperature. The structure enters at the same place in both: the cheap matrix (exact steps, one chain per store node).
+On the toy networks over time the slowest observable needs 12 to 30 rounds of one solve each (15 to 47 with variables for all walls). An interior-point method makes as many or more (30 to 100; 138 in 16 §16.2), each with a more extreme matrix than the last, and at the end the vertex. The sampler stays at one temperature. The structure enters at the same place in both: the cheap matrix (exact steps, one chain per store node).
 *Limits:*
 - *The first state* is made with the same solver: the centre $\min c\cdot x-\sum_a\log u_a$ at the sampler's temperature, 14 to 32 Newton steps with a line search on the toys up to 4 096 nodes. That is not a warm start in the sense of the theorem. In practice the draws are accepted from the first round, because every distance has the right *scale* there.
 - **Far starts, first way:** the centre for a *tilted* cost (stores full or empty, gas 30 % dearer on one side). From two such starts, 4 to 46 standard deviations from the mean on opposite sides, all six observables of the table above arrive within 33 rounds and agree (16 nodes × 96 steps, ample and scarce gas, 49 × 48; `check_gauss_network.py … left`). That is not safe: E61 found such a start on which every draw was refused.
@@ -129,12 +129,12 @@ On the toy networks over time the slowest observable needs 13 to 47 rounds of on
 - At the largest size "near-optimal" needs a colder $\beta$ (16 §16.3), whose effect is not known.
 
 ## 22.6 For a GPU
-The best fit so far. Per round: one independent number per limit from a table; one batch of equal small factorisations over the steps; about 50 times one batched solve, one scan over time and one product with the limits; one sum for the test. No directions, no order among stores, no data-dependent shapes. The matrix $\hat M$ is only a preconditioner, so its factors may be in single precision; the products with the limits need double (untested; 20 §20.4).
+The best fit so far. Per round: one independent number per limit from a table; one batch of equal small factorisations over the steps; some 50 to 200 times one batched solve, one scan over time and one product with the limits; one sum for the test. No directions, no order among stores, no data-dependent shapes. The matrix $\hat M$ is only a preconditioner, so its factors may be in single precision; the products with the limits need double (untested; 20 §20.4). Which walls need a variable: $\log_2T$ passes over a tree of steps (26 §26.2).
 Segments and path draws run store by store; stores at different nodes at once if their answers stay at the own node.
 
 ## 22.7 Next
 1. **X13**: the real 40 nodes, one step, then 24 h × 365 ([NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md)). For the measuring session.
-2. *Theory:* the rate with reflections for log-concave laws (in the limit of large $k$ the round becomes an underdamped Langevin motion in the metric $G$, for which square-root rates are known in other settings); one accept test per window of time, so that $k$ follows the window; levels with less information (21) in a form that stays Gaussian.
+2. *Theory:* the rate with reflections for log-concave laws (in the limit of large $k$ the round becomes an underdamped Langevin motion in the metric $G$, for which square-root rates are known in other settings); one accept test per window of time, so that $k$ follows the window; levels with less information (21) in a form that stays Gaussian: done, [26](26_skipping_walls.md).
 3. The rate of the round with walls (§22.8), for which only exactness is shown.
 4. Capacities as further coordinates of the same Gaussian draw (12 §12.4): a dense border of a few hundred to some thousand columns, one solve each or iterated.
 
@@ -148,7 +148,7 @@ $$e^{a|d|}=1+\int_0^\infty ae^{as}\,1[\,|d|\ge s\,]\,ds .$$
 
 - $d$ changes sign in the rounds without a wall. With $a|d|\ll1$ walls are rare; with $a|d|\gg1$ the two signs are separate lumps, a barrier of the density, not of the method.
 - **Tilt:** any fixed $b_0\in[-a,a]$ may go into the linear cost; the rest $e^{a|d|-b_0d}$ is layered with rates $a-b_0$ and $a+b_0$ on the two sides. With $b_0=\pm a$ a step that mostly charges (releases) never meets a wall. $b_0$ is fixed beforehand, not read off the state.
-- Walls are drawn fresh each round, after all other moves; their $t$ is fresh, the reflection of §22.3 keeps its memory for the other limits only.
+- Walls are drawn fresh each round, after all other moves; their $t$ is fresh, the reflection of §22.3 keeps its memory for the other limits only. What is kept between rounds is always $t$, never $\rho$. Each wall is one more limit that can refuse.
 - The same works for every convex piecewise linear exponent, with one layer per breakpoint.
 - *Test* (`scripts/check_kink.py`, $d$ uniform on $(-1,1)$ times the kink, against quadrature): $a=0,0.5,2,5$, $k=6,24$, $\alpha=0,0.8$, $b_0=0,1$. Second moment and the mass at $|d|<0.1$ and $|d|>0.9$ agree in all seven runs (28 comparisons, largest deviation 2.7 standard errors, in the run without kink). Accepted 1.00, at $k=6$ 0.93. $\tau$ of $d$: 8, 16, 53, 106 rounds at $a=0,0.5,2,5$.
 
@@ -167,8 +167,9 @@ $$e^{a|d|}=1+\int_0^\infty ae^{as}\,1[\,|d|\ge s\,]\,ds .$$
 | stores of 5 steps | 15 / 20 | 25 / 35 | 33 / 49 |
 | stores of 20 steps | – | 39 / 51 | 39 / 60 |
 
-- **Growth in $N$:** about 7 to 10 iterations per factor 4, like a logarithm so far. Extrapolated to $10^4$ nodes: about 50 here. The real 256 nodes needed twice the toy's number (45, 18 §18.1).
-- **Growth in $T$** although Prop. 17 has no $T$: more steps contain more bad ones. In 90 % of the steps $K_t\le13$, in the worst 60 to 110; there stores replace each other almost for free, far apart. The number must level off at $\frac12\sqrt{Kp}\ln\frac2\epsilon$, about 130 at worst. If it hurts: better blocks in the few bad steps only.
+(States 4 to 30 rounds after the centre, medians over 4 to 15 rounds.)
+- **Growth in $N$:** about 7 to 10 iterations per factor 4. A logarithm fits, $N^{1/4}$ as well. The real 256 nodes needed twice the toy's number (45, 18 §18.1).
+- **Growth in $T$** although Prop. 17 has no $T$: more steps contain more bad ones. In 90 % of the steps $K_t\le13$, in the worst 60 to 110; there stores replace each other almost for free, far apart. The bound $\frac12\sqrt{Kp}\ln\frac2\epsilon$ is about 130 for these runs; it contains the worst of all steps, so it rises further with $T$.
 - **Joint blocks for the stores of a small region** (`region=W`, all stores in tiles of $W\times W$ nodes, full entries of $F_t$) are the repair. Stores exchange cheaply mostly with their neighbours. Iterations to $10^{-6}$, gas at 1/8 of the nodes, $q$ the factor on $\beta$ of §22.10:
 
 | system, $q$ | one chain per store | tiles of 4 × 4 nodes (4 stores) | 8 × 8 (16 stores) |
@@ -182,22 +183,35 @@ $$e^{a|d|}=1+\int_0^\infty ae^{as}\,1[\,|d|\ge s\,]\,ds .$$
 | 256 × 16, 100 | 94 | 38 | **24** |
 | 1 024 × 16, 100 | – | – | **78** |
 
-  The time per round did not rise. With tiles there is hardly any growth from 256 to 1 024 nodes at $q=1$. (E53 found that joint blocks do not help when the *followers* stay within two hops; here they are anywhere.)
-- **How accurate?** With Prop. 19 an *absolute* error of about 1 in the energy norm is enough, that of one coordinate out of $n$. At 256 nodes: 19 iterations with 16 steps (accepted 0.80; 0.97 with 22), 33 with 64 steps (0.93). At $n=6\cdot10^8$ that is a relative error of $4\cdot10^{-5}$ of the noise: hence 50 to 100 iterations in §22.1.
+  The time per round did not rise. 64 nodes × 256 steps, stores of 60 steps, tiles of 4 × 4: 13 / 19. With tiles there is hardly any growth from 256 to 1 024 nodes at $q=1$. (E53 found that joint blocks do not help when the *followers* stay within two hops; here they are anywhere.)
+- **How accurate?** With Prop. 19 an *absolute* error of about 1 in the energy norm is enough, that of one coordinate out of $n$. At 256 nodes: 19 iterations with 16 steps (accepted 0.80; 0.97 with 22), 33 with 64 steps (0.93). At $n=6\cdot10^8$ that is a relative error of $4\cdot10^{-5}$ of the noise: hence the iterations in §22.1. (Prices need more: 23 §23.1.)
+- **Skipping walls** (26) saves 5 to 20 % of the iterations: the worst $K_t$ fall, e.g. from 200 to 62 at 256 × 64.
 - The logarithm of the test's residual factor keeps a scatter of 0.2 to 0.5 however long one iterates: round-off in the solves of the steps, I think. To watch at larger sizes; one step of refinement would cure it.
 - Mean costs agree with those of the exact factor (16 nodes: $-1.6588\cdot10^5$ in both).
 
 ## 22.10 Colder temperatures
-The excess cost of a typical state is $n/\beta$ (23, Prop. 20). Relative to the total cost it does not depend on $N$ and $T$ but on the length of a step: at hourly steps the present $\beta$ is 24 times too warm for the relative gap it gives at daily steps, and a gap of 0.1 to 1 % needs 10 to 100 times more. So: the toy networks at a $\beta$ larger by a factor $q$ (`cold=q`).
+The excess cost of a typical state is at most $n/\beta$, and near that (23, Prop. 20). Relative to the total cost it does not depend on $N$ and $T$ but on the length of a step: at hourly steps the present $\beta$ is 24 times too warm for the relative gap it gives at daily steps, and a gap of 0.1 to 1 % needs 10 to 100 times more. So: the toy networks at a $\beta$ larger by a factor $q$ (`cold=q`).
 
-| $q$ | rounds: accepted; $\tau$ of cost, left–right, half years × left–right (16 nodes × 48, scarce, $k=28$) | iterations to $10^{-4}$ / $10^{-6}$ (256 × 16, gas at 1/8 of the nodes) | $K_t$, median / 90 % |
-|---|---|---|---|
-| 1 | 0.98; 7, 15, 37 | 18 / 26 | 1.9 / 11 |
-| 10 | 0.98; 4, 11, 19 | 45 / 53 | 1.9 / 150 |
-| 100 | 0.77; 28, 23, 29 | 65 / 72 | 5.5 / 3 700 |
-| 1 000 | nothing accepted (round-off, see below) | 133 / 178 | 130 / 170 000 |
+**Rounds** (16 nodes × 48 steps, scarce gas, $k=28$, $\alpha=0.8$, three seeds of 1 200 rounds or one of 3 000):
 
-- **The number of rounds does not visibly depend on the temperature** up to $q=100$ (errors a third). For $b>0$ that is a theorem: the rate in Theorem 16 does not contain the cost at all.
-- **The iterations do:** about 20 to 30 more per decade, because the stores exchange among each other for nearly nothing while their sum is stiff, and a chain per store does not know the difference. Joint blocks for the stores of a region repair most of it (§22.9).
-- *Round-off:* at $q=1\,000$ the exact factor of the year in double precision no longer gives acceptable draws. The iterated solver with exact steps still does (accepted 1.00 at $q=100$, 0.65 at 1 000).
-- Newton steps to the first state: 25, 31, 39, 44.
+| $q$ | accepted, plain factor | accepted, solves refined | $\tau$: cost | gas | left–right | half years |
+|---|---|---|---|---|---|---|
+| 1 | 0.98 | 0.98 | 5 to 7 | 5 to 9 | 11 to 16 | 11 to 13 |
+| 10 | 0.97 | 0.98 | 4 to 6 | 6 to 10 | 8 to 15 | 12 to 17 |
+| 100 | 0.79 to 0.92 | **0.98** | 5 | 9 | 11 | 15 |
+| 1 000 | 0 | **0.96** | 7 | 10 | 10 | 13 |
+
+- **The number of rounds does not depend on the temperature**, as far as seen, up to $q=1\,000$. For $b>0$ that is a theorem: the rate in Theorem 16 does not contain the cost at all.
+- **What was lost was round-off, and it can be repaired.** A limit at the distance $10^{-8}$ has the weight $10^{16}$ in $M$ and hides the small stiffness of a store's whole level (about $k/E^2$) from the factor. Two things are needed: solve for the *change* $y-x$, and add one or two steps of conjugate gradients in which $M$ is applied as $A^\top WA$, with the factor as preconditioner. Then long years profit too (9 nodes × 1 536 steps: 0.99 accepted). If the factor breaks down altogether: refuse, which is exact, since it depends on $\rho$ only, or shift the diagonal a little and refine.
+
+**Iterations with one chain per store** (256 × 16, gas at 1/8 of the nodes):
+
+| $q$ | to $10^{-4}$ / $10^{-6}$ | $K_t$, median / 90 % |
+|---|---|---|
+| 1 | 18 / 26 | 1.9 / 11 |
+| 10 | 45 / 53 | 1.9 / 150 |
+| 100 | 65 / 72 | 5.5 / 3 700 |
+| 1 000 | 133 / 178 | 130 / 170 000 |
+
+- **The iterations do depend on it**, at 128 steps even more (60 to 196 from $q=1$ to 10): the stores exchange among each other for nearly nothing while their sum is stiff, and a chain per store does not know the difference. So one chain per store is not enough for colder runs; joint blocks for the stores of a region repair most of it (§22.9).
+- Newton steps to the first state: 25, 31, 39, 44. At $q=1\,000$ it needed a warm-up of 12 to 21 rounds besides (§22.5).
