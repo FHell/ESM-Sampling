@@ -984,3 +984,12 @@ Tables `campaigns/H48/table_ample.txt`, `scores_ample.txt`, `phs_modes_ample.txt
 - *Predictions:* theory session: at most 1.6 times the iterations at 256 right (0.4 times); separate blocks 3 times as many wrong: no difference at 256 nodes; steps 40 to 90 right at β. Mine: under 30 minutes right.
 - Added, outside the rule: 100β at 40, 76 and 256 nodes (H50). *Prediction of the theory session, written before it saw any number of 100β (received 20:38, no run had arrived):* iterations depend on the money per variable in units of the temperature, $C^*\beta/n$ (28.6 at 40 and 3.3 at 256 nodes at β), not on the size. Iterations to 0.1 near the centre: 350 to 700 at 256 nodes (60 %), 1 000 to 2 500 at 40 (55 %), 60 to 120 at 256 nodes and 10β (65 %); steps 160 to 200 (60 %); cost 1.6 to 2.4 n/β above the optimum (75 %).
 - 256 nodes at 10β: the solves of the last steps (to a relative accuracy of 0.1) take 47 to 75 iterations: at the lower edge of that prediction.
+
+### Growth at constant coldness: settings and rule, stated before the data (E70, X25 of the theory session, 20:49)
+**Why.** All sizes so far shared one β per euro, so the larger system was the warmer one relative to its cost. A run on the full grid has to be as near to its optimum as the small one, that is β in proportion to the number of coordinates.
+
+**Set-up** (campaign H51). H45 without the pairs in time, ample capacities, starts A and B, one seed, 2 500 rounds, states every 5 rounds from round 300, scores with `window=5`. 256 × 24 h at 5.6β, 40 × 3 h at 8β, 76 × 24 h at 2β; as a margin 40 × 24 h at 4β. Reference: 40 × 24 h at β (H45): 90 % quantile 33.9 rounds, 13.2 iterations per solve; at β the other sizes took 46.4 rounds and 22 iterations (256), 32.5 and 10 (3 h).
+
+**Rule** (theory/NEXT_EXPERIMENTS.md, X25). *Go on* if the quantile at 256 nodes is at most 1.7 times that of 40 nodes at β and the iterations stay below 40 per solve. *Preconditioner first* (X26) above 60 iterations. *Stop and look* if the quantile more than doubles.
+
+**Predictions** (theory session). Quantile: 256 nodes 40 to 60 (65 %), 40 × 3 h 28 to 42 (70 %), 40 nodes at 4β within 1.3 times (70 %). Iterations: 256 nodes 24 to 40 (65 %), 40 × 3 h 14 to 25 (60 %), 40 nodes at 4β 18 to 32 (60 %). Accepted above 0.88 everywhere (70 %).

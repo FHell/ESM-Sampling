@@ -1,0 +1,19 @@
+# Campaign H51 (docs/campaigns.md, row H51; docs/system/hpc.md)
+id = "H51"
+question = "Do rounds and solver iterations still behave when the larger system is as near to its optimum as the small one (beta in proportion to the number of coordinates)? (E70, X25)"
+design = """
+H45's settings without the random pairs, ample capacities, weather 2013: stage_c.jl round=gauss solver=cg, form without burning, alpha = 0.85, accuracy 0.1, blocks of 4 store nodes, k = 35, 36, 33, 32, starts A and B,
+seed 1, 2 500 rounds, every 5th state from round 300, line draws first as in H45 (300; 150 at 40 and 76 nodes daily).
+Lines 1-2: 256 x 24 h at 5.6 beta; 3-4: 40 x 3 h at 8 beta; 5-6: 76 x 24 h at 2 beta; 7-8: 40 x 24 h at 4 beta (margin). Reference: H45, 40 x 24 h at beta."""
+rules = "docs/barrier_test.md, section on E70, stated before the data."
+list = "campaigns/H51/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H51"
+submit = """In the pinned code, problem files first (seconds, login node): I=/p/projects/coen/esm/campaigns/H35/data; D=/p/projects/coen/esm/campaigns/H51/data; for q in 'n256_t24 5.6' 'n40_t3 8' 'n76_t24 2' 'n40_t24 4':
+  julia --project=. barrier/scripts/cool.jl $I/<size>.jls $D/<size>.jls <factor>
+then J=hpc/jobs/cpu_array.sbatch; L=campaigns/H51/list.txt
+  sbatch --array=1-2 -c 16 --time=6:00:00 $J H51 $L
+  sbatch --array=3-6 -c 8  --time=6:00:00 $J H51 $L
+  sbatch --array=7-8 -c 4  --time=3:00:00 $J H51 $L"""
+estimates = "1.5 to 2 h at 256 nodes, 1.5 h at 3 h, under 1 h else; about 110 core-hours; kept states about 8 GB."
+analysis = "scores_c.jl /p/tmp/hellmann/esm/runs/H51 data=/p/projects/coen/esm/campaigns/H51/data every=5 window=5 (thin=2 for the spacing of H45); table_r.jl 300 /p/tmp/hellmann/esm/runs/H51 net"
+collect = "bash hpc/collect.sh H51"
