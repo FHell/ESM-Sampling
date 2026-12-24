@@ -405,3 +405,15 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - *Scores* by the rule of E54. Noise of the gas score of one state for units with a mean of at least 0.3: reported beside E57.
 
 **Predictions.** Arrival within 150 rounds at every size (75 %). Passes at most 2 times H36's (65 %); the growth in N compatible (65 %). The scarce units' score has a noise of 0.1 to 0.5 annual capital costs per state (60 %).
+
+### Far moments, step 1: are they worth building? Settings and rule, stated before the data (E59, 2026-12-24, 09:47)
+**Why.** With followers anywhere the passes behave, but a chain draw at 256 nodes sums over all limits of every step it moves: the work per pass grows like $N^2T$. Shorter or random reach saves work and pays with passes (E56). theory/18 §18.3 proposes to keep the long directions and to make their draws cheaper: a store has its own followers near by and shares $q$ common far responses with the stores of its region; the far limits enter a draw through a few moments per region and step, with a bound that decides the draw, and the full sum is evaluated only when the bound does not decide.
+
+**This step measures only**, on kept states of H36 at 40, 76 and 256 nodes (arrived) with fresh Gamma variables. No sampler is built. For the directions "the region and 2 hops around it + $q$ common responses", regions of about 16 store nodes, $q=2,4,8$, all computed from the Gamma variables alone:
+1. the loss $K_t$ against followers anywhere, as theory/18 §18.2 (there on states that had not arrived);
+2. for a sample of chain draws of every length: the near limits, the far limits, the far limits with too large a share to go into the moments (kept in a list), and the share of draws in which the third-order bound on the rest does not decide;
+3. from 2 the limits × evaluations of a round including the moments and the full sums, against followers anywhere and against the random reach.
+
+**Rule.** *Worth building* if with one choice of $q$ at 256 nodes the work of the chains is at most 1/5 of that with followers anywhere, $K_t$ is at most 10 for 90 % of the steps, and the work per store node and step grows by at most 1.5 from 76 to 256 nodes. *Not worth it* if the work is above 1/3 of followers anywhere for every $q$ with that $K_t$. Between: decided with the user.
+
+**Predictions.** $q=4$ passes on $K_t$ (75 %). The bound decides at least 95 % of the draws (55 %). All three conditions met (45 %).
