@@ -122,6 +122,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_round_exact.py [CHAINS] [ROUNDS] [CASE]` | 30, Theorem 30: the round as it runs (noise per limit, solver stopped early, kink as walls) against quadrature, with two wrong variants as controls | 0.5 min per case |
 | `scripts/check_full_network.py` | 30 §30.6: the real grids of 256, 1 730, 2 810 and 6 863 nodes: factor of a step, memory of a round | seconds |
 | `scripts/check_coldness.jl [SIZE ...]` | 30 §30.7: money per variable in units of the temperature on the real problem files | 0.5 min per size |
+| `scripts/check_path.jl DATA FACTOR Q` | 28 §28.3: near-optimal capacities of the real 40 nodes with the temperature lowered in stages (does not help) | 2–8 min, 4 threads |
 | `scripts/score_window.jl SIZE` | 22 §22.12: relaxation of the recorded capacity scores with a window that is long enough | 0.5–1.5 min |
 | `scripts/check_kink_draws.py T CHAINS CV CG EM E ROUNDS [own \| own1 \| sharedN]` | 29 §29.10: draws for a store that cannot charge and release at once, against a transfer matrix | 0.5–2 min |
 | `scripts/check_langevin.py` | 14: variance with a lagging dispatch, noise, one gas unit | 3 s |

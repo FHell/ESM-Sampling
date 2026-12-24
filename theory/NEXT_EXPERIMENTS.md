@@ -1,7 +1,7 @@
 # Next steps: approaches, and the experiments that would decide between them
 
 2026-12-24. For an agent that sets up the experiments and does not know the earlier conversations. Rules of the project: [../CLAUDE.md](../CLAUDE.md). The mathematics: [HANDOVER.md](HANDOVER.md). The running test of the new sampler: [../docs/barrier_test.md](../docs/barrier_test.md) (E51). The present sampler: [../docs/move_ladder.md](../docs/move_ladder.md).
-The labels X0 to X31 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
+The labels X0 to X31 (with X25b) are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
 All predictions and rules below were written before the data. They are not edited afterwards; outcomes go below them.
 
 ## In short
@@ -452,6 +452,8 @@ Stated 2026-12-24, 20:00, before any data. **Question.** Does the growth of the 
 
 **Note on the measure, before any data (2026-12-24, 21:00).** The numbers above and in H45's report sum the correlations over 50 rounds only and are too low; with a window long enough the growth is 1.41 in $N$, 0.84 in $T$ ([22](22_gaussian_rounds.md) §22.12). The prediction and the rule stand as written *for the measure they were stated in* (window 50, against 31.7 rounds). Besides, both have to be computed with a window of at least five times the result; there 256 nodes daily needs 52 rounds, the product of the growths gives 44, and I expect 40 to 60. That second reading decides whether the growths multiply.
 
+**Outcome 2026-12-24 (H49, trial of 60 rounds): replaced, not tested.** Iterations 14.1 per solve against 22 at 256 nodes daily: that part of the prediction holds (0.64 times, 1.3 allowed). The rounds were not measured: at today's $\beta$ this system is some 45 times too warm, and the run would have answered nothing the ladder needs. It runs once at $45\beta$ after X25 (§3b, **X25b**).
+
 ### Rounds at optimal capacities (H47, proposed by the measuring session)
 Line draws at the optimal capacities are slow in the contrast of the pumped storage: 36 to 42, 80 and 121 passes at 40 nodes, 256 nodes and 3 h, against 22, 30, 23 with ample gas (H39).
 
@@ -507,6 +509,11 @@ Moving capacities (X17) is a rung of its own: at 40 nodes as early as possible, 
 
 **Rule.** *Go on* if the quantile at 256 nodes is at most 1.7 times that of 40 nodes at $\beta$ and the iterations stay below 40. *Repair first* (X26) above 60 iterations. *Stop and think* if the quantile more than doubles: then coldness costs rounds, against the theory.
 
+**Baselines, corrected before any data of X25 (2026-12-24, 21:15).** The iterations at $\beta$ given above (18, 11, 12) came from trials of a few rounds; H45's long runs have 22 at 256 × 365, 10.0 at 40 × 2 920 and 13.2 at 40 × 365. Prediction and rule stand as stated, in absolute numbers.
+
+### X25b. The same with both sizes large
+In place of X24: 256 × 2 920 at $45\beta$, $k=39$, 20 to 50 passes of line draws or X27's start, otherwise as X25. **Prediction** (before X25's data). 90 % quantile at most 1.2 times that of 256 × 365 at $5.6\beta$ (65 %); iterations 22 to 45 (60 %). **Rule.** The growths multiply, that is $T$ adds nothing at the larger grid either, if the factor is at most 1.5.
+
 ### X26. A preconditioner for the cold (only if X25 asks for it)
 On X25's states: iterations with blocks of 4, 8, 16 store nodes, and with a second level for the sums over regions (28 §28.3). *Prediction from toys:* blocks of 16 halve the iterations of blocks of 4 (60 %).
 
@@ -517,6 +524,10 @@ On X25's states: iterations with blocks of 4, 8, 16 store nodes, and with a seco
 
 ### X28. Near-optimal capacities, cold enough, on every rung
 E68's solver with $\beta$ such that $n/\beta$ is 1.5 % of the cost (it lands at 1.6 to 2.3 times that). 76 and 256 nodes first, then rung C. At 256 nodes that is about $20\beta$. **Prediction.** Iterations depend on the coldness per variable, not on the size. 256 nodes: 130 to 160 steps, 4 000 to 10 000 iterations in all, under 15 minutes on 16 threads (60 %); 1 730 × 365 under 2 hours (55 %). **Rule.** *Good* if the cost is within 4 % of the best known value (256 nodes: the reference) in less than an hour at 256 nodes. These capacities replace those of the reference LP, whose reservoirs burn energy.
+
+*Added 2026-12-24, 22:00, before any run of X28:* ask for a relative accuracy of $10^{-3}$ in the solves (`tol=1e-3`), not 0.1; with 0.1 the solver stands still in the cold (28 §28.3). That makes 2 to 3 times the iterations at $10\beta$, so I expect 10 000 to 25 000 iterations at 256 nodes instead of the number above, and 15 to 40 minutes on 16 threads (55 %). The rule stands.
+
+**Outcome of the 100β runs at 40 nodes** (prediction sent to the measuring session before any number): cost 1.7 $n/\beta$ above the optimum, right (1.6 to 2.4). 146 steps instead of 160 to 200, wrong. Iterations to a true 0.1 not counted yet: the 440 to 560 reported are those of solves that stopped too early.
 
 ### X29. The grid without clusters, daily steps (rung C)
 **Set-up.** As X25, 1 730 nodes, capacities from X28, $k=39$, start as X27 says. Before that, for the data: do line limits and impedances of very short lines cause trouble (the test: acceptance and the share of steps factored with twice the digits, 100 rounds)?

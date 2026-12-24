@@ -57,6 +57,22 @@ Square grid with voltage law, cyclic time, stores at a quarter of the nodes; gas
 
 **Where is the real system on this scale?** What counts is $\beta$ times money per variable, and the toy has only 100 to 2 000 MW of load per node. One comparison: with fixed capacities the toy needs 6, 19, 36 iterations at factors 1, 10, 100, the real system 12 to 22 at 40 to 256 nodes (E64). **So the real 40 to 256 nodes are near factor 10;** at 10 000 nodes the load per node is that of the toy, factor 1. *A rough reading.* Expect 40 to 70 iterations with free capacities at 40 to 256 nodes.
 
+**How accurate must a solve be?** (added 2026-12-24, after E68 at $100\beta$ stood still for 300 steps.) In a primal–dual step with distances $s$, prices $p$ and $M=A^\top\mathrm{diag}(p/s)A$, an error $\delta$ of the solve changes distance and price of *every single* limit by
+$$\frac{|a_a\cdot\delta|}{s_a}\le\frac{\|\delta\|_M}{\sqrt{s_ap_a}} .$$
+(One term of the sum $\|\delta\|_M^2$.) Near the centre $s_ap_a\approx1$, so an *absolute* error of 0.3 is harmless. A *relative* one of 0.1 is not: the step itself can have the length $\sqrt m$, 600 at 40 nodes, and one limit may get all of the error and cut the step to nothing. Besides, the rule "the last five iterations moved little" stops on a plateau: at $10\beta$ after 8, 31, 175 iterations where 41, 358, 453 were needed for a true 0.1.
+
+The real 40 nodes with E68's solver, unchanged but for the relative accuracy asked (4 threads):
+
+| | 0.1 (E68) | $10^{-3}$ | $10^{-5}$ |
+|---|---|---|---|
+| $\beta$: steps / iterations | 57 / 1 253 | 53 / 3 281 | 53 / 5 801 |
+| $10\beta$ | 110 / 5 074 | 96 / 12 615 | 96 / 27 061 |
+| $100\beta$ | does not arrive in 500 steps | **146 / 45 007, 8 minutes** | – |
+
+- With $10^{-3}$ the last steps are full and all products settle. At $100\beta$ the cost is 0.06 % above the optimum of the same polytope (1.7 $n/\beta$).
+- *My predictions:* 25 to 40 steps at $\beta$ and 35 to 65 at $10\beta$ with accurate solves: wrong. The long way in short steps (the first two thirds) has another cause.
+- *Tried against it, without success* (`scripts/check_path.jl`): lowering the temperature in stages. 113 steps instead of 53 at $\beta$, 125 and 177 instead of 96 at $10\beta$ (stages of 4 and of 10).
+
 ## 28.4 Cost at $N=T=10\,000$
 Stores at a quarter of the nodes, 4.2 capacities per node, tiles of 16 nodes (4 stores, 68 capacities), 625 tiles.
 
