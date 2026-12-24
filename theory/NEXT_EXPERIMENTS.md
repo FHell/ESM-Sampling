@@ -1,7 +1,7 @@
 # Next steps: approaches, and the experiments that would decide between them
 
 2026-12-24. For an agent that sets up the experiments and does not know the earlier conversations. Rules of the project: [../CLAUDE.md](../CLAUDE.md). The mathematics: [HANDOVER.md](HANDOVER.md). The running test of the new sampler: [../docs/barrier_test.md](../docs/barrier_test.md) (E51). The present sampler: [../docs/move_ladder.md](../docs/move_ladder.md).
-The labels X0 to X23 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
+The labels X0 to X24 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
 All predictions and rules below were written before the data. They are not edited afterwards; outcomes go below them.
 
 ## In short
@@ -81,7 +81,9 @@ I and II belong together: I alone stops at about 1 000 nodes. III is the fallbac
 | **X19** | near-optimal capacities from the solver of E64, capacities inside its blocks | E64's code plus a border per block | minutes per year | VI; also starts and capacities for other runs |
 | **X20** | growth of the relaxation with the system, from pairs of chains with equal random numbers | arrived states of H45, H47; the script of E62 | minutes per size | I, **the growth question itself** |
 | **X21** | averages of all coordinates and prices from one convex problem, against long runs | H48's means; the solver of E64 | minutes | all; a check that needs no mixing |
-| **X22** | independent draws by random weights plus a few rounds | X21 | less than one long run | **could replace the mixing question** |
+| **X22** | independent draws by random weights plus a few rounds | X21 | less than one long run | done: starts, not a replacement of mixing |
+| **X23** | such starts for the form without burning at the optimal capacities | X22's code | half a long run | the large pumped store only |
+| **X24** | rounds per independent capacity score with grid *and* time large | H45's set-up, 256 nodes at 3 h | about 4 h on 16 threads per chain (estimate) | I, **the open half of the growth question** |
 
 ### X0. Additions to the 40-node test (E51, stage C)
 Its settings and rules are fixed and stay as they are. To add before the long runs start (the script keeps the last state only):
@@ -435,6 +437,15 @@ Stated 2026-12-24, 19:00, before any data. **Why.** At the optimal capacities th
 **What a toy says** (29 §29.10, one store, $T=365$, exact reference, before any data on the real system): projected draws have the contrast 0.6 to 1.5 spreads off and gas and cost far too high; rounds repair the cost in 10 to 30 and the contrast in about 100. So my first prediction may well fail; I leave it.
 
 **Second variant, if the contrast is more than 0.5 spreads off at 0 rounds** (needs the centre in the form without burning): two to four times "walls of the kink given the state, then a draw given the walls". On the toy that has the contrast right to 0.2 to 0.6 spreads and the spreads to 15 % at once; the cost is up to 1.2 off, which the first rounds repair. Weights: one set for all 32 chains, one random solve per chain and alternation; the weight of a wall is the mean over the chains that have one there. Same records, same rule, 30 rounds instead of 60.
+
+### X24. Both sizes large
+Stated 2026-12-24, 20:00, before any data. **Question.** Does the growth of the capacity scores in $N$ (1.24 from 40 to 256 nodes) and in $T$ (1.03 from 365 to 2 920 steps) multiply, or is there something that needs both sizes? Every growth number so far has one size small; every extrapolation to $N=T=10\,000$ assumes that they multiply.
+
+**Set-up.** 256 nodes at 3 h, about 6 million variables, H45's settings without pairs, $k$ by the same formula, states every 5 rounds, two starts, one seed, 2 500 rounds. Then the 90 % quantile of the scores' relaxation times as in H45, and iterations per solve.
+
+**Prediction.** 90 % quantile 31 to 37 rounds (70 %; the product is 32.7, $\sqrt k$ included). Iterations per solve at most 1.3 times those at 256 nodes daily (65 %).
+
+**Rule.** *Compatible with growth by logarithms* if the quantile is at most 1.3 times that of 256 nodes daily with an error below a tenth. *Not compatible* above 1.7 times: then find the slow scores first.
 
 ### Rounds at optimal capacities (H47, proposed by the measuring session)
 Line draws at the optimal capacities are slow in the contrast of the pumped storage: 36 to 42, 80 and 121 passes at 40 nodes, 256 nodes and 3 h, against 22, 30, 23 with ample gas (H39).
