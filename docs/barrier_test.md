@@ -749,7 +749,7 @@ The variance of the sum is 0.7 to 1.05 times the sum of the variances in both re
 - The mean over the scaled directions in the *long* runs has an error of 2 to 5 % as well, because it averages over many coordinates; it is the check of E66 at every size.
 
 **Interim results (17:15).**
-- **E66, three of four sizes: the mean over all coordinates does not grow.** τ 15.9 ± 1.1 rounds at 40 nodes, 13.8 ± 0.7 at 256 nodes, 16.3 ± 0.2 at 40 nodes × 3 h. The long runs agree at 40 nodes: 14.3 ± 0.3 over the scaled directions (difference 11 %).
+- **E66: the mean over all coordinates does not grow.** τ 15.9 ± 1.1 rounds at 40 nodes, 13.8 ± 0.7 at 256 nodes, 16.3 ± 0.2 at 40 nodes × 3 h. The long runs agree at 40 nodes: 14.3 ± 0.3 over the scaled directions (difference 11 %).
 
   | kind | 40 nodes × 24 h | 256 nodes × 24 h | 40 nodes × 3 h | ratio in $N$ | ratio in $T$ |
   |---|---|---|---|---|---|
@@ -759,7 +759,9 @@ The variance of the sum is 0.7 to 1.05 times the sum of the variances in both re
   | gas, sheds | 9.5, 5.6 | 8.6, 7.9 | 11.4, 6.0 | 0.9, 1.4 ± 0.4 | 1.2, 1.1 |
   | nuclear, run of river | 6.4 ± 1.8, 9.6 ± 2.1 | 14.7 ± 1.2, 15.2 ± 1.1 | 7.5, 12.0 | 2.3 ± 0.7, 1.6 ± 0.4 | 1.2, 1.3 ± 0.3 |
 
-  By the rule of X20 the growth in $T$ is compatible for every kind but run of river (too wide an error), and the growth in $N$ is *not* compatible for one kind: the levels of pumped storage (2.2 against 1.7 allowed). Every kind stays below 60 rounds. 76 nodes will tell whether it is growth or a property of the stores at 256 nodes. The single stores' contrasts have too much noise with four pairs, as the theory session said.
+  *76 nodes (17:30):* all coordinates 14.2 ± 0.6; levels of pumped storage 16.0 ± 1.3; batteries 7.2 ± 0.6, hydrogen 3.0 ± 0.2, reservoirs 4.1 ± 1.1; angles 49.8 ± 1.6, link flows 39.9 ± 1.6; gas 8.5 ± 1.1, sheds 5.7 ± 1.0, nuclear 7.0 ± 1.2, run of river 9.2 ± 1.4. So the pumped storage levels are as fast as at 40 nodes, and the slower ones appear at 256 nodes only.
+
+  By the rule of X20 the growth in $T$ is compatible for every kind but run of river (too wide an error), and the growth in $N$ is *not* compatible for one kind: the levels of pumped storage (2.2 against 1.7 allowed). Every kind stays below 60 rounds. With 40, 76, 256 nodes at 14.5, 16.0, 31.7 a steady growth and a property of the stores at 256 nodes cannot be told apart; which stores carry it is to be looked at. The single stores' contrasts have too much noise with four pairs, as the theory session said.
 - **Ample capacities with the pairs, 76 nodes (2 500 of 7 000 rounds):** slowest of the five 28 ± 7 against 30 ± 5 at 40 nodes, 0.93 accepted.
 - **The capacity scores of H45 at 40 nodes (what has to mix, by E54's rule; ample capacities):** with the pairs shown for both seeds, 90 % quantile of τ over all scores 16 and 15 rounds; without the pairs 25 and 26 rounds, shown for one seed, for the other two of 22 price contrasts differ by more than 3 errors (largest 3.5). The single large pumped stores that are slow without the pairs do not slow the scores much.
 - **Without the pairs, 76 nodes complete:** pumped storage contrast 140 ± 39 and 165 ± 55 rounds, single stores up to 490; cost 19, gas 20.
