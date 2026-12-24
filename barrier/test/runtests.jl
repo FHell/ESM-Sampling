@@ -611,6 +611,24 @@ end
         Rn = BR.real_system(d; burn=false); @test_throws ErrorException BR.Centring(BR.Chain(BR.LocalPlan(Rn.sys, BR.weigh(Rn.sys, "zero")), BR.from_device(Rn, d.states[1], 1; inner=0.05); k=1), Rn.sys)
     end
 
+    @testset "starts from the centre: burning taken out, strictly inside, near the minimum" begin
+        d = merge(small_problem(), (; c_dump=300.0)); Rb, Rn = BR.real_system(d), BR.real_system(d; burn=false); Pb, Pn = BR.weigh(Rb.sys, "zero"), BR.weigh(Rn.sys, "zero")
+        C = BR.Chain(BR.Plan(Pb; order=Rb.sys.order), BR.from_device(Rb, d.states[1], 1; inner=0.05); k=4, seed=3); ns = length(Rb.stores)
+        for _ in 1:20
+            BR.step!(C, 5); x = BR.coordinates(C); y = BR.unburnt(Rn, Rb, x); @test minimum(BR.slacks(Pn, y)) > 0; a, b = BR.physical(Rb, x), BR.physical(Rn, y); part(v, k) = v[Rb.block[k]]
+            @test all(part(a, k) ≈ part(b, k) for k in (:level, :shed, :unit, :flow, :linkflow)); @test all(part(b, :charge) .* part(b, :release) .== 0)
+            burnt = zeros(d.N, d.T); for (i, z) in enumerate((part(b, :release) .- part(b, :charge)) .- (part(a, :release) .- part(a, :charge))); q = Rb.stores[mod1(i, ns)]; burnt[d.snode[q], fld1(i, ns)] += z; end
+            @test all(>=(-1e-9), burnt) && sum(burnt) > 1; @test part(b, :dump) ≈ part(a, :dump) .+ vec(burnt)
+        end
+        @test_throws ErrorException BR.unburnt(Rb, Rb, zeros(BR.ncoord(Pb)))
+        for e in (nothing, 0.35)
+            q, q2, qn = BR.centre_start(Rb, 1; e, region=1, ntask=1), BR.centre_start(Rb, 1; e, region=1, ntask=2), BR.centre_start(Rn, 1; e, region=1, ntask=1); @test q.x == q2.x && qn.x == BR.unburnt(Rn, Rb, q.x); @test q.gave == 0; @test length(q.steps) == (e === nothing ? 1 : 9)
+            @test minimum(BR.slacks(Pn, qn.x)) > 0
+            qo = BR.centre_start(Rn, 1; e, own=true, region=1); @test qo.gave == 0 && minimum(BR.slacks(Pn, qo.x)) > 0; e === nothing || continue
+            u = BR.slacks(Pb, q.x); A = Matrix(Pb.A) ./ u; g = Pb.beta .* Pb.c .- vec(sum(A; dims=1)); @test sqrt(dot(g, (A' * A) \ g)) < 0.3 * sqrt(length(u))      # Newton decrement: the products are within 0.3 of 1
+        end
+    end
+
     @testset "dispatch and capacities together: matrix, preconditioner, blocks, centre, cost against HiGHS" begin
         d = small_free(); F = BR.free_system(d); P = F.P; n, m, k = BR.ncoord(P), BR.nlimit(P), length(F.caps); D = Matrix(P.A); rng = Xoshiro(2); w = zeros(5)
         # the polytope at other capacities is the dispatch polytope of a system with these capacities, and so is the cost

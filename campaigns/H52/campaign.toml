@@ -1,0 +1,13 @@
+# Campaign H52 (docs/campaigns.md, row H52; docs/system/hpc.md)
+id = "H52"
+question = "Does a run at 256 nodes and 5.6 beta arrive from the centre of a convex problem, without line draws? (E72, X27)"
+design = """
+256 x 24 h, ample, 5.6 beta (problem file of H51), settings of H51, 300 rounds. Lines 1-2: centre with weights 1; 3-4: weights with exponent 0.35; 5-6: the same in the polytope of the form without burning (own=on).
+Starts A and B lead to the same centre and differ in the random numbers of the rounds only."""
+rules = "docs/barrier_test.md, section on E72, stated before the data."
+list = "campaigns/H52/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H52"
+submit = "In the pinned code: sbatch --array=1-6 -c 16 --time=2:00:00 hpc/jobs/cpu_array.sbatch H52 campaigns/H52/list.txt"
+estimates = "2 to 7 min for the start, 10 min for the rounds; 18 GB; about 30 core-hours in all."
+analysis = "arrival.jl <the two 256-node records of H51> -- <the six records of H52>"
+collect = "bash hpc/collect.sh H52"

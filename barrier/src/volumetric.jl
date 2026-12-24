@@ -100,6 +100,34 @@ function volumetric(V::Centring, x; passes=8, probes=8, geo=3, e=0.0, tol=0.3, d
     return (; y.x, y.u, y.p, w, y.dual, plain, steps, change)
 end
 
+"""
+A state of the form without burning (R) from one inside the form with burning (R0, the same problem): levels, flows, outputs and shed as they are; charge and release at once is dropped, what it
+burnt goes to the dump. Strictly inside again: with r - c = what a store gives its node, the net unit gives min(-eta_out d, -d / eta_in) >= r - c for the same change d of its level (so every branch of
+the dump limit is at least the old dump), and its charge and release are at most c and r. Order: coordinates of the polytopes.
+"""
+function unburnt(R, R0, x)
+    (R0.units, R0.stores) == (R.units, R.stores) && R.net && !R0.net || error("unburnt: two forms of one problem"); y = zeros(ncoord(R.sys.P))
+    for k in (:theta, :link, :unit, :shed, :lev), (j, i) in zip(R.idx[k], R0.idx[k]); j > 0 && (y[j] = x[i]); end
+    return y
+end
+
+"the system without the kinks in the cost of its stores"
+straight(sys) = System((k === :lines ? [StoreLines(s.node, s.ein, s.eout, s.lev, s.ch, s.gas, s.lim, s.dump, 0.0, s.inflow) for s in sys.lines] : getfield(sys, k) for k in fieldnames(System))...)
+
+"""
+The start of a chain without line draws (X27, theory/29 §29.8): the centre of R's problem at its capacities, by `volumetric` from far start `far` (chain of the device state d.states[1]). e = nothing: all weights 1,
+else the weights with exponent e after `passes` passes. Kinks and walls do not enter. A system without burning: own = false:
+solved in the form with burning, the result brought over by `unburnt`; own = true: solved in its own polytope, the kinks left out of the cost (`straight`), so inside as it is.
+acc: accuracy of a solve relative to its solution (28 §28.3: 0.1 stalls in the cold). Every far start gives the same centre, up to the tolerance of the steps.
+"""
+function centre_start(R, far; e=nothing, own=false, acc=1e-3, passes=8, region=4, ntask=Threads.nthreads())
+    seconds = @elapsed begin
+        R0 = R.net && !own ? real_system(R.d) : R; sys = straight(R0.sys); C = Chain(LocalPlan(sys, weigh(sys, "zero")), from_device(R0, R0.d.states[1], far; inner=0.02); k=1, ntask); V = Centring(C, sys; region, rel=acc, lag=5)
+        r = volumetric(V, copy(C.x); e=something(e, 0.0), passes=e === nothing ? 0 : passes); x = r.x[invperm(V.C.pl.S.perm)]
+    end
+    return (; x=R0 !== R ? unburnt(R, R0, x) : x, steps=r.steps, solves=length(V.its), iterations=sum(V.its), gave=V.gave, lost=V.lost, seconds)
+end
+
 "Random weights with mean w: gamma, shape min(1, 2 w), never below 1e-6 (theory/29 §29.3). key: the draw; the numbers belong to the limits of the polytope."
 function random_weights(V::Centring, w; key=1, seed=1)
     ip = V.C.pl.lperm; g = similar(w); for a in eachindex(w); s = min(1.0, 2w[a]); g[a] = max(w[a] / s * rand_gamma(keyed(seed, key, 1 << 26, ip[a]), s), 1e-6); end; return g

@@ -219,7 +219,9 @@ function blocks!(Z, V, K::Cheap, C::Chain, t)
     end
     return again
 end
-const LOSS = 1e-6
+# 1e-9: about seven digits are left in the smallest pivot, plenty for a preconditioner. With 1e-6 most blocks of a cold system with free capacities came from the full answers (capacity.jl, 256 nodes at
+# 100 beta: 20 563 of 23 360, now 3 419), for the same iterations and no lost pivot. The accept test does not depend on it; draws change by round-off.
+const LOSS = 1e-9
 "no pivot of the Cholesky factorisation of H is below LOSS gg"
 function sound(H, gg)
     L = Matrix(H)

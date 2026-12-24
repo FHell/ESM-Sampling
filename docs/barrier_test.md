@@ -1047,3 +1047,34 @@ Tables `campaigns/H48/*_optimal*.txt`. Gaussian rounds with the random pairs in 
 - Growth of the capacity scores: 2.06 ± 0.1 in $N$ (undecided, beyond 1.7; ample 1.92), 1.25 in $T$ (compatible).
 - Time at 256 nodes: the slowest quantity takes 121 rounds, 115 s per independent state on 16 threads (87 allowed, missed); the capacity scores 30 s.
 
+### Starts from the centre instead of line draws: 40 nodes, and settings and rule for 256 (E72, X27 of the theory session, 23:09)
+**Why.** Every run so far begins with 20 to 300 rounds of line draws (117 s each at 256 nodes × 3 h); they will not reach the full grid. `stage_c.jl init=centre` starts from the centre at the given capacities (all weights 1), `init=lewis` with weights of exponent 0.35 (theory/29 §29.8). The centre is that of the form that can burn; charge and release at once is dropped and the energy goes to the dump, which stays strictly inside. `own=on`: the centre in the polytope without burning itself, its kinks left out.
+
+**40 × 24 h** (150 rounds, one seed per start; spreads are standard deviations of the total cost in the long runs):
+
+| | steps, iterations, seconds (4 threads) | accepted, first 20 rounds | cost at the start, spreads | mean of 10 rounds within 2 spreads from round (A, B) |
+|---|---|---|---|---|
+| 4β, weights 1 | 83, 2 086, 28 | 0.90 | 143 | 80, 74 |
+| 4β, exponent 0.35 | 110, 5 788, 66 | 0.90 | 138 | 78, 74 |
+| 4β, exponent 0.35, own | 89, 6 793, 62 | 0.90 to 1.00 | −1.0, then 15 to 18 | 73, 57 |
+| β, weights 1 | 61, 1 091, 24 | 0.90 to 0.95 | 90 | 110, 126 |
+| β, exponent 0.35 | 89, 2 673, 33 | 0.90 to 0.95 | 87 | 110, 125 |
+| β, exponent 0.35, own | 73, 2 671, 29 | 0.90 to 1.00 | −2.9 | 107, 74 |
+
+- Accepted from round 1 without any line draw. The cost needs 57 to 126 rounds, whatever the weights; the weights help the slow sums (seasonal contrast of the reservoirs at the start: 18 to 19 spreads off with weights 1, 0.5 to 0.8 with exponent 0.35). One run each: arrival good to perhaps ±25 rounds.
+- *Predictions* (theory session): accepted above 0.8 right; within 2 spreads after 80 rounds with weights 1: right at 4β, not at β (110 to 126); after 40 with exponent 0.35: wrong.
+
+**256 × 24 h at 5.6β** (campaign H52): the three variants, two chains each (same centre, other random numbers), 300 rounds, against the long runs of H51. **Rule** (X27): *good* if one variant arrives within 150 rounds: the mean of 10 rounds of the total cost within 2 spreads of the long runs, and staying there. *Predictions* (theory session): accepted above 0.8 in the first 20 rounds; 1.3 times the rounds of the 40 nodes.
+
+**LOSS.** In `barrier/src/cg.jl` a block of the preconditioner is recomputed from full answers if a pivot falls below LOSS of its diagonal; now 1e-9 instead of 1e-6 (found by the theory session). 256 nodes with free capacities at the end state of 100β: borders 7.6 instead of 21.7 s per matrix, 3 419 instead of 20 563 of 23 360 blocks, no lost pivot; at 40 nodes the same iterations in a single solve. A whole run at 40 nodes and 100β gained nothing (534 against 473 s, its last solves end at the limit of 2 000 iterations). Draws of the sampler change by round-off only.
+
+### A preconditioner for the cold: larger blocks (E71, X26, 23:09)
+Arrived states of H51, 8 rounds from each of 2 starts, same random numbers, 4 threads (`barrier/scripts/regions_test.jl`). 76 nodes at 2β:
+
+| store nodes per block | 1 | 4 (now) | 8 | 16 | 32 | 64 (all in one) |
+|---|---|---|---|---|---|---|
+| iterations per solve | 77.5 | 21.8 | 21.4 | 19.8 | 16.6 | 5.1 |
+| set-up, s per round | 0.11 | 0.18 | 0.28 | 0.93 | 8.4 | 17.1 |
+
+- **Larger blocks do not help:** 4 to 16 store nodes save a tenth of the iterations. Only a block that holds all stores does, so what is missing reaches across the whole grid. *Prediction* of the theory session (blocks of 16 halve the iterations): wrong here.
+
