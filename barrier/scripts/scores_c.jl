@@ -1,5 +1,5 @@
 # E54 (docs/barrier_test.md, "The capacity scores"): scores of the single capacities and their contrasts in space, on the states that the runs keep.
-#   nice -n 19 julia --project=. -t 2 barrier/scripts/scores_c.jl [DIR] [size ...] [reach=99,4]      (default DIR: /p/tmp/hellmann/esm/runs/H36)
+#   nice -n 19 julia --project=. -t 2 barrier/scripts/scores_c.jl [DIR] [size ...] [reach=99,4] [data=DIR]      (default DIR: /p/tmp/hellmann/esm/runs/H36; data: the problems, default H35's)
 #   nice -n 19 julia --project=. -t 2 barrier/scripts/scores_c.jl check [DIR]    (line densities against quadrature; counts near limits, n40_t24, reach 99)
 # Per kept state and unit: gas score and node price from the unit's own line, store scores from the lines of the levels (form without burning
 # only). All in units of CAPEX per MW. A rating limit (charge or release of one step) ends two level lines, which estimate the same density:
@@ -8,7 +8,7 @@ include(joinpath(@__DIR__, "..", "src", "Barrier.jl"))
 using Printf, Serialization, Statistics, LinearAlgebra
 const BR = Barrier
 BLAS.set_num_threads(1)
-const DATA = "/p/projects/coen/esm/campaigns/H35/data"
+const DATA = Ref("/p/projects/coen/esm/campaigns/H35/data")
 const CACHE = normpath(joinpath(@__DIR__, "..", "..", "results", "barrier", "e54"))
 const CAPEX = 43900.0                  # annual capital cost of a gas unit, EUR/MW
 const ZERO = 1e-9                      # a score below this in every state counts as zero
@@ -81,7 +81,7 @@ struct Problem
     stores::Vector{Store}               # as R.stores; empty for the form that burns
 end
 function problem(size, form)
-    d = deserialize(joinpath(DATA, "$size.jls")); R = BR.real_system(d; burn=form == "burn"); beta = BR.weigh(R.sys, "zero").beta
+    d = deserialize(joinpath(DATA[], "$size.jls")); R = BR.real_system(d; burn=form == "burn"); beta = BR.weigh(R.sys, "zero").beta
     all(b -> isapprox(b, beta), d.beta) || error("beta: sampler $beta, data $(d.beta)")
     gas = [i for (i, g) in enumerate(R.units) if d.ucar[g] == "gas"]; allunique(d.unode[R.units[gas]]) || error("two gas units at a node")
     st = form == "burn" ? Store[] : [Store(d.ks[q], d.ks[q] * d.h[q] / d.dt, d.etain[q], d.etaout[q], d.smc[q], d.ks[q] * d.qt[q], d.h[q] / d.dt) for q in R.stores]
@@ -305,6 +305,7 @@ function check_counts(dir)
 end
 
 let a = copy(ARGS)
+    for z in filter(startswith("data="), a); DATA[] = z[6:end]; end; filter!(!startswith("data="), a)
     reaches = Int[]; for z in filter(startswith("reach="), a); append!(reaches, parse.(Int, split(z[7:end], ","))); end; filter!(!startswith("reach="), a)
     chk = !isempty(a) && a[1] == "check"; chk && popfirst!(a)
     dir = !isempty(a) && isdir(a[1]) ? popfirst!(a) : "/p/tmp/hellmann/esm/runs/H36"
