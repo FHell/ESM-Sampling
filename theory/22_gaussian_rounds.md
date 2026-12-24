@@ -14,7 +14,7 @@ Status: Theorem 16 refereed and correct ([reviews/06](reviews/06_gaussian_rounds
 - **Network with voltage law, stores and time** (up to 100 nodes or 384 steps, 50 000 limits): 4 to 30 rounds of one solve with the walls of 26 (up to 56 without), no visible growth with either (§22.4).
 - **The kink of the form without burning** can be written as a mixture of walls, so it becomes one more linear limit per store and step and costs little in the accept test (§22.8, exact).
 - **The price of a safe accept test is $\sqrt k$, not $k$**, with $\alpha\approx1-0.85/\sqrt k$ (§22.11, measured). A slow store bounces inside a cage after about three rounds; more memory does not help it.
-- **Real grids, 40 to 256 nodes and 365 to 2 920 steps (H45):** the capacity scores need 1.24 times the rounds in $N$, 1.03 times in $T$; 25 to 32 rounds everywhere (§22.11).
+- **Real grids, 40 to 256 nodes and 365 to 2 920 steps (H45, H48), at one fixed temperature:** the capacity scores need 37, 41, 52 rounds at 40, 76, 256 nodes and 31 at eight times the steps; with pairs in time 17, 18, 33 and 15 (§22.12, which corrects the lower numbers first reported).
 - *Not shown:* the number of rounds at larger sizes and with both sizes large, the number of iterations at $10^4$ nodes and steps.
 
 ## 22.1 The budget at $N=T=10\,000$
@@ -247,4 +247,18 @@ $C$: variance of a slow coordinate $v$ in one Gaussian draw, $R=\mathrm{Var}(v)/
 - So the reflections help the large pumped store by a factor 1 to 2 only, the reservoirs by 2 to 5. Its velocity is lost sooner, and the backward steps last longer. No setting of $\alpha$ repairs that.
 - *With pairs in time* its steps are ten times larger in variance (ample), but every step is followed by backward ones up to lag 8, so $\tau$ falls only by 4 to 5.
 
-**What it means at $N=T=10\,000$.** $k$ must grow like the logarithm of the number of limits (§22.2): 48 instead of 32 costs a factor 1.2. The capacity scores without pairs need 25.7, 28.6, 31.8 rounds at 40, 76, 256 nodes and 26.5 at eight times the steps (H45, 90 % quantile, `docs/barrier_test.md`); $k$ was 32, 33, 35 and 36, which by $\sqrt k$ alone gives 1.05 of the growth 1.24 in $N$ and all of the 1.03 in $T$. Continued as a power of $N$ or as a logarithm that is 45 to 55 rounds at $N=T=10\,000$. *An extrapolation by a factor 40 in $N$, from systems where only one of the two sizes was large.*
+**What it means at $N=T=10\,000$.** $k$ must grow like the logarithm of the number of limits (§22.2): 48 instead of 32 costs a factor 1.2. How the capacity scores of the real grids grow: next section.
+
+### 22.12 Growth on the real grids, with a window that is long enough
+*Correction, 2026-12-24.* The first numbers for the capacity scores (25.7, 28.6, 31.8 rounds at 40, 76, 256 nodes and 26.5 at eight times the steps, growth 1.24 in $N$ and 1.03 in $T$, "about 50 rounds at $N=T=10\,000$") sum the correlations over the first 50 rounds only. I had taken them over without checking that. The correlations have a tail beyond it: for the node prices at 256 nodes without pairs 0.12, 0.06, 0.01 at 50, 100, 200 rounds. `scripts/score_window.jl` sums the same recorded scores up to at least five times the resulting time (ample capacities, 90 % quantile over all scores, four runs together; one pair of runs against the other: 1 to 13 %):
+
+| rounds | 40 × 365 | 76 × 365 | 256 × 365 | 40 × 2 920 | growth in $N$ | in $T$ |
+|---|---|---|---|---|---|---|
+| without pairs in time, window 50 | 26.6 | 29.0 | 33.6 | 25.5 | 1.26 | 0.96 |
+| **the same, window long enough** | **37.0** | **40.7** | **52.0** | **30.9** | **1.41** | **0.84** |
+| with pairs, window 50 | 15.8 | 16.4 | 26.2 | 14.5 | 1.66 | 0.92 |
+| **the same, window long enough** | **16.6** | **17.5** | **32.6** | **15.1** | **1.96** | **0.91** |
+
+- **In $T$ nothing grows. In $N$ the rounds do**, by 1.4 over a factor 6.4. The measuring session's own estimate, made independently: 34, 36, 46 and 33 rounds, growth 1.37 ± 0.13 in $N$, 0.96 ± 0.07 in $T$ (with pairs 1.92 ± 0.13, 0.94 ± 0.06). Continued as a logarithm or as a power of $N$ that is 60 to 80 rounds at 2 810 nodes and 70 to 100 at 10 000, without pairs. *An extrapolation from three points over a factor 11 and 39.* $\sqrt k$ explains 1.05 of the 1.41.
+- **With pairs the growth is larger, but its cause is known and harmless: which nodes have a store.** A pair moves energy between two times at the store's own node, so it helps the price of that node. Nodes with a pumped store or a reservoir: 27 of 40, 60 of 76, 94 of 256. Mean node price correlation time at those nodes 15.1, 16.3, 21.0 rounds, at the others 17.2, 20.9, 32.4; without pairs 35.3, 35.9, 45.6 and 31.5, 36.1, 43.3. So the numbers without pairs are the ones to extrapolate, and the numbers with pairs should stay below them.
+- **All of this is at one $\beta$ per euro.** Then the ensemble of the larger system is the warmer one relative to its cost: the mean excess cost is about $n/\beta$. How the rounds grow at a fixed *relative* distance to the optimum has not been measured (30 §30.7).

@@ -1,7 +1,7 @@
 # Next steps: approaches, and the experiments that would decide between them
 
 2026-12-24. For an agent that sets up the experiments and does not know the earlier conversations. Rules of the project: [../CLAUDE.md](../CLAUDE.md). The mathematics: [HANDOVER.md](HANDOVER.md). The running test of the new sampler: [../docs/barrier_test.md](../docs/barrier_test.md) (E51). The present sampler: [../docs/move_ladder.md](../docs/move_ladder.md).
-The labels X0 to X24 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
+The labels X0 to X31 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
 All predictions and rules below were written before the data. They are not edited afterwards; outcomes go below them.
 
 ## In short
@@ -10,6 +10,7 @@ All predictions and rules below were written before the data. They are not edite
   2. *Can the directions be kept local in space without losing much?* That is what separates $TN\log TN$ from $TN^3$. → **X3, X4, X5**
   3. *Can the capacities be moved with a quiet or even closed score, also where the whole system is too large for generic solvers?* → **X7, X8, X9**
 - **A second product (added later on 2026-12-24, after a remark of the project owner):** the same linear algebra may give an optimiser for sizes where Gurobi and the like fail ([16](16_optimiser.md)). → **X4, then X10**
+- **The goal since 2026-12-24 (late evening): the full unaggregated grid at hourly steps, at fixed weather.** The steps there: **§3b**; first X25, the growth at constant coldness.
 - **X0 is taken over** by the session that measures (2026-12-24, 00:13), which then plans X1, X3 with X4, and X7.
 - **Then X3, X4 and X7**: minutes of computing on recorded states, no new runs.
 - **Newest and most far-reaching (added late on 2026-12-24): X21, then X22.** On toys the averages of the dispatch come from one convex problem, and independent draws from about 5 solver steps each, without any mixing ([29](29_price_function.md)). If that holds on the real 40 nodes, the growth of relaxation times stops being the question. Both are cheap.
@@ -84,6 +85,8 @@ I and II belong together: I alone stops at about 1 000 nodes. III is the fallbac
 | **X22** | independent draws by random weights plus a few rounds | X21 | less than one long run | done: starts, not a replacement of mixing |
 | **X23** | such starts for the form without burning at the optimal capacities | X22's code | half a long run | the large pumped store only |
 | **X24** | rounds per independent capacity score with grid *and* time large | H45's set-up, 256 nodes at 3 h | about 4 h on 16 threads per chain (estimate) | I, **the open half of the growth question** |
+| **X25** | rounds and iterations with $\beta$ in proportion to the size | H45's set-up | about 1 h per chain on 16 threads (estimate) | **first step to the full grid** (§3b) |
+| **X26 to X31** | preconditioner for the cold, starts, capacities, the grid without clusters, the GPU form, hourly steps | X25 | §3b | the full grid |
 
 ### X0. Additions to the 40-node test (E51, stage C)
 Its settings and rules are fixed and stay as they are. To add before the long runs start (the script keeps the last state only):
@@ -447,6 +450,8 @@ Stated 2026-12-24, 20:00, before any data. **Question.** Does the growth of the 
 
 **Rule.** *Compatible with growth by logarithms* if the quantile is at most 1.3 times that of 256 nodes daily with an error below a tenth. *Not compatible* above 1.7 times: then find the slow scores first.
 
+**Note on the measure, before any data (2026-12-24, 21:00).** The numbers above and in H45's report sum the correlations over 50 rounds only and are too low; with a window long enough the growth is 1.41 in $N$, 0.84 in $T$ ([22](22_gaussian_rounds.md) §22.12). The prediction and the rule stand as written *for the measure they were stated in* (window 50, against 31.7 rounds). Besides, both have to be computed with a window of at least five times the result; there 256 nodes daily needs 52 rounds, the product of the growths gives 44, and I expect 40 to 60. That second reading decides whether the growths multiply.
+
 ### Rounds at optimal capacities (H47, proposed by the measuring session)
 Line draws at the optimal capacities are slow in the contrast of the pumped storage: 36 to 42, 80 and 121 passes at 40 nodes, 256 nodes and 3 h, against 22, 30, 23 with ample gas (H39).
 
@@ -476,7 +481,59 @@ Line draws at the optimal capacities are slow in the contrast of the pumped stor
 
 **Rule.** *Adopt* as the main line if at 256 nodes the seconds per independent sample of the slowest of the five are at most half of H36. *Stop* if at 40 nodes the slowest needs more than 5 times the passes of H36 for every $k$ and $\alpha$, or fewer than 20 % are accepted at $k=30$.
 
+## 3b. Towards the full grid
+Added 2026-12-24, 21:30. The project owner: *"Let's keep to working out fixed weather completely. As long as we are not building anything that systematically obstructs bringing weather back. Given the preliminary scaling evidence, I guess the next goal would be to try to get a PyPSA Europe version sampling that has hourly resolution and full spatial resolution using the full unaggregated network."* And: *"take whatever intermediate steps you think are required."* Theory behind this section: [30](30_current_sampler.md), above all §30.6 (sizes) and §30.7 (temperature).
+
+**What "full" means:** PyPSA-Eur with `clusters: all` gives 1 730 nodes for our ten countries (one voltage level, stubs removed); the raw grid has 2 810. First the former, then the latter. All of Europe is about 6 900 raw nodes, later.
+
+**The temperature comes first.** Every rung runs at the same *relative* distance to the optimum as the 40 nodes at daily steps have had: $\beta=4\cdot10^{-5}\cdot n/99\,645$ per € (same countries, cost about the same). Per variable that is the same coldness at every size (30, Prop. 31).
+
+| rung | system | coordinates | $\beta$, times today's | $k$ | new in it | needs |
+|---|---|---|---|---|---|---|
+| A | 40 to 256 nodes daily, 40 × 3 h | $1$ to $8\cdot10^5$ | 1 to 8 | 32 to 36 | the right temperature | nothing (**X25**) |
+| B | 256 × 1 h | $1.3\cdot10^7$ | 130 | 41 | hourly steps, both sizes large | leaner memory; X27 (**X31**) |
+| C | 1 730 × 24 h | $4\cdot10^6$ | 38 | 39 | the grid without clusters | a PyPSA-Eur build with `all`; capacities (X28) (**X29**) |
+| D | 1 730 × 3 h, then 1 h | $3\cdot10^7$, $9\cdot10^7$ | 300, 900 | 43, 45 | the goal, by PyPSA-Eur's definition | the GPU form (**X30**) |
+| E | 2 810 × 1 h | $1.5\cdot10^8$ | 1 500 | 46 | transformers and stubs | D |
+
+Moving capacities (X17) is a rung of its own: at 40 nodes as early as possible, since on the full grid the capacities are what one wants to know. B and C do not need each other. **Order: X25, then X27 and X28 side by side, X17, then B and C, then X30, D, E.**
+
+### X25. Growth at constant coldness
+**Question.** Do rounds and iterations still behave when the larger system is as near to its optimum as the small one?
+
+**Set-up.** H45's settings without pairs, ample capacities, form without burning, two starts, one seed, 2 500 rounds, states every 5, scores with a window of at least 5 times the result. 256 × 365 at $5.6\beta$, 40 × 2 920 at $8\beta$, 76 × 365 at $2\beta$; as a margin 40 × 365 at $4\beta$ (0.6 % instead of 2.5 %). Reference: 40 × 365 at $\beta$. Record iterations per solve, acceptance, $K_t$. The start may need more warm-up; count it.
+
+**Prediction.** 90 % quantile of the scores: 256 nodes 40 to 60 rounds (65 %), 40 × 2 920 28 to 42 (70 %), 40 nodes at $4\beta$ within 1.3 times the 34 at $\beta$ (70 %). Iterations per solve: 256 nodes 24 to 40 instead of 18 (65 %), 40 × 2 920 14 to 25 instead of 11 (60 %), 40 nodes at $4\beta$ 18 to 32 instead of 12 (60 %). Acceptance above 0.88 everywhere (70 %).
+
+**Rule.** *Go on* if the quantile at 256 nodes is at most 1.7 times that of 40 nodes at $\beta$ and the iterations stay below 40. *Repair first* (X26) above 60 iterations. *Stop and think* if the quantile more than doubles: then coldness costs rounds, against the theory.
+
+### X26. A preconditioner for the cold (only if X25 asks for it)
+On X25's states: iterations with blocks of 4, 8, 16 store nodes, and with a second level for the sums over regions (28 §28.3). *Prediction from toys:* blocks of 16 halve the iterations of blocks of 4 (60 %).
+
+### X27. Starts that scale
+**Why.** Every run so far begins with 150 to 300 passes of line draws. They go through the nodes one by one and will not reach 1 730. **Set-up.** At fixed capacities solve for the centre: (a) weights 1, (b) weights with exponent 0.35 (29 §29.8). From there the rounds, no warm-up. 40 and 256 nodes daily, X25's temperatures. Compare with the means of the long runs.
+
+**What the theory says.** The centre with weights 1 lies about $0.6\,n/\beta$ too high in cost, that is $0.6\sqrt n$ spreads: 190 at 40 nodes, 7 000 on the full grid. It has to decay by that factor, so the arrival takes the logarithm of it in relaxation times. Better weights start closer. **Prediction.** Accepted above 0.8 in the first 20 rounds (75 %). Total cost within 2 spreads after 80 rounds from (a) and after 40 from (b), at 40 nodes (60 %); 1.3 times as many at 256 (55 %). **Rule.** *Good* if one of them arrives within 150 rounds at 256 nodes.
+
+### X28. Near-optimal capacities, cold enough, on every rung
+E68's solver with $\beta$ such that $n/\beta$ is 1.5 % of the cost (it lands at 1.6 to 2.3 times that). 76 and 256 nodes first, then rung C. At 256 nodes that is about $20\beta$. **Prediction.** Iterations depend on the coldness per variable, not on the size. 256 nodes: 130 to 160 steps, 4 000 to 10 000 iterations in all, under 15 minutes on 16 threads (60 %); 1 730 × 365 under 2 hours (55 %). **Rule.** *Good* if the cost is within 4 % of the best known value (256 nodes: the reference) in less than an hour at 256 nodes. These capacities replace those of the reference LP, whose reservoirs burn energy.
+
+### X29. The grid without clusters, daily steps (rung C)
+**Set-up.** As X25, 1 730 nodes, capacities from X28, $k=39$, start as X27 says. Before that, for the data: do line limits and impedances of very short lines cause trouble (the test: acceptance and the share of steps factored with twice the digits, 100 rounds)?
+
+**Prediction.** 90 % quantile 50 to 80 rounds (55 %); iterations 25 to 50 (50 %); 4 to 10 s per round on 16 threads (60 %). **Rule** (a factor 43 in $N$; a logarithm or $N^{0.17}$ through today's numbers gives 1.7 to 1.9): *compatible* if at most 2.5 times the quantile at 40 nodes, *fails* above 4.
+
+### X30. The GPU form
+Not an experiment of the theory; what the theory asks of it. (1) Memory near the count of 30 §30.6: the pattern of one step once, not of the year. (2) No branch that depends on the data: factor *all* steps with twice the digits, or show that single precision with one refinement is enough. The preconditioner may be anything symmetric and positive definite that is made from $\rho$ alone; limits, $U$ and the residual in double. (3) The test of exactness is the residual's factor, not the solver. (4) Weather as a batch index of the constants $a_{a0}$ only. **Prediction.** 256 × 1 h fits on one card (85 %); below 1 s per round (50 %).
+
+### X31. Hourly steps at 256 nodes (rung B)
+As X25 with 8 760 steps, $k=41$, two starts, 1 500 rounds. By node-steps some 15 to 25 s per round on 16 threads, 6 to 10 h. **Prediction.** 90 % quantile 40 to 65 rounds, not more than 1.2 times that of 256 × 365 at constant coldness (60 %). **Rule.** *Compatible* up to 1.5 times.
+
+**When to doubt the whole ladder:** if X25 shows rounds growing with coldness, or X29 a growth above 4. Then the first thing is the slowest score and the place where it sits, as for the pumped stores, not a larger machine.
+
 ## 4. Order
+**Since 2026-12-24, late evening, §3b goes first.** The order below is older.
+
 1. **Now:** X0; X3 and X4 in one script; X7.
 2. **Next:** X1 with X2 on its states. X8 once X0 has states, then X9 and X10 with its solver. (X10 needs no states: it can go first if the optimiser matters more.)
 3. **After X3:** X5. **After stage C:** X6, or the prototype at 76 nodes.
