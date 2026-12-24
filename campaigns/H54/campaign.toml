@@ -1,0 +1,10 @@
+# Campaign H54 (docs/campaigns.md, row H54; docs/system/hpc.md)
+id = "H54"
+commit = "9e296cc1fd51cacdf332d39607bf6113b2a0b244"
+created = "2026-12-25T00:22:31+01:00"
+code = "/p/projects/coen/esm/campaigns/H54/code"
+runs = "/p/tmp/hellmann/esm/runs/H54"
+archive = "/p/projects/coen/esm/archive/H54"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = ""        # fill in: the question of the row in docs/campaigns.md
+design = ""          # fill in: configurations, sizes, seeds, resources
