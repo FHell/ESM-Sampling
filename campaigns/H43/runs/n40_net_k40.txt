@@ -1,0 +1,90 @@
+C_A_k4_np1_s1netL99_n40_t24.jls, form net: n 99645, limits 389090, stores 117, entries of a step's factor 1235, k 40 alpha 0.85, threads 4, 300 rounds per setting
+exact:0:0:0            accepted 0.953; below 0 in 0 rounds; pivots lost 5.6; log of the residual's factor: median |.| 0.03, 90 % 0.16, largest 25; 860 ms per round: factor 797, solves 41, t and shifts 6, products and test 7
+      refused in round 12: limits below 0 0, log w(y)/w(x) 2.26e-09, factor -0.0829, pivots lost 13
+      refused in round 15: limits below 0 0, log w(y)/w(x) -4.87e-08, factor -0.021, pivots lost 7
+      refused in round 33: limits below 0 0, log w(y)/w(x) -9.39e-05, factor -0.0339, pivots lost 10
+      refused in round 63: limits below 0 0, log w(y)/w(x) 5.36e-08, factor -1.55, pivots lost 9
+      refused in round 90: limits below 0 0, log w(y)/w(x) -2.42e-09, factor -0.383, pivots lost 3
+      refused in round 121: limits below 0 0, log w(y)/w(x) 1.79e-08, factor -0.0723, pivots lost 3
+      refused in round 130: limits below 0 0, log w(y)/w(x) -9.93e-11, factor -0.00863, pivots lost 8
+      refused in round 146: limits below 0 0, log w(y)/w(x) -4.12e-09, factor -6.38, pivots lost 13
+      refused in round 161: limits below 0 0, log w(y)/w(x) -4.22e-08, factor -25, pivots lost 1
+      refused in round 175: limits below 0 0, log w(y)/w(x) 3.27e-08, factor -0.284, pivots lost 3
+      refused in round 189: limits below 0 0, log w(y)/w(x) 1.27e-06, factor -3.16, pivots lost 5
+      refused in round 199: limits below 0 0, log w(y)/w(x) -8e-10, factor -0.0285, pivots lost 3
+      refused in round 226: limits below 0 0, log w(y)/w(x) 8.95e-05, factor -0.936, pivots lost 4
+      refused in round 257: limits below 0 0, log w(y)/w(x) 3.44e-08, factor -0.0713, pivots lost 7
+exact:0:0:5            accepted 0.893; below 0 in 0 rounds; pivots lost 5.3; log of the residual's factor: median |.| 0.071, 90 % 0.79, largest 51; 869 ms per round: factor 795, solves 41, t and shifts 17, products and test 7
+      refused in round 2: limits below 0 0, log w(y)/w(x) -2.16e-08, factor -2.04, pivots lost 2
+      refused in round 11: limits below 0 0, log w(y)/w(x) 6.9e-10, factor -2.24, pivots lost 3
+      refused in round 17: limits below 0 0, log w(y)/w(x) 1.69e-09, factor -1.5, pivots lost 8
+      refused in round 26: limits below 0 0, log w(y)/w(x) -3.79e-09, factor -0.487, pivots lost 10
+      refused in round 43: limits below 0 0, log w(y)/w(x) -6.04e-07, factor -16.3, pivots lost 4
+      refused in round 46: limits below 0 0, log w(y)/w(x) -2.28e-08, factor -0.121, pivots lost 7
+      refused in round 53: limits below 0 0, log w(y)/w(x) 6.82e-07, factor -1.13, pivots lost 5
+      refused in round 62: limits below 0 0, log w(y)/w(x) -4.15e-09, factor -0.89, pivots lost 13
+      refused in round 64: limits below 0 0, log w(y)/w(x) 2.06e-10, factor -0.043, pivots lost 10
+      refused in round 67: limits below 0 0, log w(y)/w(x) 1.68e-06, factor -4.84, pivots lost 11
+      refused in round 74: limits below 0 0, log w(y)/w(x) 1.74e-09, factor -26.7, pivots lost 11
+      refused in round 75: limits below 0 0, log w(y)/w(x) 2.4e-09, factor -0.553, pivots lost 5
+      refused in round 84: limits below 0 0, log w(y)/w(x) 9.67e-07, factor -7.6, pivots lost 10
+      refused in round 87: limits below 0 0, log w(y)/w(x) -2.34e-08, factor -0.391, pivots lost 11
+      refused in round 113: limits below 0 0, log w(y)/w(x) -9.04e-09, factor -0.197, pivots lost 10
+      refused in round 115: limits below 0 0, log w(y)/w(x) 2.46e-08, factor -3.07, pivots lost 5
+      refused in round 128: limits below 0 0, log w(y)/w(x) 4.21e-08, factor -0.355, pivots lost 19
+      refused in round 129: limits below 0 0, log w(y)/w(x) 1.84e-09, factor -0.228, pivots lost 5
+      refused in round 130: limits below 0 0, log w(y)/w(x) -1.15e-09, factor -1.21, pivots lost 4
+      refused in round 142: limits below 0 0, log w(y)/w(x) 1.03e-05, factor -1.87, pivots lost 7
+      refused in round 149: limits below 0 0, log w(y)/w(x) -8.3e-08, factor -1.65, pivots lost 5
+      refused in round 156: limits below 0 0, log w(y)/w(x) 2.09e-08, factor -3.07, pivots lost 7
+      refused in round 164: limits below 0 0, log w(y)/w(x) 1.33e-09, factor -1.03, pivots lost 3
+      refused in round 176: limits below 0 0, log w(y)/w(x) -3.82e-10, factor -0.473, pivots lost 7
+      refused in round 185: limits below 0 0, log w(y)/w(x) -4.24e-08, factor -51.4, pivots lost 2
+      refused in round 189: limits below 0 0, log w(y)/w(x) 5.78e-10, factor -3.56, pivots lost 5
+      refused in round 190: limits below 0 0, log w(y)/w(x) -6.64e-06, factor -2.84, pivots lost 2
+      refused in round 199: limits below 0 0, log w(y)/w(x) -3.99e-05, factor -0.0186, pivots lost 4
+      refused in round 268: limits below 0 0, log w(y)/w(x) 1.31e-09, factor -23.1, pivots lost 14
+      refused in round 279: limits below 0 0, log w(y)/w(x) -6.4e-09, factor -26.1, pivots lost 6
+      refused in round 281: limits below 0 0, log w(y)/w(x) 1.3e-08, factor -6.35, pivots lost 9
+      refused in round 282: limits below 0 0, log w(y)/w(x) 7.3e-08, factor -0.468, pivots lost 4
+cg:0.1:4:0             accepted 0.993; below 0 in 0 rounds; pivots lost 0.0; log of the residual's factor: median |.| 0.0034, 90 % 0.0097, largest 0.033; iterations 13.7 (largest 16, not ended 0); 270 ms per round: set-up 73 (steps 6, answers 55, chains 11), products 86, preconditioner 65, noise and test 21, t and shifts 9
+      refused in round 33: limits below 0 0, log w(y)/w(x) 1.11e-05, residual -0.00968, pivots lost 0
+      refused in round 204: limits below 0 0, log w(y)/w(x) -3.81e-08, residual -0.0158, pivots lost 0
+      blocks of 18 14 10 13 13 4 16 12 6 11 stores; K_t median 1.04, 90 % 2.29, 99 % 8.5, largest 11.4; p_t 1.06, 3.6, 7.13, 7.57
+cg:0.1:4:5             accepted 0.997; below 0 in 0 rounds; pivots lost 0.0; log of the residual's factor: median |.| 0.0027, 90 % 0.0097, largest 0.019; iterations 13.7 (largest 17, not ended 0); 281 ms per round: set-up 74 (steps 6, answers 56, chains 11), products 84, preconditioner 69, noise and test 18, t and shifts 20
+      refused in round 204: limits below 0 0, log w(y)/w(x) -7.22e-08, residual -0.0191, pivots lost 0
+      blocks of 18 14 10 13 13 4 16 12 6 11 stores; K_t median 1.04, 90 % 2.32, 99 % 8.63, largest 10.4; p_t 1.06, 3.56, 7.25, 7.56
+cg:0.3:4:0             accepted 0.987; below 0 in 1 rounds; pivots lost 0.0; log of the residual's factor: median |.| 0.01, 90 % 0.028, largest 0.074; iterations 12.4 (largest 15, not ended 0); 257 ms per round: set-up 73 (steps 6, answers 55, chains 11), products 82, preconditioner 58, noise and test 19, t and shifts 9
+      refused in round 15: limits below 0 0, log w(y)/w(x) -7.96e-09, residual -0.039, pivots lost 0
+      refused in round 130: limits below 0 0, log w(y)/w(x) 1.79e-08, residual -0.0152, pivots lost 0
+      refused in round 204: limits below 0 0, log w(y)/w(x) -1.66e-08, residual -0.0195, pivots lost 0
+      refused in round 265: limits below 0 1, log w(y)/w(x) 2.56e-07, residual 0.015, pivots lost 0
+      blocks of 18 14 10 13 13 4 16 12 6 11 stores; K_t median 1.04, 90 % 2.3, 99 % 8.69, largest 11.4; p_t 1.06, 3.7, 7.26, 7.72
+cg:1:4:0               accepted 0.967; below 0 in 0 rounds; pivots lost 0.0; log of the residual's factor: median |.| 0.033, 90 % 0.1, largest 0.24; iterations 10.7 (largest 13, not ended 0); 238 ms per round: set-up 73 (steps 6, answers 56, chains 11), products 74, preconditioner 47, noise and test 20, t and shifts 9
+      refused in round 3: limits below 0 0, log w(y)/w(x) -9.39e-06, residual -0.048, pivots lost 0
+      refused in round 15: limits below 0 0, log w(y)/w(x) -4.67e-09, residual -0.2, pivots lost 0
+      refused in round 26: limits below 0 0, log w(y)/w(x) 1.38e-06, residual -0.215, pivots lost 0
+      refused in round 33: limits below 0 0, log w(y)/w(x) 2.34e-07, residual -0.0928, pivots lost 0
+      refused in round 62: limits below 0 0, log w(y)/w(x) 1.24e-05, residual -0.0713, pivots lost 0
+      refused in round 130: limits below 0 0, log w(y)/w(x) 1.46e-07, residual -0.00789, pivots lost 0
+      refused in round 131: limits below 0 0, log w(y)/w(x) -3.38e-08, residual -0.244, pivots lost 0
+      refused in round 147: limits below 0 0, log w(y)/w(x) -1.09e-08, residual -0.205, pivots lost 0
+      refused in round 167: limits below 0 0, log w(y)/w(x) 4.97e-06, residual -0.0976, pivots lost 0
+      refused in round 204: limits below 0 0, log w(y)/w(x) 3.05e-08, residual -0.0954, pivots lost 0
+      blocks of 18 14 10 13 13 4 16 12 6 11 stores; K_t median 1.04, 90 % 2.44, 99 % 8.65, largest 12.5; p_t 1.06, 3.64, 7.24, 7.75
+cg:0.1:1:0             accepted 0.997; below 0 in 1 rounds; pivots lost 0.0; log of the residual's factor: median |.| 0.0069, 90 % 0.021, largest 0.53; iterations 17.9 (largest 24, not ended 0); 294 ms per round: set-up 65 (steps 6, answers 57, chains 1), products 109, preconditioner 69, noise and test 19, t and shifts 11
+      refused in round 265: limits below 0 1, log w(y)/w(x) 4.96e-07, residual 0.00215, pivots lost 0
+      blocks of 4 3 4 4 4 3 3 3 3 2 4 3 3 2 3 3 3 2 3 2 2 2 4 3 2 2 4 2 3 3 3 2 4 3 2 2 2 4 4 3 stores; K_t median 1.04, 90 % 1.98, 99 % 7.75, largest 11.4; p_t 1.07, 4.61, 14.5, 16.5
+cg:0.1:8:0             accepted 0.993; below 0 in 1 rounds; pivots lost 0.0; log of the residual's factor: median |.| 0.0021, 90 % 0.0073, largest 0.11; iterations 12.8 (largest 15, not ended 0); 387 ms per round: set-up 142 (steps 6, answers 60, chains 76), products 80, preconditioner 121, noise and test 19, t and shifts 9
+      refused in round 130: limits below 0 0, log w(y)/w(x) 1.44e-07, residual -0.00189, pivots lost 0
+      refused in round 265: limits below 0 1, log w(y)/w(x) 1.66e-06, residual 0.00247, pivots lost 0
+      blocks of 41 27 4 34 11 stores; K_t median 1.04, 90 % 2.97, 99 % 11.7, largest 19; p_t 1.05, 2.5, 3.87, 3.94
+cg:0.1:16:0            accepted 0.997; below 0 in 1 rounds; pivots lost 0.0; log of the residual's factor: median |.| 0.0016, 90 % 0.0052, largest 0.035; iterations 11.6 (largest 14, not ended 0); 996 ms per round: set-up 662 (steps 6, answers 65, chains 590), products 79, preconditioner 212, noise and test 21, t and shifts 8
+      refused in round 265: limits below 0 1, log w(y)/w(x) 7.48e-07, residual -0.000103, pivots lost 0
+      blocks of 83 34 stores; K_t median 1.04, 90 % 2.85, 99 % 15, largest 23.4; p_t 1.04, 1.65, 1.93, 1.96
+cg:0.1:999:0:1         accepted 1.000; below 0 in 0 rounds; pivots lost 0.0; log of the residual's factor: median |.| 3.5e-07, 90 % 3.5e-06, largest 0.003; iterations 2.1 (largest 3, not ended 0); 1820 ms per round: set-up 1715 (steps 7, answers 82, chains 1626), products 13, preconditioner 65, noise and test 14, t and shifts 6
+      blocks of 117 stores; K_t median 1, 90 % 1, 99 % 1, largest 1; p_t 1, 1, 1, 1
+cg:0.1:999:5:1         accepted 0.997; below 0 in 0 rounds; pivots lost 0.0; log of the residual's factor: median |.| 2.3e-06, 90 % 4.3e-05, largest 0.0015; iterations 2.4 (largest 3, not ended 0); 1875 ms per round: set-up 1744 (steps 7, answers 81, chains 1656), products 14, preconditioner 80, noise and test 11, t and shifts 18
+      refused in round 265: limits below 0 0, log w(y)/w(x) -2.03, residual -9e-06, pivots lost 0
+      blocks of 117 stores; K_t median 1, 90 % 1, 99 % 1, largest 1; p_t 1, 1, 1, 1
+process 4.10 GB

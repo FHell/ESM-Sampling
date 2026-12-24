@@ -28,7 +28,12 @@ concrete next steps. Update it at the end of every work session.
 - The 20 random directions of all tables since stage C consist of voltage angles only (their nominal scale is far below their spread); they say nothing on levels or outputs.
 - E64 stated: conjugate gradients in place of the factor of the year, for 76 and 256 nodes; being built.
 - Way of working (user, 2026-12-24): new moves are first put to the theory session, which decides on priorities; this session tries handcrafted ideas, implements and runs the large experiments.
-- **Open:** judge H40 (E61), H41 (E62 and warm-up), H42 (E63), H36 (seeds 3, 4), H39 (256 nodes, 3 h), H35 (1 024 × 64), H32's 256-node exchange arms (lines 13, 14); build E64.
+- H32 judged: all exchange arms of the present sampler fail the growth rule from 40 to 256 nodes (move_ladder.md §16). E48 closed.
+- H40, H41 judged: at 40 nodes the Gaussian rounds need as many repetitions as passes of line draws; tilted starts with a damped warm-up arrive.
+- H39 judged: at optimal capacities the capacity scores mix at 40, 76, 256 nodes and at 3 h; the pumped storage contrast is 2 to 5 times slower than with ample capacities, growth undecided.
+- E64: solve by conjugate gradients built (`barrier/src/cg.jl`, 1b2f2ef). H43: refusals from round-off gone, 0.27 s per round at 40 nodes. Trials at 76 and 256 nodes: 15 and 18 iterations, 0.59 and 2.4 s on 4 threads.
+- E62 / H44, H46: the random pairs in time keep coupled chains 0.2 standard deviations apart. Without them both pairs of chains meet in every coordinate in the burning form (rule of X15 met at 40 nodes); without burning the medians meet, the largest differences do not.
+- **Open:** H45 (Gaussian rounds without pairs over 40, 76, 256 nodes and 3 h; being prepared), judge H42 (E63), H36 (seeds 3, 4), H35 (1 024 × 64); then the Gaussian rounds at optimal capacities, where the pumped storage contrast is slow.
 
 ## 2026-12-23 (login01): file limit of the project folder
 - From about 18:20 no new file could be created under `/p/projects/coen` ("No space left on device"): the group folder held 20 971 505 files, 15 below 20 × 1024 × 1024, presumably its limit (`df -i /p/projects/coen`); this project held about 290 000 of them.

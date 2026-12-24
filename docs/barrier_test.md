@@ -440,6 +440,24 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - Gas scores have a noise of 0.31 (40 nodes, median) and 1.1 (76) annual capital costs per state. Many units have next to no capacity at the optimum; their scores are dominated by the volume term $T/(\beta k)$ and are large (up to 200). The scarce units with real capacity have to be looked at apart; open.
 - *3 h, interim:* the pumped storage contrast takes 157 ± 55 and 108 ± 41 passes, arrival 210 and 175 rounds.
 
+**H39 complete: judgement (E58, 15:29).** All 20 runs done.
+
+| optimal capacities | 40 nodes × 24 h | 76 × 24 h | 256 × 24 h | 40 × 3 h |
+|---|---|---|---|---|
+| rounds to arrive, two seeds | 97, 81 | 216, 255 | 133, 167 | 210, 175 |
+| slowest of the five, passes, two seeds | 42 ± 18, 43 ± 12 | 35 ± 23, 37 ± 9 | 66 ± 19, 94 ± 45 | 140 ± 40, 102 ± 30 |
+| the same with ample capacities (H36) | 22 | 17 | 30 ± 8 | 23 ± 5 |
+| cost, passes | 14, 13 | 8, 14 | 11, 14 | 14, 16 |
+| scores beyond 3 errors, two seeds | 0, 0 of 197 | 0, 0 of 395 | 0.5 %, 0.1 % of 1 144 | 0, 0 of 197 |
+| scores, 90 % quantile of τ, rounds | 14.1 ± 0.4 | 14.7 ± 0.4 | 22.3 ± 0.6 | 16.6 ± 0.6 |
+
+- **The capacity scores mix at all four systems, both seeds, by the rule of E54.** Their slowest tenth grows by 1.58 ± 0.06 from 40 to 256 nodes (at most 1.7: compatible) and by 1.18 ± 0.05 from 365 to 2 920 steps (at most 1.8: compatible). States are kept every 10 rounds, so τ near 10 is a bound; that makes these ratios look smaller than they are.
+- **The slowest total, always the pumped storage contrast, does not keep its passes.** At 3 h it needs about 5 times those with ample capacities: by the rule (4 or more) *the regime matters there, and what was said on the passes of the five totals holds for ample gas only.* At 256 nodes 2.7 ± 1.0 times, in between.
+- *Growth of the five:* 40 → 256 nodes 1.9 ± 0.8, 365 → 2 920 steps 2.9 ± 1.0: both undecided by their error. In time the value lies at the limit of failing (2.8).
+- By the project's criterion the scores decide; the pumped storage contrast is the flat valley that is wanted beside it. For it the Gaussian rounds have to be tried at these capacities.
+- Predictions: arrival within 150 rounds at every size wrong (up to 255); at most twice the passes of H36 wrong at 3 h; growth in N open.
+- *Open:* the scarce units with real capacity on their own.
+
 ### Far moments, step 1: are they worth building? Settings and rule, stated before the data (E59, 2026-12-24, 09:47)
 **Why.** With followers anywhere the passes behave, but a chain draw at 256 nodes sums over all limits of every step it moves: the work per pass grows like $N^2T$. Shorter or random reach saves work and pays with passes (E56). theory/18 §18.3 proposes to keep the long directions and to make their draws cheaper: a store has its own followers near by and shares $q$ common far responses with the stores of its region; the far limits enter a draw through a few moments per region and step, with a bound that decides the draw, and the full sum is evaluated only when the bound does not decide.
 
@@ -569,6 +587,8 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - **Test, stated before its data:** the same pairs ($k=40$, 1 200 rounds, seeds 1, 2, tilted starts, 50 damped rounds) in the *form that can burn*, which has no kink; spreads from H35. Still with the inexact factor, so the pair with exact solves follows after E64, step 1.
 - *Prediction of the theory session:* root mean square below 0.1 within 300 rounds if one-sided refusals are rarer than 1 in 150 rounds (70 %). They will not be that rare here. *Mine:* in a quiet stretch of at least 60 rounds the distance falls below 0.15 (65 %). *Reading:* below 0.15 there, the kink explains the plateau near 0.27; a plateau above 0.2 again in such a stretch speaks against it; X15's own rule stays as it is.
 
+**H41, lines 1 to 4 (15:29): from the tilted centres with a damped warm-up all runs arrive.** Warm-up 46 and 5 rounds (burning form), 39 and 5 (without); then the pairs of starts agree in the five after 53 and 81 rounds. 7 000 rounds: slowest of the five 17 ± 3 and 33 ± 9, 94 % accepted, the means are those of H40 and H36 (gas 490.612 and 487.722 TWh). So the rounds need no line draws at the start; the start from A and B still does.
+
 ### Store walls that are implied: settings and rule, stated before the code and the data (E63, X16 of the theory session, theory/26, 2026-12-24, 13:17)
 **Why.** What is left slow in H40 are single store levels (about 35 rounds) and random directions (90 to 120). Every step draws new variables for "level ≥ 0" and "level ≤ full" although neighbouring steps say nearly the same; together they hold the level in place, more so the longer the year.
 
@@ -619,3 +639,37 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - *Rule:* X15 unchanged: both pairs below 0.1 in the median of every kind and the largest single difference below 1. Met in a form: mixing at a fixed weather year is shown at 40 nodes for the rounds without pairs in that form.
 - *Predictions:* burning form met by both pairs (75 %); without burning not met, because the drawn walls of the kink remain (theory session's toy; 60 %).
 - Whether pairs are of any use beside the Gaussian draw is then a question of its own: τ with and without them.
+
+**H44 and H46 complete: the chains meet once the random pairs are left out (15:29).** 1 200 rounds, two pairs of chains per form; root mean square difference over all coordinates, in standard deviations.
+
+| | with pairs, $k=40$ (H44) | pairs only in the first 150 rounds, $k=44$ (H46) |
+|---|---|---|
+| burning form | stands at 0.20, 0.20 | falls to **0.004, 0.012** |
+| largest single difference (1 asked) | never below 3 | **0.16, 0.41** |
+| without burning | stands at 0.25, 0.25 | 0.04, 0.05 at best |
+| largest single difference | never below 2.7 | 1.6, 1.7 |
+
+- **Burning form: X15's rule is met by both pairs.** In the best round the median of every kind of coordinate is below 0.007 (0.1 asked), and the largest of all differences below 1. By this rule *mixing at a fixed weather year is shown for the real 40 nodes × 24 h*, for the rounds without pairs in the form in which stores can burn energy. The distance falls by $e$ in about 60 rounds at first, later more slowly; what is last are hydrogen levels.
+- *What this does not say:* it is one size, two pairs of chains, and starts that differ but do not lie on opposite sides in cost (see E61); the pairs were still used in the first 150 rounds. The main form is the one without burning.
+- **Without burning the rule is not met**, though only by the largest difference: the medians are below 0.02 (seed 1, round 670; seed 2 below 0.08). In seed 1 the distance stands at 0.04 from round 500 to 1 200, with no refusal in that time. This small rest fits the theory session's argument on the drawn walls of the kink; the large part of the plateau (0.25) came from the pairs. For this form the scores and observables decide, as stated.
+- Predictions: mine right in both forms. The theory session's (burning form below 0.1 within 300 rounds): wrong with pairs, right without them (round 210 and 230).
+- *Refusals:* with $k=44$ a few draws per 1 200 are still refused although no limit is below 0 (up to 6 per chain). It is the residual of the solve at accuracy 0.1: its logarithm in the test is 0.003 to 0.006 in the median, 0.01 to 0.02 at 90 % (H43), which refuses about one draw in 200.
+- **Consequence:** the campaign over the sizes (H45) runs without pairs, with a control at 40 nodes. The theory session agrees: its theorem needs the rounds only; the shift of whole levels stays.
+
+**H43: accuracy and blocks at 40 nodes (15:30).** 300 rounds per setting; accepted (without burning, burning form):
+
+| | $k=34$ | $k=40$ | iterations | ms per round, $k=40$, 4 threads |
+|---|---|---|---|---|
+| exact factor, all limits | 0.94, 0.94 | 0.95, 0.98 | – | 860 |
+| exact factor, rule of E63 | 0.88, 0.88 | 0.89, 0.85 | – | 870 |
+| **accuracy 0.1, blocks of 4** | 0.98, 0.98 | **0.993, 0.993** | 14, 16 | **270** |
+| the same, rule of E63 | 0.98, 0.99 | 0.997, 0.997 | 14, 16 | 290 |
+| accuracy 0.3 | 0.97, 0.98 | 0.99, 1.00 | 12, 14 | 260 |
+| accuracy 1 | 0.95, 0.95 | 0.97, 0.95 | 11, 12 | 240 |
+| single chains, 0.1 | 0.98, 0.99 | 1.00, 1.00 | 18, 25 | 290 to 340 |
+| blocks of 8, 0.1 | 0.97, 0.99 | 0.99, 0.99 | 13, 15 | 390 |
+| one block (exact factor, refined) | 0.99, 0.99 | 1.00, 1.00 | 2 | 1 820 |
+
+- **The refusals were round-off of the old factor:** at $k=40$ the refined solve accepts 300 of 300 in both forms. With one iteration's error left (accuracy 0.1) 0.993; one refusal is 0.003, so the settings at 0.1 do not differ.
+- The rule of E63 costs no acceptance with this solver. So the loss counted against it in H42 belongs to the old factor.
+- *Setting for the campaign over the sizes:* accuracy 0.1, blocks for 4 store nodes.
