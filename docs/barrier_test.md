@@ -260,7 +260,7 @@ Slowest of the common set, $k=4$, mean over three grids, same systems and estima
 - The loss bound $K_t$ (above) is far too pessimistic for the passes: at two hops it reached hundreds. It bounds the worst function, and the observables are not that function.
 - Limits: synthetic grids, a store at every fourth node. Real grids and larger sizes: the rest of H35, and H36.
 
-### The capacity scores: settings and rules, stated before the data (E54, 2026-12-24, 05:15)
+### The capacity scores: settings and rules, stated before the data (E54, 2026-12-24, 04:48)
 **Question.** What has to mix are the scores of the single capacities and their coarse contrasts in space (CLAUDE.md, "What has to mix"). The runs so far were judged by cost, gas, dump and the storage contrasts, not by the scores. The states kept by H36 (every 10th round after round 300, form without burning) and, for gas units, H35 answer it without new runs.
 
 **The score.** For a limit $a$ that contains the capacity $k$, $\partial\log Z/\partial k_a$ is the mean of the density that the conditional law on a line through the state has at that limit, for any line that moves it (theory/15, Prop. 14). The lines used are the own lines, on which shed and dump of the node react:
@@ -277,7 +277,7 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 
 **Rule.** *Mixing of the scores is shown at a size* if at most 2 % of the scores and none of the contrasts differ between the starts by more than three standard errors, and none by more than five. *Growth* of the 90 % quantile of τ, 40 → 256 nodes: at most 1.7 compatible with logarithmic growth, 2.5 or more fails; 365 → 2 920 steps: 1.8 and 2.8 (the thresholds of H35). Units whose score is zero in all states (never at the limit) are counted and left out.
 
-### The worst ratio: settings, stated before the data (E55, X2 of theory/NEXT_EXPERIMENTS.md, 2026-12-24, 05:25)
+### The worst ratio: settings, stated before the data (E55, X2 of theory/NEXT_EXPERIMENTS.md, 2026-12-24, 05:10)
 **Question, prediction and rule** are those of X2 (growth of $C(V)$ at most 1.5 and $C(V)\le20$: the conjecture is supported on $V$; growth 3 or more: refuted as written). $C(V)$ is the largest ratio of $\mathrm{Var}f$ to $D(f)$, what the moves of one round can do for $f$, over linear functions $f$ in $V$. It uses independent states only and may find a slow function that nobody recorded. Fixed here, before any value was computed:
 - **The same number of functions at every size** (a maximum over more functions is larger by chance): mean level of the stores of each quarter of the grid in each eighth of the horizon (32), gas minus dump of each quarter and eighth (32), gas, dump, cost: 67. At 16 nodes a quarter holds one store. Where a quarter has no store the function is left out and counted.
 - **States:** the kept ones of H33 at $k=4$ (16×64, 64×64, 16×1 024, 64×256, 256×64; seasonal and short; three grids; starts A and B, 900 or 700 or 500 each). Fewer than the 20 per function that X2 asks for, so: the function is found on one start and its ratio is read off on the other, both ways, and the mean of the two is reported beside the biased maximum.
