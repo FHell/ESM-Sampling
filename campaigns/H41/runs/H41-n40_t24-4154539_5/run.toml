@@ -1,0 +1,39 @@
+[[attempt]]
+run_id = "H41-n40_t24-4154539_5"
+campaign = "H41"
+config = "campaigns/H41/configs/n40_t24.toml"
+config_sha = "67d125454eb96130"
+commit = "32d7cae145e21c290a8a7c46577cc58de17de9d5"
+julia = "1.12.2"
+data = "data/processed/model.h5"
+data_sha = "b62cfaec5b0e0efd"
+mode = "script"
+reactant = "cpu"
+command = "julia --project=. -t 4 barrier/scripts/coupled.jl /p/tmp/hellmann/esm/runs/H41/H41-n40_t24-4154539_5/config.toml 1 k=40 rounds=1200 warm=tilt:50 dir=/p/tmp/hellmann/esm/runs/H41/coupled_k40"
+job_id = "4154544"
+array_task = "5"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c05"
+cpus = 4
+threads = "julia 4, blas 1, omp 1, lp 4"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-12-24T13:16:51+01:00"
+end = "2026-12-24T13:17:05+01:00"
+exit = 1
+status = "failed"
+signal = ""
+elapsed = "00:00:14"
+max_rss = "727020K"
+total_cpu = "00:14.532"
+energy_j = "8320"
+outputs = [
+    "config.toml 514",
+    "run.toml 909",
+    "config.orig.toml 526",
+    "run.log 889",
+]
+
