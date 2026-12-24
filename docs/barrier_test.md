@@ -912,3 +912,23 @@ Tables: `campaigns/H45/table_final.txt`, `scores_final.txt`. Rounds per independ
 - The pairs in time do far more for the same stores (contrast 30, 21 rounds, H48) at a tenth more time per round. **So the implied walls are not used for now;** the theory session may decide otherwise.
 - Predictions: the theory session's 1.3 times for the slowest store holds as a point value; my "no gain of 1.3" was wrong.
 
+### H48, ample capacities complete: the Gaussian rounds with random pairs in time (20:16)
+Tables `campaigns/H48/table_ample.txt`, `scores_ample.txt`, `phs_modes_ample.txt`. Rounds per independent state, seeds 1, 2; "without" is H45:
+
+| | 40 × 24 h | 76 × 24 h | 256 × 24 h | 40 × 3 h |
+|---|---|---|---|---|
+| **capacity scores, 90 % quantile, with pairs** | 15.9, 15.0 | 16.2, 15.5 | **24.5±0.6, 25.3±0.4** | 14.6, 14.4 |
+| the same, without | 25.4, 26.0 | 28.3, 28.9 | 31.6, 31.9 | 26.1, 26.8 |
+| node prices alone, with | 20.1, 18.0 | 20.2, 19.6 | 31.5, 32.9 | 17.2, 18.1 |
+| node prices alone, without | 28.4, 30.7 | 31.7, 32.3 | 38.4, 38.0 | 28.8, 29.2 |
+| rule of the scores | shown, shown | shown, shown | shown; seed 2 not (1 contrast of 26 at 3.3 errors) | shown, shown |
+| pumped storage contrast | 25, 31 | 17, 16 | 59±14, 41±16 | 28, 27 |
+| slowest single store | 33, 33 | 34, 52 | 108±37, 123±37 | 34, 39 |
+| seconds per round (threads) | 0.23 (4) | 0.42 (8) | 0.58 (16) | 0.87 (8) |
+
+- **Time at 256 nodes:** the slowest of the five deciding quantities takes 58.5 rounds, 34 s per independent state on 16 threads; 87 s were allowed. The capacity scores take 14 s.
+- **Growth of the scores with the pairs: 1.61 ± 0.05 in $N$ (40 → 256), 0.94 ± 0.03 in $T$.** By the rule (≤ 1.7) compatible in $N$, but only just, and it is more than the 1.24 without the pairs. Since the value at 40 nodes lies near the floor of 10 rounds, the true ratio is rather larger.
+- *Where it comes from:* the node prices. All store scores sit at 11 to 13 rounds at every size, prices go 19, 20, 32. The pairs speed up the prices 1.55 times at 40 nodes but only 1.19 times at 256. **So the pairs help less the larger the grid, and the numbers without them are the safer basis for an extrapolation.** Why is open: the jump comes between 76 and 256 nodes, and 256 is another cut of the grid with as many pumped stores (44) as 76 (43).
+- Slowest dispatch quantity: R N 1.96 ± 0.57, undecided (error); R T 0.92 ± 0.22, compatible.
+- Means agree with H45 at every size. The note "NOT ARRIVED: gas" at 256 nodes, seed 2, concerns the test window only: the four chains give 212.051 to 212.060 TWh with errors of 0.004 to 0.005.
+
