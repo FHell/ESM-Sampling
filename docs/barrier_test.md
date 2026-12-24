@@ -606,3 +606,7 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - $K_t$ (without burning): median 1.04, 99 % quantile 5 to 10, largest 7.5 to 14.
 - *Deviation from the settings:* as preconditioner of step 1 one joint block over all stores (the exact factor in another order) is used, since the old factor of the year with its lost pivots gave only 0.77 to 0.97.
 - $k=40$ is only smoke-tested. Campaign H43 repeats all settings with 300 rounds at $k=34$ and 40.
+
+**The coupled pairs with this solver, stated before their data (14:51; campaign H44).** $k=40$, 1 200 rounds, both forms, seeds 1, 2, tilted starts with 50 damped rounds, accuracy 0.1, blocks of 4 store nodes. Both chains solve from one common fixed state. This is the clean form of E62, without refusals from round-off.
+- *Prediction of the theory session (14:20):* burning form, root mean square below 0.1 within 300 rounds if one-sided refusals are rarer than 1 in 150 rounds (70 %). Mine: X15's "shown" met in the burning form by both pairs (55 %); without burning a plateau of 0.2 to 0.4 (70 %).
+- *Rule:* X15, unchanged, for the burning form. Without burning the test cannot show mixing if the kink keeps the chains apart; there the observables and the scores decide.
