@@ -223,6 +223,17 @@ FC+O from the far starts (line 24) still drifts in gas and dump (τ 47 and 44 of
 
 - **The burning explained the difference**: gas from +2.94 to +0.05 TWh, dump from −2.8 to 0.00, hydro contrast within the errors.
 - What is left: gas 0.054 TWh (0.011 %, 13 errors) and cost 6 MEUR (0.01 %) above line 20. Probable reason, not shown: the device's walls are priced and 0.35 MW wide, ours are hard, so its units sit at full rating more often. Campaign H37 tests it by starting the device sampler from our states.
+- **H37 at 40 nodes (2026-12-24, 05:30): explained by the state space; point 3 of stage C passes.** The present sampler, started from four of our states, left our gas level within some 50 sweeps and settled where line 20 is; everything else stayed. Second half of 500 sweeps, two seeds, four chains each; ours from H36 (32 000 rounds in all, still running):
+
+  | | started from our states | H32 line 20 | form without burning (H36) |
+  |---|---|---|---|
+  | gas, TWh | 487.661 ± 0.002, 487.662 ± 0.007 | 487.669 ± 0.002 | 487.723 ± 0.001 |
+  | cost without wall prices, MEUR | 59 551.9 ± 0.2, 59 552.3 ± 0.6 | 59 553.2 ± 0.2 | 59 559.5 ± 0.1 |
+  | dump, TWh | 35.364 ± 0.023, 35.371 ± 0.023 | 35.408 ± 0.041 | 35.405 ± 0.003 |
+  | hydro contrast, TWh | −10.028 ± 0.014, −10.002 ± 0.016 | −10.030 ± 0.013 | −10.007 ± 0.004 |
+  | PHS contrast, TWh | −0.957 ± 0.006, −0.954 ± 0.004 | −0.978 ± 0.005 | −0.949 ± 0.001 |
+
+  The pumped storage of line 20 had not arrived: from our states the present sampler gives our value. Prediction right (gas falls by 0.06 TWh; contrast and dump stay).
 - Acceptance of the kink test 0.998 (directions, any length) and 0.999 (pairs): no further trick is needed. The time per round is that of the other form.
 - The full tree does not know the kink; only the local directions sample this form.
 
