@@ -768,6 +768,22 @@ The variance of the sum is 0.7 to 1.05 times the sum of the variances in both re
 - **Optimal capacities, 40 nodes (about 4 000 of 7 000 rounds; H47 without the pairs complete): not cured.** Pumped storage contrast 135 ± 16 rounds with the pairs, 189 ± 33 without, against 28 ± 5 with ample capacities (4.8 times; 3 or more is "not cured") and against 42 passes of the line draws. Both predictions wrong. It is one store: the one with the largest spread takes 150 rounds, the median store 10, random differences 15. Everything else keeps its pace (cost 13, gas 12, hydro contrast 27).
 - So where gas is scarce the Gaussian round is *slower* than the line draws for the single large store, while it is as fast elsewhere. A mixture of both is the obvious remedy to try; E67 may make it unnecessary.
 
+**Which limits hold the slow store (17:35; recipe of the theory session, `barrier/scripts/wall_shares.jl`, `results/barrier/e65/shares_*.txt`)?** 40 nodes, 4 last states, 2 draws each; share of every limit in what holds the half-year contrast of one store in a round.
+
+| store with the largest spread | ample | optimal |
+|---|---|---|
+| dump not negative, at nodes with stores (a limit per sign pattern of the kinks) | 0.54 | 0.27 |
+| its own level limits | 0.29 | 0.29 |
+| its own charge and release limits | 0.05 | 0.18 |
+| drawn walls of the kink | 0.09 | 0.18 |
+| gas units, lines, links, all others | below 0.03 | below 0.1 |
+| variance over the long run / variance of one draw | 123 | 162 |
+| rounds needed (with the pairs) | 33 | 150 |
+
+- **Not the scarce partners:** gas limits hold about 0.02 at the optimal capacities. The suspicion of both sessions is refuted; it is the store's own limits, the dump at the nodes and the kink. The largest single limit holds 0.02 (ample) and 0.05 (optimal); some 290 and 140 limits share the rest.
+- **A round moves the store nearly as far in both regimes** (variance ratio 123 and 162), so the rounds alone do not explain 33 against 150. What differs is the random pairs in time: they take the large store from about 200 to 150 rounds with scarce gas, but from 350 to 33 with ample gas. A pair needs room for the store's own partners at both steps, and that is where gas is scarce.
+- Consequence for a later remedy, if E67 fails: more or better pairs for the few large stores, not other rounds.
+
 ### The dispatch from one convex problem: settings and rule, stated before the data (E67, X21 of the theory session, theory/29, 2026-12-24, 17:12)
 **Why.** On toys the "volumetric centre" (the minimum of cost minus the weighted sum of log distances, each limit weighted by its leverage) has the mean of every coordinate to 0.01 to 0.15 spreads, slow stores included. If this holds on the real system it checks every long run without mixing. If centres with *random* weights then turn out to be good independent draws (X22, stated on its own after this), the relaxation time of the stores no longer decides anything.
 
