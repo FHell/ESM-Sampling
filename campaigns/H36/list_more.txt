@@ -1,0 +1,8 @@
+campaigns/H36/configs/n256_t24.toml script barrier/scripts/stage_c.jl A 4 3000 seed=3 dirs=local form=net tag=_n256_t24 data=/p/projects/coen/esm/campaigns/H35/data/n256_t24.jls
+campaigns/H36/configs/n256_t24.toml script barrier/scripts/stage_c.jl B 4 3000 seed=3 dirs=local form=net tag=_n256_t24 data=/p/projects/coen/esm/campaigns/H35/data/n256_t24.jls
+campaigns/H36/configs/n256_t24.toml script barrier/scripts/stage_c.jl A 4 3000 seed=4 dirs=local form=net tag=_n256_t24 data=/p/projects/coen/esm/campaigns/H35/data/n256_t24.jls
+campaigns/H36/configs/n256_t24.toml script barrier/scripts/stage_c.jl B 4 3000 seed=4 dirs=local form=net tag=_n256_t24 data=/p/projects/coen/esm/campaigns/H35/data/n256_t24.jls
+campaigns/H36/configs/n40_t3.toml script barrier/scripts/stage_c.jl A 4 4000 seed=3 dirs=local form=net tag=_n40_t3 data=/p/projects/coen/esm/campaigns/H35/data/n40_t3.jls
+campaigns/H36/configs/n40_t3.toml script barrier/scripts/stage_c.jl B 4 4000 seed=3 dirs=local form=net tag=_n40_t3 data=/p/projects/coen/esm/campaigns/H35/data/n40_t3.jls
+campaigns/H36/configs/n40_t3.toml script barrier/scripts/stage_c.jl A 4 4000 seed=4 dirs=local form=net tag=_n40_t3 data=/p/projects/coen/esm/campaigns/H35/data/n40_t3.jls
+campaigns/H36/configs/n40_t3.toml script barrier/scripts/stage_c.jl B 4 4000 seed=4 dirs=local form=net tag=_n40_t3 data=/p/projects/coen/esm/campaigns/H35/data/n40_t3.jls
