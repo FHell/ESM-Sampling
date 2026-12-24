@@ -223,7 +223,7 @@ FC+O from the far starts (line 24) still drifts in gas and dump (τ 47 and 44 of
 
 - **The burning explained the difference**: gas from +2.94 to +0.05 TWh, dump from −2.8 to 0.00, hydro contrast within the errors.
 - What is left: gas 0.054 TWh (0.011 %, 13 errors) and cost 6 MEUR (0.01 %) above line 20. Probable reason, not shown: the device's walls are priced and 0.35 MW wide, ours are hard, so its units sit at full rating more often. Campaign H37 tests it by starting the device sampler from our states.
-- **H37 at 40 nodes (2026-12-24, 05:30): explained by the state space; point 3 of stage C passes.** The present sampler, started from four of our states, left our gas level within some 50 sweeps and settled where line 20 is; everything else stayed. Second half of 500 sweeps, two seeds, four chains each; ours from H36 (32 000 rounds in all, still running):
+- **H37 at 40 nodes (2026-12-24, 05:23): explained by the state space; point 3 of stage C passes.** The present sampler, started from four of our states, left our gas level within some 50 sweeps and settled where line 20 is; everything else stayed. Second half of 500 sweeps, two seeds, four chains each; ours from H36 (32 000 rounds in all, still running):
 
   | | started from our states | H32 line 20 | form without burning (H36) |
   |---|---|---|---|
