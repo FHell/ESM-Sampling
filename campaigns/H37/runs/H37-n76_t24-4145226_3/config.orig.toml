@@ -1,0 +1,13 @@
+# Campaign H37 (campaigns/H37/campaign.toml): size n76_t24, the problem of H31's config of the same name. Run by
+# device/scripts/ladder_real.jl through hpc/run.sh in script mode, which sets out, checkpoint, stop_file and the caches.
+out = "results/h37_n76_t24.h5"
+data = "data/processed/model76.h5"
+basis = "haar"
+measure = "physical"
+levels = [[10, 24], [76, 24]]
+init = "heuristic"
+use_bias = false
+weather_year = 2013             # the historical year of every size
+nchains = 4
+device_backend = "cpu"
+checkpoint_minutes = 10.0

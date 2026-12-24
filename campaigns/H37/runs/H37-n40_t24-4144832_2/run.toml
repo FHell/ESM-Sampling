@@ -1,0 +1,43 @@
+[[attempt]]
+run_id = "H37-n40_t24-4144832_2"
+campaign = "H37"
+config = "campaigns/H37/configs/n40_t24.toml"
+config_sha = "6fce00b9456a1ddd"
+commit = "12d6a10331453b84998f3a64df8f7a9fc9edb920"
+julia = "1.12.2"
+data = "data/processed/model.h5"
+data_sha = "b62cfaec5b0e0efd"
+mode = "script"
+reactant = "cpu"
+command = "julia --project=device -t 4 device/scripts/ladder_real.jl /p/tmp/hellmann/esm/runs/H37/H37-n40_t24-4144832_2/config.toml FG+O 500 start=/p/projects/coen/esm/campaigns/H37/data/start_n40_t24.h5 seed=2"
+job_id = "4144832"
+array_task = "2"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c11"
+cpus = 4
+threads = "julia 4, blas 1, omp 1, lp 4"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-12-24T04:23:20+01:00"
+end = "2026-12-24T05:22:49+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "00:59:29"
+max_rss = "3534656K"
+total_cpu = "01:19:36"
+energy_j = "2327270"
+outputs = [
+    "config.toml 514",
+    "history.csv 635136",
+    "run.toml 924",
+    "config.orig.toml 529",
+    "timing.csv 30409",
+    "ladder.txt 104",
+    "out.h5 1797696",
+    "run.log 151865",
+]
+
