@@ -568,6 +568,41 @@ end
         end
     end
 
+    @testset "volumetric centre: closed forms, leverages, prices, a real small system" begin
+        rng = Xoshiro(3); c = [2.0, 0.5, 7.0]; corner = BR.Polytope(sparse(1.0I, 3, 3), zeros(3), c, zeros(3), 1.0); no = (; lines=BR.StoreLines[])
+        at(P; kw...) = (x = fill(0.4, BR.ncoord(P)); V = BR.Centring(BR.Chain(BR.Plan(P), x; k=1, ntask=1), no; rel=0.0); (V, BR.volumetric(V, x[V.C.pl.S.perm]; kw...)))
+        V, r = at(corner; probes=0, tol=1e-9); @test r.x[invperm(V.C.pl.S.perm)] ≈ 1 ./ c rtol = 1e-6                      # a corner: leverages 1, centre at the mean 1 / c
+        @test r.w ≈ ones(3)
+        for (W, co) in ((1.0, 1.0), (5.0, 1.0), (1.0, 8.0))      # an interval: 1/u1^3 - 1/u2^3 over 1/u1^2 + 1/u2^2 is the cost
+            f(t) = (1 / t^3 - 1 / (W - t)^3) / (1 / t^2 + 1 / (W - t)^2) - co; lo, hi = 0.0, W / 2; for _ in 1:80; t = (lo + hi) / 2; f(t) > 0 ? (lo = t) : (hi = t); end
+            _, r = at(BR.Polytope(sparse([1.0; -1.0;;]), [0.0, W], [co], zeros(2), 1.0); probes=0, passes=40, geo=40, tol=1e-9); @test r.x[1] ≈ lo rtol = 1e-6
+        end
+        P = random_box(6, 4, 0.0); x = fill(0.5, 6); V = BR.Centring(BR.Chain(BR.Plan(P), x; k=1, ntask=1), no); pl = V.C.pl; u = copy(V.C.u); A = Matrix(P.A)[pl.lperm, pl.S.perm] ./ u; Pr = A * ((A' * A) \ A')
+        s = BR.leverages(V, u; probes=0); @test s ≈ diag(Pr) atol = 1e-6; @test sum(s) ≈ 6 atol = 1e-5
+        z = [randn(BR.keyed(1, 5, 1 << 27, i), length(u))[pl.lperm] for i in 1:8]; @test BR.leverages(V, u; key=5) ≈ mean(abs2.(Pr * q) for q in z) atol = 1e-2      # the random solve is the projection of z
+        for e in (0.35, 0.5)                               # the weights between volumetric centre and largest ellipsoid: a random solve and the fixed point against dense algebra
+            B = Matrix(P.A)[pl.lperm, pl.S.perm]; proj(w, u) = (Q = w .^ (e / 2) .* B ./ u; Q * ((Q' * Q) \ Q')); w = collect(range(0.1, 1; length=length(u)))
+            @test BR.leverages(V, u, w; e, key=5) ≈ mean(abs2.(proj(w, u) * q) for q in z) atol = 1e-2
+            V1 = BR.Centring(BR.Chain(BR.Plan(P), x; k=1, ntask=1), no; rel=0.0, tol=1e-8); r = BR.volumetric(V1, x[pl.S.perm]; e, probes=0, passes=60, geo=60, tol=1e-9, low=0.0)
+            w = ones(length(u)); for _ in 1:200; w = diag(proj(w, r.u)); end; @test r.w ≈ w rtol = 1e-5; @test sum(r.w) ≈ 6 rtol = 1e-6; @test r.p .* r.u ≈ r.w rtol = 1e-6
+        end
+        d = merge(small_problem(), (; c_dump=300.0)); R = BR.real_system(d); sys = R.sys; P = BR.weigh(sys, "zero"); x0 = BR.from_device(R, d.states[1], 1; inner=0.05); out = Any[]
+        for D in (BR.Plan(P; order=sys.order), BR.LocalPlan(sys, P)), nt in (1, 2)
+            C = BR.Chain(D, x0; k=1, ntask=nt); V = BR.Centring(C, sys; region=1, tol=1e-6, rel=0.0, lag=2); pl = C.pl; A = Matrix(P.A)[pl.lperm, pl.S.perm]; r = BR.volumetric(V, x0[pl.S.perm]; tol=1e-6, dual=1e-8)
+            @test maximum(abs.(A' * r.p .- pl.bc) ./ (abs.(pl.bc) .+ abs.(A)' * r.p)) < 1e-8; @test r.p .* r.u ≈ r.w rtol = 1e-5; @test r.u ≈ A * r.x .+ pl.a0; @test V.gave == 0
+            e = BR.leverages(V, r.u; probes=0); @test sum(e) ≈ length(r.x) rtol = 1e-6
+            g = BR.random_weights(V, r.w; key=2); q = BR.weighted_centre(V, g, r.x, r.u, r.p; tol=0.1); @test q.ok && all(abs.(q.p .* q.u .- g) .< 0.11 .* max.(g, 0.1)); push!(out, (r.x[invperm(pl.S.perm)], g[invperm(pl.lperm)]))
+        end
+        @test out[1] == out[2] && out[3] == out[4]; @test out[1][1] ≈ out[3][1] rtol = 1e-5; @test out[1][2] ≈ out[3][2] rtol = 1e-4       # threads change nothing; both solves, one centre
+        # limits that others imply: the solver says so over the whole polytope, and with weight 1e-9 the leverages of the rest add up to the coordinates
+        on = BR.implied(R); lim(k) = findall(==(k), sys.kind); @test count(!, on) > 0
+        for k in unique(sys.kind), a in lim(k)[1:(k in (:dump, :shed) ? end : min(2, end))]; keep = [b for b in eachindex(on) if on[b] && b != a]; push!(keep, a); rest = BR.Polytope(P.A[keep, :], [P.a0[keep[1:end-1]]; P.a0[a] + sys.width[a]], P.c, P.b[keep], P.beta)
+            x, _ = BR.solve_lp(rest, Vector(P.A[a, :]); scale=sys.scale, rows=sys.width[keep]); @test (dot(P.A[a, :], x) + P.a0[a] > -1e-6sys.width[a]) == !on[a]; end
+        V = BR.Centring(BR.Chain(BR.Plan(P; order=sys.order), x0; k=1), sys; tol=1e-6, on=(m = copy(on); m[1] = false; m)[BR.Plan(P; order=sys.order).lperm]); r = BR.volumetric(V, x0[V.C.pl.S.perm])
+        @test all(r.w[.!V.on] .== 1e-9); @test sum(BR.leverages(V, r.u; probes=0)) ≈ length(r.x) rtol = 1e-6
+        Rn = BR.real_system(d; burn=false); @test_throws ErrorException BR.Centring(BR.Chain(BR.LocalPlan(Rn.sys, BR.weigh(Rn.sys, "zero")), BR.from_device(Rn, d.states[1], 1; inner=0.05); k=1), Rn.sys)
+    end
+
     @testset "threads" begin
         sys = BR.meshed(36, 6; every=6); x0 = BR.references(sys).starts[1]; pl = BR.Plan(BR.weigh(sys, "level"); order=sys.order)
         run(nt, store, rounds) = (C = BR.Chain(pl, x0; k=4 .* pl.P.b, seed=5, store, ntask=nt); for _ in 1:rounds; BR.step!(C, 1); end; BR.coordinates(C))

@@ -800,3 +800,21 @@ The variance of the sum is 0.7 to 1.05 times the sum of the variances in both re
 **Predictions.** Theory session: the slow quantities 65 %, all coordinates 70 %, total cost off by at most 1 spread 60 % and low rather than high 75 %, capacity scores within 10 % of the capital cost 60 %. Mine: the slow quantities within the rule (60 %); more than 50 iterations of conjugate gradients per solve with the present blocks (60 %).
 
 **Added before any result was reported (17:49, theory/29 §29.8):** a second variant beside the stated one, leverages of the matrix with weights $w^e/u^2$, $e=0.35$ (0.5 if cheap). The rule above is judged on the stated recipe, $e=0$, with the average of the leverages repaired (the running average starts afresh after three passes; the weights must add up to the number of variables). Predictions of the theory session for $e=0.35$: total cost within 0.3 spreads (60 %), closer than with $e=0$ (85 %), coordinates not worse (80 %).
+
+**Results (18:15): the stated recipe fails by its rule.** `barrier/src/volumetric.jl`, `barrier/scripts/volumetric.jl`; 1 874 of 1 874 tests; output `results/barrier/e67/` (not versioned). (Centre − mean of the four long runs) in spreads; the runs agree with each other, their error is 0.01 to 0.05:
+
+| | $e=0$ (stated) | $e=0.35$ | $e=0.5$ | $e=0$, 30 passes × 32 solves | $e=0.35$, the same |
+|---|---|---|---|---|---|
+| pumped storage contrast | **0.78** | 0.45 | 0.33 | 0.49 | 0.16 |
+| hydro contrast | 0.40 | 0.23 | 0.12 | 0.66 | 0.40 |
+| hydrogen contrast | 1.44 | 0.82 | 0.37 | 1.57 | 1.01 |
+| largest single pumped, reservoir store | 0.62, 0.59 | 0.41, 0.29 | 0.35, 0.17 | 0.30, 0.66 | 0.09, 0.24 |
+| all coordinates, root mean square | 0.151 | 0.157 | 0.168 | 0.066 | 0.057 |
+| total cost | −3.7 | +1.1 | +3.2 | −3.2 | +1.4 |
+
+- *Rule:* a slow contrast off by more than 0.5 spreads while the runs agree: **fails**. Part of it is noise of the 8 random solves (another seed: 0.29 and 0.60 for the two contrasts), but the last two columns, a diagnosis and not part of the rule, show a real offset.
+- *In absolute terms the offsets are small:* 0.02 of 0.96 for the pumped storage contrast, 0.06 of 10.0 for hydro, 1.9 % of the thermal part of the cost. Prices of gas, nuclear and lines are right to about 1 to 2 %; those of hydrogen and reservoir stores are off by up to a third.
+- *Limits that others imply:* the release ceiling of 16 of 21 pumped stores and 4 of 158 line limits. Left out, the prices of pumped storage improve (release +70 % to +1 %), the means hardly change.
+- *Predictions:* theory session: slow quantities, total cost within 1 spread (−3.7), cost within 0.3 for $e=0.35$ (1.1) wrong; low rather than high, $e=0.35$ closer in cost right. Mine: slow quantities wrong; **more than 50 iterations per solve wrong: 4 to 6, largest 13.** The whole centre takes 1 113 iterations and 23 s on 4 threads.
+- *What it is good for as it stands:* a start within a spread of the mean in every slow quantity but hydrogen, where the plain centre is 10 to 17 spreads off, for the price of some 100 rounds. It is no check of a long run at the level of 0.1 spreads.
+- X22 (draws from centres with random weights) is built and smoke-tested (three draws: 8 to 9 steps, 84 iterations, 1.5 s per draw). By X21's rule it does not follow; the theory session decides.
