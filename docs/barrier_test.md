@@ -1139,3 +1139,20 @@ Arrived states of H51, 8 rounds from each of 2 starts, same random numbers, 4 th
 **Rule** (theory session). *Good* if the cost at 256 nodes is within 4 % of the best known value, the reference, in less than an hour. The reference is a lower bound, so the excess is an upper limit.
 
 **Predictions** (theory session). At 256 nodes 130 to 160 steps, 10 000 to 25 000 iterations, 15 to 40 minutes on 16 threads (55 %); cost 1.6 to 2.3 n/β above the optimum, that is 2.4 to 3.5 %.
+
+**Result** (H54, one run each, 16 threads):
+
+| | 76 nodes, 3.4β | 256 nodes, 20β |
+|---|---|---|
+| steps | 79 | 136 |
+| iterations in all; per solve at the end | 6 618 | 16 257; 200 to 500 |
+| seconds (without set-up) | 101 | 411 |
+| cost above the reference | 2.76 % | 3.02 % |
+| the same in n/β of the run | 1.84 | 1.99 |
+| memory | 4.1 GB | 16.5 GB |
+
+- **Good by the rule:** 3.02 % (4 % allowed) in 7 minutes and the set-up (an hour allowed).
+- *Predictions* (256 nodes): steps (130 to 160) and iterations (10 000 to 25 000) right, cost (1.6 to 2.3 n/β) right, measured from the reference; time (15 to 40 minutes) wrong, less than half of the lower end.
+- Solves to 1e-3 repair the standstill seen in E68: no plateau at the end, the last three steps are taken in full or nearly so.
+- Capacities at 256 nodes: wind 176 against 174 GW of the reference, solar 473 against 475, gas 60 against 63, batteries 16 against 0, hydrogen 2 against 0. The 16 GW of batteries are the price of the temperature (3 GW at 100β), not a finding about the system.
+- The growth from 76 to 256 nodes (2.5 times the iterations) mixes size and coldness per limit; one run each, no exponent from it.

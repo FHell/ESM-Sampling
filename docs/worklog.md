@@ -5,6 +5,12 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## 2026-12-25 (login01, night): towards the full grid
+- E71 (X26) adopted: blocks of at most 16 stores by coupling, 57 → 22 iterations at 256 nodes (c6a7c88). E73 (X25b, H53: 256 nodes × 3 h at 45β, both starts) running.
+- E75 (X28, H54, 9e296cc): near-optimal capacities at 256 nodes in 7 minutes, 3.02 % above the reference; good by its rule.
+- E74 (X17, moving capacities at a fixed weather year, 40 nodes): rule stated, code in work (`barrier/src/longstep.jl`).
+- **To do for the grid without clusters (X29):** the solver picks some 24 time steps for the choice of the blocks (theory/18 §18.5) in place of every 8th step; `centre_start` from a tilted centre for the far start; walk only over the reached columns in the half solve of the set-up.
+
 ## 2026-12-24 (login01, night): the new rounds on grids, on the real 40 nodes, and with cheaper directions
 - E52 / H33 done: passes flat within the errors in T (64 → 1 024) and N (16 → 256) at $k=4$; on one step the choice of $k$ explains the earlier growth ([barrier_test.md](barrier_test.md)).
 - E51 stage C / H34 done: the real 40 nodes × 24 h arrive from both far starts within 58 rounds; gas, dump and slightly the hydro contrast differ from the present sampler, probably because stores can burn energy in this form (7.15 TWh). The form without burning is being built.
