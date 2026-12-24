@@ -91,7 +91,8 @@ mutable struct Chain
     loc::Union{Nothing,Directions}
 end
 
-"k: one number, or one per limit (in the order of the polytope). shifts: fixed directions (coordinates of the polytope), one draw of each per round. store: keep all directions of a round (for more than one pass per round). ntask: threads; the result does not depend on it."
+"The full tree, for a cost that is linear in the coordinates: it knows nothing of the kinks of the form without burning (real.jl), which needs LocalPlan.
+k: one number, or one per limit (in the order of the polytope). shifts: fixed directions (coordinates of the polytope), one draw of each per round. store: keep all directions of a round (for more than one pass per round). ntask: threads; the result does not depend on it."
 function Chain(pl::Plan, x0; k=8, seed=1, store=false, ntask=Threads.nthreads(), shifts=Vector{Float64}[])
     S = pl.S; n, m = length(pl.bc), length(pl.a0)
     x = x0[S.perm]

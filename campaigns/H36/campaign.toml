@@ -1,0 +1,35 @@
+# Campaign H36 (docs/campaigns.md, row H36; ledger E51, stage C, in the form without burning, and its growth with N and T). CPU only, weather 2013,
+# fixed capacities. Everything from `question` to `rules` was written on 2026-12-24, 04:25, before the campaign's runs. Seen before: the trial at 40
+# nodes (600 rounds from A and B: arrival at most 82 rounds, hydro contrast -10.016+-0.026, gas 487.723+-0.004, dump 35.410+-0.016 TWh) and the
+# unfinished runs of H35 in the form that can burn energy (slowest of the deciding five 27, 17, 28 passes at 40 and 76 nodes x 24 h, 40 x 3 h).
+id = "H36"
+question = """
+In the form without burning, i.e. in the state space of the present ensemble (walls and spill apart): do the real systems of 40, 76, 256 nodes x 24 h
+and 40 nodes x 3 h arrive from far-apart starts, does tau in passes stay flat in N (40 -> 256) and in T (365 -> 2 920 steps), and what are the
+equilibrium means, which no run of the present sampler has reached at 76 and 256 nodes in cost?"""
+design = """
+barrier/scripts/stage_c.jl form=net dirs=local (steps, then one yearly chain per store node, followers anywhere), k = 4, b = 0, beta = 4e-5; T random
+pairs of steps and one level shift per store and round; starts A, B, seeds 1, 2; burn-in 300; every 10th state kept (Float32), the first arrived states
+at 76 and 256 nodes (X6 of theory/NEXT_EXPERIMENTS.md). Rounds: 10 000, 6 000, 3 000 (256 nodes), 4 000 (3 h); longer than H35 at 40 nodes because the
+error of tau there decides the error of both ratios."""
+estimators = "As H35 (campaigns/H35/campaign.toml): DECIDING SET cost, gas, dump, half-year contrasts of hydro and of pumped storage; SECOND SET 20 random directions."
+predictions = """
+Every system arrives from both starts within 300 rounds (90 %). R in N at most 1.7 (75 %), R in T at most 1.8 (75 %), deciding set; the same for the
+random set (70 %). At 40 nodes hydro contrast and dump agree with H32 line 20 within three errors (85 %), gas stays 0.03 to 0.08 TWh above it (85 %).
+At 76 nodes our cost is below that of H32's lines 22 (still falling) and 26 (75 %)."""
+rules = """
+R as in H35: in N (factor 6.4) at most 1.7 compatible with logarithmic growth, at least 2.5 fails; in T (factor 8) at most 1.8 and at least 2.8; between
+undecided; a verdict needs R's error below R/4. A system whose starts do not agree by round 1 000 fails at that size. One real system per size: a
+verdict in N is about these three systems, not a law (E52 and H35's grids carry the law).
+Agreement (docs/barrier_test.md, stage C, point 3) is judged at 40 nodes only: hydro contrast, gas, dump within three combined errors of H32 line 20, or
+the difference explained; the test of the explanation is a run of the device sampler started from our states (does it stay there?)."""
+list = "campaigns/H36/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H36"
+prepare = "Uses the problems of H35, /p/projects/coen/esm/campaigns/H35/data (campaigns/H35/campaign.toml, `prepare`)."
+submit = """CPU standby, requeued; 16 tasks.
+  sbatch --array=1-8  -c 8  --time=12:00:00 hpc/jobs/cpu_array.sbatch H36 campaigns/H36/list.txt
+  sbatch --array=9-16 -c 16 --time=1-12:00:00 hpc/jobs/cpu_array.sbatch H36 campaigns/H36/list.txt"""
+estimates = """Per round (H35, compute nodes): 40 nodes 0.5 s, 76 1.5 s, 256 about 8 s, 40 x 3 h 2.2 s: 1.4, 2.5, 7, 2.5 h per run; about 750 core-hours. States about 7 GB."""
+resume = "A stopped run continues with the same chain up to round-off (exit 75, or the last 5 minutes)."
+analysis = "nice -n 19 julia --project=. -t 1 barrier/scripts/table_r.jl 300 /p/tmp/hellmann/esm/runs/H36"
+collect = "bash hpc/collect.sh H36"

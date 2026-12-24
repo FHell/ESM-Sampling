@@ -4,8 +4,8 @@
 # Mean cost = -d log Z / d beta. B1 is the same with one number per step.
 
 "log of the integral over gas in [0, G], shed >= 0, dump = gas + shed - x >= 0 of exp(-beta cost of the three), without a factor."
-function log_step(x, G, beta)
-    al, ga, dl = (beta * HOURS) .* (PRICE.gas + PRICE.dump, PRICE.shed + PRICE.dump, PRICE.dump)
+function log_step(x, G, beta, price=PRICE)
+    al, ga, dl = (beta * HOURS) .* (price.gas + price.dump, price.shed + price.dump, price.dump)
     y = clamp(x, 0.0, G)                                  # gas below y needs shed, above y none
     # int_0^y exp(-al g - ga (x - g)) dg + int_y^G exp(-al g) dg   for x > 0; the second part alone for x <= 0
     A = -expm1(-(ga - al) * y) / (ga - al) - expm1(-al * (G - y)) / al

@@ -46,6 +46,7 @@ struct LocalPlan
     T::Int; nx::Int; mx::Int; reach::Int                  # coordinates and limits per step
     step::Plan; groups::Vector{Group}
     ops::NamedTuple                                       # multiply-adds per round: factorisation and directions, of steps and chains
+    kink::Vector{Float64}; inflow::Vector{Float64}        # form without burning: the density has the factor exp(kink |d|) per store and step; else empty
 end
 
 "Node of every coordinate of a step (0: a link) and hops between nodes over lines and links, read off the dump limits: dump = own - outflow."
@@ -68,7 +69,7 @@ function LocalPlan(sys, P::Polytope; reach=99)
     X = reshape(findall(!, lev), :, T); nx = size(X, 1); stepof = zeros(Int, n); for t in 1:T; stepof[X[:, t]] .= t; end
     all(sys.lines[q].lev == sys.stores[q] for q in 1:ns) || error("stores and store lines in different orders")
     place = zeros(Int, m)                                  # step of every limit; -1: a level's own
-    for S in sys.lines, t in 1:T; place[S.lim[1:2, t]] .= -1; for a in S.lim[3:9, t]; a > 0 && (place[a] = t); end; end
+    for S in sys.lines, t in 1:T; place[S.lim[1:2, t]] .= -1; for a in S.lim[3:end, t]; a > 0 && (place[a] = t); end; end
     I, J, _ = findnz(A)
     for (a, j) in zip(I, J); t = stepof[j]; t == 0 && continue; place[a] in (0, t) || error("limit $a lies in two steps"); place[a] = t; end
     all(!=(0), place) || error("a limit of levels only that belongs to no store")
@@ -115,7 +116,8 @@ function LocalPlan(sys, P::Polytope; reach=99)
     ops = (step_factor=T * o.factor, step_directions=T * dirs(st), step_touched=float(T * st.offd[end]), height=height(st.S),
            chain_factor=sum(G.full ? 0.0 : T * op_counts(G.pl.S).factor for G in groups; init=0.0) + sum(op_counts(v.tree.S).factor for G in groups for v in G.nodes; init=0.0),
            answers=float(sum(answer, groups; init=0)), chain_touched=float(sum(touched, groups; init=0)))
-    return LocalPlan(pl, T, nx, mx, reach, st, groups, ops)
+    net = any(S.kink != 0 for S in sys.lines)
+    return LocalPlan(pl, T, nx, mx, reach, st, groups, ops, net ? [-P.beta * S.kink for S in sys.lines] : Float64[], net ? [S.inflow for S in sys.lines] : Float64[])
 end
 
 "Positions, limits and costs only: what the moves of pi itself, the records and the recomputation of the distances use."
@@ -131,6 +133,7 @@ struct Scratch
     V::Matrix{Float64}; E::Matrix{Float64}
     Mx::Vector{Float64}; Lx::Vector{Float64}; dropped::Vector{Bool}; row::Vector{Float64}
     P::Matrix{Float64}; off::Vector{Int}; cnt::Vector{Int}; s::Vector{Float64}      # a line by steps: sums, places, numbers of large terms, slopes
+    tests::Matrix{Int}                                    # (accepted, tested) by the number of steps moved (`bin`); form without burning
 end
 
 mutable struct Local <: Directions
@@ -161,7 +164,7 @@ function Chain(lp::LocalPlan, x0; k=8, seed=1, ntask=Threads.nthreads(), shifts=
     pool = [stepchain(st, k) for _ in 1:ntask]
     big = [G.pl for G in lp.groups if !G.full]; nl = maximum(length(p.S.Li) for p in big; init=0); nb = maximum(length(p.bc) for p in big; init=0)
     ne = maximum(length(v.tree.t) for G in lp.groups for v in G.nodes; init=1); nr = maximum(length(G.R) for G in lp.groups; init=0); nf = maximum(length(G.F) for G in lp.groups; init=0)
-    scr = [Scratch(zeros(NB, nx), zeros(NB, T + 1), zeros(nl), zeros(nl), zeros(Bool, nb), zeros(max(nb, ne)), zeros(10, T + 1), zeros(Int, T + 1), zeros(Int, T + 1), zeros(T + 1)) for _ in 1:ntask]; ng = maximum(length(G.stores) for G in lp.groups; init=0)
+    scr = [Scratch(zeros(NB, nx), zeros(NB, T + 1), zeros(nl), zeros(nl), zeros(Bool, nb), zeros(max(nb, ne)), zeros(10, T + 1), zeros(Int, T + 1), zeros(Int, T + 1), zeros(T + 1), zeros(Int, 2, NBIN)) for _ in 1:ntask]; ng = maximum(length(G.stores) for G in lp.groups; init=0)
     env() = (e = Envelope(); resize!(e.big, T * nr + 2ne); e)
     mn = maximum(length(G.nodes) for G in lp.groups; init=0); nc = maximum(length(v.tree.S.Li) for G in lp.groups for v in G.nodes; init=0)
     C.loc = Local(lp, steps, pool, scr, [Work(zeros(ne), Float64[], zeros(T * nr + 2ne), 0, 0, 0, env(), 0.0) for _ in 1:ntask], zeros(nf * ng * T), zeros(nr * ng * T), zeros(ng, T), zeros(ng, ng, T),
@@ -285,6 +288,22 @@ function chain!(C::Chain, L::Local, G::Group, v::StoreNode, Lx)
     return
 end
 
+# The form without burning (real.jl): d = change of the level less the inflow, and pi = (linear polytope density) x prod exp(a |d|), a = `kink` per
+# store (> 0 where dumping is dearer than storing). The line draws are for the linear density, exact given r; the kinks are an acceptance test of the
+# drawn point. Steps' directions hold all d: no test.
+netto(C::Chain, lp::LocalPlan, q, t) = C.x[level_at(lp, q, t == lp.T ? 1 : t + 1)] - C.x[level_at(lp, q, t)] - lp.inflow[q]
+"change of the sum of a |d| if the levels of node v move by h E"
+function kink_change(C::Chain, L::Local, G::Group, v::StoreNode, E, steps, h)
+    lp = L.lp; s = 0.0
+    @inbounds for p in 1:v.tree.b
+        q = G.stores[v.o+p]; a = lp.kink[q]; a == 0 && continue
+        for t in steps; y = h * (E[p, t+1] - E[p, t]); y == 0 && continue; d = netto(C, lp, q, t); s += a * (abs(d + y) - abs(d)); end
+    end
+    return s
+end
+"the sum itself; for the tests"
+kink_total(C::Chain, L::Local) = sum(a * abs(netto(C, L.lp, q, t)) for (q, a) in enumerate(L.lp.kink) for t in 1:L.lp.T)
+
 "Steps that direction j moves: one more than levels, or the whole cycle."
 moved_steps(K::TimeTree, j) = K.from[j] == 1 ? (1:K.T) : (K.from[j]-1:K.to[j])
 
@@ -329,13 +348,17 @@ function chain_move!(C::Chain, L::Local, G::Group, v::StoreNode, Lx, j, z, nt)
     end
     Q.off[m+1] = n0; Q.cnt[m+1] = piece!(Q.P, m + 1, W.env.big, rho, n0, n - n0, SMALL / TMAX)
     h, ev = draw_pieces!(keyed(C.seed, C.round, (1 << 27) + C.pass, v.node << 32 + j), W.env, rho, n, C.p, s, Q.P, Q.off, Q.cnt, m + 1, TMAX)
-    W.evals += ev; W.draws += 1; W.terms += ev * n
-    nt == 1 ? (for i in 1:m; line_done!(C, L, G, v, E, rho, i, steps[i], h); end) : run_chunks((i, _) -> line_done!(C, L, G, v, E, rho, i, steps[i], h), min(nt, m), m)
+    W.evals += ev; W.draws += 1; W.terms += ev * n; dl = 0.0
+    if !isempty(lp.kink) && any(p -> lp.kink[G.stores[v.o+p]] != 0, 1:K.b)
+        dl = kink_change(C, L, G, v, E, steps, h); ok = -randexp(keyed(C.seed, C.round, (1 << 25) + C.pass, v.node << 32 + j)) < dl
+        Q.tests[1, bin(m)] += ok; Q.tests[2, bin(m)] += 1; ok || (h = 0.0)
+    end
+    h == 0.0 || (nt == 1 ? (for i in 1:m; line_done!(C, L, G, v, E, rho, i, steps[i], h); end) : let h = h; run_chunks((i, _) -> line_done!(C, L, G, v, E, rho, i, steps[i], h), min(nt, m), m); end)
     @inbounds for i in f:j
         q = G.stores[v.o+K.q[i]]; a = limit_at(lp, q, K.t[i]); C.x[level_at(lp, q, K.t[i])] += h * w[i-f+1]
         u[a] *= 1 + h * rho[n0+1]; u[a+1] *= 1 + h * rho[n0+2]; n0 += 2; E[K.q[i], K.t[i]] = 0.0
     end
-    return
+    return h, dl
 end
 
 "The coordinates of step t after all draws of the group"
@@ -356,6 +379,9 @@ function chain_direction(C::Chain, L::Local, G::Group, i, j)
     end
     return x
 end
+
+"Acceptance in the form without burning: (accepted, tested) by length (`bin`), of the chains' directions."
+chain_tests(C::Chain) = sum(Q.tests for Q in C.loc.scratch)
 
 "Operations of the runs so far: draws, evaluations per draw and limits x evaluations, of steps and chains"
 function local_counts(C::Chain)

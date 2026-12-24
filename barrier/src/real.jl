@@ -6,6 +6,10 @@
 #   prices of c_viol on line overload, box walls, over-rate charging, rising hydro become hard limits;
 #   spill beyond full release (free in the device for stores with inflow) is left out: release <= rating is hard.
 # Level in MW x step.
+# burn = false: the form in which a store cannot charge and release at once, the device's own states (spill and walls apart). No charge: with
+# d = e(t+1) - e(t) - inflow the node receives I(d) = min(-eta_out d, -d/eta_in) and the store costs smc |I(d)|. I is concave, so dump >= 0 is one linear
+# limit for every choice of a branch by each of the node's m stores that charge, 2^m limits. The cost of dump and stores is linear in d
+# but for a kink at 0: the polytope's cost takes the slope in the middle, the rest is kink |d| (StoreLines), which local.jl and pairs.jl test.
 
 struct Dispatch
     sys::System; d::NamedTuple
@@ -14,6 +18,7 @@ struct Dispatch
     Q::SparseMatrixCSC{Float64,Int}; q0::Vector{Float64}  # physical quantities = Q x + q0, in the blocks below
     block::Dict{Symbol,UnitRange{Int}}
     idx::NamedTuple                                       # coordinates: theta (N,T), link, unit, shed (.,T), lev, ch (store,T); 0: none
+    net::Bool                                             # the form without burning: Q gives d for the charge of stores that charge, 0 for their release, and the dump without them; see `physical`
 end
 
 function components(N, a, b)
@@ -22,7 +27,7 @@ function components(N, a, b)
     return c
 end
 
-function real_system(d; name="C_n$(d.N)_T$(d.T)", mincap=1e-6)
+function real_system(d; burn=true, name="C_n$(d.N)_T$(d.T)$(burn ? "" : "net")", mincap=1e-6)
     N, T = d.N, d.T; B = Builder(d.dt); dn = @view d.dnet[1, :, :]
     units = findall(>(mincap), d.Acap); stores = findall(>(mincap), d.ks); links = findall(>(mincap), d.kcap)
     length(links) == length(d.kcap) || error("a link without capacity")
@@ -30,10 +35,11 @@ function real_system(d; name="C_n$(d.N)_T$(d.T)", mincap=1e-6)
     E = [d.ks[q] * d.h[q] / d.dt for q in stores]
     lev = [var!(B, E[i]; step=t, couples=true) for i in 1:ns, t in 1:T]
     ix = (theta=zeros(Int, N, T), link=zeros(Int, length(links), T), unit=zeros(Int, length(units), T), shed=zeros(Int, N, T), lev=[a.i[1] for a in lev], ch=zeros(Int, ns, T))
-    lim = zeros(Int, 9, T, ns); unitlim = zeros(Int, length(units)); dumplim = zeros(Int, N)
+    chargers = [[i for (i, q) in enumerate(stores) if d.snode[q] == n && d.etain[q] > 0] for n in 1:N]; nd = [burn ? 1 : 2^length(c) for c in chargers]      # dump limits per node
+    lim = zeros(Int, 8 + maximum(nd), T, ns); unitlim = zeros(Int, length(units)); dumplim = zeros(Int, N)
     tscale = [minimum((d.lim[e] / d.b[e] for e in eachindex(d.b) if d.bus0[e] == n || d.bus1[e] == n); init=1.0) for n in 1:N]
     for t in 1:T
-        out = [Aff(-dn[t, n]) for n in 1:N]                 # what is left for the dump, before units and stores
+        dls = Vector{Aff}(undef, ns); out = [Aff(-dn[t, n]) for n in 1:N]                 # what is left for the dump, before units and stores
         th = [ref[n] == n ? Aff(0.0) : var!(B, tscale[n]; step=t) for n in 1:N]
         for n in 1:N; ix.theta[n, t] = ref[n] == n ? 0 : th[n].i[1]; end
         for e in eachindex(d.b)
@@ -50,6 +56,14 @@ function real_system(d; name="C_n$(d.N)_T$(d.T)", mincap=1e-6)
         end
         for (i, q) in enumerate(stores)
             k = d.ks[q]; can = d.etain[q] > 0; hyd = d.scar[q]
+            if !burn
+                f, fo = can ? 1 / d.etain[q] : d.etaout[q], d.etaout[q]; dl = dls[i] = lev[i, mod1(t + 1, T)] - lev[i, t] - k * d.qt[q]
+                lim[1:2, t, i] .= length(B.lim) .+ (1:2); box!(B, lev[i, t], E[i], Symbol("level_", hyd)); lim[5:6, t, i] .= length(B.lim) .+ (1:2)
+                can ? limit!(B, k - f * dl, Symbol("charge_", hyd, "_hi"), k) : limit!(B, -f * dl, Symbol("release_", hyd, "_lo"), k); limit!(B, fo * dl + k, Symbol("release_", hyd, "_hi"), k)
+                pay!(B, dl, d.smc[q] * (can ? (f - fo) / 2 : -fo)); can || (out[d.snode[q]] += -fo * dl)
+                haskey(gasat, d.snode[q]) && (lim[7:8, t, i] .= unitlim[gasat[d.snode[q]]] .+ (0:1))
+                note!(B, :charge, can ? dl : Aff(0.0)); note!(B, :release, can ? Aff(0.0) : -fo * dl); note!(B, :level, lev[i, t]); continue
+            end
             ch = can ? var!(B, k; step=t) : Aff(0.0); can && (ix.ch[i, t] = ch.i[1])
             r = d.etaout[q] * (lev[i, t] + d.etain[q] * ch + k * d.qt[q] - lev[i, mod1(t + 1, T)])
             lim[1:2, t, i] .= length(B.lim) .+ (1:2); box!(B, lev[i, t], E[i], Symbol("level_", hyd))
@@ -61,19 +75,38 @@ function real_system(d; name="C_n$(d.N)_T$(d.T)", mincap=1e-6)
         end
         for n in 1:N
             s = var!(B, 100.0; step=t); ix.shed[n, t] = s.i[1]; limit!(B, s, :shed, 100.0); pay!(B, s, d.c_shed)
-            dumplim[n] = length(B.lim) + 1; x = compact(out[n] + s, length(B.scale)); limit!(B, x, :dump, 1000.0); pay!(B, x, d.c_dump); note!(B, :shed, s); note!(B, :dump, x)
+            dumplim[n] = length(B.lim) + 1; x = compact(out[n] + s, length(B.scale)); note!(B, :shed, s); note!(B, :dump, x)
+            if burn; limit!(B, x, :dump, 1000.0); pay!(B, x, d.c_dump); continue; end
+            for j in 0:nd[n]-1; limit!(B, x + total([branch(d, stores[i], b, j) * dls[i] for (b, i) in enumerate(chargers[n])]), j == 0 ? :dump : :dump_branch, 1000.0); end
+            pay!(B, x + total([-(1 / d.etain[stores[i]] + d.etaout[stores[i]]) / 2 * dls[i] for i in chargers[n]]), d.c_dump)
         end
-        for (i, q) in enumerate(stores); lim[9, t, i] = dumplim[d.snode[q]]; end
+        for (i, q) in enumerate(stores); m = nd[d.snode[q]]; lim[9:8+m, t, i] .= dumplim[d.snode[q]] .+ (0:m-1); end
     end
     for (i, q) in enumerate(stores)
         n = d.snode[q]; g = get(gasat, n, 0); push!(B.stores, ix.lev[i, :])
-        push!(B.lines, StoreLines(n, d.etain[q] > 0 ? d.etain[q] : 1.0, d.etaout[q], ix.lev[i, :], ix.ch[i, :], g == 0 ? zeros(Int, T) : ix.unit[g, :], lim[:, :, i]))
+        gas = g == 0 ? zeros(Int, T) : ix.unit[g, :]; b = findfirst(==(i), chargers[n]); fo = d.etaout[q]; f = b === nothing ? fo : 1 / d.etain[q]
+        push!(B.lines, burn ? StoreLines(n, b === nothing ? 1.0 : d.etain[q], fo, ix.lev[i, :], ix.ch[i, :], gas, lim[:, :, i]) :
+                       StoreLines(n, b === nothing ? 1 / fo : d.etain[q], fo, ix.lev[i, :], ix.ch[i, :], gas, lim[1:8+nd[n], :, i], [b === nothing ? -fo : branch(d, q, b, j) for j in 0:nd[n]-1],
+                                  b === nothing ? 0.0 : d.dt * (d.smc[q] * (f + fo) - d.c_dump * (f - fo)) / 2, d.ks[q] * d.qt[q]))
     end
     sys = finish(B, name, T, real_observables(B, d, units, stores), Vector{Aff}[]; beta=3 * d.beta[1])
     n = length(B.scale); block = Dict{Symbol,UnitRange{Int}}(); at = 0; rows = Aff[]
     for k in (:charge, :release, :level, :shed, :dump, :unit, :flow, :linkflow); v = get(B.q, k, Aff[]); block[k] = at+1:at+length(v); at += length(v); append!(rows, [compact(a, n) for a in v]); end
     Q = sparse(reduce(vcat, [fill(r, length(a.i)) for (r, a) in enumerate(rows)]), reduce(vcat, [a.i for a in rows]), reduce(vcat, [a.v for a in rows]), at, n)
-    return Dispatch(sys, d, units, stores, ref, Q, [a.c for a in rows], block, ix)
+    return Dispatch(sys, d, units, stores, ref, Q, [a.c for a in rows], block, ix, !burn)
+end
+"what the node receives per unit of d of its b-th store that charges, in dump limit j: a bit of j says charging or releasing"
+branch(d, q, b, j) = isodd(j >> (b - 1)) ? -1 / d.etain[q] : -d.etaout[q]
+
+"The physical quantities (R.block) of a state."
+function physical(R::Dispatch, x)
+    y = R.Q * x .+ R.q0; R.net || return y
+    d = R.d; ns = length(R.stores); ch, re, du = (@view(y[R.block[k]]) for k in (:charge, :release, :dump))
+    for p in eachindex(ch)
+        q = R.stores[mod1(p, ns)]; d.etain[q] > 0 || continue
+        dl = ch[p]; ch[p] = max(dl, 0.0) / d.etain[q]; re[p] = max(-dl, 0.0) * d.etaout[q]; du[(fld1(p, ns)-1)*d.N+d.snode[q]] += re[p] - ch[p]
+    end
+    return y
 end
 
 "The linear observables of campaigns H31 and H32 under their names and definitions (device/scripts/ladder_real.jl `history_row`, `net_export`, `cut_row`)."
@@ -105,7 +138,7 @@ end
 "Sums that are not linear, as the device defines them: shed and dump netted at every node and step, and the energy burnt by charging and releasing at once."
 const EXTRA = ("op", "dump_TWh", "shed_TWh", "op_poly", "burnt_TWh", "burnt_PHS", "burnt_battery", "burnt_H2", "c_storage")
 function extras(R::Dispatch, x)
-    d = R.d; y = R.Q * x .+ R.q0; v(k) = @view y[R.block[k]]; ch, re, sh, du = v(:charge), v(:release), v(:shed), v(:dump); ns = length(R.stores)
+    d = R.d; y = physical(R, x); v(k) = @view y[R.block[k]]; ch, re, sh, du = v(:charge), v(:release), v(:shed), v(:dump); ns = length(R.stores)
     burn = Dict{String,Float64}(c => 0.0 for c in d.scar); cs = 0.0
     for p in eachindex(ch)
         q = R.stores[mod1(p, ns)]; cs += d.smc[q] * (ch[p] + re[p]) * d.dt; d.etain[q] > 0 || continue
@@ -114,7 +147,7 @@ function extras(R::Dispatch, x)
     end
     s = dd = both = 0.0
     @inbounds for i in eachindex(sh); r = sh[i] - du[i]; r > 0 ? (s += r) : (dd -= r); both += min(sh[i], du[i]); end
-    poly = dot(R.sys.P.c, x) + poly_const(R)
+    poly = R.net ? cs + d.dt * (d.c_shed * sum(sh) + d.c_dump * sum(du) + sum(d.mc[R.units[mod1(p, length(R.units))]] * z for (p, z) in enumerate(v(:unit)))) : dot(R.sys.P.c, x) + poly_const(R)
     return (poly - both * d.dt * (d.c_shed + d.c_dump) + d.cren[1], dd * d.dt / 1e6, s * d.dt / 1e6, poly + d.cren[1], sum(values(burn)), get(burn, "PHS", 0.0), get(burn, "battery", 0.0), get(burn, "H2", 0.0), cs)
 end
 "the part of the cost that the coordinates leave out, EUR"
@@ -142,7 +175,7 @@ function from_device(R::Dispatch, s, c; inner=0.0)
         x[ix.ch[i, t]] = max(dl, 0.0) / d.etain[q] + inner * k
         inner > 0 && dl < 0 && (x[ix.ch[i, t]] = inner * k)
     end
-    r = -(R.Q*x.+R.q0)[R.block[:dump]]                       # shed = 0: the dump of the balance
+    r = -physical(R, x)[R.block[:dump]]                       # shed = 0: the dump of the balance
     for t in 1:T, n in 1:N; x[ix.shed[n, t]] = max(r[(t-1)*N+n], 0.0) + 1000inner; end
     return x
 end

@@ -1,4 +1,5 @@
-# Campaign H35, real systems: arrival, tau and means per size, k and reach, and the ratios of the rules in campaigns/H35/campaign.toml.
+# Campaigns H35 and H36 (form without burning), real systems: arrival, tau and means per size, k and reach, and the ratios of the rules in campaigns/H35/campaign.toml.
+# One directory holds one form.
 #   nice -n 19 julia --project=. -t 1 barrier/scripts/table_r.jl [BURN=300] [DIR]        (default: /p/tmp/hellmann/esm/runs/H35)
 # DECIDING SET: the same five observables at every size; SECOND SET: the 20 random directions. tau: lag differences pooled over the two starts of a
 # seed; mean over the seeds, error the larger of the seeds' standard error and the runs' errors over the root of their number.
@@ -22,7 +23,7 @@ function pair(files, burn)
 end
 let a = copy(ARGS); burn = !isempty(a) && tryparse(Int, a[1]) !== nothing ? parse(Int, popfirst!(a)) : 300; dir = isempty(a) ? "/p/tmp/hellmann/esm/runs/H35" : a[1]; G = Dict{Any,Dict{Int,Dict{String,String}}}()
     for (p, _, q) in walkdir(dir), f in q
-        m = match(r"^C_([AB])_k([\d.]+)_np1_s(\d+)L(\d+)_(n\d+_t\d+)\.jls$", f); m === nothing && continue
+        m = match(r"^C_([AB])_k([\d.]+)_np1_s(\d+)(?:net)?L(\d+)_(n\d+_t\d+)\.jls$", f); m === nothing && continue
         get!(get!(get!(G, (m[5], parse(Float64, m[2]), parse(Int, m[4])), Dict()), parse(Int, m[3]), Dict()), String(m[1]), joinpath(p, f))
     end
     order = ["n40_t24", "n76_t24", "n256_t24", "n40_t3"]; S = Dict(); mm(x, e) = (v = mean(x); (v, max(length(x) > 1 ? std(x) / sqrt(length(x)) : 0.0, sqrt(sum(abs2, e)) / length(e))))

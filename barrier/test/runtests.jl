@@ -49,6 +49,42 @@ function small_problem()
         cren=[0.0], dnet=reshape(300.0 .+ 700.0 .* randn(rng, C * T * N), C, T, N), phi=[1.0, -1.0, 1.0], cuts=[([1], [2, 3])], hcols=String[], states)
 end
 
+"One node with a gas unit and stores that charge, in the form of extract_c.jl. Limits and inflow fit the grid of `exact_net` for M = 18, 54, 90, ..."
+function tiny_problem(load, ks, E, etain, etaout, inflow; c_dump, smc)
+    T, ns = length(load), length(ks)
+    return (; N=1, T, C=1, dt=24.0, beta=4e-5, c_shed=3000.0, c_dump, bus0=Int[], bus1=Int[], lbus0=Int[], lbus1=Int[], b=Float64[], lim=Float64[], kcap=Float64[], mc=[120.5], unode=[1], ucar=["gas"], Acap=[100.0],
+        snode=ones(Int, ns), scar=["PHS", "H2"][1:ns], ks, h=24 .* E ./ ks, etain, etaout, qt=inflow ./ ks, smc=fill(smc, ns), cren=[0.0], dnet=reshape(load, 1, T, 1), phi=[1.0], cuts=Tuple{Vector{Int},Vector{Int}}[], hcols=String[],
+        states=[(; label="", theta=zeros(1, T, 1), omega=fill(0.5, 1, T, 1), u=zeros(1, T, 0), e=fill(0.5, 1, T, ns), history=zeros(1, 0))])
+end
+"Exact means of the form without burning: the steps are coupled by the levels alone, a cyclic transfer matrix on M points per store (midpoint rule); gas and shed in closed form."
+function exact_net(d, M)
+    T, ns = d.T, length(d.ks); E = d.ks .* d.h ./ d.dt; pts = vec(collect(Iterators.product((E[q] / M .* ((1:M) .- 0.5) for q in 1:ns)...))); n = length(pts)
+    price = (gas=d.mc[1], shed=d.c_shed, dump=d.c_dump); dl(i, j, q) = pts[j][q] - pts[i][q] - d.ks[q] * d.qt[q]
+    function K(t, beta)
+        A = zeros(n, n)
+        Threads.@threads :static for j in 1:n
+            for i in 1:n
+                x = d.dnet[1, t, 1]; c = 0.0; ok = true
+                for q in 1:ns; z = dl(i, j, q); y = z > 0 ? z / d.etain[q] : z * d.etaout[q]; ok &= abs(y) < d.ks[q]; x += y; c += d.smc[q] * abs(y); end
+                A[i, j] = ok ? exp(BR.log_step(x, d.Acap[1], beta, price) - beta * d.dt * c) : 0.0
+            end
+        end
+        return A
+    end
+    logz(beta) = (Z = K(1, beta); for t in 2:T; Z = Z * K(t, beta); end; log(tr(Z)))
+    b = d.beta; out = Dict{String,Float64}("cost" => -(logz(b * 1.001) - logz(b * 0.999)) / (0.002b))
+    Ks = [K(t, b) for t in 1:T]
+    for t in 1:T
+        R = Ks[mod1(t + 1, T)]; for s in t+2:t+T-1; R = R * Ks[mod1(s, T)]; end; W = Ks[t] .* R'; W ./= sum(W)
+        for q in 1:ns
+            out["e$q$t"] = sum(W[i, j] * pts[i][q] for i in 1:n, j in 1:n); out["ee$q$t"] = sum(W[i, j] * pts[i][q]^2 for i in 1:n, j in 1:n)
+            out["d$q$t"] = sum(W[i, j] * abs(dl(i, j, q)) for i in 1:n, j in 1:n); out["up$q$t"] = sum(W[i, j] * (z = dl(i, j, q); abs(z) < 1e-9 ? 0.5 : z > 0 ? 1.0 : 0.0) for i in 1:n, j in 1:n)
+        end
+        ns == 2 && (out["dd$t"] = sum(W[i, j] * dl(i, j, 1) * dl(i, j, 2) for i in 1:n, j in 1:n))
+    end
+    return out
+end
+
 @testset "barrier" begin
     @testset "analysis, factor, directions" begin
         rng = Xoshiro(1)
@@ -323,6 +359,64 @@ end
         sys = BR.meshed(36, 16; every=4); x0 = BR.references(sys).starts[1]; P = BR.weigh(sys, "zero")
         for reach in (99, 2)
             lp = BR.LocalPlan(sys, P; reach); run(nt) = (C = BR.Chain(lp, x0; k=4, seed=5, ntask=nt); for _ in 1:6; BR.step!(C, 1); end; BR.coordinates(C)); a = run(1); @test a == run(3) && a == run(4)
+        end
+    end
+
+    @testset "stores that cannot charge and release at once: limits, cost, tests of acceptance" begin
+        d = small_problem(); R = BR.real_system(d; burn=false); sys = R.sys; P = BR.weigh(sys, "zero"); x0 = BR.from_device(R, d.states[1], 1; inner=0.05); @test minimum(BR.slacks(P, x0)) > 0
+        Rb = BR.real_system(d); a, b = (BR.extras(r, BR.from_device(r, d.states[1], 1)) for r in (R, Rb)); @test all(isapprox.(a, b; rtol=1e-9, atol=1e-9))      # one state in both forms
+        full(x) = P.beta * BR.extras(R, x)[4]             # beta x cost by the physical quantities, against the linear part and the kinks
+        parts(x) = P.beta * dot(P.c, x) + P.beta * sum(S.kink * abs(BR.netto(x, S, t)) for S in sys.lines for t in 1:d.T)
+        low(x) = (y = BR.physical(R, x); u = BR.slacks(P, x); du = reshape(y[R.block[:dump]], d.N, d.T);
+            maximum(abs(minimum(u[a] for a in S.lim[9:end, t]) - du[S.node, t]) for S in sys.lines for t in 1:d.T))      # dump = the smallest of its limits
+        worst = zeros(5); lp = nothing
+        for reach in (99, 1)
+            lp = BR.LocalPlan(sys, P; reach); C = BR.Chain(lp, x0; k=4, seed=3, ntask=2, shifts=BR.level_shifts(sys)); L = C.loc; PM = BR.PairMoves(lp.pl, sys.lines)
+            for _ in 1:20
+                BR.pairs!(C, PM); BR.step!(C, 1); x = BR.coordinates(C); worst[1] = max(worst[1], maximum(abs, BR.slacks(P, x) .- BR.distances(C)))
+                worst[2] = max(worst[2], abs(full(x) - full(x0) - parts(x) + parts(x0))); worst[3] = max(worst[3], low(x))
+            end
+            @test sum(BR.chain_tests(C)[2, :]) == 20 * 4 * d.T && sum(PM.tests[2, :, :]) == 20 * 3 * d.T      # nodes 1 and 2 have two stores each, three of the four charge; node 3 has hydro alone
+            C.round += 1; C.pass = 1; BR.draw_r!(C)            # every direction of a chain: the change that was tested = the difference of the sums
+            for G in lp.groups
+                BR.prepare!(C, L, G); moved = 0
+                for (i, v) in enumerate(G.nodes), j in reverse(eachindex(v.tree.t))
+                    f = BR.kink_total(C, L); h, dl = BR.chain_move!(C, L, G, v, L.cL[i], j, 1, 1); h == 0 || (moved += 1; worst[4] = max(worst[4], abs(BR.kink_total(C, L) - f - dl)))
+                end
+                @test moved > 0; for t in 1:d.T; BR.follow!(C, L, G, t); end
+            end
+            worst[1] = max(worst[1], maximum(abs, BR.slacks(P, BR.coordinates(C)) .- BR.distances(C)))
+            rng = Xoshiro(7); n = length(x0); f(x) = parts(x) - P.beta * dot(P.c, x)
+            for (g, S_) in enumerate(PM.groups), S in S_, _ in 1:50
+                o = sys.lines[findfirst(s -> s.lev[1] == lp.pl.S.perm[S.lev[1]], sys.lines)]; pick = BR.draw_pair(rng, S); x = BR.coordinates(C); w = BR.pair_direction(n, o, pick...)
+                h, dl = BR.pair_net!(C, S, zeros(3, d.T), pick..., rng, view(PM.tests, :, :, g)); y = BR.coordinates(C); worst[5] = max(worst[5], maximum(abs, y .- x .- h .* w), h == 0 ? 0.0 : abs(f(x) - f(y) - dl))
+                u = BR.slacks(P, y); worst[1] = max(worst[1], maximum(abs, u .- BR.distances(C)))
+            end
+        end
+        @printf("   distances off %.1e MW; cost against linear part and kinks %.1e (beta x EUR); dump against its limits %.1e MW; tested change against the sums: directions %.1e, pairs %.1e\n", worst...); @test all(<(1e-7), worst)
+        run(nt) = (C = BR.Chain(lp, x0; k=4, seed=5, ntask=nt); PM = BR.PairMoves(lp.pl, sys.lines); for _ in 1:10; BR.pairs!(C, PM); BR.step!(C, 2); end; (BR.coordinates(C), BR.chain_tests(C), PM.tests)); a = run(1); @test a == run(3) && a == run(4)
+    end
+
+    @testset "stores that cannot charge and release at once: exact means" begin
+        one_(load, c_dump, smc, inflow) = tiny_problem(load, [27.0], [72.0], [2 / 3], [0.5], [inflow]; c_dump, smc)
+        two = tiny_problem([5.0, 40.0, -15.0], [27.0, 24.0], [72.0, 80.0], [2 / 3, 5 / 6], [0.5, 0.4], [0.0, 0.0]; c_dump=300.0, smc=0.01)
+        for (nm, d, M) in (("one store, dump dear", one_([60.0, 70.0, 5.0, 65.0], 300.0, 0.01, 4.0), 486), ("one store, use dear", one_([20.0, 25.0, 5.0, 40.0], 5.0, 150.0, 4.0), 486), ("one store, 3 steps", one_([10.0, 30.0, -8.0], 300.0, 0.01, 0.0), 486), ("two stores", two, 54))
+            R = BR.real_system(d; burn=false); sys = R.sys; P = BR.weigh(sys, "zero"); lp = BR.LocalPlan(sys, P); x0 = BR.from_device(R, d.states[1], 1; inner=0.05); T, ns = d.T, length(d.ks)
+            ex, coarse = exact_net(d, M), exact_net(d, M ÷ 3); ks = sort!(collect(keys(ex))); for k in ks; ex[k] += (ex[k] - coarse[k]) / 8; end      # the error of the rule goes as 1/M^2
+            val(x) = (o = Dict{String,Float64}("cost" => BR.extras(R, x)[4]); for (q, S) in enumerate(sys.lines), t in 1:T; e = x[S.lev[t]]; z = BR.netto(x, S, t); o["e$q$t"] = e; o["ee$q$t"] = e^2; o["d$q$t"] = abs(z); o["up$q$t"] = z > 0; end;
+                ns == 2 && for t in 1:T; o["dd$t"] = BR.netto(x, sys.lines[1], t) * BR.netto(x, sys.lines[2], t); end; [o[k] for k in ks])
+            for (pairs, np) in ((true, 1), (false, 2), (false, 1))
+                PM = BR.PairMoves(lp.pl, sys.lines); n = 11000; a = zeros(Int, 2, BR.NBIN); X = zeros(length(ks), 0)
+                for seed in 1:4                                # four chains, the first 1000 rounds of each left out
+                    C = BR.Chain(lp, x0; k=4, seed, ntask=1, shifts=BR.level_shifts(sys)); Y = zeros(length(ks), n)
+                    for i in 1:n; pairs && BR.pairs!(C, PM); BR.step!(C, np); for _ in 2:np; BR.step!(C, np); end; Y[:, i] .= val(BR.coordinates(C)); end
+                    X = hcat(X, Y[:, 1001:end]); a .+= BR.chain_tests(C)
+                end
+                z = [((mu, se) = mean_se(@view X[j, :]); (mu - ex[k]) / (se + abs(ex[k] - coarse[k]) / 20 + 1e-12)) for (j, k) in enumerate(ks)]
+                b = sum(PM.tests; dims=3); @printf("   %-22s kink x width %+.1f, pairs %d passes %d: %d means, largest |z| %.1f (%s); accepted: directions %.2f, pairs %.2f\n", nm, lp.kink[1] * d.ks[1] * d.etain[1], pairs, np,
+                    length(ks), maximum(abs, z), ks[argmax(abs.(z))], sum(a[1, :]) / sum(a[2, :]), sum(b[1, :]) / sum(b[2, :]))
+                @test maximum(abs, z) < 4.5
+            end
         end
     end
 

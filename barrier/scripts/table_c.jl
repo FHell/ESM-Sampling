@@ -25,5 +25,6 @@ let burn = parse(Int, ARGS[1]), rs = [deserialize(f) for f in ARGS[2:3]], nm = r
     r = [j for (j, m) in zip(J, nm) if startswith(m, "random")]; s = [j for (j, m) in zip(J, nm) if startswith(m, "K ") || startswith(m, "L ")]
     f(v) = (m = v[argmax([j.τ for j in v])]; @sprintf("%.1f±%.1f%s (%s), median %.1f, arrival at most %d", m.τ, m.se, m.flag, m.name, median(j.τ for j in v), maximum(maximum(j.arrive) for j in v)))
     println("slowest of 20 random: ", f(r)); println("slowest single store: ", f(s)); println("|A-B| > 3: ", [j.name for j in J if abs(j.gap) > 3], "; |fifth| > 3: ", [j.name for j in J if abs(j.fifth) > 3])
+    hasproperty(rs[1], :accepted) && rs[1].accepted !== nothing && for k in (:chains, :pairs); println("accepted, $k (the runs since their last start): ", BR.tests_line(sum(getproperty(r.accepted, k) for r in rs))); end
     println("pivots lost $(sum(r.lost for r in rs)), distances kept $(sum(r.kept for r in rs)), drift $(maximum(r.drift for r in rs)); memory $(maximum(r.rss for r in rs)) GB")
 end

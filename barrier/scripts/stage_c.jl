@@ -1,6 +1,7 @@
 # E51, stage C: the 40 nodes x 24 h of campaign H32 with the present density (b = 0, beta = 4e-5), one start per process.
-#   nice -n 19 julia --project=. -t 4 barrier/scripts/stage_c.jl START K ROUNDS [seed=1] [np=1] [limit=SECONDS] [burn=300] [dir=DIR] [data=FILE] [dirs=tree|local] [reach=99] [tag=TEXT]
+#   nice -n 19 julia --project=. -t 4 barrier/scripts/stage_c.jl START K ROUNDS [seed=1] [np=1] [limit=SECONDS] [burn=300] [dir=DIR] [data=FILE] [dirs=tree|local] [reach=99] [form=burn|net] [tag=TEXT]
 # dirs=local: directions of single steps and one chain over the year per store node, followers within `reach` hops (src/local.jl); L<reach> before the tag.
+# form=net: stores cannot charge and release at once (src/real.jl, burn = false); needs dirs=local; "net" before L<reach>.
 # START: A or B, the far starts of H31 and H32 (chains 1 and 3 of `make_starts!`), moved 2 % inside. Per round: T random pairs in time and the
 # shift of the whole level path for every store, then np passes. Every round is recorded; every 5 minutes and at the end the history and the
 # state are written to DIR/C_<start>_k<k>_np<np>_s<seed><tag>.jls, from which a restarted run continues (the draws are keyed by seed and
@@ -28,7 +29,7 @@ function write_map(path, R)
         for (k, v) in ("kind" => kind, "carrier" => car, "unit" => unit); u = unique(v); f["$(k)_names"] = u; f[k, deflate=3] = Int32[findfirst(==(z), u) for z in v]; end      # numbers into <name>_names, from 1
         for (k, v) in ("step" => step, "item" => item, "node" => node); f[k, deflate=3] = Int32.(v); end
         f["capacity", deflate=3] = Float32.(cap); f["reference_node"] = R.ref; f["store_eta_in"] = d.etain; f["store_eta_out"] = d.etaout; f["store_inflow_per_rating"] = d.qt; f["store_rating_MW"] = d.ks
-        attributes(f)["derived"] = "release = eta_out (level(t) - level(t+1) + eta_in charge + inflow rating); dump = balance of the node (barrier/src/real.jl)"
+        attributes(f)["derived"] = R.net ? "d = level(t+1) - level(t) - inflow rating; charge = max(d, 0) / eta_in; release = eta_out max(-d, 0); dump = balance of the node (barrier/src/real.jl, burn = false)" : "release = eta_out (level(t) - level(t+1) + eta_in charge + inflow rating); dump = balance of the node (barrier/src/real.jl)"
     end
     mv(tmp, path; force=true)
 end
@@ -37,9 +38,9 @@ function main(args)
     isempty(rundir) || ccall(:signal, Ptr{Cvoid}, (Cint, Ptr{Cvoid}), 15, Ptr{Cvoid}(1))      # SIGTERM ignored: run.sh makes the STOP file
     o = Dict(split(z, "="; limit=2) for z in args if occursin("=", z)); opt(k, v) = String(get(o, k, v))
     start, k, n = a[1], parse(Float64, a[2]), parse(Int, a[3]); seed, np, burn = parse.(Int, (opt("seed", "1"), opt("np", "1"), opt("burn", "300"))); limit = parse(Float64, opt("limit", "Inf"))
-    reach = parse(Int, opt("reach", "99")); loc = opt("dirs", "tree") == "local"; opt("dirs", "tree") in ("tree", "local") || error("dirs")
-    dir = opt("dir", isempty(rundir) ? "/p/tmp/hellmann/esm/runs/E51" : rundir); mkpath(dir); base = joinpath(dir, "C_$(start)_k$(a[2])_np$(np)_s$seed$(loc ? "L$reach" : "")$(opt("tag", ""))"); out = base * ".jls"; states = joinpath(dir, "snapshot_" * basename(base) * ".states.f32")
-    d = deserialize(opt("data", "results/barrier/n40_t24.jls")); R = BR.real_system(d); sys = R.sys; P = BR.weigh(sys, "zero"); dirs = loc ? BR.LocalPlan(sys, P; reach) : BR.Plan(P; order=sys.order); pl = loc ? dirs.pl : dirs; PM = BR.PairMoves(pl, sys.lines)
+    reach = parse(Int, opt("reach", "99")); loc = opt("dirs", "tree") == "local"; opt("dirs", "tree") in ("tree", "local") || error("dirs"); net = opt("form", "burn") == "net"; opt("form", "burn") in ("burn", "net") && (loc || !net) || error("form")
+    dir = opt("dir", isempty(rundir) ? "/p/tmp/hellmann/esm/runs/E51" : rundir); mkpath(dir); base = joinpath(dir, "C_$(start)_k$(a[2])_np$(np)_s$seed$(net ? "net" : "")$(loc ? "L$reach" : "")$(opt("tag", ""))"); out = base * ".jls"; states = joinpath(dir, "snapshot_" * basename(base) * ".states.f32")
+    d = deserialize(opt("data", "results/barrier/n40_t24.jls")); R = BR.real_system(d; burn=!net); sys = R.sys; P = BR.weigh(sys, "zero"); dirs = loc ? BR.LocalPlan(sys, P; reach) : BR.Plan(P; order=sys.order); pl = loc ? dirs.pl : dirs; PM = BR.PairMoves(pl, sys.lines)
     isfile(joinpath(dir, "coordinates.h5")) || write_map(joinpath(dir, "coordinates.h5"), R)
     x0 = BR.from_device(R, d.states[1], start == "A" ? 1 : start == "B" ? 3 : error("start $start"); inner=0.02)
     C = BR.Chain(dirs, x0; k, seed=100seed + (start == "A" ? 1 : 2), shifts=BR.level_shifts(sys))
@@ -60,7 +61,7 @@ function main(args)
     @printf("start %s k %g seed %d threads %d: n %d, m %d; arrays of the sampler %.2f GB, process %.2f GB\n", start, k, seed, C.ntask, nc, length(C.u), mem, Sys.maxrss() / 2^30); line(done)
     ev() = (Ws = loc ? vcat(C.loc.work, [w for B in C.loc.pool for w in B.work]) : C.work; (sum(w.evals for w in Ws) / max(1, sum(w.draws for w in Ws)), sum(w.terms for w in Ws)))
     write_() = save(out, (; start, k, seed, np, burn, names, X=X[:, 1:done+1], x=C.x, u=C.u, round=C.round, tm, tpass, passes=done, threads=C.ntask, rss=Sys.maxrss() / 2^30, lost=C.lost, kept=C.kept, drift=C.drift,
-                     evals=ev()[1], terms=ev()[2]))
+                     evals=ev()[1], terms=ev()[2], accepted=net ? (chains=BR.chain_tests(C), pairs=dropdims(sum(PM.tests; dims=3); dims=3)) : nothing))
     W = loc ? [w for B in C.loc.pool for w in B.work] : C.work; first_ = true; t0 = time(); ts = time(); C.time .= 0
     while done < n
         t1 = time(); tp = @elapsed BR.pairs!(C, PM); BR.step!(C, np); for _ in 2:np; BR.step!(C, np); end; t2 = time(); done += 1; rec(done + 1)
@@ -75,6 +76,7 @@ function main(args)
     write_(); m = max(length(tpass), 1)
     @printf("done %d rounds; seconds per round %.2f: %s; process %.2f GB; pivots lost %d, distances kept %d, drift %.1e; evaluations per draw %.1f\n", done, sum(tpass) / m,
             join(("$(PARTS[i]) $(round(tm[i] / m; sigdigits=3))" for i in 1:6), ", "), Sys.maxrss() / 2^30, C.lost, C.kept, C.drift, ev()[1])
+    net && println("accepted: chains ", BR.tests_line(BR.chain_tests(C)), "\n   pairs ", BR.tests_line(sum(PM.tests; dims=3)[:, :, 1]))
     if loc
         o = dirs.ops; c = BR.local_counts(C); @printf("ms per round: steps' factors %.1f, steps %.1f, answers %.1f, chains' factors %.1f, chains %.1f, followers %.1f\noperations per round, millions (factor, directions, limits x evaluations per draw): steps %.4g, %.4g, %.4g x %.1f; chains %.4g, %.4g, %.4g x %.1f\n",
             (1e3 / m .* C.loc.time)..., o.step_factor / 1e6, o.step_directions / 1e6, o.step_touched / 1e6, c.steps.evals, o.chain_factor / 1e6, o.answers / 1e6, o.chain_touched / 1e6, c.chains.evals)
