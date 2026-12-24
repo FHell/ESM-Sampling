@@ -1,0 +1,16 @@
+== n40_t3, k 36.0, alpha 0.85Z5C4P0
+  seed 1: rounds [7000, 7000], 1.03 s on 8 threads, limits x evaluations per round 0 M (chains and steps); arrival 2; slowest of five 117.6±28.5 (Kphs); random 115.7±39.9E; single store 223.1±42.0 (K PHS 33); pivots lost 0, distances kept 0
+      Gaussian draws accepted 0.912, longest run of refusals 8
+      level limits with a variable: battery 0.305, H2 0.002, PHS 0.331, hydro 0.000
+      scaled directions: slowest 55.8±12.9
+  seed 2: rounds [7000, 7000], 1.00 s on 8 threads, limits x evaluations per round 0 M (chains and steps); arrival 10; slowest of five 115.5±25.0 (Kphs); random 165.8±39.5; single store 182.2±60.7 (L PHS 33); pivots lost 0, distances kept 0
+      Gaussian draws accepted 0.910, longest run of refusals 13
+      level limits with a variable: battery 0.305, H2 0.002, PHS 0.331, hydro 0.000
+      scaled directions: slowest 52.9±11.9
+    op        tau 44.9±14.4E, 62.0±18.0E mean 8.59956e+10 ± 5.2e+05   H32 FC+O, far: 8.59479e+10 ± 1.1e+06
+    gas_TWh   tau 43.8±14.1E, 62.0±18.9E mean 698.091 ± 0.0041   H32 FC+O, far: 697.709 ± 0.0088
+    dump_TWh  tau 34.0±12.7E, 68.8±15.1  mean 233.416 ± 0.0056   H32 FC+O, far: 232.953 ± 0.015
+    Khyd      tau 19.2±7.1E, 18.1±4.3    mean -4.67203 ± 0.0028   H32 FC+O, far: -4.7166 ± 0.016
+    Kphs      tau 117.6±28.5, 115.5±25.0 mean -1.30849 ± 0.0011   H32 FC+O, far: -1.30644 ± 0.0028
+
+ratios (verdict needs an error below R/4)

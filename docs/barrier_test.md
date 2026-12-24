@@ -897,3 +897,18 @@ Tables: `campaigns/H45/table_final.txt`, `scores_final.txt`. Rounds per independ
 
 **Predictions.** Theory session: 31 to 37 rounds (70 %; the product is 32.7); iterations per solve at most 1.3 times those at 256 nodes × 24 h (65 %).
 
+### Implied store walls at 3 h (H47, lines 9 to 12, 20:10): between "kept" and "dropped"
+40 nodes × 3 h, ample, without the pairs; level limits implied by 5 standard deviations have no variable (31 % of those of batteries, 33 % of pumped stores, almost none of hydrogen and reservoirs keep one). Rounds, seeds 1, 2; tables `campaigns/H47/table_thin_3h.txt`, `scores_thin_3h.txt`:
+
+| | all limits (H45) | implied ones left out |
+|---|---|---|
+| slowest single store | 334±126, 428±146 | 223±42, 182±61 |
+| pumped storage contrast | 324±104, 179±31 | 118±29, 116±25 |
+| capacity scores, 90 % quantile | 26.1, 26.8 | 29.9, 29.9 |
+| accepted | 0.943, 0.942 | 0.912, 0.910 |
+| seconds per round (8 threads) | 0.78 | 1.02 |
+
+- *Rule:* the slowest store is 1.9 ± 0.6 times faster (1.5 asked), but 0.032 of the acceptance is lost (0.03 allowed): neither kept nor dropped. A round takes 1.3 times as long, so little of the gain is left in seconds, and the capacity scores get slightly slower.
+- The pairs in time do far more for the same stores (contrast 30, 21 rounds, H48) at a tenth more time per round. **So the implied walls are not used for now;** the theory session may decide otherwise.
+- Predictions: the theory session's 1.3 times for the slowest store holds as a point value; my "no gain of 1.3" was wrong.
+
