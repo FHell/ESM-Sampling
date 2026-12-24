@@ -63,7 +63,7 @@ if sys.argv[1] in ("store", "node"):
             if q < T: d = e[q] - e[q - 1]; lo, hi = max(lo, d - 1), min(hi, d + 1)
             e[s:q] += rng.uniform(lo, hi)
         return e
-    seg = sys.argv[-1] == "seg"
+    seg = sys.argv[-1] == "seg"; assert not seg or sys.argv[1] == "store", "the segments ignore the limits, prices and cycle of a node"
     x = centre(A, a0, c, x); X, acc, sec = rounds(A, a0, c, x, obs, k, R, a, rng, segments if seg else None); tt = tau(X)
     print(f"{sys.argv[1]} E {Em:g}, T {T}, limits {len(a0)}, k {k:g}, A {a}{', segments' if seg else ''}: accepted {acc:.2f}; " + "; ".join(f"{nm}: tau {ti:.0f}, mean {xi.mean():.3f} +- {xi.std() * (ti / len(xi))**.5:.3f}, sd {xi.std():.3f}" for nm, ti, xi in zip(names, tt, X.T)) + f"; {sec * 1e3:.1f} ms per round"); sys.exit()
 

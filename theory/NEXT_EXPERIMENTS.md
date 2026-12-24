@@ -1,7 +1,7 @@
 # Next steps: approaches, and the experiments that would decide between them
 
 2026-12-24. For an agent that sets up the experiments and does not know the earlier conversations. Rules of the project: [../CLAUDE.md](../CLAUDE.md). The mathematics: [HANDOVER.md](HANDOVER.md). The running test of the new sampler: [../docs/barrier_test.md](../docs/barrier_test.md) (E51). The present sampler: [../docs/move_ladder.md](../docs/move_ladder.md).
-The labels X0 to X13 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
+The labels X0 to X14 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
 All predictions and rules below were written before the data. They are not edited afterwards; outcomes go below them.
 
 ## In short
@@ -71,6 +71,7 @@ I and II belong together: I alone stops at about 1 000 nodes. III is the fallbac
 | **X11** | one trajectory for all coordinates per round instead of the pass | the prototype, states of H36 | minutes at 40 nodes, a campaign at 76 and 256 | II |
 | **X12** | the level of a store: a whole path at once, or pairs by room, against uniform pairs | one-node systems of E51 | under 1 h | I |
 | **X13** | rounds with a Gaussian second step: one solve instead of all line draws | the prototype, states of H36 | minutes at 40 nodes | II, first |
+| **X14** | capacity scores from the prices of the solve, also for scarce units | E61's runs, one more solve per round | none of its own | IV, after X13 |
 
 ### X0. Additions to the 40-node test (E51, stage C)
 Its settings and rules are fixed and stay as they are. To add before the long runs start (the script keeps the last state only):
@@ -274,6 +275,15 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 
 **What the theory does with it.** Arm 3 good: the proof is tried for rounds plus path draws. Arm 3 no better: what remains slow is not the level, and X2 has to name it.
 
+### X14. Capacity scores from the prices of the solve
+**Question.** Is the price score of [23](23_prices.md) quiet on the real system, also for scarce units? (Added 2026-12-24, before any data on it. Only after E61 has shown that the rounds work.)
+
+**Set-up.** In the runs of E61 one more solve per round for $\hat x$; $\lambda_a=k\rho_a(1-\rho_au_a(\hat x))$, clipped at 20 times the highest price of a unit in that step or at the price of shedding; the sums over the limits of every capacity, once per round. First on the real 40 nodes, then with the capacities of the optimum (E58), where gas is scarce. Compare with the scores of E54/E57 on the same runs: mean, scatter of one state, $\tau$ in rounds.
+
+**Prediction.** Means agree within the errors for at least 95 % of the units above 200 MW (85 %). Scatter of one round for units with a mean of at least 0.3 capital costs: at most 0.1 capital costs (median; 65 %), against 0.31 and 1.1 in E58. $\tau\le2$ rounds with $\alpha\ge0.7$ (75 %).
+
+**Rule.** *Use it* for the capacity step if scatter$^2\times\tau$ (in seconds) is at most a tenth of the present score's for the scarce units. *Drop it* if it is not smaller. The capacity step with momentum (23 §23.4) only after that.
+
 ### X13. Rounds with a Gaussian second step
 **Question.** Does one Gaussian draw of the whole year per round ([22](22_gaussian_rounds.md)) replace all line draws on the real system? (Added 2026-12-24. **Before more work on far directions:** it needs no directions, so if it works, E59, E60 and X11 are no longer needed.)
 
@@ -283,6 +293,8 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 3. *76 and 256 nodes*, form 2, and the systems of E58.
 
 **Added 2026-12-24, before any data:** the form without burning has a kink per store and step, which this set-up overlooked. Draw a wall for each kink every round (22 §22.8, exact) instead of testing it: *prediction:* acceptance as in the form that can burn, within 5 percentage points (80 %); slowest of the five at most 1.5 times its rounds (60 %). Of the extra moves the shift of the whole level is the one that matters in the toys (22 §22.4). The measuring session runs this as E61, first with the form that can burn against H35.
+
+**Amended 2026-12-24 after the review of the theorem** (the first acceptances of the measuring session existed by then, unknown to me): $k=20$ and 24 are too small, 22 §22.2. Use $k_0$ with $q=0.3$ and $k_0+4$; on the real 40 nodes 30 and 34. The prediction on $k=24$ below is wrong: 5 to 9 % accepted there, 64 to 86 % at $k=30$ (E61). With conjugate gradients the test of Prop. 19. Far starts: centres of tilted costs (22 §22.5).
 
 **Prediction.** Means as H36 within the errors (95 %). Accepted at $k=24$: 50 to 95 % (65 %). Passes with the best $\alpha$ at most those of H36 for cost and gas (60 %), for the slowest of the five at most 2 times (50 %): the level limits carry six times the information of $k=4$, which only shift and pairs make up for. Seconds per independent sample at 256 nodes at most a third of H36 (55 %).
 

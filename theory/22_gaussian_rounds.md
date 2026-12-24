@@ -2,14 +2,18 @@
 
 2026-12-24. The project owner: *"explore the theory space for stuff like NT^1.25 as well. Keep in mind that the absolutely largest numbers we care about are maybe N = T = 10.000"*, and: *"sampling near optimal might be simpler and more robust than identifying an actual optimum. We also want to keep GPU compatibility in mind."*
 
+Status: Theorem 16 refereed and correct ([reviews/06](reviews/06_gaussian_rounds.md)); several statements around it were wrong and are corrected here. Props. 18 and 19 are not refereed (the formula of 19 is the referee's).
+
 ## In short
 - **At that size exponents rank wrongly:** $T^{1/4}=10$ is less than $\log_2T=13$. What counts is the number of solves per independent sample (§22.1).
-- **A better round (Theorem 16).** Draw the auxiliary variable of each limit from another law than Gamma. Then all coordinates together are *exactly Gaussian* given these variables, up to an accept test that hardly ever refuses. **One solve per round (and new factors, as in every kind of round), no trajectory, no $n^{1/4}$, no directions**, for the present flat density and for every $b$. Exact for every choice of parameters.
-- **Reflecting both draws** (over-relaxation, also exact) makes up for the larger $k$ this needs. On a toy grid up to 256 nodes cost and gas relax in 3 to 6 rounds of *one* solve, where the trajectories of 19 needed 12 to 19 rounds of 8 to 12 solves.
-- **Store levels still need their own move.** With exact shifts of level segments between the rounds 2 to 22 rounds, without them 30 to 360.
+- **A better round (Theorem 16).** Draw the auxiliary variable of each limit from another law than Gamma. Then all coordinates together are *exactly Gaussian* given these variables, up to an accept test that hardly ever refuses. **One solve per round (and new factors, as in every kind of round), no trajectory, no $n^{1/4}$, no directions**, for the present flat density and for every $b$. Exact for every choice of parameters, also with inexact solves if their residual enters the test (Prop. 19). The *number of rounds* is bounded by the theorem for $b>0$ only; for the present density with stores there is no such bound, only measurements.
+- **Reflecting both draws** (over-relaxation, also exact) makes up for the larger $k$ this needs. On a toy grid up to 256 nodes the means of cost and gas need 3 to 6 rounds of *one* solve per independent value, the left–right balance 4 to 15; the trajectories of 19, without reflections, 12 to 31 rounds of 8 to 12 solves.
+- **Store levels still need their own move:** one exact shift of the whole level per round on a network, segments as well for a store at a flat price.
+- **First real data** (E61, the measuring session, 40 nodes × 365 steps, 388 360 limits): 64 to 86 % of the draws accepted at $k=30$.
+- **Solves with the cheap matrix:** about 20 to 35 iterations suffice at 256 toy nodes, growing slowly with the grid (§22.9).
 - **Network with voltage law, stores and time** (up to 100 nodes or 384 steps, 50 000 limits): 5 to 50 rounds of one solve, no visible growth with either. One exact shift of each store's whole level per round is needed; segments add nothing there (§22.4).
 - **The kink of the form without burning** can be written as a mixture of walls, so it becomes one more linear limit per store and step and costs nothing in the accept test (§22.8, exact).
-- *Not shown:* the real system, the number of solves with the cheap matrix at $10^4$ nodes. *Not refereed yet.*
+- *Not shown:* the number of rounds on the real system, the number of iterations at $10^4$ nodes.
 
 ## 22.1 The budget at $N=T=10\,000$
 $6\cdot10^8$ coordinates, some $10^9$ limits. Entries of the factors of all steps: about $10^{10}$ (square grid with 61 per node for the angles, counted, plus about 40 for the rest as on the real 256 nodes): 80 GB in double precision, 40 in single. One solve with the cheap matrix (20 §20.5): $4\cdot10^{10}$ operations. New factors: about $10^{12}$.
@@ -21,9 +25,9 @@ $6\cdot10^8$ coordinates, some $10^9$ limits. Entries of the factors of all step
 | trajectory, $k=8$ (20) | about 180, times up to $\sqrt{Kp}$ | $10^{13}$ to $10^{14}$ | 180 and more solves |
 | the same, blocks of time by levels of a tree | $\log_2T\cdot$ about 15 | the same | the same: $T^{1/4}<\log_2T$ |
 | the same, integrators of order 4 | $n^{1/8}=13$ instead of $n^{1/4}=170$, times 3 to 5 each | some $10^{12}$ to $10^{13}$ | – |
-| **Gaussian draw (Theorem 16), $k\approx40$** | **1 exact, or about 50 with the cheap matrix** | $\mathbf{2}$ **to** $\mathbf{4\cdot10^{12}}$ | 50 solves |
+| **Gaussian draw (Theorem 16), $k\approx48$** | **1 exact, or about 50 to 100 with the cheap matrix** | $\mathbf{3}$ **to** $\mathbf{5\cdot10^{12}}$ | 50 to 100 solves |
 
-Estimates, not measurements: 180 is extrapolated from 19 §19.2, 50 from the 45 iterations at 256 nodes (18), whose growth is open. The integrators' exponent is known for independent coordinates (Beskos et al. 1001.4460). At $10^{11}$ to $10^{12}$ useful operations a second a Gaussian round is some 4 to 40 s.
+Estimates, not measurements: 180 is extrapolated from 19 §19.2, 50 to 100 from §22.9. **Per round, not per independent sample:** a round with $k=48$ moves a sixth as far (in variance) as one with $k=8$. So a plain Gaussian round gains little over the trajectory; the gain comes with the reflections (§22.3), which nobody has tried on trajectories. The integrators' exponent is known for independent coordinates (Beskos et al. 1001.4460). At $10^{11}$ to $10^{12}$ useful operations a second a Gaussian round is some 3 to 50 s.
 
 ## 22.2 The round
 As in 08 §8.2: $\pi\propto e^{-c\cdot x}\prod_au_a^b$ on the polytope $P=\{u_a\ge0\}$, $b\ge0$ ($b=0$: the present density). Choose $k>0$ and an integer $j>b$ ($j=1$ for $b<1$). Let $t$ have the density
@@ -35,26 +39,36 @@ $$g(t)=\frac1{c_g}\,t^{-1-b}\,e^{-k(1-t)^2/2}\,(1-e^{-2kt})^j,\qquad t>0$$
 
 **Theorem 16.**
 1. *$\pi$ is exactly invariant, for every $k,b,j$.*
-2. *With an exact draw of $x$ given $\rho$, the variance of every function contracts per round by $\frac J{J+b}$ for $b>0$ and by $\frac{CJ}{1+CJ}$ for $b=0$, $C$ the constant of problem A. Here $J=\mathbb E_g\big[(1+t\,\partial_t\log g)^2\big]$.*
-3. *There is a constant $c_0$, depending on $b$ only, such that for $k\ge c_0\log\frac{mB}\delta$ and a state with density at most $B$ relative to $\pi$, the round 1–3 differs from the round with exact draw by at most $\delta$ in total variation.*
+2. *With an exact draw of $x$ given $\rho$, the standard deviation of every function contracts per round by $\frac J{J+b}$ for $b>0$ and by $\frac{c_*J}{1+c_*J}$ for $b=0$, $c_*$ the constant of the plain inequality of problem A (HANDOVER §4), without shifts and pairs. Here $J=\mathbb E_g\big[(1+t\,\partial_t\log g)^2\big]$.*
+3. *There is a constant $c_0$, depending on $b$ and $j$ only, such that for $\delta<\frac12$, $B\ge2$, $k\ge c_0\log\frac{mB}\delta$ and a state with density at most $B$ relative to $\pi$, the round 1–3 differs from the round with exact draw by at most $\delta$ in total variation.*
 
-*So for $b>0$ an independent sample costs $O\big(1+\frac Jb\big)\log\frac B\delta$ factors and as many solves: a power of $\log n$, nothing else.*
+*So for $b>0$ an independent sample costs $R=O\big(1+\frac Jb\big)\log\frac B\delta$ factors and as many exact solves, with $k\ge c_0\log\frac{mBR}\delta$: a power of $\log n$, nothing else. For $b=0$ and stores this says nothing: $c_*\ge1.4\,T$ for the shift of a stiff store (11 §11.2).*
 
 *Proof.* (1) Given $x$, $\rho_a$ has density $u_ag(\rho_au_a)=\frac1{c_g}\rho_a^{-1-b}u_a^{-b}\,e^{-k(1-\rho_au_a)^2/2}(1-e^{-2k\rho_au_a})^j$. The factor $u_a^{-b}$ cancels that of $\pi$, and $c_g$ does not depend on $x$. So $x$ given $\rho$ has the density $e^{-c\cdot x-\frac k2\sum(1-\rho_au_a)^2}\,w(x)$: a Gaussian $G_\rho$ times $w$. Step 3 is the Metropolis test for a proposal from $G_\rho$.
-(2) As Theorem 7. The score of $\rho_a$ with respect to $u_a$ is $(1+t\,\partial_t\log g)/u_a$, of mean 0 and variance $J/u_a^2$, independent over $a$. For $h(x)=\mathbb E[\varphi(\rho)|x]$, Bessel gives $\nabla h=\sum_a\frac{\gamma_a}{u_a}a_a$ with $\sum\gamma_a^2\le J\,\mathrm{Var}(\varphi|x)$. Brascamp–Lieb with $\nabla^2(-\log\pi)=bG$, $G=\sum a_aa_a^\top/u_a^2$ (for $b=0$: the definition of $C$) gives $\mathrm{Var}h\le\frac Jb(\mathrm{Var}\varphi-\mathrm{Var}h)$. The adjoint has the same norm.
-(3) As $w\le1$, the test accepts $y$ with probability at least $w(y)$, *from every $x$*. So one step is at least $Z\pi_\rho$, $Z=G_\rho(w)$, and its distance from $\pi_\rho$ at most $1-Z$. It remains to show $Z\approx1$. Let $\mathcal N(x)=\max_a8|\rho_au_a(x)-1|$, a convex function. At stationarity $P(\mathcal N>1)\le q=Cme^{-ck}$, so for all $\rho$ outside a set of probability $\sqrt q$ ($B\sqrt q$ now) $\pi_\rho(\mathcal N>1)\le\sqrt q$. Where $\mathcal N\le4$ we have $w\ge\frac12$, so $G_\rho(1<\mathcal N\le3)\le\varepsilon\,G_\rho(\mathcal N\le1)$, $\varepsilon=4\sqrt q$. If $\mathcal N(x)\le1$ and $z=\frac12(x+y)$, then $\frac12(\mathcal N(y)-1)\le\mathcal N(z)\le\frac12(\mathcal N(y)+1)$. By Prékopa and Leindler the shells $a_i=G_\rho(2^i+1<\mathcal N\le2^{i+1}+1)/G_\rho(\mathcal N\le1)$ for $i\ge0$, and $a_{-1}$ for $1<\mathcal N\le2$, satisfy $a_i\le(a_{i-1}+a_{i-2})^2$ for $i\ge1$, with $a_0,a_{-1}\le\varepsilon$. Their sum is at most $4\varepsilon$, so $1-Z\le C\sqrt q$. $\square$
+(2) As Theorem 7. The score of $\rho_a$ with respect to $u_a$ is $(1+t\,\partial_t\log g)/u_a$, of mean 0 and variance $J/u_a^2$, independent over $a$. For $h(x)=\mathbb E[\varphi(\rho)|x]$, Bessel gives $\nabla h=\sum_a\frac{\gamma_a}{u_a}a_a$ with $\sum\gamma_a^2\le J\,\mathrm{Var}(\varphi|x)$. Brascamp–Lieb with $\nabla^2(-\log\pi)=bG$, $G=\sum a_aa_a^\top/u_a^2$ (for $b=0$: the definition of $c_*$) gives $\mathrm{Var}h\le\frac Jb(\mathrm{Var}\varphi-\mathrm{Var}h)$. The adjoint has the same norm.
+(3) As $w\le1$, the test accepts $y$ with probability at least $w(y)$, *from every $x$*. So one step is at least $Z\pi_\rho$, $Z=G_\rho(w)$, and its distance from $\pi_\rho$ at most $1-Z$. It remains to show $Z\approx1$. Let $\mathcal N(x)=\max_a8|\rho_au_a(x)-1|$, a convex function. At stationarity $P(\mathcal N>1)\le q=Cme^{-ck}$, so for all $\rho$ outside a set of probability $\sqrt q$ ($B\sqrt q$ now) $\pi_\rho(\mathcal N>1)\le\sqrt q$. Where $\mathcal N\le4$ we have $w\ge\frac12$, so $G_\rho(1<\mathcal N\le3)\le\varepsilon\,G_\rho(\mathcal N\le1)$, $\varepsilon=4\sqrt q$. If $\mathcal N(x)\le1$ and $z=\frac12(x+y)$, then $\frac12(\mathcal N(y)-1)\le\mathcal N(z)\le\frac12(\mathcal N(y)+1)$. By Prékopa and Leindler the shells $a_i=G_\rho(2^i+1<\mathcal N\le2^{i+1}+1)/G_\rho(\mathcal N\le1)$ for $i\ge0$, and $a_{-1}$ for $1<\mathcal N\le2$, satisfy $a_i\le(a_{i-1}+a_{i-2})^2$ for $i\ge1$, with $a_0,a_{-1}\le\varepsilon$. Their sum is at most $4\varepsilon$. On $\{\mathcal N\le1\}$ itself $1-w\le jm\,e^{-7k/4}\le C\sqrt q$. So $1-Z\le C\sqrt q$. $\square$
 
 - **Why this was missed:** Prop. 8 (10 §10.4) takes a Gaussian *in place of* the law given Gamma variables and loses one power of $u$ at every limit. Here the law of the auxiliary variable is chosen so that nothing is lost.
-- **$k$ in practice:** refusal needs one $u_a<0$, about $m\,e^{-k/2}/\sqrt{2\pi k}$ of them. $k\approx20$ at $10^5$ limits, 40 at $10^9$. $J$ is a little below $k$: 6.7, 14.8, 30.9 at $k=8,16,32$.
-- **With the cheap matrix $\hat M$** (18, Prop. 17): solve by Chebyshev iteration, a fixed linear map, so the proposal stays Gaussian; error $\delta/\sqrt n$ after $O\big(\sqrt{Kp}\,\log\frac n\delta\big)$ solves. No factor of the year. Whether $K,p$ stay bounded in $N$ is open as before.
-- *New?* An auxiliary variable per limit is in Gu et al. (2610.23775). I have not seen the Gaussian version; I have not searched for it thoroughly.
+- **$k$ in practice** (corrected by the review): a draw is refused when some $u_a<0$. Their expected number is
+$$q\approx c\,m\,\sqrt k\,e^{-k/2}\quad(b=0),$$
+  accepted $e^{-q}$. $c=0.66$ on the toy grids, 0.25 on the real 40 nodes (E61). For $q=0.3$ and $c=0.66$: $k=28$ at $10^5$ limits, 33 at $10^6$, **47 at $10^9$**. A small $t$ is likelier than a Gaussian tail says, because of the factor $t^{-1-b}$ in $g$; for $b>0$ replace $\sqrt k$ by $k^{b+1/2}$.
+- $J$ is a little below $k$: 6.7, 14.8, 30.9 at $k=8,16,32$.
+- *The theorem's constant is useless:* $c_0$ is of the order of 256. At $k=24$ to 50 no theorem covers the rate.
+- **Inexact solves** are allowed, and stay exact, with one more factor in the test:
+
+**Proposition 19** (Gilavert, Moussaoui and Idier 2015, 1409.0606, for a plain Gaussian; extended in the review). *Let $h=M\hat x$, $\kappa=\frac{1+\alpha}{1-\alpha}$. Draw $v\sim N(Mx,\kappa M)$. Let $f$ be any function of $\rho$ and $v$, $r=(1+\frac1\kappa)Mf-2(h+\frac v\kappa)$, $y=f-x$. Accept with probability $\min\big(1,e^{\frac12(x-y)\cdot r}\frac{w(y)}{w(x)}\big)$. This leaves $\pi$ invariant; for $r=0$ it is the round of §22.3.*
+
+*Proof.* The joint density of $(x,v)$ given $\rho$ is $e^{-\frac12x\cdot Cx+q\cdot x}w(x)$ times a function of $v$, $C=(1+\frac1\kappa)M$, $q=h+\frac v\kappa$. Given $(\rho,v)$ the map $x\to f-x$ is its own inverse and keeps volume. With $Cf=2q+r$ the logarithm of the ratio of the densities is $\frac12(2x-f)\cdot r+\log\frac{w(y)}{w(x)}$. For $r=0$, $y=2C^{-1}q-x$ has the mean $\hat x-\alpha(x-\hat x)$ given $x$. $\square$
+
+  So $f$ may come from conjugate gradients with the cheap matrix $\hat M$ (18, Prop. 17), started from a point that does not depend on $x$ and stopped by a rule that does not either. No factor of the year. Iterations: at most $O\big(\sqrt{Kp}\,\log\frac n\delta\big)$; whether $K,p$ stay bounded in $N$ is open as before. Test in §22.9.
+- *New?* The review and a few searches found no such construction. Relatives: one Gamma variable per limit with a random walk (Gu et al. 2610.23775), one Pólya–Gamma variable per limit for *softened* limits (Souris, Bhattacharya and Pati 1807.09155).
 
 ## 22.3 Reflections: fewer rounds
 A larger $k$ means more information in $\rho$ and shorter steps: rounds grow like $k$. Both draws can be reflected through their centre instead of made fresh, with weight $\alpha\in[0,1)$:
 $$y=\hat x-\alpha(x-\hat x)+\sqrt{1-\alpha^2}\,\xi,\quad\xi\sim N(0,M^{-1}),\qquad\text{and for }t_a\text{ the same in its normal score.}$$
 Each leaves its conditional law invariant, so the round stays exact (step 3 unchanged).
 
-**Known for Gaussian pairs** (successive over-relaxation; Fox and Parker 2015): if a plain round contracts by $1-\gamma$, the best $\alpha=\frac{1-\sqrt\gamma}{1+\sqrt\gamma}$ contracts by $\alpha$. **So $\frac1\gamma$ rounds become about $\frac1{2\sqrt\gamma}$.** With $\gamma=\frac1{1+CJ}$: a constant $C$ of problem A costs $\sqrt{CJ}$, not $CJ$. For our law this is an analogy, tested below, not a theorem.
+**Known for Gaussian pairs** (successive over-relaxation; Fox and Parker 2015): if a plain round contracts by $1-\gamma$, the best $\alpha=\frac{1-\sqrt\gamma}{1+\sqrt\gamma}$ contracts by $\alpha$. **So $\frac1\gamma$ rounds become about $\frac1{2\sqrt\gamma}$.** With $\gamma=\frac1{1+c_*J}$: $\sqrt{c_*J}$ instead of $c_*J$. For our law this is an analogy, tested below, not a theorem. (Contraction by $\alpha$ is the asymptotic rate.) A reflection makes successive values swing around the mean, so the *mean* of an observable converges faster than the state forgets: $\tau=3$ for the cost at $\alpha=0.9$, but 10 to 12 rounds to an independent state. A refusal turns the motion back, so refusals should stay well below $1-\alpha$.
 
 ## 22.4 Tests
 `scripts/check_gauss_rounds.py`, seconds each. $\tau$ in rounds, good to a third.
@@ -63,7 +77,7 @@ Each leaves its conditional law invariant, so the round stays exact (step 3 unch
 
 **One step of a grid** (that of 19 §19.3; flows, gas, dump, shed, no voltage law):
 
-| nodes | round | accepted | cost | gas | left–right | solves per independent value of the cost |
+| nodes | round | accepted | cost | gas | left–right | solves per independent value of the mean cost, besides one factorisation per round |
 |---|---|---|---|---|---|---|
 | 16 | trajectory, $k=8$, 8 steps | 0.95 | 14 | 15 | 14 | 110 |
 | | Gaussian, $k=24$, plain | 1.00 | 32 | 36 | 78 | 32 |
@@ -72,22 +86,20 @@ Each leaves its conditional law invariant, so the round stays exact (step 3 unch
 | | Gaussian, $k=24$, plain | 0.96 | 23 | 31 | 95 | 23 |
 | | Gaussian, $k=24$, $\alpha=0.8$ | 0.96 | 4 | 4 | 15 | **4** |
 
-*The law is right:* mean cost at 16 nodes 8 727.74 ± 0.08 and gas 0.9381 ± 0.0006, against 8 727.79 ± 0.12 and 0.9377 ± 0.0010 from line draws of the flat density. At $k=8$ only 5 % are accepted: too small.
+*The law is right:* mean cost at 16 nodes 8 727.74 ± 0.08 and gas 0.9381 ± 0.0006, against 8 727.79 ± 0.12 and 0.9377 ± 0.0010 from line draws of the flat density. At $k=8$ only 5 % are accepted: too small. *Not quite like for like:* only the Gaussian rounds were reflected.
 
-**One store** over $T$ steps (21), flat price; $E$ its size in steps of full power:
+**One store** over $T$ steps (21), flat price; $E$ its size in steps of full power (table replaced after the review, whose longer runs showed the first one to be too low):
 
-| $E$, $T$ | plain | $\alpha=0.8$ to 0.97 | with exact shifts of $T/4$ random segments between the rounds |
+| $E$, $T$ | rounds alone, $\alpha=0.9$ to 0.97 (30 000 rounds) | exact shifts of $T/4$ random segments alone | both |
 |---|---|---|---|
-| 4, 64 | 89 to 236 | 31 to 105 | 2 to 4 |
-| 4, 256 | – | 37 to 93 | – |
-| 10, 64 | – | 195 to 361 | 10 to 18 |
-| 10, 256 | – | 109 to 289 | 4 to 8 |
-| 20, 256 | – | 216 to 343 | 13 to 22 |
+| 10, 64 | 130 to 400 | 10 to 17 | 16 to 23 |
+| 10, 256 | 230 to 860 | 3 to 5 | 3 to 6 |
+| 20, 256 | 440 to 1 300 | 13 to 32 | 16 to 22 |
 
 (Range over mean level, middle level, difference of the half years.)
-- As in 21: slow because the level limits repeat in time, worse with the size of the store, not with $T$. Reflections help by 3 to 4, not by the square root.
-- **Segments** contain the shift and the pairs of today. They are drawn from the density itself, so their speed does not suffer from the large $k$. The path draw of 21 §21.5 would take their place.
-- A node with gas, dump, shed and a cyclic store over 64 steps: cost 2, gas 4 rounds, level 67 to 102 without segments.
+- As in 21: slow because the level limits repeat in time. **The segments do the work here, not the rounds**; the rounds do not spoil it.
+- Segments (at a flat price, alone) contain the pairs of today; with full length also the shift. The path draw of 21 §21.5 would take their place.
+- A node with gas, dump, shed and a cyclic store over 64 steps, no segments: cost 2, gas 4 rounds, level 67 to 102.
 
 **A network over time** (`scripts/check_gauss_network.py`): square grid with voltage law (angles as coordinates), gas, dump, shedding, stores at a quarter of the nodes, cyclic time, $E$ the store size in steps of full power. One solve and one shift of the whole level per store and round, $\alpha=0.8$ to $0.9$. $\tau$ in rounds:
 
@@ -107,11 +119,15 @@ Each leaves its conditional law invariant, so the round stays exact (step 3 unch
 - $\alpha=0$ is 3 to 5 times slower.
 
 ## 22.5 Why near-optimal is easier than optimal
-On the toy systems an independent sample costs a few to some tens of solves of the kind an interior-point method makes. An optimiser needs such solves too, and more of them, 30 to 100 (138 in 16 §16.2), each with a more extreme matrix than the last, and at the end the vertex. The sampler stays at one temperature, where the matrix is no worse than on the central path at the gap $n/\beta$. The structure enters at the same place in both: the cheap matrix (exact steps, one chain per store node).
-*Limits:* a first state is needed, by the same solver at the sampler's temperature. And at the largest size "near-optimal" needs a colder $\beta$ (16 §16.3), whose effect on $K,p$ is not known.
+On the toy networks over time the slowest observable needs 13 to 47 rounds of one solve each. An interior-point method makes as many or more (30 to 100; 138 in 16 §16.2), each with a more extreme matrix than the last, and at the end the vertex. The sampler stays at one temperature. The structure enters at the same place in both: the cheap matrix (exact steps, one chain per store node).
+*Limits:*
+- *The first state* is made with the same solver: the centre $\min c\cdot x-\sum_a\log u_a$ at the sampler's temperature, 14 to 32 Newton steps with a line search on the toys up to 4 096 nodes. That is not a warm start in the sense of the theorem. In practice the draws are accepted from the first round, because every distance has the right *scale* there.
+- **Far starts:** the centre for a *tilted* cost (stores full or empty, gas 30 % dearer on one side). From two such starts, 4 to 46 standard deviations from the mean on opposite sides, all six observables of the table above arrive within 33 rounds and agree (16 nodes × 96 steps, ample and scarce gas, 49 × 48; `check_gauss_network.py … left`). A handmade start in which pressed limits are far away does not work: the Gaussian mean then lies far beyond them (E61: no draw accepted).
+- *The matrix:* at $b=0$ single limits come much closer than on the central path, one in $m$ about $m$ times closer. What that does to $K,p$ is measured in §22.9 only.
+- At the largest size "near-optimal" needs a colder $\beta$ (16 §16.3), whose effect is not known.
 
 ## 22.6 For a GPU
-The best fit so far. Per round: one independent number per limit from a table; one batch of equal small factorisations over the steps; about 50 times one batched solve, one scan over time and one product with the limits; one sum for the test. No directions, no order among stores, no data-dependent shapes. The matrix $\hat M$ is only a preconditioner, so its factors can be in single precision; the products with the limits need double.
+The best fit so far. Per round: one independent number per limit from a table; one batch of equal small factorisations over the steps; about 50 times one batched solve, one scan over time and one product with the limits; one sum for the test. No directions, no order among stores, no data-dependent shapes. The matrix $\hat M$ is only a preconditioner, so its factors may be in single precision; the products with the limits need double (untested; 20 §20.4).
 Segments and path draws run store by store; stores at different nodes at once if their answers stay at the own node.
 
 ## 22.7 Next
@@ -133,3 +149,24 @@ $$e^{a|d|}=1+\int_0^\infty ae^{as}\,1[\,|d|\ge s\,]\,ds .$$
 - Walls are drawn fresh each round, after all other moves; their $t$ is fresh, the reflection of §22.3 keeps its memory for the other limits only.
 - The same works for every convex piecewise linear exponent, with one layer per breakpoint.
 - *Test* (`scripts/check_kink.py`, $d$ uniform on $(-1,1)$ times the kink, against quadrature): $a=0,0.5,2,5$, $k=6,24$, $\alpha=0,0.8$, $b_0=0,1$. Second moment and the mass at $|d|<0.1$ and $|d|>0.9$ agree in all seven runs (28 comparisons, largest deviation 2.7 standard errors, in the run without kink). Accepted 1.00, at $k=6$ 0.93. $\tau$ of $d$: 8, 16, 53, 106 rounds at $a=0,0.5,2,5$.
+
+## 22.9 How many iterations with the cheap matrix?
+`scripts/check_cheap_solver.py`: the network of §22.4 without any factor of the year. Exact factors of the steps; conjugate gradients on the store levels, one solve of all steps per iteration; preconditioner one cyclic chain per store. States of the sampler itself, $k=28$ to 32. Median iterations to the relative error $10^{-4}$ / $10^{-6}$ in the energy norm:
+
+| nodes | steps | ample gas everywhere | scarce gas | gas at 1/8 of the nodes only |
+|---|---|---|---|---|
+| 64 | 16 | 6 / 9 | – | 11 / 15 |
+| 256 | 16 | 5 / 8 | 10 / 15 | 16 / 23 |
+| 1 024 | 16 | 7 / 10 | 9 / 14 | 19 / 28 to 30 |
+| 4 096 | 8 | – | 15 / 22 | 27 / 40 |
+
+| 256 nodes, gas at 1/8 of the nodes | 16 steps | 64 | 128 |
+|---|---|---|---|
+| stores of 5 steps | 15 / 20 | 25 / 35 | 33 / 49 |
+| stores of 20 steps | – | 39 / 51 | 39 / 60 |
+
+- **Growth in $N$:** about 7 to 10 iterations per factor 4, like a logarithm so far. Extrapolated to $10^4$ nodes: about 50 here. The real 256 nodes needed twice the toy's number (45, 18 §18.1).
+- **Growth in $T$** although Prop. 17 has no $T$: more steps contain more bad ones. In 90 % of the steps $K_t\le13$, in the worst 60 to 110; there stores replace each other almost for free, far apart. The number must level off at $\frac12\sqrt{Kp}\ln\frac2\epsilon$, about 130 at worst. If it hurts: better blocks in the few bad steps only.
+- **How accurate?** With Prop. 19 an *absolute* error of about 1 in the energy norm is enough, that of one coordinate out of $n$. At 256 nodes: 19 iterations with 16 steps (accepted 0.80; 0.97 with 22), 33 with 64 steps (0.93). At $n=6\cdot10^8$ that is a relative error of $4\cdot10^{-5}$ of the noise: hence 50 to 100 iterations in §22.1.
+- The logarithm of the test's residual factor keeps a scatter of 0.2 to 0.5 however long one iterates: round-off in the solves of the steps, I think. To watch at larger sizes; one step of refinement would cure it.
+- Mean costs agree with those of the exact factor (16 nodes: $-1.6588\cdot10^5$ in both).

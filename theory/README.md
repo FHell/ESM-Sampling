@@ -28,7 +28,8 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | [19_solver_ideas.md](19_solver_ideas.md) | **what interior-point solvers teach the sampler**: one trajectory for all coordinates per round (**Prop. 18**: exact, with bounded frequencies), number of solves like $n^{1/4}$, toy grid up to 1 024 nodes; starting states, capacities, cuts; what theory can do next |
 | [20_trajectory_theorem.md](20_trajectory_theorem.md) | **Theorem 14**: a round by one trajectory in $\tilde O(n^{1/4})$ solves, for every polytope; with $b>0$ $\tilde O(n^{1/4}\max(1,1/b))$ solves per independent sample. **What a solve costs; which moves suit a GPU** |
 | [21_one_store.md](21_one_store.md) | **Theorem 15**: one store at the present density ($b=0$), rounds independent of $T$ and of the store's size (constant price, free ends; other prices computed; the cyclic year is open); uniform pairs are not always enough; a draw of a store's whole path |
-| [22_gaussian_rounds.md](22_gaussian_rounds.md) | **Theorem 16**: another law for the auxiliary variables makes the second step of a round exactly Gaussian: **one solve per round** for the present density, no trajectory, no directions; reflections; tests up to 256 nodes and one store; the budget at $N=T=10\,000$ |
+| [22_gaussian_rounds.md](22_gaussian_rounds.md) | **Theorem 16**: another law for the auxiliary variables makes the second step of a round exactly Gaussian: **one solve per round** for the present density, no trajectory, no directions; reflections; inexact solves kept exact (Prop. 19); the kink of the form without burning (Prop. 18); tests on networks over time and of the cheap solver up to 4 096 nodes; the budget at $N=T=10\,000$. Refereed: reviews/06 |
+| [23_prices.md](23_prices.md) | **Prop. 20**: the solve of a round gives a price for every limit; their sums are quiet scores for all capacities at once, also scarce ones; a bound on the distance to the optimum for free; the capacity step with momentum |
 
 ## Verdict (2026-12-23)
 
@@ -90,8 +91,11 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_store_bound.py E T CELLS PRICES SIZE [WEIGHT] [SEED]` | 21: upper bound of the constant for all functions of a store's path | 1–80 s |
 | `scripts/check_store_exact.py E STEPS CELLS SIZE` | 21: the constant itself for 2 to 4 levels | s |
 | `scripts/check_gauss_rounds.py wall\|grid\|store\|node ...` | 22: rounds with a Gaussian second step, acceptance and passes | 5–30 s |
-| `scripts/check_gauss_network.py M T E K ROUNDS A [seg\|shift\|none] [SEED] [scarce]` | 22: the same on a grid with voltage law, stores and time | 5–300 s |
+| `scripts/check_gauss_network.py M T E K ROUNDS A [seg\|shift\|none] [SEED] [scarce] [left\|right]` | 22: the same on a grid with voltage law, stores and time | 5–300 s |
 | `scripts/check_kink.py A B0 K [ALPHA]` | 22 §22.8: the kink as a mixture of walls, against quadrature | 5 s |
+| `scripts/check_cheap_solver.py M T E K ROUNDS A [SEED] [scarce] [tight] [few] [tol=0.1]` | 22 §22.9: iterations with the cheap matrix, no factor of the year; with `tol` inexact solves and Prop. 19 | 5–300 s |
+| `scripts/check_dual_score.py M T E K ROUNDS A [SEED] [scarce] [lp]` | 23: prices of the solve against line draws and the linear program | 30 s |
+| `scripts/check_price_chain.py exact` / `chain WAY J T R K` | 23: price score against quadrature; capacity step with momentum | 100 s |
 | `scripts/check_langevin.py` | 14: variance with a lagging dispatch, noise, one gas unit | 3 s |
 | `scripts/check_lag_theorem.py` | 15, Theorem 13: both sides of all inequalities on a grid, 34 cases | 35 s on 8 cores |
 | `scripts/check_response_score.py` | 15, Prop. 14: four scores by quadrature; noise of the gas units' scores on recorded 40-node states | 2 s |

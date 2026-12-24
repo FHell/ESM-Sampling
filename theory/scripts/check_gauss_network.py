@@ -2,7 +2,7 @@
 
 Per step and node: angle, gas, dump; shed = load - wind - gas + dump - discharge - inflow >= 0; lines |b (th_i - th_j)| <= F; every fourth node a store with |discharge| <= P and 0 <= level <= E P.
 Between rounds, per store: one shift of the whole level; with seg also T/4 exact shifts of random level segments, balanced by gas or dump at the store's own node (chosen at random, not from the state).
-  python -I theory/scripts/check_gauss_network.py M T E K ROUNDS A [seg|shift|none] [SEED] [scarce]     grid M x M; A over-relaxation; scarce: gas capacity near the residual load
+  python -I theory/scripts/check_gauss_network.py M T E K ROUNDS A [seg|shift|none] [SEED] [scarce] [left | right]     left, right: start at the centre of a tilted cost (stores full or empty, gas moved to one side), report the arrival; grid M x M; A over-relaxation; scarce: gas capacity near the residual load
 """
 import sys, time
 import numpy as np, scipy.sparse as sp, scipy.sparse.linalg as sla
@@ -30,10 +30,12 @@ a0 = np.r_[np.concatenate([np.r_[F, F, np.zeros(N), G, np.zeros(N), load[s] - wi
 cg, cw = g0.uniform(70, 160, N), 5.; shed = np.zeros(A.shape[0]); shed[:T * r1] = np.tile(np.r_[np.zeros(r1 - N), np.ones(N)], T); gd = np.tile(np.r_[np.zeros(N - 1), cg, np.full(N, cw)], T); c = bd * (np.r_[gd, np.zeros(T * S)] + 3000 * (At @ shed))
 ig = lambda s, i: s * nin + N - 1 + i; iw = lambda s, i: s * nin + 2 * N - 1 + i; ie = T * nin
 x = np.zeros(n); x[ie:] = np.tile(Em / 2, T); x[:ie] = np.concatenate([np.r_[np.zeros(N - 1), G / 2, np.maximum(wind[s] + G / 2 - load[s], 0) + 20] for s in range(T)])
+side = np.where(np.arange(N) % m < m / 2, 1., -1.); tilt = ("left" in sys.argv) * 1. - ("right" in sys.argv); c0 = c - tilt * np.r_[np.tile(np.r_[np.zeros(N - 1), .3 * bd * cg * side, np.zeros(N)], T), np.tile(20 / Em, T)]
 for it in range(400):
-    u = A @ x + a0; g = c - At @ (1 / u); d = -sla.spsolve((At @ sp.diags(1 / u**2) @ A).tocsc(), g); dec = -g @ d; x = x + d / (1 + dec**.5)
+    u = A @ x + a0; g = c0 - At @ (1 / u); d = -sla.spsolve((At @ sp.diags(1 / u**2) @ A).tocsc(), g); dec = -g @ d; x = x + d / (1 + dec**.5)
     if dec < 1e-6: break
-side = np.where(np.arange(N) % m < m / 2, 1., -1.); half = np.where(t < T // 2, 1., -1.)
+it0 = it + 1
+half = np.where(t < T // 2, 1., -1.)
 obs = np.array([c, np.r_[np.tile(np.r_[np.zeros(N - 1), np.ones(N), np.zeros(N)], T), np.zeros(T * S)], np.r_[np.tile(np.r_[np.zeros(N - 1), side, -side], T), np.zeros(T * S)], np.r_[np.zeros(ie), np.ones(T * S)], np.r_[np.zeros(ie), np.kron(half, np.ones(S))], np.r_[np.zeros(ie), np.kron(half, side[st])]]); names = ["cost", "gas", "left-right", "mean level", "half years", "half years x left-right"]
 
 def segments(x, count):
@@ -55,7 +57,7 @@ def segments(x, count):
             if L < T: x[f1[0]] += f1[1] * z; x[f2[0]] += f2[1] * z
     return x
 
-u = A @ x + a0; tt = draw(rng.normal(size=len(a0))); X, acc = [], []; t0 = time.time()
+xs = x; u = A @ x + a0; tt = draw(rng.normal(size=len(a0))); X, acc = [], []; t0 = time.time()
 for it in range(R):
     tt = draw(-a * score(tt) + (1 - a * a)**.5 * rng.normal(size=len(u))); rho = tt / u; W = k * rho**2
     lu = sla.splu((At @ sp.diags(W) @ A).tocsc(), permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0., options=dict(SymmetricMode=True))
@@ -65,5 +67,6 @@ for it in range(R):
     tt = np.maximum(rho * u, 1e-9)
     if seg: x = segments(x, seg); u = A @ x + a0; assert u.min() > 0, u.min()
     X.append(obs @ x)
-X = np.array(X)[R // 5:]; ta = tau(X)
+X0 = np.array(X); X = X0[R // 5:]; ta = tau(X); first = obs @ xs
 print(f"{N} nodes, {S} stores of {Eh:g} steps, T {T}, n {n}, limits {len(a0)}, k {k:g}, A {a}, {seg} level moves per store{', scarce' if 'scarce' in sys.argv else ''}: accepted {np.mean(acc[R // 5:]):.2f}, {(time.time() - t0) / R * 1e3:.0f} ms per round\n   " + "; ".join(f"{nm} tau {ti:.0f}, {xi.mean():.5g} +- {xi.std() * (ti / len(xi))**.5:.2g}" for nm, ti, xi in zip(names, ta, X.T)))
+if tilt: print("   start, in standard deviations from the mean: " + ", ".join(f"{nm} {(f - xi.mean()) / xi.std():.0f}" for nm, f, xi in zip(names, first, X.T)) + "; rounds until within two: " + ", ".join(str(int(np.argmax(np.abs(X0[:, i] - X[:, i].mean()) < 2 * X[:, i].std())) + 1) for i in range(len(names))) + f"; accepted in the first 20 rounds {np.mean(acc[:20]):.2f}; Newton steps {it0}")
