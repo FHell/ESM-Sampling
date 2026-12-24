@@ -1,0 +1,6 @@
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x4096:4 P 4 8000 1 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x4096:4:short P 4 8000 1 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x4096:4 P 4 8000 2 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x4096:4:short P 4 8000 2 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x4096:4 P 4 8000 3 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x4096:4:short P 4 8000 3 dirs=local

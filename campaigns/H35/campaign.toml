@@ -61,6 +61,15 @@ core-hours. States: 90, 240, 670 and 960 MB per run, about 11 GB under /p/tmp.""
 resume = "A stopped run continues with the same chain up to round-off (exit 75, or the last 5 minutes)."
 analysis = "barrier/scripts/table_c.jl for each pair of starts; barrier/scripts/table_gt.jl for the synthetic grids"
 collect = "bash hpc/collect.sh H35"
+amendment_t = """
+2026-12-24, 06:56, after E55 (worst ratio C(V), docs/barrier_test.md) left the growth in T undecided: 1.98 to 4.35 (seasonal) and 2.06 to 3.18 (short) from
+16x64 to 16x1024. list_t.txt, 6 lines: 16x4096, seasonal and short, grid seeds 1-3, k = 4, followers anywhere, 8 000 rounds, the campaign's code.
+QUESTION: do the passes stay flat in T up to 4 096 steps, and does C(V) level off?
+PREDICTION: passes at most 1.5 times those at 16x1024 (75 %). C(V) below 6 for both stores (65 %).
+RULES: passes 16x64 -> 16x4096, a factor 64: R <= 2.5 compatible, >= 8 fails, error below R/4 (barrier_test.md section 4). C(V) by X2: growth over the
+whole range <= 1.5 supports, >= 3 refutes as written; reported beside it: the exponent between 1 024 and 4 096."""
+submit_t = """  L=../../../ESM-Sampling/campaigns/H35/list_t.txt
+  sbatch --array=1-6 -c 8 --time=16:00:00 hpc/jobs/cpu_array.sbatch H35 $L"""
 commit = "bbffe27e3e2be4dfa44994ef7eaa8dacc05cf7c3"
 created = "2026-12-24T03:27:32+01:00"
 code = "/p/projects/coen/esm/campaigns/H35/code"
