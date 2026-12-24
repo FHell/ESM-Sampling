@@ -520,3 +520,16 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 **The stuck start: cause and next step (12:02, theory session; the runs of H40 are not changed).** A force $c$ that the state does not yet balance moves the Gaussian mean by $cu^2/k$ at a limit with distance $u$. Where $cu>k$ the mean lies beyond the limit and every draw is refused. The tilt of the levels adds up over all later steps of the year, so the tilted centre is far too wrong for a hydro reservoir once the tilt is gone.
 - *Cure, to be built after the first evaluation of H40:* warm-up rounds with a shortened step of the mean (no distance may shrink by more than about half per round), without shift and pairs and without the test by $w$, until five rounds running need no shortening; from then on the exact round. The warm-up only makes the start, so it need not be exact; its rounds are counted as part of the arrival and left out of every mean.
 - To be run then: from A and B directly, without line draws (4 lines); that would also give arrival times that can be compared with H35 and H36.
+
+**Interim numbers of H40 (12:25, about 1 300 of 7 000 rounds, not the judgement; burn-in 50; errors 20 to 60 %).** τ in rounds; start A, B after the 150 rounds of line draws. In brackets the passes of line draws with $k=4$ (H35, H36).
+
+| | $k$, $\alpha$ | accepted | cost | dump | slowest of the five |
+|---|---|---|---|---|---|
+| burning form | 30, 0 / 0.7 / 0.85 | 0.80 | 54 / 18 / 14 | 60 / 29 / 3 | 61 / 34 / 28 (27) |
+| | 34, 0 / 0.7 / 0.85 | 0.95 | 50 / 13 / 8 | 69 / 7 / 7 | 69 / 29 / **21** (27) |
+| without burning | 30, 0 / 0.7 / 0.85 | 0.85 | 12 / 18 / 9 | 89 / 29 / 46 | 89 / 38 / 46 (22) |
+| | 34, 0 / 0.7 / 0.85 | 0.95 | 22 / 9 / 7 | 90 / 31 / 28 | 90 / 31 / **28** (22) |
+
+- The reflection pays, as predicted: about threefold. The means agree with H36: gas 487.723 ± 0.002 against 487.7232 ± 0.0005 TWh, dump 35.404 ± 0.015 against 35.402 ± 0.003 ($k=34$, $\alpha=0.85$).
+- Random directions take 70 to 110 rounds, no fewer than with line draws (61 to 71).
+- *Tilted starts without a warm-up:* runs of up to 1 271 refusals. Of the four pairs only one has arrived so far (without burning, $\alpha=0.7$, after 114 rounds). So the plain centre is no start for the rounds; the damped warm-up is being built.
