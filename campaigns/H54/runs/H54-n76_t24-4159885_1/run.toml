@@ -1,0 +1,39 @@
+[[attempt]]
+run_id = "H54-n76_t24-4159885_1"
+campaign = "H54"
+config = "campaigns/H54/configs/n76_t24.toml"
+config_sha = "d07d1d992026ddea"
+commit = "9e296cc1fd51cacdf332d39607bf6113b2a0b244"
+julia = "1.12.2"
+data = "data/processed/model76.h5"
+data_sha = "a6b7531b220c0030"
+mode = "script"
+reactant = "cpu"
+command = "julia --project=. -t 16 barrier/scripts/near_optimal.jl /p/tmp/hellmann/esm/runs/H54/H54-n76_t24-4159885_1/config.toml data=/p/projects/coen/esm/campaigns/H50/data/free_n76_t24.jls dir=/p/tmp/hellmann/esm/runs/E68/h54 factor=3.4 tol=1e-3 most=500 count=off"
+job_id = "4159886"
+array_task = "1"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c05"
+cpus = 16
+threads = "julia 16, blas 1, omp 1, lp 16"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-12-25T00:22:48+01:00"
+end = "2026-12-25T00:25:16+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "00:02:28"
+max_rss = "4187272K"
+total_cpu = "11:08.779"
+energy_j = "97520"
+outputs = [
+    "config.toml 516",
+    "run.toml 985",
+    "config.orig.toml 585",
+    "run.log 9639",
+]
+
