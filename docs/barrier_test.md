@@ -425,19 +425,20 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 
 **Predictions.** Arrival within 150 rounds at every size (75 %). Passes at most 2 times H36's (65 %); the growth in N compatible (65 %). The scarce units' score has a noise of 0.1 to 0.5 annual capital costs per state (60 %).
 
-**First results (2026-12-24, 10:44; 40 nodes complete, 76 at 2 600 to 3 800 of 6 000 rounds; 3 h and 256 nodes running).**
+**Results so far (2026-12-24, 13:17; 40 and 76 nodes complete; 3 h at 4 900 to 6 000 of 6 000 rounds, 256 nodes at about 1 900, both to be judged when complete).**
 
 | | 40 nodes, optimal | ample (H36) | 76 nodes, optimal | ample (H36) |
 |---|---|---|---|---|
 | rounds to arrive | 97 | 62 | 255 | 78 |
-| slowest of the five, passes | 42 ± 11 (PHS contrast) | 22 ± 3 | 42 ± 9 | 17 ± 2 |
-| cost, passes | 13 | 9 | 12 | 8 |
-| scores, 90 % quantile of τ, rounds | 14.1 ± 0.4 | 14.9 ± 0.3 | 16 ± 1 | 14.8 ± 0.3 |
+| slowest of the five, passes, two seeds | 42 ± 18, 43 ± 12 (pumped storage contrast) | 22 ± 3 | 35 ± 23, 37 ± 9 | 17 ± 2 |
+| cost, passes | 13 | 9 | 11 | 8 |
+| scores, 90 % quantile of τ, rounds | 14.1 ± 0.4 | 14.9 ± 0.3 | 14.7 ± 0.4 | 14.8 ± 0.3 |
 
-- *Scores:* mixing is shown by the rule at both sizes and both seeds. (An evaluation at 09:45, before the 40-node runs had ended, had 2 of 22 contrasts at 3.2 errors in seed 1; the complete runs have none above 2.7.)
-- *Slowest total:* 1.9 ± 0.6 and 2.4 ± 0.6 times the passes of H36: around the limit of 2 at 40 nodes, above it at 76, below 4. The slow one is the pumped storage contrast, where H36 had hydro.
+- *Scores:* mixing is shown by the rule at both sizes and both seeds; at 76 nodes none of 395 scores and none of 26 contrasts is beyond 3 errors. (An evaluation at 09:45, before the 40-node runs had ended, had 2 of 22 contrasts at 3.2 errors in seed 1.)
+- *Slowest total:* 1.9 ± 0.6 times the passes of H36 at 40 nodes, 2.1 ± 0.7 at 76: around the limit of 2, below 4; undecided by its error.
 - *Arrival* within 150 rounds: right at 40 nodes, wrong at 76.
 - Gas scores have a noise of 0.31 (40 nodes, median) and 1.1 (76) annual capital costs per state. Many units have next to no capacity at the optimum; their scores are dominated by the volume term $T/(\beta k)$ and are large (up to 200). The scarce units with real capacity have to be looked at apart; open.
+- *3 h, interim:* the pumped storage contrast takes 157 ± 55 and 108 ± 41 passes, arrival 210 and 175 rounds.
 
 ### Far moments, step 1: are they worth building? Settings and rule, stated before the data (E59, 2026-12-24, 09:47)
 **Why.** With followers anywhere the passes behave, but a chain draw at 256 nodes sums over all limits of every step it moves: the work per pass grows like $N^2T$. Shorter or random reach saves work and pays with passes (E56). theory/18 §18.3 proposes to keep the long directions and to make their draws cheaper: a store has its own followers near by and shares $q$ common far responses with the stores of its region; the far limits enter a draw through a few moments per region and step, with a bound that decides the draw, and the full sum is evaluated only when the bound does not decide.
@@ -540,3 +541,14 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - *E62, two pairs, 400 rounds: the chains approach but do not meet.* The root mean square difference falls from 2.6 to about 0.6 in a few tens of rounds; its smallest value is 0.30 (0.1 asked), the largest single difference stays above 3.6 (1 asked). Best median of the slowest kind 0.25. **"Shown" by X15 is not met.** Whether "not shown" applies is open: in 31 to 42 of the 400 rounds only one chain accepts, which drives them apart again (to 0.6 to 1.2), but in the quiet stretches the fall also slows down near 0.3.
 - Last to meet: levels of hydrogen, pumped storage and batteries (medians 0.25, 0.21, 0.15). Large reservoirs are among the first (0.009). X15's prediction: right for pumped storage, wrong for reservoirs.
 - *Next (campaign H41, submitted):* the four starts with warm-up over 7 000 rounds; two pairs at $k=40$, where refusals should be rare, over 1 200 rounds.
+
+### Store walls that are implied: settings and rule, stated before the code and the data (E63, X16 of the theory session, theory/26, 2026-12-24, 13:17)
+**Why.** What is left slow in H40 are single store levels (about 35 rounds) and random directions (90 to 120). Every step draws new variables for "level ≥ 0" and "level ≤ full" although neighbouring steps say nearly the same; together they hold the level in place, more so the longer the year.
+
+**What.** The variables of the charge and release limits are drawn first. Then, over the steps of the year from coarse to fine, a level limit gets a variable only if no level limit drawn so far implies it by $z$ standard deviations. The decision looks at the variables only, never at the state, and all limits are checked in the accept test: exact (theory/26, Prop. 22). $z=5$, $k=50$ for the level limits, the two bias tables of theory/26 §26.2.
+
+**System.** Real 40 nodes × 24 h, $k=34$, $\alpha=0.85$, otherwise as H40, starts A and B, both forms; reference: the same lines of H40 (all level limits).
+
+**Predictions** (theory session, by message at 13:15, before data): single reservoir levels and the hydro contrast at least 1.5 times faster (65 %); the slowest random direction at least 1.3 times (45 %); accepted not lower by more than 0.03 (75 %). Nothing is expected for batteries and pumped storage of 6 h at daily steps.
+
+**Rule.** *Kept* if the means agree with H40, H35 and H36 within three errors and the slowest single level is at least 1.5 times faster without a loss of acceptance above 0.03; *dropped at daily steps* if neither the levels nor the random directions gain 1.3 times. Between: the theory session decides. Beside it: which coordinates carry the slowest random directions.
