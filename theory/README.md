@@ -117,6 +117,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_price_function.py small \| network M T E K ROUNDS A SEED [...] \| steps M T E K 1 A SEED` | 29: price function against exact volumes and long runs, independent draws, steps per draw | 1–5 min |
 | `scripts/check_weight_exponent.py exact \| polytopes N M \| walls N M CASES \| hinge \| hot M T E K 1 A SEED r=R ref=GLOB` | 29 §29.8: which weights; response on balls, cubes, simplices, random polytopes, capacities hotter than the dispatch | 10 s to 5 min |
 | `scripts/check_weights_network.py sums \| walls M T E K 1 A SEED e=E tl=SECONDS` | 29 §§29.8, 29.9: draws and exact weights on the toy grids against exact rounds | tl |
+| `scripts/check_momentum_gain.py T CHAINS CV CG EM ROUNDS K [ALPHAS]` | 22 §22.11: what the reflections gain for a slow store, by $k$ and $\alpha$ | 1–3 min |
 | `scripts/check_kink_draws.py T CHAINS CV CG EM E ROUNDS [own \| own1 \| sharedN]` | 29 §29.10: draws for a store that cannot charge and release at once, against a transfer matrix | 0.5–2 min |
 | `scripts/check_langevin.py` | 14: variance with a lagging dispatch, noise, one gas unit | 3 s |
 | `scripts/check_lag_theorem.py` | 15, Theorem 13: both sides of all inequalities on a grid, 34 cases | 35 s on 8 cores |

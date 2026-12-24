@@ -13,7 +13,9 @@ Status: Theorem 16 refereed and correct ([reviews/06](reviews/06_gaussian_rounds
 - **Solves with the cheap matrix:** 20 to 35 iterations at 256 toy nodes and up to 64 steps, more with more steps (50 to 60 at 128) and with colder temperatures; joint blocks for the stores of a region halve that or better (§22.9).
 - **Network with voltage law, stores and time** (up to 100 nodes or 384 steps, 50 000 limits): 4 to 30 rounds of one solve with the walls of 26 (up to 56 without), no visible growth with either (§22.4).
 - **The kink of the form without burning** can be written as a mixture of walls, so it becomes one more linear limit per store and step and costs little in the accept test (§22.8, exact).
-- *Not shown:* the number of rounds beyond the real 40 nodes, the number of iterations at $10^4$ nodes and steps.
+- **The price of a safe accept test is $\sqrt k$, not $k$**, with $\alpha\approx1-0.85/\sqrt k$ (§22.11, measured). A slow store bounces inside a cage after about three rounds; more memory does not help it.
+- **Real grids, 40 to 256 nodes and 365 to 2 920 steps (H45):** the capacity scores need 1.24 times the rounds in $N$, 1.03 times in $T$; 25 to 32 rounds everywhere (§22.11).
+- *Not shown:* the number of rounds at larger sizes and with both sizes large, the number of iterations at $10^4$ nodes and steps.
 
 ## 22.1 The budget at $N=T=10\,000$
 $6\cdot10^8$ coordinates, some $10^9$ limits. Entries of the factors of all steps: about $10^{10}$ (square grid with 61 per node for the angles, counted, plus about 40 for the rest as on the real 256 nodes): 80 GB in double precision, 40 in single. One solve with the cheap matrix (20 §20.5): $4\cdot10^{10}$ operations. New factors: about $10^{12}$.
@@ -215,3 +217,34 @@ The excess cost of a typical state is at most $n/\beta$, and near that (23, Prop
 
 - **The iterations do depend on it**, at 128 steps even more (60 to 196 from $q=1$ to 10): the stores exchange among each other for nearly nothing while their sum is stiff, and a chain per store does not know the difference. So one chain per store is not enough for colder runs; joint blocks for the stores of a region repair most of it (§22.9).
 - Newton steps to the first state: 25, 31, 39, 44. At $q=1\,000$ it needed a warm-up of 12 to 21 rounds besides (§22.5).
+
+## 22.11 What the reflections can gain, and what they cannot
+Added 2026-12-24, night. Check: `scripts/check_momentum_gain.py` (one store of 29 §29.10, started from exact draws). Measured and explained by scaling, not proved.
+
+$C$: variance of a slow coordinate $v$ in one Gaussian draw, $R=\mathrm{Var}(v)/C$. Without reflections $\tau\approx2R$ (random walk). $C$ is proportional to $1/k$, so $R$ grows like $k$, the price of a safe accept test.
+
+**Toy, seasonal contrast of one store** (90 steps, 5 full hours of power):
+
+| $k$ | $R$ | $\tau$, $\alpha=0$ | $\tau$ at the best $\alpha$ | best $\alpha$ | $(1-\alpha)\sqrt k$ |
+|---|---|---|---|---|---|
+| 34 | 140 | 377 | 60 | 0.80 to 0.85 | 0.9 to 1.2 |
+| 136 | 585 | (longer than the run shows) | 117 | 0.93 | 0.8 |
+| 544 | 2 360 | – | 226 | 0.97 | 0.7 |
+
+- **With the right $\alpha$ the price of $k$ is $\sqrt k$, not $k$:** $\tau\approx c\,R/\sqrt k$, $c$ = 2.3 to 3 at 90 steps, 3 to 4.5 at 365 steps. Best $\alpha\approx1-0.85/\sqrt k$: 0.85 at $k=34$, as used; 0.88 at $k=48$.
+- **Why.** For large $k$ a round is one time step of length $1/\sqrt k$ of a motion with velocity in the metric $A^\top U^{-2}A$ and friction $(1-\alpha)\sqrt k$ (formal limit). That motion has relaxation times of its own, set by the polytope alone.
+- **Why not more.** The velocity does not live as long as $\alpha$ allows. Correlation of successive steps of the contrast at $k=34$, $\alpha=0.85$, lags 1, 2, 3, 5, 8: 0.69, 0.31, 0.04, −0.17, −0.10, while $\alpha^{\text{lag}}$ is 0.85, 0.72, 0.61, 0.44, 0.27. The store runs into the walls of its present cage after about $\sqrt k/2$ rounds and bounces back. The cage moves only as the other coordinates rearrange. More memory makes it swing, not travel.
+
+**The real 40 nodes show the same** (my reading of the recorded series of H45, H47, H48; $k=32$, $\alpha=0.85$). $R$ from the steps (3.7 times spread²/step², the ratio found on the toy; for the largest store it gives 118 to 192, the measuring session's direct value is 123 and 162):
+
+| store, without pairs in time | steps, correlation at lag 1, 2, 3, 5 | $2R$ | $\tau$, two seeds | $c$ |
+|---|---|---|---|---|
+| largest pumped store, ample | 0.50, 0.06, −0.06, −0.08 | 270, 240 | 140, 159 | 6, 8 |
+| the same, optimal capacities | 0.43, −0.02, −0.07, −0.06 | 350, 380 | 159, 322 | 5, 9 |
+| largest reservoir, ample | 0.64, 0.22, −0.03, −0.17 | 220, 250 | 114, 124 | 6, 6 |
+| two more reservoirs, ample | 0.61, 0.18, −0.05, −0.15 | 100 to 200 | 28 to 64 | 2 to 4 |
+
+- So the reflections help the large pumped store by a factor 1 to 2 only, the reservoirs by 2 to 5. Its velocity is lost sooner, and the backward steps last longer. No setting of $\alpha$ repairs that.
+- *With pairs in time* its steps are ten times larger in variance (ample), but every step is followed by backward ones up to lag 8, so $\tau$ falls only by 4 to 5.
+
+**What it means at $N=T=10\,000$.** $k$ must grow like the logarithm of the number of limits (§22.2): 48 instead of 32 costs a factor 1.2. The capacity scores without pairs need 25.7, 28.6, 31.8 rounds at 40, 76, 256 nodes and 26.5 at eight times the steps (H45, 90 % quantile, `docs/barrier_test.md`); $k$ was 32, 33, 35 and 36, which by $\sqrt k$ alone gives 1.05 of the growth 1.24 in $N$ and all of the 1.03 in $T$. Continued as a power of $N$ or as a logarithm that is 45 to 55 rounds at $N=T=10\,000$. *An extrapolation by a factor 40 in $N$, from systems where only one of the two sizes was large.*
