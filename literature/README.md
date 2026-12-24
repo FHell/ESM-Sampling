@@ -1,6 +1,6 @@
 # Literature: n log n sampling and what is near our problem
 
-48 papers from arXiv (2026-12-22/23). The PDFs are not versioned; `ids.txt` lists arXiv id and file name (`https://arxiv.org/pdf/<id>`). What they give for the dispatch is worked out in [../theory/](../theory/README.md).
+49 papers from arXiv (2026-12-22 to 24). The PDFs are not versioned; `ids.txt` lists arXiv id and file name (`https://arxiv.org/pdf/<id>`). What they give for the dispatch is worked out in [../theory/](../theory/README.md).
 **Read**: C = the statements and the proof used were read closely; S = the statement used was read; A = abstract, or skimmed only, not relied on in a proof.
 
 ## Exchange walks with one conservation law (the "n log n proofs")
@@ -70,7 +70,7 @@
 | Klartag 2023, [2303.14938](https://arxiv.org/abs/2303.14938) | KLS up to √log n: a log-concave law with unit covariance has a Poincaré constant O(log n), without smoothness | A |
 | Kook et al. 2022, [2202.01908](https://arxiv.org/abs/2202.01908), [2210.07219](https://arxiv.org/abs/2210.07219) | Riemannian HMC with a barrier in polytopes: rates that do not depend on their shape, polynomial in the dimension | A |
 | Beskos et al. 2010, [1001.4460](https://arxiv.org/abs/1001.4460) | Hamiltonian Monte Carlo in high dimension: step size $n^{-1/4}$ for independent coordinates, best acceptance 0.651 (theory/19) | A |
-| Chen, Gatmiry 2023, [2304.04724](https://arxiv.org/abs/2304.04724) | Hamiltonian Monte Carlo with accept test: about $n^{1/4}$ gradients from a warm start for smooth enough laws with isoperimetry (theory/19) | A |
+| **Chen, Gatmiry 2023, [2304.04724](https://arxiv.org/abs/2304.04724)** | Hamiltonian Monte Carlo with accept test: about $n^{1/4}$ gradients from a warm start, if the second derivative changes little in the Frobenius norm (Theorem 1, Corollary 1, Lemma 3). Carries Theorem 14 of theory/20 | S |
 
 ## Line expansion
 | paper | gives | read |

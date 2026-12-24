@@ -76,3 +76,5 @@ What the solvers do *not* offer: blocks in time with a small border as in PIPS-I
 2. **Prop. 18 as a theorem of mixing:** replace step 2 of Theorem 8 by the trajectory. With $k\ge C\log m$ the curvature stays within a constant of $M$, and the known $n^{1/4}$ results should apply after rescaling by $M$. Expected: $\tilde O(n^{1/4})$ solves per independent sample for $b>0$, instead of $\tilde O(n)$ draws. Probably the easiest complete theorem on this list, but for the density with the factor only.
 3. **$K_t$ with followers anywhere, bounded in $N$** (HANDOVER §4.C): decides the bound of the solver and of $\hat M$.
 4. **Theorem 8 with an average instead of a maximum over the limits** (§4.B): explains why $k=4$ to 8 is enough.
+
+**Outcome of items 1 and 2** (2026-12-24, the list is unchanged). *Item 2 is proved* ([20](20_trajectory_theorem.md), Theorem 14), and its inner step also covers $b=0$. *Item 1 as stated is false* ([21](21_one_store.md) §21.4: uniform pairs fail if few steps are free). With Gamma variables on fewer limits it is proved for a constant price (Theorem 15) and computed for others.

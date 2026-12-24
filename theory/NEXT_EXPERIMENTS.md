@@ -1,7 +1,7 @@
 # Next steps: approaches, and the experiments that would decide between them
 
 2026-12-24. For an agent that sets up the experiments and does not know the earlier conversations. Rules of the project: [../CLAUDE.md](../CLAUDE.md). The mathematics: [HANDOVER.md](HANDOVER.md). The running test of the new sampler: [../docs/barrier_test.md](../docs/barrier_test.md) (E51). The present sampler: [../docs/move_ladder.md](../docs/move_ladder.md).
-The labels X0 to X11 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
+The labels X0 to X12 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
 All predictions and rules below were written before the data. They are not edited afterwards; outcomes go below them.
 
 ## In short
@@ -69,6 +69,7 @@ I and II belong together: I alone stops at about 1 000 nodes. III is the fallbac
 | **X9** | the same scores from the zoom expansion, without a fine model of the whole | the solver of X8 | minutes to an hour | V |
 | **X10** | iterations of the local solver on the way to the optimum, capacities included | X4, the solver of X8 | minutes at 40 nodes, a campaign at 256 | VI |
 | **X11** | one trajectory for all coordinates per round instead of the pass | the prototype, states of H36 | minutes at 40 nodes, a campaign at 76 and 256 | II |
+| **X12** | the level of a store: a whole path at once, or pairs by room, against uniform pairs | one-node systems of E51 | under 1 h | I |
 
 ### X0. Additions to the 40-node test (E51, stage C)
 Its settings and rules are fixed and stay as they are. To add before the long runs start (the script keeps the last state only):
@@ -257,6 +258,21 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 
 **What the theory does with it.** Go on: Theorem 8 with the trajectory, and windows in time to remove the factor $T^{1/4}$. Stop because of rare close limits: the smaller variant in a subspace (19 §19.3).
 
+### X12. The level of a store
+**Question.** What moves a store's level best at $b=0$? (Added 2026-12-24, [21](21_one_store.md): uniform pairs can fail, and the level limits are what slows the rounds.)
+
+**Set-up.** The one-node systems of E51 (short and seasonal store, $T=64$ to 4 096), $k=4$, two far starts. *One system more:* the short store with prices that press it to full power at all steps but two, these $T/4$ apart. Arms, each with the rounds and the pass as they are:
+1. shift and uniform pairs (today);
+2. shift and pairs drawn by room: partner in proportion to the mean room of its power limits, from the burn-in, then frozen;
+3. the whole path on a lattice, $\Delta=D/4$, once per store and round (21 §21.5), without shift and pairs;
+4. as a control: $k(D/E)^2$ on level limits, no shift, no pairs, 1 and 4 passes per round.
+
+**Prediction.** *New system:* arm 1 grows in proportion to $T$ (75 %), arms 2 and 3 stay flat (70 %). *Systems of E51:* arms 1 and 2 within 30 % of each other (80 %); arm 3 needs at most half the passes of arm 1 for the slowest observable (55 %). Arm 4 with one pass grows more than 5-fold (80 %), because the same kind of arm did in E51.
+
+**Rule.** Arm 2 replaces arm 1 if it is flat on the new system and at most 20 % slower elsewhere. Arm 3 replaces both if at $T=4\,096$ it needs fewer seconds per independent sample; then the same at 40 nodes.
+
+**What the theory does with it.** Arm 3 good: the proof is tried for rounds plus path draws. Arm 3 no better: what remains slow is not the level, and X2 has to name it.
+
 ## 4. Order
 1. **Now:** X0; X3 and X4 in one script; X7.
 2. **Next:** X1 with X2 on its states. X8 once X0 has states, then X9 and X10 with its solver. (X10 needs no states: it can go first if the optimiser matters more.)
@@ -285,7 +301,8 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 - State prediction and rule before the data. Report failures of the predictions above as such.
 
 ## 6. What the theory does meanwhile
-- **One store, prices given, $b=0$:** the level path is a random walk between two walls with bounded steps. Claim to prove: with the shift and $T$ random pairs $C\le c\log T$. The function from X2 on the one-node systems shows where a proof has to be careful.
+- ~~One store, prices given, $b=0$, with the shift and $T$ random pairs.~~ Done on 2026-12-24 in another form ([21](21_one_store.md)): the claim with uniform pairs is false; proved without Gamma variables on the level limits, for a constant price.
+- **All prices, then several stores**, by the same proof.
 - **One step on a grid, $b=0$:** is the constant bounded for exchanges along tight lines? Theorem 9 shows what must not be used.
 - **Prop. S with averaged instead of worst $K_t$**, if X4 finds few bad functions.
 - **Capacities as variables** in the same rounds (12 §12.4): one small test later, the capacity of the gas unit of a one-node system as a further coordinate, $T=64$ to 4 096.
