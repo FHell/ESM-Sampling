@@ -1,9 +1,9 @@
 """Capacities AND dispatch in one Gaussian draw per round, solved without a factor of the year (theory/28). Grid with voltage law, stores at a quarter of the nodes; gas, wind, store power and lines free; one temperature
 (law exp(-beta cost) on the joint polytope, theory/23 par. 23.5). Exact factors of the steps; conjugate gradients on (levels, capacities); preconditioner: per tile of nodes its levels (chain over the year) and its capacities (border) together.
 First the centre by damped Newton steps, then ROUNDS exact rounds from it (too few for averages; the cost is printed to compare variants).
-  python -I theory/scripts/check_capacity_solver.py M T E K ROUNDS A [SEED] [cold=Q] [region=W] [cap=diag|tile|full] [apart] [few] [lp] [spec] [draws [tol=1e-1] [plainstep]]
+  python -I theory/scripts/check_capacity_solver.py M T E K ROUNDS A [SEED] [cold=Q] [region=W] [cap=diag|tile|full] [apart] [few] [lp] [spec] [draws [tol=1e-1] [plainstep] [e=0]]
     cold: factor on beta; region: side of the tiles; apart: levels and capacities preconditioned separately; few: gas mostly at an eighth of the nodes; lp: optimum by HiGHS; spec: eigenvalues of the preconditioned matrix, bound from single steps, second levels (dense)
-    draws: volumetric centre and ROUNDS independent draws of capacities and dispatch with random weights (theory/29), tol: accuracy of the conjugate gradients, plainstep: one solve per step instead of two
+    draws: volumetric centre and ROUNDS independent draws of capacities and dispatch with random weights (theory/29), tol: accuracy of the conjugate gradients, plainstep: one solve per step instead of two, e: exponent of the weights in the metric (29 par. 29.8), 0.35 is best
 """
 import sys, time
 import numpy as np, scipy.sparse as sp, scipy.sparse.linalg as sla, scipy.linalg as sl
@@ -119,8 +119,8 @@ if "draws" in sys.argv:                                                         
         return z, V, lam, 999, its
     TOT = []; z = (x, e, c); U = slack(*z); lam = [1 / u for u in U]; w = [np.ones_like(u) for u in U]; iv, ip_, tr = [], [], []; t0 = time.time()
     for p_ in range(8):                                                                    # the averages start afresh after three passes: the geometric mean damps the first ones but makes the weights 7 % too small, and the excess cost with them
-        Yr = Year(*(1 / u**2 for u in U)); new = [0 * u for u in U]
-        for j in range(6): dz = Yr.solve(back(*(rng.normal(size=u.shape) / u for u in U)), 1e-5); ip_.append(Yr.its[2:]); new = [i + (v / u)**2 / 6 for i, v, u in zip(new, lin(*dz), U)]
+        PE = float(opt('e', '0')); mt = [np.maximum(i, 1e-9)**PE / u**2 for i, u in zip(w, U)]; Yr = Year(*mt); new = [0 * u for u in U]
+        for j in range(6): dz = Yr.solve(back(*(rng.normal(size=u.shape) * u for u in [j**.5 for j in mt])), 1e-5); ip_.append(Yr.its[2:]); new = [i + v**2 * u / 6 for i, v, u in zip(new, lin(*dz), mt)]
         new = [np.maximum(i, 1e-3) for i in new]; w = new if p_ == 0 else [(i * j)**.5 for i, j in zip(w, new)] if p_ < 3 else [i + (j - i) / (p_ - 2) for i, j in zip(w, new)]; z, U, lam, n_, it_ = pd(w, z, U, lam, .3); tr.append(n_); iv += it_
     print(f"   volumetric centre: steps {tr}, weights sum {sum(i.sum() for i in w):.0f} of {T * nin + T * S + d}; {time.time() - t0:.0f} s", flush=True); sh_ = [np.minimum(1, 2 * i) for i in w]; st_, itd, co = [], [], []; TOT.clear()
     for i in range(R): g_ = [np.maximum(rng.gamma(j) * q / j, 1e-6) for j, q in zip(sh_, w)]; q1 = pd(g_, z, U, lam, .1); st_.append(q1[3]); itd += q1[4]; co.append(((cin * q1[0][0]).sum() + ck @ q1[0][2] + const) / bd * 24 / 1e6)

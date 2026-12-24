@@ -1,14 +1,15 @@
 # 29. The dispatch without mixing: a price function and random weights
 
-2026-12-24. Status: Propositions 26 and 27 proved here and refereed ([reviews/09](reviews/09_price_function.md)); its repairs are taken in, the lower bound in 26 (2) is the referee's. How close the results are to the flat law is measured on toys only (grids of 9 to 25 nodes with voltage law, stores, lines; `scripts/check_price_function.py`). Nothing on the real system yet.
+2026-12-24. Status: Propositions 26 and 27 proved here and refereed ([reviews/09](reviews/09_price_function.md)); its repairs are taken in, the lower bound in 26 (2) is the referee's. Proposition 28 (§29.8, added the same evening) is checked numerically, not refereed. How close the results are to the flat law is measured on toys only (grids of 9 to 25 nodes with voltage law, stores, lines; `scripts/check_price_function.py`). Nothing on the real system yet.
 
 ## In short
 - **One convex problem gives the averages of the dispatch without sampling.** Its solution, the *volumetric centre*, has the mean of every coordinate to within 0.01 to 0.15 spreads, slow stores included, and its curvature gives their spreads, mostly within 7 % (store levels at the cost optimum up to 27 % too wide). The prices of the capacities come out right to within 0 to 10 % of the capital cost on average per kind; worse only at a temperature five times above the base (lines 40 %).
 - **Independent draws of the dispatch by solving, not by mixing.** Give every limit a random weight and go to the centre with these weights. With weights made from the leverages, 240 such draws have the means of long runs to about 0.1 spreads with a noise of 0.08, and spreads right within 7 % (levels up to 21 % too wide; total cost up to 0.6 spreads off). A few exact rounds repair the rest.
 - **One draw takes 4 to 7 solver steps** (one matrix, two solves each), from 9 to 196 nodes and from 24 to 1 536 steps. Extrapolated to $N=T=10\,000$: about 10. With conjugate gradients 100 to 160 iterations in all, *without growth from 25 to 256 nodes*, as many as 12 rounds (§29.4).
 - **It works for capacities and dispatch together** at one temperature: independent joint draws, cost right to 1 to 2 % of its excess over the optimum.
+- **Better weights (§29.8, use these):** leverages taken in the metric $w^{0.35}/u^2$ instead of $1/u^2$. Same cost, one more factor in the code; the error of the total cost falls from up to 1.05 to at most 0.24 spreads, everything else stays or improves.
 - If this holds on the real system, slow stores no longer matter: no quantity of the dispatch has to relax. What remains to mix is the capacities, a small convex problem.
-- *Limits:* no theorem says how close the draws are to the flat law. The joint density of a draw and its prices is known exactly, that of the draw alone only as an integral; the error of a large system can only be measured. Total cost is the worst quantity (up to 0.6 spreads off).
+- *Limits:* no theorem says how close the draws are to the flat law. The joint density of a draw and its prices is known exactly, that of the draw alone only as an integral; the error of a large system can only be measured. Total cost is the worst quantity (up to 1 spread off with the plain leverages, 0.2 with the better weights). *Capacities much hotter than the dispatch:* the centre gives single capacities to 0.1–0.3 spreads, but random weights make sums over many capacities too narrow (§29.8).
 
 ## 29.1 The price function
 Dispatch $x\in\mathbb R^n$, distances $u=Ax+b(\kappa)>0$ ($m$ limits, $b$ linear in the capacities $\kappa$, $A$ of full column rank), density $e^{-c\cdot x}$, $\beta$ inside $c$; $Z(\kappa)$ its integral, assumed finite. Leverages: $\sigma_i(u)=P_{ii}$, $P=U^{-1}A\,(A^\top U^{-2}A)^{-1}A^\top U^{-1}$, a projection, so $0\le\sigma_i\le1$, $\sum\sigma_i=n$.
@@ -117,5 +118,69 @@ Compared: one independent state by rounds costs $2\tau\approx60$ to 300 solves o
 - *$\log Z+V\ge n$* (proved: $n\log2$).
 - *The form without burning* has a factor $e^{a|d|}$ per store and step (22 §22.8). No linear or convex extension can keep its law exactly (Prékopa). An approximation, the kink replaced by $a$ times the expected sign of $d$ under a normal law with the spread of the random solves, was tried on five toys with $a|d|$ around 1: better than ignoring the kink in two, worse in three. Test the form that can burn first; for the other form use the draws as starts of exact rounds.
 - *An exact sampler in the weights.* By Prop. 27 the flat law in the variables $g$ is a product of exponentials times $1/J$. If $1/J$ couples distant weights weakly, chains in $g$ mix in a time independent of size by standard perturbation arguments. The slow store directions are fast in $g$. One accept test for all weights at once would need tiny steps; a local test needs the change of $J$ under one weight.
-- Better recipes for the weights; total cost is the quantity to watch.
+- *Why the exponent is about 0.35 to 0.5* for so different polytopes, and a rule that finds it per limit (§29.8).
 - The real system: X21, X22 in [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md).
+
+## 29.8 Which weights: an exponent between two known centres
+Added 2026-12-24, late. Checks: `scripts/check_weight_exponent.py`, option `e=` in the other two.
+
+The volumetric centre counts a limit that is there ten times ten times when it forms its metric $A^\top U^{-2}A$. The largest inscribed ellipsoid does not. Between them lies a family: for $0\le e<1$ let $w=w(u)$ solve
+
+$$w_i=\frac{w_i^e}{u_i^2}\;a_i^\top M^{-1}a_i,\qquad M=A^\top U^{-1}W^eU^{-1}A,\qquad V_e(\kappa)=\min_x\,c\cdot x+\tfrac12\log\det M .$$
+
+These are the Lewis weights of $U^{-1}A$ with $p=2/(1-e)$, known from [interior point methods](https://arxiv.org/abs/1910.08033) as a barrier. $e=0$ is §29.1, $e\to1$ the ellipsoid.
+
+**Proposition 28.** Let $P$ be the projection $W^{e/2}U^{-1}A\,M^{-1}A^\top U^{-1}W^{e/2}$, so $P_{ii}=w_i$, and $R=W^{-1}(P\circ P)$.
+1. $w$ is unique, $\sum w_i=n$. $V_e$ is convex in $\kappa$, with prices $p=w/u$, $A^\top p=c$, $\nabla V_e=-(\partial b/\partial\kappa)^\top p$: all of 26 (1) holds. The curvature in $x$ is $A^\top U^{-1}W\big(1+2[(1-e)+eR]^{-1}(1-R)\big)U^{-1}A$.
+2. $\log Z+V_e\le n+\frac{1-e}2\sum w_i\log\frac1{w_i}$.
+3. *Response to a small cost* (the inverse curvature at $c=0$, to be compared with the covariance of the flat law): on cubes and simplices exact for $e=0$, too small by $\frac{3(1-e)}{3-e}$ and $\frac{(n-e)(n+2)}{n(n-e+2)}$ otherwise. On a ball (all tangent planes as limits) exact for $e=\frac{n-1}{n+1}$, i.e. $p=n+1$, and too large by $\frac{n+2}3$ for $e=0$.
+
+*Proof.* (1) $w$ maximises $\log\det M-e\sum w_i$, strictly concave for $0<e<1$; the maximum value differs from $\log\det M$ at $w$ by the constant $en$. Trace of $P$ gives $\sum w_i=n$. Along a line in $(x,\kappa)$ put $\eta=\dot u/u$, $\omega=\dot w/w$. The envelope theorem gives $\frac{d}{dt}\frac12\log\det M=-\sum w_i\eta_i$. Differentiating the equation of $w$: $(1-e)\,\omega=-2\eta-R(e\,\omega-2\eta)$, so $\omega=-2[(1-e)+eR]^{-1}(1-R)\eta$, and the second derivative is $\sum w_i(\eta_i^2-\omega_i\eta_i)$. $R$ is similar to the symmetric $W^{-1/2}(P\circ P)W^{-1/2}\succeq0$ and has row sums 1, so its eigenvalues lie in $[0,1]$ and the second derivative is between $\sum w\eta^2$ and $\frac{3-e}{1-e}\sum w\eta^2$. Jointly convex; the rest as in 26.
+(2) As in 26 (2) with $v_i=M^{-1/2}a_i/u_i$: now $|v_i|^2=w_i^{1-e}$, $\sum w_i\hat v_i\hat v_i^\top=1$, $c\cdot\delta=\sum w_iv_i\cdot h$, and each factor integrates to $e/|v_i|$ ($e$ here Euler's number).
+(3) All $u_i=1$, all $w_i=n/m$. On $\eta=\delta\cdot a$: ball $R\eta=0$ by symmetry, cube likewise (opposite faces cancel), simplex $R\eta=\frac{n-1}n\eta$. Insert, and compare with the variances $\frac1{n+2}$, $\frac13$, and that of the Dirichlet law. ∎
+
+So neither end is right in general: few limits want $e=0$, many nearly equal ones $e$ near 1.
+
+**Measured on random polytopes** against long Gibbs runs (six per size; mean error of the cost per variable, in units of $1/\beta$; in brackets the coordinates, rms in spreads):
+
+| dimensions, limits | $e=0$ | 0.2 | 0.35 | 0.5 | 0.7 |
+|---|---|---|---|---|---|
+| 3, 6 | −0.019 (0.03) | −0.004 (0.03) | +0.007 (0.05) | +0.018 (0.07) | +0.033 (0.11) |
+| 5, 10 | −0.031 (0.06) | −0.013 (0.04) | +0.001 (0.04) | +0.016 (0.06) | +0.035 (0.09) |
+| 10, 20 | −0.025 (0.07) | −0.014 (0.05) | −0.005 (0.04) | +0.004 (0.05) | +0.017 (0.08) |
+| 20, 80 | −0.045 (0.09) | −0.025 (0.07) | −0.010 (0.05) | +0.005 (0.04) | +0.024 (0.07) |
+| 10, 100 | −0.098 (0.16) | −0.060 (0.10) | −0.030 (0.07) | −0.002 (0.04) | +0.034 (0.07) |
+
+The best exponent grows slowly with the number of limits per variable, from about 0.25 to 0.5. At the right one the *mean of a flat law on a polytope* comes out to 0.04 spreads from one convex problem.
+
+**Measured on the toy grids** (about 2.4 limits per variable). $e=0.35$ was chosen on the first three, the last four are a test:
+
+| | nodes × steps, temperature | cost of the centre minus long run, $1/\beta$: $e=0$ | $e=0.35$ | 240 draws, cost and sums off, spreads: $e=0$ | $e=0.35$ |
+|---|---|---|---|---|---|
+| chosen on | 9 × 24 | −8.0 | −0.2 | 0.30 | 0.08 |
+| | 9 × 48, ×3, at the cost optimum | −8.8 | −0.5 | 0.44 | 0.20 |
+| | 16 × 24, ×0.3 | −27.6 | +0.9 | 1.05 | 0.22 |
+| test | 25 × 24 | −27.5 | −2.6 | 0.48 | 0.19 |
+| | 9 × 96, large stores | −35.2 | +2.9 | 0.57 | 0.10 |
+| | 9 × 24, ×10, at the cost optimum | **−1.2** | **+3.8** | | |
+| | 16 × 24, ×0.1 | −17.5 | +5.1 | | |
+
+- Off per variable: 0.007 to 0.023 before (0.002 in the coldest case), 0.0003 to 0.006 now. The coldest case at the optimum is the exception where $e=0$ was better, by 0.1 spreads.
+- Angles, gas, contrasts and random directions improve or stay (angles 0.13 → 0.08 spreads); prices of lines at the two hot cases 0.46 → 0.15 and 0.98 → 0.19 capital costs. Spreads of store levels do not improve (still up to 35 % too wide in the curvature, 22 % in the draws, at the optimum).
+- *Joint draws of capacities and dispatch* (29 §29.5 item 4) with $e=0.35$: total cost 172.8 ± 0.1 (long runs 172.82), 641.0 ± 0.2 (641.22), 847.0 ± 0.2 (847.72), ten times colder 599.9 (599.91). Same steps, about 10 % more iterations.
+
+**What changes in the recipe:** probes $\delta=M^{-1}A^\top U^{-1}W^{e/2}z$, $w_i\leftarrow$ mean of $w_i^e(U^{-1}A\delta)_i^2$, with the current $w$ on the right. Averages over the passes, shapes $\min(1,2w_i)$ and everything else as before.
+
+**Capacities hotter than the dispatch** ($r=\beta_k/\beta_v\ll1$). The law is $e^{-r(\beta_vK-\log Z)}$. The matching centre has weights $r\,\sigma_i+\tau_i$, $\sigma$ the leverages of the dispatch at fixed capacities, $\tau$ what the capacities add ($\sum\tau_i=$ number of capacities). The capacity of a unit meets a limit in *every* step, of which few matter: many nearly redundant limits. Accordingly $\tau$ needs an exponent near 1. Against three long chains of 27 (9 nodes × 48; two at 25 × 24), capacities off in spreads:
+
+| | $r$ | single capacities, by kind: $\tau$ with $e=0$ | $e=1$ | sum of all lines: $e=0$ | $e=1$ |
+|---|---|---|---|---|---|
+| centre, 9 nodes | 0.01 | 0.4–1.0 | 0.1–0.2 | 3.4 | 0.6 |
+| centre, 9 nodes | 0.001 | 0.3–1.1 | 0.1–0.3 | 3.8 | 0.2 |
+| centre, 25 nodes | 0.001 | 0.3–1.0 | 0.1 | 7.0 | 0.4 |
+| 300 draws | all three | 0.3–1.1 | 0.0–0.2 | 2.7–6.7 | 0.2–0.4 |
+
+- **So the averages of the hot capacity law come from one convex problem too:** a start without burn-in for the capacity chain, and a check of it that does not depend on mixing.
+- **Independent weights do not give the whole law there.** Single capacities have 0.8 to 1.0 of their spread, but the sum of all wind 0.3 to 0.6 and the capital cost 0.4 to 0.6. *Why:* along the valley (more wind, less fuel) the cost is a sum of very many small kinks, one per unit and step. Each kink can push with a force between 0 and its slope $a_j$, whatever its weight; independent weights so give a force with variance at most $\frac14\sum a_j^2$, which vanishes against the curvature when the same total slope is split into many kinks. In a model with one capacity and $J$ kinks the centre and its curvature are right (spread 0.8 to 1.0 of the true one at $e\le0.5$; at $e=1$ the iteration for the weights does not settle with 100 kinks and more), while the draws have 0.5, 0.13, 0.02 of it at $J=10$, 100, 1 000. The valley needs a common random force instead. That is what the capacity chain with momentum supplies, and it is good at exactly such smooth directions.
+- A matrix of masses from the curvature for that chain is not needed on the toys: relative to its own diagonal the covariance of the capacities has eigenvalues between 0.5 and 1.6 (0.08 and 2.1 at $r=0.01$).
+- *Not known:* the exponent on the real grid, where stores have thousands of level limits; whether random weights lose spread in the *dispatch* of large systems in the same way. On the toys they do not (contrasts and sums 0.9 to 1.1), but a valley there with thousands of small kinks, e.g. a seasonal contrast shared by many stores, is where to look first.

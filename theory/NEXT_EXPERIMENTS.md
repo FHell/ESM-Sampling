@@ -321,6 +321,8 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 
 **Prediction.** 10 to 40 rounds per step (60 %). $\tau$ of the total cost at $\epsilon=0.2$ below 40 steps (60 %). Mean squared velocity between 0.9 and 1.1 at 0.1 (75 %); at 0.2 for at least one gas unit outside (50 %). Both starts agree within three errors (65 %).
 
+**Added 2026-12-24, evening: a start and a check without mixing.** The centre with weights $r\sigma_i+\tau_i$ ($\sigma$: leverages of the dispatch, $\tau$: what the capacities add, exponent 1; 29 §29.8) had on toys the mean of every single capacity to 0.1 to 0.3 spreads and sums over a kind to 0.2 to 0.6. Use it as a third start and compare its capacities with the averages of the chain. *Prediction:* median over the units off by at most 0.3 spreads (60 %).
+
 **Rule.** *Use it* if an independent set of capacities (median $\tau$ over the units) costs at most a third of the seconds of the present capacity step at equal errors. *Stop* if the drag needs more than 100 rounds per step at $\epsilon=0.1$.
 
 ### X18. One draw per link
@@ -366,6 +368,8 @@ Compare per coordinate: (centre − mean of the long run)/spread; the contrasts 
 
 **Prediction.** Every one of the tracked slow quantities (pumped storage and hydro contrast, single largest stores) off by at most 0.2 spreads or two errors of the long run (65 %). Root mean square over all coordinates at most 0.15 spreads (70 %). Total cost off by at most 1 spread (60 %), low rather than high (75 %). Capacity scores: average per kind within 10 % of the capital cost (60 %). At 3 h the same bounds (55 %).
 
+**Added the same evening, before data: a second variant with better weights** (29 §29.8, Prop. 28). Leverages in the metric $w^e/u^2$ with $e=0.35$: probe $\delta=(A^\top U^{-1}W^eU^{-1}A)^{-1}A^\top U^{-1}W^{e/2}z$, then $w_i\leftarrow$ mean of $w_i^e(U^{-1}A\delta)_i^2$; the rest unchanged. The rule below is judged with $e=0$ as stated; $e=0.35$ (and 0.5, if cheap) is run beside it. *Prediction:* total cost off by at most 0.3 spreads with $e=0.35$ (60 %) and closer than with $e=0$ (85 %); rms over the coordinates not worse (80 %). The best exponent on toys grows with the number of limits per variable, 0.25 at 2 to 0.5 at 10.
+
 **Rule.** *Works* if the first two hold: then every long run gets this as its check, and X22 follows. *Fails* if a slow contrast is off by more than 0.5 spreads while both long runs agree with each other; then report which limits have leverages between 0.1 and 0.9 around it.
 
 ### X22. Independent draws instead of mixing
@@ -375,6 +379,8 @@ Compare per coordinate: (centre − mean of the long run)/spread; the contrasts 
 *Cost:* about 12 solves per draw plus 30 per chain: 32 chains are 1 300 solves, less than one long run.
 
 **Prediction.** At 40 nodes after 0 rounds: slow contrasts off by at most 0.35 spreads (noise 0.18) and spreads between 0.7 and 1.35 of the true ones (65 %); after 10 rounds no tracked quantity off by more than two errors (60 %). Steps per draw: 5 to 9 at 40 nodes daily, at most 2 more at the three other sizes (65 %). Iterations at most 2.5 times those of a round (55 %; this is the weak point: the weights are spread wider). *Added the same day, before data on the real system:* solve to a relative accuracy of 0.1 only; on toys that costs no extra steps and a draw then needs the iterations of 12 rounds (29 §29.4).
+
+*Added the same evening, before data:* use the weights of whichever exponent did better in X21 (toys: 0.35; total cost and sums of the draws then off by 0.1 to 0.2 spreads instead of 0.3 to 1.0). **What to look at first:** the *spread* of quantities that sum over many small kinks (seasonal contrast over all stores, total cost, total dump). Independent weights lose spread there in principle (29 §29.8); on toys it happened for capacities, not for the dispatch.
 
 **Rule.** *Adopt* draws plus 10 rounds as the way to get dispatch states, and stop work on moves for slow stores, if after 10 rounds all tracked quantities agree and a draw at 256 nodes costs at most 40 rounds' time. *Use as starts only* if the contrasts agree but the cost does not. *Stop* if more than 100 iterations per solve are needed with every preconditioner at hand.
 
@@ -387,7 +393,9 @@ Line draws at the optimal capacities are slow in the contrast of the pumped stor
 
 **My explanation does not hold** (checked by the measuring session on the states of H39, 2026-12-24, before data of H47). The slow part is not a joint direction of many stores: the pumped stores move nearly independently, differences between them are fast (4 to 9 passes with ample, 10 to 24 with optimal capacities), and *the store with the largest spread alone* takes as long as the sum (46, 57, 108, 120 passes against 16, 11, 45, 21). *So:* one large store, whose energy moves between seasons in portions that its partners' room allows. With scarce gas that room is smaller, and the number of draws grows like (size of the store/portion)². A round has no portions, so the prediction stays as it is, now for a better reason, and single large stores are what to watch.
 
-**Interim data of H47/H48: the prediction for the pumped storage contrast fails** (reported 2026-12-24, evening; 40 nodes daily, optimal capacities): 135 ± 16 rounds with pairs in time, 189 ± 33 without, against 28 ± 5 with ample capacities (predicted: at most 1.5 times) and 42 passes of line draws. One store does it: 150 rounds, the median store 10, differences between stores 15; cost 13, gas 12, hydro contrast 27 as with ample gas. So "a round has no portions" does not carry over to this store. *Which limits hold it* can be read from one solve per recorded state: $My=v$, $v$ the contrast, share of limit $a$: $k\rho_a^2(a\cdot y)^2/(v\cdot y)$. Not done yet.
+**Interim data of H47/H48: the prediction for the pumped storage contrast fails** (reported 2026-12-24, evening; 40 nodes daily, optimal capacities): 135 ± 16 rounds with pairs in time, 189 ± 33 without, against 28 ± 5 with ample capacities (predicted: at most 1.5 times) and 42 passes of line draws. One store does it: 150 rounds, the median store 10, differences between stores 15; cost 13, gas 12, hydro contrast 27 as with ample gas. So "a round has no portions" does not carry over to this store. *Which limits hold it* can be read from one solve per recorded state: $My=v$, $v$ the contrast, share of limit $a$: $k\rho_a^2(a\cdot y)^2/(v\cdot y)$.
+
+**Done by the measuring session (docs/barrier_test.md, 17:23): it is not the scarce partners.** Shares with ample / optimal capacities: dump at nodes with stores 0.54 / 0.27, the store's own level limits 0.29 / 0.29, its charging limits 0.05 / 0.18, drawn walls of the kink 0.09 / 0.18, gas 0.003 / 0.02. A round moves the store almost equally far in both (variance over that of one draw 123 and 162). What differs are the pairs in time: they take 350 to 33 rounds with ample gas, but only 200 to 150 with scarce gas. *So both of my explanations are refuted for the round itself; the second one (portions limited by the partners' room) fits the pairs, which are single moves.*
 
 ### X13. Rounds with a Gaussian second step
 **Question.** Does one Gaussian draw of the whole year per round ([22](22_gaussian_rounds.md)) replace all line draws on the real system? (Added 2026-12-24. **Before more work on far directions:** it needs no directions, so if it works, E59, E60 and X11 are no longer needed.)

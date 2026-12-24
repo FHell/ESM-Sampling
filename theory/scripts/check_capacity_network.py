@@ -5,7 +5,7 @@ Investable: gas, wind (availability per step), store power (fixed hours), lines 
   momentum   any r: one small capacity step per round, the dispatch follows along the response; a first attempt, slow (23 par. 23.5)
   pd         (with long, 27 par. 27.5) primal-dual steps to the next centre instead of the drag, from the last centre; hot=10: highest temporary barrier parameter; tight=3: how far the products may stay from their target
   centreprice (with pd, 29 par. 29.5) prices of the centre alone, no random rounds; exact: accept test, possible because the price function is known; vol: volumetric centre, leverages from probes=2 random solves per step, running average gain=.2
-  python -I theory/scripts/check_capacity_network.py WAY R J M T E K ROUNDS A [SEED] [cold=Q] [damped] [relax=3 calm=2 gamma=1] [newton] [pd hot=10 tight=3 [centreprice [vol] [exact]]] [high | low]     newton: drag along the centre of the limits, without noise; high, low: far starts; Q: factor on beta; 1 to 10 minutes
+  python -I theory/scripts/check_capacity_network.py WAY R J M T E K ROUNDS A [SEED] [cold=Q] [damped] [relax=3 calm=2 gamma=1] [newton] [pd hot=10 tight=3 [centreprice [vol] [exact]]] [save=FILE.npz] [high | low]     newton: drag along the centre of the limits, without noise; high, low: far starts; Q: factor on beta; 1 to 10 minutes
 """
 import sys, time
 import numpy as np, scipy.sparse as sp, scipy.sparse.linalg as sla, scipy.linalg as sl
@@ -152,7 +152,7 @@ else:
             new = kap + vel; out = (new < lo) | (new > hi); vel[out] *= -1; step = np.where(out, 0, vel); foll = lu.solve(-(A.T @ (W * (Hk @ step)))); du = Hk @ step + A @ foll; f = min(1., .7 / max(1e-9, (-du / u).max())); th.append(f); kap = kap + f * step; x = x + f * foll; b0 = a0 + Hk @ kap; u = A @ x + b0
         tt = np.maximum(rho * u, 1e-9); e = x[n - T * S:].reshape(T, S); Em = Eh * kap[2 * N:2 * N + S]; lo_, hi_ = -e.min(0), (Em - e).min(0); e += lo_ + (hi_ - lo_) * rng.random(S); u = A @ x + b0; KP.append(kap.copy()); OP.append(c @ x + (ck - bd * capital) @ kap); FO.append(r * (s - ck))
 if way == "joint" and far: print(f"   warm-up: {int(np.sum(np.array(wr) < 1))} shortened rounds, the last is round {int(np.max(np.nonzero(np.array(wr) < 1)[0], initial=-1)) + 1}; accepted in rounds 1 to 50 {np.mean(acc[:50]):.2f}, 51 to 100 {np.mean(acc[50:100]):.2f}")
-KP = np.array(KP); OP = np.array(OP); cap = KP @ (bd * capital); tot = np.c_[cap, OP + const, cap + OP + const] / bd * 24 / 1e6; h = R // 2 if way != "joint" else R // 5; me = 1e6 / 24
+KP = np.array(KP); OP = np.array(OP); [np.savez(v[5:], KP=KP[len(KP) // 3:]) for v in sys.argv if v.startswith('save=')]; cap = KP @ (bd * capital); tot = np.c_[cap, OP + const, cap + OP + const] / bd * 24 / 1e6; h = R // 2 if way != "joint" else R // 5; me = 1e6 / 24
 print(f"{way} r {r:g} J {J:g} {far}, beta times {bd / (24 * 4e-5):g}: {N} nodes, T {T}, {d} capacities, {len(a0)} limits, k {k:g}, A {a}: accepted {np.mean(acc[h:]):.2f}, {(time.time() - t0) / R * 1e3:.0f} ms per round" + (f", capacity steps shortened {np.mean(np.array(th[h:]) < 1):.2f}" if th else ""))
 ko = opt.x[n:]; ot = (np.r_[c, ck] @ opt.x + const) / bd * 24 / 1e6; ocap = (bd * capital @ ko) / bd * 24 / 1e6
 f = lambda X: (X[h:].mean(0), (X[h:].var(0) * tau(X[h:]) / (R - h))**.5, X[h:].std(0), tau(X[h:]))

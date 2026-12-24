@@ -82,7 +82,8 @@ def wcentre(w, x):                                                              
         x = x + h * dx
         if dec < 1e-5: break
     return x
-def lever(u): lu = factor(A, 1 / u**2); Y = lu.solve(A.T.toarray()); return np.einsum("ij,ji->i", A.toarray(), Y) / u**2
+PE = float(([v[2:] for v in sys.argv if v.startswith("e=")] + ["0"])[0])              # exponent of the weights in the metric (29 par. 29.8): 0 leverages, 1 weights of the largest inscribed ellipsoid
+def lever(u, w=1.): q_ = w**PE / u**2; lu = factor(A, q_); Y = lu.solve(A.T.toarray()); return np.einsum("ij,ji->i", A.toarray(), Y) * q_
 if way_ == "steps":
     def pdsolve(w, y, s, lam, tol, hot=10.):                                              # primal-dual steps to the centre with weights w; stops when the products differ from w by less than tol max(w, .1)
         for it in range(1, 200):
@@ -114,7 +115,7 @@ if way_ == "steps":
 xc = wcentre(np.ones(len(b0)), x); uc = A @ xc + b0; plain = Hd @ (1 / uc)
 w = lever(uc); xv = xc
 for it in range(60):
-    xv = wcentre(w, xv); uv = A @ xv + b0; wn = lever(uv); e_ = np.abs(wn - w).max(); w = (w * wn)**.5
+    xv = wcentre(w, xv); uv = A @ xv + b0; wn = lever(uv, w); e_ = np.abs(wn - w).max(); w = (w * wn)**.5
     if e_ < 1e-3: break
 vol = Hd @ (wn / uv); print(f"weights: sum {wn.sum():.1f} of {n} variables, {len(wn)} limits, {it + 1} iterations, last change {e_:.1e}; largest {wn.max():.3f}, median {np.median(wn):.3f}")
 x = xc; u = uc; tt = draw(rng.normal(size=len(u))); LM, acc = [], []; XS = []; q = (1 - a * a)**.5; big = 20 * 160 * bd; CL = []; OPm = []
