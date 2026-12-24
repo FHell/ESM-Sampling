@@ -493,3 +493,16 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 **Rule and predictions:** those of X13, unchanged, with H35 in place of H36 in step 1. *Stop* if the slowest of the five needs more than 5 times the passes of the reference for every $k$ and $\alpha$, or fewer than 20 % are accepted at $k=30$. *Adopt* as the main line if at 256 nodes the seconds per independent sample are at most half of H36's. My own prediction for step 2: naive acceptance below 20 % at 40 nodes (65 %).
 
 **Amendment (2026-12-24, 11:28), before any data of E61:** the theory session gives an exact remedy for the kink, so step 2 becomes: a short look at the plain test, then the form without burning with this remedy. $e^{a|d|}=1+\int_0^\infty a\,e^{as}\,1[|d|\ge s]\,ds$, so each round, for every store and step, either no extra limit is drawn (probability $e^{-a|d|}$) or one linear limit $\mathrm{sign}(d)\,d\ge s$ on the side where the state is. Given these limits the density is linear with walls, and the kink does not enter the accept test. Reference in one dimension: `theory/scripts/check_kink.py`. Rules unchanged.
+
+**Second amendment (2026-12-24, 11:43), after the first screening data (11:31 to 11:41; none on τ yet).** The review of the theorem (theory/reviews/06) gives the number of violated limits per draw as $q\approx0.66\,m\sqrt k\,e^{-k/2}$, and acceptance about $e^{-q}$; the theory session asked, without having seen data, for $k_0$ with $q=0.3$ and $k_0+4$ instead of 20, 24, 30. The screening existed by then: real 40 nodes, $m=388\,360$, from arrived states of H35 and H36, 6 to 22 draws per setting.
+
+| $k$ | violated limits per draw, burning form | formula | accepted, burning form | without burning, with the drawn limits |
+|---|---|---|---|---|
+| 20 | 19 to 25 (one run 43 ± 81) | 52 | 0 | 0 |
+| 24 | 2.7 to 3.4 | 7.7 | 0.05 to 0.09 | 0.05 to 0.20 |
+| 30 | 0.08 to 0.23 | 0.43 | 0.64 to 0.86 | 0.75 to 0.95 |
+
+- The dependence on $k$ is that of the formula, the constant about 0.25 instead of 0.66. With it $k_0=30$: the runs take $k=30$ and 34, $\alpha=0,0.7,0.85$, and the stop rule stays literally as it was.
+- The plain test of the kink accepts 0.47 at $k=30$, $\alpha=0.85$ (15 draws; the term has a spread of 2.2). My prediction (below 0.2) was wrong.
+- A round takes 0.93 s on 4 threads, 0.89 of it the factorisation.
+- **From the far start A no draw is accepted** (6 draws, $k=20$; some 70 000 limits violated per proposal). So far starts need line draws first; how the switch is made is stated with the campaign.
