@@ -128,7 +128,7 @@ $\varepsilon$ is the relative distance to the optimum: the mean excess cost is a
 ## 30.8 Capacities
 At the dispatch's $\beta$ each direction of the capacities would have a slack of about $1/\beta$, 10 to 17 € on the full grid: they would be pinned. So the capacities need their own temperature, $\beta_k=n_k/(\varepsilon_kC^*)$, $n_k$ their number. That is the two-temperature ensemble (docs/system/ensemble.md §3); on the full grid $r=\beta_k/\beta_v\approx n_k/n_v\cdot\varepsilon_v/\varepsilon_k\sim10^{-4}$.
 - **Score.** The derivative of $\log Z$ with respect to a capacity is the mean of its price sum $\sum_a h_ak\rho_a(1-\rho_au_a(\hat x))$, up to a term of the order of the refusals (23, Prop. 20), or an average along a line through the state (15). The runs use the second.
-- **Step** (27, tested on toys only): few long steps, the dispatch carried along to its new centre, then a few exact rounds for the prices. 100 to 500 rounds per independent state for $r$ from $10^{-2}$ to $10^{-4}$, which just includes the full grid's. Not exact: the error comes from the step length, with a free alarm. This is X17; it has not been run on the real system.
+- **Step** (27, tested on toys only): few long steps, the dispatch carried along to its new centre, then a few exact rounds for the prices. 100 to 500 rounds per independent state for $r$ from $10^{-2}$ to $10^{-4}$, which just includes the full grid's. Not exact: the error comes from the step length, with a free alarm. This is X17: decided for the real 40 nodes on 2026-12-24, not run yet.
 - **Near-optimal capacities** come from the same solver with capacities as coordinates (28, Prop. 24; E68: 40 nodes in 35 s). On the full grid nothing else can supply them.
 
 ## 30.9 What keeps weather possible

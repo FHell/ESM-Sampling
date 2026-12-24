@@ -331,6 +331,13 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 
 **Rule.** *Use it* if an independent set of capacities (median $\tau$ over the units) costs at most a third of the seconds of the present capacity step at equal errors. *Stop* if the drag needs more than 100 rounds per step at $\epsilon=0.1$.
 
+**Decided 2026-12-24, late evening: it goes ahead.** I had asked the project owner whether moving capacities at fixed weather should go ahead; answer: *"Take a decision for me, best judgement"*. My decision, and its limits (before any data):
+- **Scope:** 40 nodes × 365 steps, one fixed weather year (2013), linear density, capacities of generation and storage free, lines fixed. No stochastic weather. Larger grids with moving capacities only after the rule below is passed here.
+- **Temperatures as the project has them:** $\beta_v=4\cdot10^{-5}$, $\beta_k=4\cdot10^{-8}$ per €. With 219 free capacities $n_k/\beta_k$ is 5.5 billion € a year, 5.6 % of the system's cost, beside 2.5 % for the dispatch: a sensible width at this size. On larger grids both follow 30 §30.7 and §30.8.
+- **When:** after X27, whose centre at given capacities is the solve the drag needs (the primal–dual jump from the last centre). The solves of the jump with a relative accuracy of $10^{-3}$ (28 §28.3).
+- **Starts:** the near-optimal capacities of E68 at $\beta$, and all free capacities 1.5 times larger, within their bounds.
+- **Rule, made absolute** because no like-for-like time of the present step exists: *use it* if the median capacity needs at most 1 000 rounds (drag included) per independent value and both starts agree within three errors. The *stop* rule stands. The predictions above stand; for the median capacity I add 200 to 700 rounds (55 %).
+
 ### X18. One draw per link
 **Question.** Do the flows over DC links relax with one exact draw per link and step along its circulation? ([26](26_skipping_walls.md) §26.6; added 2026-12-24, after τ of 38 to 72 rounds was reported.) **Only when lines or links have free capacities**, or something else needs these flows.
 
@@ -498,7 +505,7 @@ Added 2026-12-24, 21:30. The project owner: *"Let's keep to working out fixed we
 | D | 1 730 × 3 h, then 1 h | $3\cdot10^7$, $9\cdot10^7$ | 300, 900 | 43, 45 | the goal, by PyPSA-Eur's definition | the GPU form (**X30**) |
 | E | 2 810 × 1 h | $1.5\cdot10^8$ | 1 500 | 46 | transformers and stubs | D |
 
-Moving capacities (X17) is a rung of its own: at 40 nodes as early as possible, since on the full grid the capacities are what one wants to know. B and C do not need each other. **Order: X25, then X27 and X28 side by side, X17, then B and C, then X30, D, E.**
+Moving capacities (X17) is a rung of its own: at 40 nodes as early as possible, since on the full grid the capacities are what one wants to know. B and C do not need each other. **Order: X25, X27, X17 at 40 nodes, X28, then B and C, then X30, D, E.** (X17 decided and moved forward on 2026-12-24, see there.)
 
 ### X25. Growth at constant coldness
 **Question.** Do rounds and iterations still behave when the larger system is as near to its optimum as the small one?
