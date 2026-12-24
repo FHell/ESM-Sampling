@@ -167,3 +167,19 @@ FC+O from the far starts (line 24) still drifts in gas and dump (τ 47 and 44 of
 3. the hydro contrast, gas and dump agree with the reference within three combined errors, or the difference is explained by the burnt energy or by a remaining drift of the reference.
 
 **Fails** if the starts do not arrive within 1 000 passes, or if 3 is violated without an explanation. Between: undecided.
+
+### Directions that stay local in space (E53: X3 and X4 of theory/NEXT_EXPERIMENTS.md, 2026-12-24)
+**Question.** The exact directions cost about $N^{2.5}$ per step. Can they be replaced by the directions of single steps (levels held) plus one chain over the year per block of stores, with followers within two hops? The loss is bounded by $K_t$ (theory/reviews/02, Prop. S). Code `barrier/scripts/local_dirs.py`, on recorded states of 40 and 76 nodes (H32) and of 256 (H31, **not arrived; this holds for every number at 256**).
+
+| $K_t$: median / 90 % / largest | 40 nodes | 76 | 256 |
+|---|---|---|---|
+| stores of one node, 2 hops | 1.5 / 9.8 / 188 | 3.2 / 27 / 267 | 33 / 158 / 641 |
+| merged greedily, at most 16 stores, 2 hops | 1.2 / 3.1 / 25 (at most 8) | 2.2 / 7.2 / 35 | 12 / 56 / 172 |
+| merged greedily, at most 64 stores, 2 hops | – | – | 5.6 / 13.6 / 35 |
+| **stores of one node, followers anywhere** | – | **1.6 / 4.3 / 31** | **1.9 / 4.4 / 14** |
+
+- **X3 fails** (goal: 90 % below 10, none above 30, blocks of at most 16 stores): met at 40 nodes only. The largest block needed grows 8, 18, more than 64. The prediction (blocks of 8 at 76 nodes, mostly batteries, hydrogen and pumped stores) holds for the 90 % value only; the bad directions are pumped and reservoir hydro.
+- **X4 fails** as a preconditioner too: 323 to 375 iterations to $10^{-6}$ at 256 nodes, growth 2.8 to 3.3 from 40 (goal: 100 and 2.5); with blocks of 16 stores 147 to 170. Not a few bad functions but tens of them, each in one or two steps with two to five hydro stores. To $10^{-2}$: 29 to 76 iterations.
+- **What is missing is reach, not exchanges between stores.** With followers anywhere no blocks are needed, and $K_t$ does not grow from 76 to 256 nodes. The unit that sets the price can be far away.
+- **Consequence.** (1) Steps plus one chain per store node with followers anywhere: about $N_sNT\log T$ per pass, $N^2T\log T$ with a small constant; within what the user allows for exploring. It is being built into the prototype (X5). (2) For $NT\log(NT)$ the far followers have to be reached through a coarse level over the grid; not designed yet.
+- Limits: $K_t$ bounds the loss, passes were not measured. About five versions of the greedy rule were tried on the 76-node states before one was fixed for 256.

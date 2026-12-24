@@ -5,10 +5,11 @@ within h hops (experiments X3 and X4 of theory/NEXT_EXPERIMENTS.md; Proposition 
   P="/p/projects/coen/esm/env/venv/bin/python -I"; export OPENBLAS_NUM_THREADS=1        from the repository root, nice -n 19
   $P barrier/scripts/local_dirs.py check                        numbers of the note, dense checks, solver checks        (minutes)
   $P barrier/scripts/local_dirs.py x3 STATE [caps=4,8,16] [p=1] [h=2] [procs=4]   K_t for the block rules 1 to 4; blocks go to OUT
+  $P barrier/scripts/local_dirs.py reach STATE [blocks=FILE:KEY,KEY] [hs=1,2,3,4,6,99] [stride=1]      K_t against the reach of the followers
   $P barrier/scripts/local_dirs.py x4 STATE [rule=1|FILE.json] [m=200]            conjugate gradients and small eigenvalues
 
 STATE: ref40, ref76late, ref76 (the states of theory/scripts/check_store_chains.py, read as there, batteries fitted), or
-n40:H32, n76:H32, n256:H31 (local_dirs_extract.jl; group in /p/tmp/hellmann/esm/runs/X3/<name>.h5). Chain 1, weights drawn as in
+n40:H32, n76:H32, n256:H31 (local_dirs_extract.jl; group in /p/tmp/hellmann/esm/runs/X3/<name>.h5). Chain 1 (a third part, n76:H32:1, takes chain 2), weights drawn as in
 check_needed.py with the same random numbers, so ref* reproduce its G exactly.
 
 Per step t: g_t(x, d) = energy of the limits of the step, x inside coordinates (units, angles, links), d = e_{t+1} - e_t (MWh).
@@ -51,7 +52,7 @@ def read_ref(name, ch):
 
 def read_new(name, group, ch):
     F = h5py.File(DATA + name + ".h5"); D = F[group]
-    assert ch == 0 and F["dt_h"][()] == DT and F["shed"][()] == SHED and F["dump"][()] == DUMP and F["viol"][()] == WALL and np.allclose(F["beta"][()], BETA)
+    assert F["dt_h"][()] == DT and F["shed"][()] == SHED and F["dump"][()] == DUMP and F["viol"][()] == WALL and np.allclose(F["beta"][()], BETA)
     g = lambda k: F[k][:]
     return dict(b=g("line_b"), l0=g("line_bus0") - 1, l1=g("line_bus1") - 1, lim=g("line_limit_MW"), k0=g("link_bus0") - 1, k1=g("link_bus1") - 1, klim=g("link_limit_MW"),
                 un=g("unit_node") - 1, ucar=txt(g("unit_carrier")), cap=g("unit_capacity_MW")[:, ch], out=D["output_MW"][:, :, ch], fl=D["line_flow_MW"][:, :, ch],
@@ -61,7 +62,8 @@ def read_new(name, group, ch):
 
 class Case:
     def __init__(s, state, ch=0):
-        i = read_ref(state[3:], ch) if state.startswith("ref") else read_new(*state.split(":"), ch)
+        if state.count(":") == 2: state, ch = state.rsplit(":", 1); ch = int(ch)                 # n76:H32:1 is chain 2
+        i = read_ref(state[3:], ch) if state.startswith("ref") else read_new(*state.split(":"), ch); i["ch"] = ch
         rng = np.random.default_rng(ch); s.name, s.i, s.sweep = state, i, i["sweep"]
         wall = lambda u: (lambda o: (u + o)**2 + o**2)(np.maximum(-u, 0) + rng.exponential(1 / W, np.shape(u)))
         two = lambda y, K: 1 / wall(y) + 1 / wall(K - y)
@@ -150,9 +152,11 @@ class Steps:
         s.H, s.Li, s.d = {}, {}, {}
         for t in steps:
             H = c.XX(t); F = c.q(t, H, np.arange(c.nq), np.arange(c.nx)); d = 1 / np.sqrt(np.diag(F))
+            if h >= 99: s.cache_full = getattr(s, 'cache_full', {}); s.cache_full[t] = F
             s.H[t], s.d[t] = H, d; s.Li[t] = sl.solve_triangular(np.linalg.cholesky(F * d[:, None] * d), np.eye(c.nq), lower=True)
 
     def qb(s, t, b):
+        if s.h >= 99: return s.cache_full[t][np.ix_(b, b)]                    # followers anywhere: a part of the full matrix
         if (t, b) not in s.cache:
             if b not in s.reg: s.reg[b] = s.c.region(b, s.h)
             s.cache[t, b] = s.c.q(t, s.H[t], b, s.reg[b])
@@ -178,13 +182,13 @@ class Steps:
         f = lambda B: sl.eigh((lambda M: (M + M.T) / 2)(Li @ (B * d[:, None] * d) @ Li.T), eigvals_only=True, subset_by_index=[n - 1, n - 1])[0]
         return f(PI), f(B)
 
-    def votes(s, t, blocks, cap, m=3):
-        """K_t, and per pair of blocks the share of the energy of the bad level changes that joining the pair saves, weighted by log(K/10)."""
+    def votes(s, t, blocks, cap, low, m=3):
+        """K_t, and per pair of blocks the share of the energy of the bad level changes that joining the pair saves, weighted by log(K/low) + 0.1; only eigenvalues above low."""
         lam, v = s.top(t, blocks, m); out = {}
-        if lam[0] <= TARGET90: return lam[0], out
+        if lam[0] <= low: return lam[0], out
         near = s.near
         for k in range(m):
-            if lam[k] <= TARGET90: break
+            if lam[k] <= low: break
             E = np.array([v[list(b), k] @ s.qb(t, b) @ v[list(b), k] for b in blocks]); o = np.argsort(-E); tot = E.sum()
             for a in o[:3]:
                 if E[a] < 0.05 * tot: break
@@ -193,7 +197,7 @@ class Steps:
                     key = (min(a, p), max(a, p))
                     if (k, key) in out: continue
                     j = tuple(sorted(blocks[a] + blocks[p])); x = v[list(j), k]
-                    out[k, key] = max(E[a] + E[p] - x @ s.qb(t, j) @ x, 0) / tot * np.log(lam[k] / TARGET90)
+                    out[k, key] = max(E[a] + E[p] - x @ s.qb(t, j) @ x, 0) / tot * (np.log(lam[k] / low) + 0.1)
         r = {}
         for (k, key), g in out.items(): r[key] = r.get(key, 0) + g
         return lam[0], r
@@ -205,8 +209,12 @@ class Steps:
             if what == "votes":
                 D = np.array([[s.c.hop[np.ix_(s.c.sn[list(a)], s.c.sn[list(b)])].min() for b in blocks] for a in blocks]) if len(blocks) < 60 else s.dist(blocks)
                 s.near = [set(np.where(D[a] <= 2)[0]) for a in range(len(blocks))]
-                live = set(blocks); res = [(t, *s.votes(t, blocks, arg)) for t in s.steps]
+                live = set(blocks); res = [(t, *s.votes(t, blocks, *arg)) for t in s.steps]
                 s.cache = {k: q for k, q in s.cache.items() if k[1] in live}
+            elif what == "try":                                          # arg: (steps, pairs); K_t of these steps after each of the joins
+                res = []
+                for t in set(arg[0]) & set(s.steps):
+                    res.append((t, [s.top(t, join(blocks, *p))[0][0] for p in arg[1]]))
             elif what == "K": res = [(t, s.top(t, blocks)[0][0], {}) for t in s.steps]
             elif what == "over": res = [(t, *s.over(t, blocks)) for t in s.steps]
             pipe.send(res)
@@ -237,20 +245,33 @@ sizes = lambda B: (max(map(len, B)), sum(len(b)**2 for b in B))
 reached = lambda K: np.quantile(K, .9) <= TARGET90 and np.max(K) <= TARGETMAX
 
 
+def join(blocks, a, b): return [x for i, x in enumerate(blocks) if i not in (a, b)] + [tuple(sorted(blocks[a] + blocks[b]))]
+
+
 def greedy(c, farm, cap, p=1.0, blocks=None, log=print):
-    """Rule 4. One partition for all steps. Each turn every step with K_t > 10 votes with its (up to three) level changes of largest loss: for each
-    pair of a dominant block with another dominant or a neighbouring one, the exact share of the energy that joining the two saves, times log(K_t/10).
-    The votes are summed over the steps and divided by the cost (|A||B|)^p; the best pairs without a common block (at least half the best) are joined."""
-    blocks = blocks or by_node(c); path, voters = [], set()
+    """Rule 4. One partition for all steps. Each turn every step with K_t > 10 (once 90 % of the steps are
+    below 10: only those above 30) votes with its (up to three) level changes of largest loss: for each
+    pair of a dominant block with another dominant or a neighbouring one, the exact share of the energy that joining the two saves, times log(K_t/10 or 30) + 0.1.
+    The votes are summed over the steps and divided by the cost (|A||B|)^p; the best pairs without a common block (at least half the best) are joined.
+    Above 30 (few steps): one join per turn, the one of the twelve best pairs that lowers sum log(K_t/30) over the bad steps most, K_t computed anew."""
+    blocks = blocks or by_node(c); path, voters, low = [], set(), TARGET90
     while True:
-        res = farm("votes", blocks, cap); K = np.array([r[1] for r in res]); score, who = {}, {}
+        res = farm("votes", blocks, (cap, low)); K = np.array([r[1] for r in res]); score, who = {}, {}
+        new = TARGET90 if np.quantile(K, .9) > TARGET90 else TARGETMAX
+        if new != low and not reached(K): low = new; res = farm("votes", blocks, (cap, low))
         for t, _, v in res:
             for k, g in v.items(): score[k] = score.get(k, 0) + g; who.setdefault(k, []).append((t, g))
         path.append((*sizes(blocks), len(blocks), *stat(K), float((K > TARGET90).mean()))); log(f"    cap {cap}: largest {path[-1][0]:3d}  sum2 {path[-1][1]:6d}  blocks {len(blocks):3d}  K " + "/".join(f"{x:.3g}" for x in stat(K)) + f"  share > 10 {path[-1][-1]:.3f}")
         if reached(K): break
-        rank = sorted(((g / (len(blocks[a]) * len(blocks[b]))**p, a, b) for (a, b), g in score.items()), reverse=True)
-        if not rank or rank[0][0] <= 1e-3: break
+        rank = sorted(((g / (len(blocks[a]) * len(blocks[b]))**p, a, b) for (a, b), g in score.items() if g > 0.005), reverse=True)
+        if not rank: break
         used, new = set(), []
+        if low == TARGETMAX:
+            bad = [r[0] for r in res if r[1] > low]; now = sum(np.log(r[1] / low) for r in res if r[1] > low); pairs = [(a, b) for _, a, b in rank[:12]]
+            after = sum(np.maximum(np.log(np.array(x) / low), 0) for _, x in farm("try", blocks, (bad, pairs)))
+            j = np.argmax([(now - z) / (len(blocks[a]) * len(blocks[b]))**p for z, (a, b) in zip(after, pairs)])
+            if after[j] >= now: break
+            rank = [(1.0, *pairs[j])]
         for g, a, b in rank:
             if g < rank[0][0] / 2: break
             if a in used or b in used: continue
@@ -287,6 +308,17 @@ def x3(state, caps=(4, 8, 16), p=1.0, h=2, procs=4, stride=1, tag=""):
         json.dump({k: [[int(q) for q in b] for b in v] for k, v in save.items()}, open(OUT + f"blocks_{state.replace(':', '_')}{tag}.json", "w"))
         if reached(K): break
     farm.stop(); return save
+
+
+def reach(state, blocks="", hs=(1, 2, 3, 4, 6, 99), procs=3, stride=1):
+    """K_t against the reach of the followers, for the stores of a node and for the partitions of a file FILE:KEY."""
+    c = Case(state); f = open(OUT + f"reach_{state.replace(':', '_')}.txt", "a"); B = {"node": by_node(c)}
+    if blocks: file, keys = blocks.rsplit(":", 1); B |= {k: [tuple(b) for b in json.load(open(file))[k]] for k in keys.split(",")}
+    for h in hs:
+        farm = Farm(c, h, list(range(0, T, stride)), procs); size = np.mean([len(c.region((b[0],), h)) for b in B["node"]])
+        for k, b in B.items():
+            x = f"{state} ch {c.i['ch']} blocks {k:6s} largest {sizes(b)[0]:3d} sum2 {sizes(b)[1]:6d}  followers within {h:2d} hops ({size:.0f} coordinates per node): K " + " / ".join(f"{z:.3g}" for z in stat([r[1] for r in farm("K", b)])); print(x, flush=True); f.write(x + "\n")
+        farm.stop()
 
 
 # ---------------------------------------------------------------- X4: the whole year
@@ -372,7 +404,7 @@ def x4(state, rule="1", m=200):
     Y = Year(c, B); log(f"X4 {state}: sweep {c.sweep}, N {c.N}, unknowns {Y.n}, rule {rule.split('/')[-1]}: blocks {len(B)}, largest {sizes(B)[0]}, sum of squares {sizes(B)[1]}; entries of the factors: steps {Y.nnz[0]:.3g}, chains {Y.nnz[1]:.3g}; set-up {time.time() - t0:.0f} s")
     for name, b in Y.rhs().items():
         t1 = time.time(); x, err, res = Y.cg(b); at = lambda e: [int(np.argmax(e <= z)) if (e <= z).any() else -1 for z in (1e-2, 1e-4, 1e-6, 1e-10)]
-        g = b - Y.G(x); log(f"  {name:10s} iterations to 1e-2, 1e-4, 1e-6, 1e-10: error in the energy norm {at(err)}, residual in the norm of the preconditioner {at(res)}; |b - Gx|/|b| scaled by diag(G) at the end {np.sqrt((g**2 / Y.diag()).sum() / (b**2 / Y.diag()).sum()):.1e}; {(time.time() - t1) / len(gain_len(err)):.2f} s per iteration")
+        g = b - Y.G(x); log(f"  {name:10s} iterations to 1e-2, 1e-4, 1e-6, 1e-10: error in the energy norm {at(err)}, residual in the norm of the preconditioner {at(res)}; |b - Gx|/|b| scaled by diag(G) at the end {np.sqrt((g**2 / Y.diag()).sum() / (b**2 / Y.diag()).sum()):.1e}; {(time.time() - t1) / len(err):.2f} s per iteration")
     lam, bound, F = Y.lanczos(m); log("  smallest eigenvalues " + " ".join(f"{a:.3g}" + ("" if b < .05 * a else f"(±{b:.1g})") for a, b in zip(lam[:10], bound[:10])) + f"; largest {lam[-1]:.3g}; number below 0.1: {(lam < .1).sum()}, below 0.3: {(lam < .3).sum()}, Lanczos steps {m}")
     for k in range(3): log(f"    function {k + 1}: " + Y.who(F[:, k]))
     log(f"  {time.time() - t0:.0f} s"); return Y, lam
@@ -390,7 +422,6 @@ def _who(s, v):
 
 
 Year.diag, Year.who = _diag, _who
-gain_len = lambda e: e
 
 
 # ---------------------------------------------------------------- checks
@@ -429,4 +460,5 @@ if __name__ == "__main__":
     os.chdir(REPO); a = [z for z in sys.argv[2:] if "=" not in z]; kw = dict(z.split("=", 1) for z in sys.argv[2:] if "=" in z)
     if sys.argv[1] == "check": check()
     elif sys.argv[1] == "x3": x3(a[0], tuple(int(z) for z in kw.get("caps", "4,8,16").split(",")), float(kw.get("p", 1)), int(kw.get("h", 2)), int(kw.get("procs", 4)), int(kw.get("stride", 1)), kw.get("tag", ""))
+    elif sys.argv[1] == "reach": reach(a[0], kw.get("blocks", ""), [int(z) for z in kw.get("hs", "1,2,3,4,6,99").split(",")], stride=int(kw.get("stride", 1)))
     elif sys.argv[1] == "x4": x4(a[0], kw.get("rule", "1"), int(kw.get("m", 200)))
