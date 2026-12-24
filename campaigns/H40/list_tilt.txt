@@ -1,0 +1,8 @@
+campaigns/H40/configs/n40_t24.toml script barrier/scripts/stage_c.jl A 30 7000 seed=1 round=gauss alpha=0.7 init=tilt burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H40/configs/n40_t24.toml script barrier/scripts/stage_c.jl B 30 7000 seed=1 round=gauss alpha=0.7 init=tilt burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H40/configs/n40_t24.toml script barrier/scripts/stage_c.jl A 30 7000 seed=1 round=gauss alpha=0.85 init=tilt burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H40/configs/n40_t24.toml script barrier/scripts/stage_c.jl B 30 7000 seed=1 round=gauss alpha=0.85 init=tilt burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H40/configs/n40_t24.toml script barrier/scripts/stage_c.jl A 30 7000 seed=1 round=gauss alpha=0.7 init=tilt form=net burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H40/configs/n40_t24.toml script barrier/scripts/stage_c.jl B 30 7000 seed=1 round=gauss alpha=0.7 init=tilt form=net burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H40/configs/n40_t24.toml script barrier/scripts/stage_c.jl A 30 7000 seed=1 round=gauss alpha=0.85 init=tilt form=net burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H40/configs/n40_t24.toml script barrier/scripts/stage_c.jl B 30 7000 seed=1 round=gauss alpha=0.85 init=tilt form=net burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls

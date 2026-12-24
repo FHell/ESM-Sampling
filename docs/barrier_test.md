@@ -465,7 +465,7 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - The moments and the responses of the store nodes still grow with $N$ per store node (6 % of the chains' work at 256), so the flat growth does not carry on to thousands of nodes without nested regions. The uneven regions at 76 nodes flatter the growth.
 - $K_t$ only bounds the loss of passes, which nothing here measures: E60.
 
-### Far moments, step 2: do the directions keep the passes? Settings and rule, stated before the data (E60, campaign H40, 2026-12-24, 11:05)
+### Far moments, step 2: do the directions keep the passes? Settings and rule, stated before the data (E60, no campaign yet, 2026-12-24, 11:05)
 **Why.** E56 showed that a saving in work can be lost in passes. The directions of E59 can be tested in the sampler with full sums, before the moments, bounds and region-wise updates are built: the law and the moves are then the same as those of the fast form, only the cost is not.
 
 **Systems.** 256 nodes × 24 h as H36 (form without burning, $k=4$, starts A and B, seeds 1 and 2, the same rounds), followers "region and 2 hops + $q$ common responses" with $q=0,4,8$: 12 runs. $q=0$ is the control: if it is as good, the common responses are not needed.
@@ -511,3 +511,8 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - *Passes:* both forms, $k=30,34$, $\alpha=0,0.7,0.85$, starts A and B, one seed: 24 lines. If A is refused at these $k$ too, the first 150 rounds are those of today (line draws, $k=4$), then the switch at that fixed round. Such runs give τ and the means, not the arrival of the new rounds.
 - *Arrival:* new starts A', B' (proposal of the theory session): the centre of the log barrier, minimum of $\tilde c\cdot x-\sum_a\log u_a(x)$, for costs tilted in opposite directions (level of all stores, half-year contrasts of hydro and pumped storage, gas price west against east), by Newton steps with the same matrix. Then the new rounds with the true cost from the first round. $k=30$, $\alpha=0.7,0.85$, both forms: 8 lines. **These starts are not A and B of H35 and H36**, so the rounds to arrive cannot be compared one to one.
 - The means against H35 and H36 are the check of the law on the real system.
+
+**Built and submitted (11:59).** `barrier/src/gauss.jl`; 994 of 994 tests, among them the exact means of the small systems with an exaggerated kink. On the real system 3 to 8 pivots per round are lost, so the factor is not exactly that of $M$; the accept test then uses the full Metropolis ratio (one more half solve), which keeps the round exact.
+- Start A is refused at $k=30$ and 34 as well, so the 24 lines begin with 150 rounds of line draws. B was not tested.
+- *Known before the runs:* the tilted starts are far away, but **not on opposite sides** in cost, gas and dump: all lie above the mean (burning form: 82 to 101 standard deviations in cost and gas; without burning about 500). In the storage contrasts A' and B' differ, both above the mean too. So their agreement shows arrival from two different places, not from both sides.
+- From B' without burning all 62 draws of a trial were refused, and shift and pairs carried the state further off (violated limits per draw 1 → 15, nearly all the lower limit of hydro release). From the other three tilted starts 32 to 40 % of the first 25 draws were accepted, and cost and gas fell by a fifth to two thirds in 20 rounds. The two lines of that start run as stated.

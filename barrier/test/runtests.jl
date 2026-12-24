@@ -431,6 +431,57 @@ end
         end
     end
 
+    @testset "rounds with a Gaussian second step: tables, solves, one pressed limit, mean cost of a store" begin
+        for k in (8, 20, 30)                               # the law of t: score and back, quantiles against the integral of g
+            S = BR.Scores(k); zs = -8:0.01:8; @test maximum(abs(BR.to_score(S, BR.from_score(S, z)) - z) for z in zs) < 1e-6
+            g(t) = exp(-k * (1 - t)^2 / 2) * -expm1(-2k * t) / t; h = 1e-5; ts = h/2:h:6; c = cumsum(g.(ts)) .* h; c ./= c[end]
+            for z in (-3.0, -1.0, 0.0, 1.0, 3.0); p = (1 + BR.erf(z / sqrt(2))) / 2; @test abs(c[searchsortedfirst(ts, BR.from_score(S, z))] - p) < 1e-4; end
+        end
+        d = merge(small_problem(), (; c_dump=300.0)); worst = zeros(5); seen = 0; nw = 0      # a dear dump: large kinks
+        for (burn, walls) in ((true, true), (false, true), (false, false))                          # one round against dense linear algebra; the kinks against their sum
+            R = BR.real_system(d; burn); sys = R.sys; P = BR.weigh(sys, "zero"); pl = BR.Plan(P; order=sys.order); PM = BR.PairMoves(pl, sys.lines); sh = BR.level_shifts(sys); x0 = BR.from_device(R, d.states[1], 1; inner=0.05); n = length(x0)
+            C = BR.Chain(pl, x0; k=20, seed=3, ntask=2, shifts=sh); for _ in 1:200; BR.step!(C, 1); end      # near equilibrium first: from a far state the draw is refused
+            G = BR.Gauss(C; alpha=0.7, lines=reduce(vcat, PM.groups), walls, always=true); kink(x) = sum(S.kink * abs(BR.netto(x, S, t)) for S in sys.lines for t in 1:d.T)
+            for _ in 1:30
+                BR.pairs!(C, PM); x = copy(C.x); BR.step!(G)
+                worst[5] = max(worst[5], maximum(abs, BR.slacks(P, BR.coordinates(C)) .- BR.distances(C))); G.last.lost == 0 && isfinite(G.last.fix) && G.last.outside == 0 && (seen += 1; worst[4] = max(worst[4], abs(G.last.fix)))
+            end
+            C.round += 1; BR.refresh!(C); BR.auxiliaries!(G); lost = BR.factor!(C, Mx -> BR.add_walls!(Mx, G.W, 20)); @test lost == 0; W = G.W; on = findall(!=(0.0), W.h); nw += length(on)
+            Ap = Matrix(P.A[pl.lperm, pl.S.perm]); for q in on; r = zeros(1, n); r[W.j[q]] = 1; r[W.i[q]] = -1; Ap = vcat(Ap, sign(W.h[q]) .* r); end
+            r = vcat(C.r, abs.(W.h[on])); u = vcat(C.u, 20 .* W.t[on] ./ abs.(W.h[on])); M = Ap' * Diagonal(r .^ 2 ./ 20) * Ap; s = Diagonal(1 ./ sqrt.(diag(M))); xc = copy(C.x); t = copy(G.t); a = pl.S.perm
+            V = reduce(hcat, [BR.backward!(collect(1.0I[1:n, j]), C) for j in 1:n]); worst[1] = max(worst[1], maximum(abs, s * (inv(V)' * inv(V) - M) * s))        # the noise L^-T xi has covariance M^-1
+            BR.draw!(G, 0); y = G.w .+ xc; B = big.(Ap); rb = big.(r); xh = Float64.(cholesky(Symmetric(B' * Diagonal(rb .^ 2 ./ 20) * B)) \ (B' * (rb .- rb .^ 2 ./ 20 .* (big.(u) .- B * xc)) .- pl.bc))
+            want = xh .- 0.7 .* (xc .- xh) .+ sqrt(1 - 0.49) .* (V * G.xi); e = sqrt.(max.(diag(V * V'), 0)); worst[2] = max(worst[2], maximum(abs.(y .- want) ./ e))      # y as the theory writes it, in its own standard deviations
+            f(x) = (z = similar(x); z[a] .= x; -P.beta * kink(z)); worst[3] = max(worst[3], abs(walls ? G.last.kink : f(y) - f(xc) - G.last.kink))
+        end
+        @printf("   covariance of the noise against M^-1 %.1e; y against a dense solve in BigFloat %.1e sd; kinks %.1e; full ratio against w(y)/w(x), log %.1e; distances %.1e MW; %d draws inside, %d walls\n", worst..., seen, nw); @test all(worst .< (1e-6, 1e-4, 1e-6, 1e-4, 1e-6)) && seen > 0 && nw > 0      # 1e-4: M is near singular at equilibrium
+        P1 = poly(reshape([1.0], 1, 1), [0.0], [1.0], 0.0)  # one pressed limit: exp(-u)
+        for (k, al) in ((20, 0.0), (30, 0.85))
+            G = BR.Gauss(BR.Chain(BR.Plan(P1), [1.0]; k, seed=5, ntask=1); alpha=al); X = [(BR.step!(G); G.C.x[1]) for _ in 1:400000]; (m1, s1), (m2, s2) = mean_se(X), mean_se(X .^ 2)
+            @printf("   one pressed limit, k %d alpha %.2f: mean %.4f +- %.4f, second moment %.4f +- %.4f (exact 1, 2), accepted %.4f\n", k, al, m1, s1, m2, s2, G.accepted / G.done); @test abs(m1 - 1) < 4s1 && abs(m2 - 2) < 4s2
+        end
+        sys = BR.one_store(8); pl = BR.Plan(BR.weigh(sys, "zero"); order=sys.order); ref = BR.references(sys); PM = BR.PairMoves(pl, sys.lines); c = pl.P.c; ex = BR.exact_cost_store(8; beta=pl.P.beta, M=800, nc=750) - BR.absolute_cost(sys, ref)
+        for (k, al) in ((20, 0.0), (12, 0.7))
+            X = [begin C = BR.Chain(pl, x0; k, seed=60 + i, ntask=1, shifts=BR.level_shifts(sys)); for _ in 1:200; BR.pairs!(C, PM); BR.step!(C, 1); end; G = BR.Gauss(C; alpha=al); Z = zeros(1, 30000)
+                for t in 1:30000; BR.pairs!(C, PM); BR.step!(G); Z[t] = dot(c, BR.coordinates(C)) - dot(c, ref.xstar); end; @printf("   accepted %.3f, pivots lost %d; ", G.accepted / G.done, C.lost); Z end for (i, x0) in enumerate(ref.starts)]
+            j = BR.judge(["cost"], X; burn=1000)[1]; se = j.sd * sqrt(max(j.τ, 1) / 58000)
+            @printf("\n   B2 T = 8, k %d alpha %.2f: excess cost %.0f +- %.0f EUR, exact %.0f, tau %.1f\n", k, al, j.mean, se, ex, j.τ); @test abs(j.mean - ex) < 4se + 300
+        end
+        # the kink as walls: a store that cannot charge and release at once, exaggerated kinks, against the transfer matrix
+        d = tiny_problem([60.0, 70.0, 5.0, 65.0], [27.0], [72.0], [2 / 3], [0.5], [4.0]; c_dump=300.0, smc=0.01); R = BR.real_system(d; burn=false); sys = R.sys; P = BR.weigh(sys, "zero"); pl = BR.Plan(P; order=sys.order); PM = BR.PairMoves(pl, sys.lines)
+        ex, coarse = exact_net(d, 486), exact_net(d, 162); ks = sort!(collect(keys(ex))); for k in ks; ex[k] += (ex[k] - coarse[k]) / 8; end; S = only(sys.lines); w0 = BR.Chain(BR.LocalPlan(sys, P), BR.from_device(R, d.states[1], 1; inner=0.05); k=4, seed=9, ntask=1); for _ in 1:200; BR.step!(w0, 1); end; x0 = BR.coordinates(w0)
+        val(x) = (o = Dict{String,Float64}("cost" => BR.extras(R, x)[4]); for t in 1:d.T; e = x[S.lev[t]]; z = BR.netto(x, S, t); o["e1$t"] = e; o["ee1$t"] = e^2; o["d1$t"] = abs(z); o["up1$t"] = z > 0; end; [o[k] for k in ks])
+        for (walls, al) in ((true, 0.0), (true, 0.7), (false, 0.7))
+            X = zeros(length(ks), 0); ac = 0.0
+            for seed in 1:4
+                C = BR.Chain(pl, x0; k=20, seed, ntask=1, shifts=BR.level_shifts(sys)); G = BR.Gauss(C; alpha=al, walls, lines=reduce(vcat, PM.groups)); Y = zeros(length(ks), 41000)      # no pairs: they would hide an error
+                for i in axes(Y, 2); BR.step!(G); Y[:, i] .= val(BR.coordinates(C)); end; X = hcat(X, Y[:, 1001:end]); ac += G.accepted / G.done / 4
+            end
+            z = [((mu, se) = mean_se(@view X[j, :]); (mu - ex[k]) / (se + abs(ex[k] - coarse[k]) / 20 + 1e-12)) for (j, k) in enumerate(ks)]
+            @printf("   kink as %s, alpha %.1f, a x width %.1f: %d means, largest |z| %.1f (%s), accepted %.3f\n", walls ? "walls" : "part of the test", al, -P.beta * S.kink * d.ks[1], length(ks), maximum(abs, z), ks[argmax(abs.(z))], ac); @test maximum(abs, z) < 4.5
+        end
+    end
+
     @testset "threads" begin
         sys = BR.meshed(36, 6; every=6); x0 = BR.references(sys).starts[1]; pl = BR.Plan(BR.weigh(sys, "level"); order=sys.order)
         run(nt, store, rounds) = (C = BR.Chain(pl, x0; k=4 .* pl.P.b, seed=5, store, ntask=nt); for _ in 1:rounds; BR.step!(C, 1); end; BR.coordinates(C))

@@ -175,9 +175,9 @@ function split_tree(S::Symbolic, ntask)
     return sort(roots; by=size_, rev=true), [j for j in 1:n if big(j)]
 end
 
-"M, then L (up-looking, by rows)"
-function factor!(C::Chain)
-    assemble!(C); S = C.pl.S
+"M, then L (up-looking, by rows). more: adds to M in the pattern of L (gauss.jl)."
+function factor!(C::Chain, more=nothing)
+    assemble!(C); more === nothing || more(C.Mx); S = C.pl.S
     isempty(C.subtrees) && return factor_rows!(C, C.rest, C.rows[1])
     bad = Threads.Atomic{Int}(0); next = Threads.Atomic{Int}(1)
     @sync for t in 1:C.ntask
@@ -325,16 +325,19 @@ function shift!(C::Chain, i)
     return t
 end
 
+"The distances from the coordinates: removes the round-off of the updates."
+function refresh!(C::Chain)
+    old = copy(C.u); slack!(C.u, C.pl, C.x)
+    for a in eachindex(old)                               # at b = 0 a distance can be as small as the round-off: keep the updated value
+        C.u[a] <= 0 && old[a] < 1e-7 && (C.u[a] = old[a]; C.kept += 1)
+    end
+    C.drift = max(C.drift, maximum(abs(C.u[a] - old[a]) / old[a] for a in eachindex(old)))
+    minimum(C.u) > 0 || error("a distance is not positive after recomputation: $(minimum(C.u))")
+end
+
 function new_round!(C::Chain)
     C.round += 1; C.pass = 0
-    if C.round > 1                                        # remove the round-off of the updates
-        old = copy(C.u); slack!(C.u, C.pl, C.x)
-        for a in eachindex(old)                           # at b = 0 a distance can be as small as the round-off: keep the updated value
-            C.u[a] <= 0 && old[a] < 1e-7 && (C.u[a] = old[a]; C.kept += 1)
-        end
-        C.drift = max(C.drift, maximum(abs(C.u[a] - old[a]) / old[a] for a in eachindex(old)))
-        minimum(C.u) > 0 || error("a distance is not positive after recomputation: $(minimum(C.u))")
-    end
+    C.round > 1 && refresh!(C)
     C.time[1] += @elapsed (foreach(i -> shift!(C, i), eachindex(C.shifts)); draw_r!(C))
     C.loc === nothing || return C                          # its factors belong to its pass
     C.time[2] += @elapsed (C.lost += factor!(C); C.store && run_chunks((j, _) -> direction!(C.W, C.pl.offw[j], C.D, C.pl.offd[j], C.pl, C.Lx, j), C.ntask, length(C.x)))
