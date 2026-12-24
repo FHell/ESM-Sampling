@@ -598,7 +598,7 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 
 **Predictions.** Theory session: 40 to 70 iterations at 256 nodes. Mine: joint blocks at 256 nodes at most 40 (55 %); at most 3 s per round on 16 threads (50 %); the rounds grow by at most 1.7 (70 %).
 
-**Built, steps 1 and 2 in trials (14:50; `barrier/src/cg.jl`, `solver=cg` in `stage_c.jl`; 1 298 of 1 298 tests).** Real 40 nodes × 24 h, $\alpha=0.85$, $k=34$, 60 rounds per setting on 4 threads, from arrived states; the outputs are in `results/barrier/e64/` (not versioned).
+**Built, steps 1 and 2 in trials (14:45; `barrier/src/cg.jl`, `solver=cg` in `stage_c.jl`; 1 298 of 1 298 tests).** Real 40 nodes × 24 h, $\alpha=0.85$, $k=34$, 60 rounds per setting on 4 threads, from arrived states; the outputs are in `results/barrier/e64/` (not versioned).
 - *Exactness:* the iteration reads the variables of the limits and the noise only, never the state, and starts at a fixed one; the residual enters the accept test in full. Moving back returns to the state within 3e-14 MW also at loose accuracy; the means of two small stores with known answers hold at loose accuracy (largest of 28 deviations 2.9 errors).
 - *Refusals from round-off are gone as far as measured:* 62 of 62 and 61 of 62 accepted (without burning, burning; accuracy 0.1), the one refusal a limit truly below 0. With the exact factor 0.93 and 0.97. Cause of the old refusals: pivots lost in the factorisation. Steps with a lost pivot are now factored again with twice the digits (70 to 100 of 365 per round).
 - *Rule of E63 with this solver:* 0.98 of 60 accepted in both forms, against 0.90 and 0.85 with the exact factor.

@@ -1,0 +1,14 @@
+# Campaign H43 (docs/campaigns.md, row H43; docs/system/hpc.md)
+id = "H43"
+commit = "1b2f2ef49a8f8b35bf46add8028167e292266985"
+created = "2026-12-24T14:47:05+01:00"
+code = "/p/projects/coen/esm/campaigns/H43/code"
+runs = "/p/tmp/hellmann/esm/runs/H43"
+archive = "/p/projects/coen/esm/archive/H43"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Does the solve by conjugate gradients remove the refusals from round-off at 40 nodes, and at what accuracy and block size (E64, steps 1 and 2)?"
+design = "barrier/scripts/cg_trial.jl, real 40 nodes x 24 h, alpha = 0.85, from arrived states of H35, H36; tasks: form (net, burn) x k (34, 40); 11 settings of 300 rounds each."
+rules = "docs/barrier_test.md, section E64. No rule of its own: it sets accuracy and block size and names the cause of every refusal."
+submit = "sbatch barrier/scripts/e64_step12.sbatch"
+estimates = "50 minutes per task on 4 threads, 14 core-hours."
+analysis = "The text files in the run directory."
