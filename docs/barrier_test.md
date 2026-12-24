@@ -542,6 +542,28 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - Last to meet: levels of hydrogen, pumped storage and batteries (medians 0.25, 0.21, 0.15). Large reservoirs are among the first (0.009). X15's prediction: right for pumped storage, wrong for reservoirs.
 - *Next (campaign H41, submitted):* the four starts with warm-up over 7 000 rounds; two pairs at $k=40$, where refusals should be rare, over 1 200 rounds.
 
+**H40 complete: judgement (E61 at 40 nodes, 14:10).** 32 runs of 7 000 rounds, one seed, burn-in 100. τ in rounds; in brackets passes of the line draws with $k=4$, two seeds (H35, H36).
+
+| | $k$, $\alpha$ | accepted | cost | dump | hydro contrast | slowest of the five |
+|---|---|---|---|---|---|---|
+| burning form | 30, 0 / 0.7 / 0.85 | 0.82 / 0.80 / 0.78 | 56 / 15 / 7 | 43 / 20 / 15 | 85 / 31 / 25 | 85 / 31 / 25 (37, 18) |
+| | 34, 0 / 0.7 / 0.85 | 0.97 / 0.95 / 0.94 | 66 / 10 / 9 | 48 / 16 / 10 | 38 / 26 / 13 | 66 / 26 / **13 ± 7** (37, 18) |
+| without burning | 30, 0 / 0.7 / 0.85 | 0.87 / 0.85 / 0.84 | 30 / 13 / 9 | 147 / 26 / 57 | 58 / 28 / 25 | 147 / 28 / 57 |
+| | 34, 0 / 0.7 / 0.85 | 0.98 / 0.96 / 0.95 | 28 / 12 / 9 | 119 / 36 / 28 | 35 / 22 / 22 | 119 / 36 / **28 ± 7** (25, 20) |
+
+- **The stop rule is not met**, by a wide margin (at most 5 times the reference passes, at least 20 % accepted at $k=30$). At $k=34$, $\alpha=0.85$ the round needs about as many repetitions as a pass of line draws, in both forms. Whether it is *adopted* is decided at 256 nodes (E64).
+- *Predictions of X13:* means as H36 (right); cost and gas at most the passes of H36 (9 and 8 against 9 and 8: equal within the errors); slowest of the five at most twice (right). The walls for the kink: acceptance no worse than in the burning form (right).
+- *Means:* gas 487.722 ± 0.001 against 487.723 ± 0.0005 TWh; pumped storage contrast, all six arrived settings without burning together, −0.9500 ± 0.0004 against −0.9493 ± 0.0005 of H36: 1.2 errors, so the earlier 2.3 errors were chance.
+- *Seconds:* 0.88 s on 4 threads, against 0.4 s on 8 threads for a pass of line draws: the same core-seconds at 40 nodes.
+- *Scores* (E54's rule, states kept every 10 rounds, so τ near 10 is only a bound): shown for all eight settings with reflection from the ordinary starts, nothing beyond 3 errors except one of 197 in one setting; 90 % quantile of τ 13 to 18 rounds. Without reflection 24 to 29, shown in three of four settings.
+- *Tilted starts without a warm-up:* one of four pairs arrives; in the other three one chain is stuck, up to all 7 000 rounds. Warmed-up starts: H41.
+- One chain of an ordinary start had a run of 28 refusals ($k=30$, $\alpha=0.85$); at $k=34$ the longest is 4.
+
+**E62 with $k=40$ (campaign H41, array 4154569, 14:10): "shown" by X15 is not met.** Two pairs, 1 200 rounds. The smallest root mean square difference is 0.27 and 0.28 (0.1 asked), the largest single difference never below 3.5 (1 asked).
+- **Rarer limit violations did not make refusals rare enough.** 0.950 to 0.967 are accepted, although the formula gives 0.001 violated limits per draw at $k=40$. So nearly all refusals left are the correction for the inexact factor (lost pivots, round-off). In 76 of 1 200 rounds only one chain accepts (31 to 42 of 400 at $k=34$); each time the distance jumps back to 0.6 to 1.0.
+- *In the longest quiet stretches* (rounds 337 to 433, 387 to 459) the distance falls to 0.3 in about 40 rounds and then hardly further (0.30 to 0.27 in 40 rounds). What remains are levels: hydrogen 0.41, pumped storage 0.42, batteries 0.36 (root mean square), medians 0.25, 0.18, 0.14; outputs have a median of 0.02 to 0.07, sheds and large reservoirs less still.
+- So it stays open which clause of X15 applies: refusals are one cause, but not visibly the only one. The clean test needs an exact solve; that is step 1 of E64.
+
 ### Store walls that are implied: settings and rule, stated before the code and the data (E63, X16 of the theory session, theory/26, 2026-12-24, 13:17)
 **Why.** What is left slow in H40 are single store levels (about 35 rounds) and random directions (90 to 120). Every step draws new variables for "level ≥ 0" and "level ≤ full" although neighbouring steps say nearly the same; together they hold the level in place, more so the longer the year.
 
