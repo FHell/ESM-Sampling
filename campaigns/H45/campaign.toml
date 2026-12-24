@@ -1,0 +1,25 @@
+# Campaign H45 (docs/campaigns.md, row H45; docs/system/hpc.md)
+id = "H45"
+commit = "2edabf5c751693b12a3b1f82de59bf6312bfa1d3"
+created = "2026-12-24T15:44:37+01:00"
+code = "/p/projects/coen/esm/campaigns/H45/code"
+runs = "/p/tmp/hellmann/esm/runs/H45"
+archive = "/p/projects/coen/esm/archive/H45"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do the Gaussian rounds with conjugate gradients beat the line draws at 256 nodes, and do they keep their number over the grid (40, 76, 256 nodes) and the time steps (365, 2 920)?"
+design = """
+List A (barrier/scripts/e64_step3.sbatch): from arrived states of H36 at 40, 76, 256 nodes x 365 days, 16 threads, 200 rounds, accuracy 0.1, blocks of 4 and 8 store nodes: acceptance,
+iterations, K_t, seconds by part; then 8, 4 and 1 threads. These trials include the random pairs.
+List B (list.txt, 20 lines): stage_c.jl round=gauss solver=cg, form without burning, alpha = 0.85, accuracy 0.1, blocks of 4 store nodes, k from 0.25 m sqrt(k) exp(-k/2) <= 0.1 (32, 33, 35;
+36 at 3 h), starts A and B, seeds 1 and 2, 7 000 rounds, every 10th state kept from round 300. Main arm without random pairs in time; control with them at 40 nodes (lines 5-8). Start by line
+draws with pairs (150; 300 at 256 nodes and at 3 h), not recorded. Rows "scaled": random directions over the spread in the kept states of H36, seed 1."""
+rules = "docs/barrier_test.md, section E64 (rule of X13 at 256 nodes, growth, dropping the pairs), stated before the data."
+list = "campaigns/H45/list.txt"
+submit = """In the pinned code: sbatch barrier/scripts/e64_step3.sbatch (4156371); J=hpc/jobs/cpu_array.sbatch; L=campaigns/H45/list.txt
+  sbatch --array=1-8   -c 4  --time=3:00:00 $J H45 $L    # 4156372
+  sbatch --array=9-12  -c 8  --time=4:00:00 $J H45 $L    # 4156373
+  sbatch --array=13-16 -c 16 --time=8:00:00 $J H45 $L    # 4156374
+  sbatch --array=17-20 -c 8  --time=8:00:00 $J H45 $L    # 4156375"""
+estimates = "35 min, 1 h, 2.5 h, 3 h per run (40, 76, 256 nodes, 3 h); about 340 core-hours; kept states 19 GB."
+analysis = "table_r.jl 300 /p/tmp/hellmann/esm/runs/H45 net; scores_c.jl /p/tmp/hellmann/esm/runs/H45"
+collect = "bash hpc/collect.sh H45"
