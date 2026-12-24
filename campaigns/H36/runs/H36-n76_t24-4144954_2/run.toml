@@ -1,0 +1,41 @@
+[[attempt]]
+run_id = "H36-n76_t24-4144954_2"
+campaign = "H36"
+config = "campaigns/H36/configs/n76_t24.toml"
+config_sha = "1a739431491b5b54"
+commit = "475b9c7a9e768c7d7c0eedf9f302f986056c9348"
+julia = "1.12.2"
+data = "data/processed/model76.h5"
+data_sha = "a6b7531b220c0030"
+mode = "script"
+reactant = "cpu"
+command = "julia --project=. -t 8 barrier/scripts/stage_c.jl /p/tmp/hellmann/esm/runs/H36/H36-n76_t24-4144954_2/config.toml B 4 4000 seed=1 dirs=local form=net reach=4 tag=_n76_t24 data=/p/projects/coen/esm/campaigns/H35/data/n76_t24.jls"
+job_id = "4144957"
+array_task = "2"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c11"
+cpus = 8
+threads = "julia 8, blas 1, omp 1, lp 8"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-12-24T04:27:43+01:00"
+end = "2026-12-24T06:00:31+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "01:32:48"
+max_rss = "4025196K"
+total_cpu = "07:11:26"
+energy_j = "3652650"
+outputs = [
+    "config.toml 516",
+    "run.toml 953",
+    "coordinates.h5 134521",
+    "config.orig.toml 528",
+    "run.log 63710",
+    "C_B_k4_np1_s1netL4_n76_t24.jls 15374328",
+]
+
