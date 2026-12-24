@@ -35,7 +35,8 @@ concrete next steps. Update it at the end of every work session.
 - E62 / H44, H46: the random pairs in time keep coupled chains 0.2 standard deviations apart. Without them both pairs of chains meet in every coordinate in the burning form (rule of X15 met at 40 nodes); without burning the medians meet, the largest differences do not.
 - H36 judged on four seeds: growth in N and T compatible with logarithmic on the real grids. H42 judged: implied store walls bring nothing at daily steps.
 - E65 / H47 submitted: Gaussian rounds at optimal capacities (40 nodes, daily and 3 h), implied store walls at 3 h. Old runs (`phs_modes.jl`): the slow pumped storage contrast is that of single large stores, which move nearly independently.
-- **Open:** H47 (lines 13 to 20 after H45); H45 (Gaussian rounds without pairs over 40, 76, 256 nodes and 3 h; running), judge H35 (1 024 × 64); then the Gaussian rounds at optimal capacities, where the pumped storage contrast is slow.
+- H45 at 40 nodes: the random pairs in time are needed (pumped storage contrast 28 rounds with them, 127 without). H48 prepared: all sizes with the pairs, ample and optimal capacities; E66 (correlation times from pairs of chains, `memory_pairs.jl`).
+- **Open:** H48 (main arm), H47 (lines 1 to 4, 9 to 12), H45 (Gaussian rounds without pairs over 40, 76, 256 nodes and 3 h; running), judge H35 (1 024 × 64); then the Gaussian rounds at optimal capacities, where the pumped storage contrast is slow.
 
 ## 2026-12-23 (login01): file limit of the project folder
 - From about 18:20 no new file could be created under `/p/projects/coen` ("No space left on device"): the group folder held 20 971 505 files, 15 below 20 × 1024 × 1024, presumably its limit (`df -i /p/projects/coen`); this project held about 290 000 of them.

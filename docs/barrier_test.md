@@ -726,3 +726,25 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 
 The variance of the sum is 0.7 to 1.05 times the sum of the variances in both regimes, so the stores move nearly independently, and the sum is slow because its largest members are. This speaks against a direction shared by many pumped stores; a store moving jointly with something else (reservoirs, gas in other regions) is not excluded. The errors of single values are 30 to 50 %.
 
+### The random pairs in time are needed after all; H45 at 40 nodes, and the main arm with pairs (E64, E65, E66; campaign H48, 2026-12-24, 16:35)
+**H45 at 40 nodes (complete, 7 000 rounds, two seeds; $k=32$; 0.94 accepted): the pairs stay.** τ in rounds:
+
+| | cost | dump | hydro contrast | pumped storage contrast | slowest single store value | mean over 20 scaled directions |
+|---|---|---|---|---|---|---|
+| with the pairs | 9.0, 9.2 | 29, 25 | 18, 25 | **25, 31** | 33, 33 | 14.3 ± 0.3 |
+| without | 25, 28 | 36, 33 | 71, 99 | **92, 162** | 367, 340 | 33.2 ± 1.5 |
+
+- By the stated rule (no contrast more than 1.5 times slower) the pairs cannot be dropped: the pumped storage contrast is 4.6 times slower without them, single pumped stores 10 times. The means agree. At 76 nodes the runs without pairs show the same so far (about 150 rounds).
+- *My prediction (pairs dropped, 75 %) was wrong.* That the pairs keep two chains with the same random numbers apart (H46) says something about that test, not about the speed of the sampler. The theorem's rounds alone mix, but the single large pumped stores slowly.
+- So the main arm of H45 (without pairs) answers the question of the scaling for a sampler that is not the best one. Its runs at 76, 256 nodes and at 3 h go on as the measurement of the rounds alone.
+
+**Amendment, stated before the data of H48.** The campaign is repeated *with the pairs*, otherwise unchanged:
+- *Ample capacities* 76, 256 nodes, 40 nodes × 3 h (12 runs), with the pairs-on lines of H45 as 40 nodes × 24 h. The rule of E64 (87 s per independent sample at 256 nodes; growth in $N$ and $T$) is judged on these runs.
+- *Optimal capacities* at all four sizes (16 runs). The rule of E65 is judged on these, against the ample runs with pairs. Lines 5 to 8 of H47 (3 h, without pairs) were stopped after about 200 rounds; 1 to 4 finish; 9 to 12 (implied walls, without pairs, against H45 without pairs) go on as stated. Lines 13 to 20 of H47 are replaced and will not be submitted.
+- The 256-node runs at optimal capacities are submitted together with the ample ones: they are cheap (about 2 h on 16 threads each).
+- Predictions: at 256 nodes at most 40 s per independent sample (75 %); growth in $N$ compatible (60 %) or undecided by error (30 %); in $T$ the same; pumped storage contrast at optimal capacities at most 1.5 times the ample one at 40 nodes (65 %).
+
+**E66: the correlation time of every kind of coordinate from pairs of chains (X20 of the theory session, theory/25 Prop. 25; `barrier/scripts/memory_pairs.jl`).** Four pairs of 300 rounds per size from arrived, independent states (H36 and H45), equal random numbers, *with* the random pairs in time; rule and the theory session's predictions as in X20 (allowed ratios 1.7 in $N$, 1.8 in $T$, by more than two errors, for every kind).
+- *Trial at 40 nodes, without the pairs in time, two pairs of 100 rounds:* mean over all coordinates 28.5, and 0.036 of the correlation left at round 100, against 33.2 ± 1.5 of the long runs. Slowest kinds: levels of hydrogen 76, voltage angles 56, link flows 53, levels of pumped storage 42; reservoirs, gas, sheds 5 to 10.
+- The mean over the scaled directions in the *long* runs has an error of 2 to 5 % as well, because it averages over many coordinates; it is the check of E66 at every size.
+
