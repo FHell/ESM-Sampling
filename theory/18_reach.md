@@ -26,8 +26,8 @@ $K_t$ is the number of E53 with followers anywhere. $T$ does not appear, and bot
 | iterations to $10^{-2}$ (largest of three right-hand sides) | 5 | 6 | 10 |
 | to $10^{-4}$ | 13 | 28 | 29 |
 | to $10^{-6}$ | 21 | 44 | 45 |
-| bound for $10^{-6}$ | 53 | 137 | 68 |
-| the same with two hops (E53), to $10^{-6}$ | 115 | – | 375 |
+| bound for $10^{-6}$ | 53 | 137 | 68 (from the sampled steps) |
+| the same with two hops (E53), to $10^{-6}$ | 116 | 206 | 375 |
 
 (`scripts/check_reach.py solve STATE`, 7 to 57 s; states of H32 and H31.)
 - **Cost of an iteration:** one solve of all steps, if one iterates on the levels only (the script makes two), plus the chains: $O(TN\log N)$ entries on near-planar grids. The steps are independent of each other.
