@@ -259,3 +259,20 @@ Slowest of the common set, $k=4$, mean over three grids, same systems and estima
 - Milliseconds per round at 256 × 64 on 8 threads: full tree 600 to 700, followers anywhere 126 to 150, reach 4 82 to 89.
 - The loss bound $K_t$ (above) is far too pessimistic for the passes: at two hops it reached hundreds. It bounds the worst function, and the observables are not that function.
 - Limits: synthetic grids, a store at every fourth node. Real grids and larger sizes: the rest of H35, and H36.
+
+### The capacity scores: settings and rules, stated before the data (E54, 2026-12-24, 05:15)
+**Question.** What has to mix are the scores of the single capacities and their coarse contrasts in space (CLAUDE.md, "What has to mix"). The runs so far were judged by cost, gas, dump and the storage contrasts, not by the scores. The states kept by H36 (every 10th round after round 300, form without burning) and, for gas units, H35 answer it without new runs.
+
+**The score.** For a limit $a$ that contains the capacity $k$, $\partial\log Z/\partial k_a$ is the mean of the density that the conditional law on a line through the state has at that limit, for any line that moves it (theory/15, Prop. 14). The lines used are the own lines, on which shed and dump of the node react:
+- *Gas unit* (one line per step): with the residual $z$ of the node without the unit, density $\propto e^{-\beta\Delta t\,(c\,p+\varphi(z+p))}$ on $[0,k]$, $\varphi$ the cost of dump above 0 and of shed below. Score of the year: the sum over the steps of the density at $p=k$; divided by $\beta$ it is the value of a MW in EUR per MW and year.
+- *Price of a node with a gas unit*: $c+(f(k)-f(0))/(\beta\Delta t)$; its sum over the year is the value of a MW that always produces. It stands for wind and solar, whose availability is not in the extracted data.
+- *Store* (form without burning): the line of one level, on which the node reacts in the two steps that it touches; the density at its two ends, credited to the limit that ends the line (energy, or rating by charge or release). Score of the rating at fixed hours: rating part + hours × energy part.
+- *Contrasts*: difference of the mean score of the two sides of the cuts of the node tree (the 14 of H32), for gas and for the price.
+
+All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states are 10 rounds apart: a τ below about 10 rounds is not resolved, only bounded.
+
+**Report** per size: noise of one state (standard deviation of the year's score; median, 90 % and largest over the units); correlation after 10, 20 and 50 rounds; $\tau=10\,(1+2\sum_{j\le5}\rho_{10j})$ rounds; the difference of the starts in standard errors.
+
+**Predictions.** (a) The scores of gas and the prices are nearly independent after 10 rounds: correlation below 0.2 for 90 % of the units at every size (75 %). (b) The slowest are the energy parts of reservoir hydro, with τ like that of the storage contrasts, 20 to 40 rounds (65 %). (c) Contrasts are not slower than single units (75 %). (d) No growth from 40 to 256 nodes (70 %).
+
+**Rule.** *Mixing of the scores is shown at a size* if at most 2 % of the scores and none of the contrasts differ between the starts by more than three standard errors, and none by more than five. *Growth* of the 90 % quantile of τ, 40 → 256 nodes: at most 1.7 compatible with logarithmic growth, 2.5 or more fails; 365 → 2 920 steps: 1.8 and 2.8 (the thresholds of H35). Units whose score is zero in all states (never at the limit) are counted and left out.
