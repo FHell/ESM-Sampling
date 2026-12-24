@@ -20,7 +20,9 @@ concrete next steps. Update it at the end of every work session.
 - E54 at 256 nodes: the scores mix there too. E56 / H38 judged: random reach fails its rule. H37 complete at all sizes (cost confirmed, 3 h and the hydro contrast at 256 nodes just outside their limits). H37, H38 collected.
 - E58 / H39 so far: at optimal capacities the scores mix at 40 and 76 nodes; the slowest total needs about twice the passes.
 - E59 (`barrier/scripts/far_moments.jl`): far moments meet their rule with 8 common responses per region (work of the chains 0.19 of followers anywhere). E60 / H40 (do these directions keep the passes) is paused before any run: the theory session's round with a Gaussian second step (theory/22, X13) needs no directions and goes first as E61.
-- **Open:** judge H35 (1 024 × 64 running), H36 (seeds 3, 4 at 256 nodes), H39 (76 and 256 nodes, 3 h), E61; H32's 256-node exchange arms (lines 13, 14 still running).
+- E61 / H40: rounds with a Gaussian second step (theory/22) built (`barrier/src/gauss.jl`, 23df111); about 80 % of the draws accepted at $k=30$ on the real 40 nodes from arrived states; 32 runs submitted. The kink of the form without burning is treated exactly by drawn limits. Far starts need a damped warm-up (to be built).
+- Way of working (user, 2026-12-24): new moves are first put to the theory session, which decides on priorities; this session tries handcrafted ideas, implements and runs the large experiments.
+- **Open:** judge H35 (1 024 × 64 running), H36 (seeds 3, 4 at 256 nodes), H39 (76 and 256 nodes, 3 h), H40 (E61), then the damped warm-up, E62 and conjugate gradients for 76 and 256 nodes; H32's 256-node exchange arms (lines 13, 14 still running).
 
 ## 2026-12-23 (login01): file limit of the project folder
 - From about 18:20 no new file could be created under `/p/projects/coen` ("No space left on device"): the group folder held 20 971 505 files, 15 below 20 × 1024 × 1024, presumably its limit (`df -i /p/projects/coen`); this project held about 290 000 of them.
