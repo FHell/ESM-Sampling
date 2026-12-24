@@ -1,14 +1,15 @@
 # 29. The dispatch without mixing: a price function and random weights
 
-2026-12-24. Status: Propositions 26 and 27 proved here and refereed ([reviews/09](reviews/09_price_function.md)); its repairs are taken in, the lower bound in 26 (2) is the referee's. Proposition 28 (§29.8, added the same evening) is checked numerically, not refereed. How close the results are to the flat law is measured on toys only (grids of 9 to 25 nodes with voltage law, stores, lines; `scripts/check_price_function.py`). Nothing on the real system yet.
+2026-12-24. Status: Propositions 26 and 27 proved here and refereed ([reviews/09](reviews/09_price_function.md)); its repairs are taken in, the lower bound in 26 (2) is the referee's. Proposition 28 (§29.8, added the same evening) is checked numerically, not refereed. How close the results are to the flat law is measured on toys only (grids of 9 to 25 nodes with voltage law, stores, lines; `scripts/check_price_function.py`). **First data from the real 40 nodes in §29.9: a good start, not a check.**
 
 ## In short
 - **One convex problem gives the averages of the dispatch without sampling.** Its solution, the *volumetric centre*, has the mean of every coordinate to within 0.01 to 0.15 spreads, slow stores included, and its curvature gives their spreads, mostly within 7 % (store levels at the cost optimum up to 27 % too wide). The prices of the capacities come out right to within 0 to 10 % of the capital cost on average per kind; worse only at a temperature five times above the base (lines 40 %).
 - **Independent draws of the dispatch by solving, not by mixing.** Give every limit a random weight and go to the centre with these weights. With weights made from the leverages, 240 such draws have the means of long runs to about 0.1 spreads with a noise of 0.08, and spreads right within 7 % (levels up to 21 % too wide; total cost up to 0.6 spreads off). A few exact rounds repair the rest.
 - **One draw takes 4 to 7 solver steps** (one matrix, two solves each), from 9 to 196 nodes and from 24 to 1 536 steps. Extrapolated to $N=T=10\,000$: about 10. With conjugate gradients 100 to 160 iterations in all, *without growth from 25 to 256 nodes*, as many as 12 rounds (§29.4).
 - **It works for capacities and dispatch together** at one temperature: independent joint draws, cost right to 1 to 2 % of its excess over the optimum.
-- **Better weights (§29.8, use these):** leverages taken in the metric $w^{0.35}/u^2$ instead of $1/u^2$. Same cost, one more factor in the code; the error of the total cost falls from up to 1.05 to at most 0.24 spreads, everything else stays or improves.
-- If this holds on the real system, slow stores no longer matter: no quantity of the dispatch has to relax. What remains to mix is the capacities, a small convex problem.
+- **Better weights (§29.8, use these):** leverages taken in the metric $w^e/u^2$ instead of $1/u^2$, $e=0.35$ for the centre, $e=0.5$ for the draws. Same cost, one more factor in the code; the error of the total cost falls from up to 1.05 to at most 0.24 spreads, everything else stays or improves.
+- **On the real 40 nodes (§29.9)** the centre is computed in 23 s, but its slow contrasts are off by 0.1 to 1.6 spreads and its total cost by 1 to 4. A small local error adds up coherently in sums over the year. So the convex problem gives *starts* near the law; exact rounds have to remove the rest. Whether draws plus a few rounds are arrived states is being measured (X22).
+- If that holds, slow stores matter only through the last few rounds of a start. What remains to mix is the capacities, a small convex problem.
 - *Limits:* no theorem says how close the draws are to the flat law. The joint density of a draw and its prices is known exactly, that of the draw alone only as an integral; the error of a large system can only be measured. Total cost is the worst quantity (up to 1 spread off with the plain leverages, 0.2 with the better weights). *Capacities much hotter than the dispatch:* the centre gives single capacities to 0.1–0.3 spreads, but random weights make sums over many capacities too narrow (§29.8).
 
 ## 29.1 The price function
@@ -183,4 +184,56 @@ The best exponent grows slowly with the number of limits per variable, from abou
 - **So the averages of the hot capacity law come from one convex problem too:** a start without burn-in for the capacity chain, and a check of it that does not depend on mixing.
 - **Independent weights do not give the whole law there.** Single capacities have 0.8 to 1.0 of their spread, but the sum of all wind 0.3 to 0.6 and the capital cost 0.4 to 0.6. *Why:* along the valley (more wind, less fuel) the cost is a sum of very many small kinks, one per unit and step. Each kink can push with a force between 0 and its slope $a_j$, whatever its weight; independent weights so give a force with variance at most $\frac14\sum a_j^2$, which vanishes against the curvature when the same total slope is split into many kinks. In a model with one capacity and $J$ kinks the centre and its curvature are right (spread 0.8 to 1.0 of the true one at $e\le0.5$; at $e=1$ the iteration for the weights does not settle with 100 kinks and more), while the draws have 0.5, 0.13, 0.02 of it at $J=10$, 100, 1 000. The valley needs a common random force instead. That is what the capacity chain with momentum supplies, and it is good at exactly such smooth directions.
 - A matrix of masses from the curvature for that chain is not needed on the toys: relative to its own diagonal the covariance of the capacities has eigenvalues between 0.5 and 1.6 (0.08 and 2.1 at $r=0.01$).
-- *Not known:* the exponent on the real grid, where stores have thousands of level limits; whether random weights lose spread in the *dispatch* of large systems in the same way. On the toys they do not (contrasts and sums 0.9 to 1.1), but a valley there with thousands of small kinks, e.g. a seasonal contrast shared by many stores, is where to look first.
+- *Do random weights lose spread in the dispatch in the same way?* Not on toys up to 10 750 variables, next table. The place to look on the real grid is a valley with thousands of small kinks, e.g. a seasonal contrast shared by many stores.
+
+**The draws want a larger exponent than the centre**, because random weights pull the cost below that of the centre. 200 draws against 27 000 to 120 000 rounds (`check_weights_network.py sums`; noise 0.07 in the means, 0.05 in the spreads of single sums):
+
+| nodes × steps | total cost off, spreads: $e=0.35$ | $e=0.5$ | $e=0.6$ | $e=0.5$: contrasts of the stores over half the period, mean off / spread over the true one | other sums (gas, spill, waves), mean off |
+|---|---|---|---|---|---|
+| 9 × 96 | −0.38 | −0.09 | +0.10 | 0.02 / 1.05 | ≤ 0.21 |
+| 25 × 96 | −0.38 | +0.02 | +0.15 | 0.02–0.18 / 1.05–1.11 | ≤ 0.13 |
+| 49 × 48 | −0.82 | −0.19 | +0.15 | 0.01–0.10 / 1.07–1.11 | ≤ 0.33 |
+| 9 × 384 | −0.41 | −0.03 | | 0.03 / 0.98–1.04 | ≤ 0.21 |
+| 25 × 24, ×0.3 | | 0.00 | | 0.15 / 1.06–1.08 | ≤ 0.12 |
+| 9 × 48, ×3, at the cost optimum | | −0.04 | | 0.02–0.11 / 1.00–1.05 | ≤ 0.16 |
+| 25 × 96, ×10, at the cost optimum | −0.40 | −0.05 | | 0.01–0.08 / 0.97–1.05 | ≤ 0.28 |
+| 25 × 96, ×3, uneven capacities | | −0.21 | | 0.13–0.17 / 1.01 | ≤ 0.25 |
+
+Steps per draw 5 to 7.4 at all sizes. Mean level per store: spread 1.00 to 1.17 of the true one.
+
+## 29.9 First data from the real grid, and the exact weights
+Added 2026-12-24, late. Data: measuring session, E67 (`docs/barrier_test.md`). Real 40 nodes × 365 days, form that can burn, 136 510 variables, against four runs of 7 000 rounds that agree to 0.01–0.05 spreads. (Centre − mean)/spread:
+
+| | $e=0$ | $e=0.35$ | $e=0.5$ | weights from 960 instead of 64 solves: $e=0$ | $e=0.35$ |
+|---|---|---|---|---|---|
+| pumped storage, hydro contrast | 0.78, 0.40 | 0.45, 0.23 | 0.33, 0.12 | 0.49, 0.66 | 0.16, 0.40 |
+| hydrogen contrast | 1.44 | 0.82 | 0.37 | 1.57 | 1.01 |
+| total cost | −3.7 | +1.1 | +3.2 | −3.2 | +1.4 |
+| all coordinates, rms | 0.151 | 0.157 | 0.168 | 0.066 | 0.057 |
+
+- **As a check of long runs it fails.** Single coordinates are right to 0.06 spreads, prices of gas, nuclear and lines to 1–2 %, but sums over the year are not.
+- **The reason is size, and I should have seen it.** The cost is off by at most 0.010 per variable ($e=0$) and 0.003 ($e=0.35$; its spread is at most $\sqrt n$), as on the toys. A coherent local error $\varepsilon$ is $\varepsilon\sqrt n$ spreads in a sum over the system: 3.7 at $n=136\,510$. No recipe with a fixed local error can be a check at growing size.
+- **As a start it is good:** the plain centre is 10 to 17 spreads off in the slow contrasts. To bring an error of $\varepsilon\sqrt n$ spreads down to 0.1, exact rounds need $\log(10\,\varepsilon\sqrt n)$ relaxation times: about 3 here, 7 to 8 at $N=T=10\,000$. So the size enters through a logarithm, *if* the relaxation time of the rounds does not grow.
+- *The solver is not the obstacle:* 4 to 6 iterations of conjugate gradients per solve, 23 s for the centre, 1.5 s per draw on 4 threads.
+
+**What the weights should be.** Let $p_i$ be the density of the distance $u_i$ at 0 under the flat law, the mean price of limit $i$, and $\bar u=u(E[x])$ the mean distances.
+
+**Proposition 29.** Let the law have a finite mean.
+1. $A^\top p=c$, and $-\partial\log Z/\partial\kappa=-(\partial b/\partial\kappa)^\top p$.
+2. The mean $E[x]$ is the centre with the weights $w^*_i=p_i\bar u_i$. These satisfy $0\le w^*_i\le1$ and $\sum w^*_i=n$, like leverages.
+3. $p$ is a feasible point of the dual linear program, and mean cost minus dual value is exactly $n$ (in units of $1/\beta$): $c\cdot E[x]+p\cdot b=n$.
+
+*Proof.* The divergence theorem for $e^{-c\cdot x}$ times a constant vector gives (1): the density integrated over wall $i$ is $p_i|a_i|$, the outward normal $-a_i/|a_i|$. For the field $(x-x_0)e^{-c\cdot x}$ it gives $n-c\cdot(E[x]-x_0)=\sum_ip_iu_i(x_0)$, because $a_i\cdot(x-x_0)=-u_i(x_0)$ everywhere on wall $i$. With $x_0=E[x]$: $\sum w_i^*=n$. (2) $A^\top(w^*/\bar u)=A^\top p=c$ is the condition of the centre. $u_i$ has a log-concave density $g$ on $[0,\infty)$ (Prékopa) with $g(0)=p_i$; $\log g(u)-\log(p_ie^{-p_iu})$ is concave and 0 at 0, so $g$ exceeds the exponential density first and is below it afterwards, and its mean is at most $1/p_i$. (3) Insert $\bar u=AE[x]+b$. ∎
+
+- *So the centre is not an approximation; the weights are.* Every family of §29.8 is a guess of $w^*$ that satisfies the same bounds. The error of a slow coordinate $v$ is $\sum_i(w_i-w_i^*)\,(a_i\cdot v)/u_i$ over its stiffness: errors with changing sign add like the root of their number, errors of one sign like the number.
+- **Why an exponent near 0.5.** Exact over model weight, by size of the model's (30 polytopes in 6 dimensions with 40 limits, `check_weight_exponent.py walls`):
+
+| model weight | below 0.03 | –0.1 | –0.2 | –0.35 | –0.5 | –0.7 | –0.85 | –1 | rms difference |
+|---|---|---|---|---|---|---|---|---|---|
+| $e=0$ | 0.00 | 0.15 | 0.73 | 1.28 | 1.38 | 1.28 | 1.13 | 1.06 | 0.081 |
+| $e=0.35$ | 0.08 | 0.48 | 0.97 | 1.18 | 1.15 | 1.09 | 1.05 | 1.00 | 0.042 |
+| $e=0.5$ | 0.29 | 0.81 | 1.18 | 1.16 | 1.06 | 1.00 | 0.98 | 0.98 | 0.031 |
+
+  Plain leverages give far too much to limits that hardly matter. On the toy grids the same: for lines with small weights 0.02–0.08 of the model at $e=0$, 0.5–1.0 at $e=0.5$; by kind of limit exact and model agree within 5 % at $e=0.5$ (stores' level limits, few, within 45 %).
+- *Tried, not worth it:* correcting the model by a table (kind of limit × size) halves the error of single coordinates (0.10 → 0.06) but not that of the contrasts. *Not tried, because of an estimate:* measuring $w^*$ from short runs. The force on a slow coordinate fluctuates in every round by about the stiffness of the round, a hundred times that of the coordinate, so its mean to 0.1 spreads needs as many rounds as waiting for the relaxation.
+- *By-product:* the mean prices of an arrived run are a dual solution, so the run itself bounds the optimum from below, by its mean cost minus $n/\beta$, up to the noise of the averages and without a linear program.

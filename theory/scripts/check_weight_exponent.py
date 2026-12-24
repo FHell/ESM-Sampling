@@ -1,6 +1,7 @@
 """Which weights (theory/29 par. 29.8, Prop. 28): the centre whose weights are the leverages in the metric w^e / u^2. e = 0: volumetric centre, e = 1: largest inscribed ellipsoid; the exponent of the Lewis weights is p = 2 / (1 - e).
   exact                        gradient and curvature by finite differences; response to a small cost on balls, cubes, simplices; 10 s
   polytopes N M [SEED]         random polytopes with M limits in N dimensions: error of the mean cost and of the coordinates against long Gibbs runs, for several exponents; up to 5 minutes at 20 80
+  walls N M CASES              exact weights (wall density times mean distance, Prop. 29) on random polytopes against the model's, by size; 1 to 3 minutes at 6 40 30
   hinge                        one hot capacity with many small kinks: the centre is right, independent random weights give too little spread; 3 minutes
   hot M T E K 1 A SEED r=R [e=1] [nd=300] ref=GLOB      capacities at the temperature ratio R from random weights, against chains saved by check_capacity_network.py long R J M T E K ROUNDS A SEED pd save=FILE.npz; 1 to 3 minutes
   python -I theory/scripts/check_weight_exponent.py WAY ...
@@ -70,6 +71,43 @@ if way_ == "polytopes":
         for e in ES: x = selfc(A, b, c, e); r.append(((c @ x - c @ mu) / n, (((x - mu) / sd)**2).mean()**.5))
         R.append([a for a, _ in r] + [er / n]); Rm.append([a for _, a in r])
     R = np.array(R); print(f"n {n} m {m}: cost error per variable, mean over cases, exponents {ES}: " + " ".join(f"{v:+.4f}" for v in R[:, :-1].mean(0)) + f" (noise {(R[:, -1]**2).mean()**.5 / len(R)**.5:.4f}); rms over cases " + " ".join(f"{v:.4f}" for v in (R[:, :-1]**2).mean(0)**.5) + "; coordinates off, spreads " + " ".join(f"{v:.3f}" for v in np.array(Rm).mean(0)))
+if way_ == "walls":
+    rng = np.random.default_rng(4); n, m, C = int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+    W0, WE = [], {e: [] for e in (0, .35, .5)}
+    def centre(A, b, c, w, x):
+        f = lambda x: np.inf if (A @ x + b).min() <= 0 else c @ x - w @ np.log(A @ x + b)
+        for it in range(200):
+            u = A @ x + b; g = c - A.T @ (w / u); dx = -np.linalg.solve(A.T @ ((w / u**2)[:, None] * A) + 1e-12 * np.eye(n), g); dec = -g @ dx; h = 1.
+            while f(x + h * dx) > f(x) - .1 * h * dec and h > 1e-10: h /= 2
+            x = x + h * dx
+            if dec < 1e-10: break
+        return x
+    def lev(A, u, e):
+        w = np.full(m, n / m)
+        for it in range(500):
+            q = w**e / u**2; s = np.einsum("ij,ij->i", A @ np.linalg.inv(A.T @ (q[:, None] * A)), A) * q; ch = abs(s - w).max(); w = np.maximum((w * s)**.5, 1e-14)
+            if ch < 1e-9: break
+        return w
+    for rep in range(C):
+        while True:
+            A = rng.normal(size=(m, n)); A /= np.linalg.norm(A, axis=1)[:, None]; b = rng.uniform(.2, 2, m)
+            if linprog(np.zeros(m), A_eq=A.T, b_eq=np.zeros(n), bounds=[(1, None)] * m).status == 0: break
+        c = A.T @ (rng.exponential(size=m) * (rng.random(m) < 2 * n / m)) * rng.choice([1, 3])
+        K = 4000; X = np.zeros((K, n)); U = np.tile(b, (K, 1)); mx = np.zeros(n); fl = np.zeros(m); cnt = 0
+        for sw in range(700):
+            for j in range(n):
+                D = rng.normal(size=(K, n)); D /= np.linalg.norm(D, axis=1)[:, None]; a = D @ A.T; cc = D @ c; r = -U / a; I = np.where(a > 0, r, -np.inf); J_ = np.where(a < 0, r, np.inf); il, ih = I.argmax(1), J_.argmin(1); k_ = np.arange(K); lo, hi = I[k_, il], J_[k_, ih]; L = hi - lo; q = cc * L; q = np.where(np.abs(q) < 1e-7, 1e-7, q)
+                if sw > 60:                                             # density of the conditional law at its two ends over |a_i . d|: unbiased for the wall density after averaging over directions with weight |a.d|: E_d,x[ f_end |a.d| ] n
+                    Zl = -np.expm1(-q) / (q / L); fl += np.bincount(il, np.abs(a[k_, il]) / Zl, m) + np.bincount(ih, np.abs(a[k_, ih]) * np.exp(-q) / Zl, m); cnt += K; mx += X.sum(0)
+                v = rng.random(K); t = np.where(q > 0, -np.log1p(v * np.expm1(-np.abs(q))) / np.abs(q), 1 + np.log1p(v * np.expm1(-np.abs(q))) / np.abs(q)) * L + lo; X += t[:, None] * D; U += t[:, None] * a
+            U = np.maximum(X @ A.T + b, 1e-300)
+        p = fl / cnt * n; mu = mx / cnt                                  # wall density: E|a.d|^2 = 1/n
+        ws = p * (A @ mu + b); W0.append(ws)
+        for e in WE: WE[e].append(lev(A, A @ mu + b, e))
+        if rep < 4: print(f"A'p - c relative {np.linalg.norm(A.T @ p - c) / np.linalg.norm(c):.3f}; sum of the exact weights {ws.sum():.3f} of {n}; centre with them off by {np.abs(centre(A, b, c, ws, mu) - mu).max():.4f}")
+    W0 = np.concatenate(W0)
+    for e in WE:
+        we = np.concatenate(WE[e]); print(f"e {e}: exact weight over the model's by size of the model's: " + "  ".join(f"[{a}-{b_}] {W0[z].sum() / we[z].sum():.3f}" for a, b_ in ((0, .03), (.03, .1), (.1, .2), (.2, .35), (.35, .5), (.5, .7), (.7, .85), (.85, 1.01)) if (z := (we >= a) & (we < b_)).sum() > 5) + f"; rms difference {((W0 - we)**2).mean()**.5:.3f}")
 if way_ == "hinge":
     rng = np.random.default_rng(1)
     def solve(w1, w2, d, a, C, k0):                       # min C k + sum a x - w1 log x - w2 log(x + k - d) over x (closed form) and k (bisection on the slope)
