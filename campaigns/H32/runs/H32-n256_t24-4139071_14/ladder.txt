@@ -1,0 +1,8 @@
+arm = "GN+O"
+N = 256
+T = 365
+chains = 4
+seed = 2
+start = "start_n256.h5"
+start_sweep = 800
+sweeps = 6000

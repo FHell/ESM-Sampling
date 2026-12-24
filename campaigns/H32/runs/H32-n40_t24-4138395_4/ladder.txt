@@ -1,0 +1,8 @@
+arm = "LMG+O"
+N = 40
+T = 365
+chains = 4
+seed = 2
+start = "start_n40.h5"
+start_sweep = 3000
+sweeps = 10000

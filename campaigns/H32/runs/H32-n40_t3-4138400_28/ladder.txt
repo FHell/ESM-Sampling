@@ -1,0 +1,8 @@
+arm = "FC+O"
+N = 40
+T = 2920
+chains = 4
+seed = 1
+start = "far"
+start_sweep = 0
+sweeps = 300
