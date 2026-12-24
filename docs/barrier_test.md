@@ -1098,3 +1098,26 @@ Arrived states of H51, 8 rounds from each of 2 starts, same random numbers, 4 th
 - **Larger blocks do not help:** 4 to 16 store nodes save a tenth of the iterations. Only a block that holds all stores does, so what is missing reaches across the whole grid. *Prediction* of the theory session (blocks of 16 halve the iterations): wrong here.
 
 **Blocks by coupling: rule, stated before the run in the prototype (23:13).** The theory session extracted the matrices of the levels from X25's end states and found the slow directions: exchange of water between hydro stores of a few regions in one to three steps of the year, cut apart by blocks of neighbouring nodes. A second level with one unknown per region and step did not help there (71 against 68 iterations). Its form instead: blocks of at most 16 *stores*, merged by their strongest coupling in any step, chosen once from a late warm-up state and then fixed (so the rounds stay exact). On the levels alone: 68 to 24 iterations at 256 nodes. *Rule:* adopt if the prototype stays at or below 35 iterations at 256 nodes and 5.6β. *Predictions* (theory session): 22 to 30 at 256 nodes (80 %), 15 to 20 at 76, 17 to 22 at 40, set-up no slower than now (75 %).
+
+**Result (00:13): adopted. 57 to 22 iterations at 256 nodes, half the time per round.** `stage_c.jl blocks=coupling most=16`; blocks chosen on start A, used on A and B; 6 to 8 rounds per state, 4 threads (`results/barrier/x26/`):
+
+| | 40 × 24 h, 4β | 76 × 24 h, 2β | **256 × 24 h, 5.6β** | 40 × 3 h, 8β |
+|---|---|---|---|---|
+| iterations, neighbouring nodes (before) | 26.9 | 21.7 | 56.8 | 19.4 |
+| at most 8 stores by coupling | 20.8 | 19.8 | 34.2 | 19.3 |
+| **at most 16** | **17.2** | **16.8** | **21.9** | **18.1** |
+| at most 32 | 15.2 | 15.5 | 20.2 | 16.7 |
+| seconds per round, before / 16 | 0.24 / 0.18 | 0.48 / 0.38 | 2.97 / 1.48 | 1.73 / 1.72 |
+
+- *Rule* (35 at 256 nodes): met. *Predictions* (theory session): 40 and 76 nodes right, 256 nodes at the lower edge (21.9, 22 to 30 predicted), set-up no slower: wrong at 256 nodes (0.46 against 0.37 s) and at 3 h.
+- **At constant coldness the iterations are now 17 (40 nodes at 4β), 17, 22 for 40, 76, 256 nodes: the growth in proportion to $N$ is gone.** 17.2 is measured at 4β, not at β.
+- The residual's factor is still large at 256 nodes (largest log 0.35 in 12 rounds); accuracy 0.03 brings 0.13 for 3 more iterations. The accept test contains it, so this costs acceptance, not exactness.
+- *Exactness:* the blocks are chosen once before the recorded rounds. *Cost:* the choice takes 5 s at 256 nodes, but $N^3T$ operations; at 1 730 nodes it needs a sparse form. Set-up and preconditioner are linear in $T$ and in $N$ as long as 16 stores suffice, but for a scan of each step ($N^2T$ with a small coefficient).
+
+### Both sizes large at constant coldness: settings and rule, stated before the data (E73, X25b of the theory session, 00:13)
+**Set-up** (campaign H53, in place of the long runs of E69). 256 nodes × 3 h (4.5 million variables) at 45β, $k=39$, no pairs, one seed, 2 500 rounds, states every 5 from round 300, accuracy 0.03, blocks of at most 16 stores by coupling, chosen from every 8th step after 50 unrecorded rounds. Start A from the centre (`init=lewis own=on`), start B from the far start with 20 line draws. If B accepts fewer than half of its rounds 50 to 100, it is stopped and starts from the centre of a tilted cost. Its scores count from the round where total cost and the reservoirs' contrast stay within 2 spreads of A.
+
+**Rule** (X25b). *The growths multiply* (time adds nothing at the larger grid either) if the 90 % quantile of the correlation times of the scores is at most 1.5 times that of 256 × 24 h at 5.6β (46.3 ± 6.8 rounds).
+
+**Predictions** (theory session). Quantile at most 1.2 times (65 %); iterations 22 to 45 (60 %).
+

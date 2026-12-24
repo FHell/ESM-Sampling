@@ -126,13 +126,13 @@ struct Cheap
     again::Vector{Int}                                    # this round: steps factored again, pivots of chains computed again, steps with Y, blocks from full answers
     time::Vector{Float64}                                 # seconds: factors of the steps, answers, factors of the chains
 end
-"region: about so many store nodes per block (1: one chain per store node, 0: one per store)"
+"region: about so many store nodes per block (1: one chain per store node, 0: one per store); or the blocks themselves, lists of stores in the order of sys.lines (`choose_blocks`)"
 function Cheap(C::Chain, sys, region)
     lp = C.loc.lp; st = lp.step; m0 = length(st.a0); ns = length(sys.lines); nodes = sort(unique(S.node for S in sys.lines)); parts = [[i] for i in eachindex(nodes)]
-    if region > 1
+    if region isa Int && region > 1
         o = sortperm(lp.pl.lperm[1:m0]); A = permutedims(SparseMatrixCSC(lp.nx, m0, copy(st.Ap), copy(st.Ai), copy(st.Av))); _, _, hop = step_graph(A[o, :], sys.kind[lp.pl.lperm[o]]); parts = region >= length(nodes) ? [eachindex(nodes)] : clusters(float(hop[nodes, nodes]), region)
     end
-    lists = region == 0 ? [[q] for q in 1:ns] : [[q for i in p for q in 1:ns if sys.lines[q].node == nodes[i]] for p in parts]; stores = reduce(vcat, lists); g = Vector{Vector{Tuple{Int,Float64}}}(undef, ns)
+    lists = region isa Vector ? region : region == 0 ? [[q] for q in 1:ns] : [[q for i in p for q in 1:ns if sys.lines[q].node == nodes[i]] for p in parts]; stores = reduce(vcat, lists); sort(stores) == 1:ns || error("blocks: every store once"); g = Vector{Vector{Tuple{Int,Float64}}}(undef, ns)
     for G in lp.groups, (i, q) in enumerate(G.stores); g[q] = G.g[i]; end
     trees = Dict(b => TimeTree(b, lp.T) for b in unique(length.(lists))); at = cumsum([0; length.(lists)])
     regions = [(K = trees[length(l)]; nl = length(K.S.Li); n = length(K.t); RegionChain(at[i], K, zeros(length(l), length(l), lp.T), zeros(nl), zeros(nl), zeros(Bool, n), zeros(n), zeros(n), zeros(length(l), lp.T))) for (i, l) in enumerate(lists)]
@@ -302,6 +302,32 @@ function precondition!(z, K::Cheap, C::Chain, R)
     return z
 end
 """
+How strongly the stores hang together in the steps `which`, with the present factors (after `setup!`): the largest over the steps of -log(1 - c^2) / 2, c = F_ij / sqrt((F_ii + l_i) (F_jj + l_j)),
+F the energy of all stores' level changes in the step (walls on the diagonal), l_i the energy of store i's own two level limits at the start of the step. The worst step decides, not the mean: the slow
+directions are exchanges of water in one to three steps of the year (X26). Order: sys.lines. Kept: one matrix (store, store) per task. Work: (limits of a step) x stores^2 per step, N^3 T in all.
+"""
+function coupling(K::Cheap, C::Chain, walls, which=1:K.lp.T)
+    ns = length(K.stores); nt = min(C.ntask, length(which)); A = [zeros(ns, ns) for _ in 1:nt]
+    run_chunks(nt, length(which)) do j, z
+        t = which[j]; Z = answers!(K.Z[z], K.V[z], K, C, t); F = Z'Z; d = [(a = limit_at(K.lp, q, t); w = isempty(walls) ? 0.0 : walls[q, t]; F[i, i] + w + C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]) for (i, q) in enumerate(K.stores)]
+        B = A[z]; @inbounds for q in 1:ns, i in 1:q-1; B[i, q] = max(B[i, q], -log(max(1 - F[i, q]^2 / (d[i] * d[q]), 1e-8)) / 2); end
+    end
+    M = zeros(ns, ns); for B in A; M .= max.(M, B); end; D = zeros(ns, ns); D[K.stores, K.stores] .= M .+ M'; return D
+end
+"Blocks of at most `most` stores from the couplings A: again and again the two blocks with the largest sum of A between them / sqrt(size size) become one, down to `least`. Sorted lists."
+function merge_blocks(A, most; least=0.02)
+    n = size(A, 1); W = copy(A); lists = [[i] for i in 1:n]; best = zeros(Int, n); val = zeros(n)
+    score(a, b) = a == b || isempty(lists[b]) || length(lists[a]) + length(lists[b]) > most ? 0.0 : W[a, b] / sqrt(length(lists[a]) * length(lists[b]))
+    look!(a) = (val[a] = 0.0; best[a] = 0; for b in 1:n; s = score(a, b); s > val[a] && ((val[a], best[a]) = (s, b)); end); foreach(look!, 1:n)      # every block's best partner is kept
+    while true
+        v, a = findmax(val); v > least || break; b = best[a]; a, b = minmax(a, b)
+        append!(lists[a], lists[b]); empty!(lists[b]); val[b] = 0.0; best[b] = 0; @views W[:, a] .+= W[:, b]; @views W[a, :] .= W[:, a]
+        for c in 1:n; isempty(lists[c]) && continue; c == a || best[c] in (a, b) ? look!(c) : (s = score(c, a); s > val[c] && ((val[c], best[c]) = (s, a))); end
+    end
+    return sort!(sort!.(filter(!isempty, lists)); by=first)
+end
+
+"""
 K_t and p_t of Prop. 17 for the steps `which`: the largest of F^ / F and of F / F^, F the energy of all stores' level changes in the step, F^ its diagonal blocks per
 region (only with the present factors). In the metric of the blocks.
 """
@@ -313,6 +339,17 @@ function step_numbers(K::Cheap, C::Chain, walls, which)
         s = Diagonal(1 ./ sqrt.(diag(F))); e = eigvals(Symmetric(s * F * s), Symmetric(s * B * s)); out[:, j] .= (1 / max(e[1], 1e-300), e[end])
     end
     return out
+end
+
+"number of blocks, their sizes, and what the chains cost per round: numbers ~ sum b^2, factors ~ sum b^3 (times the steps and their logarithm)"
+block_line(lists) = (b = length.(lists); "$(length(b)) blocks, sizes $(join(sort(b; rev=true), " ")); sum b^2 $(sum(abs2, b)), sum b^3 $(sum(q -> q^3, b))")
+"""
+Blocks of stores by coupling, from the state and the variables t of a Gaussian round about to be made (G with any blocks; its state does not move, its round number does): for a new `Gauss` with cg = (; region = blocks).
+Exactness: P may depend on rho and fixed data only, so the blocks are chosen ONCE, before the rounds that count, never again from the running state. every: only every so many steps are looked at.
+"""
+function choose_blocks(G, most; every=1, least=0.02)
+    C = G.C; S = G.cg; C.round += 1; C.round > 1 && refresh!(C); auxiliaries!(G); wall_energies!(S, C, G.W, G.S.k); setup!(S.P, C, S.walls)
+    return merge_blocks(coupling(S.P, C, S.walls, 1:every:S.P.lp.T), most; least)
 end
 
 mutable struct CG

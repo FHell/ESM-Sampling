@@ -1,0 +1,15 @@
+# Campaign H53 (docs/campaigns.md, row H53; docs/system/hpc.md)
+id = "H53"
+question = "Do the growths in N and T multiply when both sizes are large, at constant coldness? (E73, X25b; replaces the long runs of H49)"
+design = """
+256 nodes x 3 h (4.5 million variables) at 45 beta, ample capacities, weather 2013; stage_c.jl round=gauss solver=cg, form without burning, alpha = 0.85, k = 39, no random pairs, accuracy 0.03, blocks of at most 16 stores
+by coupling, chosen from every 8th step after 50 rounds of warm-up with blocks of neighbouring nodes; seed 1, 2 500 rounds, every 5th state from round 300.
+Line 1: start A from the centre (init=lewis own=on). Line 2: start B from the far start with 20 rounds of line draws."""
+rules = "docs/barrier_test.md, section on E73, stated before the data."
+list = "campaigns/H53/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H53"
+submit = """In the pinned code: julia --project=. barrier/scripts/cool.jl /p/projects/coen/esm/campaigns/H49/data/n256_t3.jls /p/projects/coen/esm/campaigns/H53/data/n256_t3.jls 45     (problem file of H49; login node, seconds)
+  sbatch --array=1-2 --mem=300G --time=16:00:00 hpc/jobs/cpu_array.sbatch H53 campaigns/H53/list.txt     (the memory sets the number of cores: 57)"""
+estimates = "Start 30 to 60 min, 4 to 6 s per round: 4 to 6 h per run, about 600 core-hours; about 135 GB; states 2 x 8 GB."
+analysis = "arms.sh OUT; scores_c.jl OUT n256_t3 data=/p/projects/coen/esm/campaigns/H53/data every=5 window=5"
+collect = "bash hpc/collect.sh H53"

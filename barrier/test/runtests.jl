@@ -576,6 +576,44 @@ end
         end
     end
 
+    @testset "blocks of stores by coupling: the choice, the preconditioner, the same draw, threads" begin
+        A = zeros(5, 5); put(i, j, v) = (A[i, j] = A[j, i] = v); put(1, 4, 3.0); put(4, 5, 2.0); put(2, 3, 1.0); put(3, 5, 0.9); put(1, 2, 0.01)
+        @test BR.merge_blocks(A, 1) == [[1], [2], [3], [4], [5]]; @test BR.merge_blocks(A, 2) == [[1, 4], [2, 3], [5]]; @test BR.merge_blocks(A, 3) == [[1, 4, 5], [2, 3]]; @test BR.merge_blocks(A, 5) == [[1, 2, 3, 4, 5]]; @test BR.merge_blocks(A, 5; least=1.5) == [[1, 4], [2], [3], [5]]
+        function plain(A, most, least)                     # the rule word by word
+            L = [[i] for i in axes(A, 1)]
+            while true
+                v, i, j = maximum(((i < j && length(L[i]) + length(L[j]) <= most ? sum(A[a, b] for a in L[i], b in L[j]) / sqrt(length(L[i]) * length(L[j])) : 0.0), i, j) for i in eachindex(L), j in eachindex(L)); v > least || return sort(sort.(L); by=first)
+                append!(L[i], L[j]); deleteat!(L, j)
+            end
+        end
+        rng = Xoshiro(8); for n in (7, 20, 40), most in (3, 8, 16); B = abs.(randn(rng, n, n)) .* (rand(rng, n, n) .< 0.3); B = triu(B, 1); B += B'; @test BR.merge_blocks(B, most) == plain(B, most, 0.02); end
+        d = merge(small_problem(), (; c_dump=300.0)); wo = zeros(4)
+        for burn in (true, false)
+            R = BR.real_system(d; burn); sys = R.sys; P = BR.weigh(sys, "zero"); lp = BR.LocalPlan(sys, P); pl = lp.pl; PM = BR.PairMoves(pl, sys.lines); sh = BR.level_shifts(sys); ns = length(sys.lines)
+            W0 = BR.Chain(lp, BR.from_device(R, d.states[1], 1; inner=0.05); k=4, seed=3, ntask=2, shifts=sh); for _ in 1:50; BR.step!(W0, 1); end; x0 = BR.coordinates(W0)
+            make(region, nt; tol=0.5, lag=3) = BR.Gauss(BR.Chain(lp, x0; k=20, seed=5, ntask=nt, shifts=sh); alpha=0.7, lines=reduce(vcat, PM.groups), sys, cg=(; tol, region, lag))
+            G = make(1, 2); lists = BR.choose_blocks(G, 3); @test sort(reduce(vcat, lists)) == 1:ns && maximum(length, lists) <= 3; @test BR.coordinates(G.C) ≈ x0; @test lists == BR.choose_blocks(make(1, 1), 3) == BR.choose_blocks(make(0, 1), 3)      # not the blocks nor the threads of the round it is chosen in
+            # the couplings against the formula with dense algebra
+            S = G.cg; C = G.C; A = BR.coupling(S.P, C, S.walls); D = big.(Matrix(P.A)[pl.lperm, pl.S.perm]); own = zeros(ns, ns)
+            for t in 1:d.T                                 # F_t: what is left of the step's limits when its own coordinates answer; its columns: a unit of e(t) - e(t+1)
+                a = (t-1)*lp.mx+1:t*lp.mx; x = (t-1)*lp.nx+1:t*lp.nx; h = big.(C.r[a]) .^ 2 ./ big.(C.q[a]); Bx, Be = D[a, x], D[a, [BR.level_at(lp, q, t) for q in 1:ns]]
+                f = Be' * (h .* Be) - Be' * (h .* Bx) * ((Bx' * (h .* Bx)) \ (Bx' * (h .* Be))); dg = [f[q, q] + (isempty(S.walls) ? 0 : S.walls[q, t]) + sum(C.r[b]^2 / C.q[b] for b in BR.limit_at(lp, q, t) .+ (0:1)) for q in 1:ns]
+                for i in 1:ns, j in 1:ns; i == j || (own[i, j] = max(own[i, j], Float64(-log(max(1 - f[i, j]^2 / (dg[i] * dg[j]), 1e-8)) / 2))); end
+            end
+            wo[1] = max(wo[1], maximum(abs, A .- own)); @test maximum(own) > 0.1
+            mixed = [[1, 5], [2, 4], [3]]                  # stores of one node apart, nodes mixed
+            for reg in (lists, mixed)
+                H = make(reg, 2); BR.step!(H); K = H.cg.P; n = length(H.C.x); V = reduce(hcat, [BR.precondition!(zeros(n), K, H.C, collect(1.0I[1:n, j])) for j in 1:n]); s = sqrt.(big.(vec(sum(abs2, Matrix(P.A)[pl.lperm, pl.S.perm] .* (H.C.r ./ sqrt.(H.C.q)); dims=1)))); V = Float64.(s .* V .* s')
+                wo[2] = max(wo[2], maximum(abs, V - V') / maximum(abs, V)); @test eigmin(Symmetric(V)) > 0
+            end
+            run(reg, nt; kw...) = (H = make(reg, nt; kw...); for _ in 1:30; BR.step!(H); end; (BR.coordinates(H.C), H.accepted))
+            @test run(lists, 1) == run(lists, 2) == run(lists, 3)
+            draw(reg) = (H = make(reg, 2; tol=1e-7); BR.step!(H); (copy(H.cg.f), H.last.fix)); f1, f2, f3 = draw(1), draw(lists), draw(mixed); scale = sqrt.(vec(sum(abs2, f1[1]; dims=2)) .+ 1); wo[3] = max(wo[3], maximum(abs, (f2[1] .- f1[1]) ./ scale), maximum(abs, (f3[1] .- f1[1]) ./ scale)); wo[4] = max(wo[4], abs(f2[2]), abs(f3[2]))
+        end
+        @test_throws ErrorException (R = BR.real_system(d); P = BR.weigh(R.sys, "zero"); BR.Cheap(BR.Chain(BR.LocalPlan(R.sys, P), BR.from_device(R, d.states[1], 1; inner=0.05); k=1), R.sys, [[1, 2], [2, 3], [4], [5]]))
+        @printf("   blocks by coupling: couplings against dense algebra %.1e, P^-1 symmetric to %.1e; one round with other blocks, tight solve: %.1e, log of the residual factor %.1e\n", wo...); @test all(wo .< (1e-6, 1e-6, 1e-6, 1e-3))
+    end
+
     @testset "volumetric centre: closed forms, leverages, prices, a real small system" begin
         rng = Xoshiro(3); c = [2.0, 0.5, 7.0]; corner = BR.Polytope(sparse(1.0I, 3, 3), zeros(3), c, zeros(3), 1.0); no = (; lines=BR.StoreLines[])
         at(P; kw...) = (x = fill(0.4, BR.ncoord(P)); V = BR.Centring(BR.Chain(BR.Plan(P), x; k=1, ntask=1), no; rel=0.0); (V, BR.volumetric(V, x[V.C.pl.S.perm]; kw...)))
