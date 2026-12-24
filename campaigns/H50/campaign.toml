@@ -17,3 +17,4 @@ submit = """In the pinned code: J=hpc/jobs/cpu_array.sbatch; mkdir -p /p/project
 estimates = "Minutes per run; the counting solves take longer than the solver itself; at most 24 GB."
 analysis = "the end of each run.log; states and capacities in /p/tmp/hellmann/esm/runs/E68/h50"
 collect = "bash hpc/collect.sh H50"
+added = "100 beta (options factor=100 count=off most=500): jobs 4159080 (76 nodes), 4159081 (256), 4159085 (40 nodes, data free_n40_t24.jls, under the n76 config name)."

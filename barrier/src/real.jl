@@ -101,12 +101,15 @@ branch(d, q, b, j) = isodd(j >> (b - 1)) ? -1 / d.etain[q] : -d.etaout[q]
 "The physical quantities (R.block) of a state."
 function physical(R::Dispatch, x)
     y = R.Q * x .+ R.q0; R.net || return y
-    d = R.d; ns = length(R.stores); ch, re, du = (@view(y[R.block[k]]) for k in (:charge, :release, :dump))
-    for p in eachindex(ch)
-        q = R.stores[mod1(p, ns)]; d.etain[q] > 0 || continue
-        dl = ch[p]; ch[p] = max(dl, 0.0) / d.etain[q]; re[p] = max(-dl, 0.0) * d.etaout[q]; du[(fld1(p, ns)-1)*d.N+d.snode[q]] += re[p] - ch[p]
+    d = R.d; s = R.stores; b(k) = view(y, R.block[k]); split_net!(b(:charge), b(:release), b(:dump), d.etain[s], d.etaout[s], d.snode[s], d.N); return y
+end
+"charge, release and dump from the net change of the level in `ch`; etain, etaout, node per store"
+function split_net!(ch, re, du, etain, etaout, node, N)
+    ns = length(node)
+    @inbounds for p in eachindex(ch, re)
+        q = mod1(p, ns); etain[q] > 0 || continue
+        dl = ch[p]; ch[p] = max(dl, 0.0) / etain[q]; re[p] = max(-dl, 0.0) * etaout[q]; du[(fld1(p, ns)-1)*N+node[q]] += re[p] - ch[p]
     end
-    return y
 end
 
 "The linear observables of campaigns H31 and H32 under their names and definitions (device/scripts/ladder_real.jl `history_row`, `net_export`, `cut_row`)."
@@ -138,17 +141,22 @@ end
 "Sums that are not linear, as the device defines them: shed and dump netted at every node and step, and the energy burnt by charging and releasing at once."
 const EXTRA = ("op", "dump_TWh", "shed_TWh", "op_poly", "burnt_TWh", "burnt_PHS", "burnt_battery", "burnt_H2", "c_storage")
 function extras(R::Dispatch, x)
-    d = R.d; y = physical(R, x); v(k) = @view y[R.block[k]]; ch, re, sh, du = v(:charge), v(:release), v(:shed), v(:dump); ns = length(R.stores)
-    burn = Dict{String,Float64}(c => 0.0 for c in d.scar); cs = 0.0
-    for p in eachindex(ch)
-        q = R.stores[mod1(p, ns)]; cs += d.smc[q] * (ch[p] + re[p]) * d.dt; d.etain[q] > 0 || continue
-        dl = d.etain[q] * ch[p] - re[p] / d.etaout[q]     # change of the level; what one net variable would take from the node for it
-        burn[d.scar[q]] += (ch[p] - re[p] - (dl >= 0 ? dl / d.etain[q] : dl * d.etaout[q])) * d.dt / 1e6
+    d = R.d; y = physical(R, x); b(k) = view(y, R.block[k]); s = R.stores
+    return extras_(b(:charge), b(:release), b(:shed), b(:dump), b(:unit), d.smc[s], d.etain[s], d.etaout[s], d.scar[s], d.mc[R.units], Float64(d.dt), Float64(d.c_shed), Float64(d.c_dump), Float64(d.cren[1]), R.net ? NaN : dot(R.sys.P.c, x) + poly_const(R))
+end
+"the sums of `extras`, behind a call of known types (every round needs them); smc to scar per store, mc per unit; poly: the cost of the polytope, NaN: from the sums"
+function extras_(ch, re, sh, du, out, smc, etain, etaout, scar, mc, dt, c_shed, c_dump, cren, poly)
+    ns, nu = length(smc), length(mc); burn = zeros(ns); cs = 0.0
+    @inbounds for p in eachindex(ch, re)
+        q = mod1(p, ns); cs += smc[q] * (ch[p] + re[p]) * dt; etain[q] > 0 || continue
+        dl = etain[q] * ch[p] - re[p] / etaout[q]     # change of the level; what one net variable would take from the node for it
+        burn[q] += (ch[p] - re[p] - (dl >= 0 ? dl / etain[q] : dl * etaout[q])) * dt / 1e6
     end
-    s = dd = both = 0.0
-    @inbounds for i in eachindex(sh); r = sh[i] - du[i]; r > 0 ? (s += r) : (dd -= r); both += min(sh[i], du[i]); end
-    poly = R.net ? cs + d.dt * (d.c_shed * sum(sh) + d.c_dump * sum(du) + sum(d.mc[R.units[mod1(p, length(R.units))]] * z for (p, z) in enumerate(v(:unit)))) : dot(R.sys.P.c, x) + poly_const(R)
-    return (poly - both * d.dt * (d.c_shed + d.c_dump) + d.cren[1], dd * d.dt / 1e6, s * d.dt / 1e6, poly + d.cren[1], sum(values(burn)), get(burn, "PHS", 0.0), get(burn, "battery", 0.0), get(burn, "H2", 0.0), cs)
+    s = dd = both = fuel = 0.0
+    @inbounds for i in eachindex(sh, du); r = sh[i] - du[i]; r > 0 ? (s += r) : (dd -= r); both += min(sh[i], du[i]); end
+    @inbounds for p in eachindex(out); fuel += mc[mod1(p, nu)] * out[p]; end
+    isnan(poly) && (poly = cs + dt * (c_shed * sum(sh) + c_dump * sum(du) + fuel)); of(c) = sum(burn[q] for q in 1:ns if scar[q] == c; init=0.0)
+    return (poly - both * dt * (c_shed + c_dump) + cren, dd * dt / 1e6, s * dt / 1e6, poly + cren, sum(burn), of("PHS"), of("battery"), of("H2"), cs)
 end
 "the part of the cost that the coordinates leave out, EUR"
 function poly_const(R::Dispatch)

@@ -987,6 +987,22 @@ Tables `campaigns/H48/table_ample.txt`, `scores_ample.txt`, `phs_modes_ample.txt
 - Added, outside the rule: 100β at 40, 76 and 256 nodes (H50). *Prediction of the theory session, written before it saw any number of 100β (received 20:38, no run had arrived):* iterations depend on the money per variable in units of the temperature, $C^*\beta/n$ (28.6 at 40 and 3.3 at 256 nodes at β), not on the size. Iterations to 0.1 near the centre: 350 to 700 at 256 nodes (60 %), 1 000 to 2 500 at 40 (55 %), 60 to 120 at 256 nodes and 10β (65 %); steps 160 to 200 (60 %); cost 1.6 to 2.4 n/β above the optimum (75 %).
 - 256 nodes at 10β: the solves of the last steps (to a relative accuracy of 0.1) take 47 to 75 iterations: at the lower edge of that prediction.
 
+**100β** (H50, 21:18; 16 threads; solves to a relative 0.1):
+
+| | 40 nodes | 76 nodes | 256 nodes | 40 nodes, solves to 1e-3 (theory session, 4 threads) |
+|---|---|---|---|---|
+| steps | not arrived in 500 | 386 | 299 | 146 |
+| iterations in all | 132 404 | 103 379 | 28 153 | 45 007 |
+| iterations per solve near the centre, as taken | 440 to 560 | 540 to 680 | about 80 to 260 | 1 000 to 2 000 |
+| seconds | 636 | 1 561 | 1 704 | 486 |
+| cost above the reference | 0.288 % | 0.385 % | 0.676 % | 0.288 % |
+
+- The reference is the LP's lower bound. Above the optimum of their own polytope the 40 nodes are 0.06 % (1.7 n/β).
+- *Steps:* the cost stood still from about step 200 on at 40 nodes while single limits kept leaving the tolerance. **Cause (theory session, confirmed by its run in the last column): the solves stop too early.** An error of 0.1 of the whole step can be many times the distance of one limit, which then cuts the step to nothing; and the stopping rule also fires on plateaus. From now on `tol=1e-3` for X28.
+- *Predictions:* the iterations needed for a true 0.1 were not counted (`count=off`), so that prediction stays open; the ones taken are fewer because the solves stopped early. Steps 160 to 200: wrong with the inexact solves (299 and more), 146 with exact ones. Cost 1.6 to 2.4 n/β above the optimum: right at 40 nodes (1.7), 2.2 above the *reference* at 256.
+- At 256 nodes 1 031 of the 1 704 s went into the borders of the capacities, not into the solves.
+- **Capacities at 256 nodes and 100β** are those of the reference to a few per cent: wind 176 against 174 GW, solar 468 against 475, gas 62.6 against 62.9, batteries 3 against 0.
+
 ### Growth at constant coldness: settings and rule, stated before the data (E70, X25 of the theory session, 20:49)
 **Why.** All sizes so far shared one β per euro, so the larger system was the warmer one relative to its cost. A run on the full grid has to be as near to its optimum as the small one, that is β in proportion to the number of coordinates.
 
