@@ -3,7 +3,7 @@ Investable: gas, wind (availability per step), store power (fixed hours), lines 
   joint      r = 1 only: the capacities are further coordinates of the Gaussian draw; exact
   long       any r (27): steps of length J (in widths, learned in the first third) with momentum; the dispatch is dragged along by damped rounds, then a few exact rounds give the prices
   momentum   any r: one small capacity step per round, the dispatch follows along the response; a first attempt, slow (23 par. 23.5)
-  python -I theory/scripts/check_capacity_network.py WAY R J M T E K ROUNDS A [SEED] [cold=Q] [damped] [relax=3 calm=2 gamma=1] [high | low]     high, low: far starts; Q: factor on beta; 1 to 10 minutes
+  python -I theory/scripts/check_capacity_network.py WAY R J M T E K ROUNDS A [SEED] [cold=Q] [damped] [relax=3 calm=2 gamma=1] [newton] [high | low]     newton: drag along the centre of the limits, without noise; high, low: far starts; Q: factor on beta; 1 to 10 minutes
 """
 import sys, time
 import numpy as np, scipy.sparse as sp, scipy.sparse.linalg as sla, scipy.linalg as sl
@@ -65,9 +65,12 @@ if way == "joint":
 elif way == "long":                                                                # J is the step: length of one capacity step in units of the (learned) spread
     opt_ = lambda nm, v: ([float(w[len(nm) + 1:]) for w in sys.argv if w.startswith(nm + "=")] + [v])[0]; relax, gam, Hd, big, calm = int(opt_("relax", 3)), opt_("gamma", 1.), Hk.T.tocsr(), 20 * 160 * bd, int(opt_("calm", 2))
     b0 = a0 + Hk @ kap; u = A @ x + b0; tt = draw(rng.normal(size=len(u))); used = 0; cut = np.zeros(d); drag = []; sig = np.minimum(1 / (r * ck.clip(1e-9)), (hi - lo) / 4) * .3; sig = np.minimum(np.where(np.isfinite(sig), sig, 1), (hi - lo) / 4)
+    newton = "newton" in sys.argv
     def turn(rem=None):                                                               # one round: damped with a capacity step to be made (rem), exact without; returns the price score and the part of the step made
         global tt, x, u, kap, b0, used, cut
-        used += 1; tt = draw(-a * score(tt) + q * rng.normal(size=len(u))); rho = tt / u; W = k * rho**2; lu = factor(A, W); g = A.T @ (k * rho * (1 - rho * u)) - c; nu = q * lu.solve(A.T @ (W**.5 * rng.normal(size=len(u))))
+        used += 1
+        if rem is not None and newton: rho = 1 / u; W = rho**2; lu = factor(A, W); g = A.T @ rho - c; nu = 0 * x                                    # a Newton step towards the minimum of c.x - sum log u
+        else: tt = draw(-a * score(tt) + q * rng.normal(size=len(u))); rho = tt / u; W = k * rho**2; lu = factor(A, W); g = A.T @ (k * rho * (1 - rho * u)) - c; nu = q * lu.solve(A.T @ (W**.5 * rng.normal(size=len(u))))
         if rem is None:
             dx = lu.solve(g); lam = k * rho * (1 - rho * (u + A @ dx)); lc = np.clip(lam, -big, 3000 * bd + big); y = x + (1 + a) * dx + nu; v = A @ y + b0; f = 1.
             ok = v.min() > 0 and np.log(rng.random()) < np.log(-np.expm1(-2 * k * rho * v)).sum() - np.log(-np.expm1(-2 * k * rho * u)).sum(); acc.append(ok); cut += Hd @ (lam - lc); sc = Hd @ lc
@@ -78,7 +81,7 @@ elif way == "long":                                                             
             way_ = fc * dx + (f * fo if f else 0); y = x + way_ + nu; bn = b0 + f * bk; v = A @ y + bn
             if v.min() <= 0: y = x + way_; v = A @ y + bn
             x, u, b0, kap = y, v, bn, kap + f * rem
-        tt = np.clip(rho * u, 1e-9, 1 + 9 / k**.5); e = x[n - T * S:].reshape(T, S); Em = Eh * kap[2 * N:2 * N + S]; lo_, hi_ = -e.min(0), (Em - e).min(0); e += lo_ + (hi_ - lo_) * rng.random(S); u = np.maximum(A @ x + b0, 1e-9)                    # MW: below that only round-off
+        tt = np.clip(rho * u, 1e-9, 1 + 9 / k**.5) if rem is None or not newton else draw(rng.normal(size=len(u))); e = x[n - T * S:].reshape(T, S); Em = Eh * kap[2 * N:2 * N + S]; lo_, hi_ = -e.min(0), (Em - e).min(0); e += lo_ + (hi_ - lo_) * rng.random(S); u = np.maximum(A @ x + b0, 1e-9)                    # MW: below that only round-off
         return sc, f
     def force(step):
         rem = step.copy(); full = 0; n0 = used
@@ -115,6 +118,6 @@ for i, nm in enumerate(["capital, MEUR", "operation, MEUR", "total, MEUR", "gas,
 mk, ek, sk, tk = f(KP)
 if FO: X_, F_ = KP[h:], np.array(FO[h:]); st1, st2 = lo + hi - 2 * X_, (X_ - lo) * (hi - X_) * F_; q_ = st1 + st2; er_ = q_.std(0) * (tau(q_).clip(1) / len(q_))**.5; print("   identity with a weight that vanishes at the bounds, 1 if right: mean over the capacities %.3f +- %.3f, by kind " % ((1 - (q_.mean(0) / st1.std(0)).mean()), ((er_ / st1.std(0))**2).sum()**.5 / d) + ", ".join(f"{nm} {1 - (q_.mean(0) / st1.std(0))[name == nm].mean():.2f}" for nm in ("gas", "wind", "store", "line")) + f"; deviations in standard errors: rms {np.mean((q_.mean(0) / er_)**2)**.5:.1f}, largest {np.abs(q_.mean(0) / er_).max():.1f}")
 if FO: V = -(np.array(FO[h:]) * (KP[h:] - mk)).mean(0); print(f"   mean of force times distance (1 at the right temperature, less at a bound): median {np.median(V):.2f}, 10 and 90 % {np.quantile(V, .1):.2f} {np.quantile(V, .9):.2f}")
-if way == "long": print(f"   mean squared velocity (1 if right): {np.mean(VE[h:]):.3f}, largest of a capacity {np.mean(VE[h:], 0).max():.2f}"); print(f"   {R} capacity steps of {per:.1f} rounds each (dragged {np.mean(drag):.1f}, at most {max(drag)}); part of the prices cut off, relative to the capital cost, largest {np.abs(cut / len(acc) / (bd * capital)).max():.3f}")
+if way == "long": print(f"   mean squared velocity (1 if right): {np.mean(VE[h:]):.3f}, largest of a capacity {np.mean(VE[h:], 0).max():.2f}"); print(f"   {R} capacity steps of {per:.1f} rounds each (dragged {np.mean(drag[len(drag) // 2:]):.1f}, at most {max(drag)}); part of the prices cut off, relative to the capital cost, largest {np.abs(cut / len(acc) / (bd * capital)).max():.3f}")
 w = np.argsort(-tk)[:3]; print(f"   single capacities: tau median {np.median(tk):.0f}, 90 % {np.quantile(tk, .9):.0f}; slowest " + ", ".join(f"{name[i]} {i} ({tk[i]:.0f}, {mk[i]:.0f} +- {sk[i]:.0f} of {hi[i]:.0f})" for i in w))
 if far: z_ = np.abs(tot[:, 2] - mn[2]) < 3 * sd[2]; print(f"   start: total {tot[0, 2]:.1f}; within three spreads of the mean after {int(np.argmax(z_)) + 1} rounds; final state: total {tot[-1, 2]:.4f}, first capacities " + " ".join(f"{v:.2f}" for v in KP[-1][:4]))

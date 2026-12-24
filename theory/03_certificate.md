@@ -40,6 +40,7 @@ Not covered: the arms with local operators or redrawn trees, the hydro contrast 
 | **response-shaped cells + near pairs** | **0.9 – 1.6** | **0.9 – 1.6** | see below |
 
 - A fixed number of pairs over the grid loses a factor $N$, as the bound 01 §1.6 says. $N$ of them are nearly flat but cost $O(N^2)$.
+  *Outcome on the real system (H32, 2026-12-24): wrong there.* With $N$ pairs per step τ of the hydro contrast grows at least 4.3-fold from 40 to 256 nodes and that of the net export at least 8.6-fold (docs/move_ladder.md §16). The proxy has one step, no stores and no hard limits that change their state; its flatness says nothing about those.
 - A cell whose units all shift alike is stopped by the tight lines. A cell that moves *along the response of the system* (the direction of least energy that carries 1 MW from one half to the other) is not. This is the
   Grabenstein–Pinn rule: the energy of the coarse shape decides.
 - **Localised** response cells (`scripts/proxy_local.py`, $N\le576$): with a halo of one line hop the sweeps grow with $N$ (1.2 → 30 for free lines); with a halo of half the cell's side they stay at 0.9 → 2.6, for 9 → 30 domain

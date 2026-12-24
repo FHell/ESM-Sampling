@@ -4,7 +4,7 @@
 
 ## In short
 - The capacities have their own temperature, $r=\beta_k/\beta_v\approx10^{-3}$. The chain of [23](23_prices.md) §23.4 moved them a little in every round, and with many capacities it needed 400 to over 1 000 rounds.
-- **Better: few long steps.** Move all capacities by a fifth of their width, drag the dispatch along, take three rounds for the prices, next step. On networks with 32 to 194 capacities **about 100 to 400 rounds per independent state of a typical capacity, for every $r$ from $10^{-2}$ to $10^{-4}$**, no growth seen with steps or nodes.
+- **Better: few long steps.** Move all capacities by a fifth of their width, drag the dispatch along, take three rounds for the prices, next step. On networks with 32 to 194 capacities **about 100 to 400 rounds per independent state of a typical capacity, for every $r$ from $10^{-2}$ to $10^{-4}$**, no growth with the number of steps. The rounds per step do grow with the nodes, slowly (§27.5).
 - The noise of the prices does not matter at small $r$, and the dispatch only has to *arrive*, not to be sampled for long.
 - **What limits the step is a wall of the capacities' own law:** where supply stops covering the peak, the cost rises steeply. Steps of 0.4 widths run into it and heat the chain (mean off by more than a spread), *without a single refusal*. At 0.2 the means are off by up to 0.1 spreads on one node and about 0.4 for the total cost of the network, at 0.1 by nothing visible and about 0.1.
 - **Free alarm:** the mean squared velocity must be 1. It was 1.1 to 2.9 wherever the result was clearly wrong.
@@ -68,13 +68,27 @@ Grid with voltage law, cyclic time, stores at a quarter of the nodes; gas, wind,
 - *Step length*, $r=0.01$, total cost, four seeds: 366.3 ± 0.2, 368.2 ± 0.3, 373.7 ± 0.2 at $\epsilon=0.1,0.2,0.4$. This follows $365.8+50\,\epsilon^2$; the spread is 6. Longer relaxation (15 rounds) does not change it. **Two step lengths and a line in $\epsilon^2$ remove most of it.**
 - *With an accept test* (energy difference from the prices at both ends): 0.94, 0.80, 0.30 accepted at $\epsilon=0.1,0.2,0.4$, $\tau$ two to three times longer. The energy error has a heavy tail, from steps into the wall. (Tested with the older order of sub-steps. The test is not exact anyway, since prices are noisy.)
 
-## 27.5 What it means
-1. The capacity step no longer needs hundreds of sweeps of averaging. On the real 40 nodes at 0.9 s per round, 150 to 500 rounds would be 2 to 8 minutes per independent set of capacities on four threads. *A guess from toys.* Test: X17 in [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md).
+## 27.5 The drag grows with the grid, not with the year
+$r=0.001$, $\epsilon=0.2$. Rounds of the drag per step, second half of the run:
+
+| nodes × steps (capacities) | 9 × 24 (32) | 25 × 24 (96) | 49 × 24 (194) | 100 × 24 (405) | 196 × 24 (805) | 9 × 192 | 9 × 768 |
+|---|---|---|---|---|---|---|---|
+| as in §27.1 | 10 | 14 | 18 | 23 to 28 | 30 | 9.5 | 10.6 |
+| without noise, along the centre | 8 | 12 | 15 | 20 | | | |
+
+- **Per factor 4 in the nodes about 7 rounds more:** a logarithm fits, $N^{0.37}$ as well. At 10 000 nodes that would be 45 to 130 rounds per step. (Runs of 70 to 900 steps, and at 100 and 196 nodes still short of an equilibrium of the capacities. In $T$ the widths in MW shrink as the cost of the year grows, which helps the longer rows.)
+- *Why:* three quarters of the rounds move the capacities by a part of the step only, 0.3 of it at 9 nodes and 0.16 at 100. Somewhere a limit changes from far to binding, and it falls by at most a fixed factor per round. Interior-point methods have the same trouble when started from the solution of a neighbouring problem. Tried without effect: letting every capacity advance at its own pace; limits of 0.85 to 0.99 instead of 0.7. Harmful: a smaller $k$ during the drag, whose noise keeps asking for shorter steps.
+- **Better: drag without noise** (`newton`): Newton steps towards the minimum of $c\cdot x-\sum\log u$, that is $\rho=1/u$, matrix $\sum aa^\top/u^2$, until one needs no shortening; then the exact rounds with fresh variables. About a fifth fewer rounds; all following exact rounds accepted; identity 1.00 ± 0.02 and the same total cost (816 to 830 ± 5 for all variants at 25 nodes, 809 ± 6 with 15 further rounds before the prices). So the centre is close enough to a typical state for the prices.
+- *With conjugate gradients* a round of the drag costs two solves (centre and response) instead of one.
+
+## 27.6 What it means
+1. The capacity step no longer needs hundreds of sweeps of averaging. On the real 40 nodes at 0.2 to 0.4 s per round (E64), 150 to 500 rounds would be 1 to 3 minutes per independent set of capacities on four threads. *A guess from toys.* Test: X17 in [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md).
 2. **For any capacity step with momentum:** record the mean squared velocity per capacity. Refusals and noise say nothing about this error.
 3. *Several weather years* sharing the capacities: each is dragged, the prices are averaged. The noise falls with their number; the drag waits for the slowest. Not tried, and not wanted before a fixed year is settled.
 4. *GPU:* nothing but the solves of a round.
 
-## 27.6 Open
+## 27.7 Open
+- *The drag at 10 000 nodes* (§27.5). A primal–dual step, which carries the prices along, is the standard cure for warm starts in interior-point solvers. Not tried.
 - *The wall.* A cheap stand-in for $U$ that has it, such as merit order per hour or the highest of the cutting planes the prices give anyway ($U$ is convex), could carry the steep part in many small sub-steps without solves, and the prices only the difference. That allows longer steps; since the drag then takes more rounds, I expect a factor of at most 2.
 - A proof: $U$ convex and the errors of §27.2 give bounds of the kind known for noisy underdamped Langevin, with the steepest curvature of $U$ in them.
 - Impedances that follow the line capacity (13): $U$ need not be convex.

@@ -32,6 +32,15 @@ $K_t$ is the number of E53 with followers anywhere. $T$ does not appear, and bot
 (`scripts/check_reach.py solve STATE`, 7 to 57 s; states of H32 and H31.)
 - **Cost of an iteration:** one solve of all steps, if one iterates on the levels only (the script makes two), plus the chains: $O(TN\log N)$ entries on near-planar grids. The steps are independent of each other.
 - **Set-up per matrix:** a sparse factor of every step and the entries of its inverse at the store nodes. Selected inversion gives those at about the cost of the factorisation, $O(TN^{3/2})$. (The script uses dense algebra.)
+- **Joint blocks for a region, without $N^2$** (added 2026-12-24; `scripts/count_selected.py`, square grids, a store at every node). $F_{ij}=g_i^\top Wg_j-(A^\top Wg_i)^\top M^{-1}(A^\top Wg_j)$ needs $M^{-1}$ only between the neighbourhoods of the two nodes. Operations per step beside the factor:
+
+  | nodes | factor | half solves, dense | half solves along the elimination tree | selected inversion, regions along the dissection | square tiles 2 × 2 |
+  |---|---|---|---|---|---|
+  | 256 | $1.9\cdot10^5$ | $3.2\cdot10^6$ | $8.9\cdot10^5$ | $5.4\cdot10^5$ | $7.6\cdot10^5$ |
+  | 1 024 | $2.4\cdot10^6$ | $8.6\cdot10^7$ | $1.7\cdot10^7$ | $6.1\cdot10^6$ | $1.4\cdot10^7$ |
+  | 10 000 | $1.1\cdot10^8$ | $1.6\cdot10^{10}$ | $1.8\cdot10^9$ | $2.5\cdot10^8$ | $1.4\cdot10^9$ |
+
+  Regions along the dissection are its leaves (about 3 × 3 nodes) and pieces of three nodes along one line of a separator; then all entries needed lie in the pattern of the factor. A region across a separator does not. *Price:* iterations to $10^{-6}$ with one chain per store / regions along the dissection / tiles of 4 × 4: 26 / 23 / 15 (256 × 16), 50 / 29 / 25 (256 × 64), 24 / 20 / 16 (1 024 × 16), gas at 1/8 of the nodes. At $N=T=10\,000$ one round then costs about $5\cdot10^{12}$ operations (factor 1.2, blocks 2.4, 34 iterations 1.1) against $2\cdot10^{13}$ with tiles and half solves along the tree. Below 1 000 nodes the latter are simpler and as good.
 - *Compared with the direct factorisation* at 256 × 365 (16 §16.3: $6\cdot10^{11}$ operations): about $10^9$ to $10^{10}$ for 45 iterations plus the set-up.
 
 ## 18.2 How different are the far responses?

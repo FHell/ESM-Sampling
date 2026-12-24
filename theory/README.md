@@ -106,6 +106,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_capacity_network.py joint 1 0 M T E K ROUNDS A [SEED] [cold=Q] [damped] [high\|low]` | 23 §23.5: capacities as further coordinates of the draw, against the linear program; far starts | 10–110 s |
 | `scripts/check_coupling.py M T E K ROUNDS A shift SEED [scarce] [cold=Q]` | 25: distance of two chains with the same random numbers | 5–100 s |
 | `scripts/check_coupled_kink.py` | 25 §25.5: two chains with equal numbers, one store with and without the kink of the form without burning | 2 min |
+| `scripts/count_selected.py` | 18 §18.1: operations for the joint blocks of the stores: half solves, selected inversion, regions along the dissection | 10 s |
 | `scripts/check_links.py M NLINKS ROOM K A [Z]` | 26 §26.6: flows over DC links, rounds alone, with a fixed list of limits, with one exact draw per link | 1–3 min |
 | `scripts/check_long_steps.py R EPS [relax=3] [steps=3000] ...` | 27: long capacity steps of two units against quadrature | 1–5 min |
 | `scripts/check_capacity_network.py long R EPS M T E K ROUNDS A [SEED] [relax=3] [cold=Q] [high\|low]` | 27: the same on a network | 1–10 min |
