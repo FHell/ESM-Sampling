@@ -2,6 +2,8 @@
 
 2026-12-23. Entry point for the mathematical work, without knowledge of the earlier conversations. It was closed and resumed the same day as purely mathematical work, without coordination with the session that builds and measures (the project owner). General rules: [../CLAUDE.md](../CLAUDE.md).
 
+**What this session is for** (the project owner, 2026-12-24): explore existing and new theoretical ideas for the sampler. Guiding principle: reach sizes generic optimisers cannot, by using the concrete structure, and because sampling near the optimum may be simpler and more robust than finding an optimum. Keep the GPU in mind. Largest sizes: $N=T=10\,000$; costs like $NT^{1.25}$ are welcome. Small illustrative tests run here; implementing moves and larger runs belong to the measuring session.
+
 ## 1. The question and where it stands
 *Can the dispatch of an energy system over $T$ steps and $N$ nodes be sampled in $O(TN\log TN)$?* The project owner asked for a careful look at whether existing $n\log n$ proofs extend to it, or whether another approach shows such scaling.
 
@@ -32,6 +34,7 @@ The list from before that check:
 | Theorem 11 (10 §10.3) | short; the claim that two directions of equal depth share no limit. Checked numerically |
 | **Theorem 14 (20)**: refereed and correct ([reviews/05](reviews/05_proof_check.md)) | the present state as a warm start given $r$ (step (c)), and the true accept test against the smoothed one (step (d)). As good as Chen and Gatmiry's Theorem 1, whose appendix was not checked |
 | **Theorem 15 (21)**: refereed and correct, for free ends | Lemmas 1 and 2 (integration by parts at walls and power ends) and the last paragraph of the proof. Lemmas also checked on a grid. The cyclic year is not covered |
+| **Theorem 16 (22), new, not refereed** | part 1 is three lines and agrees with line draws on a toy grid; part 3 (the shells) is the place to look |
 | Theorem 1 (01) | the regularity step is only sketched |
 | Theorems 9, 10, Prop. 7 (08 §8.5, 10 §10.1–10.2) | the counterexample and why it does not fit on a grid |
 | Prop. 8 (10 §10.4) | leading order in $1/k$ only, not a proof |
@@ -56,7 +59,7 @@ $$\mathrm{Var}f\ \le\ C\Big(\mathbb E\nabla f^\top G^{-1}\nabla f+\sum_s\mathbb 
 
 **D. Weather and capacities.** Two temperatures, so no joint density; an averaging argument is missing: how relaxed must the dispatch be between capacity steps, and what error has the averaged score (04 §4.5). The response step of 10 §10.6 is a proposal, untested. At one temperature: 12, with a bound on $c$ for one capacity and a general load curve as the first step. **Line expansion** with impedances that follow the capacity (13): not convex in general; on the 40-node grid one optimum from all starts (13 §13.6). The owner keeps both versions, frozen and following impedances. **The capacity chain itself:** 14 with relaxed dispatch; in 15 the lag has a theorem with constants (Theorem 13, discrete steps, kinks) and the score along the response is worked out (Prop. 14). Open there: **the link to Theorem 7** (13 needs contraction of the entropy, 7 gives it for the variance, and an entropy version is impossible; 15 §15.6), the gain near an optimum with scarce units (needs states from a run with moving capacities), several units sharing a partner, moving weather.
 
-**E. All coordinates at once.** Prop. 8 as a theorem, with an error that does not grow with $n$: then a sample costs a few interior-point steps. **Exact alternative ([19](19_solver_ideas.md)):** one Hamiltonian trajectory per round with the round's matrix, or its preconditioner, as mass (Prop. 18). About $n^{1/4}$ solves, no far followers; on a toy grid up to 1 024 nodes as many rounds as line draws. **Proved: Theorem 14 ([20](20_trajectory_theorem.md))**, $\tilde O(n^{1/4})$ solves per round at any $b$. To measure: X11.
+**E. All coordinates at once.** Prop. 8 as a theorem, with an error that does not grow with $n$: then a sample costs a few interior-point steps. **Exact alternative ([19](19_solver_ideas.md)):** one Hamiltonian trajectory per round with the round's matrix, or its preconditioner, as mass (Prop. 18). About $n^{1/4}$ solves, no far followers; on a toy grid up to 1 024 nodes as many rounds as line draws. **Proved: Theorem 14 ([20](20_trajectory_theorem.md))**, $\tilde O(n^{1/4})$ solves per round at any $b$. **Better: Theorem 16 ([22](22_gaussian_rounds.md))**, one solve per round with another auxiliary variable; to measure: X13. To measure: X11.
 
 **From the three outside reports of 2026-12-23 and 24** (each with an addendum on what was checked):
 - *Space* ([reviews/02](reviews/02_sparsity.md)): exact directions inside each step plus one chain over the year per store node. Exact, with a proved loss factor $K$ from single steps. $K$ grows with the grid if followers stay within two hops, and joint blocks do not cure it (E53); with followers anywhere it stays small (C above, [18](18_reach.md)).

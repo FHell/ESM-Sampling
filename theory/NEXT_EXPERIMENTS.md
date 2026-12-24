@@ -1,7 +1,7 @@
 # Next steps: approaches, and the experiments that would decide between them
 
 2026-12-24. For an agent that sets up the experiments and does not know the earlier conversations. Rules of the project: [../CLAUDE.md](../CLAUDE.md). The mathematics: [HANDOVER.md](HANDOVER.md). The running test of the new sampler: [../docs/barrier_test.md](../docs/barrier_test.md) (E51). The present sampler: [../docs/move_ladder.md](../docs/move_ladder.md).
-The labels X0 to X12 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
+The labels X0 to X13 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
 All predictions and rules below were written before the data. They are not edited afterwards; outcomes go below them.
 
 ## In short
@@ -70,6 +70,7 @@ I and II belong together: I alone stops at about 1 000 nodes. III is the fallbac
 | **X10** | iterations of the local solver on the way to the optimum, capacities included | X4, the solver of X8 | minutes at 40 nodes, a campaign at 256 | VI |
 | **X11** | one trajectory for all coordinates per round instead of the pass | the prototype, states of H36 | minutes at 40 nodes, a campaign at 76 and 256 | II |
 | **X12** | the level of a store: a whole path at once, or pairs by room, against uniform pairs | one-node systems of E51 | under 1 h | I |
+| **X13** | rounds with a Gaussian second step: one solve instead of all line draws | the prototype, states of H36 | minutes at 40 nodes | II, first |
 
 ### X0. Additions to the 40-node test (E51, stage C)
 Its settings and rules are fixed and stay as they are. To add before the long runs start (the script keeps the last state only):
@@ -272,6 +273,18 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 **Rule.** Arm 2 replaces arm 1 if it is flat on the new system and at most 20 % slower elsewhere. Arm 3 replaces both if at $T=4\,096$ it needs fewer seconds per independent sample; then the same at 40 nodes.
 
 **What the theory does with it.** Arm 3 good: the proof is tried for rounds plus path draws. Arm 3 no better: what remains slow is not the level, and X2 has to name it.
+
+### X13. Rounds with a Gaussian second step
+**Question.** Does one Gaussian draw of the whole year per round ([22](22_gaussian_rounds.md)) replace all line draws on the real system? (Added 2026-12-24. **Before more work on far directions:** it needs no directions, so if it works, E59, E60 and X11 are no longer needed.)
+
+**Set-up.** In the prototype, $b=0$, form without burning. Replace the Gamma variables and the pass by steps 1–3 of 22 §22.2 with the reflections of §22.3; keep shift and pairs, drawn from the density itself between the rounds (after them set $\rho=t/u$ with the same $t$).
+1. *Real 40 nodes × 24 h, exact factor of $M$*, starts A and B. $k=20,24,30$, $\alpha=0,0.7,0.85$. Acceptance; the five observables and the scores against H36.
+2. *The same with conjugate gradients* and the cheap matrix of 18 §18.1, error $10^{-6}$: iterations, seconds.
+3. *76 and 256 nodes*, form 2, and the systems of E58.
+
+**Prediction.** Means as H36 within the errors (95 %). Accepted at $k=24$: 50 to 95 % (65 %). Passes with the best $\alpha$ at most those of H36 for cost and gas (60 %), for the slowest of the five at most 2 times (50 %): the level limits carry six times the information of $k=4$, which only shift and pairs make up for. Seconds per independent sample at 256 nodes at most a third of H36 (55 %).
+
+**Rule.** *Adopt* as the main line if at 256 nodes the seconds per independent sample of the slowest of the five are at most half of H36. *Stop* if at 40 nodes the slowest needs more than 5 times the passes of H36 for every $k$ and $\alpha$, or fewer than 20 % are accepted at $k=30$.
 
 ## 4. Order
 1. **Now:** X0; X3 and X4 in one script; X7.
