@@ -264,7 +264,7 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 **Set-up.** The one-node systems of E51 (short and seasonal store, $T=64$ to 4 096), $k=4$, two far starts. *One system more:* the short store with prices that press it to full power at all steps but two, these $T/4$ apart. Arms, each with the rounds and the pass as they are:
 1. shift and uniform pairs (today);
 2. shift and pairs drawn by room: partner in proportion to the mean room of its power limits, from the burn-in, then frozen;
-3. the whole path on a lattice, $\Delta=D/4$, once per store and round (21 §21.5), without shift and pairs;
+3. the whole path on a lattice, once per store and round (21 §21.5), without shift and pairs: drawn from the density itself between the rounds, answered by gas or dump of the own node as the pairs are, $\Delta$ uniform in $[\frac D8,\frac D4]$ and new each time, $j_0$ summed over if the year is cyclic. (*Amended on 2026-12-24 after the review, before any data:* the first version had $\Delta=D/4$ fixed, which leaves the offset modulo $\Delta$ slow, and did not say from which law. The predictions are unchanged);
 4. as a control: $k(D/E)^2$ on level limits, no shift, no pairs, 1 and 4 passes per round.
 
 **Prediction.** *New system:* arm 1 grows in proportion to $T$ (75 %), arms 2 and 3 stay flat (70 %). *Systems of E51:* arms 1 and 2 within 30 % of each other (80 %); arm 3 needs at most half the passes of arm 1 for the slowest observable (55 %). Arm 4 with one pass grows more than 5-fold (80 %), because the same kind of arm did in E51.

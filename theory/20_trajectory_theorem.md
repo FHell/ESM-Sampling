@@ -1,9 +1,11 @@
 # 20. One trajectory per round: the theorem
 
 2026-12-24. Item 2 of [19](19_solver_ideas.md) §19.5; the project owner: *"Go ahead with both."* The other half is [21](21_one_store.md).
+Refereed the same day ([reviews/05](reviews/05_proof_check.md)): the theorem is correct; the statements around it are repaired here as proposed there. §20.4 and §20.5 were not refereed.
 
 ## In short
-- **Proved (Theorem 14):** if the second step of a round is a Hamiltonian trajectory for all coordinates, $\tilde O(n^{1/4})$ linear solves per round are enough, for every polytope: voltage law, losses, stores, any prices, any temperature. With the factor in the density ($b>0$) that is $\tilde O(n^{1/4}/b)$ solves per independent sample of the whole year, against $\tilde O(n/b)$ line draws in Theorem 8.
+- **Proved (Theorem 14):** if the second step of a round is a Hamiltonian trajectory for all coordinates, $\tilde O(n^{1/4})$ linear solves per round are enough, for every polytope: voltage law, losses, stores, any prices, any temperature. With the factor in the density ($b>0$) that is $\tilde O(n^{1/4}\max(1,\frac1b))$ solves per independent sample of the whole year.
+- **What is gained over Theorem 8** is space, not time: no draws along far directions, a cheap matrix, few steps in sequence. In $T$ it is *worse*: a pass of all $n$ line draws costs $T\log T$, a trajectory $T^{5/4}$.
 - **The reason:** in the metric of the round's matrix the curvature changes by at most $O(1/\sqrt k)$ per unit length *in the Frobenius norm, however many limits there are*. That is exactly the condition of Chen and Gatmiry.
 - **The step does not depend on $b$.** So it also settles the inner step for the present density ($b=0$). There the number of *rounds* remains problem A.
 - *Limits:* $k$ must grow like $\log m$ and be at least so large at **every** limit, level limits included; constants are useless as in Theorem 8.
@@ -15,24 +17,24 @@ A round: draw $r$; then $J$ times, each with probability $\frac12$: velocity $q\
 *For every $k,J,L,h$ the density $\pi$ is exactly invariant* (Prop. 18: the force only makes the proposal).
 
 ## 20.2 The theorem
-**Theorem 14.** *There are universal constants such that for $b\ge0$, $B\ge2$, $0<\delta<\frac12$, $k\ge C\log(mB/\delta)$ and $k\ge40b$ the following holds with $\ell=C\log(nmB/\delta)$, $J=O(\ell)$, $L=O(n^{1/4}\ell)$, $h=c/L$.*
+**Theorem 14.** *There are universal constants such that for $b\ge0$, $B\ge2$, $0<\delta<\frac12$, $k\ge C\log(mB/\delta)$ and $k\ge40b$ (for part 2: $k\ge C\log(mBR/\delta)$) the following holds with $\ell=C\log(nmB/\delta)$, $J=O(\ell)$, $L=O(n^{1/4}\ell)$, $h=c/L$.*
 1. *Let $x$ have a density at most $B$ relative to $\pi$. Then the state after one round differs in total variation by at most $\delta$ from the state after a round with exact step 2.*
-2. *If $b>0$: after $R=O\big((1+\frac kb)\log\frac B\delta\big)$ rounds (with $\delta/R$ for $\delta$ in 1) the law is within $2\delta$ of $\pi$. Together $\ \tilde O\big(\frac{n^{1/4}}b\big)$ solves with $M$ and $\tilde O(\frac1b)$ factorisations.*
+2. *If $b>0$: after $R=O\big((1+\frac kb)\log\frac B\delta\big)$ rounds (with $\delta/R$ for $\delta$ in 1) the law is within $2\delta$ of $\pi$. Together $\ \tilde O\big(n^{1/4}\max(1,\frac1b)\big)$ solves with $M$ and $\tilde O\big(\max(1,\frac1b)\big)$ factorisations.*
 
 *Proof.* **(a) Shape of $\tilde U$.** Put $z=M^{1/2}x$ and let $W$ be the $n\times m$ matrix with columns $w_a=\sqrt\kappa\,M^{-1/2}a_a/v_a$. By the definition of $M$, $WW^\top=1$. The Hessian in $z$ is $W\,\mathrm{diag}(g''(s_a))\,W^\top$, between $\frac13$ and $5$. Its derivative in direction $h$ is $WDW^\top$ with $D_a=\kappa^{-1/2}g'''(s_a)\,w_a\cdot h$. Since $W^\top W$ is a projection,
 $$\|WDW^\top\|_F\le\|D\|_F\le\frac{c_3}{\sqrt\kappa}\Big(\sum_a(w_a\cdot h)^2\Big)^{1/2}=\frac{c_3}{\sqrt\kappa}\,|h| .$$
 So $\tilde\pi_r\propto e^{-\tilde U}$ fulfils the assumptions of Chen and Gatmiry (Theorem 1 and Corollary 1 there) with smoothness 5, constant $\gamma=O(1/\sqrt\kappa)$ and, being strongly log-concave, a Cheeger constant of order 1. Their result: from a start with density at most $B'$ relative to $\tilde\pi_r$, $O(\log\frac{B'}\delta)$ trajectories of $O(n^{1/4}\,\mathrm{polylog})$ steps reach $\delta$.
 
-**(b) $\tilde\pi_r$ against $\pi_r$.** Step (2) in the proof of Theorem 8, with a point $\hat x$ at which all $s_a$ are within $\frac1{18}$ of 1 in place of $x$ (it exists for all $r$ outside a set of probability $\sqrt q$, $q=4me^{-ck}$; $k\ge40b$ keeps $k/\kappa$ near 1). The two laws differ by $O(\sqrt q)$, and both give $S=\{|u_a-\hat u_a|\le\frac18\hat u_a\ \forall a\}$ all but $O(\sqrt q)$.
+**(b) $\tilde\pi_r$ against $\pi_r$.** Step (2) in the proof of Theorem 8, with a point $\hat x$ at which all $s_a$ are within $\frac1{18}$ of 1 in place of $x$ (it exists for all $r$ outside a set of probability $\sqrt q$, $q=4me^{-ck}$, at stationarity, so at most $B\sqrt q$ now; $k\ge40b$ keeps $k/\kappa$ near 1). The two laws differ by $O(\sqrt q)$, and both give $S=\{|u_a-\hat u_a|\le\frac18\hat u_a\ \forall a\}$ all but $O(\sqrt q)$.
 
 **(c) The present state is a warm start.** This is what makes the theorem possible: from a cold start $n^{1/4}$ is false. $(x,r)$ has a density at most $B$ relative to its stationary law, because $r$ given $x$ is drawn exactly. If $\nu,\bar\nu$ are the laws of $r$ now and at stationarity, $x$ given $r$ has a density at most $B\,\frac{\bar\nu(r)}{\nu(r)}$ relative to $\pi_r$, and $\nu\{\nu\le\delta\bar\nu\}\le\delta$. So outside a set of probability $\delta$ it is at most $B/\delta$. Restricted to $S$, which costs $\frac B\delta O(\sqrt q)\le\delta$, the same holds relative to $\tilde\pi_r$ up to a factor 2.
 
-**(d) The true accept test.** The two tests differ only if a trajectory ends outside the region where $g=-\log$, which contains $S$. On the good set of Chen and Gatmiry's Lemma 3 the chain for $\tilde\pi_r$ accepts with probability at least $e^{-1/4}$; so such an end is at most $e^{1/4}$ times as likely as *being* outside $S$ after the step, that is $O(\frac B\delta\sqrt q)$. Summed over $O(\ell)$ trajectories: below $\delta$ for $C$ large. This proves 1 after a change of constants.
+**(d) The true accept test.** The two tests differ only if a trajectory ends outside the region where $g=-\log$, which contains $S$. On the good set of Chen and Gatmiry's Lemma 3 the chain for $\tilde\pi_r$ accepts with probability at least $e^{-1/4}$; so such an end is at most $e^{1/4}$ times as likely as *being* outside $S$ after the step, that is $O(\frac B\delta\sqrt q)$. The complement of the good set has probability at most $\frac{2B}\delta$ times that at stationarity, as small as wanted by the choice of $\ell$. Summed over $O(\ell)$ trajectories: below $\delta$ for $C$ large. This proves 1 after a change of constants.
 
 **(e) Rounds.** Exact rounds keep the bound $B$ and contract by Theorem 7; the errors of 1 add up. $\square$
 
 - **"Independent sample"**: take the start with density $\frac{1+1_{A}}{1+\pi(A)}\le2$. The theorem then says $|P(x_0\in A,x_R\in A')-\pi(A)\pi(A')|\le O(\delta)$ for all events: mixing in the usual sense, without a cold start.
-- **The first sample** as in 08 §8.4, through powers of $\pi$.
+- **The first sample** as in 08 §8.4, through powers of $\pi$: $\tilde O(\sqrt n)$ stages, so $\tilde O(n^{3/4})$ solves, for $b>0$ only (the referee's estimate).
 - **With the cheaper matrix** $\hat M$ of [18](18_reach.md), $M/p\le\hat M\le KM$: the same proof with $WW^\top\le p$ gives smoothness $5p$, the same $\gamma$, convexity $\frac1{3K}$, hence at most a factor $O(Kp)$ more solves, each with $\hat M$: no factor of the year at all. (Expected from the frequencies: $\sqrt{Kp}$.)
 - *Check* (`scripts/check_trajectory.py`, 1 s): largest change of curvature on five kinds of random polytopes, up to 2 000 limits, copies of one limit included: at most the bound, and up to 100 % of it, for $k=8$ and 32.
 
@@ -84,4 +86,4 @@ A near-linear solve of the exact $M$ with the voltage law *and* stores is not kn
 
 - The chains of the stores add $O(TN)$ to the first two rows and are not counted there. With a better order of elimination the exact matrix has $TN^{3/2}$ entries and $TN^{5/2}$ operations for $T\gg\sqrt N$ on a planar grid; still far outside the rule.
 - **Solves per round:** the step count of 19 §19.2, for $k=8$ about 33 at $10^6$ limits and 101 at $10^8$, for independent limits. With $\hat M$ up to $\sqrt{Kp}$ times as many: 7, 19, 9 at 40, 76, 256 nodes by the worst step. That this stays bounded in $N$ is measured, not proved.
-- **Together $(TN)^{5/4}$ up to logarithms and $\sqrt{Kp}$**, times the number of rounds. The excess over $TN\log TN$ is the number of leapfrog steps, about a hundred at the target size. In $T$ that misses the scaling rule by $T^{1/4}$; the ways out (19 §19.3: windows in time, or no accept test) are not worked out.
+- **Together $(TN)^{5/4}$ up to logarithms and a factor of $K,p$**, times the number of rounds. Proved is the factor $Kp$, expected $\sqrt{Kp}$. The excess over $TN\log TN$ is the number of leapfrog steps, about a hundred at the target size. In $T$ that misses the scaling rule by $T^{1/4}$; the ways out (19 §19.3: windows in time, or no accept test) are not worked out.

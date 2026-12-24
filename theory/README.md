@@ -26,8 +26,8 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | [17_choice_of_k.md](17_choice_of_k.md) | **how large must $k$ be**: for linear observables a fixed $k>8$ is enough at every size (**Prop. 16**), $k\le4$ can cost a power; how to tell this from slowness of the grid itself |
 | [18_reach.md](18_reach.md) | **far followers**: a preconditioner for the whole year with a proved bound (**Prop. 17**), 45 iterations at 256 nodes; the far part of the directions has small rank per region; sketch of cheap exact draws |
 | [19_solver_ideas.md](19_solver_ideas.md) | **what interior-point solvers teach the sampler**: one trajectory for all coordinates per round (**Prop. 18**: exact, with bounded frequencies), number of solves like $n^{1/4}$, toy grid up to 1 024 nodes; starting states, capacities, cuts; what theory can do next |
-| [20_trajectory_theorem.md](20_trajectory_theorem.md) | **Theorem 14**: a round by one trajectory in $\tilde O(n^{1/4})$ solves, for every polytope; with $b>0$ $\tilde O(n^{1/4}/b)$ solves per independent sample. **Which moves suit a GPU** |
-| [21_one_store.md](21_one_store.md) | **Theorem 15**: one store at the present density ($b=0$), rounds independent of $T$ and of the store's size (constant price; other prices computed); uniform pairs are not always enough; a draw of a store's whole path |
+| [20_trajectory_theorem.md](20_trajectory_theorem.md) | **Theorem 14**: a round by one trajectory in $\tilde O(n^{1/4})$ solves, for every polytope; with $b>0$ $\tilde O(n^{1/4}\max(1,1/b))$ solves per independent sample. **What a solve costs; which moves suit a GPU** |
+| [21_one_store.md](21_one_store.md) | **Theorem 15**: one store at the present density ($b=0$), rounds independent of $T$ and of the store's size (constant price, free ends; other prices computed; the cyclic year is open); uniform pairs are not always enough; a draw of a store's whole path |
 
 ## Verdict (2026-12-23)
 
@@ -47,8 +47,8 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | hard walls, one balance, a partner unit that all exchanges go through: the partner at its limit and all others pressing on it, or equal costs with the largest unit as partner | relaxation in at most 4 sweeps for all capacities, costs and temperatures | proved (06, Theorem 5) |
 | hard walls, one conservation law, equal boxes, random pairs | $O(n\log n)$ draws, the rate of the simplex | proved on paper (02 §2.1) |
 | smooth terms, any network and losses | joint exchanges in the basis of largest volume: the bound contains only the condition number of the compensating coordinates | proved (05, Theorem 6) |
-| **the whole dispatch, step 2 of a round as one trajectory** | $\tilde O(n^{1/4})$ solves per round at any $b\ge0$; $\tilde O(n^{1/4}/b)$ solves per independent sample for $b>0$, from a warm start | **proved** (20, Theorem 14). For $b=0$ the number of rounds stays open |
-| **one store with given prices at $b=0$** | rounds with an exact second step: number independent of $T$ and store size | **proved** for a constant price (21, Theorem 15), computed for others |
+| **the whole dispatch, step 2 of a round as one trajectory** | $\tilde O(n^{1/4})$ solves per round at any $b\ge0$; $\tilde O(n^{1/4}\max(1,1/b))$ solves per independent sample for $b>0$, from a warm start; linear in $T$ only up to $T^{1/4}$ | **proved** (20, Theorem 14; refereed, reviews/05). For $b=0$ the number of rounds stays open |
+| **one store with given prices at $b=0$** | rounds with an exact second step: number independent of $T$ and store size | **proved** for a constant price and free ends (21, Theorem 15; refereed, reviews/05), computed for other prices, open for the cyclic year |
 | **the present ensemble** ($b=0$): hard walls *and* Kirchhoff's voltage law on a mesh *and* storage losses | $n\log n$ is not excluded for the dispatch, but cannot follow from linearity alone (08, Theorem 9); not covered by Theorems 2, 3 and 5. At 40 nodes harmless for six of seven observables (11 §11.5) | **open** |
 
 *Draws are not operations.* The theorems count draws; a long exchange that re-routes every line costs $O(N)$. With single pairs, a budget of $O(N\log N)$ per step cannot relax the coarse modes, for any partner law (01 §1.6, a bound that holds for the true
