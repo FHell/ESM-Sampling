@@ -462,3 +462,20 @@ Rules and predictions in `campaigns/H32/campaign.toml`; table `device/scripts/h3
 
 - At 256 nodes the combination cools more slowly than the N pairs, by far more than the time per sweep makes up (400 sweeps of it, 810 MEUR above FG's 400). The grid has only 4 links and 3 loops, so loops cannot help much there. None of the arms is near equilibrium: the cost still falls and the hydro contrast still drifts.
 - At 40 nodes × 3 h it is below FG's and FGKF's cost of 800 sweeps after 100, and level: the loops are what was missing there.
+
+**H32 complete: the exchanges fail the growth rule in all three arms (2026-12-24, 15:02).** The 256-node arms are done (6 000 sweeps); all output in `campaigns/H32/table_final.txt`. τ in sweeps; L: lower bound, since the correlation has not decayed within the window.
+
+| observable | arm | 40 nodes | 76 | 256 | τ(256)/τ(40), window of 100 sweeps |
+|---|---|---|---|---|---|
+| hydro contrast | GN+O | 14 ± 3 | 46 ± 15 | 102 ± 10 L | at least 4.3 ± 0.8 |
+| | LMG+O | 16 ± 3 | 114 ± 12 | 97 ± 17 | at least 4.2 ± 0.8 |
+| | LMGH+O | 14 ± 2 | 95 ± 17 | 97 ± 11 L | at least 4.5 ± 0.7 |
+| net export | GN+O | 9 ± 2 | 18 ± 9 | 113 ± 17 L | at least 8.6 ± 1.8 |
+| | LMG+O | 2 ± 1 | 65 ± 11 L | 179 ± 10 L | at least 48 ± 28 |
+| | LMGH+O | about 1 | 50 ± 8 | 205 ± 11 L | not measurable, larger still |
+
+- **Rule: a ratio of 3.1 or more fails, and a lower bound above it fails too.** So N pairs over the whole grid fail as well as the two combinations. With LMG+O and LMGH+O both failing, *the combination is not good enough*. On the hydro contrast the lower bounds lie 1.4 to 2 errors above the limit, on the net export of GN+O 3.
+- *Our predictions:* GN+O at most 2 (wrong); LMG+O grows faster than LMGH+O (wrong: they are alike); net export short for GN+O at every size (wrong at 256). At 256 nodes the combination is as fast as the N pairs on the hydro contrast (0.96 ± 0.19) and slower on the net export.
+- Pumped storage, which was fast at 40 and 76 nodes (12 to 20), has τ of at least 200 at 256 nodes in every arm. The cost is slow at every size (at least 80 to 170).
+- *The jump from 40 to 76 nodes:* 256 against 76 for GN+O 1.9 ± 0.3 (lower bound), so not a property of the 76-node grid alone.
+- **Consequence:** hand-made exchanges, local or over the grid, do not reach the scaling asked for. This confirms the change to the joint rounds of [barrier_test.md](barrier_test.md) (H35, H36, Gaussian rounds), whose passes grow little over the same sizes. The present sampler's exchanges are not developed further.

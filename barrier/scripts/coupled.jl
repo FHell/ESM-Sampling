@@ -1,7 +1,7 @@
 # E62 (X15 of theory/NEXT_EXPERIMENTS.md, theory/25): do two chains of the Gaussian rounds from the starts A and B meet, in every coordinate, when both use the same random
 # numbers? Real 40 nodes x 24 h, form without burning. After a warm-up of its own for each chain (its rounds are not in the 400) both get the same seed and round counter.
 #   nice -n 19 julia --project=. -t 4 barrier/scripts/coupled.jl SEED [k=34] [alpha=0.85] [rounds=400] [warm=tilt:20|damped:N|line:N] [every=10] [form=net|burn] [data=FILE] [dir=DIR]
-#                                                               [spread=FILE.states.f32,FILE.states.f32] [solver=full|cg] [tol=0.1] [region=4] [starts=A,B]
+#                                                               [spread=FILE.states.f32,FILE.states.f32] [solver=full|cg] [tol=0.1] [region=4] [starts=A,B] [pairs=N]
 # solver=cg: the rounds without the factor of the year (src/cg.jl, E64); the warm-up keeps the old factor. Both chains are then made anew from their states, with the same first
 # scores and ONE fixed state `ref` for the start of all solves, the middle of the two; it is saved. starts=A,A: a check, the chains must stay equal bit by bit, else an error.
 # warm: damped:N: N damped rounds (`damped!`, src/gauss.jl) from the far starts themselves, the same N for both; at 40 nodes 300 are not enough (E61). tilt:N: the same from the
@@ -9,6 +9,7 @@
 # Equal numbers: every generator is keyed by seed, round and what it is for (t, noise, test, walls, each shift), so its numbers do not depend on what others used. Within a
 # generator the count is fixed, except where a draw is repeated or left out because of round-off or an empty interval; the pairs therefore get a generator each
 # (`own`, src/pairs.jl), otherwise one such case would shift all later pairs of the node in that round.
+# pairs=N: the pairs in time only in the first N rounds, a test whether they keep the chains apart; the shift of whole levels stays.
 # Distance: difference over the spread (standard deviation) of the coordinate, or of the limit's distance, in the recorded states of H36 (form=burn: of H35; both starts, every 6th state).
 # Every `every` rounds: root mean square and median per kind, the largest, the ten largest with kind, node, step. Written to DIR/coupled_s<seed>.jls, the text to stdout.
 include(joinpath(@__DIR__, "..", "src", "Barrier.jl"))
@@ -79,9 +80,9 @@ function main(args)
     A, B = G; hist = NamedTuple[]; acc = zeros(Bool, 2, n)
     look(r) = (push!(hist, report(stdout, r, "coordinates", abs.(BR.coordinates(A.C) .- BR.coordinates(B.C)) ./ sx, X..., gx)); push!(hist, report(stdout, r, "distances", abs.(BR.distances(A.C) .- BR.distances(B.C)) ./ su, U..., gu)))
     save_() = serialize(joinpath(dir, "coupled_s$seed.jls"), (; seed, k, alpha=al, way, nw, hist, acc, solver=cgs ? "cg" : "full", tol, region, ref, its, fix, outside, x=(BR.coordinates(A.C), BR.coordinates(B.C)), sx, su))
-    look(0); t0 = time()
+    npairs = parse(Int, opt("pairs", "$n")); look(0); t0 = time()
     for r in 1:n
-        for (i, g) in enumerate(G); BR.pairs!(g.C, PM; own=true); acc[i, r] = BR.step!(g); outside[i, r] = g.last.outside; cgs && (its[i, r] = g.cg.its; fix[i, r] = g.last.fix); end
+        for (i, g) in enumerate(G); r <= npairs && BR.pairs!(g.C, PM; own=true); acc[i, r] = BR.step!(g); outside[i, r] = g.last.outside; cgs && (its[i, r] = g.cg.its; fix[i, r] = g.last.fix); end
         A.C.round == B.C.round || error("the counters differ"); same && !(A.C.x == B.C.x && A.C.u == B.C.u && A.t == B.t && A.z == B.z) && error("round $r: chains from one start differ"); r % every == 0 && look(r); r % 100 == 0 && save_()
     end
     save_(); one = findall(r -> acc[1, r] != acc[2, r], 1:n)
