@@ -6,5 +6,15 @@ code = "/p/projects/coen/esm/campaigns/H47/code"
 runs = "/p/tmp/hellmann/esm/runs/H47"
 archive = "/p/projects/coen/esm/archive/H47"
 reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
-question = ""        # fill in: the question of the row in docs/campaigns.md
-design = ""          # fill in: configurations, sizes, seeds, resources
+question = "Do the Gaussian rounds cure the slow pumped storage contrast at optimal capacities (40 nodes, daily and 3 h; later 76 and 256 nodes), and do implied store walls pay at 3 h?"
+design = """list.txt, 20 lines: stage_c.jl round=gauss solver=cg as H45, 300 line draws first, 7 000 rounds, starts A, B, seeds 1, 2.
+1-4: 40 nodes x 24 h, 5-8: 40 nodes x 3 h, capacities of H39; 9-12: 40 nodes x 3 h, ample capacities (data of H35), thin=5 kw=50; 13-16: 76 nodes, 17-20: 256 nodes, capacities of H39,
+submitted only if H45 passes its rule at 256 nodes. Rows "scaled": spread in the kept states of H39 (9-12: H36), seed 1."""
+rules = "docs/barrier_test.md, section E65, stated before the data."
+list = "campaigns/H47/list.txt"
+submit = """In the pinned code: J=hpc/jobs/cpu_array.sbatch; L=campaigns/H47/list.txt
+  sbatch --array=1-4  -c 4 --time=3:00:00 $J H47 $L    # 4156567
+  sbatch --array=5-12 -c 8 --time=8:00:00 $J H47 $L    # 4156568"""
+estimates = "45 min per run daily, 3 h at 3 h steps; about 200 core-hours for lines 1-12."
+analysis = "table_r.jl 300 DIR net; scores_c.jl DIR SIZE reach=99 data=FILE; phs_modes.jl DIR"
+collect = "bash hpc/collect.sh H47"
