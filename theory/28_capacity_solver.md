@@ -1,20 +1,20 @@
 # 28. Capacities in the cheap solver
 
-2026-12-24. Status: Prop. 24 is a short extension of Prop. 17, proved here, read by nobody else. Everything else measured on toy networks (`scripts/check_capacity_solver.py`), checked against the linear program. Nothing on the real system.
+2026-12-24. Status: Prop. 24 is a short extension of Prop. 17, proved here, refereed ([reviews/09](reviews/09_price_function.md)). Everything else measured on toy networks (`scripts/check_capacity_solver.py`), checked against the linear program. Nothing on the real system.
 
 ## In short
 - A capacity touches every step of the year. That was the open worry for everything with free capacities: the joint draw of [23](23_prices.md) §23.5 and the optimiser of [16](16_optimiser.md). A border of all capacities is dense: 42 000 columns at 10 000 nodes of the toy.
 - **It can be iterated like the stores.** The cheap solver of [18](18_reach.md) (steps exact, chains over the year per tile of nodes) takes the capacities of a tile into the same block as the levels of its stores. **Iterations: 12, 11, 11, 13, 16 at 36, 64, 100, 144, 256 nodes, and no growth from 24 to 384 steps.** No factor of the year, no dense matrix of all capacities.
 - **Together is what counts.** Separate blocks for levels and for capacities are each good alone, but not for both: 19, 39, 55, 98, 154 iterations from 16 to 144 nodes. The coupling of a store's level to its own power, and to the units around it, must be inside the block.
 - **Limit: the cold.** Iterations grow faster the colder: 11, 47, 160 at 64 nodes for gaps to the optimum of about 12, 1 and 0.1 %. At 1 % they stay between 38 and 63 from 36 to 256 nodes. About one direction per node resists; no cheap cure found.
-- *Use:* near-optimal capacities, dispatch and prices for a whole year with a known gap, from some 40 to 60 solves; and the joint draw at one temperature at any size. The wide capacity ensemble at two temperatures still needs [27](27_long_capacity_steps.md).
+- *Use:* near-optimal capacities, dispatch and prices for a whole year with a known gap, from some 40 to 60 solves; and the joint draw at one temperature (tried to 256 nodes). The wide capacity ensemble at two temperatures still needs [27](27_long_capacity_steps.md).
 
 ## 28.1 The block
 After elimination of the inside of every step (angles, units, dumps) the unknowns are the levels $e$ and the capacities $c$ (gas, wind, store power, lines):
 $$A=\sum_tR_t^\top F_tR_t+\Lambda,\qquad R_t(e,c)=(e_{t+1}-e_t,\,c).$$
 $F_t$ is the energy of a step for a given level change and given capacities, $\Lambda$ holds the level limits $0\le e\le Ep$ and the bounds of the capacities. Divide the nodes into tiles; stores and units belong to the tile of their node, a line to that of one end. $\hat F_t$: the part of $F_t$ inside the tiles. $\hat A$: the same for $A$.
 
-**Proposition 24.** *$\hat A=\sum_tR_t^\top\hat F_tR_t+\Lambda$. It is positive definite, and if $\hat F_t\le K_tF_t$ and $F_t\le p_t\hat F_t$ for every step, all eigenvalues of $\hat A^{-1}A$ lie in $[1/K,p]$, with $K=\max_tK_t$, $p=\max_tp_t\le$ the number of tiles. $T$ does not appear.*
+**Proposition 24.** *Let $A$ be positive definite and all $F_t\ge0$. $\hat A=\sum_tR_t^\top\hat F_tR_t+\Lambda$. It is positive definite, and if $\hat F_t\le K_tF_t$ and $F_t\le p_t\hat F_t$ for every step, all eigenvalues of $\hat A^{-1}A$ lie in $[1/K,p]$, with $K=\max_tK_t$, $p=\max_tp_t\le$ the number of tiles. $T$ does not appear* (only through the worst step)*.*
 
 *Proof.* $R_t$ takes the variables of a tile to variables of the same tile, so taking the part inside the tiles commutes with $R_t^\top\cdot R_t$ and with the sum. $\Lambda$ couples a level only with the power of its own store, so it lies inside. The blocks of $\hat A$ are principal blocks of $A$, hence positive definite. The inequalities add up; $K,p\ge1$ takes care of $\Lambda$. A form is at most the number of blocks times its block part (Cauchy–Schwarz). $\square$
 
@@ -72,8 +72,8 @@ Stores at a quarter of the nodes, 4.2 capacities per node, tiles of 16 nodes (4 
 - Memory grows with stores × capacities per tile. With several stores per node, as in the real system, smaller tiles are needed; they cost up to 1.7 times the iterations.
 
 ## 28.5 What it is good for
-1. **Near-optimal capacities at sizes where the linear program is out of reach.** The centre needs 24 to 62 Newton steps here (more with more steps of the year: 24, 34, 49 at 24, 96, 384), each one solve. On the real 256 nodes × 365 steps a solve with 22 iterations takes 0.6 s on 16 threads (E64). With 60 iterations and 60 steps that is **a few minutes** for a gap near $n/\beta$; HiGHS took 10 to 13 hours for the optimum (16 §16.3). An estimate from toys: X19 in [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md).
-2. *Joint draws at one temperature* at any size, 20 to 35 rounds per independent capacity state (23 §23.5).
+1. **Near-optimal capacities at sizes where the linear program is out of reach.** The centre needs 24 to 62 Newton steps here (more with more steps of the year: 24, 34, 49 at 24, 96, 384), each one solve. On the real 256 nodes × 365 steps a solve with 22 iterations takes 0.6 s on 16 threads (E64). With 60 iterations and 60 steps that is **a few minutes** for a gap that is typically near $n/\beta$ (proved: $m/\beta$, $m$ limits); HiGHS took 10 to 13 hours for the optimum (16 §16.3). An estimate from toys: X19 in [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md).
+2. *Joint draws at one temperature* (tried to 256 nodes; independent ones without mixing: [29](29_price_function.md) §29.5), 20 to 35 rounds per independent capacity state (23 §23.5).
 3. *For the long steps* (27): the block of a tile contains the stiffness of its capacities with the dispatch following. That could replace the widths learned in the first third of a run. Not tried.
 4. *What it does not do:* the wide ensemble at $\beta_k=10^{-3}\beta_v$. There the capacities move much further than one Gaussian reaches.
 

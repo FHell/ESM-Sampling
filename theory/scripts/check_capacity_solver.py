@@ -1,13 +1,14 @@
 """Capacities AND dispatch in one Gaussian draw per round, solved without a factor of the year (theory/28). Grid with voltage law, stores at a quarter of the nodes; gas, wind, store power and lines free; one temperature
 (law exp(-beta cost) on the joint polytope, theory/23 par. 23.5). Exact factors of the steps; conjugate gradients on (levels, capacities); preconditioner: per tile of nodes its levels (chain over the year) and its capacities (border) together.
 First the centre by damped Newton steps, then ROUNDS exact rounds from it (too few for averages; the cost is printed to compare variants).
-  python -I theory/scripts/check_capacity_solver.py M T E K ROUNDS A [SEED] [cold=Q] [region=W] [cap=diag|tile|full] [apart] [few] [lp] [spec]
+  python -I theory/scripts/check_capacity_solver.py M T E K ROUNDS A [SEED] [cold=Q] [region=W] [cap=diag|tile|full] [apart] [few] [lp] [spec] [draws [tol=1e-1] [plainstep]]
     cold: factor on beta; region: side of the tiles; apart: levels and capacities preconditioned separately; few: gas mostly at an eighth of the nodes; lp: optimum by HiGHS; spec: eigenvalues of the preconditioned matrix, bound from single steps, second levels (dense)
+    draws: volumetric centre and ROUNDS independent draws of capacities and dispatch with random weights (theory/29), tol: accuracy of the conjugate gradients, plainstep: one solve per step instead of two
 """
 import sys, time
 import numpy as np, scipy.sparse as sp, scipy.sparse.linalg as sla, scipy.linalg as sl
 from scipy.special import ndtr, ndtri
-opt = lambda nm, v: ([w[len(nm) + 1:] for w in sys.argv if w.startswith(nm + "=")] + [v])[0]; pos = [v for v in sys.argv[1:] if "=" not in v and v not in ("few", "apart", "lp", "spec")]
+opt = lambda nm, v: ([w[len(nm) + 1:] for w in sys.argv if w.startswith(nm + "=")] + [v])[0]; pos = [v for v in sys.argv[1:] if "=" not in v and v not in ("few", "apart", "lp", "spec", "draws", "plainstep")]
 m, T, Eh, k, R, a = int(pos[0]), int(pos[1]), float(pos[2]), float(pos[3]), int(pos[4]), float(pos[5]); seed = int(pos[6]) if len(pos) > 6 else 1; W_ = int(opt("region", "4")); mode = opt("cap", "tile"); joint = "apart" not in sys.argv; few = "few" in sys.argv
 g0 = np.random.default_rng(5); rng = np.random.default_rng(seed); N = m * m; idx = np.arange(N).reshape(m, m)
 def noise(k):
@@ -65,7 +66,7 @@ class Year:
             q = s.apply(*p); al = rz / dot(p, q); v = [i + al * j for i, j in zip(v, p)]; r = [i - al * j for i, j in zip(r, q)]; z = s.pre(r); new = dot(r, z); gain.append(al * rz); p = [i + new / rz * j for i, j in zip(z, p)]; rz = new
             if len(gain) > 6 and sum(gain[-5:]) < tol**2 * sum(gain): break
         left = np.sqrt(np.maximum(np.cumsum(gain[::-1])[::-1], 0)); s.its = [int(np.argmax(left <= u)) if (left <= u).any() else len(gain) for u in (1., .1)] + [int(np.argmax(left <= u * left[0])) for u in (1e-4, 1e-6)]
-        ui, _, _ = lin(np.zeros((T, nin)), *v); return x0 - s.steps((oneT @ (s.w * ui).T).T), v[0], v[1]
+        s.tot = len(gain); ui, _, _ = lin(np.zeros((T, nin)), *v); return x0 - s.steps((oneT @ (s.w * ui).T).T), v[0], v[1]
 c = np.r_[1.2 * load0, 1.5 * load0, .25 * load0[st], np.full(l, .5 * np.median(load0))]; c = np.clip(c, 1.5 * lo, .95 * hi); e = np.tile(Eh * c[ip] / 2, (T, 1)); x = np.array([np.r_[np.zeros(N - 1), c[ig] / 2, np.maximum(cf[s] * c[iw] + c[ig] / 2 - load[s], 0) + 20] for s in range(T)]); t0 = time.time(); newton = []
 val = lambda x, c, U: (cin * x).sum() + ck @ c - sum(np.log(u).sum() for u in U)
 for it in range(200):
@@ -103,6 +104,27 @@ if "spec" in sys.argv:
             for j, u in enumerate(tn): Zt[q * S:(q + 1) * S, q * len(tn) + j] = (reg == u) * sc[q * S:(q + 1) * S]
         show("+ one level per tile and step", plus(Zt)); W2 = E.copy(); W2[:ne] = -np.linalg.solve(Ch, Kh); show("+ both", plus(np.c_[W2, Zt]))
     sys.exit()
+
+if "draws" in sys.argv:                                                              # theory/29: independent draws from centres with random weights, by primal-dual steps; iterations of conjugate gradients in each step
+    def pd(w, z, s_, lam, tol, hot=10.):
+        its = []; rat = []
+        for it in range(1, 80):
+            U = slack(*z); rp = [i - j for i, j in zip(U, s_)]; g = back(*lam); rd = (cin - g[0], -g[1], ck - g[2]); W = [i / j for i, j in zip(lam, s_)]; Yr = Year(*W); mu = min(hot, max(1., max(np.abs(i / j).max() for i, j in zip(rp, s_))))
+            def direc(tc): h = back(*(t_ / j - i * q for t_, j, i, q in zip(tc, s_, W, rp))); dz = Yr.solve(tuple(i - j for i, j in zip(h, rd)), float(opt('tol', '1e-1'))); its.append(Yr.its[2:]); TOT.append(Yr.tot); ds = [i + j for i, j in zip(lin(*dz), rp)]; return dz, ds, [(t_ - i * j) / q for t_, i, j, q in zip(tc, lam, ds, s_)]
+            lng = lambda v, dv: min(1., .95 / max(1e-9, max((-i / j).max() for i, j in zip(dv, v)))); tc = [mu * g_ - i * j for g_, i, j in zip(w, s_, lam)]
+            D = direc(tc); ap, ad = lng(s_, D[1]), lng(lam, D[2]); cor = [np.clip((i + di) * (j + dj) - mu * g_, -.9 * mu * np.maximum(g_, .1), 3 * mu * np.maximum(g_, .1)) for i, di, j, dj, g_ in zip(s_, D[1], lam, D[2], w)]; D2 = D if 'plainstep' in sys.argv else direc([i - j for i, j in zip(tc, cor)]); b1, b2 = lng(s_, D2[1]), lng(lam, D2[2])
+            if b1 + b2 > ap + ad: D, ap, ad = D2, b1, b2
+            z = tuple(i + ap * j for i, j in zip(z, D[0])); s_ = [i + ap * j for i, j in zip(s_, D[1])]; lam = [i + ad * j for i, j in zip(lam, D[2])]; V = slack(*z)
+            if min(v.min() for v in V) > 0 and max(np.abs(i / j - 1).max() for i, j in zip(V, s_)) < .01 and max((np.abs(i * j - g_) / np.maximum(g_, .1)).max() for i, j, g_ in zip(s_, lam, w)) < tol: return z, V, lam, it, its
+        return z, V, lam, 999, its
+    TOT = []; z = (x, e, c); U = slack(*z); lam = [1 / u for u in U]; w = [np.ones_like(u) for u in U]; iv, ip_, tr = [], [], []; t0 = time.time()
+    for p_ in range(8):                                                                    # the averages start afresh after three passes: the geometric mean damps the first ones but makes the weights 7 % too small, and the excess cost with them
+        Yr = Year(*(1 / u**2 for u in U)); new = [0 * u for u in U]
+        for j in range(6): dz = Yr.solve(back(*(rng.normal(size=u.shape) / u for u in U)), 1e-5); ip_.append(Yr.its[2:]); new = [i + (v / u)**2 / 6 for i, v, u in zip(new, lin(*dz), U)]
+        new = [np.maximum(i, 1e-3) for i in new]; w = new if p_ == 0 else [(i * j)**.5 for i, j in zip(w, new)] if p_ < 3 else [i + (j - i) / (p_ - 2) for i, j in zip(w, new)]; z, U, lam, n_, it_ = pd(w, z, U, lam, .3); tr.append(n_); iv += it_
+    print(f"   volumetric centre: steps {tr}, weights sum {sum(i.sum() for i in w):.0f} of {T * nin + T * S + d}; {time.time() - t0:.0f} s", flush=True); sh_ = [np.minimum(1, 2 * i) for i in w]; st_, itd, co = [], [], []; TOT.clear()
+    for i in range(R): g_ = [np.maximum(rng.gamma(j) * q / j, 1e-6) for j, q in zip(sh_, w)]; q1 = pd(g_, z, U, lam, .1); st_.append(q1[3]); itd += q1[4]; co.append(((cin * q1[0][0]).sum() + ck @ q1[0][2] + const) / bd * 24 / 1e6)
+    print(f"   {R} draws: steps {np.mean(st_):.1f}, most {max(st_)}; iterations per draw {sum(TOT) / R:.0f}, per solve {np.mean(TOT):.0f}; cost of the draws {np.mean(co):.1f} +- {np.std(co) / R**.5:.1f}, volumetric centre {((cin * z[0]).sum() + ck @ z[2] + const) / bd * 24 / 1e6:.1f}; {time.time() - t0:.0f} s", flush=True)
 U = slack(x, e, c); tt = [draw(rng.normal(size=u.shape)) for u in U]; q = (1 - a * a)**.5; its, acc, cost = [], [], []; t0 = time.time()
 for it in range(R):
     tt = [draw(-a * score(v) + q * rng.normal(size=v.shape)) for v in tt]; rho = [v / u for v, u in zip(tt, U)]; Yr = Year(*(k * r**2 for r in rho)); g = back(*(k * r * (1 - r * u) for r, u in zip(rho, U))); g = (g[0] - cin, g[1], g[2] - ck); n_ = back(*(k**.5 * r * rng.normal(size=r.shape) for r in rho))

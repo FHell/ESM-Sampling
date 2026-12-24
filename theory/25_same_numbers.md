@@ -72,7 +72,7 @@ Large reservoirs have no pump and no kink. In the real pairs the signs are oppos
 ## 25.6 The memory of every quantity from pairs of chains
 (Added 2026-12-24.) The pairs say more than whether chains meet.
 
-**Proposition 25.** *Let a chain be $Z_{t+1}=\Phi(Z_t,\omega_{t+1})$ with equilibrium $\pi$. Start $X_0,Y_0$ in equilibrium, independent of each other and of the random numbers $\omega$, and give both the same $\omega$. For any $f$ with finite variance let $\Delta_t=f(X_t)-f(Y_t)$. Then*
+**Proposition 25.** *Let a chain be $Z_{t+1}=\Phi(Z_t,\omega_{t+1})$, $\omega_t$ independent and identically distributed, with equilibrium $\pi$. Start $X_0,Y_0$ in equilibrium, independent of each other and of the random numbers $\omega$, and give both the same $\omega$. For any $f$ with finite variance let $\Delta_t=f(X_t)-f(Y_t)$. Then*
 $$\mathbb E\,\Delta_0\Delta_t=2\,\mathrm{Cov}\big(f(X_0),f(X_t)\big),\qquad |\mathrm{corr}_f(t)|\le\Big(\frac{\mathbb E\Delta_t^2}{\mathbb E\Delta_0^2}\Big)^{1/2}.$$
 
 *Proof.* $Y_t$ is a function of $Y_0$ and $\omega$, hence independent of $X_0$: $\mathbb Ef(X_0)f(Y_t)=(\mathbb E_\pi f)^2$, and the same with $X,Y$ exchanged. Multiply out. The second part is Cauchy–Schwarz. $\square$

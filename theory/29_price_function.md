@@ -1,13 +1,14 @@
 # 29. The dispatch without mixing: a price function and random weights
 
-2026-12-24. Status: Propositions 26 and 27 proved here, not yet read by anyone else. How close the results are to the flat law is measured on toys only (grids of 9 to 25 nodes with voltage law, stores, lines; `scripts/check_price_function.py`). Nothing on the real system yet.
+2026-12-24. Status: Propositions 26 and 27 proved here and refereed ([reviews/09](reviews/09_price_function.md)); its repairs are taken in, the lower bound in 26 (2) is the referee's. How close the results are to the flat law is measured on toys only (grids of 9 to 25 nodes with voltage law, stores, lines; `scripts/check_price_function.py`). Nothing on the real system yet.
 
 ## In short
 - **One convex problem gives the averages of the dispatch without sampling.** Its solution, the *volumetric centre*, has the mean of every coordinate to within 0.01 to 0.15 spreads, slow stores included, and its curvature gives their spreads, mostly within 7 % (store levels at the cost optimum up to 27 % too wide). The prices of the capacities come out right to within 0 to 10 % of the capital cost on average per kind; worse only at a temperature five times above the base (lines 40 %).
-- **Independent draws of the dispatch by solving, not by mixing.** Give every limit a random weight and go to the centre with these weights. With weights made from the leverages, 240 such draws could hardly be told from long runs: means off by about 0.1 spreads with a noise of 0.08, spreads right within 7 % (levels up to 21 % too wide). A few exact rounds repair the rest.
-- **One draw takes 4 to 6 solver steps** (one matrix, two solves each), from 9 to 196 nodes and from 24 to 1 536 steps. Extrapolated to $N=T=10\,000$: about 10.
+- **Independent draws of the dispatch by solving, not by mixing.** Give every limit a random weight and go to the centre with these weights. With weights made from the leverages, 240 such draws have the means of long runs to about 0.1 spreads with a noise of 0.08, and spreads right within 7 % (levels up to 21 % too wide; total cost up to 0.6 spreads off). A few exact rounds repair the rest.
+- **One draw takes 4 to 7 solver steps** (one matrix, two solves each), from 9 to 196 nodes and from 24 to 1 536 steps. Extrapolated to $N=T=10\,000$: about 10. With conjugate gradients 100 to 160 iterations in all, *without growth from 25 to 256 nodes*, as many as 12 rounds (§29.4).
+- **It works for capacities and dispatch together** at one temperature: independent joint draws, cost right to 1 to 2 % of its excess over the optimum.
 - If this holds on the real system, slow stores no longer matter: no quantity of the dispatch has to relax. What remains to mix is the capacities, a small convex problem.
-- *Limits:* no theorem says how close the draws are to the flat law. The density of the draws is known exactly, but the error of a large system can only be measured. Total cost is the worst quantity (up to 0.6 spreads off).
+- *Limits:* no theorem says how close the draws are to the flat law. The joint density of a draw and its prices is known exactly, that of the draw alone only as an integral; the error of a large system can only be measured. Total cost is the worst quantity (up to 0.6 spreads off).
 
 ## 29.1 The price function
 Dispatch $x\in\mathbb R^n$, distances $u=Ax+b(\kappa)>0$ ($m$ limits, $b$ linear in the capacities $\kappa$, $A$ of full column rank), density $e^{-c\cdot x}$, $\beta$ inside $c$; $Z(\kappa)$ its integral, assumed finite. Leverages: $\sigma_i(u)=P_{ii}$, $P=U^{-1}A\,(A^\top U^{-2}A)^{-1}A^\top U^{-1}$, a projection, so $0\le\sigma_i\le1$, $\sum\sigma_i=n$.
@@ -17,19 +18,20 @@ $$V(\kappa)=\min_x\;c\cdot x+\tfrac12\log\det(A^\top U^{-2}A).$$
 The second term is Vaidya's volumetric barrier. The plain centre has $-\sum\log u_i$ instead.
 
 **Proposition 26.**
-1. $V$ is convex in $\kappa$ (like $-\log Z$). At the minimum $x^*$ the prices $p_i=\sigma_i/u_i$ balance the costs, $A^\top p=c$, and $\nabla V=-(\partial b/\partial\kappa)^\top p$.
-2. $\log\mathrm{vol}(B_n)\;\le\;\log Z+V\;\le\;n+\tfrac12\sum_i\sigma_i\log\tfrac1{\sigma_i}$, $B_n$ the unit ball, $\sigma$ at $x^*$.
-3. $V$ and $-\log Z$ change alike under every affine map of $x$, under scaling of a single limit, and add up over independent parts. So $\log Z+V$ is constant in $\kappa$ whenever the feasible sets of all $\kappa$, with their costs, are affine images of each other: corners with as many limits as variables; intervals, simplices without cost; products of these.
+1. The minimum is attained; $V$ is convex in $\kappa$ (like $-\log Z$). At the minimum $x^*$ the prices $p_i=\sigma_i/u_i$ balance the costs, $A^\top p=c$, and $\nabla V=-(\partial b/\partial\kappa)^\top p$.
+2. $n\log2\;\le\;\log Z+V\;\le\;n+\tfrac12\sum_i\sigma_i\log\tfrac1{\sigma_i}$, $\sigma$ at $x^*$.
+3. $V$ and $-\log Z$ change alike under every affine map of $x$, under scaling of a single limit, and add up over independent parts. So $\log Z+V$ is constant in $\kappa$ whenever one affine map takes *every single limit* of one $\kappa$, up to a factor, into the same limit of another, and the cost into the cost: corners with as many limits as variables; intervals, simplices without cost; products of these.
 4. $\partial V/\partial c=x^*$ and $\partial(-\log Z)/\partial c=E[x]$; $-\partial^2V/\partial c^2=\big(A^\top U^{-1}(3\Sigma-2P\circ P)U^{-1}A\big)^{-1}$, the counterpart of the covariance.
 
-*Proof.* (1) Along a line in $(x,\kappa)$ put $z=\dot u/u$. Then $\frac{d}{dt}\frac12\log\det=-\sum\sigma_iz_i$ and the second derivative is $3\sum\sigma_iz_i^2-2z^\top(P\circ P)z$. The rows of $P\circ P$ sum to $\sigma_i$, so $P\circ P\preceq\Sigma$ and the second derivative is at least $\sum\sigma_iz_i^2$. Jointly convex, so the minimum over $x$ is convex; the gradient is the envelope theorem.
-(2) *Below:* the ellipsoid $\{x^*+\delta:|U^{-1}A\delta|\le1\}$ is feasible, symmetric about $x^*$, with volume $\mathrm{vol}(B_n)\det(\cdot)^{-1/2}$; Jensen for $e^{-c\cdot\delta}$. *Above:* put $\delta=(A^\top U^{-2}A)^{-1/2}h$ and $Q=U^{-1}A(A^\top U^{-2}A)^{-1/2}$ with rows $Q_i$, $|Q_i|^2=\sigma_i$, $Q^\top Q=1$. By $A^\top p=c$, $c\cdot\delta=\sum\sigma_i\,Q_i\cdot h$, so $e^{V}Z=\int_{Q_i\cdot h\ge-1}e^{-\sum\sigma_iQ_i\cdot h}dh=\int\prod_if_i(\hat q_i\cdot h)^{\sigma_i}dh$ with $\hat q_i=Q_i/\sqrt{\sigma_i}$, $f_i(t)=e^{-\sqrt{\sigma_i}t}$ for $t\ge-1/\sqrt{\sigma_i}$. As $\sum\sigma_i\hat q_i\hat q_i^\top=1$, the Brascamp–Lieb inequality in Ball's form bounds it by $\prod(\int f_i)^{\sigma_i}=\prod(e/\sqrt{\sigma_i})^{\sigma_i}$.
+*Proof.* (1) $Z<\infty$ makes $c\cdot d>0$ in every direction $d$ in which the feasible set is unbounded; the determinant falls at most logarithmically there and grows without bound at the walls, so the minimum exists. Along a line in $(x,\kappa)$ put $z=\dot u/u$. Then $\frac{d}{dt}\frac12\log\det=-\sum\sigma_iz_i$ and the second derivative is $3\sum\sigma_iz_i^2-2z^\top(P\circ P)z$. The rows of $P\circ P$ sum to $\sigma_i$, so $P\circ P\preceq\Sigma$ and the second derivative is at least $\sum\sigma_iz_i^2$. Jointly convex, so the minimum over $x$ is convex; the gradient is the envelope theorem.
+(2) Put $\delta=x-x^*=(A^\top U^{-2}A)^{-1/2}h$ and $Q=U^{-1}A(A^\top U^{-2}A)^{-1/2}$ with rows $Q_i$, $|Q_i|^2=\sigma_i$, $Q^\top Q=1$. *Below:* the set $|Q_i\cdot h|\le1$ for all $i$ is feasible and symmetric about $x^*$; it is a section of the cube $[-1,1]^m$ by an $n$-dimensional subspace, so its volume is at least $2^n$ (Vaaler 1979); Jensen for $e^{-c\cdot\delta}$. *Above:* by $A^\top p=c$, $c\cdot\delta=\sum\sigma_i\,Q_i\cdot h$, so $e^{V}Z=\int_{Q_i\cdot h\ge-1}e^{-\sum\sigma_iQ_i\cdot h}dh=\int\prod_if_i(\hat q_i\cdot h)^{\sigma_i}dh$ with $\hat q_i=Q_i/\sqrt{\sigma_i}$, $f_i(t)=e^{-\sqrt{\sigma_i}t}$ for $t\ge-1/\sqrt{\sigma_i}$. As $\sum\sigma_i\hat q_i\hat q_i^\top=1$, the Brascamp–Lieb inequality in Ball's form bounds it by $\prod(\int f_i)^{\sigma_i}=\prod(e/\sqrt{\sigma_i})^{\sigma_i}$.
 (3), (4) by substitution. ∎
 
-- *What (2) says:* the two are rigorously tied together, at a corner exactly (upper bound attained). The upper bound exceeds $n$ only through limits that are neither binding nor irrelevant.
+- *What (2) says:* the two differ by a number between $0.69\,n$ and a little above $n$. At a corner the upper bound is attained; it exceeds $n$ only through limits that are neither binding nor irrelevant. That is a statement about the sum over the whole system, not about how the difference changes with one capacity, which is what a price needs.
+- *Limits that other limits imply do count in $V$*, though not in $Z$: on $[0,1]$ with the superfluous limit $x\le\kappa$, $V=1.18$, 1.07, 1.04 for $\kappa=1.1$, 2, 10. A close superfluous limit whose distance depends on a capacity gives that capacity a false price. Drop the implied ones where they are known (26).
 - *Observed, not proved:* $\log Z+V\ge n$ in all 429 random polytopes tried (2 to 4 dimensions) and at most 0.59 of the way to the upper bound. On an interval with cost it stays between 1 and 1.04 for every length, on a simplex without cost between $n+0.04$ and $n+0.081$ for every $n$.
-- *Relation to known work:* taking the plain centre in the formula instead of the minimum gives, by my calculation, the maximum-entropy approximation of [Barvinok and Hartigan](https://arxiv.org/abs/0903.5223). The minimum is better here (interval: at most 0.04 instead of 0.055 off, and its derivative needs no further solve). I found no paper that uses $V$ as a price function, after two short searches.
-- Why the plain centre is no substitute: a limit far away costs it $-\log u$, so it pays for spare capacity. On an interval its price for the length is twice the true one.
+- *Relation to known work:* taking the plain centre in the formula instead of the minimum gives, up to a constant without $\kappa$, the maximum-entropy approximation of [Barvinok and Hartigan](https://arxiv.org/abs/0903.5223) (checked by algebra). The minimum is better here (interval: at most 0.04 instead of 0.055 off, and its derivative needs no further solve). I found no paper that uses $V$ as a price function, after two short searches.
+- Why the plain centre is no substitute: a limit far away costs it $-\log u$, so it pays for spare capacity. On an interval without cost its price for the length is twice the true one.
 
 ## 29.2 How good it is
 Fixed capacities; against 3 000 to 10 000 rounds. Off by, root mean square over the coordinates of a kind; noise of the long run in brackets. Temperature: "×10" is ten times colder than the base of the toys. (The nodes of the real 40-node grid are about ten times larger than those of the toys, which acts like a colder toy.)
@@ -52,16 +54,16 @@ Fixed capacities; against 3 000 to 10 000 rounds. Off by, root mean square over 
 ## 29.3 Independent draws
 For weights $g\in\mathbb R^m_{>0}$ let $x(g)$ be the minimum of $c\cdot x-\sum g_i\log u_i$, and $p=g/u$ its prices: $A^\top p=c$.
 
-**Proposition 27.** Let $D=\{p>0:A^\top p=c\}$ be non-empty.
+**Proposition 27.** Let $D=\{p>0:A^\top p=c\}$ be non-empty and the feasible set have an interior.
 1. $(x,p)\mapsto g=(p_iu_i)$ is one-to-one from (feasible interior) $\times D$ onto $\mathbb R^m_{>0}$.
 2. If the $g_i$ are independent with density $e^{-g}$, then $(x,p)$ has the density $e^{-c\cdot x}\,e^{-b\cdot p}\,J(x,p)$ with $J=\prod_iu_i\;\det(A^\top\mathrm{diag}(p/u)A)\,/\det(A^\top A)^{1/2}$ (volume on $D$).
-3. So the draws follow the flat law exactly where $J$ depends on $p$ only: corners with $n$ limits, intervals and simplices without cost, products.
+3. So the draws follow the flat law in particular where $J$ depends on $p$ only: corners with $n$ limits, intervals and simplices without cost, products.
 
-*Proof.* (1) The problem is strictly convex and has a minimum for every $g$, because $D$ is non-empty and $Z$ finite; its optimality condition is $A^\top(g/u)=c$. (2) $\sum g_i=p\cdot(Ax+b)=c\cdot x+b\cdot p$. The derivative of $g$ is $[\mathrm{diag}(p)A,\ \mathrm{diag}(u)N]$, $N$ an orthonormal basis of the kernel of $A^\top$. Take out $\prod u_i$ and multiply by the orthogonal matrix $[A(A^\top A)^{-1/2},N]^\top$: block triangular, with determinant $\det(A^\top\mathrm{diag}(p/u)A)\det(A^\top A)^{-1/2}$. (3) Corner: $D$ is a point, $J=\prod p_i|\det A|$. Simplex $x\ge0,\sum x\le W$ without cost: $p=q(1,\dots,1)$, $J\propto q^nW$. ∎
+*Proof.* (1) The problem is strictly convex and has a minimum for every $g$, because $D$ is non-empty; its optimality condition is $A^\top(g/u)=c$. (2) $\sum g_i=p\cdot(Ax+b)=c\cdot x+b\cdot p$. The derivative of $g$ is $[\mathrm{diag}(p)A,\ \mathrm{diag}(u)N]$, $N$ an orthonormal basis of the kernel of $A^\top$. Take out $\prod u_i$ and multiply by the orthogonal matrix $[A(A^\top A)^{-1/2},N]^\top$: block triangular, with determinant $\det(A^\top\mathrm{diag}(p/u)A)\det(A^\top A)^{-1/2}$. (3) Corner: $D$ is a point, $J=\prod p_i|\det A|$. Simplex $x\ge0,\sum x\le W$ without cost: $p=q(1,\dots,1)$, $J\propto q^nW$. ∎
 
 So a random weight per limit samples the flat law of the dispatch and the corresponding law of the prices at once, up to the factor $J$. On an interval of length $W$ with cost the density of $x$ is $e^{-x}(1+W-x)$ instead of $e^{-x}$; confirmed with $2\cdot10^7$ draws.
 
-**Better weights.** Many almost equal limits (the 2 920 upper limits of one store) average their weights, and the draw stays near the middle: levels then had 0.16 to 0.7 of their spread. Remedy: **$g_i$ gamma distributed with shape $\min(1,2\sigma_i)$ and mean $\sigma_i$**, $\sigma$ from the volumetric centre. Exact for corners and for intervals without cost; the shapes of near-equal limits add up to those of one limit; the centre with the mean weights is the volumetric centre itself. *A recipe chosen on toys, not derived.*
+**Better weights.** Many almost equal limits (the 2 920 upper limits of one store) average their weights, and the draw stays near the middle: levels then had 0.16 to 0.7 of their spread. Remedy: **$g_i$ gamma distributed with shape $\min(1,2\sigma_i)$ and mean $\sigma_i$**, $\sigma$ from the volumetric centre. Exact for the $x$ of corners and of intervals without cost; the shapes of many near-equal limits add up to at most twice their total leverage, so they act like one or two limits instead of thousands; the centre with the mean weights is the volumetric centre itself. *A recipe chosen on toys, not derived.*
 
 240 independent draws against long runs (mean off, rms in spreads / spread over the true one). Noise of the comparison 0.08 to 0.10:
 
@@ -82,9 +84,18 @@ Primal–dual steps with temporarily violated equations (the method of 27 §27.5
 | most | 6 | 7 | 6 | 6 | 7 | 6 | 8 | 7 |
 
 - **About half a step more per factor 4 in size.** To $10^8$ node-steps that would be about 10. Ten times colder: the same (5.2 at 100 nodes). Starting from the last draw instead of the centre takes 7 to 24, so always start from the centre.
-- *The centre itself:* 8 passes, each with 8 random solves for the leverages and 1 to 4 steps, 11 to 15 steps in all. Leverages from random solves: with $\delta=(A^\top U^{-2}A)^{-1}A^\top U^{-1}z$, $z$ normal, $E(U^{-1}A\delta)_i^2=\sigma_i$. Four of them already give the prices of gas to 0.05, of lines to 0.15 capital costs.
+- *The centre itself:* 8 passes, each with 8 random solves for the leverages and 1 to 4 steps, 14 to 20 steps in all. **The leverages have to add up to the number of variables;** geometric means of noisy passes make them 7 % too small and the excess cost with them, so only the first three passes use them and the average starts afresh after those. Leverages from random solves: with $\delta=(A^\top U^{-2}A)^{-1}A^\top U^{-1}z$, $z$ normal, $E(U^{-1}A\delta)_i^2=\sigma_i$. Four of them already give the prices of gas to 0.05, of lines to 0.15 capital costs.
 - *GPU:* nothing but the solves of a round. All draws are independent and start from the same centre, so they run as one batch with one preconditioner.
-- *Not known:* iterations of conjugate gradients with these matrices, whose weights $p/u$ are spread wider than in a round, and single precision. Both need the real blocks.
+- *Conjugate gradients* (`check_capacity_solver.py ... draws`, capacities free, the tile blocks of 28). The weights $p/u$ are spread wider than in a round: 42 iterations to $10^{-4}$ instead of 15. But the steps correct themselves, so an accuracy of 0.1 is enough, with as many steps as at $10^{-7}$ and the same cost:
+
+| capacities and dispatch together | 25 | 36 | 64 | 144 | 256 nodes × 24 | 36 × 96 | 36 × 384 | 25, ×10 | 64, ×10 | 144, ×10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| steps per draw | 4.7 | 5.0 | 5.2 | 5.6 | 6.0 | 5.8 | 6.8 | 4.5 | 5.0 | 5.5 |
+| iterations per draw | 99 | 139 | 125 | 112 | 128 | 127 | 158 | 156 | 233 | 228 |
+| iterations of one round, error 0.1 | | 10 | 10 | 11 | 10 | 9 | 16 | | 51 | 47 |
+
+  So a draw costs the iterations of about 12 rounds (5 when colder), and 5 to 7 matrices.
+- *Not known:* single precision, and the iterations on the real grid.
 
 Compared: one independent state by rounds costs $2\tau\approx60$ to 300 solves on the real 40 nodes for the slow stores, and $\tau$ at larger sizes is the open question of the project. A draw costs about 10 to 12 solves, plus 10 to 20 rounds if the small error matters.
 
@@ -92,16 +103,19 @@ Compared: one independent state by rounds costs $2\tau\approx60$ to 300 solves o
 1. **Law of the capacities with $V$ in place of $-\log Z$:** $e^{-r(\beta_vK+V)}$, convex, in some thousand to hundred thousand variables, no dispatch chain inside. Toys, long steps of 27, 9 × 48: total cost at $r=0.01$ 368.1 ± 1.2 (with three exact rounds: 368.2 ± 0.3), 372.0 ± 1.2 with the accept test of item 2; at $r=0.001$ 421.0 ± 2.5, 413 ± 3, 425 ± 3 (with exact rounds 424.0 ± 1.2, 420.9 ± 2.0). Compatible, single runs.
 2. *The function is known, not only its slope,* so an accept test is possible. With the plain centre, whose function costs nothing extra: 0.85 to 0.98 accepted at $r=0.01$, 0.64 to 0.92 at $r=0.001$, and steps of 0.4 widths, which heat without the test, are right (law of the *plain* centre, not the flat one). With $V$ the test needs a determinant: free with a direct factorisation, not with conjugate gradients.
 3. *As built, $V$ in the chain is no saving:* 18 to 30 solves per step instead of 10, because the leverages are chased to more accuracy than needed. The jump of 27 §27.5 with three exact rounds stays the cheapest. Weights frozen at capacities 40 % away give prices 3 to 10 times worse than fresh ones (still better than the plain centre).
-4. **A sampler without slow modes, if all this holds at scale:** a chain for the capacities (27: about 10 solves per step, some tens of steps per independent state); for each state that is kept, a fresh independent dispatch. Changing weather years enters in the same way: a new year is a new centre, not a new mixing time.
+4. **Capacities and dispatch in one independent draw**, at one temperature ($r=1$): the capacities are further coordinates, with their bounds as limits. Total cost against long exact runs: 172.6 ± 0.1 (172.82), 640.5 ± 0.1 (641.22), 845.8 ± 0.2 (847.72) at 9, 25, 49 nodes; ten times colder 158.4 (158.42), 599.8 (599.91). Low by 1 to 2 % of the excess over the optimum, 0.3 to 1.3 spreads.
+5. **A sampler without slow modes, if all this holds at scale:** a chain for the capacities (27: about 10 solves per step, some tens of steps per independent state); for each state that is kept, a fresh independent dispatch. Changing weather years enters in the same way: a new year is a new centre, not a new mixing time.
 
 ## 29.6 What it is good for now
-- **An independent check of any chain:** the mean of every slow coordinate from one convex problem. Long runs can be wrong by not having arrived; this cannot.
+- **An independent check of any chain:** the mean of every slow coordinate from one convex problem. Long runs can be wrong by not having arrived; this cannot, but it has a bias of its own that is known on toys only.
 - **Starting states** already close to the law, one per chain, instead of burn-in from far starts.
 - **Scores near the optimum** without the clipping error.
+- **Near-optimal alternatives:** once the centre with free capacities is known (28, X19: some 60 solves), every further independent near-optimal plan, capacities with their dispatch, costs about 10 solves. Generic solvers need a new linear program for each.
 
 ## 29.7 Open
 - *A bound for local quantities.* (2) of Prop. 26 bounds a sum over the whole system. Wanted: the price of one capacity off by at most a constant times the leverages of its undecided neighbours.
-- *$\log Z+V\ge n$.*
+- *$\log Z+V\ge n$* (proved: $n\log2$).
+- *The form without burning* has a factor $e^{a|d|}$ per store and step (22 §22.8). No linear or convex extension can keep its law exactly (Prékopa). An approximation, the kink replaced by $a$ times the expected sign of $d$ under a normal law with the spread of the random solves, was tried on five toys with $a|d|$ around 1: better than ignoring the kink in two, worse in three. Test the form that can burn first; for the other form use the draws as starts of exact rounds.
 - *An exact sampler in the weights.* By Prop. 27 the flat law in the variables $g$ is a product of exponentials times $1/J$. If $1/J$ couples distant weights weakly, chains in $g$ mix in a time independent of size by standard perturbation arguments. The slow store directions are fast in $g$. One accept test for all weights at once would need tiny steps; a local test needs the change of $J$ under one weight.
 - Better recipes for the weights; total cost is the quantity to watch.
 - The real system: X21, X22 in [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md).

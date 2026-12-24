@@ -100,7 +100,7 @@ if way_ == "steps":
     def probes(u, m_): lu = factor(A, 1 / u**2); return np.mean([(A @ lu.solve(A.T @ (rng.normal(size=len(u)) / u)) / u)**2 for _ in range(m_)], 0)
     w = np.ones(len(b0)); y, s, lam = xc.copy(), uc.copy(), 1 / uc; tot = 0; tr = []
     for it in range(8):                                                                    # volumetric centre: leverages from 8 random probes per pass, averaged over the passes
-        new = np.maximum(probes(s, 8), 1e-3); w = new if it == 0 else w + (new - w) / (it + 1) if it > 2 else (w * new)**.5; y, s, lam, k_ = pdsolve(w, y, s, lam, .3); tot += k_; tr.append(k_)
+        new = np.maximum(probes(s, 8), 1e-3); w = new if it == 0 else w + (new - w) / (it - 2) if it > 2 else (w * new)**.5; y, s, lam, k_ = pdsolve(w, y, s, lam, .3); tot += k_; tr.append(k_)
     print(f"   volumetric centre: {len(tr)} passes, steps {tr}, sum of the weights {w.sum():.0f} of {n}; {time.time() - t0:.0f} s", flush=True)
     sh = np.minimum(1, 2 * w)
     for tol in (.3, .1):
