@@ -1,0 +1,35 @@
+# Campaign H37 (docs/campaigns.md, row H37; ledger E51, stage C: agreement of the two samplers). CPU only, weather 2013, fixed capacities.
+# Everything from `question` to `rules` was written on 2026-12-24, 04:55, before the campaign's runs and before any mean of H36 was looked at.
+id = "H37"
+question = """
+Does the present sampler (device code, array form) stay where the new rounds arrive? (a) 40 nodes: gas of the new rounds is 0.054 TWh above H32's line
+20; is that the difference of the two state spaces (the device's walls are priced and 0.35 MW wide, ours are hard) or was one of the two not
+arrived? (b) 76 and 256 nodes, 3 h steps: is the level that the new rounds reach the equilibrium of the present ensemble, which no run of the
+present sampler has reached in cost?"""
+design = """
+device/scripts/ladder_real.jl, the full sweeps of H32 (FG+O at 40 and 76 nodes, FC+O at 256 nodes and at 3 h), 4 chains, started from the last state of
+four independent runs of H36 (starts A, B x seeds 1, 2) at the time of `prepare`, each past round 500: barrier/scripts/to_device.jl. List: 1-2 40
+nodes, 3-4 76 nodes (seeds 1, 2), 5 40 nodes x 3 h, 6 256 nodes."""
+estimators = """
+Second half of the device run: mean over the chains, error = spread of the four chain means / 2 (and by tau, the larger), against the mean of H36 after
+round 300. Cost without the device's wall and line prices (c_wall, c_line, c_link)."""
+predictions = """
+(a) Gas falls from our level by 0.03 to 0.08 TWh within the first 50 sweeps and settles at H32's line 20 (75 %): the state spaces differ. Hydro contrast
+and dump stay (85 %). (b) At 76 and 256 nodes and at 3 h the cost stays within 0.05 % of our level (80 %), far below or at the level where H32's
+runs were still falling."""
+rules = """
+(a) If the device leaves our gas level and settles within three errors of line 20: explained by the state space, point 3 of stage C passes. If it stays
+at our level: line 20 had not arrived; also passes. If it settles elsewhere: open.
+(b) The level is confirmed at a size if in the second half the device's cost differs from H36's by less than 10 % of the gap between H36 and H32's
+best run there (lines 22, 26 at 76 nodes, 28 at 3 h, 27 at 256) or by less than 0.05 %, and the contrasts of hydro and pumped storage stay within three
+combined errors. A steady drift away (last fifth beyond the second fifth by more than three errors in cost) refutes it."""
+list = "campaigns/H37/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H37"
+prepare = """Login node, when the four H36 runs of a size are past round 500 (1 to 3 min per size; R=/p/tmp/hellmann/esm/runs/H36, D=/p/projects/coen/esm/campaigns):
+  nice -n 19 julia --project=. -t 1 barrier/scripts/to_device.jl $D/H35/data/$n.jls $D/H37/data/start_$n.h5 $(ls $R/H36-$n-*/C_*.jls) > $D/H37/data/start_$n.txt
+The text file names the runs and rounds and the values that the device must find."""
+submit = """CPU standby, requeued; as the start states appear.
+  sbatch --array=1-4 -c 4 --time=08:00:00 hpc/jobs/cpu_array.sbatch H37 campaigns/H37/list.txt
+  sbatch --array=5-6 -c 4 --time=20:00:00 hpc/jobs/cpu_array.sbatch H37 campaigns/H37/list.txt"""
+estimates = "Per sweep of 4 chains (H32): 40 nodes 6.6 s, 76 about 15 s, 3 h 45 s, 256 38 s: 1, 2, 4, 4.5 h; 55 core-hours."
+collect = "bash hpc/collect.sh H37"

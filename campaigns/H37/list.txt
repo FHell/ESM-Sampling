@@ -1,0 +1,6 @@
+campaigns/H37/configs/n40_t24.toml script device/scripts/ladder_real.jl FG+O 500 start=/p/projects/coen/esm/campaigns/H37/data/start_n40_t24.h5 seed=1
+campaigns/H37/configs/n40_t24.toml script device/scripts/ladder_real.jl FG+O 500 start=/p/projects/coen/esm/campaigns/H37/data/start_n40_t24.h5 seed=2
+campaigns/H37/configs/n76_t24.toml script device/scripts/ladder_real.jl FG+O 500 start=/p/projects/coen/esm/campaigns/H37/data/start_n76_t24.h5 seed=1
+campaigns/H37/configs/n76_t24.toml script device/scripts/ladder_real.jl FG+O 500 start=/p/projects/coen/esm/campaigns/H37/data/start_n76_t24.h5 seed=2
+campaigns/H37/configs/n40_t3.toml script device/scripts/ladder_real.jl FC+O 300 start=/p/projects/coen/esm/campaigns/H37/data/start_n40_t3.h5 seed=1
+campaigns/H37/configs/n256_t24.toml script device/scripts/ladder_real.jl FC+O 400 start=/p/projects/coen/esm/campaigns/H37/data/start_n256_t24.h5 seed=1
