@@ -831,3 +831,21 @@ The variance of the sum is 0.7 to 1.05 times the sum of the variances in both re
 - Power: one error is 0.18 spreads, so agreement excludes offsets above about 0.4 spreads only; five quantities at two errors all agree by chance alone in about 4 of 5 cases.
 
 **Predictions** (theory session). 0 rounds: total cost of the draws 1 to 2.5 spreads below the centre's (65 %); pumped and reservoir contrast off by at most 0.5 (65 %), hydrogen by more than 0.5 (60 %); spreads of the contrasts 0.75 to 1.3 of the long runs' (70 %). 10 rounds: total cost within two errors (60 %), hydrogen not yet (55 %). 30 rounds: all within two errors (60 %).
+
+**Results at 40 nodes (18:41): not adopted, the total cost misses the rule at 10 rounds, and at 30.** (Mean of the 32 draws − mean of the long runs) in spreads; one error is 0.18:
+
+| rounds | 0 | 1 | 3 | 10 | 30 | the centre itself |
+|---|---|---|---|---|---|---|
+| pumped storage contrast | −0.03 | 0.08 | 0.08 | 0.11 | 0.14 | 0.01 |
+| reservoir contrast | 0.44 | 0.55 | 0.42 | 0.28 | 0.02 | 0.26 |
+| hydrogen contrast | 1.47 | 0.83 | 0.10 | −0.17 | 0.27 | 0.57 |
+| battery contrast | 0.09 | −0.09 | −0.02 | 0.10 | 0.21 | 0.17 |
+| **total cost** | 1.02 | 1.10 | 1.52 | **1.63** (9 errors) | **0.49** (2.7 errors) | 3.25 |
+| burnt energy (not deciding) | 1.50 | 1.71 | 1.93 | 1.40 | 0.27 | 19.8 |
+| storage part of the cost (not deciding) | 3.26 | 3.33 | 3.66 | 2.94 | 0.85 | 5.97 |
+
+- All eight single stores agree at 10 rounds; at 30 one of them (reservoir 34) lies at −0.54, 3.0 errors, just outside. It agreed at 3 and 10 rounds; among this many comparisons it may be chance, but by the rule it counts as off.
+- Spreads of the four contrasts before any round are 0.87 to 1.23 of the long runs', at 10 rounds 1.00 to 1.11: no loss of spread seen (error 0.12).
+- **The slow stores are not the obstacle here, the cost is:** its offset first *grows* over some 10 rounds and then decays, together with burnt energy and the storage cost (correlation times 27 and 28 rounds).
+- Predictions of the theory session: right are the draws' cost below the centre's (by 2.2 spreads), pumped and reservoir contrast within 0.5, hydrogen beyond 0.5, the spreads. Wrong are total cost within two errors at 10, hydrogen not yet at 10, everything within two errors at 30.
+- Cost of a draw: 11.3 steps (most 17), 100 iterations, 4 to 5 per solve, about 1.5 s on 4 threads, some 11 rounds of the solver with conjugate gradients (0.14 s). The centre with the fine weights: 73 s.
