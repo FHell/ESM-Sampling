@@ -1,6 +1,6 @@
 # E51, stage C: the 40 nodes x 24 h of campaign H32 with the present density (b = 0, beta = 4e-5), one start per process.
 #   nice -n 19 julia --project=. -t 4 barrier/scripts/stage_c.jl START K ROUNDS [seed=1] [np=1] [limit=SECONDS] [burn=300] [dir=DIR] [data=FILE] [dirs=tree|local] [reach=99|r1|r0.5] [form=burn|net] [tag=TEXT]
-#       [round=line|gauss] [alpha=0] [warm=0|N|damped] [init=far|tilt] [walls=1|0] [thin=0|Z] [kw=50] [solver=full|cg] [tol=0.1] [region=4] [pairs=on|off] [spread=FILE.states.f32,...]
+#       [round=line|gauss] [alpha=0] [warm=0|N|damped] [init=far|tilt] [walls=1|0] [thin=0|Z] [kw=50] [solver=full|cg] [tol=0.1] [region=4] [pairs=on|off] [keep=10] [spread=FILE.states.f32,...]
 # dirs=local: directions of single steps and one chain over the year per store node, followers within `reach` hops (src/local.jl); L<reach> before the tag.
 # reach=r<a>: random reach (2, 4, 8 hops, anywhere; per node and pass, probability ~ (limits touched)^-a, src/local.jl); name Lr1, Lr0.5.
 # form=net: stores cannot charge and release at once (src/real.jl, burn = false); needs dirs=local or round=gauss; "net" before L<reach>.
@@ -24,7 +24,7 @@
 # shift of the whole level path for every store, then np passes. Every round is recorded; every 5 minutes and at the end the history and the
 # state are written to DIR/C_<start>_k<k>_np<np>_s<seed><tag>.jls, from which a restarted run continues (the draws are keyed by seed and
 # round: the same chain up to round-off). DIR: default /p/tmp/hellmann/esm/runs/E51.
-# Beside it snapshot_<same name>.states.f32: every 10th state after `burn` rounds, Float32, n numbers per state one after the other, in the order of
+# Beside it snapshot_<same name>.states.f32: every 10th (keep=N: every Nth) state after `burn` rounds, Float32, n numbers per state one after the other, in the order of
 # DIR/coordinates.h5 (kind, step, item: node, or link, unit, store of the device's lists; node; carrier; unit of the number; capacity).
 # Through hpc/run.sh (script mode) the first argument is the run directory's config.toml: then DIR is that directory, its STOP file ends the run
 # (exit 75, continues on a restart), and the states file is not archived (its name begins with "snapshot"). data=FILE must then be absolute.
@@ -64,7 +64,7 @@ function main(args)
     a = filter(z -> !occursin("=", z), args); rundir = endswith(a[1], ".toml") ? dirname(abspath(popfirst!(a))) : ""; stopfile = joinpath(rundir, "STOP")
     isempty(rundir) || ccall(:signal, Ptr{Cvoid}, (Cint, Ptr{Cvoid}), 15, Ptr{Cvoid}(1))      # SIGTERM ignored: run.sh makes the STOP file
     o = Dict(split(z, "="; limit=2) for z in args if occursin("=", z)); opt(k, v) = String(get(o, k, v))
-    start, k, n = a[1], parse(Float64, a[2]), parse(Int, a[3]); seed, np, burn = parse.(Int, (opt("seed", "1"), opt("np", "1"), opt("burn", "300"))); limit = parse(Float64, opt("limit", "Inf"))
+    start, k, n = a[1], parse(Float64, a[2]), parse(Int, a[3]); seed, np, burn = parse.(Int, (opt("seed", "1"), opt("np", "1"), opt("burn", "300"))); keep = parse(Int, opt("keep", "10")); limit = parse(Float64, opt("limit", "Inf"))
     reach = BR.parse_reach(opt("reach", "99")); loc = opt("dirs", "tree") == "local"; opt("dirs", "tree") in ("tree", "local") || error("dirs"); net = opt("form", "burn") == "net"; opt("form", "burn") in ("burn", "net") && (loc || !net || opt("round", "line") == "gauss") || error("form")
     gauss = opt("round", "line") == "gauss"; damped = opt("warm", "0") == "damped"; alpha, warm = parse(Float64, opt("alpha", "0")), damped ? 0 : parse(Int, opt("warm", "0")); tilt = opt("init", "far") == "tilt"; thin, kw = parse.(Float64, (opt("thin", "0"), opt("kw", "50"))); (gauss || thin == 0) || error("thin needs round=gauss"); cgs = opt("solver", "full") == "cg"; opt("solver", "full") in ("full", "cg") && (!cgs || (gauss && !tilt && !damped)) || error("solver=cg: round=gauss, warm=N"); tol, region = parse(Float64, opt("tol", "0.1")), parse(Int, opt("region", "4")); (!gauss && !tilt && !damped) || (gauss && np == 1 && !loc && !(tilt && warm > 0)) || error("round=gauss: full tree, np = 1")
     pairs = opt("pairs", "on") == "on"; opt("pairs", "on") in ("on", "off") || error("pairs"); dir = opt("dir", isempty(rundir) ? "/p/tmp/hellmann/esm/runs/E51" : rundir); mkpath(dir); base = joinpath(dir, "C_$(start)_k$(a[2])_np$(np)_s$seed$(net ? "net" : "")$(loc ? "L$reach" : "")$(gauss ? "G$(opt("alpha", "0"))$(tilt ? "T" : "")$(damped ? "D" : "")$(thin > 0 ? "Z$(opt("thin", "0"))" : "")$(cgs ? "C$region" : "")" : "")$(pairs ? "" : "P0")$(opt("tag", ""))"); out = base * ".jls"; states = joinpath(dir, "snapshot_" * basename(base) * ".states.f32")
@@ -91,11 +91,11 @@ function main(args)
     rng = Xoshiro(78); F2 = isempty(sd) ? zeros(0, nc) : permutedims(reduce(hcat, [randn(rng, nc) ./ Float32.(sd) ./ sqrt(nc) for _ in 1:20]))      # Float32 as saved
     X = zeros(length(names), n + 1); warmX = zeros(length(names), 0); warmlog = NamedTuple{(:ok, :theta, :calm, :at),Tuple{Bool,Float64,Bool,Int}}[]; warmed = true; done = 0; terms0 = 0; tm = zeros(6); tpass = Float64[]
     if isfile(out)
-        s = deserialize(out); (s.start, s.k, s.seed, s.np, s.burn) == (start, k, seed, np, burn) || error("$out: another run")
+        s = deserialize(out); (s.start, s.k, s.seed, s.np, s.burn, get(s, :keep, 10)) == (start, k, seed, np, burn, keep) || error("$out: another run")
         done = min(size(s.X, 2) - 1, n); C.x .= s.x; C.u .= s.u; C.round = s.round; C.pass = np; X[:, 1:done+1] .= s.X[:, 1:done+1]; tm .= s.tm; tpass = s.tpass; terms0 = s.terms
         gauss && ((s.gauss.alpha, s.gauss.warm, get(s.gauss, :thin, 0.0), get(s.gauss, :kw, kw), get(s.gauss, :solver, "full")) == (alpha, warm, thin, kw, cgs ? "cg" : "full") || error("$out: another run"); G.z .= s.gauss.z; cgs && (q = s.gauss.cg; (q.tol, q.region) == (tol, region) || error("$out: another run"); G.cg.ref .= q.ref; cgits[1:done] .= q.its[1:done]; cgfix[1:done] .= q.fix[1:done]; cgtime[:, 1:done] .= q.time[:, 1:done]; append!(cgK, q.K)); lam[:, 1:done] .= s.gauss.lam[:, 1:done]; thin > 0 && (share[:, 1:done] .= s.gauss.share[:, 1:done]); append!(tests, s.gauss.tests); damped && (s.gauss.warmed || error("$out: its warm-up did not end"); warmX = s.gauss.warmX; append!(warmlog, s.gauss.warmlog))); println("continues after round $done")
     end
-    kept(i) = max(0, (i - burn) ÷ 10); open(f -> truncate(f, 4nc * kept(done)), states, isfile(states) ? "r+" : "w")      # states after rounds burn + 10, burn + 20, ...
+    kept(i) = max(0, (i - burn) ÷ keep); open(f -> truncate(f, 4nc * kept(done)), states, isfile(states) ? "r+" : "w")      # states after rounds burn + keep, burn + 2keep, ...
     isfile(out) && filesize(states) != 4nc * kept(done) && error("$states does not fit $out")
     rec(i) = (x = BR.coordinates(C); @views mul!(X[1:length(f0), i], F, x); @views X[1:length(f0), i] .+= f0; X[length(f0)+1:n0, i] .= BR.extras(R, x); isempty(sd) || @views mul!(X[n0+1:end, i], F2, x))
     if damped && !isfile(out)
@@ -116,7 +116,7 @@ function main(args)
     end
     line(done)
     ev() = (Ws = loc ? vcat(C.loc.work, [w for B in C.loc.pool for w in B.work]) : C.work; (sum(w.evals for w in Ws) / max(1, sum(w.draws for w in Ws)), sum(w.terms for w in Ws)))
-    write_() = save(out, (; start, k, seed, np, burn, names, X=X[:, 1:done+1], x=C.x, u=C.u, round=C.round, tm, tpass, passes=done, threads=C.ntask, rss=Sys.maxrss() / 2^30, lost=C.lost, kept=C.kept, drift=C.drift, spread=Float32.(sd), pairs,
+    write_() = save(out, (; start, k, seed, np, burn, keep, names, X=X[:, 1:done+1], x=C.x, u=C.u, round=C.round, tm, tpass, passes=done, threads=C.ntask, rss=Sys.maxrss() / 2^30, lost=C.lost, kept=C.kept, drift=C.drift, spread=Float32.(sd), pairs,
                      evals=ev()[1], terms=terms0 + ev()[2], accepted=net ? (chains=loc ? BR.chain_tests(C) : zeros(Int, 2, 1), pairs=dropdims(sum(PM.tests; dims=3); dims=3)) : nothing,
                      gauss=gauss ? (; alpha, warm, tilt, damped, warmed, warmX, warmlog, z=G.z, tests, lam=lam[:, 1:done], lamkind, lamslot, thin, kw, share=share[:, 1:done], sharekind, solver=cgs ? "cg" : "full", cg=cgs ? (; tol, region, ref=G.cg.ref, its=cgits[1:done], fix=cgfix[1:done], time=cgtime[:, 1:done], K=cgK, fails=G.cg.fails) : nothing) : nothing))
     if !warmed; write_(); error("the damped warm-up did not end within $(length(warmlog)) rounds: no exact rounds were made (record in $out)"); end
@@ -129,7 +129,7 @@ function main(args)
                 (done + 1) % 100 == 0 && (N = BR.step_numbers(S.P, C, S.walls, 1:max(1, length(sys.lines) ÷ 100):d.T); push!(cgK, (done + 1, quantile(N[1, :], 0.99), maximum(N[1, :]), quantile(N[2, :], 0.99), maximum(N[2, :]))))
             end
         else BR.step!(C, np); for _ in 2:np; BR.step!(C, np); end; end; t2 = time(); done += 1; rec(done + 1)
-        done > burn && (done - burn) % 10 == 0 && open(f -> write(f, Float32.(BR.coordinates(C))), states, "a")
+        done > burn && (done - burn) % keep == 0 && open(f -> write(f, Float32.(BR.coordinates(C))), states, "a")
         if first_; C.time .= 0; loc && (C.loc.time .= 0); foreach(w -> (w.solve = 0.0), W); first_ = false             # the first pass compiles
         else tm .+= vcat(C.time, tp, time() - t2, sum(w.solve for w in W)); C.time .= 0; foreach(w -> (w.solve = 0.0), W); push!(tpass, t2 - t1); end
         (done <= 20 || done % 10 == 0) && line(done)

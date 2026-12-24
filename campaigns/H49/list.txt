@@ -1,0 +1,3 @@
+campaigns/H49/configs/n256_t3.toml script barrier/scripts/stage_c.jl A 39 2500 seed=1 warm=300 form=net round=gauss alpha=0.85 burn=300 solver=cg tol=0.1 region=4 pairs=off keep=5 data=/p/projects/coen/esm/campaigns/H49/data/n256_t3.jls tag=_n256_t3
+campaigns/H49/configs/n256_t3.toml script barrier/scripts/stage_c.jl B 39 2500 seed=1 warm=300 form=net round=gauss alpha=0.85 burn=300 solver=cg tol=0.1 region=4 pairs=off keep=5 data=/p/projects/coen/esm/campaigns/H49/data/n256_t3.jls tag=_n256_t3
+campaigns/H49/configs/n256_t3.toml script barrier/scripts/stage_c.jl A 39 60 seed=9 warm=20 form=net round=gauss alpha=0.85 burn=300 solver=cg tol=0.1 region=4 pairs=off keep=5 data=/p/projects/coen/esm/campaigns/H49/data/n256_t3.jls tag=_n256_t3
