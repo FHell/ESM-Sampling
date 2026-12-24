@@ -884,6 +884,7 @@ Tables: `campaigns/H45/table_final.txt`, `scores_final.txt`. Rounds per independ
 | slowest single store | 367, 340 | 404, 491 | 221, 240 | 334, 428 |
 | seconds per round (threads) | 0.23 (4) | 0.36 (8) | 0.58 (16) | 0.78 (8) |
 
+- **Corrected on the same evening: these correlation times are cut off at a lag of 50 rounds and too small; with a sufficient window the growth is 1.37 ± 0.13 in $N$ and 0.96 ± 0.07 in $T$ (section "The score times were cut off").**
 - **Scores, the criterion of the project: growth 1.24 ± 0.03 in $N$ (40 → 256) and 1.03 ± 0.03 in $T$ (365 → 2 920),** compatible by the rule (≤ 1.7, ≤ 1.8; error far below R/4). Without the pairs a contrast between the two starts still misses three errors at one seed at 40 and at 76 nodes.
 - Slowest dispatch contrast: R N 0.97 ± 0.48, R T 1.98 ± 0.79, both undecided (error).
 - *Resolution:* states are kept every 10 rounds, so no correlation time below 10 can be seen. With the pairs the 90 % quantile (15 to 16 at 40 and 76 nodes) is near this floor, and a growth measured there comes out too small.
@@ -891,7 +892,7 @@ Tables: `campaigns/H45/table_final.txt`, `scores_final.txt`. Rounds per independ
 ### Both sizes large: settings and rule, stated before the data (E69, X24 of the theory session, 2026-12-24, 19:32)
 **Why.** Every growth number so far has one size small. The extrapolation to $N=T=10\,000$ assumes that the growths in $N$ (1.24) and in $T$ (1.03) multiply.
 
-**Set-up** (campaign H49). 256 nodes × 3 h (2 920 steps), about 6 million variables, ample capacities, weather 2013; settings of H45 without the pairs in time, $k=39$ by the same formula ($0.25\,m\sqrt k\,e^{-k/2}\le0.1$); start by 300 line draws, starts A and B, one seed, 2 500 rounds, states every 5 rounds from round 300. First a trial of 60 rounds for memory and time. The scores with `scores_c.jl every=5 thin=2`, that is at a spacing of 10 rounds as in H45, so that the quantiles compare; at 5 rounds beside it.
+**Set-up** (campaign H49). 256 nodes × 3 h (2 920 steps), about 6 million variables, ample capacities, weather 2013; settings of H45 without the pairs in time, $k=39$ by the same formula ($0.25\,m\sqrt k\,e^{-k/2}\le0.1$); start by 300 line draws, starts A and B, one seed, 2 500 rounds, states every 5 rounds from round 300. First a trial of 60 rounds for memory and time. The scores with `scores_c.jl every=5 thin=2`, that is at a spacing of 10 rounds as in H45, so that the quantiles compare; at 5 rounds beside it. *Added before the data:* both readings are given, the old one (cut at 50 rounds) and `window=5`; by the theory session's note under X24 the second decides, against 46.4 rounds at 256 nodes × 24 h.
 
 **Rule** (X24). *Compatible with growth by logarithms* if the 90 % quantile of the correlation times of the scores is at most 1.3 times that of 256 nodes × 24 h (31.7 rounds) with an error below a tenth. *Not compatible* above 1.7 times: then find the slow scores first.
 
@@ -927,6 +928,7 @@ Tables `campaigns/H48/table_ample.txt`, `scores_ample.txt`, `phs_modes_ample.txt
 | seconds per round (threads) | 0.23 (4) | 0.42 (8) | 0.58 (16) | 0.87 (8) |
 
 - **Time at 256 nodes:** the slowest of the five deciding quantities takes 58.5 rounds, 34 s per independent state on 16 threads; 87 s were allowed. The capacity scores take 14 s.
+- **Corrected on the same evening (cut-off at 50 rounds, section "The score times were cut off"): 1.92 ± 0.13 in $N$, beyond the limit of 1.7, and 0.94 ± 0.06 in $T$.**
 - **Growth of the scores with the pairs: 1.61 ± 0.05 in $N$ (40 → 256), 0.94 ± 0.03 in $T$.** By the rule (≤ 1.7) compatible in $N$, but only just, and it is more than the 1.24 without the pairs. Since the value at 40 nodes lies near the floor of 10 rounds, the true ratio is rather larger.
 - *Where it comes from:* the node prices. All store scores sit at 11 to 13 rounds at every size, prices go 19, 20, 32. The pairs speed up the prices 1.55 times at 40 nodes but only 1.19 times at 256. **So the pairs help less the larger the grid, and the numbers without them are the safer basis for an extrapolation.** Why is open: the jump comes between 76 and 256 nodes, and 256 is another cut of the grid with as many pumped stores (44) as 76 (43).
 - Slowest dispatch quantity: R N 1.96 ± 0.57, undecided (error); R T 0.92 ± 0.22, compatible.
@@ -947,4 +949,21 @@ Tables `campaigns/H48/table_ample.txt`, `scores_ample.txt`, `phs_modes_ample.txt
 - **The reference LP is not at identical terms, and its optimum is a lower bound only.** `src/lp.jl` lets stores that cannot charge (reservoirs, eta_in = 0) take in power up to their rating and lose it, at 0.01 EUR/MWh instead of 5 for the dump. HiGHS on our own polytope gives 9.7777e10 EUR a year against 9.7555e10 of the reference, 0.23 % more. This holds for every reference LP with reservoirs and dump, so also for the "optimal" capacities of H39, H47, H48: they are optimal for a slightly softer system. The size of the effect elsewhere and on the capacities is not known.
 
 **Step 2** (campaign H50): 76 and 256 nodes × 24 h, together and separate, 16 threads; beside the set-up also 10β without counting.
+
+### The score times were cut off: correction of the growth in N (20:36)
+**The error,** found by the theory session: `scores_c.jl` summed the correlations up to a lag of 50 rounds only. Where they still are 0.12 at 50 rounds (node prices at 256 nodes), a good part of the sum is missing, and more of it the slower the score. So every 90 % quantile from E54 on is too small, and growth above all. New option `window=5`: every score is summed up to the first lag of at least 5 times its own correlation time. Checked with the states of H45 and H48 (`scores_final_window5.txt`, `scores_ample_window5.txt`):
+
+| 90 % quantile, rounds, seeds 1, 2 | 40 × 24 h | 76 × 24 h | 256 × 24 h | 40 × 3 h | growth in $N$ | in $T$ |
+|---|---|---|---|---|---|---|
+| without the pairs | 32.2±3.5, 35.5±2.8 | 35.5±3.2, 37.0±1.5 | 47.2±4.8, 45.6±4.3 | 32.6±1.9, 32.4±1.6 | **1.37 ± 0.13** (was 1.24) | 0.96 ± 0.07 (1.03) |
+| with the pairs | 16.5±1.3, 15.4±1.1 | 17.1±0.8, 15.5±0.8 | 31.3±2.2, 29.9±1.2 | 14.9±0.7, 15.0±0.4 | **1.92 ± 0.13** (was 1.61) | 0.94 ± 0.06 (0.94) |
+| node prices alone, without | 44, 48 | 49, 52 | 70, 67 | 40, 44 | 1.47 | 0.90 |
+| node prices alone, with | 22, 19 | 22, 22 | 44, 42 | 20, 18 | 2.13 | 0.94 |
+
+- **By the rule (≤ 1.7 compatible, ≥ 2.5 fails): without the pairs still compatible in $N$; with the pairs no longer, but undecided.** In $T$ there is no growth in either.
+- The theory session's own script gives 1.41 and 1.96 in $N$, 0.84 and 0.91 in $T$: the same picture.
+- *Why the pairs help less at 256 nodes* (theory session, from the cached scores, not checked here): a pair moves a store at its own node and so helps that node's price; 13 of 40, 16 of 76, but 162 of 256 nodes have neither pumped storage nor a reservoir. For an extrapolation use the numbers without the pairs.
+- With the longer window all runs of H45 and H48 (ample) pass the rule of the scores at both seeds: the single misses noted before came from errors that were too small.
+- *Limit of the new measure:* a few scores (such as the gas score of one node) come out at 400 to 1 400 rounds. They are candidates for rare large values, which mislead a sum of lag differences; not looked into. The quantile does not depend on them.
+- **A second reservation** (theory session): all sizes shared one $\beta$ per euro, so the larger system was the warmer one relative to its cost ($n/\beta$ = 2.5, 5.1, 14 billion EUR at 40, 76, 256 nodes). Growth at a fixed relative gap to the optimum has not been measured.
 

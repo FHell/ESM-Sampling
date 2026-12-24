@@ -1,7 +1,8 @@
 # E54 (docs/barrier_test.md, "The capacity scores"): scores of the single capacities and their contrasts in space, on the states that the runs keep.
-#   nice -n 19 julia --project=. -t 2 barrier/scripts/scores_c.jl [DIR] [size ...] [reach=99,4] [data=DIR] [every=10] [thin=1]      (default DIR: /p/tmp/hellmann/esm/runs/H36; data: the problems, default H35's)
+#   nice -n 19 julia --project=. -t 2 barrier/scripts/scores_c.jl [DIR] [size ...] [reach=99,4] [data=DIR] [every=10] [thin=1] [window=0]      (default DIR: /p/tmp/hellmann/esm/runs/H36; data: the problems, default H35's)
 #   nice -n 19 julia --project=. -t 2 barrier/scripts/scores_c.jl check [DIR]    (line densities against quadrature; counts near limits, n40_t24, reach 99)
 # every: rounds between kept states (keep= of stage_c.jl), the smallest tau that can be seen; thin=N: only every Nth of them.
+# window=0: correlations summed up to lag 50 rounds, the measure of E54 to E66 (cuts off slow scores: too small, the more so the slower). window=5: up to the first lag of at least 5 tau, per score.
 # Per kept state and unit: gas score and node price from the unit's own line, store scores from the lines of the levels (form without burning
 # only). All in units of CAPEX per MW. A rating limit (charge or release of one step) ends two level lines, which estimate the same density:
 # the rating part is the mean of the two. The inflow is held. Per-state values are cached in results/barrier/e54/; a second call reads new states only.
@@ -149,6 +150,7 @@ function quantities(P, V)
 end
 const EVERY = Ref(10)                  # rounds between the states used
 const THIN = Ref(1)
+const WINDOW = Ref(0)                  # 0: up to lag 50 rounds; w: up to the first lag of at least w tau
 lags() = 50 ÷ EVERY[]
 """
 One quantity: the states of start A and of start B as lists of unbroken pieces. Variance pooled over both starts, correlations from lag
@@ -157,7 +159,12 @@ differences (mean over the starts), tau in rounds (floor EVERY), difference of t
 function stat(A, B)
     all_ = vcat(A..., B...); v = var(all_); v > 0 || return (sd=0.0, ρ=zeros(lags()), τ=float(EVERY[]), gap=0.0)
     msd(S, j) = (s = 0.0; n = 0; for x in S, t in 1:length(x)-j; s += abs2(x[t+j] - x[t]); n += 1; end; s / n)
-    ρ = [1 - (msd(A, j) + msd(B, j)) / 2 / (2v) for j in 1:lags()]; τ = EVERY[] * max(1.0, 1 + 2sum(ρ))
+    rho(j) = 1 - (msd(A, j) + msd(B, j)) / 2 / (2v); ρ = [rho(j) for j in 1:lags()]; s = 1 + 2sum(ρ)
+    if WINDOW[] > 0
+        s = 1.0; top = minimum(sum(length, S) for S in (A, B)) ÷ 4
+        for j in 1:top; s += 2 * (j <= lags() ? ρ[j] : rho(j)); j >= WINDOW[] * max(s, 1.0) && break; end
+    end
+    τ = EVERY[] * max(1.0, s)
     a, b = vcat(A...), vcat(B...); gap = (mean(a) - mean(b)) / sqrt(v * τ / EVERY[] * (1 / length(a) + 1 / length(b)))
     return (; sd=sqrt(v), ρ, τ, gap)
 end
@@ -310,7 +317,7 @@ end
 
 let a = copy(ARGS)
     for z in filter(startswith("data="), a); DATA[] = z[6:end]; end; filter!(!startswith("data="), a)
-    num(k, v) = (z = filter(startswith(k), a); filter!(!startswith(k), a); isempty(z) ? v : parse(Int, split(z[end], "=")[2])); THIN[] = num("thin=", 1); EVERY[] = num("every=", 10) * THIN[]; 50 % EVERY[] == 0 && 10 % EVERY[] == 0 || error("every x thin: 1, 2, 5 or 10")
+    num(k, v) = (z = filter(startswith(k), a); filter!(!startswith(k), a); isempty(z) ? v : parse(Int, split(z[end], "=")[2])); THIN[] = num("thin=", 1); WINDOW[] = num("window=", 0); EVERY[] = num("every=", 10) * THIN[]; 50 % EVERY[] == 0 && 10 % EVERY[] == 0 || error("every x thin: 1, 2, 5 or 10")
     reaches = Int[]; for z in filter(startswith("reach="), a); append!(reaches, parse.(Int, split(z[7:end], ","))); end; filter!(!startswith("reach="), a)
     chk = !isempty(a) && a[1] == "check"; chk && popfirst!(a)
     dir = !isempty(a) && isdir(a[1]) ? popfirst!(a) : "/p/tmp/hellmann/esm/runs/H36"
