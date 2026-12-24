@@ -11,7 +11,13 @@ concrete next steps. Update it at the end of every work session.
 - E53: X3 and X4 fail with followers within two hops (9dbd39c, 2db17c1); X5 built instead (c80010d, `barrier/src/local.jl`): directions of single steps plus one yearly chain per store node with followers anywhere. 0.45 instead of 5.1 s per round at 40 nodes, 2 to 8 s at 256.
 - H35 submitted (bbffe27): the real 40, 76, 256 nodes × 24 h and 40 nodes × 3 h from far starts, and the synthetic grids, with these directions.
 - The form without burning built (475b9c7): at 40 nodes dump and hydro contrast agree with the present sampler, gas is 0.011 % above it. H36 (this form at 40, 76, 256 nodes and at 3 h) and H37 (the present sampler started from its states, 12d6a10) submitted.
-- **Open:** judge H35, H36, H37; H32's 256-node exchange arms (lines 13, 14, 17 still running).
+- H37 at 40 and 76 nodes: the present sampler, started from states of the new rounds, stays at their level (cost within 0.013 and 0.024 %); the small rest fits the device's soft walls. The far start of H32 at 76 nodes had not arrived.
+- E55, the worst ratio $C(V)$ (`barrier/scripts/worst_ratio.jl`): at most 5.5 on the grids up to 4 096 steps and 2.2 on the real 40 and 76 nodes; no growth in N, slowing growth in T. H35's amendment (16 × 4 096): passes compatible with logarithmic growth over a factor 64 in T.
+- E54, the capacity scores (`barrier/scripts/scores_c.jl`): evaluated at 40, 76 nodes and 3 h, 256 nodes waits for H36.
+- E56 / H38 (d53eb46): a reach drawn at random per store node, against followers anywhere; running.
+- E57 (`device/scripts/score_noise.jl`): on recorded states with moving capacities the own-line score is only 1.5 to 3 times quieter for scarce gas, 8 to 12 times for wind and solar; the states lag behind their capacity step.
+- E58 / H39: the new rounds at the capacities of the reference LP, where gas is scarce. All real systems before had ample gas. In a 40-node trial both far starts arrive within about 60 rounds.
+- **Open:** judge H35 (256 nodes, 1 024 × 64), H36 (256 nodes), H37 (256 nodes, 3 h), H38, H39; H32's 256-node exchange arms (lines 13, 14 still running).
 
 ## 2026-12-23 (login01): file limit of the project folder
 - From about 18:20 no new file could be created under `/p/projects/coen` ("No space left on device"): the group folder held 20 971 505 files, 15 below 20 × 1024 × 1024, presumably its limit (`df -i /p/projects/coen`); this project held about 290 000 of them.
