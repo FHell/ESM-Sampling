@@ -748,3 +748,13 @@ The variance of the sum is 0.7 to 1.05 times the sum of the variances in both re
 - *Trial at 40 nodes, without the pairs in time, two pairs of 100 rounds:* mean over all coordinates 28.5, and 0.036 of the correlation left at round 100, against 33.2 ± 1.5 of the long runs. Slowest kinds: levels of hydrogen 76, voltage angles 56, link flows 53, levels of pumped storage 42; reservoirs, gas, sheds 5 to 10.
 - The mean over the scaled directions in the *long* runs has an error of 2 to 5 % as well, because it averages over many coordinates; it is the check of E66 at every size.
 
+### The dispatch from one convex problem: settings and rule, stated before the data (E67, X21 of the theory session, theory/29, 2026-12-24, 17:12)
+**Why.** On toys the "volumetric centre" (the minimum of cost minus the weighted sum of log distances, each limit weighted by its leverage) has the mean of every coordinate to 0.01 to 0.15 spreads, slow stores included. If this holds on the real system it checks every long run without mixing. If centres with *random* weights then turn out to be good independent draws (X22, stated on its own after this), the relaxation time of the stores no longer decides anything.
+
+**Set-up.** Real 40 nodes × 24 h, ample capacities, **the form that can burn** (all limits linear). References: the four runs with $k=34$, $\alpha=0.85$ and pairs in time of H40 and H42, 7 000 rounds each. Recipe of X21: from the plain centre 8 passes of leverages from 8 random solves and primal–dual steps to the centre with these weights; exact factor of the year first, then conjugate gradients.
+- *Deviation from X21:* it names the long runs of H48, which have the form without burning. There every store and step has a kink; X21's "two pieces of a kink as limits of an extra variable" is the burning form itself and has another law. A treatment that keeps the law is open.
+
+**Rule** (X21): *works* if every tracked slow quantity (pumped storage and hydro contrast, the single stores with the largest spread) is off by at most 0.2 spreads or two errors of the long run, and the root mean square over all coordinates is at most 0.15 spreads. *Fails* if a slow contrast is off by more than 0.5 spreads. Then X22 follows, or the reason is looked for.
+
+**Predictions.** Theory session: the slow quantities 65 %, all coordinates 70 %, total cost off by at most 1 spread 60 % and low rather than high 75 %, capacity scores within 10 % of the capital cost 60 %. Mine: the slow quantities within the rule (60 %); more than 50 iterations of conjugate gradients per solve with the present blocks (60 %).
+
