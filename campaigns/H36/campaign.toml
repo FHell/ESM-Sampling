@@ -33,6 +33,18 @@ estimates = """Per round (H35, compute nodes): 40 nodes 0.5 s, 76 1.5 s, 256 abo
 resume = "A stopped run continues with the same chain up to round-off (exit 75, or the last 5 minutes)."
 analysis = "nice -n 19 julia --project=. -t 1 barrier/scripts/table_r.jl 300 /p/tmp/hellmann/esm/runs/H36"
 collect = "bash hpc/collect.sh H36"
+amendment_reach = """
+2026-12-24, 04:30, after unfinished runs of H35 (the form that can burn) in which reach 4 hops was within 1.3 of unlimited reach at 40 and 76 nodes and
+looked similar at 256; before any data of this form with a finite reach. list_reach.txt, 16 lines: reach 4, 2, 1, 0 (followers at the store's own node
+only) at 76 and 256 nodes, seed 1, A and B, k = 4. With a fixed reach a round costs N T log T times the number of nodes within reach.
+QUESTION: which is the smallest reach that keeps the passes, and does it grow with the grid? The bound K_t of the theory (docs/barrier_test.md, E53)
+grows from 76 to 256 nodes at two hops: is it paid?
+PREDICTION: deciding set, against unlimited reach: reach 4 at most 1.5 times the passes at both sizes (80 %); reach 2 at most 2 times at 76 (70 %) and at
+256 nodes (50 %); reach 0 at least 3 times at 256 (60 %).
+RULE: a reach suffices at a size if its slowest of the deciding five needs at most 1.5 times the passes of unlimited reach, and if the starts agree by
+round 1 000. If the same reach suffices at 76 and 256 nodes, cost N T log T is supported on these grids; the time per round is reported with it."""
+submit_reach = """  L=../../../ESM-Sampling/campaigns/H36/list_reach.txt
+  sbatch --array=1-8 -c 8 --time=12:00:00 hpc/jobs/cpu_array.sbatch H36 $L;  sbatch --array=9-16 -c 16 --time=1-00:00:00 hpc/jobs/cpu_array.sbatch H36 $L"""
 commit = "475b9c7a9e768c7d7c0eedf9f302f986056c9348"
 created = "2026-12-24T04:16:40+01:00"
 code = "/p/projects/coen/esm/campaigns/H36/code"
