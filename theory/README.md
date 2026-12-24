@@ -33,6 +33,7 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | [24_memory.md](24_memory.md) | **Theorem 21**: at the present density the number of rounds is bounded independently of $T$ if the stores forget within a window; memory of one store computed |
 | [25_same_numbers.md](25_same_numbers.md) | two chains with the same random numbers meet in every coordinate, by $e$ in 30 to 50 rounds on the toy networks; a test of mixing without statistics, proposed for the real system |
 | [26_skipping_walls.md](26_skipping_walls.md) | **Prop. 22**: walls of the stores that the other auxiliary variables imply need no variable; exact, never slower. The last quantity that grew with the length of the year no longer does. **Prop. 23**: a bound without $T$ and $E$ for a store with a fixed pattern |
+| [27_long_capacity_steps.md](27_long_capacity_steps.md) | **capacities at their own temperature by few long steps**: 100 to 500 rounds per independent state on toys, independent of the ratio of the temperatures; checked against a known law; the steep wall that limits the step, and a free alarm for it |
 
 ## Verdict (2026-12-23)
 
@@ -104,6 +105,10 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_walls.py E T K KW Z A ROUNDS all\|skip FORCE CHAINS [shift]` | 26: one store, variables for all walls or only those not implied, against quadrature | 5 s to 5 min |
 | `scripts/check_capacity_network.py joint 1 0 M T E K ROUNDS A [SEED] [cold=Q] [damped] [high\|low]` | 23 §23.5: capacities as further coordinates of the draw, against the linear program; far starts | 10–110 s |
 | `scripts/check_coupling.py M T E K ROUNDS A shift SEED [scarce] [cold=Q]` | 25: distance of two chains with the same random numbers | 5–100 s |
+| `scripts/check_coupled_kink.py` | 25 §25.5: two chains with equal numbers, one store with and without the kink of the form without burning | 2 min |
+| `scripts/check_links.py M NLINKS ROOM K A [Z]` | 26 §26.6: flows over DC links, rounds alone, with a fixed list of limits, with one exact draw per link | 1–3 min |
+| `scripts/check_long_steps.py R EPS [relax=3] [steps=3000] ...` | 27: long capacity steps of two units against quadrature | 1–5 min |
+| `scripts/check_capacity_network.py long R EPS M T E K ROUNDS A [SEED] [relax=3] [cold=Q] [high\|low]` | 27: the same on a network | 1–10 min |
 | `scripts/check_langevin.py` | 14: variance with a lagging dispatch, noise, one gas unit | 3 s |
 | `scripts/check_lag_theorem.py` | 15, Theorem 13: both sides of all inequalities on a grid, 34 cases | 35 s on 8 cores |
 | `scripts/check_response_score.py` | 15, Prop. 14: four scores by quadrature; noise of the gas units' scores on recorded 40-node states | 2 s |

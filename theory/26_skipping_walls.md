@@ -87,5 +87,27 @@ The rule is not tied to stores. A limit is worth skipping when many limits say t
 2. *Lines in series:* along a line of nodes the flow is to space what the level is to time. A line far from its limit between two others is implied.
 3. *In general:* limits whose slack is large against its own uncertainty in the Gaussian made from the others. That needs variances from a factor. Not tried.
 
-## 26.6 Open
+## 26.6 Circulations: slow for the same reason, another cure
+On the real 40 nodes the flows over DC links relax slowly (median 38 to 72 rounds, E63), although they stay far from their limits. A circulation through a link and back through $n$ parallel lines changes no cost and is held by $2(n+1)$ limits of similar room, each with a variable of its own in every round. **What counts is their number, not how near they are.** One circulation, $k=34$, $\alpha=0.85$, lines with twice the room of the link:
+
+| parallel lines | 0 | 1 | 3 | 6 | 12 |
+|---|---|---|---|---|---|
+| $\tau$, rounds | 10 | 15 | 24 | 38 | 64 |
+
+Here no limit implies another, so leaving out variables does not help: a fixed list of limits that a pilot run never came near (exact, Prop. 22) gains 10 to 25 %. **One exact draw does it:** after the round, for every link and step, a draw along link $+1$, lines by the voltage law, injections held. No solve, all steps side by side, one table links × lines. (`scripts/check_links.py`, one step, $k=26$ to 28, $\alpha=0.85$.)
+
+| | links, median $\tau$ | line flows | gas | accepted |
+|---|---|---|---|---|
+| 16 nodes, 24 lines, 3 links: rounds alone | 26 | 25 | 5.0 | 0.999 |
+| with the draw | **1.1** | **1.2** | 5.0 | 1.000 |
+| 36 nodes, 60 lines, 6 links, wide lines | 28 | 31 | 4.6 | 0.999 |
+| with the draw | **1.9** | **2.2** | 4.6 | 0.999 |
+| the same, lines half as wide | 21 | 15 | 4.6 | 1.000 |
+| with the draw | 8.2 | 8.1 | 4.6 | 0.999 |
+
+- Costs of the dispatch do not feel these flows, so they matter only once lines or links have free capacities.
+- *Keep $t$, not $\rho$:* after an exact move between rounds the variables are $\rho=t/u$ with the *same* $t$, which is independent of the state. Keeping $\rho$ gives a wrong chain and refuses nine of ten rounds.
+- $O(TN_\text{links}N_\text{lines})$ operations per round: with 10 000 steps, 2 000 links and 15 000 lines $3\cdot10^{11}$, below a second on a GPU; less if the table is cut off where the flows are negligible.
+
+## 26.7 Open
 A bound for a store whose path is not fixed: the heuristic of §26.2 says $c_*$ is bounded independently of $E$ and $T$. Together with Theorem 21 (24) only a window would have to be treated.

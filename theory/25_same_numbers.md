@@ -1,11 +1,12 @@
 # 25. Two chains with the same random numbers
 
-2026-12-24. Status: measurements on toys (`scripts/check_coupling.py`, up to 100 s) and one formula. No theorem.
+2026-12-24. Status: measurements on toys (`scripts/check_coupling.py`, `check_coupled_kink.py`, up to 100 s) and one formula. No theorem.
 
 ## In short
 - Two chains of the Gaussian rounds (22) that start far apart and use **the same random numbers** approach each other in **every** coordinate: flows, units, levels. On the toy networks their distance falls by $e$ in 30 to 50 rounds at $\alpha=0.8$, for 24, 96 and 384 steps alike.
 - That is a stronger statement than relaxation times of chosen observables, needs no statistics, and costs two short runs. **Recommended as a standard test of the real system.**
 - What disturbs it are refusals: if only one of the two draws is accepted the chains separate again. So $k$ should be a little larger for this test, and the solves refined (22 §22.10): most refusals in the first runs were round-off.
+- **Not for the form without burning** (§25.5, added later): its kink pushes the two chains apart whenever one charges and the other releases. There the distance stops falling although nothing is slow.
 
 ## 25.1 The test
 System and rounds as in 22 §22.4, one shift of each store's level per round. Starts: centres of two opposite tilts of the cost. In each round both chains use the same $t$ (normal scores), the same noise, the same number for the test and for the shifts. Distance: difference over the spread of the coordinate, root mean square over all coordinates; 1.4 would be two independent states.
@@ -45,3 +46,22 @@ $$\delta y=M^{-1}\sum_ak\rho_a^2\,\theta_a\,(a_a\cdot\delta)\,a_a,\qquad\theta_a
 *Proof.* $y$ solves $\sum_a\rho_a\big[k(1-\rho_au_a(y))+\sqrt k\,\xi_a\big]a_a=c$. Differentiate with $\delta\rho_a=-\rho_a\frac{a_a\cdot\delta}{u_a(x)}=-\rho_a^2\frac{a_a\cdot\delta}{t_a}$. $\square$
 
 So $\delta y$ is an average of $\delta$ in the metric $M$ with one factor $\theta_a$ per limit, all within $O(k^{-1/2})$ of 1. **A round contracts by averaging many factors near 1.** A proof of contraction needs the mean of $\log|\delta y|$ to be below that of $\log|\delta|$ by some $\frac{\text{const}}k$, uniformly in the polytope. For general polytopes that must fail at $b=0$ (08, Theorem 9 for line draws; not shown for these rounds). For the dispatch it is the measured fact above. *Open.*
+
+## 25.5 Why the chains of the real system did not meet
+E62 (real 40 nodes × 365, form without burning): the distance falls to 0.3 and stays there; hydrogen, pumped storage and batteries remain, large reservoirs meet first. Two causes on toys, neither of them slow mixing.
+
+**1. The kink.** Without burning the density has a factor $e^{a|d|}$, $a>0$, per store and step, $d$ the change of the level. It is drawn as a wall on the side of the *present* sign of $d$ (22 §22.8). If one chain charges and the other releases, equal numbers put the two walls on opposite sides. The factor is not log-concave, so nothing makes such a pair approach. One store, level limits, prices random from step to step, $k=34$, no refusals (`scripts/check_coupled_kink.py`):
+
+| steps | $a$ | distance after 30 | 100 | 300 | 600 rounds | median at the end | opposite signs |
+|---|---|---|---|---|---|---|---|
+| 12 | 0 | 0.23 | 0.008 | $2\cdot10^{-7}$ | $10^{-14}$ | 0 | 0 |
+| 48 | 0 | 0.24 | 0.013 | $2\cdot10^{-7}$ | $10^{-14}$ | 0 | 0 |
+| 48 | 1 | 1.0 | 0.69 | 0.66 | 0.65 | 0.08 | 11 % |
+| 48 | 3 | 1.8 | 1.5 | 1.1 | 1.0 | 0.12 | 20 % |
+| 48 | 6 | 1.3 | 1.4 | 1.4 | 1.3 | 0.24 | 37 % |
+
+Large reservoirs have no pump and no kink. In the real pairs the signs are opposite in 12 % of the steps, 31 to 33 % among the largest differences, 7 to 8 % in the smaller half (measuring session). In the toy the contrast is much sharper (74 % and more against 0 to 3 %), so the kink is not shown to be the only cause there. *The test that decides:* the same pairs in the form that can burn, which has no kink.
+
+**2. One-sided refusals.** Each throws the distance back to 0.6 to 1.0. If one comes every $g$ rounds and the distance falls by $e$ in $\tau$, it cannot get below about $0.8\,e^{-g/\tau}$: 0.4 to 0.7 at $g=14$, $\tau=20$ to 70. To reach 0.1 they must be rarer than one in $2\tau$ to $3\tau$ rounds. At $k=40$ they came from round-off, not from limits.
+
+*Also seen:* on a single interval chains with equal numbers meet fastest at $\alpha=0.7$ (after 100 rounds a median distance of $10^{-6}$, at 0.85 $10^{-4}$, at 0.95 0.08). For this test $\alpha=0.7$ is the better choice.

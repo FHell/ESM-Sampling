@@ -1,0 +1,80 @@
+# 27. Long capacity steps at two temperatures
+
+2026-12-24. Status: estimates in a quadratic model, and tests on toys: one node against a law known by quadrature (`scripts/check_long_steps.py`), small networks (`scripts/check_capacity_network.py long`). Nothing on the real system. Read by nobody else.
+
+## In short
+- The capacities have their own temperature, $r=\beta_k/\beta_v\approx10^{-3}$. The chain of [23](23_prices.md) §23.4 moved them a little in every round, and with many capacities it needed 400 to over 1 000 rounds.
+- **Better: few long steps.** Move all capacities by a fifth of their width, drag the dispatch along, take three rounds for the prices, next step. On networks with 32 to 194 capacities **about 100 to 400 rounds per independent state of a typical capacity, for every $r$ from $10^{-2}$ to $10^{-4}$**, no growth seen with steps or nodes.
+- The noise of the prices does not matter at small $r$, and the dispatch only has to *arrive*, not to be sampled for long.
+- **What limits the step is a wall of the capacities' own law:** where supply stops covering the peak, the cost rises steeply. Steps of 0.4 widths run into it and heat the chain (mean off by more than a spread), *without a single refusal*. At 0.2 the means are off by up to 0.1 spreads on one node and about 0.4 for the total cost of the network, at 0.1 by nothing visible and about 0.1.
+- **Free alarm:** the mean squared velocity must be 1. It was 1.1 to 2.9 wherever the result was clearly wrong.
+- An accept test does not repair long steps: at 0.2 it costs more than it gains, at 0.4 the chain sticks.
+
+## 27.1 The step
+Law of the capacities: $\propto e^{-U}$, $U=r\,(\beta_vK(\kappa)-\log Z(\kappa))$; $\log Z$ is concave for fixed impedances, so $U$ is convex. Force $r(s-\beta_vK')$, $s$ the price sums of 23 §23.2, clipped as there.
+1. *Move* the capacities by $\epsilon$ in units of their widths $\sigma_i$, with momentum (friction 1; order of the sub-steps: half kick, half way, friction and noise, half way, half kick). At a bound the velocity turns round.
+2. *Drag.* The dispatch first moves to the centre of its Gaussian. Only if that needs no shortening do the capacities move, with the best response of the solve, as far as no distance loses more than 0.7 of itself. Repeat until the whole step is made and two rounds in a row needed no shortening. These rounds are not exact and need not be: they only make a start.
+3. *Prices:* three exact rounds, mean of their price sums.
+
+*Widths:* $\sigma_i=(\text{spread of }\kappa_i/\text{spread of the force}_i)^{1/2}$, learned in the first third, then fixed. Not the spread alone: with it the chain heats already at $\epsilon=0.2$ (squared velocity 5.6), because the wall is much steeper than the rest. Diagonal; no matrix of all capacities was needed.
+
+Moving capacities before the dispatch is centred stalls the drag. That was the main fault of a first version.
+
+## 27.2 Why so few rounds are enough
+In a quadratic model: $U''=rH$, $H=-\partial^2\log Z$, $\sigma=1/\sqrt{rH}$, friction $\gamma$, mean of $n$ prices whose time is $\tau_s$ rounds. $P$: the stiffness of 23, Prop. 20 (3), a bound on the variance of one price.
+
+| error | size | at $r=10^{-3}$ |
+|---|---|---|
+| noise of the prices heats by the factor $1+\dfrac{\epsilon^2\sigma^2r^2\mathrm{Var}\,\bar s}{2\gamma\epsilon}$ | $\le1+\dfrac{\epsilon}{2\gamma}\,r\,\dfrac{\tau_sP}{nH}$ | nothing, unless $\tau_sP/H$ is in the thousands |
+| dispatch not yet arrived, distance $\chi^2$ of its law from the right one, factor $\varrho$ per round | force wrong by $\le\sqrt{r\,\chi^2P/H}\;\varrho^n$ in units of $1/\sigma$ (Cauchy–Schwarz) | a few rounds |
+| step length | $\propto\epsilon^2$, factor given by the steepest place of $U$ | **decides** |
+
+So the smaller $r$, the less exact the prices have to be; what remains is the way itself. In widths it is the same for every $r$; the drag needs more rounds for a longer way in MW, but only slowly.
+
+**Compared** (rounds per independent capacity state): Langevin with a small step per round $4/(Jr)$; with momentum $4/\sqrt{Jr}$, and at least $40\,\tau_d$ because of the lag (23 §23.4); long steps $\approx\tau_\kappa(\epsilon)\times(\text{drag}+3)$ without $r$.
+
+*The lag* is a force proportional to the velocity: it adds to the friction without adding noise, and cools by about its ratio to $\gamma$. After two calm rounds nothing of it was seen; fresh variables after the drag or ten rounds instead of three changed nothing.
+
+## 27.3 Against a known law
+One node, 48 hours, base and peak unit, shortage at 3 000 €/MWh, no stores; law of both capacities by quadrature. 64 chains × 1 000 steps, $k=20$, $\alpha=0.8$. The peak unit is the harder one: its law is one-sided, wall on one side, slow decay on the other.
+
+| $r$ | $\epsilon$ | sum of the capacities: mean off by, in spreads | its spread, over the exact one | squared velocity, base / peak | $\tau$ of the sum, steps |
+|---|---|---|---|---|---|
+| 0.1 | 0.2 | +0.10 ± 0.03 | 1.04 | 1.04 / 1.03 | 30 |
+| | 0.4 | **+0.64** | 1.35 | 1.23 / 1.33 | 14 |
+| 0.01 | 0.1 | +0.01 ± 0.05 | 0.98 | 0.93 / 1.01 | 110 |
+| | 0.2 | +0.11 ± 0.04 (second run +0.03) | 1.08 | 0.99 / 1.02 | 63 |
+| | 0.3 | **+0.62** | 1.44 | 1.13 / 1.54 | 49 |
+| | 0.4 | **+1.33** | 1.79 | 1.45 / 2.92 | 19 |
+| 0.001 | 0.2 | +0.12 ± 0.02 | 1.03 | 1.05 / 1.09 | 22 |
+
+Right up to 0.2, then a sharp end. The method does not fail by its noise: one round of prices instead of three gave the same (+0.12).
+
+## 27.4 Networks
+Grid with voltage law, cyclic time, stores at a quarter of the nodes; gas, wind, store power and lines free. $\tau$ in capacity steps, times rounds per step. *Identity*: an integration by parts that must give 1.
+
+| nodes × steps (capacities) | $r$ | $\epsilon$ | $\tau$ total cost / median single capacity | rounds per step | identity |
+|---|---|---|---|---|---|
+| 9 × 48 (32) | 0.01 | 0.2 | 34 / 36 | 8.4 | 0.99 ± 0.02 |
+| | 0.001 | 0.2 | 8 / 12 | 13 | 1.01 ± 0.02 |
+| | 0.0001 | 0.2 | 4 / 15 | 18 | 1.00 |
+| 9 × 192 | 0.001 | 0.2 | 10 / 17 | 13 | 1.09 ± 0.04 |
+| 25 × 48 (96) | 0.001 | 0.2 | 11 / 13 | 19 | 1.02 |
+| 49 × 24 (194) | 0.001 | 0.3 | 3 / 8 | 31 | 0.95 ± 0.01 |
+| 9 × 48, 10 times colder | 0.001 | 0.2 | 14 / 23 | 21 | 0.97 ± 0.05 |
+
+- 150 to 500 rounds for a typical capacity, up to twice that for the slowest tenth. (Rows from single runs; the first from four seeds. The rows with 192 steps and with 25 and 49 nodes used a slightly different order of the sub-steps.)
+- *Far starts* (capacities 1.6 and 0.5 times the usual, the latter at 3.4 times the cost): both arrive within 10 steps, means 424.0 ± 1.2 and 420.9 ± 2.0.
+- *Step length*, $r=0.01$, total cost, four seeds: 366.3 ± 0.2, 368.2 ± 0.3, 373.7 ± 0.2 at $\epsilon=0.1,0.2,0.4$. This follows $365.8+50\,\epsilon^2$; the spread is 6. Longer relaxation (15 rounds) does not change it. **Two step lengths and a line in $\epsilon^2$ remove most of it.**
+- *With an accept test* (energy difference from the prices at both ends): 0.94, 0.80, 0.30 accepted at $\epsilon=0.1,0.2,0.4$, $\tau$ two to three times longer. The energy error has a heavy tail, from steps into the wall. (Tested with the older order of sub-steps. The test is not exact anyway, since prices are noisy.)
+
+## 27.5 What it means
+1. The capacity step no longer needs hundreds of sweeps of averaging. On the real 40 nodes at 0.9 s per round, 150 to 500 rounds would be 2 to 8 minutes per independent set of capacities on four threads. *A guess from toys.* Test: X17 in [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md).
+2. **For any capacity step with momentum:** record the mean squared velocity per capacity. Refusals and noise say nothing about this error.
+3. *Several weather years* sharing the capacities: each is dragged, the prices are averaged. The noise falls with their number; the drag waits for the slowest. Not tried, and not wanted before a fixed year is settled.
+4. *GPU:* nothing but the solves of a round.
+
+## 27.6 Open
+- *The wall.* A cheap stand-in for $U$ that has it, such as merit order per hour or the highest of the cutting planes the prices give anyway ($U$ is convex), could carry the steep part in many small sub-steps without solves, and the prices only the difference. That allows longer steps; since the drag then takes more rounds, I expect a factor of at most 2.
+- A proof: $U$ convex and the errors of §27.2 give bounds of the kind known for noisy underdamped Langevin, with the steepest curvature of $U$ in them.
+- Impedances that follow the line capacity (13): $U$ need not be convex.
