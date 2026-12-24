@@ -125,6 +125,23 @@ Shifts of the level on tiled windows of every length do not help (T = 256: τ of
 - What is slow at 1 024 nodes is collective: the balance between the halves of the grid and the total dump.
 - Each size is one random grid, and τ jumps between them (dump 2.4 at 256, 32 at 1 024 nodes): how much is growth and how much the grid is open. More grid seeds, and grid with time: E52, campaign H33.
 
+### Grids of one step: four grids per size, and the choice of $k$ (E52, campaign H33, 2026-12-24)
+Slowest of the six named observables (cost, gas, dump, shed, both balances), mean over four random grids per size, two far starts each; passes. Table: `barrier/scripts/table_gt.jl`.
+
+| | N = 16 | 64 | 256 | 1 024 | R (factor 64; passes at 2.5, fails at 8) |
+|---|---|---|---|---|---|
+| $k=1$ (two grids) | 9.7 | 93 | 301 | 278 | 29 ± 6, **fails** |
+| $k=2$ | 10.2 ± 1.1 | 20.0 ± 4.7 | 43 ± 24 (one grid 114) | 33.7 ± 4.7 | 3.3 ± 0.6, undecided |
+| **$k=4$** | 15.6 ± 1.2 | 23.4 ± 3.8 | 28.0 ± 3.5 | 26.1 ± 2.6 | **1.7 ± 0.2, compatible with logarithmic growth** |
+| $k=8$ | 30.5 ± 2.4 | 31.5 ± 3.5 | 43.7 ± 3.9 | running | |
+| cost, $k=2$ / $4$ / $8$ | 4.3 / 8.2 / 16 | 5.9 / 9.3 / 17 | 5.9 / 8.3 / 16 | 6.4 / 9.3 / running | |
+
+- **The growth at $k=2$ was the choice of $k$, not the grid.** On kept states (`barrier/scripts/loss_k.jl`, test of [theory/17](../theory/17_choice_of_k.md) §17.3), the spread of the named observables against the room the limits leave is 0.5 to 2 at every size, on the slow grid as on the others.
+  The loss of the draws from random Gamma variables is up to thousands at $k=2$, mostly 2 to 46 at $k=4$, and 1.4 to 3.4 at $k=8$ without a trend from 16 to 1 024 nodes (one grid at 1 024).
+- The reason: a direction shared by many units leans on limits whose Gamma variable happens to be small. That gets rarer with larger $k$; the price is a step shorter by about $\sqrt k$. $k=4$ was chosen for the test after five values had been tried on one grid (256 nodes, seed 2); its rule was stated before all other data. The other three grids at 256 nodes alone: 24, 26, 24.
+- The slowest direction on the slow grid (`barrier/scripts/slow_mode.jl`): dump down 540 MW at one node, up at three others, gas up at two, the loaded lines held. A joint exchange of about six units; random pairs do not make it (108 passes with them, 114 without).
+- Limits: synthetic grids, one step, no stores.
+
 ### Stage C: settings and rules, stated before its data (2026-12-23, 23:55)
 The 40 nodes × 24 h of H31 and H32 (weather 2013, their capacities), $b=0$, $\beta=\beta_v=4\cdot10^{-5}$, $k=2$, one pass per round; per round and store the shift of the whole level path and $T$ random pairs in time. Two far-apart starts, two seeds.
 **Same target?** Not quite, as a polytope needs two variables where the device sampler has one:

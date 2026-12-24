@@ -17,7 +17,7 @@ function one(f, burn)
     r = deserialize(f); X = [Float64.(x) for x in r.X]; J = BR.judge(r.names, X; burn); C = common(r.names, r.nobs); m = match(r"N(\d+)(?:_T(\d+))?(season|short)?", r.system)
     top(I) = I[argmax([J[i].τ for i in I])]; c = top(C); a = top(eachindex(J)); late = [[x[i, burn+1:end] for x in X] for i in C]; bt = batch.(late)
     bad = [J[i].name for i in C if abs(J[i].gap) > 3 || abs(J[i].fifth) > 3]
-    return (; N=parse(Int, m[1]), T=m[2] === nothing ? 1 : parse(Int, m[2]), kind=something(m[3], "-"), arm=replace(r.weights, "zero" => ""), k=r.kappa, seed=r.seed, n=size(X[1], 2),
+    return (; N=parse(Int, m[1]), T=m[2] === nothing ? 1 : parse(Int, m[2]), kind=something(m[3], "-"), arm=(q = replace(r.weights, "zero" => ""); q == "" ? "P" : q), k=r.kappa, seed=r.seed, n=size(X[1], 2),
             tau=J[c].τ, se=J[c].se, flag=J[c].flag, who=J[c].name, bt=maximum(bt), btwho=r.names[C[argmax(bt)]], all=J[a].τ, allwho=J[a].name, cost=J[1].τ, bad, arr=maximum(maximum(J[i].arrive) for i in C), ms=1e3mean(r.pass_s),
             level=maximum([J[i].τ for i in C if occursin("level", J[i].name) || occursin("store", J[i].name)]; init=NaN), grid=maximum(J[i].τ for i in C if occursin("gas-dump", J[i].name)), mean=J[1].mean, lost=r.lost, kept=r.kept)
 end
@@ -38,11 +38,11 @@ let a = copy(ARGS); burn = !isempty(a) && tryparse(Int, a[1]) !== nothing ? pars
         M[k] = (f(r -> r.tau), e, f(r -> r.bt), eb, f(r -> r.all))
         @printf("%-2s k%-3s %-6s N %4d T %4d | %d seeds%s | %5.1f ± %4.1f (%s) | batch %5.1f ± %4.1f | all %5.1f | cost %4.1f, level %5.1f, grid %5.1f\n", k..., n, nb > 0 ? " ($nb not arrived)" : "", M[k][1], e, join((@sprintf("%.0f", r.tau) for r in S), " "), M[k][3], eb, f(r -> r.all), f(r -> r.cost), f(r -> r.level), f(r -> r.grid))
     end
-    ratio(a, b, name, lo, hi) = haskey(M, a) && haskey(M, b) && ((x, y) = (M[a], M[b]); q = y[1] / x[1]; e = q * hypot(y[2] / y[1], x[2] / x[1]); @printf("%-34s R %.2f ± %.2f (batch %.2f, all %.2f): %s\n", name, q, e, y[3] / x[3], y[5] / x[5], e > q / 4 ? "undecided (error)" : q <= lo ? "compatible with logarithmic growth" : q >= hi ? "FAILS" : "undecided"))
+    ratio(a, b, name, lo, hi) = haskey(M, a) && haskey(M, b) && ((x, y) = (M[a], M[b]); q = y[1] / x[1]; e = q * hypot(y[2] / y[1], x[2] / x[1]); @printf("%-40s R %.2f ± %.2f (batch %.2f, all %.2f): %s\n", name, q, e, y[3] / x[3], y[5] / x[5], e > q / 4 ? "undecided (error)" : q <= lo ? "compatible with logarithmic growth" : q >= hi ? "FAILS" : "undecided"))
     println("\nratios")
-    for s in ("season", "short"), arm in ("P", "PG")
-        ratio((arm, 2.0, s, 16, 64), (arm, 2.0, s, 16, 1024), "$arm $s, T 64 -> 1024, N 16", 2.2, 4); ratio((arm, 2.0, s, 16, 64), (arm, 2.0, s, 256, 64), "$arm $s, N 16 -> 256, T 64", 2.2, 4)
-        ratio((arm, 2.0, s, 16, 64), (arm, 2.0, s, 64, 256), "$arm $s, 16x64 -> 64x256", 2.2, 4)
+    for k in (2.0, 4.0), s in ("season", "short"), arm in ("P", "PG"); t = (n, h) -> (arm, k, s, n, h)
+        ratio(t(16, 64), t(16, 1024), "$arm k $k $s, T 64 -> 1024, N 16", 2.2, 4); ratio(t(16, 64), t(256, 64), "$arm k $k $s, N 16 -> 256, T 64", 2.2, 4)
+        ratio(t(16, 64), t(64, 256), "$arm k $k $s, 16x64 -> 64x256", 2.2, 4)
     end
-    for k in (2.0, 1.0); ratio(("P", k, "-", 16, 1), ("P", k, "-", 1024, 1), "one step, k $k, N 16 -> 1024", 2.5, 8); end
+    for k in (1.0, 2.0, 4.0, 8.0); ratio(("P", k, "-", 16, 1), ("P", k, "-", 1024, 1), "one step, k $k, N 16 -> 1024", 2.5, 8); end
 end
