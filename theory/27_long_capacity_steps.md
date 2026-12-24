@@ -16,7 +16,19 @@ Law of the capacities: $\propto e^{-U}$, $U=r\,(\beta_vK(\kappa)-\log Z(\kappa))
 2. *Drag.* The dispatch first moves to the centre of its Gaussian. Only if that needs no shortening do the capacities move, with the best response of the solve, as far as no distance loses more than 0.7 of itself. Repeat until the whole step is made and two rounds in a row needed no shortening. These rounds are not exact and need not be: they only make a start.
 3. *Prices:* three exact rounds, mean of their price sums.
 
-*Widths:* $\sigma_i=(\text{spread of }\kappa_i/\text{spread of the force}_i)^{1/2}$, learned in the first third, then fixed. Not the spread alone: with it the chain heats already at $\epsilon=0.2$ (squared velocity 5.6), because the wall is much steeper than the rest. Diagonal; no matrix of all capacities was needed.
+*Widths:* $\sigma_i=(\text{spread of }\kappa_i/\text{spread of the force}_i)^{1/2}$, learned in the first third, then fixed. Not the spread alone: with it the chain heats already at $\epsilon=0.2$ (squared velocity 5.6), because the wall is much steeper than the rest. Diagonal; no matrix of all capacities was needed. *In detail* (`check_capacity_network.py`): force $=-\partial U/\partial\kappa_i$, so with the factor $r$; both spreads from the later half of the steps so far, renewed every ten steps; for a harmonic law the ratio is the spread itself, also while the chain is still arriving. Before the first estimate 0.3 of the smaller of $1/(\beta_k\times\text{annual capital cost per MW})$ and a quarter of the range.
+
+*Capacities at a bound* (added 2026-12-24, night). There the force hardly changes, the ratio can become far too large, and the cap of a third of the range does not help if the range is wide. One coordinate with constant force, exact mean and spread 1 (`scripts/check_width_bound.py`):
+
+| width, in spreads | 1 | 2 | 3 | 10 | 33 |
+|---|---|---|---|---|---|
+| mean at $\epsilon=0.1$ | 1.01 | 1.01 | 1.04 | **1.98** | **14** |
+| mean at $\epsilon=0.2$ | 1.01 | 1.04 | 1.14 | **3.95** | **36** |
+| squared velocity at $\epsilon=0.1$ | 1.00 | 1.00 | 1.01 | 1.74 | 11.6 |
+
+On the network of 9 nodes this does not happen, also not with bounds ten times wider: no width was above 2.4 spreads, because the prices of all units move. **Safeguard:** $\sigma_i\le2/|\text{mean force}_i|$ (for a constant force two spreads; for a capacity away from its bounds the mean force vanishes and nothing changes). In the toys it changed neither means nor $\tau$ by more than about two errors (single runs). *Not* a cap by the spread seen so far: a short history shows too small a spread, small widths keep it small, and the capacities stick ($\tau$ of a typical capacity 1.2 to 1.7 times as long, the identity of §27.4 off by many errors).
+
+With the wide bounds the hottest capacity (seen: gas units, a line) has a squared velocity of 1.5 to 9 at $\epsilon=0.2$ and of 1.2 to 4 at 0.1, with and without the safeguard. The wall is steeper there, seen from the width. On a real system, whose bounds are wide too, look at $\epsilon=0.1$ first.
 
 Moving capacities before the dispatch is centred stalls the drag. That was the main fault of a first version.
 

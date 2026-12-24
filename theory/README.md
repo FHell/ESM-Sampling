@@ -114,7 +114,8 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_memory_bound.py M T E K LONG A PAIRS LEN [...]` | 25 §25.6: correlations of all quantities from pairs of chains with equal random numbers, against a long chain | 1–10 min |
 | `scripts/check_capacity_solver.py M T E K ROUNDS A [cold=Q] [region=W] [cap=...] [apart] [few] [lp] [spec] [draws]` | 28: capacities and dispatch in one draw by conjugate gradients; optimum by HiGHS; spectrum of the preconditioned matrix; `draws`: 29 §29.4, independent joint draws | 1 s to 5 min |
 | `scripts/check_long_steps.py R EPS [relax=3] [steps=3000] ...` | 27: long capacity steps of two units against quadrature | 1–5 min |
-| `scripts/check_capacity_network.py long R EPS M T E K ROUNDS A [SEED] [relax=3] [cold=Q] [high\|low]` | 27: the same on a network; `pd`: primal–dual jump instead of the drag; `pd centreprice [vol] [exact]`: 29 §29.5 | 1–10 min |
+| `scripts/check_width_bound.py` | 27 §27.1: width of a capacity that sits at a bound, one coordinate with a known law | 10 s |
+| `scripts/check_capacity_network.py long R EPS M T E K ROUNDS A [SEED] [relax=3] [cold=Q] [wide=10] [fcap=2] [high\|low]` | 27: the same on a network; `pd`: primal–dual jump instead of the drag; `pd centreprice [vol] [exact]`: 29 §29.5 | 1–10 min |
 | `scripts/check_price_function.py small \| network M T E K ROUNDS A SEED [...] \| steps M T E K 1 A SEED` | 29: price function against exact volumes and long runs, independent draws, steps per draw | 1–5 min |
 | `scripts/check_weight_exponent.py exact \| polytopes N M \| walls N M CASES \| hinge \| hot M T E K 1 A SEED r=R ref=GLOB` | 29 §29.8: which weights; response on balls, cubes, simplices, random polytopes, capacities hotter than the dispatch | 10 s to 5 min |
 | `scripts/check_weights_network.py sums \| walls M T E K 1 A SEED e=E tl=SECONDS` | 29 §§29.8, 29.9: draws and exact weights on the toy grids against exact rounds | tl |

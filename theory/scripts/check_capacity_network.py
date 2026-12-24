@@ -5,7 +5,7 @@ Investable: gas, wind (availability per step), store power (fixed hours), lines 
   momentum   any r: one small capacity step per round, the dispatch follows along the response; a first attempt, slow (23 par. 23.5)
   pd         (with long, 27 par. 27.5) primal-dual steps to the next centre instead of the drag, from the last centre; hot=10: highest temporary barrier parameter; tight=3: how far the products may stay from their target
   centreprice (with pd, 29 par. 29.5) prices of the centre alone, no random rounds; exact: accept test, possible because the price function is known; vol: volumetric centre, leverages from probes=2 random solves per step, running average gain=.2
-  python -I theory/scripts/check_capacity_network.py WAY R J M T E K ROUNDS A [SEED] [cold=Q] [damped] [relax=3 calm=2 gamma=1] [newton] [pd hot=10 tight=3 [centreprice [vol] [exact]]] [save=FILE.npz] [high | low]     newton: drag along the centre of the limits, without noise; high, low: far starts; Q: factor on beta; 1 to 10 minutes
+  python -I theory/scripts/check_capacity_network.py WAY R J M T E K ROUNDS A [SEED] [cold=Q] [damped] [relax=3 calm=2 gamma=1] [newton] [pd hot=10 tight=3 [centreprice [vol] [exact]]] [save=FILE.npz] [wide=1] [fcap=0] [high | low]     wide: factor on the upper bounds; fcap=2: width at most 2 over the mean force (27 par. 27.1); newton: drag along the centre of the limits, without noise; high, low: far starts; Q: factor on beta; 1 to 10 minutes
 """
 import sys, time
 import numpy as np, scipy.sparse as sp, scipy.sparse.linalg as sla, scipy.linalg as sl
@@ -32,6 +32,7 @@ d = 2 * N + S + l; name = np.r_[["gas"] * N, ["wind"] * N, ["store"] * S, ["line
 Hk = sp.vstack([sp.hstack([sp.vstack([sp.csr_matrix((2 * l + N, N)), I, sp.csr_matrix((2 * N, N))]), sp.vstack([sp.csr_matrix((r1 - N, N)), -sp.diags(cf[s])]), sp.csr_matrix((r1, S)), sp.vstack([sp.identity(l), sp.identity(l), sp.csr_matrix((r1 - 2 * l, l))])]) for s in range(T)]
      + [sp.hstack([sp.csr_matrix((4 * T * S, 2 * N)), sp.vstack([sp.csr_matrix((T * S, S))] + [Eh * sp.identity(S)] * T + [sp.identity(S)] * (2 * T)), sp.csr_matrix((4 * T * S, l))])]).tocsr()
 a0 = np.r_[np.concatenate([np.r_[np.zeros(r1 - N), load[s]] for s in range(T)]), np.zeros(4 * T * S)]; lo = np.r_[.01 * load0, .01 * load0, .01 * load0[st], np.full(l, .01 * np.median(load0))]; hi = np.r_[3 * load0, 4 * load0, load0[st], np.full(l, 2 * np.median(load0))]
+hi = hi * ([float(v[5:]) for v in sys.argv if v.startswith('wide=')] + [1.])[0]
 capital = np.r_[np.full(N, 45e3), np.full(N, 130e3), np.full(S, 60e3), np.full(l, 25e3)] * T / 365 / 24                                          # per MW, in the units of the operating cost (EUR/MWh times 24 h)
 cg = g0.uniform(70, 160, N); shed = np.zeros(A.shape[0]); shed[:T * r1] = np.tile(np.r_[np.zeros(r1 - N), np.ones(N)], T); c = bd * (np.r_[np.tile(np.r_[np.zeros(N - 1), cg, np.full(N, 5.)], T), np.zeros(T * S)] + 3000 * (A.T @ shed)); ck = bd * (capital + 3000 * (Hk.T @ shed)); const = bd * 3000 * (a0 @ shed)
 if way == "joint": Af = sp.vstack([sp.hstack([A, Hk]), sp.hstack([sp.csr_matrix((d, n)), sp.identity(d)]), sp.hstack([sp.csr_matrix((d, n)), -sp.identity(d)])]).tocsr(); af = np.r_[a0, -lo, hi]; cf_ = np.r_[c, ck]
@@ -137,7 +138,8 @@ elif way == "long":                                                             
             p0_ = p.copy()
         KP.append(kap.copy()); OP.append(c @ x + (ck - bd * capital) @ kap); FO.append(g.copy()); hist.append(used); VE.append(p**2)
         if used < R // 3 and len(KP) % 10 == 0: sig = np.minimum((np.array(KP[len(KP) // 2:]).std(0) / np.array(FO[len(KP) // 2:]).std(0))**.5, (hi - lo) / 3)          # spread of the positions over that of the forces: right also before the chain has spread out
-    per = used / len(KP); R = len(KP)
+        if used < R // 3 and len(KP) % 10 == 0 and opt_('fcap', 0): sig = np.minimum(sig, opt_('fcap', 0) / np.abs(np.array(FO[len(KP) // 2:]).mean(0)).clip(1e-12))
+    per = used / len(KP); R = len(KP); q = sig / np.array(KP[R // 3:]).std(0); print(f"   width over spread: median {np.median(q):.2f}, largest {q.max():.1f} ({name[q.argmax()]})")
 else:
     b0 = a0 + Hk @ kap; u = A @ x + b0; tt = draw(rng.normal(size=len(u))); Pm, cnt = np.zeros((d, d)), 0; vel = None; om = (J * r)**.5; gam = 2 * om; Hd = Hk.toarray(); big = 20 * 160 * bd
     for it in range(R):
