@@ -1,0 +1,19 @@
+# Campaign H50 (docs/campaigns.md, row H50; docs/system/hpc.md)
+id = "H50"
+commit = "e2d358c5ca02ba869d3cfb48a8ff12acaa0904a8"
+created = "2026-12-24T20:27:06+01:00"
+code = "/p/projects/coen/esm/campaigns/H50/code"
+runs = "/p/tmp/hellmann/esm/runs/H50"
+archive = "/p/projects/coen/esm/archive/H50"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Does the solver of E64 with free capacities stay fast at 76 and 256 nodes, and what do its near-optimal capacities cost? (E68, X19, step 2)"
+design = "near_optimal.jl: centre of cost and logs over dispatch and capacities, 24 h, 16 threads; blocks of 4 store nodes with their capacities, or levels and capacities separate; beta (iterations counted by extra solves, not in the seconds) and 10 beta (not counted)."
+rules = "docs/barrier_test.md, section on E68, stated before the data."
+list = "campaigns/H50/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H50"
+submit = """In the pinned code: J=hpc/jobs/cpu_array.sbatch; mkdir -p /p/projects/coen/esm/campaigns/H50/data /p/tmp/hellmann/esm/runs/E68/h50
+  sbatch --array=1-2 -c 8 --time=2:00:00 $J H50 campaigns/H50/list_prepare.txt                           # 4159033: problem files from those of H39 and the cached reference LP
+  sbatch --dependency=afterok:4159033 --array=1-6 -c 16 --time=3:00:00 $J H50 campaigns/H50/list.txt     # 4159034"""
+estimates = "Minutes per run; the counting solves take longer than the solver itself; at most 24 GB."
+analysis = "the end of each run.log; states and capacities in /p/tmp/hellmann/esm/runs/E68/h50"
+collect = "bash hpc/collect.sh H50"
