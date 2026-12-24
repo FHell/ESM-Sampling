@@ -316,7 +316,8 @@ end
     @testset "local directions: steps, and one chain per store node" begin
         # against dense linear algebra; grids of 9 nodes x 4 steps, and the stage C form (several stores at a node, hydro without charge)
         d = small_problem(); Rd = BR.real_system(d); sysd = Rd.sys; b4 = BR.meshed(9, 4; every=4); worst = zeros(5)
-        for (sys, x0) in ((b4, BR.references(b4).starts[1]), (sysd, BR.from_device(Rd, d.states[1], 1; inner=0.05))), reach in (99, 1, 0, 50)
+        rnd = BR.RandomReach([0, 1, 99], 1.0)
+        for (sys, x0) in ((b4, BR.references(b4).starts[1]), (sysd, BR.from_device(Rd, d.states[1], 1; inner=0.05))), reach in (99, 1, 0, 50, rnd)
             P = BR.weigh(sys, "zero"); lp = BR.LocalPlan(sys, P; reach); C = BR.Chain(lp, x0; k=4, seed=3, ntask=2, shifts=BR.level_shifts(sys)); for _ in 1:5; BR.step!(C, 1); end
             u = BR.distances(C); worst[1] = max(worst[1], maximum(abs, BR.slacks(P, BR.coordinates(C)) .- u)); L = C.loc
             C.round += 1; C.pass = 1; BR.draw_r!(C); Ap = Matrix(P.A[lp.pl.lperm, lp.pl.S.perm]); H = Diagonal(C.r .^ 2 ./ 4); M = Ap' * H * Ap; dg = Diagonal(1 ./ sqrt.(diag(M))); n = size(M, 1); T, nx = lp.T, lp.nx
@@ -326,7 +327,7 @@ end
                 for j in 1:nx; f = lp.step.S.first[j]; BR.direction!(view(W, (t-1)*nx+f:(t-1)*nx+j, j), 0, zeros(lp.mx), 0, lp.step, D.Lx, j); end
                 worst[2] = max(worst[2], conj_(W)); V = inv(cholesky(Symmetric(dg[I_, I_] * M[I_, I_] * dg[I_, I_]))); worst[3] = max(worst[3], maximum(abs, inv(dg[I_, I_]) * (W*W')[I_, I_] * inv(dg[I_, I_]) - V) / maximum(abs, V))
             end
-            for G in lp.groups
+            for G in (lp.random === nothing ? lp.groups : vcat(lp.groups, BR.pass_groups(C, lp)))      # random reach: every node at every class, and the groups of a pass
                 BR.prepare!(C, L, G)
                 for (i, v) in enumerate(G.nodes)               # a chain: conjugate, no component against its followers, Schur complement of the dense matrix
                     ids = [BR.level_at(lp, G.stores[v.o+q], t) for t in 1:T for q in 1:v.tree.b]; F = [(t - 1) * nx + a for t in 1:T for a in G.F]; W = reduce(hcat, [BR.chain_direction(C, L, G, i, j) for j in eachindex(v.tree.t)])
@@ -343,8 +344,18 @@ end
         end
         @printf("   distances off %.1e MW; conjugate to %.1e; steps against the dense inverse %.1e; chains against the dense Schur complement %.1e, against their followers %.1e\n", worst...)
         @test worst[1] < 1e-7 && all(<(1e-6), worst[2:5])
+        # random reach: the classes and groups of a pass depend on seed, round, pass and node, not on the state or the threads
+        lp = BR.LocalPlan(b4, BR.weigh(b4, "zero"); reach=rnd); Rc = lp.random; @test length(Rc.reach) > 1 && sum(Rc.prob) ≈ 1
+        xs = BR.references(b4).starts; a, b = BR.Chain(lp, xs[1]; k=4, seed=3, ntask=1), BR.Chain(lp, xs[2]; k=4, seed=3, ntask=3); count_ = zeros(Int, length(Rc.reach)); seen = Set()
+        groups(C) = [(G.full, G.stores) for G in BR.pass_groups(C, lp)]
+        for r in 1:400
+            a.round = b.round = r; a.pass = b.pass = 1; c = BR.draw_classes(3, r, 1, Rc); for i in c; count_[i] += 1; end; push!(seen, c)
+            @test groups(a) == groups(b) && sort(reduce(vcat, last.(groups(a)))) == 1:length(b4.stores)
+        end
+        @test length(seen) > 1 && all(abs.(count_ ./ sum(count_) .- Rc.prob) .< 5 .* sqrt.(Rc.prob ./ sum(count_)))
         # the same means as with the full tree
-        for (sys, x0s, reach, n) in ((b4, BR.references(b4).starts, 99, 12000), (b4, BR.references(b4).starts, 0, 12000), (sysd, fill(BR.from_device(Rd, d.states[1], 1; inner=0.05), 2), 99, 12000), (sysd, fill(BR.from_device(Rd, d.states[1], 1; inner=0.05), 2), 1, 12000))
+        for (sys, x0s, reach, n) in ((b4, BR.references(b4).starts, 99, 12000), (b4, BR.references(b4).starts, 0, 12000), (sysd, fill(BR.from_device(Rd, d.states[1], 1; inner=0.05), 2), 99, 12000), (sysd, fill(BR.from_device(Rd, d.states[1], 1; inner=0.05), 2), 1, 12000),
+                                (b4, BR.references(b4).starts, rnd, 12000), (sysd, fill(BR.from_device(Rd, d.states[1], 1; inner=0.05), 2), rnd, 12000))
             P = BR.weigh(sys, "zero"); fs = vcat([(x -> dot(P.c, x) / 1e6)], [(x -> BR.value(a, x)) for (_, a) in sys.obs]); sh = BR.level_shifts(sys)
             J = map((BR.Plan(P; order=sys.order), BR.LocalPlan(sys, P; reach))) do p
                 pl = p isa BR.Plan ? p : p.pl; PM = BR.PairMoves(pl, sys.lines)
@@ -353,11 +364,11 @@ end
                 BR.judge(string.(1:length(fs)), X; burn=500)
             end
             err(j) = j.sd * sqrt(max(j.τ, 1) / 23000); zs = [(p.mean - q.mean) / sqrt(err(p)^2 + err(q)^2) for (p, q) in zip(J...) if p.sd > 1e-9]
-            @printf("   %-10s reach %2d: cost %.4f +- %.4f, full tree %.4f +- %.4f MEUR; %d observables, largest |z| %.1f; tau slowest %.0f, full tree %.0f\n", sys.name, reach, J[2][1].mean, err(J[2][1]), J[1][1].mean, err(J[1][1]), length(zs), maximum(abs, zs), maximum(j.τ for j in J[2]), maximum(j.τ for j in J[1]))
+            @printf("   %-10s reach %2s: cost %.4f +- %.4f, full tree %.4f +- %.4f MEUR; %d observables, largest |z| %.1f; tau slowest %.0f, full tree %.0f\n", sys.name, reach, J[2][1].mean, err(J[2][1]), J[1][1].mean, err(J[1][1]), length(zs), maximum(abs, zs), maximum(j.τ for j in J[2]), maximum(j.τ for j in J[1]))
             @test maximum(abs, zs) < 4.5
         end
         sys = BR.meshed(36, 16; every=4); x0 = BR.references(sys).starts[1]; P = BR.weigh(sys, "zero")
-        for reach in (99, 2)
+        for reach in (99, 2, BR.RandomReach([1, 2, 99], 0.5))
             lp = BR.LocalPlan(sys, P; reach); run(nt) = (C = BR.Chain(lp, x0; k=4, seed=5, ntask=nt); for _ in 1:6; BR.step!(C, 1); end; BR.coordinates(C)); a = run(1); @test a == run(3) && a == run(4)
         end
     end
@@ -370,7 +381,7 @@ end
         low(x) = (y = BR.physical(R, x); u = BR.slacks(P, x); du = reshape(y[R.block[:dump]], d.N, d.T);
             maximum(abs(minimum(u[a] for a in S.lim[9:end, t]) - du[S.node, t]) for S in sys.lines for t in 1:d.T))      # dump = the smallest of its limits
         worst = zeros(5); lp = nothing
-        for reach in (99, 1)
+        for reach in (99, BR.RandomReach([0, 1, 99], 1.0), 1)
             lp = BR.LocalPlan(sys, P; reach); C = BR.Chain(lp, x0; k=4, seed=3, ntask=2, shifts=BR.level_shifts(sys)); L = C.loc; PM = BR.PairMoves(lp.pl, sys.lines)
             for _ in 1:20
                 BR.pairs!(C, PM); BR.step!(C, 1); x = BR.coordinates(C); worst[1] = max(worst[1], maximum(abs, BR.slacks(P, x) .- BR.distances(C)))
@@ -378,7 +389,7 @@ end
             end
             @test sum(BR.chain_tests(C)[2, :]) == 20 * 4 * d.T && sum(PM.tests[2, :, :]) == 20 * 3 * d.T      # nodes 1 and 2 have two stores each, three of the four charge; node 3 has hydro alone
             C.round += 1; C.pass = 1; BR.draw_r!(C)            # every direction of a chain: the change that was tested = the difference of the sums
-            for G in lp.groups
+            for G in BR.pass_groups(C, lp)
                 BR.prepare!(C, L, G); moved = 0
                 for (i, v) in enumerate(G.nodes), j in reverse(eachindex(v.tree.t))
                     f = BR.kink_total(C, L); h, dl = BR.chain_move!(C, L, G, v, L.cL[i], j, 1, 1); h == 0 || (moved += 1; worst[4] = max(worst[4], abs(BR.kink_total(C, L) - f - dl)))

@@ -10,6 +10,10 @@
 # all that is needed per store. The answers of up to NB stores are held at a time: memory O(NB N T).
 # reach h: followers are the coordinates of the nodes within h hops of the store's node over lines and links (a link needs both ends there),
 # h >= 99: of the whole step.
+# Random reach (`RandomReach`): in every pass each store node draws the reach of its own chains from seed, round, pass and node (key pass
+# (1 << 26) + pass, index node), never from the state. So every direction is still a function of r and of independent random numbers, and every
+# draw stays an exact heat bath. A node with a finite class uses its prebuilt group (one node, own follower plan); the nodes that drew 99 are
+# merged into full groups of up to NB stores. Order of the groups in a pass: the finite ones by node, then the full ones by node.
 #
 # Positions (Plan of `LocalPlan`): step by step the step's coordinates and limits in the order of the step's own plan (all steps have the same
 # matrix, checked), then store by store the levels, and the two limits of each level.
@@ -41,10 +45,24 @@ struct Group
     g::Vector{Vector{Tuple{Int,Float64}}}                 # per store: change of the limits (index into R) for one unit of d
 end
 
+"Reach drawn per node and pass from `reach` (hops; 99: anywhere), probability proportional to (b of the smallest / b)^a, b the limits a node's directions touch."
+struct RandomReach; reach::Vector{Int}; a::Float64; end
+Base.show(io::IO, r::RandomReach) = print(io, "r", isinteger(r.a) ? Int(r.a) : r.a)
+"`99` or `r0.5`: a fixed reach, or the random one with that exponent over the reaches 2, 4, 8, anywhere (scripts)"
+parse_reach(s) = startswith(s, "r") ? RandomReach([2, 4, 8, 99], parse(Float64, s[2:end])) : parse(Int, s)
+
+"The classes of a random reach that are kept, and what each store node needs for each of them."
+struct Classes
+    reach::Vector{Int}; b::Vector{Float64}; prob::Vector{Float64}
+    node::Vector{Int}                                     # the store nodes
+    group::Matrix{Group}                                  # (class, store node): that node alone at that reach
+end
+
 struct LocalPlan
     pl::Plan                                              # positions and limits of the whole system; no elimination tree
-    T::Int; nx::Int; mx::Int; reach::Int                  # coordinates and limits per step
-    step::Plan; groups::Vector{Group}
+    T::Int; nx::Int; mx::Int; reach::Union{Int,RandomReach}      # nx, mx: coordinates and limits per step
+    step::Plan; groups::Vector{Group}                     # the groups of a pass; random reach: all of `random.group`
+    random::Union{Nothing,Classes}
     ops::NamedTuple                                       # multiply-adds per round: factorisation and directions, of steps and chains
     kink::Vector{Float64}; inflow::Vector{Float64}        # form without burning: the density has the factor exp(kink |d|) per store and step; else empty
 end
@@ -89,35 +107,64 @@ function LocalPlan(sys, P::Polytope; reach=99)
     isperm(perm) && isperm(lperm) || error("positions")
     pl = bare_plan(P, perm, lperm)
     # groups
-    groups = Group[]; trees = Dict{Int,TimeTree}(); nodes = sort(unique(S.node for S in sys.lines)); mine(v) = [q for q in 1:ns if sys.lines[q].node == v]
+    trees = Dict{Int,TimeTree}(); nodes = sort(unique(S.node for S in sys.lines)); mine(v) = [q for q in 1:ns if sys.lines[q].node == v]
     gs(q, where_) = [(where_[spos[a]], v) for (a, v) in zip(findnz(g1[q])...)]
-    if reach >= 99
-        cur = Int[]; cn = StoreNode[]
-        flush_() = (isempty(cur) || push!(groups, Group(cn, cur, true, st, 1:nx, 1:mx, [gs(q, 1:mx) for q in cur])); cur = Int[]; cn = StoreNode[])
-        for v in nodes
-            s = mine(v); b = length(s); b <= NB || error("$b stores at node $v"); length(cur) + b > NB && flush_()
-            push!(cn, StoreNode(v, length(cur), get!(() -> TimeTree(b, T), trees, b))); append!(cur, s)
-        end
-        flush_()
-    else
-        at, ends, hop = step_graph(A1, sys.kind[rows[1]])
-        for v in nodes
-            s = mine(v); b = length(s); b <= NB || error("$b stores at node $v"); near(i) = hop[i, v] <= reach
-            c = [j for j in st.S.perm if (at[j] > 0 ? near(at[j]) : all(near, ends[j]))]                    # in the order of the step's plan
-            r = sort(unique(findnz(A1[:, c])[1])); p = Plan(sub(r, c); order=collect(1:length(c)))
-            extra = setdiff(unique(a for q in s for a in findnz(g1[q])[1]), r); R = spos[vcat(r[p.lperm], extra)]; inR = zeros(Int, mx); inR[R] .= eachindex(R)
-            push!(groups, Group([StoreNode(v, 0, get!(() -> TimeTree(b, T), trees, b))], s, false, p, xpos[c[p.S.perm]], R, [gs(q, inR) for q in s]))
-        end
+    tree(b) = get!(() -> TimeTree(b, T), trees, b); Fa, Ra = collect(1:nx), collect(1:mx)
+    whole(v) = (s = mine(v); length(s) <= NB || error("$(length(s)) stores at node $v"); Group([StoreNode(v, 0, tree(length(s)))], s, true, st, Fa, Ra, [gs(q, Ra) for q in s]))
+    graph = Ref{Any}(nothing)
+    function ball(v, h)                                   # the group of node v with followers within h hops
+        h >= 99 && return whole(v)
+        graph[] === nothing && (graph[] = step_graph(A1, sys.kind[rows[1]])); at, ends, hop = graph[]
+        s = mine(v); b = length(s); b <= NB || error("$b stores at node $v"); near(i) = hop[i, v] <= h
+        c = [j for j in st.S.perm if (at[j] > 0 ? near(at[j]) : all(near, ends[j]))]                    # in the order of the step's plan
+        r = sort(unique(findnz(A1[:, c])[1])); p = Plan(sub(r, c); order=collect(1:length(c)))
+        extra = setdiff(unique(a for q in s for a in findnz(g1[q])[1]), r); R = spos[vcat(r[p.lperm], extra)]; inR = zeros(Int, mx); inR[R] .= eachindex(R)
+        return Group([StoreNode(v, 0, tree(b))], s, false, p, xpos[c[p.S.perm]], R, [gs(q, inR) for q in s])
     end
+    random = nothing; weight = Float64[]                  # of every group: the probability of its class
+    if reach isa RandomReach
+        hs = sort(unique(min.(reach.reach, 99))); all_ = [ball(v, h) for h in hs, v in nodes]
+        b = [sum(length(G.R) for G in all_[i, :]) / length(nodes) for i in eachindex(hs)]
+        keep = [length(hs)]; for i in length(hs)-1:-1:1; b[first(keep)] > 1.1b[i] && pushfirst!(keep, i); end      # within 10 %: the larger reach stands for both
+        w = (b[keep[1]] ./ b[keep]) .^ reach.a; random = Classes(hs[keep], b[keep], w ./ sum(w), nodes, all_[keep, :])
+        groups = vec(random.group); weight = repeat(random.prob, length(nodes))
+    elseif reach >= 99; groups = full_groups([whole(v) for v in nodes])
+    else; groups = [ball(v, reach) for v in nodes]
+    end
+    isempty(weight) && (weight = ones(length(groups)))
     o = op_counts(st.S); rowlen = nnz(A1) / m0
     dirs(p::Plan) = op_counts(p.S).directions + sum(diff(p.offd)) * rowlen
     answer(G) = T * length(G.stores) * (2op_counts(G.pl.S).nnzL + 2length(G.pl.Ai) + length(G.R))
     touched(G) = sum(length(G.R) * sum(min(v.tree.to[j] - v.tree.from[j] + 2, T) for j in eachindex(v.tree.t)) + 2sum(j - v.tree.S.first[j] + 1 for j in eachindex(v.tree.t)) for v in G.nodes)
+    each = zip(weight, groups)                            # expected values under the classes' probabilities
     ops = (step_factor=T * o.factor, step_directions=T * dirs(st), step_touched=float(T * st.offd[end]), height=height(st.S),
-           chain_factor=sum(G.full ? 0.0 : T * op_counts(G.pl.S).factor for G in groups; init=0.0) + sum(op_counts(v.tree.S).factor for G in groups for v in G.nodes; init=0.0),
-           answers=float(sum(answer, groups; init=0)), chain_touched=float(sum(touched, groups; init=0)))
+           chain_factor=sum(G.full ? 0.0 : w * T * op_counts(G.pl.S).factor for (w, G) in each; init=0.0) + sum(w * op_counts(v.tree.S).factor for (w, G) in each for v in G.nodes; init=0.0),
+           answers=float(sum(w * answer(G) for (w, G) in each; init=0.0)), chain_touched=float(sum(w * touched(G) for (w, G) in each; init=0.0)))
     net = any(S.kink != 0 for S in sys.lines)
-    return LocalPlan(pl, T, nx, mx, reach, st, groups, ops, net ? [-P.beta * S.kink for S in sys.lines] : Float64[], net ? [S.inflow for S in sys.lines] : Float64[])
+    return LocalPlan(pl, T, nx, mx, reach, st, groups, random, ops, net ? [-P.beta * S.kink for S in sys.lines] : Float64[], net ? [S.inflow for S in sys.lines] : Float64[])
+end
+
+"Groups of one node with followers anywhere, merged in their order into groups of up to NB stores."
+function full_groups(one)
+    groups = Group[]; i = 1
+    while i <= length(one)
+        j = i; n = length(one[i].stores)
+        while j < length(one) && n + length(one[j+1].stores) <= NB; j += 1; n += length(one[j].stores); end
+        part = view(one, i:j); o = cumsum([0; [length(G.stores) for G in part]])
+        push!(groups, Group([StoreNode(G.nodes[1].node, o[l], G.nodes[1].tree) for (l, G) in enumerate(part)], reduce(vcat, [G.stores for G in part]), true, one[i].pl, one[i].F, one[i].R, reduce(vcat, [G.g for G in part])))
+        i = j + 1
+    end
+    return groups
+end
+
+"The class of every store node in this pass: a function of seed, round, pass and node."
+draw_classes(seed, round, pass, R::Classes) = (c = cumsum(R.prob); [min(searchsortedfirst(c, rand(keyed(seed, round, (1 << 26) + pass, v))), length(c)) for v in R.node])
+
+"The groups of this pass."
+function pass_groups(C::Chain, lp::LocalPlan)
+    R = lp.random; R === nothing && return lp.groups
+    drawn = [R.group[c, i] for (i, c) in enumerate(draw_classes(C.seed, C.round, C.pass, R))]
+    return vcat(filter(G -> !G.full, drawn), full_groups(filter(G -> G.full, drawn)))
 end
 
 "Positions, limits and costs only: what the moves of pi itself, the records and the recomputation of the distances use."
@@ -166,7 +213,9 @@ function Chain(lp::LocalPlan, x0; k=8, seed=1, ntask=Threads.nthreads(), shifts=
     ne = maximum(length(v.tree.t) for G in lp.groups for v in G.nodes; init=1); nr = maximum(length(G.R) for G in lp.groups; init=0); nf = maximum(length(G.F) for G in lp.groups; init=0)
     scr = [Scratch(zeros(NB, nx), zeros(NB, T + 1), zeros(nl), zeros(nl), zeros(Bool, nb), zeros(max(nb, ne)), zeros(10, T + 1), zeros(Int, T + 1), zeros(Int, T + 1), zeros(T + 1), zeros(Int, 2, NBIN)) for _ in 1:ntask]; ng = maximum(length(G.stores) for G in lp.groups; init=0)
     env() = (e = Envelope(); resize!(e.big, T * nr + 2ne); e)
-    mn = maximum(length(G.nodes) for G in lp.groups; init=0); nc = maximum(length(v.tree.S.Li) for G in lp.groups for v in G.nodes; init=0)
+    mn = maximum(length(G.nodes) for G in lp.groups; init=0)
+    if lp.random !== nothing; q = min(NB, length(unique(q for G in lp.groups for q in G.stores))); ng = max(ng, q); mn = max(mn, min(q, length(lp.random.node))); end      # a merged group
+    nc = maximum(length(v.tree.S.Li) for G in lp.groups for v in G.nodes; init=0)
     C.loc = Local(lp, steps, pool, scr, [Work(zeros(ne), Float64[], zeros(T * nr + 2ne), 0, 0, 0, env(), 0.0) for _ in 1:ntask], zeros(nf * ng * T), zeros(nr * ng * T), zeros(ng, T), zeros(ng, ng, T),
                   [zeros(nc) for _ in 1:mn], [zeros(nc) for _ in 1:mn], [zeros(Bool, ne) for _ in 1:mn], zeros(ng, T), Int[], zeros(6))
     return C
@@ -184,7 +233,7 @@ function local_pass!(C::Chain, L::Local)
     tm[2] += @elapsed run_chunks(min(C.ntask, T), T) do t, z
         D = L.steps[t]; B = L.pool[z]; D.BW = B.BW; D.BD = B.BD; D.work = B.work; pass!(D)
     end
-    for G in lp.groups
+    for G in pass_groups(C, lp)
         prepare!(C, L, G)
         tm[5] += @elapsed for (i, v) in enumerate(G.nodes); chain!(C, L, G, v, L.cL[i]); end
         tm[6] += @elapsed run_chunks(min(C.ntask, T), T) do t, _; follow!(C, L, G, t); end

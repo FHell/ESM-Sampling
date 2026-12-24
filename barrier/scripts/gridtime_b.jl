@@ -1,7 +1,7 @@
 # E51, grid and time together (theory/NEXT_EXPERIMENTS.md, X1) at the present density (b = 0): the meshed grid with a store at every fourth node.
 # Per round: T random pairs of steps for every store (src/pairs.jl), with arm "PG" also N gas exchanges per step between two random nodes of the
 # whole grid, then the shift of every store's level path and one pass along the computed directions. All of them are exact for pi.
-#   nice -n 19 julia --project=. -t 4 barrier/scripts/gridtime_b.jl [CONFIG.toml] SPEC ARM K ROUNDS SEED [burn=1000] [limit=SECONDS per start] [dir=DIR] [dirs=tree|local] [reach=99] [check]
+#   nice -n 19 julia --project=. -t 4 barrier/scripts/gridtime_b.jl [CONFIG.toml] SPEC ARM K ROUNDS SEED [burn=1000] [limit=SECONDS per start] [dir=DIR] [dirs=tree|local] [reach=99|r1|r0.5] [check]
 # SPEC: gt:16x64:4 (seasonal stores, 0.1 T hours), gt:16x64:4:short (6 steps) or grid:16 (one step, no stores); SEED: of the grid and of the chains. ARM: P or PG. K: one number, or several
 # with commas, taken in turn from round to round.
 # dirs=local: directions of single steps and of one chain over the year per store node, followers within `reach` hops (src/local.jl); the name gets L<reach>.
@@ -102,7 +102,7 @@ end
 function main(args)
     a = filter(z -> !occursin("=", z), args); o = Dict(split(z, "="; limit=2) for z in args if occursin("=", z)); cfg = endswith(a[1], ".toml") ? TOML.parsefile(popfirst!(a)) : Dict()
     spec, arm, ks, n, seed = a[1], a[2], parse.(Float64, split(a[3], ",")), parse(Int, a[4]), parse(Int, a[5]); k = length(ks) == 1 ? ks[1] : a[3]; arm in ("P", "PG") || error("arm $arm"); burn = parse(Int, get(o, "burn", "1000"))
-    reach = parse(Int, get(o, "reach", "99")); loc = (q = get(o, "dirs", "tree"); q in ("tree", "local") || error("dirs=$q"); q == "local"); arm_ = loc ? "$(arm)L$reach" : arm
+    reach = BR.parse_reach(get(o, "reach", "99")); loc = (q = get(o, "dirs", "tree"); q in ("tree", "local") || error("dirs=$q"); q == "local"); arm_ = loc ? "$(arm)L$reach" : arm
     dir = haskey(cfg, "out") ? dirname(cfg["out"]) : String(get(o, "dir", "/p/tmp/hellmann/esm/runs/E51x")); mkpath(dir); stop = get(cfg, "stop_file", ""); limit = parse(Float64, get(o, "limit", "Inf"))
     sys = make(spec, seed); more!(sys); name = "$(sys.name)$(sys.T == 1 ? "" : endswith(spec, "short") ? "short" : "season")_zero$(arm_)_kappa$(k)_np1_s$seed"
     base = joinpath(dir, "snapshot_$name")                # hpc/run.sh leaves files of this name out of the archive

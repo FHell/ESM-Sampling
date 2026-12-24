@@ -19,19 +19,19 @@ function pair(files, burn)
     rs = [deserialize(f) for f in files]; nm = rs[1].names; J = BR.judge(nm, [Float64.(r.X[:, 2:end]) for r in rs]; burn); n = sum(r.passes - burn for r in rs)
     five = [J[findfirst(==(q), nm)] for q in FIVE]; rnd = [j for (j, q) in zip(J, nm) if startswith(q, "random")]; one = [j for (j, q) in zip(J, nm) if startswith(q, "K ") || startswith(q, "L ")]
     top(v) = v[argmax([j.τ for j in v])]; bad = [j.name for j in five if abs(j.gap) > 3 || abs(j.fifth) > 3]
-    return (; five, top=top(five), rnd=top(rnd), one=top(one), arrive=maximum(maximum(j.arrive) for j in five), bad, n, passes=[r.passes for r in rs], s=mean(mean(r.tpass) for r in rs), threads=rs[1].threads, lost=sum(r.lost for r in rs), kept=sum(r.kept for r in rs))
+    return (; five, top=top(five), rnd=top(rnd), one=top(one), arrive=maximum(maximum(j.arrive) for j in five), bad, n, passes=[r.passes for r in rs], s=mean(mean(r.tpass) for r in rs), terms=mean(r.terms / r.passes for r in rs), threads=rs[1].threads, lost=sum(r.lost for r in rs), kept=sum(r.kept for r in rs))
 end
 let a = copy(ARGS); burn = !isempty(a) && tryparse(Int, a[1]) !== nothing ? parse(Int, popfirst!(a)) : 300; dir = isempty(a) ? "/p/tmp/hellmann/esm/runs/H35" : a[1]; G = Dict{Any,Dict{Int,Dict{String,String}}}()
     for (p, _, q) in walkdir(dir), f in q
-        m = match(r"^C_([AB])_k([\d.]+)_np1_s(\d+)(?:net)?L(\d+)_(n\d+_t\d+)\.jls$", f); m === nothing && continue
-        get!(get!(get!(G, (m[5], parse(Float64, m[2]), parse(Int, m[4])), Dict()), parse(Int, m[3]), Dict()), String(m[1]), joinpath(p, f))
+        m = match(r"^C_([AB])_k([\d.]+)_np1_s(\d+)(?:net)?L(\d+|r[\d.]+)_(n\d+_t\d+)\.jls$", f); m === nothing && continue
+        get!(get!(get!(G, (m[5], parse(Float64, m[2]), m[4][1] == 'r' ? String(m[4]) : parse(Int, m[4])), Dict()), parse(Int, m[3]), Dict()), String(m[1]), joinpath(p, f))
     end
     order = ["n40_t24", "n76_t24", "n256_t24", "n40_t3"]; S = Dict(); mm(x, e) = (v = mean(x); (v, max(length(x) > 1 ? std(x) / sqrt(length(x)) : 0.0, sqrt(sum(abs2, e)) / length(e))))
-    for key in sort!(collect(keys(G)); by=k -> (k[2], -k[3], findfirst(==(k[1]), order)))
+    for key in sort!(collect(keys(G)); by=k -> (k[2], k[3] isa Int ? -k[3] : 1, string(k[3]), findfirst(==(k[1]), order)))
         P = [(s, pair([d["A"], d["B"]], burn)) for (s, d) in sort!(collect(G[key]); by=first) if length(d) == 2 && all(f -> deserialize(f).passes > 2burn, values(d))]; isempty(P) && continue
         println("== $(key[1]), k $(key[2]), reach $(key[3])")
         for (s, r) in P
-            @printf("  seed %d: rounds %s, %.2f s on %d threads; arrival %d%s; slowest of five %.1f±%.1f%s (%s); random %.1f±%.1f%s; single store %.1f±%.1f (%s); pivots lost %d, distances kept %d\n", s, r.passes, r.s, r.threads, r.arrive,
+            @printf("  seed %d: rounds %s, %.2f s on %d threads, limits x evaluations per round %.4g M (chains and steps); arrival %d%s; slowest of five %.1f±%.1f%s (%s); random %.1f±%.1f%s; single store %.1f±%.1f (%s); pivots lost %d, distances kept %d\n", s, r.passes, r.s, r.threads, r.terms / 1e6, r.arrive,
                     isempty(r.bad) ? "" : " NOT ARRIVED: " * join(r.bad, ", "), r.top.τ, r.top.se, r.top.flag, r.top.name, r.rnd.τ, r.rnd.se, r.rnd.flag, r.one.τ, r.one.se, r.one.name, r.lost, r.kept)
         end
         ok = [r for (_, r) in P if isempty(r.bad)]; isempty(ok) || (S[key] = (five=mm([r.top.τ for r in ok], [r.top.se for r in ok]), rnd=mm([r.rnd.τ for r in ok], [r.rnd.se for r in ok])))
@@ -42,9 +42,9 @@ let a = copy(ARGS); burn = !isempty(a) && tryparse(Int, a[1]) !== nothing ? pars
         end
     end
     println("\nratios (verdict needs an error below R/4)")
-    for (x, y, lo, hi, what) in (("n40_t24", "n256_t24", 1.7, 2.5, "N 40 -> 256"), ("n40_t24", "n76_t24", NaN, NaN, "N 40 -> 76"), ("n40_t24", "n40_t3", 1.8, 2.8, "T 365 -> 2920")), k in (4.0, 8.0), h in (99, 4), set in (:five, :rnd)
+    for (x, y, lo, hi, what) in (("n40_t24", "n256_t24", 1.7, 2.5, "N 40 -> 256"), ("n40_t24", "n76_t24", NaN, NaN, "N 40 -> 76"), ("n40_t24", "n40_t3", 1.8, 2.8, "T 365 -> 2920")), k in (4.0, 8.0), h in (99, 4, "r1", "r0.5"), set in (:five, :rnd)
         haskey(S, (x, k, h)) && haskey(S, (y, k, h)) || continue
         (a1, e1), (a2, e2) = getfield(S[(x, k, h)], set), getfield(S[(y, k, h)], set); R = a2 / a1; e = R * hypot(e1 / a1, e2 / a2)
-        @printf("%-14s k %g reach %-2d %-8s %5.1f -> %5.1f  R %.2f ± %.2f  %s\n", what, k, h, set == :five ? "deciding" : "random", a1, a2, R, e, isnan(lo) ? "" : e >= R / 4 ? "undecided (error)" : R <= lo ? "compatible with logarithmic growth" : R >= hi ? "FAILS" : "undecided")
+        @printf("%-14s k %g reach %-2s %-8s %5.1f -> %5.1f  R %.2f ± %.2f  %s\n", what, k, h, set == :five ? "deciding" : "random", a1, a2, R, e, isnan(lo) ? "" : e >= R / 4 ? "undecided (error)" : R <= lo ? "compatible with logarithmic growth" : R >= hi ? "FAILS" : "undecided")
     end
 end

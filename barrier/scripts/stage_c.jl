@@ -1,6 +1,7 @@
 # E51, stage C: the 40 nodes x 24 h of campaign H32 with the present density (b = 0, beta = 4e-5), one start per process.
-#   nice -n 19 julia --project=. -t 4 barrier/scripts/stage_c.jl START K ROUNDS [seed=1] [np=1] [limit=SECONDS] [burn=300] [dir=DIR] [data=FILE] [dirs=tree|local] [reach=99] [form=burn|net] [tag=TEXT]
+#   nice -n 19 julia --project=. -t 4 barrier/scripts/stage_c.jl START K ROUNDS [seed=1] [np=1] [limit=SECONDS] [burn=300] [dir=DIR] [data=FILE] [dirs=tree|local] [reach=99|r1|r0.5] [form=burn|net] [tag=TEXT]
 # dirs=local: directions of single steps and one chain over the year per store node, followers within `reach` hops (src/local.jl); L<reach> before the tag.
+# reach=r<a>: random reach (2, 4, 8 hops, anywhere; per node and pass, probability ~ (limits touched)^-a, src/local.jl); name Lr1, Lr0.5.
 # form=net: stores cannot charge and release at once (src/real.jl, burn = false); needs dirs=local; "net" before L<reach>.
 # START: A or B, the far starts of H31 and H32 (chains 1 and 3 of `make_starts!`), moved 2 % inside. Per round: T random pairs in time and the
 # shift of the whole level path for every store, then np passes. Every round is recorded; every 5 minutes and at the end the history and the
@@ -38,7 +39,7 @@ function main(args)
     isempty(rundir) || ccall(:signal, Ptr{Cvoid}, (Cint, Ptr{Cvoid}), 15, Ptr{Cvoid}(1))      # SIGTERM ignored: run.sh makes the STOP file
     o = Dict(split(z, "="; limit=2) for z in args if occursin("=", z)); opt(k, v) = String(get(o, k, v))
     start, k, n = a[1], parse(Float64, a[2]), parse(Int, a[3]); seed, np, burn = parse.(Int, (opt("seed", "1"), opt("np", "1"), opt("burn", "300"))); limit = parse(Float64, opt("limit", "Inf"))
-    reach = parse(Int, opt("reach", "99")); loc = opt("dirs", "tree") == "local"; opt("dirs", "tree") in ("tree", "local") || error("dirs"); net = opt("form", "burn") == "net"; opt("form", "burn") in ("burn", "net") && (loc || !net) || error("form")
+    reach = BR.parse_reach(opt("reach", "99")); loc = opt("dirs", "tree") == "local"; opt("dirs", "tree") in ("tree", "local") || error("dirs"); net = opt("form", "burn") == "net"; opt("form", "burn") in ("burn", "net") && (loc || !net) || error("form")
     dir = opt("dir", isempty(rundir) ? "/p/tmp/hellmann/esm/runs/E51" : rundir); mkpath(dir); base = joinpath(dir, "C_$(start)_k$(a[2])_np$(np)_s$seed$(net ? "net" : "")$(loc ? "L$reach" : "")$(opt("tag", ""))"); out = base * ".jls"; states = joinpath(dir, "snapshot_" * basename(base) * ".states.f32")
     d = deserialize(opt("data", "results/barrier/n40_t24.jls")); R = BR.real_system(d; burn=!net); sys = R.sys; P = BR.weigh(sys, "zero"); dirs = loc ? BR.LocalPlan(sys, P; reach) : BR.Plan(P; order=sys.order); pl = loc ? dirs.pl : dirs; PM = BR.PairMoves(pl, sys.lines)
     isfile(joinpath(dir, "coordinates.h5")) || write_map(joinpath(dir, "coordinates.h5"), R)
@@ -46,10 +47,10 @@ function main(args)
     C = BR.Chain(dirs, x0; k, seed=100seed + (start == "A" ? 1 : 2), shifts=BR.level_shifts(sys))
     nc = BR.ncoord(sys.P); rng = Xoshiro(77); names = vcat([q.first for q in sys.obs], ["random $q" for q in 1:20], collect(BR.EXTRA))
     F = permutedims(reduce(hcat, vcat([BR.dense(q.second, nc) for q in sys.obs], [randn(rng, nc) ./ sys.scale ./ sqrt(nc) for _ in 1:20]))); f0 = vcat([q.second.c for q in sys.obs], zeros(20))
-    X = zeros(length(names), n + 1); done = 0; tm = zeros(6); tpass = Float64[]
+    X = zeros(length(names), n + 1); done = 0; terms0 = 0; tm = zeros(6); tpass = Float64[]
     if isfile(out)
         s = deserialize(out); (s.start, s.k, s.seed, s.np, s.burn) == (start, k, seed, np, burn) || error("$out: another run")
-        done = min(size(s.X, 2) - 1, n); C.x .= s.x; C.u .= s.u; C.round = s.round; C.pass = np; X[:, 1:done+1] .= s.X[:, 1:done+1]; tm .= s.tm; tpass = s.tpass; println("continues after round $done")
+        done = min(size(s.X, 2) - 1, n); C.x .= s.x; C.u .= s.u; C.round = s.round; C.pass = np; X[:, 1:done+1] .= s.X[:, 1:done+1]; tm .= s.tm; tpass = s.tpass; terms0 = s.terms; println("continues after round $done")
     end
     kept(i) = max(0, (i - burn) ÷ 10); open(f -> truncate(f, 4nc * kept(done)), states, isfile(states) ? "r+" : "w")      # states after rounds burn + 10, burn + 20, ...
     isfile(out) && filesize(states) != 4nc * kept(done) && error("$states does not fit $out")
@@ -58,10 +59,15 @@ function main(args)
     at(nm) = findfirst(==(nm), names); show_ = [at(nm) for nm in ("Khyd", "Kphs", "Kh2", "exph", "op", "gas_TWh", "dump_TWh", "shed_TWh", "burnt_TWh")]
     line(i) = (@printf("round %5d | %s\n", i, join((@sprintf("%s %.6g", names[j], X[j, i+1]) for j in show_), " ")); flush(stdout))
     mem = 8e-9 * (length(C.Mx) + length(C.Lx) + length(pl.asm) + 2length(pl.S.Rj) + length(pl.S.Li) + 6length(C.u) + 4nc + C.ntask * (nc + 2length(C.u)) + BR.NB * (nc + length(C.u)))
-    @printf("start %s k %g seed %d threads %d: n %d, m %d; arrays of the sampler %.2f GB, process %.2f GB\n", start, k, seed, C.ntask, nc, length(C.u), mem, Sys.maxrss() / 2^30); line(done)
+    @printf("start %s k %g seed %d threads %d: n %d, m %d; arrays of the sampler %.2f GB, process %.2f GB\n", start, k, seed, C.ntask, nc, length(C.u), mem, Sys.maxrss() / 2^30)
+    if loc && dirs.random !== nothing; q = dirs.random
+        @printf("random reach %s: reach %s, limits per node and step %s, probability %s; symbolic parts of all classes %.0f MB\n", reach, join(q.reach, " "), join(round.(Int, q.b), " "),
+                join(round.(q.prob; digits=3), " "), (Base.summarysize((q.group, dirs.step, P)) - Base.summarysize((dirs.step, P))) / 2^20)
+    end
+    line(done)
     ev() = (Ws = loc ? vcat(C.loc.work, [w for B in C.loc.pool for w in B.work]) : C.work; (sum(w.evals for w in Ws) / max(1, sum(w.draws for w in Ws)), sum(w.terms for w in Ws)))
     write_() = save(out, (; start, k, seed, np, burn, names, X=X[:, 1:done+1], x=C.x, u=C.u, round=C.round, tm, tpass, passes=done, threads=C.ntask, rss=Sys.maxrss() / 2^30, lost=C.lost, kept=C.kept, drift=C.drift,
-                     evals=ev()[1], terms=ev()[2], accepted=net ? (chains=BR.chain_tests(C), pairs=dropdims(sum(PM.tests; dims=3); dims=3)) : nothing))
+                     evals=ev()[1], terms=terms0 + ev()[2], accepted=net ? (chains=BR.chain_tests(C), pairs=dropdims(sum(PM.tests; dims=3); dims=3)) : nothing))
     W = loc ? [w for B in C.loc.pool for w in B.work] : C.work; first_ = true; t0 = time(); ts = time(); C.time .= 0
     while done < n
         t1 = time(); tp = @elapsed BR.pairs!(C, PM); BR.step!(C, np); for _ in 2:np; BR.step!(C, np); end; t2 = time(); done += 1; rec(done + 1)
