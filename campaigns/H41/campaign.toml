@@ -17,6 +17,8 @@ create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H41"
 prepare = "Uses the problem of H35, /p/projects/coen/esm/campaigns/H35/data/n40_t24.jls, and as spreads the kept states of H36."
 submit = "sbatch --array=1-6 -c 4 --time=6:00:00 hpc/jobs/cpu_array.sbatch H41 campaigns/H41/list.txt"
 estimates = "2.1 h per run for lines 1-4, 45 min for lines 5, 6, on 4 threads; about 35 core-hours."
+note = """Lines 5, 6 failed at once (the script took the configuration that hpc/run.sh passes first for the seed). Run instead as array 4154569_1-2 from the same pinned code, without
+hpc/run.sh: barrier/scripts/coupled.jl SEED k=40 rounds=1200 warm=tilt:50, logs and results in /p/tmp/hellmann/esm/runs/H41/coupled_k40. The script is corrected in the clone since."""
 analysis = "table_r.jl 100 /p/tmp/hellmann/esm/runs/H41 burn (and net); the logs of lines 5, 6."
 collect = "bash hpc/collect.sh H41"
 commit = "32d7cae145e21c290a8a7c46577cc58de17de9d5"

@@ -52,6 +52,7 @@ function report(io, r, what, D, kinds, node, step, groups)
     return (; round=r, what, rms=sqrt(mean(abs2, D)), median=median(D), largest=D[o[1]], rows, top=[(kinds[i], node[i], step[i], D[i]) for i in o])
 end
 function main(args)
+    args = filter(z -> !endswith(z, ".toml"), args)          # hpc/run.sh puts the configuration first
     o = Dict(split(z, "="; limit=2) for z in args if occursin("=", z)); opt(k, v) = String(get(o, k, v)); seed = parse(Int, args[1]); k, al = parse.(Float64, (opt("k", "34"), opt("alpha", "0.85"))); n, every = parse.(Int, (opt("rounds", "400"), opt("every", "10")))
     way, nw = split(opt("warm", "tilt:20"), ":"); nw = parse(Int, nw); way in ("line", "damped", "tilt") || error("warm"); net = opt("form", "net") == "net"; dir = opt("dir", "/p/tmp/hellmann/esm/runs/E62"); mkpath(dir)
     d = deserialize(opt("data", "/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls")); R = BR.real_system(d; burn=!net); sys = R.sys; P = BR.weigh(sys, "zero"); pl = BR.Plan(P; order=sys.order); PM = BR.PairMoves(pl, sys.lines); sh = BR.level_shifts(sys)
