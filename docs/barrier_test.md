@@ -1130,3 +1130,12 @@ Arrived states of H51, 8 rounds from each of 2 starts, same random numbers, 4 th
 
 **Predictions** (theory session). 10 to 40 rounds per step (60 %); 200 to 700 rounds for the median capacity (55 %); mean squared velocity 0.9 to 1.1 at ε = 0.1 (75 %), at least one capacity above 1.2 (60 %); both starts agree (65 %).
 
+
+### Near-optimal capacities, cold enough: settings and rule, stated before the data (E75, X28 of the theory session, campaign H54, 00:21)
+**Why.** The capacities of the reference LP come from a problem in which reservoirs burn energy, and the larger grids (X29) have no reference at all. The solver of E68 has to give capacities that are near-optimal on its own, in a time that fits every rung.
+
+**Set-up.** `near_optimal.jl` with β such that n/β is 1.5 % of the cost: 3.4β at 76 nodes, 20β at 256 (daily steps, problem files of H50), solves to a relative accuracy of 1e-3 (0.1 made the solver stand still in the cold, E68), at most 500 steps, no counting solves, 16 threads. Since H50 the borders of the capacities cost a third (`LOSS` 1e-9 in cg.jl).
+
+**Rule** (theory session). *Good* if the cost at 256 nodes is within 4 % of the best known value, the reference, in less than an hour. The reference is a lower bound, so the excess is an upper limit.
+
+**Predictions** (theory session). At 256 nodes 130 to 160 steps, 10 000 to 25 000 iterations, 15 to 40 minutes on 16 threads (55 %); cost 1.6 to 2.3 n/β above the optimum, that is 2.4 to 3.5 %.
