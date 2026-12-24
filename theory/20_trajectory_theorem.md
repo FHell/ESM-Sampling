@@ -70,6 +70,18 @@ Counted by symbolic elimination on the project's networks, 365 steps, all stores
 | **exact matrix $M$**: entries | $1.8\cdot10^7$ | $7.3\cdot10^7$ | $4.7\cdot10^8$ | $N^{1.8}$ | $N^2$ | linear |
 | its factor, once per round | $4\cdot10^9$ | $3.6\cdot10^{10}$ | $6\cdot10^{11}$ | $N^{2.7}$ | $N^3$ | linear |
 
+**What theory guarantees** (planar grid in space, stores at all nodes, $T\gg\sqrt N$; a few DC links across the grid add a little):
+
+| system | set-up per round | one solve | status |
+|---|---|---|---|
+| no voltage law, exact $M$, lossy stores and links | – | near-linear in $TN$ | known (Daitch and Spielman 2008) |
+| voltage law, one step | $N^{3/2}$ | $N\log N$ | known (nested dissection) |
+| voltage law, whole year, exact $M$, elimination | $TN^{5/2}$ | $TN^{3/2}$ | known; no order of elimination does better (reviews/02 §1) |
+| **the same, cheap matrix $\hat M$** | $TN^{3/2}$ | $TN\log N$ | follows from row 2 |
+| the same, exact $M$ by iteration with $\hat M$ | $TN^{3/2}$ | $\tfrac12\sqrt{Kp}\,\ln\frac2\epsilon$ times $TN\log N$ | proved in terms of $K,p$ (Prop. 17); that these stay bounded in $N$ is open |
+
+A near-linear solve of the exact $M$ with the voltage law *and* stores is not known to me. The set-up $TN^{3/2}$ is formally above the rule by $\sqrt N/\log N$; in the counts above it does not show up to 256 nodes.
+
 - The chains of the stores add $O(TN)$ to the first two rows and are not counted there. With a better order of elimination the exact matrix has $TN^{3/2}$ entries and $TN^{5/2}$ operations for $T\gg\sqrt N$ on a planar grid; still far outside the rule.
 - **Solves per round:** the step count of 19 §19.2, for $k=8$ about 33 at $10^6$ limits and 101 at $10^8$, for independent limits. With $\hat M$ up to $\sqrt{Kp}$ times as many: 7, 19, 9 at 40, 76, 256 nodes by the worst step. That this stays bounded in $N$ is measured, not proved.
 - **Together $(TN)^{5/4}$ up to logarithms and $\sqrt{Kp}$**, times the number of rounds. The excess over $TN\log TN$ is the number of leapfrog steps, about a hundred at the target size. In $T$ that misses the scaling rule by $T^{1/4}$; the ways out (19 §19.3: windows in time, or no accept test) are not worked out.
