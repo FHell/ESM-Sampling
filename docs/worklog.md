@@ -5,6 +5,13 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## 2026-12-24 (login01, night): the new rounds on grids, on the real 40 nodes, and with cheaper directions
+- E52 / H33 done: passes flat within the errors in T (64 → 1 024) and N (16 → 256) at $k=4$; on one step the choice of $k$ explains the earlier growth ([barrier_test.md](barrier_test.md)).
+- E51 stage C / H34 done: the real 40 nodes × 24 h arrive from both far starts within 58 rounds; gas, dump and slightly the hydro contrast differ from the present sampler, probably because stores can burn energy in this form (7.15 TWh). The form without burning is being built.
+- E53: X3 and X4 fail with followers within two hops (9dbd39c, 2db17c1); X5 built instead (c80010d, `barrier/src/local.jl`): directions of single steps plus one yearly chain per store node with followers anywhere. 0.45 instead of 5.1 s per round at 40 nodes, 2 to 8 s at 256.
+- H35 submitted (bbffe27): the real 40, 76, 256 nodes × 24 h and 40 nodes × 3 h from far starts, and the synthetic grids, with these directions.
+- **Open:** judge H35; the form without burning against the reference; H32's 256-node exchange arms (lines 13, 14, 17 still running).
+
 ## 2026-12-23 (login01): file limit of the project folder
 - From about 18:20 no new file could be created under `/p/projects/coen` ("No space left on device"): the group folder held 20 971 505 files, 15 below 20 × 1024 × 1024, presumably its limit (`df -i /p/projects/coen`); this project held about 290 000 of them.
 - Removed at the user's request: Reactant's GPU autotuning cache (124 782 files of 90 bytes in `env/julia_depot/scratchspaces/3c362404-…/xla_persistent_cache_0_0_438/`; rebuilt by the next GPU compiles, 17 s instead of 10 s until then) and the code checkouts `campaigns/⟨id⟩/code` of the finished campaigns H0 to H30 except H26 (about 41 000 files).

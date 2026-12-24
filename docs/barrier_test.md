@@ -133,14 +133,32 @@ Slowest of the six named observables (cost, gas, dump, shed, both balances), mea
 | $k=1$ (two grids) | 9.7 | 93 | 301 | 278 | 29 ± 6, **fails** |
 | $k=2$ | 10.2 ± 1.1 | 20.0 ± 4.7 | 43 ± 24 (one grid 114) | 33.7 ± 4.7 | 3.3 ± 0.6, undecided |
 | **$k=4$** | 15.6 ± 1.2 | 23.4 ± 3.8 | 28.0 ± 3.5 | 26.1 ± 2.6 | **1.7 ± 0.2, compatible with logarithmic growth** |
-| $k=8$ | 30.5 ± 2.4 | 31.5 ± 3.5 | 43.7 ± 3.9 | running | |
-| cost, $k=2$ / $4$ / $8$ | 4.3 / 8.2 / 16 | 5.9 / 9.3 / 17 | 5.9 / 8.3 / 16 | 6.4 / 9.3 / running | |
+| $k=8$ | 30.5 ± 2.4 | 31.5 ± 3.5 | 43.7 ± 3.9 | 44.5 ± 5.5 | 1.5 ± 0.2, compatible |
+| cost, $k=2$ / $4$ / $8$ | 4.3 / 8.2 / 16 | 5.9 / 9.3 / 17 | 5.9 / 8.3 / 16 | 6.4 / 9.3 / 17 | |
 
 - **The growth at $k=2$ was the choice of $k$, not the grid.** On kept states (`barrier/scripts/loss_k.jl`, test of [theory/17](../theory/17_choice_of_k.md) §17.3), the spread of the named observables against the room the limits leave is 0.5 to 2 at every size, on the slow grid as on the others.
   The loss of the draws from random Gamma variables is up to thousands at $k=2$, mostly 2 to 46 at $k=4$, and 1.4 to 3.4 at $k=8$ without a trend from 16 to 1 024 nodes (one grid at 1 024).
 - The reason: a direction shared by many units leans on limits whose Gamma variable happens to be small. That gets rarer with larger $k$; the price is a step shorter by about $\sqrt k$. $k=4$ was chosen for the test after five values had been tried on one grid (256 nodes, seed 2); its rule was stated before all other data. The other three grids at 256 nodes alone: 24, 26, 24.
 - The slowest direction on the slow grid (`barrier/scripts/slow_mode.jl`): dump down 540 MW at one node, up at three others, gas up at two, the loaded lines held. A joint exchange of about six units; random pairs do not make it (108 passes with them, 114 without).
 - Limits: synthetic grids, one step, no stores.
+
+### Grid and time together (E52, campaign H33, 2026-12-24)
+A store at every fourth node, seasonal (0.1 $T$ hours) or short (6 steps); full tree, T random pairs per store and round. Slowest of the common set (the same number of observables at every size), mean over three random grids, two far starts each; passes.
+
+| nodes × steps | 16 × 64 | 16 × 1 024 | 64 × 64 | 64 × 256 | 256 × 64 | R in T, 64 → 1 024 | R in N, 16 → 256 | R, 16 × 64 → 64 × 256 |
+|---|---|---|---|---|---|---|---|---|
+| **$k=4$**, seasonal | 20.8 ± 2.7 | 27.6 ± 3.4 | 27.0 ± 3.6 | 32.4 ± 6.8 | 27.1 ± 5.0 | **1.3 ± 0.2** | **1.3 ± 0.3** | 1.6 ± 0.4 |
+| **$k=4$**, short | 20.9 ± 4.1 | 24.4 ± 3.7 | 24.9 ± 3.3 | 31.9 ± 8.2 | 27.3 ± 4.1 | **1.2 ± 0.3** | **1.3 ± 0.3** | 1.5 ± 0.5 |
+| $k=2$, seasonal | 15.5 ± 1.1 | 30.6 ± 3.1 | 29.0 ± 3.0 | 29.9 ± 4.3 | 25.3 ± 9.5 | 2.0 ± 0.2 | 1.6 ± 0.6 | 1.9 ± 0.3 |
+| $k=2$, short | 15.5 ± 1.0 | 20.6 ± 4.8 | 30.4 ± 3.0 | 29.1 ± 6.0 | 30.9 ± 3.6 | 1.3 ± 0.3 | 2.0 ± 0.3 | 1.9 ± 0.4 |
+
+- **Verdict by the stated rule (R at most 2.2 passes, at least 4 fails, error below R/4): no growth beyond logarithmic is seen, in T or in N, at the present density.** All verdicts that the errors allow are "compatible"; at $k=2$ seasonal in N, and at $k=4$ short in both directions together, the errors are too wide.
+- $k=4$ against $k=2$: the smaller R of the two in every row, but not the lower τ at every largest size, so by the rule stated for it $k=4$ does not replace $k=2$ in general. On single steps it does. Both stay options; $k=4$ is used from here on because its growth is the smaller.
+- Runs that "did not arrive" (some observable of the common set more than three errors apart between starts or fifths) are left out of the means, as stated: 11 of 121. They are not the slow ones, τ is like that of their neighbours, and with about 25 comparisons per run at estimated errors some are expected by chance. Not tested further.
+- Random gas exchanges (one grid) change nothing beyond the errors: 14.7, 23.7, 20.7 passes at 16, 64, 256 nodes.
+- Slowest among *all* recorded functions, which include the logarithms of single distances: up to 114 passes at $k=4$, 113 at $k=2$; no verdict, since their number grows with the size.
+- Predictions: theory "flat in both directions" (70 %) and ours for T (75 %) right; ours for N (R 1.5 to 3 at $k=2$) in range.
+- Limits: factor 16 per direction, synthetic grids, exact directions of the full tree, whose cost per pass grows like $N^{2.5}$ (see E53 for the cheaper ones).
 
 ### Stage C: settings and rules, stated before its data (2026-12-23, 23:55)
 The 40 nodes × 24 h of H31 and H32 (weather 2013, their capacities), $b=0$, $\beta=\beta_v=4\cdot10^{-5}$, $k=2$, one pass per round; per round and store the shift of the whole level path and $T$ random pairs in time. Two far-apart starts, two seeds.
@@ -167,6 +185,25 @@ FC+O from the far starts (line 24) still drifts in gas and dump (τ 47 and 44 of
 3. the hydro contrast, gas and dump agree with the reference within three combined errors, or the difference is explained by the burnt energy or by a remaining drift of the reference.
 
 **Fails** if the starts do not arrive within 1 000 passes, or if 3 is violated without an explanation. Between: undecided.
+
+**Results of the long runs (H34, 2026-12-24).** 1 500 rounds per start, burn-in 300; starts A, B; tables in `results/barrier/h34/` (not versioned), made by `barrier/scripts/table_c.jl`.
+
+| | arrives after (rounds) | τ, $k=2$, seeds 1, 2 | τ, $k=4$ | mean, $k=2$ (two seeds) | mean, $k=4$ | H32 line 20 |
+|---|---|---|---|---|---|---|
+| cost, MEUR | 27–45 | 4.8, 6.8 | 7.9 | 59 899 | 59 899 | 59 553 |
+| gas, TWh | 23–46 | 4.6, 5.6 | 6.5 | 490.61 | 490.61 | 487.67 |
+| dump, TWh | 29–58 | 9.3, 13.6 | 16 ± 6 | 32.59 | 32.57 | 35.41 ± 0.04 |
+| hydro contrast, TWh | 11–46 | 23.5 ± 7.7, 19 ± 8 | 28 ± 9 | −9.977 ± 0.010 | −9.955 ± 0.016 | −10.031 ± 0.014 |
+| PHS contrast, TWh | 3–27 | 22.9 ± 3.8, 11.8 ± 4.3 | 7.2 ± 3.6 | −0.957 | −0.958 | −0.978 ± 0.005 |
+| slowest of 20 random directions | up to 75 | 52 ± 13, 55 ± 16 | 71 ± 21 | | | |
+| burnt in the stores, TWh | | | | 7.15 | 7.15 | cannot |
+
+1. **Arrival: passes.** Both far starts agree within three errors in all five, after at most 58 rounds.
+2. **Cost: passes.** 21 passes × 5.6 s ≈ 120 s per independent sample of the slowest deciding observable, against 20 sweeps × 1.65 s ≈ 33 s for the reference's slowest (dump): a factor 3.6, where 10 was allowed. (With the directions of E53 a pass takes a tenth of the time.)
+3. **Agreement: open, not passed.** Gas is 2.94 TWh above and dump 2.82 TWh below the reference, far beyond the errors; the hydro contrast differs by 0.054 ± 0.017 TWh (0.5 %, 3.2 errors), at $k=4$ by 0.076 ± 0.021. All runs of the new form agree with each other.
+   This form burns 7.15 TWh, which the device cannot, and the energy balance needs the 5.8 TWh that gas and dump differ by; that makes the burning the likely cause but does not show it, least of all for the hydro contrast. The form without burning decides (being built).
+- *Two passes per round* (lines 5, 6; 600 rounds): τ of the hydro contrast 8.7 ± 1.5 rounds against 21, of the slowest random direction 25 ± 5 against 53. In rounds the second pass gains a factor of about 2, so per pass it costs nothing and gains nothing. The prediction (less than 15 % fewer rounds, theory/11 §11.4, there for $b=2$) was wrong here.
+- Predictions: arrival within 150 passes in cost, gas, dump (75 %) and 300 in the contrasts (65 %): right. Slowest τ 15 to 50: right. Hydro contrast agrees with the reference (75 %): wrong by a small but clear amount.
 
 **A form without burning (design, 2026-12-24, 01:40; before the long runs are finished; not built).** After 430 of 1 500 rounds gas is 2.9 TWh above and dump 2.8 TWh below the reference, while 7.1 TWh are burnt. Whether the burning explains that is to be tested by taking it away:
 - One variable per store and step, the change $d$ of the level. The node then gets $I(d)=\min(d_-,\,d_+)$ with $d_-=-\eta_{out}d$ and $d_+=-d/\eta_{in}$, which is concave. "Dump $\ge0$" with the smaller of the two is two linear limits: the states still form a polytope, with fewer coordinates, and it is the device's (spill and walls apart).
