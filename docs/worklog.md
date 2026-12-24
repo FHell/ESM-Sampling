@@ -9,7 +9,7 @@ concrete next steps. Update it at the end of every work session.
 - E71 (X26) adopted: blocks of at most 16 stores by coupling, 57 → 22 iterations at 256 nodes (c6a7c88). E73 (X25b, H53: 256 nodes × 3 h at 45β, both starts) running.
 - E75 (X28, H54, 9e296cc): near-optimal capacities at 256 nodes in 7 minutes, 3.02 % above the reference; good by its rule.
 - E74 (X17, moving capacities at a fixed weather year, 40 nodes): rule stated, code in work (`barrier/src/longstep.jl`).
-- The PyPSA-Eur build without clusters (`esmall`, 1 730 nodes; `hpc/prepare_data.sh pypsaall`, job 4159918) submitted; its data are checked before any long run (connected, limits and impedances of short lines, stores per node, 100 rounds at 38β).
+- The PyPSA-Eur build without clusters (`esmall`, 1 730 nodes; `hpc/prepare_data.sh pypsaall`, standby, a few minutes) is there: 1 730 nodes, 2 549 lines, 3 684 stores, connected through the 4 DC links (1 721 + 9 nodes without them); limits 492 MW to 16 GW, susceptances over a factor 1 800, against 410 at 256 nodes. Five offshore platforms are nodes without an onshore region (patch); a line from a bus to itself is left out (`prepare_data.py`). Still to do before any long run: problem file with capacities from the solver of E75 (no reference LP at this size), 100 rounds at 38β.
 - **To do for the grid without clusters (X29):** the solver picks some 24 time steps for the choice of the blocks (theory/18 §18.5) in place of every 8th step; `centre_start` from a tilted centre for the far start; walk only over the reached columns in the half solve of the set-up.
 
 ## 2026-12-24 (login01, night): the new rounds on grids, on the real 40 nodes, and with cheaper directions

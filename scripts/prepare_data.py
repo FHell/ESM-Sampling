@@ -238,7 +238,9 @@ def extract_network_elec(n, countries, a):
     nodes_set = set(nodes)
     net = {"nodes": nodes, "x": ac.x.values, "y": ac.y.values, "country": ac.country.values}
 
-    ln = n.lines[n.lines.bus0.isin(nodes_set) & n.lines.bus1.isin(nodes_set) & (n.lines.s_nom > 1.0)].copy()
+    # a line from a bus to itself (left over from the simplification, one in esmall) carries nothing
+    ln = n.lines[n.lines.bus0.isin(nodes_set) & n.lines.bus1.isin(nodes_set) & (n.lines.s_nom > 1.0)
+                 & (n.lines.bus0 != n.lines.bus1)].copy()
     ln["pair"] = [tuple(sorted(p)) for p in zip(ln.bus0, ln.bus1)]
     ln["b"] = 1.0 / ln.x_pu_eff
     agg = ln.groupby("pair").agg(b=("b", "sum"), s=("s_nom", "sum"))
