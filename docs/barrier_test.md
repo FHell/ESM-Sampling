@@ -506,3 +506,8 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - The plain test of the kink accepts 0.47 at $k=30$, $\alpha=0.85$ (15 draws; the term has a spread of 2.2). My prediction (below 0.2) was wrong.
 - A round takes 0.93 s on 4 threads, 0.89 of it the factorisation.
 - **From the far start A no draw is accepted** (6 draws, $k=20$; some 70 000 limits violated per proposal). So far starts need line draws first; how the switch is made is stated with the campaign.
+
+**Runs of E61 at 40 nodes (campaign H40), stated 11:44, before any run.**
+- *Passes:* both forms, $k=30,34$, $\alpha=0,0.7,0.85$, starts A and B, one seed: 24 lines. If A is refused at these $k$ too, the first 150 rounds are those of today (line draws, $k=4$), then the switch at that fixed round. Such runs give τ and the means, not the arrival of the new rounds.
+- *Arrival:* new starts A', B' (proposal of the theory session): the centre of the log barrier, minimum of $\tilde c\cdot x-\sum_a\log u_a(x)$, for costs tilted in opposite directions (level of all stores, half-year contrasts of hydro and pumped storage, gas price west against east), by Newton steps with the same matrix. Then the new rounds with the true cost from the first round. $k=30$, $\alpha=0.7,0.85$, both forms: 8 lines. **These starts are not A and B of H35 and H36**, so the rounds to arrive cannot be compared one to one.
+- The means against H35 and H36 are the check of the law on the real system.
