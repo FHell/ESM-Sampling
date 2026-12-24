@@ -85,7 +85,7 @@ For *general* polytopes at $b=0$ there are counterexamples for line draws (08, T
 
 **Accuracy.** The test needs an error of about 0.1 in the energy norm, absolutely: of $\sqrt n$, the size of the noise, that is $3\cdot10^{-4}$ at 40 nodes and $10^{-5}$ on the full grid. The logarithm in Prop. 17 grows by a factor 1.4 from that alone.
 
-**Iterations measured** ($\beta$ fixed; long runs of H45, trial of H49): 13 at 40 × 365, 22 at 256 × 365, 10 at 40 × 2 920, 14 at 256 × 2 920. Colder costs more: on toys 14 / 30 / 78 at 1, 10, 100 times $\beta$ (1 024 × 16; 22 §22.9), with free capacities on the real 40 nodes 60 to 65 at $\beta$ and 335 to 548 at $10\beta$, but 23 at 256 nodes and $\beta$ (E68). *Conjecture:* what counts is the coldness per variable (§30.7), not the size; the 256 nodes are 9 times warmer than the 40.
+**Iterations measured** ($\beta$ fixed; long runs of H45, trial of H49): 13 at 40 × 365, 22 at 256 × 365, 10 at 40 × 2 920, 14 at 256 × 2 920. Colder costs more: on toys 14 / 30 / 78 at 1, 10, 100 times $\beta$ (1 024 × 16; 22 §22.9), with free capacities on the real 40 nodes 60 to 65 at $\beta$ and 335 to 548 at $10\beta$, but 23 at 256 nodes and $\beta$ (E68). *Conjecture:* what counts is the coldness per variable (§30.7), not the size; the 256 nodes are 9 times warmer than the 40. **At constant coldness (X25):** 28 at 40 × 365 ($4\beta$), 26 at 76 ($2\beta$), 65 at 256 ($5.6\beta$), 22 at 40 × 2 920 ($8\beta$). The 65 come from the choice of the regions, not from the size: with stores grouped by their coupling instead of by hops 24, and 19 and 17 at 40 and 76 nodes (18 §18.5, on the extracted systems; in the sampler not yet).
 
 **Seconds per round:** 0.23 (40 × 365, 4 threads), 0.42 (76, 8), 0.58 (256, 16), 0.87 (40 × 2 920, 8), all with pairs. Linear in $T$. One part, the blocks $\hat F_t$ by half solves, still has a term $N^2T$ with a small coefficient; 18 §18.1 says how to remove it, which pays above some 1 000 nodes.
 
@@ -122,7 +122,7 @@ $\varepsilon$ is the relative distance to the optimum: the mean excess cost is a
 | the net load of a node (at 50 €/MWh) | 118 | 124 | 20 | 21 |
 
   So the growth numbers compare a cold small system with warm large ones. *Seen directly* (E68): with free capacities the centre at 256 nodes costs 55 % more than the optimum at today's $\beta$ and builds 212 GW of batteries that the optimum does not have; at $10\beta$ 5.8 %. On the full grid today's $\beta$ would give $n/\beta=3.7\cdot10^{12}$ €, some fifty times the cost of the system: no near-optimal dispatch at all. For 2.5 % it takes $\beta\approx0.06$ to 0.1 per €, some 2 000 times today's; **per variable that is no colder than the 40 nodes at daily steps have been all along.**
-- *Consequence for the plan:* there is no need to master temperatures 1 000 times colder than those seen. What is missing is the growth at *constant* coldness. In theory the rounds do not care (for $b>0$ the temperature does not appear in the bound; toys agree up to 1 000 times colder, 22 §22.10), the iterations do.
+- *Consequence for the plan:* there is no need to master temperatures 1 000 times colder than those seen. What was missing is the growth at *constant* coldness. In theory the rounds do not care (for $b>0$ the temperature does not appear in the bound; toys agree up to 1 000 times colder, 22 §22.10), the iterations do. **Measured (X25, one seed, two chains): the rounds do not.** 90 % quantile of the scores 33 ± 4 at 76 nodes and $2\beta$ (36 at $\beta$), 46 ± 7 at 256 and $5.6\beta$ (46), 28.5 ± 3.7 at 40 × 2 920 and $8\beta$ (32.5), against 34 at 40 × 365 and $\beta$: 1.37 in $N$, none in $T$, the same growth as at one $\beta$.
 - *What does change at constant coldness:* a large store holds more money relative to the temperature, in proportion to $n$, and takes more steps to empty; and all sums get sharper: the spread of the total cost is about $\sqrt n/\beta=\varepsilon C^*/\sqrt n$. The dispatch explores the slack by many small deviations, not by few large ones.
 
 ## 30.8 Capacities
@@ -139,8 +139,8 @@ At fixed capacities a weather year enters through availability, load and inflow:
 
 ## 30.10 What is open
 1. **A bound on the rounds at $b=0$ for the dispatch.** Problem A of the [handover](HANDOVER.md) §4.
-2. Growth at constant coldness, and with both sizes large (X24, X25).
-3. $K,p$ on large real grids, cold.
+2. Growth with both sizes large at constant coldness (X25b); each alone is measured (X25).
+3. $K,p$ on large real grids, cold: does a fixed largest group suffice (18 §18.5)?
 4. Scarce capacities: one pumped store, 130 rounds.
 5. The reference used so far for "optimal" capacities lets reservoirs burn energy (E68), 0.23 % below the optimum of our polytope.
 

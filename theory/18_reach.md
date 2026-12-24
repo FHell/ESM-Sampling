@@ -7,6 +7,7 @@
 - That passes the rule of X4 (at most 100 at 256 nodes, growth at most 2.5 from 40), with a different preconditioner from the one named there. It is good news for the optimiser (16) and for the closed capacity scores (X8).
 - **For the sampler,** the far part of the directions is nearly the same for all stores of a region: four common responses per region bring $K_t$ from 47 / 177 (median, 90 %) with two hops to 2.7 / 9 at 256 nodes, against 2.2 / 4.6 with followers anywhere. One common response is not enough. How that could be turned into cheap exact draws is sketched in 18.3; nothing of it is built.
 - *Limits:* the states at 256 nodes have not arrived; everything is at $\beta=4\cdot10^{-5}$ and with given capacities.
+- **In the cold (§18.5, added later the same day):** choose the regions by coupling instead of by hops. 256 nodes at $5.6\beta$: 24 instead of 68 iterations, with smaller blocks; 19, 17, 24 at 40, 76, 256 nodes, no growth like $N$.
 
 ## 18.1 The solver
 Let $x_t$ be the inside coordinates of step $t$ (units, angles, links), $e$ the store levels, $d_t=e_{t+1}-e_t$. $F_t$ is the energy of a level change $d_t$ when everything inside the step follows optimally (the Schur complement of step $t$). After elimination of all $x_t$ the matrix of the year is
@@ -76,3 +77,33 @@ All directions are computed from $r$ alone, also the regions' common responses $
 
 ## 18.4 What it means for the optimiser
 Note 16 assumed 200 iterations per Newton step. At the sampler's temperature 10 to 45 are enough, with a proved bound. Two things are still missing, and they are the ones named there: **much colder** $\beta$ (does $K$ stay bounded?), and **free capacities**. Both are X10; its preconditioner is now this one.
+
+## 18.5 Regions by coupling, not by distance
+2026-12-24, night. **Why:** at constant coldness the iterations of the real system rose to 26, 26, 65 at 40 nodes × $4\beta$, 76 × $2\beta$, 256 × $5.6\beta$ (X25), and larger regions did not help. *How:* $F_t$ of all stores and steps, the level limits and one right-hand side taken from end states of those runs (`scripts/extract_levels.jl`), conjugate gradients on the levels alone (`scripts/check_regions.py`). With the regions as built this gives the prototype's counts exactly (26, 21, 68 on these states). One right-hand side per state; not yet run inside the sampler.
+
+**What the slow directions are.** At 256 nodes 11 eigenvalues lie below 0.1, the smallest is 0.0115. The eight smallest have 90 % of their energy in one to twelve steps of the year and in two to four regions, nearly always the same four, and 0.87 to 1.0 of it in reservoirs (both chains). (40 nodes: pumped stores of the same few regions, one to four steps.) So nothing in them spans the grid or the year: *in a few steps water of one reservoir replaces that of another for next to nothing, while more water in all of them together is dear.* The regions, made by hops, cut such groups apart.
+
+**Proposition 32.** *Let $F>0$ have blocks $F_{ab}$, $\hat F$ its diagonal blocks, $\sigma_{ab}=\lVert F_{aa}^{-1/2}F_{ab}F_{bb}^{-1/2}\rVert$ for $a\ne b$, $\sigma_{aa}=0$, and $\varrho$ the largest eigenvalue of the matrix $(\sigma_{ab})$. Then $(1-\varrho)\hat F\le F\le(1+\varrho)\hat F$. For two blocks both ends are attained.*
+
+*Proof.* With $w_a=F_{aa}^{1/2}v_a$: $|v^\top Fv-\sum_a|w_a|^2|\le\sum_{a\ne b}\sigma_{ab}|w_a||w_b|\le\varrho\sum_a|w_a|^2$. For two blocks take the singular vectors of $\sigma_{12}$ with either sign. $\square$
+
+With Prop. 17 the year's eigenvalues lie in $[1-\max_t\varrho_t,\,1+\max_t\varrho_t]$. So **what a region must contain is the pairs with $\sigma$ near 1 in any step**, wherever they are; everything else may stay apart. As a bound it is weak (40 nodes: $\varrho_t$ median 0.02, but up to 3.3, where the lower end says nothing; no violation in 219 checked cases). It is used as a rule for the choice:
+
+1. Per step $c_{ij}=F_{ij}/\sqrt{(F_{ii}+\lambda_i)(F_{jj}+\lambda_j)}$, $\lambda$ the level limits.
+2. $A_{ij}=\max_t-\frac12\log(1-c_{ij}^2)$. The worst step counts: with the mean over the steps 39 instead of 24 iterations.
+3. Join greedily the two groups of *stores* (not of nodes) with the largest $\sum A_{ij}/\sqrt{|a||b|}$, up to a largest size, until nothing above 0.02 is left.
+
+| iterations, rule of the prototype | hops, 4 nodes (as built) | one store each | by coupling, at most 8 stores | **at most 16** | at most 32 |
+|---|---|---|---|---|---|
+| 40 × 365, $4\beta$ | 26 | 33 | 21 | **19** | 15 |
+| 76 × 365, $2\beta$ | 21 | 63 | 21 | **17** | 16 |
+| 256 × 365, $5.6\beta$ | 68 | | 39 | **24** | 22 |
+| 256, other chain, groups from the first | 71 | 103 | 49 | **25** | 22 |
+
+- **No growth like $N$ is left:** 19, 17, 24 at constant coldness. And it is cheaper: at 256 nodes 521 groups, most of them single stores, $\sum b^2=1\,518$ instead of 7 536 entries per step, $\sum b^3$ an eighth.
+- The groups carry over to an independent chain. Every eighth step is enough to choose them (24 and 27).
+- *Larger regions by hops:* 68, 64, 56, 52 at 4, 8, 16, 32 nodes. My prediction (16 halves the iterations of 4), taken from toys, was wrong: toy grids have no such group.
+- *A second level* with one unknown per region and step, added to the chains: 71 (all stores), 69 (reservoirs and pumped stores), 60 (the two apart). Useless, as in 28 §28.3 on toys: the slow directions are exchanges *between* regions, not sums over them.
+- *Whole nodes* by the same rule, at most 8 nodes (needed when capacities sit in the blocks): 26 and 29.
+- **Exact as before:** any symmetric positive definite matrix made from $\rho$ and fixed data will do. Choose the groups in the warm-up, then keep them.
+- *Open:* does a largest size of 16 stores suffice at 1 730 nodes, where one reservoir region has many more nodes? If a group must grow with the grid, groups may overlap or be split by a second pass of the same rule. And the choice needs $F_{ij}$ between all stores once: $N_s^2$ numbers in memory, 0.1 GB at 1 730 nodes, some GB at 10 000 (then only pairs within some hops).

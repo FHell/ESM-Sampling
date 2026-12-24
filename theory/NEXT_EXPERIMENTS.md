@@ -519,16 +519,35 @@ Moving capacities (X17) is a rung of its own: at 40 nodes as early as possible, 
 
 **Baselines, corrected before any data of X25 (2026-12-24, 21:15).** The iterations at $\beta$ given above (18, 11, 12) came from trials of a few rounds; H45's long runs have 22 at 256 × 365, 10.0 at 40 × 2 920 and 13.2 at 40 × 365. Prediction and rule stand as stated, in absolute numbers.
 
+**Outcome 2026-12-24 (E70, H51; one seed, two chains, window of 5): the rounds pass, the iterations fail.**
+
+| | 90 % quantile of the scores | at $\beta$ | iterations (A, B) | accepted (A, B) |
+|---|---|---|---|---|
+| 40 × 365, $4\beta$ | 25.0 ± 7.3 | 33.9 | 27.8, 28.5 | 0.939, 0.930 |
+| 76 × 365, $2\beta$ | 32.8 ± 4.0 | 36.3 | 25.7, 26.3 | 0.936, 0.916 |
+| 256 × 365, $5.6\beta$ | 46.3 ± 6.8 | 46.4 | **65.7, 65.1** | 0.901, 0.883 |
+| 40 × 2 920, $8\beta$ | 28.5 ± 3.7 | 32.5 | 22.4, 22.4 | 0.931, 0.928 |
+
+- *Rounds:* 1.37 times those of 40 nodes (rule: at most 1.7). **Coldness costs no rounds.** All predictions of rounds and acceptance right.
+- *Iterations:* right in three cases, wrong at 256 nodes (24 to 40 predicted). By the rule X26 comes first.
+- *Slowest:* contrasts of node prices, 103 rounds (56 to 123 when a fifth of the run is left out) at 256 nodes for two of the cuts; at $\beta$ 51 and 57. Within the error, but to be watched on rung C.
+
 ### X25b. The same with both sizes large
 In place of X24: 256 × 2 920 at $45\beta$, $k=39$, 20 to 50 passes of line draws or X27's start, otherwise as X25. **Prediction** (before X25's data). 90 % quantile at most 1.2 times that of 256 × 365 at $5.6\beta$ (65 %); iterations 22 to 45 (60 %). **Rule.** The growths multiply, that is $T$ adds nothing at the larger grid either, if the factor is at most 1.5.
 
 ### X26. A preconditioner for the cold (only if X25 asks for it)
 On X25's states: iterations with blocks of 4, 8, 16 store nodes, and with a second level for the sums over regions (28 §28.3). *Prediction from toys:* blocks of 16 halve the iterations of blocks of 4 (60 %).
 
+**Outcome of the block sizes: prediction wrong.** By hops 21.8, 21.4, 19.8, 16.6 iterations at 4, 8, 16, 32 store nodes (76 nodes, measuring session, in the sampler); 68, 64, 56, 52 at 256 nodes (18 §18.5, on an extracted system). A second level per region and step does nothing either (60 to 71).
+
+**New form (18 §18.5):** the slow directions are exchanges between reservoirs of a few places in single steps, cut apart by the regions. So group *stores by their coupling* in the worst step, at most 16 in a group, chosen once in the warm-up. On extracted systems 19, 17, 24 iterations at 40, 76, 256 nodes instead of 26, 21, 68, and 25 instead of 71 on the other chain with the groups of the first. *Prediction for the sampler, before any run:* 256 nodes 22 to 30 (80 %), 76 nodes 15 to 20, 40 nodes 17 to 22, set-up no slower than now (75 %). **Rule.** *Adopt* if 256 nodes stay at or below 35. The 99 % of the residual's factor was 0.23 at 256 nodes: if it is still above 0.1, `tol=0.03`.
+
 ### X27. Starts that scale
 **Why.** Every run so far begins with 150 to 300 passes of line draws. They go through the nodes one by one and will not reach 1 730. **Set-up.** At fixed capacities solve for the centre: (a) weights 1, (b) weights with exponent 0.35 (29 §29.8). From there the rounds, no warm-up. 40 and 256 nodes daily, X25's temperatures. Compare with the means of the long runs.
 
 **What the theory says.** The centre with weights 1 lies about $0.6\,n/\beta$ too high in cost, that is $0.6\sqrt n$ spreads: 190 at 40 nodes, 7 000 on the full grid. It has to decay by that factor, so the arrival takes the logarithm of it in relaxation times. Better weights start closer. **Prediction.** Accepted above 0.8 in the first 20 rounds (75 %). Total cost within 2 spreads after 80 rounds from (a) and after 40 from (b), at 40 nodes (60 %); 1.3 times as many at 256 (55 %). **Rule.** *Good* if one of them arrives within 150 rounds at 256 nodes.
+
+**First outcome, 40 nodes** (reported 2026-12-24, 23:00; 256 nodes running as H52). Cost within 2 spreads from round 80 and 74 at $4\beta$, 110 and 126 at $\beta$ (weights 1); 78, 74 and 110, 125 with exponent 0.35. Accepted 0.90 or more in the first 20 rounds. So acceptance right; 80 rounds from (a) right at $4\beta$, wrong at $\beta$; 40 rounds from (b) wrong: *the weights do nothing for the cost.* They do for the seasonal contrasts, which start 0.5 to 0.8 spreads off instead of 18 to 19.
 
 ### X28. Near-optimal capacities, cold enough, on every rung
 E68's solver with $\beta$ such that $n/\beta$ is 1.5 % of the cost (it lands at 1.6 to 2.3 times that). 76 and 256 nodes first, then rung C. At 256 nodes that is about $20\beta$. **Prediction.** Iterations depend on the coldness per variable, not on the size. 256 nodes: 130 to 160 steps, 4 000 to 10 000 iterations in all, under 15 minutes on 16 threads (60 %); 1 730 × 365 under 2 hours (55 %). **Rule.** *Good* if the cost is within 4 % of the best known value (256 nodes: the reference) in less than an hour at 256 nodes. These capacities replace those of the reference LP, whose reservoirs burn energy.
