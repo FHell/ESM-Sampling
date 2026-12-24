@@ -1,0 +1,13 @@
+# Campaign H44 (docs/campaigns.md, row H44; docs/system/hpc.md)
+id = "H44"
+commit = "1d7abf963d083750cf93fd7a815b1ac61a6e5637"
+created = "2026-12-24T14:53:16+01:00"
+code = "/p/projects/coen/esm/campaigns/H44/code"
+runs = "/p/tmp/hellmann/esm/runs/H44"
+archive = "/p/projects/coen/esm/archive/H44"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do two chains with the same random numbers meet when nothing is refused for round-off (E62 with the solver of E64)?"
+design = "barrier/scripts/coupled.jl solver=cg, real 40 nodes x 24 h, k = 40, alpha = 0.85, tol 0.1, region 4, 1 200 rounds, tilted starts, 50 damped rounds; tasks: burn 1, 2, net 1, 2 (form, seed)."
+rules = "X15 of theory/NEXT_EXPERIMENTS.md for the burning form; predictions in docs/barrier_test.md, section E64."
+submit = "in the pinned code: OUT=/p/tmp/hellmann/esm/runs/H44 sbatch --export=ALL barrier/scripts/e64_coupled.sbatch (4155805)"
+estimates = "15 minutes per task on 4 threads."
