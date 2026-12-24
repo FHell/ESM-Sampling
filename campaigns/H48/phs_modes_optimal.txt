@@ -1,0 +1,8 @@
+k32_np1_s1netG0.85C4_n40_t24       rounds  6700  sum 174.5±38.8    differences median  14.3, largest  28.2  single stores (21) median   9.8, largest 176.4, biggest spread 176.4  var(sum)/sum of var 0.89
+k32_np1_s2netG0.85C4_n40_t24       rounds  6700  sum  91.6±25.4E   differences median  14.8, largest  36.9  single stores (21) median   9.9, largest 112.5, biggest spread 112.5  var(sum)/sum of var 0.90
+k33_np1_s1netG0.85C4_n76_t24       rounds  6700  sum  81.4±22.6E   differences median  36.7, largest 102.1  single stores (43) median  23.6, largest 261.7, biggest spread 129.0  var(sum)/sum of var 0.73
+k33_np1_s2netG0.85C4_n76_t24       rounds  6700  sum  50.4±38.8E   differences median  37.0, largest  85.7  single stores (43) median  23.9, largest 184.3, biggest spread 108.7  var(sum)/sum of var 0.74
+k35_np1_s1netG0.85C4_n256_t24      rounds  6700  sum 107.0±38.8E   differences median  19.7, largest  52.1  single stores (44) median  13.1, largest 127.0, biggest spread 109.2  var(sum)/sum of var 0.82
+k35_np1_s2netG0.85C4_n256_t24      rounds  6700  sum 135.2±51.0E   differences median  28.5, largest  39.9  single stores (44) median  12.6, largest 182.6, biggest spread 158.5  var(sum)/sum of var 0.75
+k36_np1_s1netG0.85C4_n40_t3        rounds  6700  sum 151.1±21.4    differences median  15.5, largest  33.5  single stores (21) median   9.9, largest 191.5, biggest spread 158.0  var(sum)/sum of var 1.07
+k36_np1_s2netG0.85C4_n40_t3        rounds  6700  sum 177.1±50.5E   differences median  16.1, largest  41.0  single stores (21) median  12.2, largest 186.4, biggest spread 186.4  var(sum)/sum of var 1.06

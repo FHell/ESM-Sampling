@@ -1,0 +1,56 @@
+== n40_t24, k 32.0, alpha 0.85C4
+  seed 1: rounds [7000, 7000], 0.30 s on 4 threads, limits x evaluations per round 0 M (chains and steps); arrival 16; slowest of five 174.5±38.8 (Kphs); random 103.1±43.5E; single store 212.6±72.0 (L PHS 4); pivots lost 0, distances kept 0
+      Gaussian draws accepted 0.939, longest run of refusals 4
+      scaled directions: slowest 18.0±2.3
+  seed 2: rounds [7000, 7000], 0.27 s on 4 threads, limits x evaluations per round 0 M (chains and steps); arrival 51; slowest of five 91.6±25.4E (Kphs); random 113.4±28.9E; single store 151.2±34.6 (L PHS 1); pivots lost 0, distances kept 0
+      Gaussian draws accepted 0.938, longest run of refusals 7
+      scaled directions: slowest 17.0±1.7
+    op        tau 13.0±2.7, 11.5±1.9     mean 1.92633e+10 ± 9.1e+04   H32 FG+O: 5.95532e+10 ± 1.9e+05
+    gas_TWh   tau 11.9±3.3E, 8.8±1.7     mean 150.248 ± 0.00064   H32 FG+O: 487.669 ± 0.0024
+    dump_TWh  tau 17.2±2.0, 30.0±9.4E    mean 141.048 ± 0.0056   H32 FG+O: 35.4076 ± 0.041
+    Khyd      tau 31.7±5.2, 32.6±6.4     mean -10.7215 ± 0.0016   H32 FG+O: -10.0311 ± 0.013
+    Kphs      tau 174.5±38.8, 91.6±25.4E mean -0.560759 ± 0.0015   H32 FG+O: -0.977643 ± 0.0048
+== n76_t24, k 33.0, alpha 0.85C4
+  seed 1: rounds [7000, 7000], 1.13 s on 8 threads, limits x evaluations per round 0 M (chains and steps); arrival 27; slowest of five 81.4±22.6E (Kphs); random 76.2±19.9E; single store 261.7±88.3 (K PHS 5); pivots lost 0, distances kept 0
+      Gaussian draws accepted 0.906, longest run of refusals 4
+      scaled directions: slowest 19.6±1.4
+  seed 2: rounds [7000, 7000], 1.13 s on 8 threads, limits x evaluations per round 0 M (chains and steps); arrival 5; slowest of five 50.4±38.8E (Kphs); random 91.6±28.7LE; single store 205.3±29.1 (L PHS 5); pivots lost 0, distances kept 0
+      Gaussian draws accepted 0.902, longest run of refusals 9
+      scaled directions: slowest 19.3±3.4
+    op        tau 15.4±2.0, 17.3±2.8     mean 1.3035e+10 ± 1.5e+05   H32 FG+O: 7.46149e+10 ± 1.2e+06; H32 FC+O, far: 7.47374e+10 ± 8.6e+06
+    gas_TWh   tau 15.2±2.2, 14.8±2.7     mean 87.5384 ± 0.0011   H32 FG+O: 598.907 ± 0.0091; H32 FC+O, far: 599.882 ± 0.07
+    dump_TWh  tau 26.6±4.6, 44.9±23.3E   mean 169.872 ± 0.01   H32 FG+O: 90.5796 ± 0.017; H32 FC+O, far: 92.099 ± 0.12
+    Khyd      tau 29.6±9.9E, 21.0±7.0E   mean -51.7313 ± 0.0013   H32 FG+O: -47.5104 ± 0.13; H32 FC+O, far: -46.2912 ± 0.1
+    Kphs      tau 81.4±22.6E, 50.4±38.8E mean -4.03137 ± 0.0012   H32 FG+O: -4.73888 ± 0.0021; H32 FC+O, far: -4.7875 ± 0.0057
+== n256_t24, k 35.0, alpha 0.85C4
+  seed 1: rounds [7000, 7000], 0.93 s on 16 threads, limits x evaluations per round 0 M (chains and steps); arrival 21; slowest of five 107.0±38.8E (Kphs); random 90.9±36.0E; single store 178.9±62.3 (L PHS 1); pivots lost 0, distances kept 0
+      Gaussian draws accepted 0.919, longest run of refusals 7
+      scaled directions: slowest 18.7±3.2
+  seed 2: rounds [7000, 7000], 0.96 s on 16 threads, limits x evaluations per round 0 M (chains and steps); arrival 21; slowest of five 135.2±51.0E (Kphs); random 79.2±32.5E; single store 188.2±45.0 (L PHS 30); pivots lost 0, distances kept 0
+      Gaussian draws accepted 0.916, longest run of refusals 4
+      scaled directions: slowest 19.1±4.0
+    op        tau 65.5±17.1E, 35.1±4.2   mean 2.25332e+10 ± 3.8e+05   H32 LMG+O (exchanges only): 3.60053e+10 ± 6.5e+06; H32 FC+O, far: 3.72753e+10 ± 2e+07
+    gas_TWh   tau 32.8±8.5E, 30.4±3.6    mean 88.5023 ± 0.002   H32 LMG+O (exchanges only): 213.138 ± 0.051; H32 FC+O, far: 219.375 ± 0.046
+    dump_TWh  tau 46.3±20.7E, 37.6±4.6   mean 100.784 ± 0.0071   H32 LMG+O (exchanges only): 94.4036 ± 0.046; H32 FC+O, far: 115.736 ± 0.66
+    Khyd      tau 14.2±7.2E, 18.7±3.9    mean -9.05278 ± 0.00064   H32 LMG+O (exchanges only): -7.14169 ± 0.0059; H32 FC+O, far: -8.47067 ± 0.088
+    Kphs      tau 107.0±38.8E, 135.2±51.0E mean -1.11533 ± 0.001   H32 LMG+O (exchanges only): -1.54122 ± 0.0029; H32 FC+O, far: -1.67543 ± 0.0024
+== n40_t3, k 36.0, alpha 0.85C4
+  seed 1: rounds [7000, 7000], 1.73 s on 8 threads, limits x evaluations per round 0 M (chains and steps); arrival 11; slowest of five 151.1±21.4 (Kphs); random 120.9±28.1; single store 215.3±95.0 (L PHS 1); pivots lost 0, distances kept 0
+      Gaussian draws accepted 0.937, longest run of refusals 3
+      scaled directions: slowest 27.9±4.0
+  seed 2: rounds [7000, 7000], 1.83 s on 8 threads, limits x evaluations per round 0 M (chains and steps); arrival 1; slowest of five 177.1±50.5E (Kphs); random 87.6±21.1; single store 188.7±37.4 (L PHS 4); pivots lost 0, distances kept 0
+      Gaussian draws accepted 0.933, longest run of refusals 3
+      scaled directions: slowest 22.2±4.9
+    op        tau 29.0±3.8, 19.6±2.2     mean 4.11583e+10 ± 3.2e+05   H32 FC+O, far: 8.59479e+10 ± 1.1e+06
+    gas_TWh   tau 30.3±3.7, 19.9±2.0     mean 304.617 ± 0.0026   H32 FC+O, far: 697.709 ± 0.0088
+    dump_TWh  tau 28.3±3.0, 30.4±5.3L    mean 307.556 ± 0.0046   H32 FC+O, far: 232.953 ± 0.015
+    Khyd      tau 36.6±7.8, 23.9±5.8     mean -3.88509 ± 0.0026   H32 FC+O, far: -4.7166 ± 0.016
+    Kphs      tau 151.1±21.4, 177.1±50.5E mean -0.843026 ± 0.0012   H32 FC+O, far: -1.30644 ± 0.0028
+
+ratios (verdict needs an error below R/4)
+N 40 -> 256    k 32.0, 35.0 reach alpha 0.85C4 deciding 133.0 -> 121.1  R 0.91 ± 0.37  undecided (error)
+N 40 -> 256    k 32.0, 35.0 reach alpha 0.85C4 random   108.3 ->  85.0  R 0.79 ± 0.29  undecided (error)
+N 40 -> 76     k 32.0, 33.0 reach alpha 0.85C4 deciding 133.0 ->  65.9  R 0.50 ± 0.23  
+N 40 -> 76     k 32.0, 33.0 reach alpha 0.85C4 random   108.3 ->  83.9  R 0.78 ± 0.25  
+T 365 -> 2920  k 32.0, 36.0 reach alpha 0.85C4 deciding 133.0 -> 164.1  R 1.23 ± 0.44  undecided (error)
+T 365 -> 2920  k 32.0, 36.0 reach alpha 0.85C4 random   108.3 -> 104.2  R 0.96 ± 0.28  undecided (error)

@@ -1011,3 +1011,39 @@ Tables `campaigns/H48/table_ample.txt`, `scores_ample.txt`, `phs_modes_ample.txt
 **Rule** (theory/NEXT_EXPERIMENTS.md, X25). *Go on* if the quantile at 256 nodes is at most 1.7 times that of 40 nodes at β and the iterations stay below 40 per solve. *Preconditioner first* (X26) above 60 iterations. *Stop and look* if the quantile more than doubles.
 
 **Predictions** (theory session). Quantile: 256 nodes 40 to 60 (65 %), 40 × 3 h 28 to 42 (70 %), 40 nodes at 4β within 1.3 times (70 %). Iterations: 256 nodes 24 to 40 (65 %), 40 × 3 h 14 to 25 (60 %), 40 nodes at 4β 18 to 32 (60 %). Accepted above 0.88 everywhere (70 %).
+
+### X25 complete: coldness costs no rounds, but iterations, and these grow with the grid (E70, H51, 22:50)
+Tables `campaigns/H51/scores.txt`, `table.txt`. One seed, two starts, 2 500 rounds, `every=5 window=5`:
+
+| | 40 × 24 h, β (H45) | 40 × 24 h, 4β | 76 × 24 h, 2β | **256 × 24 h, 5.6β** | **40 × 3 h, 8β** |
+|---|---|---|---|---|---|
+| capacity scores, 90 % quantile of τ | 33.9 | 25.0 ± 7.3 | 32.8 ± 4.0 | **46.3 ± 6.8** | **28.5 ± 3.7** |
+| the same size at β | | 33.9 | 36.3 | 46.4 | 32.5 |
+| iterations per solve, starts A, B | 13.2 | 27.8, 28.5 | 25.7, 26.3 | **65.7, 65.1** | 22.4, 22.4 |
+| the same size at β | | 13.2 | | 22 | 10.0 |
+| accepted | 0.94 | 0.939, 0.930 | 0.936, 0.916 | 0.901, 0.883 | 0.931, 0.928 |
+| rule of the scores | shown | shown | shown | shown | shown |
+| pumped storage contrast | 92, 162 | 203 ± 35 | 151 ± 22 | 162 ± 75 | 223 ± 50 |
+| seconds per round (threads) | 0.22 (4) | 0.40 (4) | 0.55 (8) | 1.23 (16) | 1.36 (8) |
+
+- **Rounds:** 46.3 against 33.9 is a factor 1.37 ± 0.2 (1.7 allowed), the same as at one common β. At 3 h 0.84. Coldness costs no rounds.
+- **Iterations: 65 at 256 nodes, above the limit of 60. By the rule the preconditioner (X26) comes first.**
+- At constant coldness the iterations go 13, 26, 65 from 40 to 76 to 256 nodes, nearly in proportion to $N$; in $T$ they grow little (13 to 22 over a factor 8). At 40 nodes 4β gives 28, at 256 nodes 5.6β gives 65, although both are at or beyond the coldness of the ladder: size matters besides coldness. One round with a fixed preconditioner would so cost up to $O(N^2T)$ (a reading of three points).
+- *Predictions* (theory session): quantiles right at all sizes (256: 40 to 60; 3 h: 28 to 42; 4β within 1.3 times). Iterations: 256 nodes wrong (24 to 40), 3 h right (14 to 25), 4β right (18 to 32). Accepted above 0.88: right, at 256 nodes just so.
+- Contrasts of the node prices alone at 256 nodes: 90 % quantile 96 ± 39 rounds (51, 57 at β), at 76 nodes 98 ± 32 (52, 77 at β). The slowest at 256 are cuts 4 (103) and 14 (67), the same two as at β. The errors do not allow a verdict on a growth with coldness; the rule counts the scores, not these.
+
+### H48, optimal capacities complete: the slow pumped store is not cured, the capacity scores do not feel it (E65, 22:50)
+Tables `campaigns/H48/*_optimal*.txt`. Gaussian rounds with the random pairs in time, 7 000 rounds, seeds 1 and 2:
+
+| | 40 × 24 h | 76 × 24 h | 256 × 24 h | 40 × 3 h |
+|---|---|---|---|---|
+| pumped storage contrast | 175 ± 39, 92 ± 25 | 81 ± 23, 50 ± 39 | 107 ± 39, 135 ± 51 | 151 ± 21, 177 ± 51 |
+| times the ample one | 4.8 | 4.0 ± 1.5 | 2.4 ± 0.9 | 6.0 |
+| capacity scores, 90 % quantile (`window=5`) | 15.5, 15.5 | 16.8, 16.3 | 33.2, 30.8 | 18.4, 20.2 |
+| rule of the scores (`window=5`) | shown, shown | shown, shown | seed 1 not (2 of 26 contrasts), seed 2 shown | shown, shown |
+| seconds per round (threads) | 0.29 (4) | 1.13 (8) | 0.95 (16) | 1.8 (8) |
+
+- *Rule of E65* (3 times or more: not cured): **not cured at 40 nodes and at 3 h**; 76 and 256 nodes undecided by the error of the ratio. The means agree with H39 within three errors for all five deciding quantities at all sizes (largest difference 2.8, reservoirs at 76 nodes). Theory session's predictions (1.5 times at 40 nodes, 2 at 3 h) wrong.
+- Growth of the capacity scores: 2.06 ± 0.1 in $N$ (undecided, beyond 1.7; ample 1.92), 1.25 in $T$ (compatible).
+- Time at 256 nodes: the slowest quantity takes 121 rounds, 115 s per independent state on 16 threads (87 allowed, missed); the capacity scores 30 s.
+

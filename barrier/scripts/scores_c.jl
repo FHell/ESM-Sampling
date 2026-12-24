@@ -1,5 +1,5 @@
 # E54 (docs/barrier_test.md, "The capacity scores"): scores of the single capacities and their contrasts in space, on the states that the runs keep.
-#   nice -n 19 julia --project=. -t 2 barrier/scripts/scores_c.jl [DIR] [size ...] [reach=99,4] [data=DIR] [every=10] [thin=1] [window=0]      (default DIR: /p/tmp/hellmann/esm/runs/H36; data: the problems, default H35's)
+#   nice -n 19 julia --project=. -t 2 barrier/scripts/scores_c.jl [DIR] [size ...] [reach=99,4] [data=DIR] [every=10] [thin=1] [window=0] [list=0]      (default DIR: /p/tmp/hellmann/esm/runs/H36; data: the problems, default H35's)
 #   nice -n 19 julia --project=. -t 2 barrier/scripts/scores_c.jl check [DIR]    (line densities against quadrature; counts near limits, n40_t24, reach 99)
 # every: rounds between kept states (keep= of stage_c.jl), the smallest tau that can be seen; thin=N: only every Nth of them.
 # window=0: correlations summed up to lag 50 rounds, the measure of E54 to E66 (cuts off slow scores: too small, the more so the slower). window=5: up to the first lag of at least 5 tau, per score.
@@ -150,6 +150,7 @@ function quantities(P, V)
 end
 const EVERY = Ref(10)                  # rounds between the states used
 const THIN = Ref(1)
+const LIST = Ref(false)                # list=1: every contrast by itself (cut numbers: d.cuts of the problem)
 const WINDOW = Ref(0)                  # 0: up to lag 50 rounds; w: up to the first lag of at least w tau
 lags() = 50 ÷ EVERY[]
 """
@@ -192,6 +193,7 @@ function report(seed, G, nm, YA, YB)
     scores = [i for i in eachindex(G) if live[i] && !endswith(G[i], "energy") && !startswith(G[i], "contrast")]; con = [i for i in eachindex(G) if live[i] && startswith(G[i], "contrast")]
     share = count(i -> abs(S[i].gap) > 3, scores) / length(scores); c3 = count(i -> abs(S[i].gap) > 3, con); five = count(i -> abs(S[i].gap) > 5, vcat(scores, con))
     @printf("  verdict seed %d: scores beyond 3: %.1f %% of %d, contrasts beyond 3: %d of %d, beyond 5: %d  ->  mixing %s\n", seed, 100share, length(scores), c3, length(con), five, share <= 0.02 && c3 == 0 && five == 0 ? "SHOWN" : "not shown")
+    LIST[] && for i in sort(con; by=i -> -S[i].τ); @printf("    %-14s tau %6.1f (without a fifth of the run: %.1f to %.1f), starts %+.1f errors apart\n", nm[i], S[i].τ, extrema(J[b][i].τ for b in 1:5)..., S[i].gap); end
     return out
 end
 
@@ -317,7 +319,7 @@ end
 
 let a = copy(ARGS)
     for z in filter(startswith("data="), a); DATA[] = z[6:end]; end; filter!(!startswith("data="), a)
-    num(k, v) = (z = filter(startswith(k), a); filter!(!startswith(k), a); isempty(z) ? v : parse(Int, split(z[end], "=")[2])); THIN[] = num("thin=", 1); WINDOW[] = num("window=", 0); EVERY[] = num("every=", 10) * THIN[]; 50 % EVERY[] == 0 && 10 % EVERY[] == 0 || error("every x thin: 1, 2, 5 or 10")
+    num(k, v) = (z = filter(startswith(k), a); filter!(!startswith(k), a); isempty(z) ? v : parse(Int, split(z[end], "=")[2])); THIN[] = num("thin=", 1); WINDOW[] = num("window=", 0); LIST[] = num("list=", 0) == 1; EVERY[] = num("every=", 10) * THIN[]; 50 % EVERY[] == 0 && 10 % EVERY[] == 0 || error("every x thin: 1, 2, 5 or 10")
     reaches = Int[]; for z in filter(startswith("reach="), a); append!(reaches, parse.(Int, split(z[7:end], ","))); end; filter!(!startswith("reach="), a)
     chk = !isempty(a) && a[1] == "check"; chk && popfirst!(a)
     dir = !isempty(a) && isdir(a[1]) ? popfirst!(a) : "/p/tmp/hellmann/esm/runs/H36"
