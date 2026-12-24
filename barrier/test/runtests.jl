@@ -517,7 +517,7 @@ end
     end
 
     @testset "Gaussian rounds by conjugate gradients: preconditioner, solve, the move back, mean cost of two stores" begin
-        d = merge(small_problem(), (; c_dump=300.0)); w1 = zeros(6); its = Int[]
+        d = merge(small_problem(), (; c_dump=300.0)); w1 = zeros(6); w2 = [0.0, 0.0, 0.0]; its = Int[]
         s = BR.real_system(d).sys; L = BR.LocalPlan(s, BR.weigh(s, "zero")).step; rng = Xoshiro(5); m = length(L.a0); A = Matrix(sparse(L.Ai, reduce(vcat, [fill(a, L.Ap[a+1] - L.Ap[a]) for a in 1:m]), L.Av, length(L.bc), m)); r = exp.(randn(rng, m)); r[[3, 20, m]] .= (1e8, 1e7, 1e9); q = fill(20.0, m)
         l = length(L.S.Li); Lx = zeros(l); @test BR.factor_twice!(L, r, q, Lx, zeros(Bool, length(L.bc)), (fill(BR.Twice(0.0), i) for i in (l, l, length(L.bc)))...) == 0      # weights 1e18 apart, against BigFloat
         F = cholesky(Symmetric(big.(A) * Diagonal(big.(r .^ 2 ./ q)) * big.(A'))).L; @test maximum(abs(Lx[p] / F[L.S.Li[p], j] - 1) for j in eachindex(L.bc) for p in L.S.Lp[j]:L.S.Lp[j+1]-1 if abs(F[L.S.Li[p], j]) > 1e-12) < 1e-8
@@ -529,6 +529,10 @@ end
             BR.pairs!(C, PM); kinds = sys.kind[pl.lperm]
             tight && for g in 1:length(C.x); I = [a for a in eachindex(C.u) for z in pl.Ap[a]:pl.Ap[a+1]-1 if pl.Ai[z] == g && pl.Av[z] > 0]; any(a -> kinds[a] == :gas_lo, I) || continue; (h, i) = findmin(C.u[I]); kinds[I[i]] == :gas_lo && continue; C.x[g] -= h - 1e-7; break; end
             C.round += 1; BR.slack!(C.u, pl, C.x); BR.auxiliaries!(G); W = G.W; n = length(C.x); m = length(C.u); BR.wall_energies!(S, C, W, 20); lost = BR.setup!(S.P, C, S.walls); tight && @test any(!isempty, S.P.Y)
+            for t in 1:d.T                                 # the blocks by the forward half against the full answers
+                w2[2] += BR.blocks!(S.P.Z[1], S.P.V[1], S.P, C, t); w2[3] += length(S.P.regions); H = [Q.H[:, :, t] for Q in S.P.regions]; Z = BR.answers!(S.P.Z[1], S.P.V[1], S.P, C, t)
+                for (h, Q) in zip(H, S.P.regions); F = (Y = Z[:, Q.o+1:Q.o+Q.tree.b]; Y'Y); f = Diagonal(1 ./ sqrt.(diag(F))); w2[1] = max(w2[1], maximum(abs, f * (h - F) * f)); @test isposdef(Symmetric(f * h * f)); end
+            end; BR.setup!(S.P, C, S.walls)
             on = findall(!=(0.0), W.h); A = Matrix(P.A[pl.lperm, pl.S.perm]); a0 = copy(pl.a0); for q in on; r = zeros(1, n); r[W.j[q]] = sign(W.h[q]); r[W.i[q]] = -r[W.j[q]]; A = vcat(A, r); push!(a0, -sign(W.h[q]) * W.inflow[q] - W.s[q]); end
             sk = vcat(C.r ./ sqrt.(C.q), abs.(W.h[on]) ./ sqrt(20)); Q = vcat(C.q, fill(20.0, length(on))); B = big.(sk) .* big.(A); M = B' * B; s = Diagonal(1 ./ sqrt.(diag(M)))
             if !tight
@@ -547,6 +551,7 @@ end
             end
             end
         end
+        @printf("   blocks by the forward half: relative error %.1e, %d of %d from full answers\n", w2...); @test w2[1] < 1e-6 && 0 < w2[2] < w2[3]
         @printf("   P^-1 symmetric to %.1e, joint block over all stores: P^-1 M = 1 to %.1e; tight solve: error %.1e (norm of M), log of the residual factor %.1e; that factor against the formula in BigFloat %.1e; there and back %.1e MW; iterations %s\n", w1..., join(its, " ")); @test all(w1 .< (1e-6, 1e-4, 1e-3, 1e-3, 1e-4, 1e-6))
         d = tiny_problem([5.0, 40.0, -15.0], [27.0, 24.0], [72.0, 80.0], [2 / 3, 5 / 6], [0.5, 0.4], [0.0, 0.0]; c_dump=300.0, smc=0.01); R = BR.real_system(d; burn=false); sys = R.sys; P = BR.weigh(sys, "zero"); lp = BR.LocalPlan(sys, P); PM = BR.PairMoves(lp.pl, sys.lines)
         ex, coarse = exact_net(d, 54), exact_net(d, 18); ks = sort!(collect(keys(ex))); for k in ks; ex[k] += (ex[k] - coarse[k]) / 8; end; x0 = BR.coordinates((w = BR.Chain(lp, BR.from_device(R, d.states[1], 1; inner=0.05); k=4, seed=9, ntask=1); for _ in 1:200; BR.step!(w, 1); end; w))

@@ -130,3 +130,9 @@ cg:0.1:999:0:1         accepted 0.987; below 0 in 3 rounds; pivots lost 0.0; log
       refused in round 265: limits below 0 1, log w(y)/w(x) 0.00545, residual 3.47e-07, pivots lost 0
       refused in round 299: limits below 0 1, log w(y)/w(x) -0.0404, residual -8.28e-07, pivots lost 0
       blocks of 117 stores; K_t median 1, 90 % 1, 99 % 1, largest 1; p_t 1, 1, 1, 1
+cg:0.1:999:5:1         accepted 0.990; below 0 in 1 rounds; pivots lost 0.0; log of the residual's factor: median |.| 1.7e-06, 90 % 4.5e-05, largest 0.00098; iterations 2.4 (largest 4, not ended 0); 1874 ms per round: set-up 1737 (steps 7, answers 80, chains 1649), products 16, preconditioner 75, noise and test 18, t and shifts 19
+      refused in round 100: limits below 0 1, log w(y)/w(x) -0.000478, residual -5.03e-06, pivots lost 0
+      refused in round 175: limits below 0 0, log w(y)/w(x) -0.376, residual -3.39e-07, pivots lost 0
+      refused in round 281: limits below 0 0, log w(y)/w(x) -0.626, residual -4.63e-06, pivots lost 0
+      blocks of 117 stores; K_t median 1, 90 % 1, 99 % 1, largest 1; p_t 1, 1, 1, 1
+process 4.06 GB

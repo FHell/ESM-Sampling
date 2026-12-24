@@ -673,3 +673,11 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - **The refusals were round-off of the old factor:** at $k=40$ the refined solve accepts 300 of 300 in both forms. With one iteration's error left (accuracy 0.1) 0.993; one refusal is 0.003, so the settings at 0.1 do not differ.
 - The rule of E63 costs no acceptance with this solver. So the loss counted against it in H42 belongs to the old factor.
 - *Setting for the campaign over the sizes:* accuracy 0.1, blocks for 4 store nodes.
+
+**The round at 76 and 256 nodes, and the campaign over the sizes, stated before its data (E64 steps 3 and 4, campaign H45, 15:43).**
+- *Trials (3 to 6 rounds, 4 threads, blocks of 4 store nodes, accuracy 0.1):* 12, 15, 18 iterations at 40, 76, 256 nodes, 11 at 40 nodes × 3 h; largest $K_t$ 13.5, 14.2, 11.3. Single chains need 38 iterations at 76 nodes ($K_t$ 34).
+- The blocks of the preconditioner are now made from the forward half of the solves only, over the coordinates they reach (`blocks!` in `barrier/src/cg.jl`); same iterations. Seconds per round, 4 threads: 0.18, 0.41, **0.98**, and 1.45 at 3 h. This part still grows like $N^2T$, with a small coefficient (0.11 of 0.98 s at 256 nodes).
+- *Runs:* form without burning, $\alpha=0.85$, $k$ from $0.25\,m\sqrt k\,e^{-k/2}\le0.1$ (32, 33, 35, and 36 at 3 h), starts A and B, seeds 1 and 2, 7 000 rounds, **without the random pairs**; control with them at 40 nodes. Start by line draws, 150 (300 at 256 nodes and at 3 h). So the runs give τ, means and scores, not the arrival. Beside them 200 rounds per size on 16 threads for acceptance and seconds.
+- *Rule:* that of E64 above for 256 nodes (at most 87 s per independent sample on 16 threads, recording left out) and for the growth in $N$; for the growth in $T$ from 365 to 2 920 steps the thresholds of H35 (1.8, 2.8); errors below a quarter of the ratio. Scores by E54. *The pairs are dropped* if without them no contrast (hydro, hydrogen, pumped storage) is slower by more than 1.5 times and the means agree within three errors.
+- New rows "scaled 1 to 20": random directions divided by the spread of each coordinate; the old random rows remain for comparison.
+- *Predictions:* adopted at 256 nodes (85 %); growth in $N$ compatible or undecided by error (80 %), in $T$ the same (75 %); the pairs dropped (75 %).

@@ -117,11 +117,13 @@ struct Cheap
     lp::LocalPlan; stores::Vector{Int}                    # order: region by region
     g::Vector{Vector{Tuple{Int,Float64}}}                 # per store: the change of the step's limits by one unit of e(t) - e(t+1)
     regions::Vector{RegionChain}
+    shared::Vector{Vector{Tuple{Int,Int,Int,Float64}}}    # per region: stores i >= j, a limit that both change, the product of their changes
+    rows::Vector{Vector{Int}}                             # per region: the coordinates its half solves reach (from the stores' nodes to the root of the elimination tree)
     c::Matrix{Float64}                                    # (store, step)
     V::Vector{Matrix{Float64}}; Z::Vector{Matrix{Float64}}      # per task: right-hand sides (NB, coordinates), answers (limits, stores)
     twice::Vector{NTuple{3,Vector{Twice}}}                # per task: M, L and a row of a step (factor_twice!)
     Y::Vector{Matrix{Float64}}                            # per step: the answers (coordinates, stores) if it is one of the worst, else empty
-    again::Vector{Int}                                    # this round: steps factored again, pivots of chains computed again, steps with Y
+    again::Vector{Int}                                    # this round: steps factored again, pivots of chains computed again, steps with Y, blocks from full answers
     time::Vector{Float64}                                 # seconds: factors of the steps, answers, factors of the chains
 end
 "region: about so many store nodes per block (1: one chain per store node, 0: one per store)"
@@ -134,18 +136,26 @@ function Cheap(C::Chain, sys, region)
     for G in lp.groups, (i, q) in enumerate(G.stores); g[q] = G.g[i]; end
     trees = Dict(b => TimeTree(b, lp.T) for b in unique(length.(lists))); at = cumsum([0; length.(lists)])
     regions = [(K = trees[length(l)]; nl = length(K.S.Li); n = length(K.t); RegionChain(at[i], K, zeros(length(l), length(l), lp.T), zeros(nl), zeros(nl), zeros(Bool, n), zeros(n), zeros(n), zeros(length(l), lp.T))) for (i, l) in enumerate(lists)]
-    return Cheap(lp, stores, g[stores], regions, zeros(ns, lp.T), [zeros(NB, lp.nx) for _ in 1:C.ntask], [zeros(lp.mx, ns) for _ in 1:C.ntask], [(l = length(st.S.Li); Tuple(fill(Twice(0.0), k) for k in (l, l, lp.nx))) for _ in 1:C.ntask], [zeros(0, 0) for _ in 1:lp.T], zeros(Int, 3), zeros(3))
+    shared = [(D = [Dict(g[stores[Q.o+i]]) for i in 1:Q.tree.b]; [(i, j, a, h * D[j][a]) for i in 1:Q.tree.b for (a, h) in g[stores[Q.o+i]] for j in 1:i if haskey(D[j], a)]) for Q in regions]
+    rows = [reached(st, m0, g[stores[Q.o+1:Q.o+Q.tree.b]]) for Q in regions]
+    return Cheap(lp, stores, g[stores], regions, shared, rows, zeros(ns, lp.T), [zeros(NB, lp.nx) for _ in 1:C.ntask], [zeros(lp.mx, ns) for _ in 1:C.ntask], [(l = length(st.S.Li); Tuple(fill(Twice(0.0), k) for k in (l, l, lp.nx))) for _ in 1:C.ntask], [zeros(0, 0) for _ in 1:lp.T], zeros(Int, 4), zeros(3))
 end
 
-"NB right-hand sides at once: V <- V (L L')^-1"
-function solve_block!(V, S::Symbolic, Lx)
+"coordinates of the step that L^-1 A'Wg can be nonzero at, for the stores with changes gs"
+function reached(st, m0, gs)
+    on = zeros(Bool, length(st.bc)); for g in gs, (a, _) in g, z in (a <= m0 ? (st.Ap[a]:st.Ap[a+1]-1) : (1:0)); on[st.Ai[z]] = true; end
+    for j in eachindex(on); on[j] && for p in st.S.Lp[j]+1:st.S.Lp[j+1]-1; on[st.S.Li[p]] = true; end; end; return findall(on)
+end
+
+"NB right-hand sides at once, columns with zeros only left out: V <- V (L L')^-1; half: V <- V L^-T, the forward half"
+function solve_block!(V, S::Symbolic, Lx; half=false)
     @inbounds begin
         for j in axes(V, 2)
             o = NB * (j - 1); any_ = false; Base.Cartesian.@nexprs 8 q -> (any_ |= V[o+q] != 0.0); any_ || continue
             d = 1 / Lx[S.Lp[j]]; Base.Cartesian.@nexprs 8 q -> (s_q = V[o+q] * d; V[o+q] = s_q)
             for p in S.Lp[j]+1:S.Lp[j+1]-1; l = -Lx[p]; i = NB * (S.Li[p] - 1); Base.Cartesian.@nexprs 8 q -> (V[i+q] = muladd(l, s_q, V[i+q])); end
         end
-        for j in size(V, 2):-1:1
+        half || for j in size(V, 2):-1:1
             o = NB * (j - 1); Base.Cartesian.@nexprs 8 q -> (s_q = V[o+q])
             for p in S.Lp[j]+1:S.Lp[j+1]-1; l = -Lx[p]; i = NB * (S.Li[p] - 1); Base.Cartesian.@nexprs 8 q -> (s_q = muladd(l, V[i+q], s_q)); end
             d = 1 / Lx[S.Lp[j]]; Base.Cartesian.@nexprs 8 q -> (V[o+q] = s_q * d)
@@ -154,10 +164,10 @@ function solve_block!(V, S::Symbolic, Lx)
     return V
 end
 
-"Answers of step t to all stores, times sqrt(W), into Z (limits, stores); L: the factor of the step."
-function answers!(Z, V, K::Cheap, C::Chain, t)
-    st = K.lp.step; S = st.S; Lx = (C.loc::Local).steps[t].Lx; nx, m0 = K.lp.nx, length(st.a0); ou = (t - 1) * K.lp.mx; ns = length(K.stores); fill!(Z, 0.0); Y = K.Y[t]; worst = !isempty(Y)
-    @inbounds for q0 in 0:NB:ns-1
+"Answers of step t to the stores `who`, times sqrt(W), into Z (limits, stores); L: the factor of the step. A step with Y: all stores."
+function answers!(Z, V, K::Cheap, C::Chain, t, who=1:length(K.stores))
+    st = K.lp.step; S = st.S; Lx = (C.loc::Local).steps[t].Lx; nx, m0 = K.lp.nx, length(st.a0); ou = (t - 1) * K.lp.mx; ns = last(who); fill!(view(Z, :, who), 0.0); Y = K.Y[t]; worst = !isempty(Y)
+    @inbounds for q0 in first(who)-1:NB:ns-1
         nq = min(NB, ns - q0); fill!(V, 0.0)
         for q in 1:nq, (a, g) in K.g[q0+q]; a <= m0 || continue; h = C.r[ou+a]^2 / C.q[ou+a] * g; for z in st.Ap[a]:st.Ap[a+1]-1; V[q, st.Ai[z]] -= h * st.Av[z]; end; end
         solve_block!(V, S, Lx)
@@ -183,23 +193,56 @@ function answers!(Z, V, K::Cheap, C::Chain, t)
     return Z
 end
 
+"""
+The blocks of step t by the forward half of the solve only: energy of a level change = g'Wg - |L^-1 A'Wg|^2 (g: change of the limits, coordinates held), without the answers
+on all limits, which cost ten times as much. Digits are lost where the step answers with nearly all of g'Wg: a block with a Cholesky pivot below LOSS g'Wg comes from the
+full answers instead, as a sum of squares; a step with Y as a whole. B: (coordinates reached, stores), kept in the memory of Z. Returns the number of blocks from full answers.
+"""
+function blocks!(Z, V, K::Cheap, C::Chain, t)
+    st = K.lp.step; Lx = (C.loc::Local).steps[t].Lx; nx, m0 = K.lp.nx, length(st.a0); ou = (t - 1) * K.lp.mx; ns = length(K.stores); worst = !isempty(K.Y[t]); again = 0
+    if !worst
+        B = reshape(view(Z, 1:nx*ns), nx, ns)
+        @inbounds for (Q, rows) in zip(K.regions, K.rows), q0 in Q.o:NB:Q.o+Q.tree.b-1
+            nq = min(NB, Q.o + Q.tree.b - q0); fill!(V, 0.0)
+            for q in 1:nq, (a, g) in K.g[q0+q]; a <= m0 || continue; h = C.r[ou+a]^2 / C.q[ou+a] * g; for z in st.Ap[a]:st.Ap[a+1]-1; V[q, st.Ai[z]] += h * st.Av[z]; end; end
+            solve_block!(V, st.S, Lx; half=true); for q in 1:nq, (i, j) in enumerate(rows); B[i, q0+q] = V[q, j]; end
+        end
+        for (Q, S, rows) in zip(K.regions, K.shared, K.rows)
+            b = Q.tree.b; H = view(Q.H, :, :, t); Y = view(B, 1:length(rows), Q.o+1:Q.o+b); mul!(H, Y', Y); gg = zeros(b); H .*= -1
+            @inbounds for (i, j, a, g) in S; e = C.r[ou+a]^2 / C.q[ou+a] * g; H[i, j] += e; i == j ? (gg[i] += e) : (H[j, i] += e); end
+            sound(H, gg) || (H[1, 1] = NaN)               # marked; its answers would overwrite B
+        end
+    end
+    for Q in K.regions
+        H = view(Q.H, :, :, t); worst && Q.o == 0 && answers!(Z, V, K, C, t); (worst || isnan(H[1, 1])) || continue
+        who = Q.o+1:Q.o+Q.tree.b; worst || answers!(Z, V, K, C, t, who); Y = view(Z, :, who); mul!(H, Y', Y); again += 1
+    end
+    return again
+end
+const LOSS = 1e-6
+"no pivot of the Cholesky factorisation of H is below LOSS gg"
+function sound(H, gg)
+    L = Matrix(H)
+    @inbounds for k in eachindex(gg)
+        L[k, k] > LOSS * gg[k] || return false; d = 1 / L[k, k]
+        for j in k+1:length(gg); l = L[j, k] * d; @simd for i in j:length(gg); L[i, j] -= L[i, k] * l; end; end
+    end
+    return true
+end
+
 "The preconditioner of this round, from rho alone. walls: k rho^2 of the kinks' walls (store of the polytope, step). Returns the pivots lost."
 function setup!(K::Cheap, C::Chain, walls)
-    L = C.loc::Local; lp = K.lp; T = lp.T; st = lp.step; n1 = zeros(Int, T); nt = min(C.ntask, T); fill!(K.time, 0.0); n2 = [zeros(Int, 2) for _ in K.regions]
+    L = C.loc::Local; lp = K.lp; T = lp.T; st = lp.step; n1, n3 = zeros(Int, T), zeros(Int, T); nt = min(C.ntask, T); fill!(K.time, 0.0); n2 = [zeros(Int, 2) for _ in K.regions]
     K.time[1] += @elapsed run_chunks(nt, T) do t, z; D = L.steps[t]; B = L.pool[z]; D.Mx = B.Mx; assemble!(D)
         D.lost = factor_rows!(st.S, D.Mx, D.Lx, D.dropped, 1:lp.nx, B.rows[1])
         small = minimum(j -> D.dropped[j] ? 0.0 : D.Lx[st.S.Lp[j]]^2 / D.Mx[st.S.Lp[j]], 1:lp.nx)
         small < 1e-9 && (n1[t] = 1; D.lost = factor_twice!(st, D.r, D.q, D.Lx, D.dropped, K.twice[z]...)); K.Y[t] = small < 1e-12 ? zeros(lp.nx, length(K.stores)) : zeros(0, 0)
     end
     K.time[2] += @elapsed run_chunks(nt, T) do t, z
-        Z = answers!(K.Z[z], K.V[z], K, C, t)
-        for R in K.regions
-            H = view(R.H, :, :, t); Y = view(Z, :, R.o+1:R.o+R.tree.b); mul!(H, Y', Y)
-            isempty(walls) || for i in 1:R.tree.b; H[i, i] += walls[K.stores[R.o+i], t]; end
-        end
+        n3[t] = blocks!(K.Z[z], K.V[z], K, C, t); isempty(walls) || for R in K.regions, i in 1:R.tree.b; R.H[i, i, t] += walls[K.stores[R.o+i], t]; end
     end
     K.time[3] += @elapsed run_chunks(min(C.ntask, length(K.regions)), length(K.regions)) do i, _; n2[i] .= region_factor!(K, C, K.regions[i]); end
-    K.again .= (sum(n1), sum(last, n2), count(!isempty, K.Y)); return sum(D.lost for D in L.steps) + sum(first, n2)
+    K.again .= (sum(n1), sum(last, n2), count(!isempty, K.Y), sum(n3)); return sum(D.lost for D in L.steps) + sum(first, n2)
 end
 function region_factor!(K::Cheap, C::Chain, R::RegionChain)
     J = R.tree; T, b, H, M = J.T, J.b, R.H, R.M; fill!(M, 0.0)
