@@ -1074,7 +1074,7 @@ Tables `campaigns/H48/*_optimal*.txt`. Gaussian rounds with the random pairs in 
 | exponent 0.35 | 213, 209 | 0.90, 0.95 | 111, 68, 25, 6 | 134, 177 |
 | exponent 0.35, own | 171, 242 | 0.85, 0.95 | −8, 38, 17, 3 | **125, 154** |
 
-- By the rule the best variant (`own=on`) is on the line: one chain within 150 rounds, the other 4 rounds late. The other two miss it. All six are inside before round 200, so **a burn-in of 300 rounds covers it, and line draws are no longer needed**: about 3 minutes of start against 30 minutes for 300 line draws, and no step that goes through the nodes one by one. From now on: `init=lewis own=on`.
+- **Rule not met, narrowly:** the best variant (`own=on`) has one chain within 150 rounds, the other 4 rounds late. The other two miss it. All six are inside before round 200, so **a burn-in of 300 rounds covers it, and line draws are no longer needed**: about 3 minutes of start against 30 minutes for 300 line draws, and no step that goes through the nodes one by one. From now on: `init=lewis own=on`.
 - 256 nodes take about 2 times the rounds of the 40 nodes (theory session: 1.3): the start is further off in spreads (their number grows like $\sqrt n$) and has to decay further.
 - With exponent 0.35 the seasonal contrasts of all stores are within 1.5 spreads from the first round; gas and dump are the last to settle.
 
