@@ -898,6 +898,8 @@ Tables: `campaigns/H45/table_final.txt`, `scores_final.txt`. Rounds per independ
 
 **Predictions.** Theory session: 31 to 37 rounds (70 %; the product is 32.7); iterations per solve at most 1.3 times those at 256 nodes × 24 h (65 %).
 
+**Trial** (20:59, 60 rounds at β after 20 line draws, 57 threads): accepted 0.933, no longer run of refusals than 1; **14.1 iterations per solve** (22 at 256 × 24 h, 10.0 at 40 × 3 h), so the solver gets no harder with both sizes large; 2.7 s per round and 4.1 s for recording it; 126 GB. One round of *line draws* takes 117 s: 300 of them would be 10 hours, and 20 are enough for the Gaussian rounds to be accepted. The two long runs are held until the theory session has decided whether to run them at β or at constant coldness (45β).
+
 ### Implied store walls at 3 h (H47, lines 9 to 12, 20:06): between "kept" and "dropped"
 40 nodes × 3 h, ample, without the pairs; level limits implied by 5 standard deviations have no variable (31 % of those of batteries, 33 % of pumped stores, almost none of hydrogen and reservoirs keep one). Rounds, seeds 1, 2; tables `campaigns/H47/table_thin_3h.txt`, `scores_thin_3h.txt`:
 
