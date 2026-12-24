@@ -1,0 +1,13 @@
+# Campaign H40 (campaigns/H40/campaign.toml): size n40_t24, the problem of H31's and H32's config of the same name; read by
+# barrier/scripts/extract_c.jl, run by barrier/scripts/stage_c.jl, which uses the directory of `out` only.
+out = "results/h40_n40_t24.h5"
+data = "data/processed/model.h5"
+basis = "haar"
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+weather_year = 2013             # the historical year of every size
+nchains = 4
+device_backend = "cpu"
+checkpoint_minutes = 10.0
