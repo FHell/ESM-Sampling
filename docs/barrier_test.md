@@ -353,3 +353,33 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - **Agreement:** the two means of every unit within three errors for 95 % of the units.
 - Wind and solar with the averaged price of the gas unit's line (theory/15 §15.4) where a gas unit stands at the node; the others are counted and left out.
 - Limit known beforehand: one state per replica, so 12 degrees of freedom per run for each noise; the median over the units is the number to judge, not a single unit.
+
+**Results (2026-12-24, 08:07).** `device/scripts/score_noise.jl` (`check`, `run`, `law`); output `results/barrier/e57/` (not versioned). The loaded states give the recorded operating cost to $10^{-14}$. The identity on 100 lines holds to $2\cdot10^{-12}$ (gas) and $4\cdot10^{-13}$ (wind, solar). Noise of one state, in annual capital costs of the unit, run `all` / run `fast`:
+
+| | units | noise, score in use (median) | noise, own line (median) | ratio (median) |
+|---|---|---|---|---|
+| gas, scarce (mean score ≥ 0.3) | 3 / 3 | 0.70 / 1.05 | 0.44 / 0.44 | **1.5 / 3.0** |
+| gas, 0.05 to 0.3 | 2 / 7 | 0.31 / 1.14 | 0.17 / 0.07 | 1.4 / 14 |
+| gas, below 0.05 | 20 / 16 | 0.24 / 0.31 | 0.00 / 0.00 | large |
+| wind (all above 0.05) | 43 / 42 | 0.30 / 0.34 | 0.03 / 0.03 | **11 / 12** |
+| solar | 33 / 37 | 0.45 / 0.52 | 0.05 / 0.04 | **8 / 12** |
+
+- **Scarce gas: the rule is not met** (median 2.0 over six cases, 3 needed; predicted 5 to 50: wrong). Wind and solar are 8 to 12 times quieter with the averaged price (predicted range met). Few scarce gas units, all small (0.1 to 0.6 GW); 14 and 15 of 40 gas units sit at their lower bound in some state and were left out.
+- **The two means disagree for too many units** (80 to 96 % of the units of a table within three errors, 95 % asked; largest 25 errors). They must agree at equilibrium, so the states are not in equilibrium. Shown directly, with a test added after this was seen (`law`): the place of a unit on its own line should be uniform; over all lines it nearly is, but in the steps that carry the scarcity (score above 0.01) 25 % (`all`) and 15 % (`fast`) of the units are in the top tenth, at node 2 34 %, at node 26 27 and 34 %.
+- *Reading:* the snapshots are written after a capacity step and its dispatch following, before any sweep at the new capacities. That is the lag of theory/15, and it sits where the score comes from. The sampler itself takes its scores after its sweeps, so this does not measure the error of its scores, and the noise numbers above belong to lagging states.
+- **Open:** the same comparison in equilibrium at scarce capacities. The new rounds can supply it (next section).
+
+### The new rounds at optimal capacities: settings and rules, stated before the data (E58, campaign H39, 2026-12-24, 08:07)
+**Why.** Every real system so far (H31 to H38) had the heuristic capacities: gas at the nodal peak load. Gas is then almost never scarce (median score 0.01 annual capital costs). The project needs the sampler near the optimum, where load is at the edge of being served, batteries and hydrogen are nearly absent and prices are set by scarcity. Nothing shows yet that the passes stay the same there.
+
+**Systems.** As H36 (form without burning, $k=4$, followers anywhere, starts A and B, seeds 1 and 2) with the capacities of the reference LP of 2013 at daily steps (`extract_c.jl ... capacities=lp`; clamped into 0.001 to 0.999 of each potential as in every start of this kind): 40, 76, 256 nodes × 24 h and 40 nodes × 3 h (the daily capacities, so scarcer still). Problems made on the cluster by the campaign's step 1.
+
+**Estimators** as H36 (`table_r.jl`, five deciding observables) and E54 (`scores_c.jl`).
+
+**Rules.**
+- *Arrival:* both starts agree within three errors in all five; reported in rounds.
+- *Same speed:* the slowest of the five needs at most 2 times the passes of H36 at the same size. 4 or more: the regime matters and the claims so far hold for ample gas only.
+- *Growth* with the thresholds of H35: 40 → 256 nodes at most 1.7 compatible, 2.5 fails; 365 → 2 920 steps 1.8 and 2.8; error below R/4.
+- *Scores* by the rule of E54. Noise of the gas score of one state for units with a mean of at least 0.3: reported beside E57.
+
+**Predictions.** Arrival within 150 rounds at every size (75 %). Passes at most 2 times H36's (65 %); the growth in N compatible (65 %). The scarce units' score has a noise of 0.1 to 0.5 annual capital costs per state (60 %).

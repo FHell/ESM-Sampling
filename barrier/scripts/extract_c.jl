@@ -1,8 +1,9 @@
 # Stage C, step 1 (device environment): the 40 nodes x 24 h of campaign H32 as plain arrays, for barrier/scripts/stage_c.jl.
-#   nice -n 19 julia --project=device -t 4 barrier/scripts/extract_c.jl [CONFIG] [OUT.jls] [STATE.h5 ...]
+#   nice -n 19 julia --project=device -t 4 barrier/scripts/extract_c.jl [CONFIG] [OUT.jls] [STATE.h5 ...] [capacities=lp]
+# capacities=lp: the optimum of the reference LP of that year instead of the heuristic capacities (threads of HiGHS: ESM_LP_THREADS, default 1).
 # Reads the problem as device/scripts/ladder_real.jl does (same setup function), the two far starts, and the given H32 states with the
 # observables and cost parts that the device code computes for them (the comparison of the definitions, barrier/scripts/check_c.jl).
-ENV["ESM_LP_THREADS"] = "1"
+get!(ENV, "ESM_LP_THREADS", "1")
 include(joinpath(@__DIR__, "..", "..", "device", "scripts", "ladder_real.jl"))
 using Serialization
 let src = read(joinpath(@__DIR__, "..", "..", "device", "scripts", "step_lp.jl"), String)
@@ -10,10 +11,12 @@ let src = read(joinpath(@__DIR__, "..", "..", "device", "scripts", "step_lp.jl")
     include_string(Main, src[i:j-1], "step_lp.jl (part)")
 end
 function extract(args)
+    caps = [split(a, "="; limit=2)[2] for a in args if startswith(a, "capacities=")]; args = filter(!startswith("capacities="), args)
+    capacities = isempty(caps) ? "heuristic" : String(only(caps))
     cfgfile = length(args) >= 1 ? args[1] : "campaigns/H32/configs/n40_t24.toml"
     out = length(args) >= 2 ? args[2] : "results/barrier/n40_t24.jls"
     cfg = ML.load_config(cfgfile); isempty(cfg.cache_dir) && (cfg.cache_dir = get(ENV, "UPAIR_CACHE", "results/upair/cache"))
-    V = upair_setup("far"; cfg); G_ = gpair_setup(V); p = problem(V); M = V.M; G = G_.G
+    V = upair_setup("far"; cfg, capacities); G_ = gpair_setup(V); p = problem(V); M = V.M; G = G_.G
     merges = DV.gas_merges(M.N, collect(zip(G.bus0, G.bus1)), collect(zip(G.lbus0, G.lbus1)), V.P.E.parts[1:end-1]); cuts = tree_cuts(merges)
     same(x) = maximum(abs, x .- x[1:1, :]); same(p.kg) == 0 && same(p.ks) == 0 || error("chains differ in capacity")
     function state(S, label)
