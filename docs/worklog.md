@@ -17,7 +17,10 @@ concrete next steps. Update it at the end of every work session.
 - E56 / H38 (d53eb46): a reach drawn at random per store node, against followers anywhere; running.
 - E57 (`device/scripts/score_noise.jl`): on recorded states with moving capacities the own-line score is only 1.5 to 3 times quieter for scarce gas, 8 to 12 times for wind and solar; the states lag behind their capacity step.
 - E58 / H39: the new rounds at the capacities of the reference LP, where gas is scarce. All real systems before had ample gas. In a 40-node trial both far starts arrive within about 60 rounds.
-- **Open:** judge H35 (256 nodes, 1 024 × 64), H36 (256 nodes), H37 (256 nodes, 3 h), H38, H39; H32's 256-node exchange arms (lines 13, 14 still running).
+- E54 at 256 nodes: the scores mix there too. E56 / H38 judged: random reach fails its rule. H37 complete at all sizes (cost confirmed, 3 h and the hydro contrast at 256 nodes just outside their limits). H37, H38 collected.
+- E58 / H39 so far: at optimal capacities the scores mix at 40 and 76 nodes; the slowest total needs about twice the passes.
+- E59 (`barrier/scripts/far_moments.jl`): far moments meet their rule with 8 common responses per region (work of the chains 0.19 of followers anywhere). Next E60 / H40: do these directions keep the passes, with full sums, before the moments are built.
+- **Open:** judge H35 (1 024 × 64 running), H36 (seeds 3, 4 at 256 nodes), H39 (76 and 256 nodes, 3 h), H40 (being prepared); H32's 256-node exchange arms (lines 13, 14 still running).
 
 ## 2026-12-23 (login01): file limit of the project folder
 - From about 18:20 no new file could be created under `/p/projects/coen` ("No space left on device"): the group folder held 20 971 505 files, 15 below 20 × 1024 × 1024, presumably its limit (`df -i /p/projects/coen`); this project held about 290 000 of them.

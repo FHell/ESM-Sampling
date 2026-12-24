@@ -450,3 +450,28 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 **Rule.** *Worth building* if with one choice of $q$ at 256 nodes the work of the chains is at most 1/5 of that with followers anywhere, $K_t$ is at most 10 for 90 % of the steps, and the work per store node and step grows by at most 1.5 from 76 to 256 nodes. *Not worth it* if the work is above 1/3 of followers anywhere for every $q$ with that $K_t$. Between: decided with the user.
 
 **Predictions.** $q=4$ passes on $K_t$ (75 %). The bound decides at least 95 % of the draws (55 %). All three conditions met (45 %).
+
+**Results (2026-12-24, 11:05).** `barrier/scripts/far_moments.jl` (`check`, `tune`, `run`, `report`); output `results/barrier/e59/` (not versioned). The last states of the four runs of H36 per size; every chain direction of every region drawn once per state, with the fast draw really carried out. Checks: directions equal the sampler's to $4\cdot10^{-7}$; on 1 775 lines the bound was never violated, the density agrees with the full sum to $1.4\cdot10^{-10}$, the law by quadrature to $2\cdot10^{-11}$. The drawing code itself is not tested statistically. 256 nodes:
+
+| $q$ | work of the chains / H36 | the same, H36 without limits it does not move | $K_t$, 90 % | growth of the work per store node and step, 76 → 256 | rule |
+|---|---|---|---|---|---|
+| 2 | 0.164 | 0.228 | 22 | 0.87 | fails on $K_t$ |
+| 4 | 0.169 | 0.236 | 10.2 (all 365 steps, added later: 10.8) | 0.88 | fails on $K_t$, narrowly |
+| **8** | **0.187** | 0.260 | 4.9 | 0.91 | **met: worth building** |
+
+- *Predictions:* $q=4$ passes on $K_t$: wrong, narrowly. The bound decides at least 95 % of the draws: right (99.8 %). All three conditions met: right, with $q=8$.
+- **The margin depends on the baseline.** H36 also sums over the charge and release limits of all other stores, which a chain does not move (28 % at 256 nodes). Without them, a small change to the present sampler, $q=8$ costs 0.26 of it: between the limits of 1/5 and 1/3. With the directions included the ratio is 0.24 (H36 as it is).
+- Counted work, not time; no speed-up in seconds is shown. The near limits are 86 % of what is left.
+- The moments and the responses of the store nodes still grow with $N$ per store node (6 % of the chains' work at 256), so the flat growth does not carry on to thousands of nodes without nested regions. The uneven regions at 76 nodes flatter the growth.
+- $K_t$ only bounds the loss of passes, which nothing here measures: E60.
+
+### Far moments, step 2: do the directions keep the passes? Settings and rule, stated before the data (E60, campaign H40, 2026-12-24, 11:05)
+**Why.** E56 showed that a saving in work can be lost in passes. The directions of E59 can be tested in the sampler with full sums, before the moments, bounds and region-wise updates are built: the law and the moves are then the same as those of the fast form, only the cost is not.
+
+**Systems.** 256 nodes × 24 h as H36 (form without burning, $k=4$, starts A and B, seeds 1 and 2, the same rounds), followers "region and 2 hops + $q$ common responses" with $q=0,4,8$: 12 runs. $q=0$ is the control: if it is as good, the common responses are not needed.
+
+**Rule**, against H36 at 256 nodes (all four seeds, when judged):
+- *Build the moments* for the smallest $q$ for which the slowest of the five needs at most 1.5 times the passes and the 90 % quantile of τ of the scores (E54) is at most 1.25 times as large, both starts agreeing in all five.
+- *Drop them* if $q=8$ needs 3 times the passes or more. Between, or if the error of the ratio is above a quarter of it: decided with the user.
+
+**Predictions.** $q=8$ within the limits (70 %); $q=4$ too (55 %); $q=0$ fails (75 %).
