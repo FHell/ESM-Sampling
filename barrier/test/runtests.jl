@@ -49,6 +49,14 @@ function small_problem()
         cren=[0.0], dnet=reshape(300.0 .+ 700.0 .* randn(rng, C * T * N), C, T, N), phi=[1.0, -1.0, 1.0], cuts=[([1], [2, 3])], hcols=String[], states)
 end
 
+"The same with free capacities, in the form of extract_capacity.jl: gas, battery, hydrogen, and renewables at every node"
+function small_free()
+    d = small_problem(); rng = Xoshiro(4); T = d.T; gen(c, n, hi, cost, unit) = (; carrier=c, node=n, lo=0.0, hi, cost=cost * T / 365, mc=unit > 0 ? d.mc[unit] : 0.02, avail=unit > 0 ? ones(T) : rand(rng, T), unit, k=0.0)
+    gens = [gen("gas", 1, 1500.0, 43900.0, 1), gen("gas", 2, 1200.0, 43900.0, 2), gen("onwind", 1, 900.0, 103700.0, 0), gen("solar", 2, 2500.0, 41000.0, 0), gen("onwind", 3, 1100.0, 103700.0, 0)]
+    stores = [(; carrier=d.scar[q], node=d.snode[q], lo=0.0, hi=1000.0, cost=c * T / 365, store=q, k=0.0) for (q, c) in ((3, 60000.0), (4, 230000.0))]
+    return merge(d, (; free=(; gens, stores, load=permutedims(d.dnet[1, :, :]))))
+end
+
 "One node with a gas unit and stores that charge, in the form of extract_c.jl. Limits and inflow fit the grid of `exact_net` for M = 18, 54, 90, ..."
 function tiny_problem(load, ks, E, etain, etaout, inflow; c_dump, smc)
     T, ns = length(load), length(ks)
@@ -601,6 +609,35 @@ end
         V = BR.Centring(BR.Chain(BR.Plan(P; order=sys.order), x0; k=1), sys; tol=1e-6, on=(m = copy(on); m[1] = false; m)[BR.Plan(P; order=sys.order).lperm]); r = BR.volumetric(V, x0[V.C.pl.S.perm])
         @test all(r.w[.!V.on] .== 1e-9); @test sum(BR.leverages(V, r.u; probes=0)) ≈ length(r.x) rtol = 1e-6
         Rn = BR.real_system(d; burn=false); @test_throws ErrorException BR.Centring(BR.Chain(BR.LocalPlan(Rn.sys, BR.weigh(Rn.sys, "zero")), BR.from_device(Rn, d.states[1], 1; inner=0.05); k=1), Rn.sys)
+    end
+
+    @testset "dispatch and capacities together: matrix, preconditioner, blocks, centre, cost against HiGHS" begin
+        d = small_free(); F = BR.free_system(d); P = F.P; n, m, k = BR.ncoord(P), BR.nlimit(P), length(F.caps); D = Matrix(P.A); rng = Xoshiro(2); w = zeros(5)
+        # the polytope at other capacities is the dispatch polytope of a system with these capacities, and so is the cost
+        c = [q.lo + 0.3 * (q.hi - q.lo) for q in F.caps]; G = BR.free_system(d; start=0.3); x = [randn(rng, n - k); c]; @test D * x .+ P.a0 ≈ G.P.A * x .+ G.P.a0 rtol = 1e-12; @test BR.total_cost(F, x) ≈ BR.total_cost(G, x) rtol = 1e-12
+        @test BR.capacities(F, x) == c; @test minimum(P.A * F.x0 .+ P.a0) > 0
+        for region in (99, 1), separate in (false, true)
+            V = BR.Joint(F; region, separate, ntask=2); A = D[V.pl.lperm, V.pl.S.perm]; h = exp.(3 .* randn(rng, m)); BR.matrix!(V, h); M = A' * (h .* A); lp = V.K.lp
+            y, z, v = randn(rng, n), zeros(n), zeros(m); BR.rows!(v, V.B, y, 2); BR.columns!(z, V.B, h .* v, 2); w[1] = max(w[1], maximum(abs.(z .- M * y) ./ (abs.(A)' * (h .* (abs.(A) * abs.(y))))))
+            Q = zeros(n, n); for j in 1:n; e = zeros(n); e[j] = 1; BR.approx!(z, V, e); Q[:, j] .= z; end; s = sqrt.(diag(M)); Qs = s .* Q .* s'; w[2] = max(w[2], maximum(abs, Qs .- Qs') / maximum(abs, Qs)); @test minimum(eigvals(Symmetric(Qs))) > 0; @test V.lost == 0
+            region == 99 && !separate && (w[3] = maximum(abs, eigvals(Symmetric(cholesky(Symmetric(M ./ s ./ s')).U * Symmetric(Qs) * cholesky(Symmetric(M ./ s ./ s')).U')) .- 1))
+            # levels and capacities: the inverse of whole principal blocks of the matrix with the steps' own coordinates eliminated
+            lev(q) = [BR.level_at(lp, q, t) for t in 1:lp.T]; sets = Vector{Int}[]; for (B, r) in zip(V.blocks, V.K.regions); l = reduce(vcat, lev.(V.K.stores[r.o+1:r.o+r.tree.b])); append!(sets, separate ? [l, n - k .+ B.caps] : [[l; n - k .+ B.caps]]); end
+            b = reduce(vcat, sets); @test length(sets) == (region == 99 ? 1 : 3) * (separate ? 2 : 1); i = setdiff(1:n, b); E = zeros(n, n); E[b, b] .= M[b, b] .- M[b, i] * (Symmetric(M[i, i]) \ M[i, b])
+            I0 = zeros(n, n); for q in sets; I0[q, q] .= inv(Symmetric(E[q, q])); end; w[4] = max(w[4], maximum(abs, s[b] .* (Q[b, b] .- I0[b, b]) .* s[b]') / maximum(abs, Qs))
+        end
+        # the centre: against Newton steps with dense algebra in BigFloat; threads change nothing; bounds of the cost, and the optimum by HiGHS
+        out = map(((99, false, 1), (1, false, 1), (1, false, 2), (1, true, 2))) do (region, separate, ntask)
+            V = BR.Joint(F; region, separate, ntask, tol=1e-9, rel=0.0, lag=2); pl = V.pl; r = BR.weighted_centre(V, ones(m), F.x0[pl.S.perm], (P.A*F.x0.+P.a0)[pl.lperm], 1 ./ (P.A*F.x0.+P.a0)[pl.lperm]; tol=1e-8, dual=1e-9); @test r.ok && V.gave == 0
+            (x=r.x[invperm(pl.S.perm)], p=r.p[invperm(pl.lperm)], u=r.u[invperm(pl.lperm)])
+        end
+        @test out[2] == out[3]; Db, bc = big.(D), big(P.beta) .* big.(P.c); x = big.(out[1].x); step = big(1.0)
+        for _ in 1:6; u = Db * x .+ big.(P.a0); g = bc .- Db' * (1 ./ u); y = (Db' * (Db ./ u .^ 2)) \ g; step = sqrt(dot(g, y)); x .-= y; end; @test step < 1e-30
+        u = Db * x .+ big.(P.a0); for r in out; w[5] = max(w[5], Float64(maximum(abs, r.u ./ u .- 1))); end
+        z, _ = BR.solve_lp(P, P.c; scale=F.scale, rows=F.width); best = BR.total_cost(F, z); cost = BR.total_cost(F, Float64.(x)); low = cost - m / P.beta; @test low < best < cost
+        F2 = BR.free_system(d; factor=1e4); V = BR.Joint(F2; tol=1e-6, rel=0.0); pl = V.pl; u0 = (P.A*F.x0.+P.a0)[pl.lperm]; r = BR.weighted_centre(V, ones(m), F.x0[pl.S.perm], u0, 1 ./ u0; tol=0.01); cold = BR.total_cost(F2, r.x[invperm(pl.S.perm)]); @test r.ok && best < cold < best + 1.02m / F2.P.beta
+        @printf("   dispatch and capacities (%d coordinates, %d capacities, %d limits): products %.1e, P^-1 symmetric to %.1e, one block P^-1 M = 1 to %.1e, blocks against the dense eliminated matrix %.1e, centre against BigFloat %.1e; cost above HiGHS / (coordinates / beta) %.2f, at 1e4 beta %.2f\n", n, k, m, w..., (cost - best) / (n / P.beta), (cold - best) / (n / F2.P.beta))
+        @test all(w .< (1e-13, 1e-9, 1e-6, 1e-6, 1e-6))
     end
 
     @testset "threads" begin

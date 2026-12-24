@@ -8,6 +8,7 @@
 #   thin.jl   which level limits need no variable there
 #   cg.jl     its solve without the factor of the year
 #   volumetric.jl  means of the dispatch from one convex problem, and draws from centres with random weights
+#   capacity.jl  the same solver with free capacities (after real.jl)
 #   real.jl   stage C: the 40 nodes x 24 h of campaign H32
 module Barrier
 using LinearAlgebra, SparseArrays, Random, Statistics, Printf, Serialization
@@ -24,6 +25,7 @@ include("cg.jl")
 include("gauss.jl")
 include("volumetric.jl")
 include("real.jl")
+include("capacity.jl")
 include("lp.jl")
 include("run.jl")
 include("exact.jl")

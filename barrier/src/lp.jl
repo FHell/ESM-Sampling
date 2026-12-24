@@ -18,6 +18,7 @@ function solve_lp(P::Polytope, cost; centre=nothing, scale=ones(ncoord(P)), rows
         JuMP.set_objective(m, JuMP.MOI.MAX_SENSE, JuMP.AffExpr(0.0, tau => 1.0))
     end
     JuMP.optimize!(m)
+    JuMP.termination_status(m) == JuMP.MOI.OTHER_ERROR && (JuMP.set_attribute(m, "solver", "ipx"); JuMP.set_attribute(m, "presolve", "off"); JuMP.optimize!(m))      # as LP_FALLBACK of src/lp_baseline.jl
     JuMP.termination_status(m) == JuMP.MOI.OPTIMAL || error("LP: $(JuMP.termination_status(m))")
     return scale .* JuMP.value.(y), centre === nothing ? 0.0 : JuMP.value(tau)
 end

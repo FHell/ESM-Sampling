@@ -1,0 +1,6 @@
+campaigns/H50/configs/n76_t24.toml script barrier/scripts/near_optimal.jl data=/p/projects/coen/esm/campaigns/H50/data/free_n76_t24.jls dir=/p/tmp/hellmann/esm/runs/E68/h50 count=on
+campaigns/H50/configs/n76_t24.toml script barrier/scripts/near_optimal.jl data=/p/projects/coen/esm/campaigns/H50/data/free_n76_t24.jls dir=/p/tmp/hellmann/esm/runs/E68/h50 separate=on count=on
+campaigns/H50/configs/n76_t24.toml script barrier/scripts/near_optimal.jl data=/p/projects/coen/esm/campaigns/H50/data/free_n76_t24.jls dir=/p/tmp/hellmann/esm/runs/E68/h50 factor=10 count=off
+campaigns/H50/configs/n256_t24.toml script barrier/scripts/near_optimal.jl data=/p/projects/coen/esm/campaigns/H50/data/free_n256_t24.jls dir=/p/tmp/hellmann/esm/runs/E68/h50 count=on
+campaigns/H50/configs/n256_t24.toml script barrier/scripts/near_optimal.jl data=/p/projects/coen/esm/campaigns/H50/data/free_n256_t24.jls dir=/p/tmp/hellmann/esm/runs/E68/h50 separate=on count=on
+campaigns/H50/configs/n256_t24.toml script barrier/scripts/near_optimal.jl data=/p/projects/coen/esm/campaigns/H50/data/free_n256_t24.jls dir=/p/tmp/hellmann/esm/runs/E68/h50 factor=10 count=off

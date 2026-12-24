@@ -10,7 +10,8 @@
 # and yearly chains of cg.jl (`Chain` on a `LocalPlan`). Positions: the coordinates and limits of the chain's plan. The form with kinks (real.jl, burn = false) is refused:
 # its density is not log-concave (exp(a |d|), a > 0), and every marginal of a density exp(-linear) on a polytope is, so no extra variables with linear limits can give it.
 
-mutable struct Centring
+abstract type Centre end                                 # what `solve` and `weighted_centre` work on: `Centring`, and with free capacities `Joint` (capacity.jl)
+mutable struct Centring <: Centre
     C::Chain; K::Union{Nothing,Cheap}; B::Matrix2; n::Int
     tol::Float64; rel::Float64; lag::Int; most::Int       # error of a solve in the norm of its matrix; in the steps also relative to the solution; iterations the estimate looks back; most iterations
     on::Vector{Bool}                                      # does the limit take part? Those that others imply are better left out (`implied`): they then get the weight 1e-9
@@ -23,6 +24,7 @@ function Centring(C::Chain, sys; region=4, tol=C.loc === nothing ? 1e-3 : 1e-2, 
     all(s -> s.kink == 0, sys.lines) || error("Centring: a form with kinks is not log-concave")
     n, m = length(C.x), length(C.u); return Centring(C, C.loc === nothing ? nothing : Cheap(C, sys, region), Matrix2(C.pl), C.ntask, tol, rel, lag, most, on, zeros(n), zeros(n), zeros(n), zeros(m), zeros(m), Int[], 0, 0, 0, (NaN, NaN), zeros(2))
 end
+plan(V::Centring) = V.C.pl
 "A'diag(h) A and what the solves need of it"
 function matrix!(V::Centring, h)
     V.time[1] += @elapsed begin
@@ -31,9 +33,9 @@ function matrix!(V::Centring, h)
     end
 end
 approx!(z, V::Centring, R) = V.K === nothing ? (z .= R; forward!(z, V.C); backward!(z, V.C)) : precondition!(z, V.K, V.C, R)
-"y with A'diag(h) A y = b, from 0; ends when the last `lag` iterations together moved y by less than tol, or rel times all of them, in the norm of the matrix"
-function solve(V::Centring, b; tol=V.tol, rel=V.rel)
-    y = zeros(length(b)); R, z, q, Aq, h, nt = V.R, V.z, V.q, V.Aq, V.h, V.n; R .= b; gains = Float64[]; rz = 0.0; done = false; tries = 0
+"y with A'diag(h) A y = b, from 0; ends when the last `lag` iterations together moved y by less than tol, or rel times all of them, in the norm of the matrix. gains: filled with the squares of these moves, one per iteration"
+function solve(V::Centre, b; tol=V.tol, rel=V.rel, gains=Float64[])
+    y = zeros(length(b)); R, z, q, Aq, h, nt = V.R, V.z, V.q, V.Aq, V.h, V.n; R .= b; rz = 0.0; done = false; tries = 0
     V.time[2] += @elapsed while length(gains) < V.most
         approx!(z, V, R); new = psum(j -> z[j] * R[j], nt, length(y)); new == 0 && (done = true; break)
         if !(new > 0)                                      # digits lost: anew from the true residual
@@ -49,19 +51,20 @@ end
 """
 The centre with weights g from x, with distances s and prices p as they are (positive, else anything). Ends when |p u - g| < tol max(g, 0.1) and s = u within 1 % at every limit, and
 A'p = beta c within `dual` of the sum of the sizes of its terms at every coordinate. Returns (; x, u, p, steps, ok, dual): u = A x + a0, dual: the largest relative violation left.
+show(step, (; x, u, s, p, ap, ad, dual, b)): called after every step, b the last right-hand side, the matrix still that of the step.
 """
-function weighted_centre(V::Centring, g, x, s, p; tol=0.3, dual=0.01, hot=10.0, most=200)
-    pl = V.C.pl; nt = V.n; m, n = length(s), length(x); x, s, p = copy(x), copy(s), copy(p); u, e, dx, D = zeros(m), zeros(m), zeros(n), zeros(n); B1 = Matrix2(pl, V.B.cp, V.B.ci, abs.(V.B.cv))
-    u_!() = (rows!(u, V.B, x, nt); u .+= pl.a0); left!() = (columns!(e_, V.B, p, nt); columns!(D, B1, p, nt); maximum(j -> abs(pl.bc[j] - e_[j]) / (abs(pl.bc[j]) + D[j]), 1:n)); e_ = zeros(n)
+function weighted_centre(V::Centre, g, x, s, p; tol=0.3, dual=0.01, hot=10.0, most=200, show=(_...) -> nothing)
+    pl = plan(V); nt = V.n; m, n = length(s), length(x); x, s, p = copy(x), copy(s), copy(p); u, e, dx, D = zeros(m), zeros(m), zeros(n), zeros(n); B1 = Matrix2(pl, V.B.cp, V.B.ci, abs.(V.B.cv))
+    u_!() = (rows!(u, V.B, x, nt); u .+= pl.a0); left!() = (columns!(e_, V.B, p, nt); columns!(D, B1, p, nt); maximum(j -> abs(pl.bc[j] - e_[j]) / (abs(pl.bc[j]) + D[j]), 1:n)); e_ = zeros(n); b = dx
     long(v, dv) = min(1.0, 0.95 / max(1e-9, maximum(a -> -dv[a] / v[a], 1:m))); u_!()
     for step in 1:most
         columns!(e_, V.B, p, nt); rd = pl.bc .- e_; rp = u .- s; h = p ./ s; matrix!(V, h); mu = min(hot, max(1.0, maximum(a -> abs(rp[a] / s[a]), 1:m))); tc = mu .* g .- s .* p
         function direction(tc)
-            e .= tc ./ s .- h .* rp; columns!(dx, V.B, e, nt); y = solve(V, dx .- rd); ds = zeros(m); rows!(ds, V.B, y, nt); ds .+= rp; return y, ds, (tc .- p .* ds) ./ s
+            e .= tc ./ s .- h .* rp; columns!(dx, V.B, e, nt); b = dx .- rd; y = solve(V, b); ds = zeros(m); rows!(ds, V.B, y, nt); ds .+= rp; return y, ds, (tc .- p .* ds) ./ s
         end
         d = direction(tc); ap, ad = long(s, d[2]), long(p, d[3]); m1 = mu .* max.(g, 0.1)
         d1 = direction(tc .- clamp.((s .+ d[2]) .* (p .+ d[3]) .- mu .* g, -0.9 .* m1, 3 .* m1)); bp, bd = long(s, d1[2]), long(p, d1[3]); bp + bd > ap + ad && ((d, ap, ad) = (d1, bp, bd))
-        x .+= ap .* d[1]; s .+= ap .* d[2]; p .+= ad .* d[3]; u_!(); r = left!()
+        x .+= ap .* d[1]; s .+= ap .* d[2]; p .+= ad .* d[3]; u_!(); r = left!(); show(step, (; x, u, s, p, ap, ad, dual=r, b))
         all(a -> u[a] > 0 && abs(u[a] / s[a] - 1) < 0.01 && abs(s[a] * p[a] - g[a]) < tol * max(g[a], 0.1), 1:m) && r < dual && return (; x, u, p, steps=step, ok=true, dual=r)
     end
     return (; x, u, p, steps=most, ok=false, dual=left!())

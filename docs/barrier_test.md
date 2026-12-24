@@ -813,7 +813,7 @@ The variance of the sum is 0.7 to 1.05 times the sum of the variances in both re
 | total cost | −3.7 | +1.1 | +3.2 | −3.2 | +1.4 |
 
 - *Rule:* a slow contrast off by more than 0.5 spreads while the runs agree: **fails**. Part of it is noise of the 8 random solves (another seed: 0.29 and 0.60 for the two contrasts), but the last two columns, a diagnosis and not part of the rule, show a real offset.
-- *In absolute terms the offsets are small:* 0.02 of 0.96 for the pumped storage contrast, 0.06 of 10.0 for hydro, 1.9 % of the thermal part of the cost. Prices of gas, nuclear and lines are right to about 1 to 2 %; those of hydrogen and reservoir stores are off by up to a third.
+- *In absolute terms the offsets are small:* 0.02 of 0.96 for the pumped storage contrast, 0.06 of 10.0 for hydro, 0.6 % of the thermal part $n/\beta$ of the cost. Prices of gas, nuclear and lines are right to about 1 to 2 %; those of hydrogen and reservoir stores are off by up to a third.
 - *Limits that others imply:* the release ceiling of 16 of 21 pumped stores and 4 of 158 line limits. Left out, the prices of pumped storage improve (release +70 % to +1 %), the means hardly change.
 - *Predictions:* theory session: slow quantities, total cost within 1 spread (−3.7), cost within 0.3 for $e=0.35$ (1.1) wrong; low rather than high, $e=0.35$ closer in cost right. Mine: slow quantities wrong; **more than 50 iterations per solve wrong: 4 to 6, largest 13.** The whole centre takes 1 113 iterations and 23 s on 4 threads.
 - *What it is good for as it stands:* a start within a spread of the mean in every slow quantity but hydrogen, where the plain centre is 10 to 17 spreads off, for the price of some 100 rounds. It is no check of a long run at the level of 0.1 spreads.
@@ -931,4 +931,20 @@ Tables `campaigns/H48/table_ample.txt`, `scores_ample.txt`, `phs_modes_ample.txt
 - *Where it comes from:* the node prices. All store scores sit at 11 to 13 rounds at every size, prices go 19, 20, 32. The pairs speed up the prices 1.55 times at 40 nodes but only 1.19 times at 256. **So the pairs help less the larger the grid, and the numbers without them are the safer basis for an extrapolation.** Why is open: the jump comes between 76 and 256 nodes, and 256 is another cut of the grid with as many pumped stores (44) as 76 (43).
 - Slowest dispatch quantity: R N 1.96 ± 0.57, undecided (error); R T 0.92 ± 0.22, compatible.
 - Means agree with H45 at every size. The note "NOT ARRIVED: gas" at 256 nodes, seed 2, concerns the test window only: the four chains give 212.051 to 212.060 TWh with errors of 0.004 to 0.005.
+
+**E68, step 1: 40 nodes × 24 h (20:30). Fast, but the cost part of the rule is missed.** `barrier/src/capacity.jl`, `barrier/scripts/{extract_capacity,near_optimal}.jl`; 1 899 of 1 899 tests; output `results/barrier/e68/` (not versioned). 136 729 variables, 219 of them capacities (wind, solar, gas, batteries, hydrogen; lines fixed as in the reference), 4 threads:
+
+| | β together | β separate blocks | 10β together | 10β separate |
+|---|---|---|---|---|
+| steps | 57 | 54 | 110 | 130 |
+| iterations in all | 1 253 | 1 608 | 5 074 | 16 664 |
+| iterations to 0.1: median of the steps / near the centre | 2 / 60 to 65 | 6 / 110 to 115 | 3 / 335 to 548 | – / 1 040 to 1 260 |
+| seconds (without set-up, 16 s) | 32 to 37 | 32 | 96 | 214 |
+| cost above the optimum of the same polytope | **5.2 %, 1.50 n/β** | 1.50 n/β | 0.58 %, 1.65 n/(10β) | 1.66 n/(10β) |
+
+- *Rule:* the cost should be within 20 % of n/β above the optimum; it is 50 % beyond it. So "good" is out of reach at this size, whatever the time at 256 nodes. The general bound is m/β = 2.84 n/β, so this belongs to the log barrier, not to the solver: colder is closer (0.58 % at 10β, for 3 times the time).
+- *Predictions:* theory session: cost wrong; 60 to 65 iterations at the centre and 57 steps right; 2 to 4 times the iterations at 10β wrong (5 to 9 times near the centre, 4 times in all). Mine: under 40 iterations wrong at the centre.
+- **The reference LP is not at identical terms, and its optimum is a lower bound only.** `src/lp.jl` lets stores that cannot charge (reservoirs, eta_in = 0) take in power up to their rating and lose it, at 0.01 EUR/MWh instead of 5 for the dump. HiGHS on our own polytope gives 9.7777e10 EUR a year against 9.7555e10 of the reference, 0.23 % more. This holds for every reference LP with reservoirs and dump, so also for the "optimal" capacities of H39, H47, H48: they are optimal for a slightly softer system. The size of the effect elsewhere and on the capacities is not known.
+
+**Step 2** (campaign H50): 76 and 256 nodes × 24 h, together and separate, 16 threads; beside the set-up also 10β without counting.
 
