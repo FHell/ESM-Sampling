@@ -189,8 +189,9 @@ end
 function runs(dir)
     G = Dict{Any,Dict{Int,Dict{String,String}}}()
     for (p, _, fs) in walkdir(dir), f in fs
-        m = match(r"^C_([AB])_k([\d.]+)_np1_s(\d+)(net)?L(\d+)_(n\d+_t\d+)\.jls$", f); m === nothing && continue
-        get!(get!(get!(G, (String(m[6]), m[4] === nothing ? "burn" : "net", parse(Float64, m[2]), parse(Int, m[5])), Dict()), parse(Int, m[3]), Dict()), String(m[1]), joinpath(p, f))
+        m = match(r"^C_([AB])_k([\d.]+)_np1_s(\d+)(net)?(?:L(\d+)|(G[\d.]+T?D?(?:Z[\d.]+)?))_(n\d+_t\d+)\.jls$", f); m === nothing && continue
+        form = (m[4] === nothing ? "burn" : "net") * something(m[6], "")    # Gaussian rounds: the form carries alpha and the start, as in table_r.jl; they have no reach
+        get!(get!(get!(G, (String(m[7]), form, parse(Float64, m[2]), m[5] === nothing ? 99 : parse(Int, m[5])), Dict()), parse(Int, m[3]), Dict()), String(m[1]), joinpath(p, f))
     end
     return G
 end
@@ -199,7 +200,7 @@ function main(dir, sizes, reaches)
     G = runs(dir); S = Dict(); P = Dict{Any,Problem}()
     keys_ = [k for k in keys(G) if (isempty(sizes) || k[1] in sizes) && (isempty(reaches) || k[4] in reaches)]
     for key in sort!(keys_; by=k -> (findfirst(==(k[1]), ORDER), k[2], k[3], -k[4]))
-        size_, form, k, reach = key; p = get!(() -> problem(size_, form), P, (size_, form))
+        size_, form, k, reach = key; p = get!(() -> problem(size_, startswith(form, "net") ? "net" : "burn"), P, (size_, form))
         @printf("\n== %s, form %s, k %g, reach %d  (%s)\n", size_, form, k, reach, dir); outs = []
         for (seed, f) in sort!(collect(G[key]); by=first)
             length(f) == 2 && all(x -> nstates(p, x) >= 15, values(f)) || (println("  seed $seed: fewer than 15 states in a start: ", join(("$s $(nstates(p, x))" for (s, x) in sort!(collect(f); by=first)), ", ")); continue)

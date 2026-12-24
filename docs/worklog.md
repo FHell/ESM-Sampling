@@ -21,8 +21,14 @@ concrete next steps. Update it at the end of every work session.
 - E58 / H39 so far: at optimal capacities the scores mix at 40 and 76 nodes; the slowest total needs about twice the passes.
 - E59 (`barrier/scripts/far_moments.jl`): far moments meet their rule with 8 common responses per region (work of the chains 0.19 of followers anywhere). E60 / H40 (do these directions keep the passes) is paused before any run: the theory session's round with a Gaussian second step (theory/22, X13) needs no directions and goes first as E61.
 - E61 / H40: rounds with a Gaussian second step (theory/22) built (`barrier/src/gauss.jl`, 23df111); about 80 % of the draws accepted at $k=30$ on the real 40 nodes from arrived states; 32 runs submitted. The kink of the form without burning is treated exactly by drawn limits. Far starts need a damped warm-up (to be built).
+- H39 at 76 nodes complete: at optimal capacities the slowest of the five needs 35 ± 23 and 37 ± 9 passes (ample capacities 17), all scores of both seeds agree between the far starts.
+- H40 so far (seed 1): at $k=34$, $\alpha=0.85$ the slowest of the five takes 14 ± 7 rounds (burning) and 23 ± 7 (without), as the line draws, at 0.9 s per round and 94 % accepted. The damped warm-up works from tilted centres and fails from the old far starts.
+- E62 (`barrier/scripts/coupled.jl`): two chains with equal random numbers come close at $k=34$ (0.3 standard deviations) but do not meet, since about every 12th round only one of them accepts; $k=40$ running. H41 (warm-up from tilted centres, and these pairs) submitted; its two pair lines crashed on an argument and were rerun by hand (4154569).
+- E63 / H42 (346f16a): limits of store levels that the other limits imply get no variable; 0.885 instead of 0.945 accepted in trials. Submitted.
+- The 20 random directions of all tables since stage C consist of voltage angles only (their nominal scale is far below their spread); they say nothing on levels or outputs.
+- E64 stated: conjugate gradients in place of the factor of the year, for 76 and 256 nodes; being built.
 - Way of working (user, 2026-12-24): new moves are first put to the theory session, which decides on priorities; this session tries handcrafted ideas, implements and runs the large experiments.
-- **Open:** judge H35 (1 024 × 64 running), H36 (seeds 3, 4 at 256 nodes), H39 (76 and 256 nodes, 3 h), H40 (E61), then the damped warm-up, E62 and conjugate gradients for 76 and 256 nodes; H32's 256-node exchange arms (lines 13, 14 still running).
+- **Open:** judge H40 (E61), H41 (E62 and warm-up), H42 (E63), H36 (seeds 3, 4), H39 (256 nodes, 3 h), H35 (1 024 × 64), H32's 256-node exchange arms (lines 13, 14); build E64.
 
 ## 2026-12-23 (login01): file limit of the project folder
 - From about 18:20 no new file could be created under `/p/projects/coen` ("No space left on device"): the group folder held 20 971 505 files, 15 below 20 × 1024 × 1024, presumably its limit (`df -i /p/projects/coen`); this project held about 290 000 of them.
