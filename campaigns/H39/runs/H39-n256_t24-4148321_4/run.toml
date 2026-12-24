@@ -1,0 +1,39 @@
+[[attempt]]
+run_id = "H39-n256_t24-4148321_4"
+campaign = "H39"
+config = "campaigns/H39/configs/n256_t24.toml"
+config_sha = "52f3d7bb2ce9294b"
+commit = "5e0074560691f73829923f37ebf71a083bcfc795"
+julia = "1.12.2"
+data = "data/processed/model256.h5"
+data_sha = "d7f23a81cb785a4c"
+mode = "script"
+reactant = "cpu"
+command = "julia --project=device -t 16 barrier/scripts/extract_c.jl /p/tmp/hellmann/esm/runs/H39/H39-n256_t24-4148321_4/config.toml /p/projects/coen/esm/campaigns/H39/data/n256_t24.jls capacities=lp"
+job_id = "4148321"
+array_task = "4"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c14"
+cpus = 16
+threads = "julia 16, blas 1, omp 1, lp 16"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-12-24T08:13:31+01:00"
+end = "2026-12-24T09:31:58+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "01:18:27"
+max_rss = ""
+total_cpu = "00:00:00"
+energy_j = "0"
+outputs = [
+    "config.toml 521",
+    "run.toml 907",
+    "config.orig.toml 589",
+    "run.log 13464",
+]
+
