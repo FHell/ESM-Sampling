@@ -1,0 +1,21 @@
+# Campaign H41 (docs/campaigns.md, row H41; ledger E61, E62). CPU only, weather 2013, fixed capacities, real 40 nodes x 24 h.
+id = "H41"
+question = """
+Lines 1-4: do the Gaussian rounds arrive by themselves from far starts once a damped warm-up has made the start? Lines 5, 6: do two chains with the same random
+numbers meet in every coordinate when refusals are rare (k = 40)?"""
+design = """
+Lines 1-4: stage_c.jl round=gauss, k = 34, alpha = 0.85, warm=damped init=tilt (starts: centres of two costs tilted in opposite directions, then damped rounds until five
+running need no shortening), burning form (1, 2) and without burning (3, 4), 7 000 exact rounds. Lines 5, 6: coupled.jl, form without burning, seeds 1, 2, k = 40, alpha = 0.85,
+50 damped rounds for both chains, 1 200 rounds."""
+rules = """
+Arrival as in H36 (both starts agree within three errors in the five), counted from the first warm-up round. Coupled chains: X15 of theory/NEXT_EXPERIMENTS.md, unchanged."""
+known = """
+Trials on login01 (2026-12-24): the warm-up takes 46 / 5 (burning) and 39 / 5 rounds; from the far starts A, B of H35 it does not end within 300 rounds. Coupled at k = 34:
+smallest root mean square 0.30 in 400 rounds, about every 12th round only one chain accepts."""
+list = "campaigns/H41/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H41"
+prepare = "Uses the problem of H35, /p/projects/coen/esm/campaigns/H35/data/n40_t24.jls, and as spreads the kept states of H36."
+submit = "sbatch --array=1-6 -c 4 --time=6:00:00 hpc/jobs/cpu_array.sbatch H41 campaigns/H41/list.txt"
+estimates = "2.1 h per run for lines 1-4, 45 min for lines 5, 6, on 4 threads; about 35 core-hours."
+analysis = "table_r.jl 100 /p/tmp/hellmann/esm/runs/H41 burn (and net); the logs of lines 5, 6."
+collect = "bash hpc/collect.sh H41"

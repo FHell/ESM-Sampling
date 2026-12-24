@@ -139,12 +139,16 @@ function draw_pair(rng, S::StoreLines)
     return s, l, c1 & can, g1 & gas, c2 & can, g2 & gas
 end
 
-"T pairs for every store; the result does not depend on the number of threads."
-function pairs!(C::Chain, P::PairMoves; ntask=C.ntask)
+"""
+T pairs for every store; the result does not depend on the number of threads. own: a generator for every pair instead of one per group: then a draw that is
+repeated or left out, which depends on the state, does not shift the random numbers of the pairs after it (chains with equal random numbers, scripts/coupled.jl).
+"""
+function pairs!(C::Chain, P::PairMoves; ntask=C.ntask, own=false)
     run_chunks(min(ntask, length(P.groups)), length(P.groups)) do g, _
         rng = keyed(C.seed, C.round, 1 << 29, g)
         tests = @view P.tests[:, :, g]
-        for (i, S) in enumerate(P.groups[g]), _ in 1:P.draws
+        for (i, S) in enumerate(P.groups[g]), j in 1:P.draws
+            own && (rng = keyed(C.seed, C.round, 1 << 27, (P.slot[g] + i - 2) * P.draws + j))
             c = P.cost[P.slot[g]+i-1]; isempty(S.dump) ? pair!(C, S, c, draw_pair(rng, S)..., rng) : pair_net!(C, S, c, draw_pair(rng, S)..., rng, tests)
         end
     end

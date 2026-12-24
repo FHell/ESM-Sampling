@@ -467,6 +467,12 @@ end
             j = BR.judge(["cost"], X; burn=1000)[1]; se = j.sd * sqrt(max(j.τ, 1) / 58000)
             @printf("\n   B2 T = 8, k %d alpha %.2f: excess cost %.0f +- %.0f EUR, exact %.0f, tau %.1f\n", k, al, j.mean, se, ex, j.τ); @test abs(j.mean - ex) < 4se + 300
         end
+        for x0 in ref.starts                               # from a far start every exact draw is refused; the damped warm-up brings it in
+            C = BR.Chain(pl, x0; k=20, seed=70, ntask=1, shifts=BR.level_shifts(sys)); G = BR.Gauss(C; alpha=0.7); for _ in 1:20; BR.step!(G); end; far = G.accepted; G.accepted = G.done = 0
+            C = BR.Chain(pl, x0; k=20, seed=70, ntask=1, shifts=BR.level_shifts(sys)); G = BR.Gauss(C; alpha=0.7); q = 0; r = 0; while q < 5 && r < 300; q = BR.damped!(G).calm ? q + 1 : 0; r += 1; end
+            hold = maximum(abs, BR.slacks(pl.P, BR.coordinates(C)) .- BR.distances(C)); for _ in 1:200; BR.step!(G); end
+            @printf("   far start: %d of 20 exact draws accepted; damped warm-up %d rounds, then %.2f of 200 accepted\n", far, r, G.accepted / 200); @test r < 300 && hold < 1e-6 && G.accepted > 150
+        end
         # the kink as walls: a store that cannot charge and release at once, exaggerated kinks, against the transfer matrix
         d = tiny_problem([60.0, 70.0, 5.0, 65.0], [27.0], [72.0], [2 / 3], [0.5], [4.0]; c_dump=300.0, smc=0.01); R = BR.real_system(d; burn=false); sys = R.sys; P = BR.weigh(sys, "zero"); pl = BR.Plan(P; order=sys.order); PM = BR.PairMoves(pl, sys.lines)
         ex, coarse = exact_net(d, 486), exact_net(d, 162); ks = sort!(collect(keys(ex))); for k in ks; ex[k] += (ex[k] - coarse[k]) / 8; end; S = only(sys.lines); w0 = BR.Chain(BR.LocalPlan(sys, P), BR.from_device(R, d.states[1], 1; inner=0.05); k=4, seed=9, ntask=1); for _ in 1:200; BR.step!(w0, 1); end; x0 = BR.coordinates(w0)

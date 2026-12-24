@@ -1,0 +1,6 @@
+campaigns/H41/configs/n40_t24.toml script barrier/scripts/stage_c.jl A 34 7000 seed=1 round=gauss alpha=0.85 warm=damped init=tilt burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H41/configs/n40_t24.toml script barrier/scripts/stage_c.jl B 34 7000 seed=1 round=gauss alpha=0.85 warm=damped init=tilt burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H41/configs/n40_t24.toml script barrier/scripts/stage_c.jl A 34 7000 seed=1 round=gauss alpha=0.85 warm=damped init=tilt form=net burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H41/configs/n40_t24.toml script barrier/scripts/stage_c.jl B 34 7000 seed=1 round=gauss alpha=0.85 warm=damped init=tilt form=net burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H41/configs/n40_t24.toml script barrier/scripts/coupled.jl 1 k=40 rounds=1200 warm=tilt:50 dir=/p/tmp/hellmann/esm/runs/H41/coupled_k40
+campaigns/H41/configs/n40_t24.toml script barrier/scripts/coupled.jl 2 k=40 rounds=1200 warm=tilt:50 dir=/p/tmp/hellmann/esm/runs/H41/coupled_k40

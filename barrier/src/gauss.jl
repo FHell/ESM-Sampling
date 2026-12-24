@@ -183,6 +183,29 @@ function step!(G::Gauss)
 end
 
 """
+One round of the damped warm-up (theory/22 §22.5): a damped Newton step with noise, for a start whose Gaussian mean lies beyond a limit. The step of the mean is
+shortened so that no distance (walls included) loses more than `part` of itself by it; y is taken if it is inside, without the test by w. NOT exact: it makes
+the start only. No shifts, no pairs: alone they carry a far state further off. Returns whether y was taken, the factor theta of the step, and whether the
+step would have needed no shortening with `calm` in place of `part`, and the limit that decided theta (order of the polytope; 0: a wall).
+"""
+function damped!(G::Gauss; part=0.5, calm=0.9)
+    C = G.C; pl = C.pl; al = G.alpha; v, w = G.v, G.w; C.round += 1; C.pass = 1; C.round > 1 && refresh!(C); auxiliaries!(G)
+    C.lost += factor!(C, Mx -> add_walls!(Mx, G.W, G.S.k)); normals!(G.xi, C, C.round, (1 << 28) + 1)
+    force!(v, C, G.t, G.W, G.W.t); forward!(v, C); backward!(v, C); w .= sqrt(1 - al^2) .* G.xi; backward!(w, C)      # v: xh - x, w: the noise
+    row(z, a) = (e = 0.0; @inbounds for q in pl.Ap[a]:pl.Ap[a+1]-1; e += pl.Av[q] * z[pl.Ai[q]]; end; e)
+    W = G.W; on = findall(!=(0.0), W.h); wall(z, q) = W.h[q] / G.S.k * (z[W.j[q]] - z[W.i[q]])                         # change of the wall's t
+    m, at = findmax(a -> -row(v, a) / C.u[a], eachindex(C.u)); mw = maximum(q -> -wall(v, q) / W.t[q], on; init=0.0); need = (1 + al) * max(m, mw, 1e-300)
+    theta = min(1.0, part / need); w .+= (theta * (1 + al)) .* v
+    for a in eachindex(C.u); G.un[a] = C.u[a] + row(w, a); end
+    ok = minimum(G.un) > 0 && all(q -> W.t[q] + wall(w, q) > 0, on)
+    if ok
+        for a in eachindex(C.u); G.t[a] = C.r[a] / G.S.k * G.un[a]; G.z[a] = to_score(G.S, G.t[a]); end
+        C.x .+= w; C.u .= G.un
+    end
+    return (; ok, theta, calm=need <= calm, at=mw > m ? 0 : pl.lperm[at])
+end
+
+"""
 The minimum of beta c.x - sum log u(x) (weight 1 per limit) by Newton steps from C.x, with the factorisation of the rounds; c in the order of the polytope's
 coordinates, kinks left out. Step: the minimum on the line, at most 0.95 of the way to the nearest limit. Stops at decrement^2 <= tol. Returns the number of steps.
 """
