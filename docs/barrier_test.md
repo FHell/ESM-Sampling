@@ -296,6 +296,24 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - $D$ with the weights of one round as it is run: whole-path shift, $T$ pairs per store in the law of `draw_pair`. Reported besides: $C(V)$ without the pairs, without the shift, and the worst function in words.
 - *Ours, beside X2's prediction:* $C(V)$ at 256×64 within a factor 1.5 of 16×64 (65 %); the worst function is a level pattern of the seasonal stores, not a flow (60 %).
 
+**Results (2026-12-24, 06:55).** `barrier/scripts/worst_ratio.jl`; output `results/barrier/e55/report.txt` (not versioned). Checked against dense solves, quadrature, a box with known answer, and the pairs' intervals. $C(V)$, the function found on one start and evaluated on the other; mean over three grids (real: two seeds), error the larger of grids and blocks:
+
+| | 16×64 | 64×64 | 256×64 | 64×256 | 16×1 024 | real, 40 nodes | 76 nodes |
+|---|---|---|---|---|---|---|---|
+| **seasonal** | 1.98 ± 0.12 | 2.48 ± 0.14 | 1.98 ± 0.07 | 3.05 ± 0.09 | 4.35 ± 0.33 | 2.17 ± 0.17 | 1.69 ± 0.11 |
+| **short** | 2.06 ± 0.11 | 2.45 ± 0.08 | 1.96 ± 0.12 | 2.79 ± 0.48 | 3.18 ± 0.46 | | |
+| seasonal without the pairs | 2.6 | 3.3 | 2.5 | 4.4 | 7.2 | 14 | 13 |
+| seasonal without the shift | 2.1 | 3.5 | 2.4 | 3.1 | 18.6 | 105 | 216 |
+| short without the pairs | 2.6 | 3.3 | 2.6 | 4.7 | 10.0 | | |
+
+- **No function with a large ratio was found**: at most 4.4, where the rule allows 20.
+- **In $N$ the conjecture is supported on $V$:** growth 1.00 ± 0.07 and 0.95 ± 0.08 from 16 to 256 nodes, 0.78 ± 0.08 from 40 to 76 real nodes.
+- **In $T$ undecided:** 2.2 ± 0.2 (seasonal) and 1.6 ± 0.2 (short) over a factor 16 (supported up to 1.5, refuted from 3). Slow growth is not excluded; one more factor in $T$ would tell. The passes grow less (1.3 and 1.2, E52).
+- **Both store moves are needed.** Without the shift or without the pairs the ratio grows with $T$ and reaches 13 to 216 on the real grids.
+- *The worst function:* on the small grids and at 16×1 024 a neighbouring part of the grid holds more energy at one time of the year and less gas burns there; at 256×64 no component stands out. On the real grids the total level of reservoir hydro, alternating in sign from eighth to eighth: a pattern of about a quarter of a year.
+- Predictions: X2's range 2 to 8 right within the errors, its growth below 1.5 over the whole range wrong in $T$; growth without the shift and without the pairs right. Ours for $N$ right; "a level pattern, not a flow" right on the real grids, half right on the others.
+- Limits: 51 functions at 16 nodes instead of 67 (two quarters have no store; the same 51 functions give the same growth); on the real grids only 220 states per start, about 3 per function, so their numbers may be too low. A measured $C(V)$ is a lower bound for the constant. 256 real nodes left out (162 s per factorisation).
+
 ### Random reach: settings and rules, stated before the code and the data (E56, 2026-12-24, 05:20)
 **Why.** On unfinished runs of H36 a fixed short reach is paid for in passes on the real 256 nodes: slowest of the five observables 47 (reach 4), 98 (2), 144 (1), 181 (0) against about 15 with followers anywhere, while at 76 nodes reach 4 and 2 need 20 and 28 against 15. So the reach would have to grow with the grid, and the seconds per independent sample come out nearly equal for every reach (about 100 s at 256 nodes). What is slow at short reach are gas, dump and pumped storage: exchanges over long distances, of which there are few kinds. Perhaps a few long directions per round are enough.
 
