@@ -1,11 +1,12 @@
 # 25. Two chains with the same random numbers
 
-2026-12-24. Status: measurements on toys (`scripts/check_coupling.py`, `check_coupled_kink.py`, up to 100 s) and one formula. No theorem.
+2026-12-24. Status: measurements on toys (`scripts/check_coupling.py`, `check_coupled_kink.py`, `check_memory_bound.py`, up to 10 min), one formula, and one short proposition (25, read by nobody else). No theorem on the speed.
 
 ## In short
 - Two chains of the Gaussian rounds (22) that start far apart and use **the same random numbers** approach each other in **every** coordinate: flows, units, levels. On the toy networks their distance falls by $e$ in 30 to 50 rounds at $\alpha=0.8$, for 24, 96 and 384 steps alike.
 - That is a stronger statement than relaxation times of chosen observables, needs no statistics, and costs two short runs. **Recommended as a standard test of the real system.**
 - What disturbs it are refusals: if only one of the two draws is accepted the chains separate again. So $k$ should be a little larger for this test, and the solves refined (22 §22.10): most refusals in the first runs were round-off.
+- **The same pairs give the memory of every quantity** (§25.6, Prop. 25): the correlation over $t$ rounds is the mean of $\Delta_0\Delta_t$ over that of $\Delta_0^2$, $\Delta$ the difference of the chains, whether they meet or not. One pair of 200 rounds gives the mean relaxation time of all coordinates within 3 to 12 %.
 - **Not every exact move suits the test** (§25.5, added later): on the real system the random pairs in time between the rounds kept the chains apart; on toys the kink of the form without burning does. There the distance stops falling although nothing is slow.
 
 ## 25.1 The test
@@ -67,3 +68,38 @@ Large reservoirs have no pump and no kink. In the real pairs the signs are oppos
 **Outcome (H44, 2026-12-24, 15:10): neither is the main cause.** With exact solves refusals are rare, and the distance still stops, at 0.20 in the form that can burn (no kink) and 0.245 without burning. My prediction (below 0.1 within 300 rounds in the burning form, 70 %) has failed. The measuring session found the cause: **the $T$ random pairs in time per store** between the rounds. Without them after round 150 the distance falls from 0.20 to 0.04 by round 330, the median to $4\cdot10^{-4}$. An exact draw on an interval copies the difference at its tightest limit to all coordinates of its direction, so it can enlarge the largest difference, while the Gaussian draw averages differences. I could not reproduce the effect: $T/4$ stretches of levels per store on the networks of §25.1, and up to $4T$ on the single store above, do not stop the chains; the real pairs also touch release, gas and dump at both ends. Pairs are not needed for the theorem and hardly for the rounds (22 §22.4), so leave them out. **Formal test (H46, 2026-12-24): without the pairs the chains of the real 40 nodes × 365 meet** in the form that can burn: both pairs, root mean square 0.004 and 0.012, every single coordinate within 0.16 and 0.41 of its spread, below 0.1 after 210 and 230 rounds. The rule of X15 is met. Without burning a small rest stays (0.04, largest 1.6 and 1.7), without any refusal: the kink of point 1, as in the toy but much smaller.
 
 *Also seen:* on a single interval chains with equal numbers meet fastest at $\alpha=0.7$ (after 100 rounds a median distance of $10^{-6}$, at 0.85 $10^{-4}$, at 0.95 0.08). For this test $\alpha=0.7$ is the better choice.
+
+## 25.6 The memory of every quantity from pairs of chains
+(Added 2026-12-24.) The pairs say more than whether chains meet.
+
+**Proposition 25.** *Let a chain be $Z_{t+1}=\Phi(Z_t,\omega_{t+1})$ with equilibrium $\pi$. Start $X_0,Y_0$ in equilibrium, independent of each other and of the random numbers $\omega$, and give both the same $\omega$. For any $f$ with finite variance let $\Delta_t=f(X_t)-f(Y_t)$. Then*
+$$\mathbb E\,\Delta_0\Delta_t=2\,\mathrm{Cov}\big(f(X_0),f(X_t)\big),\qquad |\mathrm{corr}_f(t)|\le\Big(\frac{\mathbb E\Delta_t^2}{\mathbb E\Delta_0^2}\Big)^{1/2}.$$
+
+*Proof.* $Y_t$ is a function of $Y_0$ and $\omega$, hence independent of $X_0$: $\mathbb Ef(X_0)f(Y_t)=(\mathbb E_\pi f)^2$, and the same with $X,Y$ exchanged. Multiply out. The second part is Cauchy–Schwarz. $\square$
+
+- **The equality needs no meeting.** It holds whatever keeps the chains apart: refusals, the kink, random pairs in time, walls left out. It only gets noisier. The bound does need that they approach.
+- **One curve bounds all.** The distance of §25.1, divided by its starting value 1.4, bounds the correlations of the coordinates in the mean square. So the plateau of 0.04 in H46 without burning is a good result: a typical coordinate has a correlation of at most 0.03 after 500 rounds. The plateau of 0.25 with pairs already said "at most 0.18". (A reading, not a strict bound: those chains started from tilted states, not from equilibrium.)
+- *Conditions:* independent starting states from equilibrium, for example states of two long runs, far enough apart in time. $f$ a function of the state; not a quantity computed with the random numbers of the round, such as a price sum (it shares $\omega_1$ with the other chain). The common $t$ at the start is allowed, since $t$ is independent of the state. The random numbers must not depend on the states: no couplings that choose them to make the chains meet.
+- *Known?* Bounds on the distance to equilibrium from chains with a time shift: Biswas, Jacob, Vanetti 2019 ([1905.09971](https://arxiv.org/abs/1905.09971)), Biswas and Mackey ([2112.03152](https://arxiv.org/abs/2112.03152)); variances of averages from chains that *meet*: Douc, Jacob, Lee, Vats ([2206.05691](https://arxiv.org/abs/2206.05691)) (abstracts read). The equality above is elementary; one search did not find it.
+
+**Test** (`scripts/check_memory_bound.py`, 16 nodes × 24, 24 pairs of 200 rounds, against a chain of 8 000 rounds):
+
+| round | 1 | 2 | 5 | 10 | 20 | 30 | 50 | 100 |
+|---|---|---|---|---|---|---|---|---|
+| mean correlation of all 1 224 coordinates, measured | 0.866 | 0.716 | 0.338 | 0.135 | 0.054 | 0.023 | 0.002 | 0.001 |
+| from the pairs, equality | 0.874 | 0.725 | 0.331 | 0.124 | 0.053 | 0.020 | 0.003 | 0.000 |
+| from the pairs, bound (rms) | 0.93 | 0.84 | 0.59 | 0.41 | 0.25 | 0.15 | 0.07 | 0.01 |
+
+- The noise of the equality **dies out with the distance**, because $\Delta_t\to0$. A long chain has a floor (0.02 to 0.03 per coordinate here), which is why its $\tau$ needs a window and has errors of 25 to 50 %. The same agreement at 96 steps, with scarce gas, and at 49 nodes. With walls left out the distance stops at 0.2, and the equality still falls to 0.000.
+- The bound is loose: 2 to 4 times $\tau$.
+- **One pair is enough for the mean over many coordinates**, and the larger the system the better. Mean $\tau$ of all coordinates, and the scatter from one pair of 200 to 250 rounds to the next:
+
+| nodes × steps (stores of 6 steps, all walls) | 16 × 24 | 49 × 24 | 100 × 24 | 16 × 96 | 16 × 384 |
+|---|---|---|---|---|---|
+| mean $\tau$ | 11.0 | 14.5 | 14.2 | 15.3 | 18.5 |
+| scatter of one pair | 1.3 | 1.7 | 1.1 | 0.4 | 0.5 |
+| with walls left out | 10.9 | | | 13.2 | 14.7 |
+
+- With stores that grow with the horizon (20 and 60 steps at 96 and 384): 12.4, 12.7. Without reflections ($\alpha=0$, 16 × 96) 95 instead of 15.
+- *Not better than a long run:* for a single quantity one pair gives one noisy number; the contrast of the half years needs some 20 pairs. The slowest hundredth of the coordinates also needs many pairs (31, 69, 135 at 24, 96, 384 steps with 24, 12, 6 pairs; it grows, how much of that is noise I cannot say).
+- **Use:** growth with the size of the system, for each kind of coordinate, from a few hundred rounds instead of 7 000, with errors of a few per cent instead of a quarter: X20 in [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md).

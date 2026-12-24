@@ -1,7 +1,7 @@
 # Next steps: approaches, and the experiments that would decide between them
 
 2026-12-24. For an agent that sets up the experiments and does not know the earlier conversations. Rules of the project: [../CLAUDE.md](../CLAUDE.md). The mathematics: [HANDOVER.md](HANDOVER.md). The running test of the new sampler: [../docs/barrier_test.md](../docs/barrier_test.md) (E51). The present sampler: [../docs/move_ladder.md](../docs/move_ladder.md).
-The labels X0 to X19 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
+The labels X0 to X20 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
 All predictions and rules below were written before the data. They are not edited afterwards; outcomes go below them.
 
 ## In short
@@ -77,6 +77,7 @@ I and II belong together: I alone stops at about 1 000 nodes. III is the fallbac
 | **X17** | long capacity steps at two temperatures | the solver of E64, prices of X14 | one run of some 10 000 rounds per setting | IV, after the solver |
 | **X18** | one exact draw per link and step | a table links × lines | small | only with free line or link capacities |
 | **X19** | near-optimal capacities from the solver of E64, capacities inside its blocks | E64's code plus a border per block | minutes per year | VI; also starts and capacities for other runs |
+| **X20** | growth of the relaxation with the system, from pairs of chains with equal random numbers | arrived states of H45, H47; the script of E62 | minutes per size | I, **the growth question itself** |
 
 ### X0. Additions to the 40-node test (E51, stage C)
 Its settings and rules are fixed and stay as they are. To add before the long runs start (the script keeps the last state only):
@@ -335,12 +336,27 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 
 **Rule.** *Good* if 256 nodes take less than 30 minutes on 16 threads and the cost is where the first prediction puts it. *Not good* above 200 iterations in the median, or if they more than double from 40 to 256 nodes. **When:** after H45 and H47; it needs no new decision about the ensemble, and capacities made this way are ordinary input for all other runs.
 
+### X20. Growth from pairs of chains
+**Question.** How do the relaxation times grow from 40 to 256 nodes and from 365 to 2 920 steps, *for each kind of coordinate*, with errors small enough to decide? ([25](25_same_numbers.md) §25.6, Prop. 25; added 2026-12-24, before any data.) The long runs give the slowest of five totals with errors of 25 to 50 %, and rules on ratios are met or missed by the error.
+
+**Set-up.** The rounds of H45 without random pairs, both forms, the same $k$ and $\alpha$ as there. Four pairs per system, 300 rounds. Starting states: arrived states of H45 (later H47), the two of a pair from different runs, or at least 500 rounds apart in one run. Equal random numbers, **including** those that are not needed. Per round and kind of coordinate (levels of reservoirs, hydrogen, pumped storage, batteries; charging; gas; flows; angles), with the spread $\sigma_i$ from the long run:
+$$c(t)=\operatorname*{mean}_i\frac{\Delta_{0,i}\Delta_{t,i}}{2\sigma_i^2},\qquad d(t)=\Big(\operatorname*{mean}_i\frac{\Delta_{t,i}^2}{2\sigma_i^2}\Big)^{1/2}.$$
+Report $\tau=1+2\sum_{t\ge1}c(t)/c(0)$ and the round where $d$ has fallen by $e$; error from the scatter of the four pairs. For the capacity scores the same with a score that is a function of the state (the score along the unit's own line, 15), not the price sums of the round.
+*Check first at 40 nodes* that $\tau$ of each kind agrees with the mean over that kind from H45's long runs.
+*Cost:* 2 × 4 × 300 rounds, at 256 nodes about 25 minutes on 16 threads.
+
+**Prediction.** Agreement at 40 nodes within 15 % (75 %). Error of every ratio of sizes at most 10 % (70 %). Growth from 40 to 256 nodes at most 1.3 for every kind (60 %), from 365 to 2 920 steps at most 1.5 (60 %; toys: 1.3 to 1.7 over a factor 16 in the steps when stores stay short).
+
+**Rule.** *Compatible with logarithmic growth* if every kind stays within the allowed ratios of H35 (1.7 in $N$, 1.8 in $T$) by more than two errors. *Not* if one kind exceeds them by two errors; then that kind names the problem. This does not replace the single contrasts between seasons and regions, for which the long runs remain.
+
 ### Rounds at optimal capacities (H47, proposed by the measuring session)
 Line draws at the optimal capacities are slow in the contrast of the pumped storage: 36 to 42, 80 and 121 passes at 40 nodes, 256 nodes and 3 h, against 22, 30, 23 with ample gas (H39).
 
 **What the theory says** (2026-12-24, before data). A line draw moves one store and a few partners. When gas is scarce, few units have room in the dear steps, so moving energy there means moving other *stores* against it: the wanted direction is a joint one of many stores and steps, and a line meets a wall in it soon. A Gaussian round draws all of them at once and does not care how many units a direction has. What slows a round is a direction held by many limits of similar room (26 §26.6), and scarcity does not add such limits. *Toy* (`check_gauss_network.py`, gas at 1.2, 0.35, 0.25 of the load, $k=30$): the contrast of the stores over the half years and left–right takes 30, 29, 21 rounds (16 nodes × 96) and 22, 22, 19 (49 × 48).
 
 **Prediction.** Pumped storage contrast with the rounds at optimal capacities at most 1.5 times its rounds with ample gas at 40 nodes (70 %), at most 2 times at 3 h (60 %). Seconds per independent state of it at most a tenth of the line draws' at 256 nodes (65 %).
+
+**My explanation does not hold** (checked by the measuring session on the states of H39, 2026-12-24, before data of H47). The slow part is not a joint direction of many stores: the pumped stores move nearly independently, differences between them are fast (4 to 9 passes with ample, 10 to 24 with optimal capacities), and *the store with the largest spread alone* takes as long as the sum (46, 57, 108, 120 passes against 16, 11, 45, 21). *So:* one large store, whose energy moves between seasons in portions that its partners' room allows. With scarce gas that room is smaller, and the number of draws grows like (size of the store/portion)². A round has no portions, so the prediction stays as it is, now for a better reason, and single large stores are what to watch.
 
 ### X13. Rounds with a Gaussian second step
 **Question.** Does one Gaussian draw of the whole year per round ([22](22_gaussian_rounds.md)) replace all line draws on the real system? (Added 2026-12-24. **Before more work on far directions:** it needs no directions, so if it works, E59, E60 and X11 are no longer needed.)
