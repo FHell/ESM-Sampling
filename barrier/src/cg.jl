@@ -1,0 +1,379 @@
+# The Gaussian round (gauss.jl) without the factor of the year: conjugate gradients on the exact matrix, and an accept test that contains the residual
+# (theory/22, Prop. 19; experiment E64). Exact at any accuracy of the solve; the accuracy decides the acceptance only.
+#
+# Given rho: M = A'WA, W = k rho^2, kap = (1 + alpha) / (1 - alpha). Per limit draw s = sqrt(k) rho u(x) + sqrt(kap) n, n normal. Let f be ANY function of (rho, s),
+# y = f - x, U = A f + 2 a0 = u(x) + u(y), and R the residual of (1 + 1/kap) M f = 2 (h + v / kap) in the form
+#       R = A' e - 2 beta c,   e = sqrt(k) rho (2 sqrt(k) + 2 s / kap - (1 + 1/kap) sqrt(k) rho U);
+# accept with min(1, exp((y - x).R / 2) w(y) / w(x)), (y - x).R = sum (u(y) - u(x)) e - 2 beta c.(y - x).
+#
+# Why it is exact. The factor of the joint density that holds x is that of Prop. 19: x enters the law of s only through v = A'(sqrt(k) rho s) (up to a0). Given (rho, s) the map
+# x -> f - x is its own inverse, as long as f is the same from both sides. Solving for y - x from the start 0, as one would to save digits, is NOT allowed: it is
+# the start f = 2x. Starting y - x from f0 - 2x is allowed on paper, but there round-off depends on x, and conjugate gradients amplify it up to the size of the error left.
+# So `solve!` gets rho, s and fixed data, no x and no u: f is the same number, bit by bit, from both sides, whatever the solver does and wherever it stops.
+# No digits are lost all the same, because the noise is kept per limit (s) and not per coordinate (v): every e is a sum of terms of order sqrt(k), while
+# M x would be 1e20 at a limit with u = 1e-8. R comes from U in every iteration, not from a recursion. A limit without a variable has rho = 0: no term anywhere.
+# The start f0 = 2 `ref`, ref any fixed state (`Gauss` takes the one it is made with). The iterations are counted by an error estimate from rho and s.
+#
+# Preconditioner P = the exact elimination of each step's own coordinates (factors of local.jl), then for the levels
+# separate yearly chains with joint blocks for the stores of a region (theory/18, Prop. 17). P is symmetric positive definite whatever pivots a factor lost.
+# But a lost pivot is a soft direction that P takes for stiff: conjugate gradients then do not see its error, and nothing is accepted. So a step in which cancellation has
+# eaten digits (one limit at 1e-7 MW is enough) is factored again with twice the digits, and a pivot of a chain is computed again as a sum over the steps. In the worst of these
+# steps G = A_x'W A_levels loses the digits too; there the answers Y = -H^-1 G are kept, refined once, and used in place of G: P^-1 = H^-1 + (Y, 1) S^-1 (Y, 1)'.
+# region >= the number of store nodes: one block, P = M: the exact factor of the year in another order (refinement only).
+
+"A by rows (Plan) and by columns, for products on several threads. Sums over fixed pieces: they do not depend on the threads."
+struct Matrix2
+    pl::Plan; cp::Vector{Int}; ci::Vector{Int}; cv::Vector{Float64}
+end
+function Matrix2(pl::Plan)
+    m = length(pl.a0); I = zeros(Int, length(pl.Ai)); for a in 1:m; I[pl.Ap[a]:pl.Ap[a+1]-1] .= a; end
+    B = sparse(I, pl.Ai, pl.Av, m, length(pl.bc)); return Matrix2(pl, B.colptr, B.rowval, B.nzval)
+end
+const PIECES = 64
+piece(n, i) = (n*(i-1))÷PIECES+1:(n*i)÷PIECES
+pieces(f, nt) = run_chunks((i, _) -> f(i), nt, PIECES)
+function psum(f, nt, n)
+    s = zeros(PIECES); pieces(nt) do i; v = 0.0; @inbounds @simd for j in piece(n, i); v += f(j); end; s[i] = v; end
+    return sum(s)
+end
+rows!(y, B::Matrix2, x, nt) = pieces(nt) do i
+    pl = B.pl; @inbounds for a in piece(length(y), i); s = 0.0; for q in pl.Ap[a]:pl.Ap[a+1]-1; s += pl.Av[q] * x[pl.Ai[q]]; end; y[a] = s; end
+end
+columns!(z, B::Matrix2, y, nt) = pieces(nt) do i
+    @inbounds for j in piece(length(z), i); s = 0.0; for q in B.cp[j]:B.cp[j+1]-1; s += B.cv[q] * y[B.ci[q]]; end; z[j] = s; end
+end
+
+"""
+The factor by rows as `factor_rows!`, but a pivot below 1e-9 of its diagonal, in which cancellation has eaten the digits, is computed anew: repair!(v, j) gets the direction
+v = L^-T e_j sqrt(pivot) (v[j] = 1, on first[j]:j) and returns v'M v; column(j, i) then v'M e_i, for the rest of the column. A direction with v'M v = 0 is dropped as before.
+"""
+function factor_repaired!(S::Symbolic, Mx, Lx, dropped, which, x, v, repair!, column)
+    bad = 0; again = 0
+    @inbounds for k in which
+        dg = d0 = Mx[S.Lp[k]]
+        for q in S.Rp[k]:S.Rp[k+1]-1; x[S.Rj[q]] = Mx[S.Rpos[q]]; end
+        for q in S.Rp[k]:S.Rp[k+1]-1
+            j = S.Rj[q]; e = S.Rpos[q]; l = dropped[j] ? Lx[e] : x[j] / Lx[S.Lp[j]]; x[j] = 0.0      # dropped: this column was filled below
+            @simd ivdep for p in S.Lp[j]+1:e-1; x[S.Li[p]] -= Lx[p] * l; end
+            dg -= l * l; Lx[e] = l
+        end
+        dropped[k] = !(dg > 1e-9 * d0)
+        if dropped[k]
+            Lx[S.Lp[k]] = 1.0; column!(v, 0, S, Lx, k); dg = repair!(v, k); again += 1; ok = isfinite(dg) && dg > 0; ok || (bad += 1; dg = d0)
+            for p in S.Lp[k]+1:S.Lp[k+1]-1; Lx[p] = ok ? column(k, S.Li[p]) / sqrt(dg) : 0.0; end
+        end
+        Lx[S.Lp[k]] = sqrt(dg)
+    end
+    return bad, again
+end
+"A number of twice the digits: hi + lo."
+struct Twice; hi::Float64; lo::Float64; end
+Twice(a::Float64) = Twice(a, 0.0)
+@inline tidy(a, b) = (s = a + b; Twice(s, b - (s - a)))      # |a| >= |b|
+@inline function Base.:+(x::Twice, y::Twice)
+    s = x.hi + y.hi; z = s - x.hi; e = (x.hi - (s - z)) + (y.hi - z); t = x.lo + y.lo; z = t - x.lo; f = (x.lo - (t - z)) + (y.lo - z); w = tidy(s, e + t); return tidy(w.hi, w.lo + f)
+end
+Base.:-(x::Twice) = Twice(-x.hi, -x.lo); Base.:-(x::Twice, y::Twice) = x + (-y)
+@inline Base.:*(x::Twice, y::Twice) = (p = x.hi * y.hi; tidy(p, fma(x.hi, y.hi, -p) + (x.hi * y.lo + x.lo * y.hi)))
+@inline Base.:/(x::Twice, y::Twice) = (a = x.hi / y.hi; r = x - y * Twice(a); b = r.hi / y.hi; r = r - y * Twice(b); tidy(a, b) + Twice(r.hi / y.hi))
+Base.sqrt(x::Twice) = (a = sqrt(x.hi); r = x - Twice(a) * Twice(a); tidy(a, r.hi / 2a))
+
+"M and its factor of one plan with twice the digits, by rows; Lx: the factor rounded. Returns the pivots lost even so (dropped)."
+function factor_twice!(pl::Plan, r, q, Lx, dropped, M::Vector{Twice}, L::Vector{Twice}, x::Vector{Twice})
+    S = pl.S; fill!(M, Twice(0.0)); fill!(x, Twice(0.0)); bad = 0
+    @inbounds for a in eachindex(r)
+        z = pl.asm_ptr[a]; h = Twice(r[a]^2 / q[a])
+        for i in pl.Ap[a]:pl.Ap[a+1]-1; hv = h * Twice(pl.Av[i]); for p in i:pl.Ap[a+1]-1; M[pl.asm[z]] += hv * Twice(pl.Av[p]); z += 1; end; end
+    end
+    @inbounds for k in eachindex(pl.bc)
+        dg = M[S.Lp[k]]; d0 = dg.hi
+        for i in S.Rp[k]:S.Rp[k+1]-1; x[S.Rj[i]] = M[S.Rpos[i]]; end
+        for i in S.Rp[k]:S.Rp[k+1]-1
+            j = S.Rj[i]; e = S.Rpos[i]; l = dropped[j] ? Twice(0.0) : x[j] / L[S.Lp[j]]; x[j] = Twice(0.0)
+            for p in S.Lp[j]+1:e-1; x[S.Li[p]] -= L[p] * l; end
+            dg -= l * l; L[e] = l
+        end
+        dropped[k] = !(dg.hi > 1e-26 * d0); dropped[k] && (bad += 1; dg = Twice(d0)); L[S.Lp[k]] = sqrt(dg)
+    end
+    @inbounds for i in eachindex(Lx); Lx[i] = L[i].hi; end
+    return bad
+end
+
+"average linkage by hops, cut at n / m clusters (as theory/scripts/check_reach.py)"
+function clusters(D, m)
+    cl = [[i] for i in axes(D, 1)]; k = max(1, round(Int, size(D, 1) / m))
+    while length(cl) > k
+        _, i, j = minimum((mean(D[a, b] for a in cl[i], b in cl[j]), i, j) for i in eachindex(cl) for j in i+1:length(cl)); append!(cl[i], cl[j]); deleteat!(cl, j)
+    end
+    return sort.(cl)
+end
+
+"The levels of the stores of one region: stores o+1 ... o+b of the order of `Cheap`, a cyclic chain with full blocks."
+struct RegionChain
+    o::Int; tree::TimeTree; H::Array{Float64,3}           # (store, store, step): energy of a unit of e(t) - e(t+1) when the step answers
+    M::Vector{Float64}; Lx::Vector{Float64}; dropped::Vector{Bool}; row::Vector{Float64}; v::Vector{Float64}; b::Matrix{Float64}      # b (store, step): work
+end
+struct Cheap
+    lp::LocalPlan; stores::Vector{Int}                    # order: region by region
+    g::Vector{Vector{Tuple{Int,Float64}}}                 # per store: the change of the step's limits by one unit of e(t) - e(t+1)
+    regions::Vector{RegionChain}
+    c::Matrix{Float64}                                    # (store, step)
+    V::Vector{Matrix{Float64}}; Z::Vector{Matrix{Float64}}      # per task: right-hand sides (NB, coordinates), answers (limits, stores)
+    twice::Vector{NTuple{3,Vector{Twice}}}                # per task: M, L and a row of a step (factor_twice!)
+    Y::Vector{Matrix{Float64}}                            # per step: the answers (coordinates, stores) if it is one of the worst, else empty
+    again::Vector{Int}                                    # this round: steps factored again, pivots of chains computed again, steps with Y
+    time::Vector{Float64}                                 # seconds: factors of the steps, answers, factors of the chains
+end
+"region: about so many store nodes per block (1: one chain per store node, 0: one per store)"
+function Cheap(C::Chain, sys, region)
+    lp = C.loc.lp; st = lp.step; m0 = length(st.a0); ns = length(sys.lines); nodes = sort(unique(S.node for S in sys.lines)); parts = [[i] for i in eachindex(nodes)]
+    if region > 1
+        o = sortperm(lp.pl.lperm[1:m0]); A = permutedims(SparseMatrixCSC(lp.nx, m0, copy(st.Ap), copy(st.Ai), copy(st.Av))); _, _, hop = step_graph(A[o, :], sys.kind[lp.pl.lperm[o]]); parts = region >= length(nodes) ? [eachindex(nodes)] : clusters(float(hop[nodes, nodes]), region)
+    end
+    lists = region == 0 ? [[q] for q in 1:ns] : [[q for i in p for q in 1:ns if sys.lines[q].node == nodes[i]] for p in parts]; stores = reduce(vcat, lists); g = Vector{Vector{Tuple{Int,Float64}}}(undef, ns)
+    for G in lp.groups, (i, q) in enumerate(G.stores); g[q] = G.g[i]; end
+    trees = Dict(b => TimeTree(b, lp.T) for b in unique(length.(lists))); at = cumsum([0; length.(lists)])
+    regions = [(K = trees[length(l)]; nl = length(K.S.Li); n = length(K.t); RegionChain(at[i], K, zeros(length(l), length(l), lp.T), zeros(nl), zeros(nl), zeros(Bool, n), zeros(n), zeros(n), zeros(length(l), lp.T))) for (i, l) in enumerate(lists)]
+    return Cheap(lp, stores, g[stores], regions, zeros(ns, lp.T), [zeros(NB, lp.nx) for _ in 1:C.ntask], [zeros(lp.mx, ns) for _ in 1:C.ntask], [(l = length(st.S.Li); Tuple(fill(Twice(0.0), k) for k in (l, l, lp.nx))) for _ in 1:C.ntask], [zeros(0, 0) for _ in 1:lp.T], zeros(Int, 3), zeros(3))
+end
+
+"NB right-hand sides at once: V <- V (L L')^-1"
+function solve_block!(V, S::Symbolic, Lx)
+    @inbounds begin
+        for j in axes(V, 2)
+            o = NB * (j - 1); any_ = false; Base.Cartesian.@nexprs 8 q -> (any_ |= V[o+q] != 0.0); any_ || continue
+            d = 1 / Lx[S.Lp[j]]; Base.Cartesian.@nexprs 8 q -> (s_q = V[o+q] * d; V[o+q] = s_q)
+            for p in S.Lp[j]+1:S.Lp[j+1]-1; l = -Lx[p]; i = NB * (S.Li[p] - 1); Base.Cartesian.@nexprs 8 q -> (V[i+q] = muladd(l, s_q, V[i+q])); end
+        end
+        for j in size(V, 2):-1:1
+            o = NB * (j - 1); Base.Cartesian.@nexprs 8 q -> (s_q = V[o+q])
+            for p in S.Lp[j]+1:S.Lp[j+1]-1; l = -Lx[p]; i = NB * (S.Li[p] - 1); Base.Cartesian.@nexprs 8 q -> (s_q = muladd(l, V[i+q], s_q)); end
+            d = 1 / Lx[S.Lp[j]]; Base.Cartesian.@nexprs 8 q -> (V[o+q] = s_q * d)
+        end
+    end
+    return V
+end
+
+"Answers of step t to all stores, times sqrt(W), into Z (limits, stores); L: the factor of the step."
+function answers!(Z, V, K::Cheap, C::Chain, t)
+    st = K.lp.step; S = st.S; Lx = (C.loc::Local).steps[t].Lx; nx, m0 = K.lp.nx, length(st.a0); ou = (t - 1) * K.lp.mx; ns = length(K.stores); fill!(Z, 0.0); Y = K.Y[t]; worst = !isempty(Y)
+    @inbounds for q0 in 0:NB:ns-1
+        nq = min(NB, ns - q0); fill!(V, 0.0)
+        for q in 1:nq, (a, g) in K.g[q0+q]; a <= m0 || continue; h = C.r[ou+a]^2 / C.q[ou+a] * g; for z in st.Ap[a]:st.Ap[a+1]-1; V[q, st.Ai[z]] -= h * st.Av[z]; end; end
+        solve_block!(V, S, Lx)
+        if worst                                          # once more with the forces that are left: small numbers, no digits lost
+            for q in 1:nq, i in 1:nx; Y[i, q0+q] = V[q, i]; end; fill!(V, 0.0)
+            for q in 1:nq
+                for a in 1:m0; e = 0.0; for z in st.Ap[a]:st.Ap[a+1]-1; e += st.Av[z] * Y[st.Ai[z], q0+q]; end; Z[a, q0+q] = e; end; for (a, g) in K.g[q0+q]; Z[a, q0+q] += g; end
+                for a in 1:m0; h = C.r[ou+a]^2 / C.q[ou+a] * Z[a, q0+q]; Z[a, q0+q] = 0.0; for z in st.Ap[a]:st.Ap[a+1]-1; V[q, st.Ai[z]] -= h * st.Av[z]; end; end
+                for a in m0+1:size(Z, 1); Z[a, q0+q] = 0.0; end
+            end
+            solve_block!(V, S, Lx); for q in 1:nq, i in 1:nx; V[q, i] = Y[i, q0+q] += V[q, i]; end
+        end
+        for a in 1:m0
+            Base.Cartesian.@nexprs 8 q -> (s_q = 0.0)
+            for z in st.Ap[a]:st.Ap[a+1]-1; l = st.Av[z]; i = NB * (st.Ai[z] - 1); Base.Cartesian.@nexprs 8 q -> (s_q = muladd(l, V[i+q], s_q)); end
+            Base.Cartesian.@nexprs 8 q -> (q <= nq && (Z[a, q0+q] = s_q))
+        end
+        for q in 1:nq
+            for (a, g) in K.g[q0+q]; Z[a, q0+q] += g; end
+            @simd for a in axes(Z, 1); Z[a, q0+q] *= C.r[ou+a] / sqrt(C.q[ou+a]); end
+        end
+    end
+    return Z
+end
+
+"The preconditioner of this round, from rho alone. walls: k rho^2 of the kinks' walls (store of the polytope, step). Returns the pivots lost."
+function setup!(K::Cheap, C::Chain, walls)
+    L = C.loc::Local; lp = K.lp; T = lp.T; st = lp.step; n1 = zeros(Int, T); nt = min(C.ntask, T); fill!(K.time, 0.0); n2 = [zeros(Int, 2) for _ in K.regions]
+    K.time[1] += @elapsed run_chunks(nt, T) do t, z; D = L.steps[t]; B = L.pool[z]; D.Mx = B.Mx; assemble!(D)
+        D.lost = factor_rows!(st.S, D.Mx, D.Lx, D.dropped, 1:lp.nx, B.rows[1])
+        small = minimum(j -> D.dropped[j] ? 0.0 : D.Lx[st.S.Lp[j]]^2 / D.Mx[st.S.Lp[j]], 1:lp.nx)
+        small < 1e-9 && (n1[t] = 1; D.lost = factor_twice!(st, D.r, D.q, D.Lx, D.dropped, K.twice[z]...)); K.Y[t] = small < 1e-12 ? zeros(lp.nx, length(K.stores)) : zeros(0, 0)
+    end
+    K.time[2] += @elapsed run_chunks(nt, T) do t, z
+        Z = answers!(K.Z[z], K.V[z], K, C, t)
+        for R in K.regions
+            H = view(R.H, :, :, t); Y = view(Z, :, R.o+1:R.o+R.tree.b); mul!(H, Y', Y)
+            isempty(walls) || for i in 1:R.tree.b; H[i, i] += walls[K.stores[R.o+i], t]; end
+        end
+    end
+    K.time[3] += @elapsed run_chunks(min(C.ntask, length(K.regions)), length(K.regions)) do i, _; n2[i] .= region_factor!(K, C, K.regions[i]); end
+    K.again .= (sum(n1), sum(last, n2), count(!isempty, K.Y)); return sum(D.lost for D in L.steps) + sum(first, n2)
+end
+function region_factor!(K::Cheap, C::Chain, R::RegionChain)
+    J = R.tree; T, b, H, M = J.T, J.b, R.H, R.M; fill!(M, 0.0)
+    @inbounds for t in 1:T
+        s = t == 1 ? T : t - 1
+        for i in 1:b
+            for p in 1:i; M[J.own[i, p, t]] = H[i, p, t] + H[i, p, s]; end
+            a = limit_at(K.lp, K.stores[R.o+i], t); M[J.own[i, i, t]] += C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]
+        end
+        for p in 1:b, i in 1:b; M[J.next[i, p, t]] = -H[i, p, t]; end
+    end
+    lam(i, t) = (a = limit_at(K.lp, K.stores[R.o+i], t); C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]); D = R.b
+    function repair!(v, j)                                # the same energy as a sum over the steps; D: M times the direction
+        s = 0.0; f = J.S.first[j]; E = zeros(b, T); for i in f:j; E[J.q[i], J.t[i]] = v[i]; end; fill!(D, 0.0)
+        for t in 1:T
+            u = t == T ? 1 : t + 1; d = E[:, t] .- E[:, u]; all(==(0.0), d) || (y = H[:, :, t] * d; s += dot(d, y); D[:, t] .+= y; D[:, u] .-= y)
+            for i in 1:b; E[i, t] == 0 && continue; h = lam(i, t) * E[i, t]; s += h * E[i, t]; D[i, t] += h; end
+        end
+        return s
+    end
+    return factor_repaired!(J.S, M, R.Lx, R.dropped, eachindex(J.t), R.row, R.v, repair!, (_, i) -> D[J.q[i], J.t[i]])
+end
+
+"v <- (L L')^-1 v, by columns"
+function solve_columns!(v, S::Symbolic, Lx)
+    @inbounds for j in eachindex(v); s = v[j] /= Lx[S.Lp[j]]; s == 0 && continue; @simd ivdep for p in S.Lp[j]+1:S.Lp[j+1]-1; v[S.Li[p]] -= Lx[p] * s; end; end
+    @inbounds for j in reverse(eachindex(v)); s = v[j]; @simd for p in S.Lp[j]+1:S.Lp[j+1]-1; s -= Lx[p] * v[S.Li[p]]; end; v[j] = s / Lx[S.Lp[j]]; end
+    return v
+end
+"z = P^-1 R: the steps, the levels, the steps' answer to them"
+function precondition!(z, K::Cheap, C::Chain, R)
+    L = C.loc::Local; lp = K.lp; st = lp.step; T, nx, m0 = lp.T, lp.nx, length(st.a0); nt = min(C.ntask, T); ns = length(K.stores); c = K.c
+    run_chunks(nt, T) do t, _
+        o, ou = (t - 1) * nx, (t - 1) * lp.mx; v = view(z, o+1:o+nx); @inbounds for i in 1:nx; v[i] = R[o+i]; end; solve_columns!(v, st.S, L.steps[t].Lx)
+        isempty(K.Y[t]) || (mul!(view(c, :, t), K.Y[t]', view(R, o+1:o+nx), -1.0, 0.0); return)
+        @inbounds for q in 1:ns
+            s = 0.0; for (a, g) in K.g[q]; a <= m0 || continue; e = 0.0; for y in st.Ap[a]:st.Ap[a+1]-1; e += st.Av[y] * v[st.Ai[y]]; end; s += C.r[ou+a]^2 / C.q[ou+a] * g * e; end
+            c[q, t] = s
+        end
+    end
+    run_chunks(min(C.ntask, length(K.regions)), length(K.regions)) do i, _
+        G = K.regions[i]; J = G.tree; v = G.v
+        @inbounds for j in eachindex(v); q, t = G.o + J.q[j], J.t[j]; v[j] = R[level_at(lp, K.stores[q], t)] - c[q, t] + c[q, t == 1 ? T : t - 1]; end
+        solve_columns!(v, J.S, G.Lx); @inbounds for j in eachindex(v); z[level_at(lp, K.stores[G.o+J.q[j]], J.t[j])] = v[j]; end
+    end
+    run_chunks(nt, T) do t, i
+        o, ou = (t - 1) * nx, (t - 1) * lp.mx; b = view(K.V[i], 1:nx); fill!(b, 0.0)
+        isempty(K.Y[t]) || (for q in 1:ns; axpy!(z[level_at(lp, K.stores[q], t)] - z[level_at(lp, K.stores[q], t == T ? 1 : t + 1)], view(K.Y[t], :, q), view(z, o+1:o+nx)); end; return)
+        @inbounds for q in 1:ns
+            d = z[level_at(lp, K.stores[q], t)] - z[level_at(lp, K.stores[q], t == T ? 1 : t + 1)]
+            for (a, g) in K.g[q]; a <= m0 || continue; h = C.r[ou+a]^2 / C.q[ou+a] * g * d; for y in st.Ap[a]:st.Ap[a+1]-1; b[st.Ai[y]] += h * st.Av[y]; end; end
+        end
+        solve_columns!(b, st.S, L.steps[t].Lx); @inbounds for i in 1:nx; z[o+i] -= b[i]; end
+    end
+    return z
+end
+"""
+K_t and p_t of Prop. 17 for the steps `which`: the largest of F^ / F and of F / F^, F the energy of all stores' level changes in the step, F^ its diagonal blocks per
+region (only with the present factors). In the metric of the blocks.
+"""
+function step_numbers(K::Cheap, C::Chain, walls, which)
+    out = zeros(2, length(which))
+    run_chunks(min(C.ntask, length(which)), length(which)) do j, z
+        t = which[j]; Z = answers!(K.Z[z], K.V[z], K, C, t); F = Symmetric(Z'Z + Diagonal(isempty(walls) ? zeros(length(K.stores)) : walls[K.stores, t])); B = zeros(size(F))
+        for R in K.regions; i = R.o+1:R.o+R.tree.b; B[i, i] .= F[i, i]; end
+        s = Diagonal(1 ./ sqrt.(diag(F))); e = eigvals(Symmetric(s * F * s), Symmetric(s * B * s)); out[:, j] .= (1 / max(e[1], 1e-300), e[end])
+    end
+    return out
+end
+
+mutable struct CG
+    P::Cheap; B::Matrix2; tol::Float64; most::Int; lag::Int; fixed::Int      # tol: error of f in the norm of M; lag: iterations the estimate looks back; fixed > 0: so many iterations
+    ref::Vector{Float64}                                  # positions
+    s::Vector{Float64}; U::Vector{Float64}; e::Vector{Float64}; d::Vector{Float64}      # per limit, then per wall
+    f::Vector{Float64}; R::Vector{Float64}; p::Vector{Float64}; z::Vector{Float64}
+    a0w::Vector{Float64}; hw::Vector{Float64}             # walls: u = sign (x[j] - x[i]) + a0; signed sqrt(k) rho, 0 without a wall
+    walls::Matrix{Float64}                                # k rho^2 (store, step) for the preconditioner
+    gains::Vector{Float64}; its::Int; fails::Int
+    time::Vector{Float64}                                 # seconds: set-up, products, preconditioner, rest (noise, test)
+end
+function CG(C::Chain, W, sys; tol=1.0, region=1, most=400, lag=3, fixed=0)
+    n, m = length(C.x), length(C.u); nw = length(W.a); z(k) = zeros(k)
+    C.loc isa Local || error("CG: a chain on a LocalPlan with followers anywhere"); return CG(Cheap(C, sys, region), Matrix2(C.pl), tol, most, lag, fixed, copy(C.x), z(m + nw), z(m + nw), z(m + nw), z(m + nw), z(n), z(n), z(n), z(n), z(nw), z(nw),
+              zeros(nw == 0 ? 0 : length(sys.lines), nw == 0 ? 0 : C.loc.lp.T), Float64[], 0, 0, zeros(4))
+end
+
+"k rho^2 of the walls by store and step"
+function wall_energies!(S::CG, C::Chain, W, k)
+    lp = S.P.lp; @inbounds for w in eachindex(W.h); i = W.i[w] - lp.nx * lp.T; S.walls[fld1(i, lp.T), mod1(i, lp.T)] = W.h[w]^2 / k; end
+end
+
+"The residual R from U (per limit e, then A'e - 2 beta c). r = k rho, q = k."
+function residual!(S::CG, r, q, kap, nt)
+    m = length(r); s, U, e, R, bc = S.s, S.U, S.e, S.R, S.B.pl.bc; c = 1 + 1 / kap
+    pieces(nt) do i; @inbounds for a in piece(m, i); g = r[a] / sqrt(q[a]); e[a] = g * (2sqrt(q[a]) + 2s[a] / kap - c * g * U[a]); end; end
+    columns!(R, S.B, e, nt); pieces(nt) do i; @inbounds for j in piece(length(R), i); R[j] -= 2bc[j]; end; end
+    return R
+end
+function wall_residual!(S::CG, W, k, kap)
+    m = length(S.U) - length(S.hw); c = 1 + 1 / kap
+    @inbounds for w in eachindex(S.hw); h = S.hw[w]; h == 0 && (S.e[m+w] = 0.0; continue)
+        g = abs(h); S.e[m+w] = g * (2sqrt(k) + 2S.s[m+w] / kap - c * g * S.U[m+w]); y = sign(h) * S.e[m+w]; S.R[W.j[w]] += y; S.R[W.i[w]] -= y
+    end
+end
+"d = A p for limits and walls"
+function rowsw!(d, S::CG, W, x, nt)
+    m = length(d) - length(S.hw); rows!(view(d, 1:m), S.B, x, nt)
+    @inbounds for w in eachindex(S.hw); d[m+w] = S.hw[w] == 0 ? 0.0 : sign(S.hw[w]) * (x[W.j[w]] - x[W.i[w]]); end
+end
+
+"""
+f from (rho, s): conjugate gradients from 2 ref. It reads r = k rho, q = k, s, the walls (a0w, hw) and fixed data; NOT C.x, C.u. Ends when the last `lag` iterations
+together moved f by less than tol in the norm of M, which estimates the error before them (lag = 0: when R.P^-1 R, the squared error if P = M, is below tol^2), or after `most`
+(counted in fails; the test is exact there too). Then U and R are computed from f itself. false: no number came out (refuse).
+"""
+function solve!(S::CG, C::Chain, W, k, kap)
+    nt = C.ntask; r, q = C.r, C.q; pl = C.pl; m, n = length(r), length(S.f); c = 1 + 1 / kap; f, R, p, z, U, d, a0 = S.f, S.R, S.p, S.z, S.U, S.d, pl.a0; gains = empty!(S.gains); rz = 0.0; t = S.time
+    function fresh()
+        rowsw!(U, S, W, f, nt); pieces(nt) do i; @inbounds for a in piece(m, i); U[a] += 2a0[a]; end; end; for w in eachindex(S.hw); S.hw[w] == 0 || (U[m+w] += 2S.a0w[w]); end
+        residual!(S, r, q, kap, nt); wall_residual!(S, W, k, kap)
+    end
+    f .= 2 .* S.ref; t[2] += @elapsed fresh(); done = false; tries = 0
+    while true
+        t[3] += @elapsed precondition!(z, S.P, C, R); new = psum(j -> z[j] * R[j], nt, n) / c; new == 0 && (done = true; break)
+        if !(new > 0); (tries += 1) > 3 && break; rz = 0.0; t[2] += @elapsed fresh(); t[3] += @elapsed precondition!(z, S.P, C, R); new = psum(j -> z[j] * R[j], nt, n) / c; new > 0 || break; end      # digits lost: from here anew
+        S.lag == 0 && S.fixed == 0 && new < S.tol^2 && (done = true; break)
+        t[2] += @elapsed begin
+            b = rz == 0 ? 0.0 : new / rz; rz = new; pieces(nt) do i; @inbounds @simd for j in piece(n, i); p[j] = z[j] + b * p[j]; end; end
+            rowsw!(d, S, W, p, nt); pq = psum(a -> r[a]^2 / q[a] * d[a]^2, nt, m) + sum(w -> S.hw[w]^2 * d[m+w]^2, eachindex(S.hw); init=0.0)
+            al = rz / pq; push!(gains, al * rz)
+            pieces(nt) do i; @inbounds @simd for j in piece(n, i); f[j] += al * p[j]; end; @inbounds @simd for a in piece(m + length(S.hw), i); U[a] += al * d[a]; end; end
+            residual!(S, r, q, kap, nt); wall_residual!(S, W, k, kap)
+        end
+        l = length(gains); isfinite(al) || break
+        S.fixed > 0 ? (l >= S.fixed && (done = true; break)) : S.lag > 0 && l > S.lag && sum(@view gains[l-S.lag+1:l]) < S.tol^2 && (done = true; break)
+        l >= S.most && break
+    end
+    t[2] += @elapsed fresh(); S.its = length(gains); S.fails += !done
+    return isfinite(sum(R)) && isfinite(sum(f))
+end
+
+"Steps 2 and 3 of the round with `solve!`: s, f, the test, the move y = f - x. Returns whether y was accepted."
+function draw_cg!(G, lost)
+    C = G.C; S = G.cg; pl = C.pl; W = G.W; k, al = G.S.k, G.alpha; kap = (1 + al) / (1 - al); nt = C.ntask; m = length(C.u); un, tn, w = G.un, G.tn, G.w; t = S.time
+    t[4] += @elapsed begin
+        normals!(S.s, C, C.round, (1 << 28) + 1); pieces(nt) do i; @inbounds for a in piece(m, i); S.s[a] = sqrt(C.q[a]) * G.t[a] + sqrt(kap) * S.s[a]; end; end
+        for q in eachindex(W.h)                            # u of a wall is t / rho; its a0 = u - A x is fixed by the wall
+            S.hw[q] = W.h[q] / sqrt(k); W.h[q] == 0 && continue; g = sign(W.h[q]); S.s[m+q] = sqrt(k) * W.t[q] + sqrt(kap) * S.s[m+q]; S.a0w[q] = -g * W.inflow[q] - W.s[q]
+        end
+    end
+    fine = solve!(S, C, W, k, kap); t0 = time_ns()
+    pieces(nt) do i; @inbounds for j in piece(length(w), i); w[j] = S.f[j] - 2C.x[j]; end; end
+    rows!(view(S.d, 1:m), S.B, w, nt); lo = fill(Inf, PIECES); lws = zeros(PIECES); fx = zeros(PIECES); no = zeros(Int, PIECES)      # w: y - x
+    pieces(nt) do i
+        l = Inf; lw = 0.0; s = 0.0; o = 0
+        @inbounds for a in piece(m, i)
+            un[a] = C.u[a] + S.d[a]; l = min(l, un[a]); o += un[a] <= 0; drawn(G, a) || (tn[a] = G.t[a]; continue)
+            tn[a] = C.r[a] / C.q[a] * un[a]; s += S.d[a] * S.e[a]; un[a] > 0 && (lw += logw(C.q[a], tn[a]) - logw(C.q[a], G.t[a]))
+        end
+        lo[i] = l; lws[i] = lw; fx[i] = s; no[i] = o
+    end
+    low = minimum(lo); lw = sum(lws); fix = sum(fx) - 2psum(j -> pl.bc[j] * w[j], nt, length(w)); nw = 0; hit = 0
+    @inbounds for q in eachindex(W.h)
+        W.h[q] == 0 && continue
+        nw += 1; d = sign(W.h[q]) * (w[W.j[q]] - w[W.i[q]]); W.tn[q] = W.t[q] + abs(W.h[q]) / k * d; fix += d * S.e[m+q]
+        W.tn[q] > 0 ? (lw += logw(k, W.tn[q]) - logw(k, W.t[q])) : (hit += 1; low = min(low, W.tn[q]))
+    end
+    kink = isempty(W.h) ? kink_change(G, C.x, w) : 0.0; fix /= 2; ok = fine && low > 0 && -randexp(keyed(C.seed, C.round, (1 << 28) + 2, 1)) < lw + kink + fix
+    G.last = (; ok, lost, outside=sum(no) + hit, walls=nw, hit, logw=lw, kink, fix); G.done += 1; G.accepted += ok; G.outside += !(low > 0); G.lostrounds += lost > 0
+    ok && take!(G); t[4] += 1e-9 * (time_ns() - t0); return ok
+end
+"y becomes the state"
+function take!(G)
+    C = G.C; C.x .+= G.w; C.u .= G.un; G.t .= G.tn
+    G.alpha > 0 && run_chunks(C.ntask, C.ntask) do i, _; m = length(G.t); for a in (m*(i-1))÷C.ntask+1:(m*i)÷C.ntask; drawn(G, a) && (G.z[a] = to_score(scores(G, a), G.t[a])); end; end
+    return
+end

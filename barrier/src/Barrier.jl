@@ -6,6 +6,7 @@
 #   local.jl  directions of single steps and of one chain over the year per store node, instead of the full tree
 #   gauss.jl  the other round: all coordinates in one Gaussian draw, given one variable per limit (b = 0)
 #   thin.jl   which level limits need no variable there
+#   cg.jl     its solve without the factor of the year
 #   real.jl   stage C: the 40 nodes x 24 h of campaign H32
 module Barrier
 using LinearAlgebra, SparseArrays, Random, Statistics, Printf, Serialization
@@ -18,6 +19,7 @@ include("pairs.jl")
 include("build.jl")
 include("local.jl")
 include("thin.jl")
+include("cg.jl")
 include("gauss.jl")
 include("real.jl")
 include("lp.jl")

@@ -2,7 +2,7 @@
 # One directory holds one form.
 #   nice -n 19 julia --project=. -t 1 barrier/scripts/table_r.jl [BURN=300] [DIR] [burn|net]        (default: /p/tmp/hellmann/esm/runs/H35; the third for a directory with both forms, H40)
 # Runs with round=gauss (E61) stand under "alpha" instead of a reach; T after alpha: from tilted starts; D: after a damped warm-up,
-# whose rounds are not in the numbers but are given beside them. Z<z>: level limits implied by z standard deviations have no variable (E63); their share with one stands beside.
+# whose rounds are not in the numbers but are given beside them. Z<z>: level limits implied by z standard deviations have no variable (E63); their share with one stands beside. C<w>: solved by conjugate gradients (E64).
 # DECIDING SET: the same five observables at every size; SECOND SET: the 20 random directions. tau: lag differences pooled over the two starts of a
 # seed; mean over the seeds, error the larger of the seeds' standard error and the runs' errors over the root of their number.
 include(joinpath(@__DIR__, "..", "src", "Barrier.jl"))
@@ -25,7 +25,7 @@ function pair(files, burn)
 end
 let a = copy(ARGS); burn = !isempty(a) && tryparse(Int, a[1]) !== nothing ? parse(Int, popfirst!(a)) : 300; dir = isempty(a) ? "/p/tmp/hellmann/esm/runs/H35" : a[1]; form = length(a) > 1 ? a[2] : ""; G = Dict{Any,Dict{Int,Dict{String,String}}}()
     for (p, _, q) in walkdir(dir), f in q
-        m = match(r"^C_([AB])_k([\d.]+)_np1_s(\d+)(net)?(?:L(\d+|r[\d.]+)|G([\d.]+T?D?(?:Z[\d.]+)?))_(n\d+_t\d+)\.jls$", f); m === nothing && continue
+        m = match(r"^C_([AB])_k([\d.]+)_np1_s(\d+)(net)?(?:L(\d+|r[\d.]+)|G([\d.]+T?D?(?:Z[\d.]+)?(?:C\d+)?))_(n\d+_t\d+)\.jls$", f); m === nothing && continue
         isempty(form) || (m[4] === nothing ? "burn" : "net") == form || continue; way = m[6] !== nothing ? "alpha $(m[6])" : m[5][1] == 'r' ? String(m[5]) : parse(Int, m[5])
         get!(get!(get!(G, (m[7], parse(Float64, m[2]), way), Dict()), parse(Int, m[3]), Dict()), String(m[1]), joinpath(p, f))
     end

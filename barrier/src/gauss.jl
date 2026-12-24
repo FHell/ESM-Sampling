@@ -47,15 +47,15 @@ to_score(S::Scores, t) = between(S.z, (log(t) - S.y0) / S.hy)
 "One possible wall per kink: sign (x[j] - x[i] - inflow) >= s. h = sign k rho, 0 without a wall this round."
 struct Walls
     i::Vector{Int}; j::Vector{Int}; ii::Vector{Int}; jj::Vector{Int}; ij::Vector{Int}      # coordinates; their places in the pattern of L
-    a::Vector{Float64}; inflow::Vector{Float64}; h::Vector{Float64}; t::Vector{Float64}; tn::Vector{Float64}
+    a::Vector{Float64}; inflow::Vector{Float64}; h::Vector{Float64}; t::Vector{Float64}; tn::Vector{Float64}; s::Vector{Float64}      # s: of this round
 end
 function Walls(pl::Plan, lines)
-    S = pl.S; W = Walls(Int[], Int[], Int[], Int[], Int[], Float64[], Float64[], Float64[], Float64[], Float64[])
-    at(j, i) = (p = S.Lp[j] - 1 + searchsortedfirst(view(S.Li, S.Lp[j]:S.Lp[j+1]-1), i); p < S.Lp[j+1] && S.Li[p] == i || error("a pair of levels outside the pattern"); p)
+    S = pl.S; W = Walls(Int[], Int[], Int[], Int[], Int[], Float64[], Float64[], Float64[], Float64[], Float64[], Float64[]); tree = !isempty(S.Lp)      # no tree: solved without the factor of the year (cg.jl)
+    at(j, i) = tree ? place(j, i) : 0; place(j, i) = (p = S.Lp[j] - 1 + searchsortedfirst(view(S.Li, S.Lp[j]:S.Lp[j+1]-1), i); p < S.Lp[j+1] && S.Li[p] == i || error("a pair of levels outside the pattern"); p)
     for s in lines, t in eachindex(s.lev)
         a = -pl.P.beta * s.kink; a > 0 || error("a kink that favours small |d| (a = $a, node $(s.node)): walls need a > 0")
         i, j = s.lev[t], s.lev[mod1(t + 1, length(s.lev))]
-        for (v, x) in ((W.i, i), (W.j, j), (W.ii, at(i, i)), (W.jj, at(j, j)), (W.ij, at(minmax(i, j)...)), (W.a, a), (W.inflow, s.inflow), (W.h, 0.0), (W.t, 1.0), (W.tn, 1.0)); push!(v, x); end
+        for (v, x) in ((W.i, i), (W.j, j), (W.ii, at(i, i)), (W.jj, at(j, j)), (W.ij, at(minmax(i, j)...)), (W.a, a), (W.inflow, s.inflow), (W.h, 0.0), (W.t, 1.0), (W.tn, 1.0), (W.s, 0.0)); push!(v, x); end
     end
     return W
 end
@@ -71,19 +71,22 @@ mutable struct Gauss
     time::Vector{Float64}                                         # seconds: shifts and t, factor, solves, products and test
     slot::Vector{Int}; lam::Vector{Float64}                       # prices: the group of every limit (0: none), sum over the group (prices!)
     thin::Union{Nothing,Thin}; Sw::Scores                         # the rule for level limits, their table
+    cg::Union{Nothing,CG}                                         # conjugate gradients instead of exact solves (cg.jl)
 end
 "the table of limit a; has it a variable this round?"
 scores(G::Gauss, a) = G.thin === nothing || !(@inbounds G.thin.wall[a]) ? G.S : G.Sw
 drawn(G::Gauss, a) = G.thin === nothing || @inbounds G.thin.on[a]
 
 "C: a chain on the full tree (its k, b = 0). lines: the stores of `PairMoves` groups, for the kink; walls: drawn as walls, else in the test.
-thin = z > 0: level limits implied by z standard deviations get no variable, the others k = kw (set in C); needs the lines of all stores."
-function Gauss(C::Chain; alpha=0.0, lines=StoreLines[], walls=true, always=false, thin=0, kw=50)
-    C.loc === nothing && all(==(0.0), C.pl.b) && all(==(C.k[1]), C.k) && 0 <= alpha < 1 || error("Gauss: full tree, b = 0, one k, 0 <= alpha < 1")
+thin = z > 0: level limits implied by z standard deviations get no variable, the others k = kw (set in C); needs the lines of all stores.
+cg = (; tol, region, ...): the solve of cg.jl, C on a `LocalPlan`; needs sys."
+function Gauss(C::Chain; alpha=0.0, lines=StoreLines[], walls=true, always=false, thin=0, kw=50, cg=nothing, sys=nothing)
+    (C.loc === nothing) == (cg === nothing) && all(==(0.0), C.pl.b) && all(==(C.k[1]), C.k) && 0 <= alpha < 1 || error("Gauss: full tree, b = 0, one k, 0 <= alpha < 1")
     n, m = length(C.x), length(C.u); S = Scores(C.k[1]); H = nothing; Sw = S
     if thin != 0; isempty(lines) && error("Gauss: thin needs the lines of the stores"); H = Thin(C.pl, lines; z=thin, k=S.k, kw); Sw = Scores(kw); C.k[H.wall] .= kw; C.q[H.wall] .= kw; C.p = kw == S.k ? C.p : 0.0; end
     lines = filter(s -> s.kink != 0, lines)
-    G = Gauss(C, S, alpha, lines, Walls(C.pl, walls ? lines : StoreLines[]), zeros(m), zeros(m), zeros(n), zeros(n), zeros(n), zeros(n), zeros(m), zeros(m), 0, 0, 0, 0, (;), always || H !== nothing, zeros(4), Int[], Float64[], H, Sw)
+    G = Gauss(C, S, alpha, lines, Walls(C.pl, walls ? lines : StoreLines[]), zeros(m), zeros(m), zeros(n), zeros(n), zeros(n), zeros(n), zeros(m), zeros(m), 0, 0, 0, 0, (;), always || H !== nothing, zeros(4), Int[], Float64[], H, Sw, nothing)
+    cg === nothing || (G.cg = CG(C, G.W, sys; cg...))
     normals!(G.z, C, 0, 1 << 28); return G                        # the first scores: a draw, as at equilibrium
 end
 
@@ -139,7 +142,7 @@ function auxiliaries!(G::Gauss)
     W = G.W; rng = keyed(C.seed, C.round, (1 << 28) + 3, 1)
     @inbounds for q in eachindex(W.a)
         d = C.x[W.j[q]] - C.x[W.i[q]] - W.inflow[q]; u = randexp(rng) / W.a[q]; z = randn(rng)      # |d| - s = -log(U) / a
-        W.h[q] = 0 < u < abs(d) ? (W.t[q] = from_score(G.S, z); sign(d) * G.S.k * W.t[q] / u) : 0.0
+        W.s[q] = abs(d) - u; W.h[q] = 0 < u < abs(d) ? (W.t[q] = from_score(G.S, z); sign(d) * G.S.k * W.t[q] / u) : 0.0
     end
 end
 "the walls' part of M"
@@ -180,10 +183,7 @@ function draw!(G::Gauss, lost)
     end
     ok = low > 0 && -randexp(keyed(C.seed, C.round, (1 << 28) + 2, 1)) < lw + kink + fix
     G.last = (; ok, lost, outside=count(<=(0), un) + hit, walls=nw, hit, logw=lw, kink, fix); G.done += 1; G.accepted += ok; G.outside += !(low > 0); G.lostrounds += lost > 0
-    if ok
-        C.x .+= w; C.u .= un; G.t .= tn
-        G.alpha > 0 && run_chunks(C.ntask, C.ntask) do i, _; m = length(tn); for a in (m*(i-1))÷C.ntask+1:(m*i)÷C.ntask; drawn(G, a) && (G.z[a] = to_score(scores(G, a), tn[a])); end; end
-    end
+    ok && take!(G)
     return ok
 end
 
@@ -191,6 +191,10 @@ end
 function step!(G::Gauss)
     C = G.C; C.round += 1; C.pass = 1
     G.time[1] += @elapsed (C.round > 1 && refresh!(C); foreach(i -> shift!(C, i), eachindex(C.shifts)); auxiliaries!(G))
+    if G.cg !== nothing
+        S = G.cg; t = @elapsed (wall_energies!(S, C, G.W, G.S.k); lost = setup!(S.P, C, S.walls))
+        S.time[1] += t; C.lost += lost; return draw_cg!(G, lost)
+    end
     G.time[2] += @elapsed (lost = factor!(C, Mx -> add_walls!(Mx, G.W, G.S.k))); C.lost += lost
     return draw!(G, lost)
 end

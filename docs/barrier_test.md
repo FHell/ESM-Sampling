@@ -597,3 +597,12 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 **Rule** (X13): *adopt* as the main line if at 256 nodes the seconds per independent sample of the slowest of the five are at most half of H36's on the same 16 threads. H36 has 30 ± 8 passes at 6 s, 175 s; so 87 s, or about 3 s per round if the rounds stay near 28. Growth of the slowest of the five from 40 to 256 nodes: at most 1.7 compatible, 2.5 or more fails; the error below a quarter of the ratio.
 
 **Predictions.** Theory session: 40 to 70 iterations at 256 nodes. Mine: joint blocks at 256 nodes at most 40 (55 %); at most 3 s per round on 16 threads (50 %); the rounds grow by at most 1.7 (70 %).
+
+**Built, steps 1 and 2 in trials (14:50; `barrier/src/cg.jl`, `solver=cg` in `stage_c.jl`; 1 298 of 1 298 tests).** Real 40 nodes × 24 h, $\alpha=0.85$, $k=34$, 60 rounds per setting on 4 threads, from arrived states; the outputs are in `results/barrier/e64/` (not versioned).
+- *Exactness:* the iteration reads the variables of the limits and the noise only, never the state, and starts at a fixed one; the residual enters the accept test in full. Moving back returns to the state within 3e-14 MW also at loose accuracy; the means of two small stores with known answers hold at loose accuracy (largest of 28 deviations 2.9 errors).
+- *Refusals from round-off are gone as far as measured:* 62 of 62 and 61 of 62 accepted (without burning, burning; accuracy 0.1), the one refusal a limit truly below 0. With the exact factor 0.93 and 0.97. Cause of the old refusals: pivots lost in the factorisation. Steps with a lost pivot are now factored again with twice the digits (70 to 100 of 365 per round).
+- *Rule of E63 with this solver:* 0.98 of 60 accepted in both forms, against 0.90 and 0.85 with the exact factor.
+- *Speed:* 0.21 s per round against 0.95 s. Accuracy 0.1 with joint blocks for about 4 store nodes: 14 (without burning) and 16 (burning) iterations; single chains 17 and 23; blocks of 8 nodes 12, but dearer to set up.
+- $K_t$ (without burning): median 1.04, 99 % quantile 5 to 10, largest 7.5 to 14.
+- *Deviation from the settings:* as preconditioner of step 1 one joint block over all stores (the exact factor in another order) is used, since the old factor of the year with its lost pivots gave only 0.77 to 0.97.
+- $k=40$ is only smoke-tested. Campaign H43 repeats all settings with 300 rounds at $k=34$ and 40.

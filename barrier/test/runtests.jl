@@ -516,6 +516,53 @@ end
         end
     end
 
+    @testset "Gaussian rounds by conjugate gradients: preconditioner, solve, the move back, mean cost of two stores" begin
+        d = merge(small_problem(), (; c_dump=300.0)); w1 = zeros(6); its = Int[]
+        s = BR.real_system(d).sys; L = BR.LocalPlan(s, BR.weigh(s, "zero")).step; rng = Xoshiro(5); m = length(L.a0); A = Matrix(sparse(L.Ai, reduce(vcat, [fill(a, L.Ap[a+1] - L.Ap[a]) for a in 1:m]), L.Av, length(L.bc), m)); r = exp.(randn(rng, m)); r[[3, 20, m]] .= (1e8, 1e7, 1e9); q = fill(20.0, m)
+        l = length(L.S.Li); Lx = zeros(l); @test BR.factor_twice!(L, r, q, Lx, zeros(Bool, length(L.bc)), (fill(BR.Twice(0.0), i) for i in (l, l, length(L.bc)))...) == 0      # weights 1e18 apart, against BigFloat
+        F = cholesky(Symmetric(big.(A) * Diagonal(big.(r .^ 2 ./ q)) * big.(A'))).L; @test maximum(abs(Lx[p] / F[L.S.Li[p], j] - 1) for j in eachindex(L.bc) for p in L.S.Lp[j]:L.S.Lp[j+1]-1 if abs(F[L.S.Li[p], j]) > 1e-12) < 1e-8
+        for burn in (true, false), thin in (0, 2.5), region in (0, 1, 99)
+            R = BR.real_system(d; burn); sys = R.sys; P = BR.weigh(sys, "zero"); lp = BR.LocalPlan(sys, P); pl = lp.pl; PM = BR.PairMoves(pl, sys.lines); sh = BR.level_shifts(sys)
+            W0 = BR.Chain(lp, BR.from_device(R, d.states[1], 1; inner=0.05); k=4, seed=3, ntask=2, shifts=sh); for _ in 1:100; BR.step!(W0, 1); end
+            C = BR.Chain(lp, BR.coordinates(W0); k=20, seed=3, ntask=2, shifts=sh); G = BR.Gauss(C; alpha=0.7, lines=reduce(vcat, PM.groups), thin, sys, cg=(; tol=0.5, region)); S = G.cg; for _ in 1:100; BR.pairs!(C, PM); BR.step!(G); end; @test G.accepted > 50
+            for tight in (false, true)                     # then with one dump limit at 1e-7 MW: a step where the digits are lost
+            BR.pairs!(C, PM); kinds = sys.kind[pl.lperm]
+            tight && for g in 1:length(C.x); I = [a for a in eachindex(C.u) for z in pl.Ap[a]:pl.Ap[a+1]-1 if pl.Ai[z] == g && pl.Av[z] > 0]; any(a -> kinds[a] == :gas_lo, I) || continue; (h, i) = findmin(C.u[I]); kinds[I[i]] == :gas_lo && continue; C.x[g] -= h - 1e-7; break; end
+            C.round += 1; BR.slack!(C.u, pl, C.x); BR.auxiliaries!(G); W = G.W; n = length(C.x); m = length(C.u); BR.wall_energies!(S, C, W, 20); lost = BR.setup!(S.P, C, S.walls); tight && @test any(!isempty, S.P.Y)
+            on = findall(!=(0.0), W.h); A = Matrix(P.A[pl.lperm, pl.S.perm]); a0 = copy(pl.a0); for q in on; r = zeros(1, n); r[W.j[q]] = sign(W.h[q]); r[W.i[q]] = -r[W.j[q]]; A = vcat(A, r); push!(a0, -sign(W.h[q]) * W.inflow[q] - W.s[q]); end
+            sk = vcat(C.r ./ sqrt.(C.q), abs.(W.h[on]) ./ sqrt(20)); Q = vcat(C.q, fill(20.0, length(on))); B = big.(sk) .* big.(A); M = B' * B; s = Diagonal(1 ./ sqrt.(diag(M)))
+            if !tight
+            V = reduce(hcat, [BR.precondition!(zeros(n), S.P, C, collect(1.0I[1:n, j])) for j in 1:n]); si = inv(s); V1 = Float64.(si * V * si); w1[1] = max(w1[1], maximum(abs, V1 - V1') / maximum(abs, V1)); e = eigvals(Symmetric(V1)); @test e[1] > 0
+            if lost == 0                          # Prop. 17: eigenvalues of P^-1 M between 1 / K and p; joint over all stores: 1
+                N = BR.step_numbers(S.P, C, S.walls, 1:d.T); z = sort(real.(eigvals(Float64.(V * M)))); K, p = maximum(N[1, :]), maximum(N[2, :]); region == 99 && (w1[2] = max(w1[2], maximum(abs, z .- 1))); @test z[1] > (1 - 1e-4) / K && z[end] < p * (1 + 1e-4)
+            end
+            end
+            x, t = copy(C.x), copy(G.t); kap = (1 + 0.7) / (1 - 0.7); c = 1 + 1 / kap; bc = pl.bc
+            for tol in (1e-6, 0.5, 3.0)
+                C.x .= x; C.u .= A[1:m, :] * x .+ a0[1:m]; G.t .= t; S.tol = tol; z0 = copy(G.z); BR.draw_cg!(G, 0); f = copy(S.f); u = big.(A) * big.(x) .+ big.(a0); y = big.(f) .- big.(x); push!(its, S.its)
+                sn = vcat(S.s[1:m], S.s[m.+on]); b = B' * (2sqrt.(Q) .+ 2 / kap .* sn .- 2c .* sk .* a0) .- 2bc; fx = (c * M) \ b; er = Float64(sqrt((f - fx)' * M * (f - fx))); r = c * M * f - b; lr = Float64((x - y)' * r / 2)      # the theory's formulas, in BigFloat
+                tol == 1e-6 ? (w1[3] = max(w1[3], er); w1[4] = max(w1[4], abs(G.last.fix))) : @test er < 2tol
+                w1[5] = max(w1[5], abs(lr - G.last.fix)); C.x .= Float64.(y); C.u .= Float64.(A[1:m, :] * y .+ a0[1:m]); fill!(S.U, NaN); BR.solve!(S, C, W, 20.0, kap)      # from y: the same f, so back to x
+                @test all(S.f .== f); w1[6] = max(w1[6], maximum(abs, S.f .- C.x .- x))
+            end
+            end
+        end
+        @printf("   P^-1 symmetric to %.1e, joint block over all stores: P^-1 M = 1 to %.1e; tight solve: error %.1e (norm of M), log of the residual factor %.1e; that factor against the formula in BigFloat %.1e; there and back %.1e MW; iterations %s\n", w1..., join(its, " ")); @test all(w1 .< (1e-6, 1e-4, 1e-3, 1e-3, 1e-4, 1e-6))
+        d = tiny_problem([5.0, 40.0, -15.0], [27.0, 24.0], [72.0, 80.0], [2 / 3, 5 / 6], [0.5, 0.4], [0.0, 0.0]; c_dump=300.0, smc=0.01); R = BR.real_system(d; burn=false); sys = R.sys; P = BR.weigh(sys, "zero"); lp = BR.LocalPlan(sys, P); PM = BR.PairMoves(lp.pl, sys.lines)
+        ex, coarse = exact_net(d, 54), exact_net(d, 18); ks = sort!(collect(keys(ex))); for k in ks; ex[k] += (ex[k] - coarse[k]) / 8; end; x0 = BR.coordinates((w = BR.Chain(lp, BR.from_device(R, d.states[1], 1; inner=0.05); k=4, seed=9, ntask=1); for _ in 1:200; BR.step!(w, 1); end; w))
+        val(x) = (o = Dict{String,Float64}("cost" => BR.extras(R, x)[4]); for (q, S) in enumerate(sys.lines), t in 1:d.T; e = x[S.lev[t]]; z = BR.netto(x, S, t); o["e$q$t"] = e; o["ee$q$t"] = e^2; o["d$q$t"] = abs(z); o["up$q$t"] = z > 0; end;
+            for t in 1:d.T; o["dd$t"] = BR.netto(x, sys.lines[1], t) * BR.netto(x, sys.lines[2], t); end; [o[k] for k in ks])
+        for (thin, tol) in ((0, 1.0), (2, 1.5))
+            X = zeros(length(ks), 0); ac = 0.0; it = 0; fx = Float64[]
+            for seed in 1:4
+                C = BR.Chain(lp, x0; k=20, seed, ntask=1, shifts=BR.level_shifts(sys)); G = BR.Gauss(C; alpha=0.7, thin, lines=reduce(vcat, PM.groups), sys, cg=(; tol, region=0, lag=1)); Y = zeros(length(ks), 41000)
+                for i in axes(Y, 2); BR.step!(G); Y[:, i] .= val(BR.coordinates(C)); it += G.cg.its; push!(fx, G.last.fix); end; X = hcat(X, Y[:, 1001:end]); ac += G.accepted / G.done / 4
+            end
+            z = [((mu, se) = mean_se(@view X[j, :]); (mu - ex[k]) / (se + abs(ex[k] - coarse[k]) / 20 + 1e-12)) for (j, k) in enumerate(ks)]
+            @printf("   two stores, one chain each, solved to %.1f, z %g: %.1f iterations, log of the residual factor %.2f (sd), %d means, largest |z| %.1f (%s), accepted %.3f\n", tol, thin, it / 164000, std(fx), length(ks), maximum(abs, z), ks[argmax(abs.(z))], ac); @test maximum(abs, z) < 4.5 && std(fx) > 0.05
+        end
+    end
+
     @testset "threads" begin
         sys = BR.meshed(36, 6; every=6); x0 = BR.references(sys).starts[1]; pl = BR.Plan(BR.weigh(sys, "level"); order=sys.order)
         run(nt, store, rounds) = (C = BR.Chain(pl, x0; k=4 .* pl.P.b, seed=5, store, ntask=nt); for _ in 1:rounds; BR.step!(C, 1); end; BR.coordinates(C))

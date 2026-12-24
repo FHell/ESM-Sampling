@@ -1,6 +1,6 @@
 # E51, stage C: the 40 nodes x 24 h of campaign H32 with the present density (b = 0, beta = 4e-5), one start per process.
 #   nice -n 19 julia --project=. -t 4 barrier/scripts/stage_c.jl START K ROUNDS [seed=1] [np=1] [limit=SECONDS] [burn=300] [dir=DIR] [data=FILE] [dirs=tree|local] [reach=99|r1|r0.5] [form=burn|net] [tag=TEXT]
-#       [round=line|gauss] [alpha=0] [warm=0|N|damped] [init=far|tilt] [walls=1|0] [thin=0|Z] [kw=50]
+#       [round=line|gauss] [alpha=0] [warm=0|N|damped] [init=far|tilt] [walls=1|0] [thin=0|Z] [kw=50] [solver=full|cg] [tol=0.1] [region=4]
 # dirs=local: directions of single steps and one chain over the year per store node, followers within `reach` hops (src/local.jl); L<reach> before the tag.
 # reach=r<a>: random reach (2, 4, 8 hops, anywhere; per node and pass, probability ~ (limits touched)^-a, src/local.jl); name Lr1, Lr0.5.
 # form=net: stores cannot charge and release at once (src/real.jl, burn = false); needs dirs=local or round=gauss; "net" before L<reach>.
@@ -14,6 +14,9 @@
 # Gaussian, summed over the steps (lam: limits of a step x rounds, 1/MW, divide by beta for EUR/MW; lamkind, lamslot: kind and place of the limit in a step). walls=0: kinks in the test.
 # thin=Z: level limits of the stores that others imply by Z standard deviations get no variable, the rest k = kw (src/thin.jl, E63); "Z<Z>" after alpha, T, D.
 # gauss.share: per round the share of the level limits with a variable, by carrier (sharekind), Float32. The prices of those without are 0 in that round.
+# solver=cg: the round without the factor of the year (src/cg.jl, E64): conjugate gradients to the absolute error tol, yearly chains with blocks of `region` store nodes, the
+# residual in the accept test; "C<region>" after alpha, T, D, Z. Starts by warm=N only. gauss.cg: its, fix (log of the residual's factor), seconds (4 parts, src/cg.jl `CG`) per round,
+# K: (round, 99 % quantile and largest K_t, the same of p_t) every 100 rounds. No prices (lam is empty): they would need a solve of their own.
 # START: A or B, the far starts of H31 and H32 (chains 1 and 3 of `make_starts!`), moved 2 % inside. Per round: T random pairs in time and the
 # shift of the whole level path for every store, then np passes. Every round is recorded; every 5 minutes and at the end the history and the
 # state are written to DIR/C_<start>_k<k>_np<np>_s<seed><tag>.jls, from which a restarted run continues (the draws are keyed by seed and
@@ -51,9 +54,9 @@ function main(args)
     o = Dict(split(z, "="; limit=2) for z in args if occursin("=", z)); opt(k, v) = String(get(o, k, v))
     start, k, n = a[1], parse(Float64, a[2]), parse(Int, a[3]); seed, np, burn = parse.(Int, (opt("seed", "1"), opt("np", "1"), opt("burn", "300"))); limit = parse(Float64, opt("limit", "Inf"))
     reach = BR.parse_reach(opt("reach", "99")); loc = opt("dirs", "tree") == "local"; opt("dirs", "tree") in ("tree", "local") || error("dirs"); net = opt("form", "burn") == "net"; opt("form", "burn") in ("burn", "net") && (loc || !net || opt("round", "line") == "gauss") || error("form")
-    gauss = opt("round", "line") == "gauss"; damped = opt("warm", "0") == "damped"; alpha, warm = parse(Float64, opt("alpha", "0")), damped ? 0 : parse(Int, opt("warm", "0")); tilt = opt("init", "far") == "tilt"; thin, kw = parse.(Float64, (opt("thin", "0"), opt("kw", "50"))); (gauss || thin == 0) || error("thin needs round=gauss"); (!gauss && !tilt && !damped) || (gauss && np == 1 && !loc && !(tilt && warm > 0)) || error("round=gauss: full tree, np = 1")
-    dir = opt("dir", isempty(rundir) ? "/p/tmp/hellmann/esm/runs/E51" : rundir); mkpath(dir); base = joinpath(dir, "C_$(start)_k$(a[2])_np$(np)_s$seed$(net ? "net" : "")$(loc ? "L$reach" : "")$(gauss ? "G$(opt("alpha", "0"))$(tilt ? "T" : "")$(damped ? "D" : "")$(thin > 0 ? "Z$(opt("thin", "0"))" : "")" : "")$(opt("tag", ""))"); out = base * ".jls"; states = joinpath(dir, "snapshot_" * basename(base) * ".states.f32")
-    d = deserialize(opt("data", "results/barrier/n40_t24.jls")); R = BR.real_system(d; burn=!net); sys = R.sys; P = BR.weigh(sys, "zero"); dirs = loc ? BR.LocalPlan(sys, P; reach) : BR.Plan(P; order=sys.order); pl = loc ? dirs.pl : dirs; PM = BR.PairMoves(pl, sys.lines)
+    gauss = opt("round", "line") == "gauss"; damped = opt("warm", "0") == "damped"; alpha, warm = parse(Float64, opt("alpha", "0")), damped ? 0 : parse(Int, opt("warm", "0")); tilt = opt("init", "far") == "tilt"; thin, kw = parse.(Float64, (opt("thin", "0"), opt("kw", "50"))); (gauss || thin == 0) || error("thin needs round=gauss"); cgs = opt("solver", "full") == "cg"; opt("solver", "full") in ("full", "cg") && (!cgs || (gauss && !tilt && !damped)) || error("solver=cg: round=gauss, warm=N"); tol, region = parse(Float64, opt("tol", "0.1")), parse(Int, opt("region", "4")); (!gauss && !tilt && !damped) || (gauss && np == 1 && !loc && !(tilt && warm > 0)) || error("round=gauss: full tree, np = 1")
+    dir = opt("dir", isempty(rundir) ? "/p/tmp/hellmann/esm/runs/E51" : rundir); mkpath(dir); base = joinpath(dir, "C_$(start)_k$(a[2])_np$(np)_s$seed$(net ? "net" : "")$(loc ? "L$reach" : "")$(gauss ? "G$(opt("alpha", "0"))$(tilt ? "T" : "")$(damped ? "D" : "")$(thin > 0 ? "Z$(opt("thin", "0"))" : "")$(cgs ? "C$region" : "")" : "")$(opt("tag", ""))"); out = base * ".jls"; states = joinpath(dir, "snapshot_" * basename(base) * ".states.f32")
+    d = deserialize(opt("data", "results/barrier/n40_t24.jls")); R = BR.real_system(d; burn=!net); sys = R.sys; P = BR.weigh(sys, "zero"); dirs = loc || cgs ? BR.LocalPlan(sys, P; reach) : BR.Plan(P; order=sys.order); pl = loc || cgs ? dirs.pl : dirs; PM = BR.PairMoves(pl, sys.lines)
     isfile(joinpath(dir, "coordinates.h5")) || write_map(joinpath(dir, "coordinates.h5"), R)
     x0 = BR.from_device(R, d.states[1], start == "A" ? 1 : start == "B" ? 3 : error("start $start"); inner=0.02)
     if gauss && warm > 0 && !isfile(out)
@@ -61,13 +64,14 @@ function main(args)
         t = @elapsed for _ in 1:warm; BR.pairs!(W0, PM0); BR.step!(W0, 1); end
         x0 = BR.coordinates(W0); @printf("%d rounds of line draws first: %.0f s\n", warm, t); flush(stdout)
     end
-    C = BR.Chain(dirs, x0; k, seed=100seed + (start == "A" ? 1 : 2), shifts=BR.level_shifts(sys)); G = gauss ? BR.Gauss(C; alpha, lines=reduce(vcat, PM.groups), walls=opt("walls", "1") == "1", thin, kw) : nothing; tests = NTuple{3,Int}[]      # per round: accepted, limits below 0, walls
+    C = BR.Chain(dirs, x0; k, seed=100seed + (start == "A" ? 1 : 2), shifts=BR.level_shifts(sys)); G = gauss ? BR.Gauss(C; alpha, lines=reduce(vcat, PM.groups), walls=opt("walls", "1") == "1", thin, kw, sys, cg=cgs ? (; tol, region) : nothing) : nothing; tests = NTuple{3,Int}[]      # per round: accepted, limits below 0, walls
     if gauss
         if tilt && !isfile(out); t = @elapsed q = BR.centre!(C, BR.tilted(R, start == "A" ? 1 : -1)); C.lost = 0; @printf("centre of the tilted cost: %d Newton steps, decrement^2 %.1e, %.0f s\n", q.steps, q.dec, t); end
         ms = length(sys.kind) ÷ d.T; all(a -> sys.kind[a] == sys.kind[mod1(a, ms)], eachindex(sys.kind)) || error("the steps differ in their limits")
-        lamslot = findall(k -> k in (:line, :link) || endswith(string(k), "_hi"), sys.kind[1:ms]); G.lam = zeros(length(lamslot)); G.slot = [something(findfirst(==(mod1(a, ms)), lamslot), 0) for a in pl.lperm]
+        lamslot = cgs ? Int[] : findall(k -> k in (:line, :link) || endswith(string(k), "_hi"), sys.kind[1:ms]); G.lam = zeros(length(lamslot)); G.slot = [something(findfirst(==(mod1(a, ms)), lamslot), 0) for a in pl.lperm]
         lam = zeros(Float32, length(lamslot), n); lamkind = String.(sys.kind[lamslot])
         storekind = thin > 0 ? [String(sys.kind[pl.lperm[s.lev[1, 1]]])[7:end-3] for s in G.thin.stores] : String[]; sharekind = unique(storekind); share = zeros(Float32, length(sharekind), n)      # level_<carrier>_lo
+        nc_ = cgs ? n : 0; cgits = zeros(Int32, nc_); cgfix = zeros(Float32, nc_); cgtime = zeros(Float32, 4, nc_); cgK = NTuple{5,Float64}[]
     end
     nc = BR.ncoord(sys.P); rng = Xoshiro(77); names = vcat([q.first for q in sys.obs], ["random $q" for q in 1:20], collect(BR.EXTRA))
     F = permutedims(reduce(hcat, vcat([BR.dense(q.second, nc) for q in sys.obs], [randn(rng, nc) ./ sys.scale ./ sqrt(nc) for _ in 1:20]))); f0 = vcat([q.second.c for q in sys.obs], zeros(20))
@@ -75,7 +79,7 @@ function main(args)
     if isfile(out)
         s = deserialize(out); (s.start, s.k, s.seed, s.np, s.burn) == (start, k, seed, np, burn) || error("$out: another run")
         done = min(size(s.X, 2) - 1, n); C.x .= s.x; C.u .= s.u; C.round = s.round; C.pass = np; X[:, 1:done+1] .= s.X[:, 1:done+1]; tm .= s.tm; tpass = s.tpass; terms0 = s.terms
-        gauss && ((s.gauss.alpha, s.gauss.warm, get(s.gauss, :thin, 0.0), get(s.gauss, :kw, kw)) == (alpha, warm, thin, kw) || error("$out: another run"); G.z .= s.gauss.z; lam[:, 1:done] .= s.gauss.lam[:, 1:done]; thin > 0 && (share[:, 1:done] .= s.gauss.share[:, 1:done]); append!(tests, s.gauss.tests); damped && (s.gauss.warmed || error("$out: its warm-up did not end"); warmX = s.gauss.warmX; append!(warmlog, s.gauss.warmlog))); println("continues after round $done")
+        gauss && ((s.gauss.alpha, s.gauss.warm, get(s.gauss, :thin, 0.0), get(s.gauss, :kw, kw), get(s.gauss, :solver, "full")) == (alpha, warm, thin, kw, cgs ? "cg" : "full") || error("$out: another run"); G.z .= s.gauss.z; cgs && (q = s.gauss.cg; (q.tol, q.region) == (tol, region) || error("$out: another run"); G.cg.ref .= q.ref; cgits[1:done] .= q.its[1:done]; cgfix[1:done] .= q.fix[1:done]; cgtime[:, 1:done] .= q.time[:, 1:done]; append!(cgK, q.K)); lam[:, 1:done] .= s.gauss.lam[:, 1:done]; thin > 0 && (share[:, 1:done] .= s.gauss.share[:, 1:done]); append!(tests, s.gauss.tests); damped && (s.gauss.warmed || error("$out: its warm-up did not end"); warmX = s.gauss.warmX; append!(warmlog, s.gauss.warmlog))); println("continues after round $done")
     end
     kept(i) = max(0, (i - burn) ÷ 10); open(f -> truncate(f, 4nc * kept(done)), states, isfile(states) ? "r+" : "w")      # states after rounds burn + 10, burn + 20, ...
     isfile(out) && filesize(states) != 4nc * kept(done) && error("$states does not fit $out")
@@ -100,12 +104,16 @@ function main(args)
     ev() = (Ws = loc ? vcat(C.loc.work, [w for B in C.loc.pool for w in B.work]) : C.work; (sum(w.evals for w in Ws) / max(1, sum(w.draws for w in Ws)), sum(w.terms for w in Ws)))
     write_() = save(out, (; start, k, seed, np, burn, names, X=X[:, 1:done+1], x=C.x, u=C.u, round=C.round, tm, tpass, passes=done, threads=C.ntask, rss=Sys.maxrss() / 2^30, lost=C.lost, kept=C.kept, drift=C.drift,
                      evals=ev()[1], terms=terms0 + ev()[2], accepted=net ? (chains=loc ? BR.chain_tests(C) : zeros(Int, 2, 1), pairs=dropdims(sum(PM.tests; dims=3); dims=3)) : nothing,
-                     gauss=gauss ? (; alpha, warm, tilt, damped, warmed, warmX, warmlog, z=G.z, tests, lam=lam[:, 1:done], lamkind, lamslot, thin, kw, share=share[:, 1:done], sharekind) : nothing))
+                     gauss=gauss ? (; alpha, warm, tilt, damped, warmed, warmX, warmlog, z=G.z, tests, lam=lam[:, 1:done], lamkind, lamslot, thin, kw, share=share[:, 1:done], sharekind, solver=cgs ? "cg" : "full", cg=cgs ? (; tol, region, ref=G.cg.ref, its=cgits[1:done], fix=cgfix[1:done], time=cgtime[:, 1:done], K=cgK, fails=G.cg.fails) : nothing) : nothing))
     if !warmed; write_(); error("the damped warm-up did not end within $(length(warmlog)) rounds: no exact rounds were made (record in $out)"); end
     W = loc ? [w for B in C.loc.pool for w in B.work] : C.work; first_ = true; t0 = time(); ts = time(); C.time .= 0
     while done < n
         t1 = time(); tp = @elapsed BR.pairs!(C, PM)
         if gauss; BR.step!(G); push!(tests, (G.last.ok, G.last.outside, G.last.walls)); lam[:, done+1] .= G.lam; for (j, c) in enumerate(sharekind); share[j, done+1] = sum(G.thin.count[storekind.==c]) / (2d.T * count(==(c), storekind)); end; C.time .= (G.time[1], G.time[2], G.time[3] + G.time[4]); C.work[1].solve = G.time[3]; G.time .= 0
+            if cgs
+                S = G.cg; cgits[done+1] = S.its; cgfix[done+1] = G.last.fix; cgtime[:, done+1] .= S.time; C.time .= (C.time[1], S.time[1], sum(S.time[2:4])); S.time .= 0
+                (done + 1) % 100 == 0 && (N = BR.step_numbers(S.P, C, S.walls, 1:max(1, length(sys.lines) ÷ 100):d.T); push!(cgK, (done + 1, quantile(N[1, :], 0.99), maximum(N[1, :]), quantile(N[2, :], 0.99), maximum(N[2, :]))))
+            end
         else BR.step!(C, np); for _ in 2:np; BR.step!(C, np); end; end; t2 = time(); done += 1; rec(done + 1)
         done > burn && (done - burn) % 10 == 0 && open(f -> write(f, Float32.(BR.coordinates(C))), states, "a")
         if first_; C.time .= 0; loc && (C.loc.time .= 0); foreach(w -> (w.solve = 0.0), W); first_ = false             # the first pass compiles
@@ -119,6 +127,8 @@ function main(args)
     @printf("done %d rounds; seconds per round %.2f: %s; process %.2f GB; pivots lost %d, distances kept %d, drift %.1e; evaluations per draw %.1f\n", done, sum(tpass) / m,
             join(("$(PARTS[i]) $(round(tm[i] / m; sigdigits=3))" for i in 1:6), ", "), Sys.maxrss() / 2^30, C.lost, C.kept, C.drift, ev()[1])
     gauss && @printf("Gaussian draws: accepted %.3f of %d (last fifth %.3f), longest run of refusals %d, a limit below 0 in %.3f, walls per round %.0f\n", mean(first, tests), length(tests), mean(first, tests[end-length(tests)÷5:end]), BR.longest_refusal(tests), mean(q -> q[2] > 0, tests), mean(last, tests))
+    cgs && @printf("conjugate gradients: iterations %.1f, largest %d, gave up %d; seconds per round: set-up %.3f, products %.3f, preconditioner %.3f, noise and test %.3f; log of the residual's factor, 99 %% %.2g; largest K_t %.3g\n",
+        mean(cgits[1:done]), maximum(cgits[1:done]), G.cg.fails, mean(cgtime[:, 1:done]; dims=2)..., quantile(abs.(cgfix[1:done]), 0.99), maximum(q -> q[3], cgK; init=NaN))
     gauss && thin > 0 && println("share of the level limits with a variable: ", join((@sprintf("%s %.3f", c, mean(share[j, 1:done])) for (j, c) in enumerate(sharekind)), ", "))
     net && loc && println("accepted: chains ", BR.tests_line(BR.chain_tests(C)), "\n   pairs ", BR.tests_line(sum(PM.tests; dims=3)[:, :, 1]))
     if loc
