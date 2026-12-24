@@ -607,7 +607,7 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - *Share of level limits with a variable:* hydro 0.005, hydrogen 0.05 to 0.09, pumped storage 0.46 to 0.65, batteries 0.66 to 0.71.
 - **The random directions say almost nothing but voltage angles.** The angles carry a share of 1.00 of the slowest one, because all coordinates enter with their nominal scale and that of the angles is 1 against a spread of 10³ to 10⁴. This holds for the row "random" in *every* table of this file since stage C. So E63 cannot be judged by them; single levels and the storage contrasts decide. Flows over the DC links are slow themselves: median τ of single steps 38 to 72 rounds, up to 160; all but one run parallel to AC lines.
 
-**H42 complete (15:55): neither kept nor dropped by the rule in the burning form, dropped without burning; no use at daily steps in my reading, the theory session decides.** One seed with the rule, against the same setting without it (seed 1 from H40, seed 2 from H42); 7 000 rounds, τ in rounds.
+**H42 complete (15:55): neither kept nor dropped by the rule in the burning form, dropped without burning; no use at daily steps; the theory session agrees (dropped there, one try at 3 h: E65).** One seed with the rule, against the same setting without it (seed 1 from H40, seed 2 from H42); 7 000 rounds, τ in rounds.
 
 | | accepted | slowest of the five | slowest single store value |
 |---|---|---|---|
@@ -699,3 +699,30 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - *Rule:* that of E64 above for 256 nodes (at most 87 s per independent sample on 16 threads, recording left out) and for the growth in $N$; for the growth in $T$ from 365 to 2 920 steps the thresholds of H35 (1.8, 2.8); errors below a quarter of the ratio. Scores by E54. *The pairs are dropped* if without them no contrast (hydro, hydrogen, pumped storage) is slower by more than 1.5 times and the means agree within three errors.
 - New rows "scaled 1 to 20": random directions divided by the spread of each coordinate; the old random rows remain for comparison.
 - *Predictions:* adopted at 256 nodes (85 %); growth in $N$ compatible or undecided by error (80 %), in $T$ the same (75 %); the pairs dropped (75 %).
+
+### Gaussian rounds where gas is scarce, and implied store walls at 3 h: settings and rule, stated before the data (E65, campaign H47, 2026-12-24, 16:00)
+**Why.** At the optimal capacities (E58, H39) the line draws keep their number for the capacity scores, but the pumped storage contrast is slow: 42, 36, 80 passes at 40, 76, 256 nodes and 121 at 40 nodes × 3 h, against 22, 17, 30, 23 with ample gas. The theory session's reading (not proved): with little gas left in the dear steps energy moves only against other stores, so the slow direction is a joint one of many stores and steps, and a line soon meets a limit. A Gaussian round draws all directions at once.
+
+**Runs.** As H45 (form without burning, `solver=cg`, accuracy 0.1, blocks of 4 store nodes, $\alpha=0.85$, $k$ = 32, 33, 35, 36, starts A and B, seeds 1 and 2, 7 000 rounds, without random pairs), with the capacities of H39; start by 300 line draws, since H39 needed up to 255 to arrive.
+- Lines 1 to 4: 40 nodes × 24 h; 5 to 8: 40 nodes × 3 h. Submitted now.
+- Lines 13 to 16: 76 nodes, 17 to 20: 256 nodes. Submitted only if H45 passes its rule at 256 nodes.
+- Lines 9 to 12, a separate question (E63 at 3 h): *ample* capacities, 40 nodes × 3 h, level limits implied by 5 standard deviations without a variable, against lines 17 to 20 of H45.
+
+**Rule.**
+- *Scarcity cured at a size:* τ of the pumped storage contrast at most 1.5 times that of H45 at the same size at daily steps, at most 2 times at 3 h; 3 times or more: not cured. The error of the ratio must be below a quarter of it, else undecided. The scores by E54.
+- The means agree with H39 within three errors.
+- *Implied walls at 3 h* by the rule of E63: kept if the slowest single store value is at least 1.5 times faster without a loss of acceptance above 0.03, dropped if neither single levels nor contrasts gain 1.3 times; dropped means they wait for hourly steps.
+
+**Predictions.** Theory session: contrast at most 1.5 times the ample one at 40 nodes (70 %), at most 2 times at 3 h (60 %); implied walls at 3 h make the slowest single store value at least 1.3 times faster (55 %). Mine: at least 0.9 accepted at both sizes (80 %); the contrast at 3 h at most half of the 121 passes of the line draws (70 %); no gain of 1.3 from the implied walls (60 %).
+
+**Check on the old runs (16:04, `barrier/scripts/phs_modes.jl`, `results/barrier/e65/phs_modes.txt`): the slow contrast is that of single large stores, not a joint movement of the pumped stores.** τ in passes of the half-year level contrast, line draws, means of the seeds:
+
+| | sum of all pumped stores | random differences between them, median | single stores, median | the store with the largest spread |
+|---|---|---|---|---|
+| 40 nodes, ample / optimal | 13 / 42 | 4 / 10 | 4 / 8 | 16 / 46 |
+| 40 nodes × 3 h | 20 / 121 | 5 / 11 | 5 / 9 | 21 / 120 |
+| 76 nodes | 11 / 30 | 6 / 24 | 4 / 17 | 11 / 57 |
+| 256 nodes | 34 / 80 | 9 / 17 | 4 / 9 | 45 / 108 |
+
+The variance of the sum is 0.7 to 1.05 times the sum of the variances in both regimes, so the stores move nearly independently, and the sum is slow because its largest members are. This speaks against a direction shared by many pumped stores; a store moving jointly with something else (reservoirs, gas in other regions) is not excluded. The errors of single values are 30 to 50 %.
+
