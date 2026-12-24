@@ -24,6 +24,7 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | [15_lag_theorem.md](15_lag_theorem.md) | **how many sweeps per capacity step** (**Theorem 13**: discrete steps, kinks, explicit constants) and **the score along the response** (**Prop. 14**: unbiased, never noisier, a by-product of exact line draws); its noise at 40 nodes |
 | [16_optimiser.md](16_optimiser.md) | **the same machinery as an optimiser for capacity expansion**: proven gap $n/\beta$ (**Prop. 15**), check on one node, operations against a factorisation, existing specialised solvers |
 | [17_choice_of_k.md](17_choice_of_k.md) | **how large must $k$ be**: for linear observables a fixed $k>8$ is enough at every size (**Prop. 16**), $k\le4$ can cost a power; how to tell this from slowness of the grid itself |
+| [18_reach.md](18_reach.md) | **far followers**: a preconditioner for the whole year with a proved bound (**Prop. 17**), 45 iterations at 256 nodes; the far part of the directions has small rank per region; sketch of cheap exact draws |
 
 ## Verdict (2026-12-23)
 
@@ -76,6 +77,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_zoom.py DAYS STORE_HOURS scarce\|ample COARSE_HOURS [BETA]` | reviews/04: values of the capacities of one node from a coarse model plus one correction per day | 1–10 s |
 | `scripts/check_optimiser.py DAYS STORE_HOURS` | 16: gap to the linear program along the temperatures, capacities fixed and free | 1 s at 7 days, 35 s at 120 |
 | `scripts/check_k.py` | 17: loss from small Gamma variables against its bounds, random systems and one limit | 20 s |
+| `scripts/check_reach.py solve\|common STATE` | 18: iterations with exact steps and one chain per store node; loss factor with common far responses (uses `barrier/scripts/local_dirs.py` and the states of E53) | 7–96 s |
 | `scripts/check_langevin.py` | 14: variance with a lagging dispatch, noise, one gas unit | 3 s |
 | `scripts/check_lag_theorem.py` | 15, Theorem 13: both sides of all inequalities on a grid, 34 cases | 35 s on 8 cores |
 | `scripts/check_response_score.py` | 15, Prop. 14: four scores by quadrature; noise of the gas units' scores on recorded 40-node states | 2 s |

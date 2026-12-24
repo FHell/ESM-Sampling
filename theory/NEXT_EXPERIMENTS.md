@@ -50,6 +50,8 @@ All predictions and rules below were written before the data. They are not edite
 
 I and II belong together: I alone stops at about 1 000 nodes. III is the fallback and at the same time the source of reference states. V is the insurance: if the passes of I stay flat, I and II are cheaper and have no expansion error. VI shares its open question with II (are local directions enough?) and does not depend on I.
 
+**Update, 2026-12-24, after X3 and X4:** II in the form "two hops and few blocks" is refuted. It goes on with followers anywhere ($N^2T\log T$ per pass with a small constant) and a way to make their far part cheap ([18](18_reach.md) §18.3, a sketch). VI has gained: its linear systems need 45 iterations at 256 nodes at the sampler's temperature.
+
 ## 3. The experiments
 
 | | question | needs | cost | for |
@@ -125,6 +127,8 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 
 **What the theory does with it.** The rule that works becomes the hypothesis of the theorem "$K$ is bounded". Without it there is no statement to prove.
 
+**Outcome (E53, 2026-12-24; `docs/barrier_test.md`, last section): failed.** Rule 4 reaches its target at 40 nodes only; the largest block needed grows 8, 18, more than 64. My prediction was wrong, also about the stores: pumped and reservoir hydro, not batteries and hydrogen. **The cause is reach, not joint blocks:** with followers anywhere each store node can stay by itself, $K_t$ 1.6 / 4.3 / 31 at 76 and 1.9 / 4.4 / 14 at 256 nodes. What follows from that: [18](18_reach.md).
+
 ### X4. Local directions as a preconditioner
 **Question.** Is the loss due to a few bad functions or to many?
 
@@ -135,6 +139,8 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 **Rule.** At most 100 iterations at 256 nodes and growth of at most 2.5 from 40 nodes: good enough for solves. That already makes X8 and approach V affordable at large sizes, whatever X5 says.
 
 **What the theory does with it.** Few bad functions: prove "$K$ bounded except for few modes" and draw those separately. Many: X3's blocks are the only way.
+
+**Outcome (E53): failed as set up** (two hops): 323 to 375 iterations to $10^{-6}$ at 256 nodes, growth 2.8 to 3.3, 66 eigenvalues below 0.1. My prediction (30 to 80, at most ten) was wrong. **With exact elimination of the steps and one chain per store node for the levels it passes:** 20, 44, 45 iterations at 40, 76, 256 nodes, growth 2.2, with a proved bound ([18](18_reach.md), Prop. 17). Use that one for X8 and X10.
 
 ### X5. Local directions in the prototype
 **Question.** How many more passes do they cost in fact?
@@ -223,7 +229,7 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 
 **Set-up.** The capacity-expansion program of `scripts/lp_baseline.jl` (campaign H2, hard limits, no line losses), 40 nodes × 365 steps, 2013. HiGHS needs about 5 minutes for it.
 1. *Exact linear algebra first*: the factorisation of `year_solver`, capacities eliminated last. Check cost and capacities against HiGHS and the proven gap against the true one. Count Newton steps down to 0.01 %.
-2. *Then the same Newton systems with conjugate gradients*, preconditioner of X4 (steps + store chains; with the blocks of X3 if they are known). Two ways for the capacities: dense border of 219 columns, and iterated too, preconditioned by the diagonal of their own matrix.
+2. *Then the same Newton systems with conjugate gradients*, preconditioner of [18](18_reach.md) §18.1 (steps eliminated exactly, one chain per store node for the levels; changed on 2026-12-24 after the outcome of X4, before any data of X10). Two ways for the capacities: dense border of 219 columns, and iterated too, preconditioned by the diagonal of their own matrix.
 3. Report per temperature: Newton steps, iterations to $10^{-2}$, $10^{-4}$ and $10^{-8}$, the gap proven by the prices of the inexact solution. Then 76 nodes, and 256 nodes as a campaign.
 - In between, at no effort: `solver = pdlp` of HiGHS on the same programs, to 0.1 % and 0.01 %.
 - As outer method a standard primal–dual one is better than my path in steps of 5 (its Newton steps grow like $n^{0.27}$). For step 2 only the matrices matter.

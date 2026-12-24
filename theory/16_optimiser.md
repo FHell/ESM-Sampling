@@ -6,6 +6,7 @@
 - **Yes, the pieces fit.** The closed free energy of [reviews/03](reviews/03_new_samplers.md) with free capacities is a solver for the capacity expansion: one smooth convex problem per temperature. Its answer is feasible, and its prices prove how far it is from the optimum: at most $n/\beta$ (proved below, checked on one node up to 34 560 variables).
 - **As a method that is an interior-point method,** the class Gurobi's barrier belongs to. The path from warm to cold is not new.
 - **New could be the linear algebra.** Every Newton step solves the same kind of system as a round of the sampler: inside each step of time, plus one chain over the year per store, capacities on top. If "steps + chains" works as a preconditioner within some 200 iterations, a Newton step at 1 000 nodes × 8 760 h costs about 100 times fewer operations than a factorisation (dispatch only; the capacities come on top), and its data fit on one large GPU. **So the question that decides the sampler (X4) also decides the optimiser**, with one addition: it has to hold at far lower temperature.
+- **Update, the same day:** at the sampler's temperature and with given capacities the systems need 10 to 45 iterations up to 256 nodes, not 200, with a proved bound ([18](18_reach.md)). Colder and with free capacities: open.
 - **"Not solvable by generic solvers" is the right wording.** A specialised one exists: PIPS-IPM++, built for this block structure and used for energy system models on supercomputers. It is the one to beat, with one machine instead of many.
 
 ## 16.1 The certificate

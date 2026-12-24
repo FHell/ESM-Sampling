@@ -168,6 +168,12 @@ FC+O from the far starts (line 24) still drifts in gas and dump (τ 47 and 44 of
 
 **Fails** if the starts do not arrive within 1 000 passes, or if 3 is violated without an explanation. Between: undecided.
 
+**A form without burning (design, 2026-12-24, 01:40; before the long runs are finished; not built).** After 430 of 1 500 rounds gas is 2.9 TWh above and dump 2.8 TWh below the reference, while 7.1 TWh are burnt. Whether the burning explains that is to be tested by taking it away:
+- One variable per store and step, the change $d$ of the level. The node then gets $I(d)=\min(d_-,\,d_+)$ with $d_-=-\eta_{out}d$ and $d_+=-d/\eta_{in}$, which is concave. "Dump $\ge0$" with the smaller of the two is two linear limits: the states still form a polytope, with fewer coordinates, and it is the device's (spill and walls apart).
+- Only the cost of dump and of the store's use has a kink at $d=0$, in the direction that destroys log-concavity. It is weak (dump 5 EUR/MWh: $1.5\cdot10^{-3}$ per MW and step). A line draw uses a fixed linear part of the cost, then accepts or rejects with the rest (Metropolis): exact for the present density. To be watched: the acceptance on directions over many steps.
+- Where a node has several stores that charge, every combination of signs gives a limit: $2^m$ for $m$ stores (at most 3 here: 8 limits per node and step instead of 1).
+- *Test:* hydro contrast, gas and dump within three errors of the reference, burning absent by construction.
+
 ### Directions that stay local in space (E53: X3 and X4 of theory/NEXT_EXPERIMENTS.md, 2026-12-24)
 **Question.** The exact directions cost about $N^{2.5}$ per step. Can they be replaced by the directions of single steps (levels held) plus one chain over the year per block of stores, with followers within two hops? The loss is bounded by $K_t$ (theory/reviews/02, Prop. S). Code `barrier/scripts/local_dirs.py`, on recorded states of 40 and 76 nodes (H32) and of 256 (H31, **not arrived; this holds for every number at 256**).
 
