@@ -475,3 +475,17 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - *Drop them* if $q=8$ needs 3 times the passes or more. Between, or if the error of the ratio is above a quarter of it: decided with the user.
 
 **Predictions.** $q=8$ within the limits (70 %); $q=4$ too (55 %); $q=0$ fails (75 %).
+
+**Paused (2026-12-24, 11:22), before any run:** the theory session proposes a round without directions (theory/22, X13). If it works, E60 and the moments are not needed; it goes first. The code begun is kept as a patch.
+
+### Rounds with a Gaussian second step: settings and rule, stated before the data (E61, X13 of theory/NEXT_EXPERIMENTS.md, 2026-12-24, 11:22)
+**What.** The auxiliary variable of each limit gets another law than Gamma (theory/22 §22.2). Given these variables all coordinates of the year are jointly Gaussian up to an accept test: one factorisation and one solve per round in place of all line draws. Exact at $b=0$. Shift and pairs stay, drawn from the density itself between the rounds. Both draws can be reflected with weight $\alpha$ (§22.3).
+
+**A point the proposal does not treat: the kink.** The form without burning has a factor $e^{a|d|}$ per store and step (section 5), tested today a few steps at a time. A draw of the whole year would test all stores and steps at once. So, in this order:
+1. *Form that can burn* (linear cost, no kink), real 40 nodes × 24 h, exact factor of the year: the clean test of the round, against H35's runs of the same system.
+2. *Form without burning* with the kinks simply in the accept test: how often is a draw accepted? If below 20 %, the kink needs its own auxiliary variable; proposed remedy to be written down before it is built.
+3. Only if 1 passes: 76 and 256 nodes, conjugate gradients with the cheap matrix, the systems of E58.
+
+**Settings.** $k=20,24,30$; $\alpha=0,0.7,0.85$. Checks first: small systems with exact recursions already in `barrier/test` (the law), one pressed limit (mean 1, second moment 2).
+
+**Rule and predictions:** those of X13, unchanged, with H35 in place of H36 in step 1. *Stop* if the slowest of the five needs more than 5 times the passes of the reference for every $k$ and $\alpha$, or fewer than 20 % are accepted at $k=30$. *Adopt* as the main line if at 256 nodes the seconds per independent sample are at most half of H36's. My own prediction for step 2: naive acceptance below 20 % at 40 nodes (65 %).
