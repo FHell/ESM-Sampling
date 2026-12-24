@@ -1,7 +1,8 @@
 """Rounds with a Gaussian second step (theory/22) solved WITHOUT a factor of the year: exact factors of the single steps, conjugate gradients on the store levels,
 preconditioned by one cyclic chain per store (matrix M^ of theory/18, Prop. 17). How do the iterations grow with the grid? System as in check_gauss_network.py.
 Every iteration is one solve of all steps. Errors in the energy norm, relative to the zero start, from the identity of Hestenes and Stiefel.
-  python -I theory/scripts/check_cheap_solver.py M T E K ROUNDS A [SEED] [scarce] [tight] [few]      [tol=0.1]
+  python -I theory/scripts/check_cheap_solver.py M T E K ROUNDS A [SEED] [scarce] [tight] [few]      [tol=0.1] [region=W] [cold=Q]
+region: joint blocks for all stores in tiles of W x W nodes instead of one chain per store; cold: factor on beta;
 few: gas at an eighth of the nodes only; tol: solve only to this absolute error in the energy norm (one unit: one standard deviation of one coordinate) and make the round exact by the test with the residual (Prop. 19), otherwise 1e-9; grid M x M; M = 16, T = 16: 0.2 s per round, M = 32: 3 s
 """
 import sys, time
@@ -33,16 +34,19 @@ def back(vi, vs):
     return (oneT @ vi.T).T, vs[0] - vs[1] + DisT(vs[2] - vs[3] - vi[:, sh])
 
 ran = []
+side_ = ([int(v[7:]) for v in sys.argv if v.startswith("region=")] + [0])[0]; reg = (st // m // max(side_, 1)) * m + st % m // max(side_, 1); same = (reg[:, None] == reg) if side_ else np.eye(S, dtype=bool); si, sj = np.nonzero(same)
 class Year:
     """M = sum of w a a' : factors of the steps, chains for the levels"""
     def __init__(s, wi, ws, spectrum=0):
-        s.w, s.wd, s.lam = wi, ws[2] + ws[3], ws[0] + ws[1]; s.lu = []; s.Fd = np.empty((T, S)); s.KP = []
+        s.w, s.wd, s.lam = wi, ws[2] + ws[3], ws[0] + ws[1]; s.lu = []; s.Fd = np.empty((T, S)); s.Fb = np.empty((T, len(si))); s.KP = []
         for q in range(T):
             H = (oneT @ sp.diags(wi[q]) @ one).tocsc(); lu = sla.splu(H, permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0., options=dict(SymmetricMode=True)); s.lu.append(lu)
-            w = wi[q, sh]; Y = lu.solve(Cs * w); s.Fd[q] = w - w * np.einsum("ij,ij->j", Cs, Y) + s.wd[q]
-            if q < spectrum: E = -(w[:, None] * (Cs.T @ Y)); E = (E + E.T) / 2; E[np.arange(S), np.arange(S)] += w + s.wd[q]; h = 1 / np.sqrt(s.Fd[q]); ev = np.linalg.eigvalsh(E * h[:, None] * h); s.KP.append((1 / ev[0], ev[-1]))
-        nz = np.arange(T * S).reshape(T, S); up = np.roll(nz, -1, 0); dn = np.roll(s.Fd, 1, 0)
-        s.ch = sla.splu((sp.diags((s.Fd + dn + s.lam).ravel()) - sp.csr_matrix((np.r_[s.Fd.ravel(), s.Fd.ravel()], (np.r_[nz.ravel(), up.ravel()], np.r_[up.ravel(), nz.ravel()])), (T * S, T * S))).tocsc()); s.count = 0
+            w = wi[q, sh]; Y = lu.solve(Cs * w); s.Fd[q] = w - w * np.einsum("ij,ij->j", Cs, Y) + s.wd[q]; full = None
+            if side_ or q < spectrum: full = -(w[:, None] * (Cs.T @ Y)); full = (full + full.T) / 2; full[np.arange(S), np.arange(S)] += w + s.wd[q]; s.Fb[q] = full[si, sj] if side_ else s.Fd[q]
+            if q < spectrum: B = np.where(same, full, 0); s.KP.append((1 / sl.eigh(full, B, eigvals_only=True, subset_by_index=[0, 0])[0], sl.eigh(full, B, eigvals_only=True, subset_by_index=[S - 1, S - 1])[0]))
+        if not side_: s.Fb = s.Fd
+        Q = sp.block_diag([sp.csr_matrix((s.Fb[q], (si, sj)), (S, S)) for q in range(T)]).tocsr(); De = sp.kron(sp.identity(T) - sp.csr_matrix((np.ones(T), (np.arange(T), (np.arange(T) + 1) % T)), (T, T)), sp.identity(S)).tocsr()
+        s.ch = sla.splu((De.T @ Q @ De + sp.diags(s.lam.ravel())).tocsc(), permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0., options=dict(SymmetricMode=True)); s.count = 0
     def steps(s, f): s.count += 1; return np.array([s.lu[q].solve(f[q]) for q in range(T)])
     def coup(s, d): v = -s.w[:, sh] * d; return np.array([Cs @ v[q] for q in range(T)]) if S < 64 else (oneT[:, sh] @ v.T).T                        # inner force of a discharge d
     def apply(s, e):

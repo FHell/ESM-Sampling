@@ -7,7 +7,8 @@
 - Summed over the limits of a capacity they are its **score**: for gas, stores and lines at once, also for units that are *scarce*. On a toy network the noise of one round is 0.5 to 7 % of the score for scarce units, and successive rounds are anticorrelated. Estimates from line draws are 1.5 to 50 times noisier per round and take about 10 times as many rounds to forget.
 - **Mean cost and mean prices enclose the optimum with a gap of exactly $n/\beta$.** The value of the prices was 0.2 and 0.8 % below the optimum, the mean cost 1 and 11 % above.
 - A quiet score allows **momentum in the capacity step**. In an example with known law and temperature ratio $r$ the capacity relaxes in $4/\sqrt{Jr}$ rounds instead of $2/(Jr)$: at $r=10^{-3}$ and $J=1$ some 130 instead of 2 000. $J$ measures how far one step may throw the dispatch off.
-- *Not shown:* anything on the real system; several capacities with momentum.
+- **At one temperature no separate capacity step is needed:** as further coordinates of the same Gaussian draw all capacities relax in 20 to 35 rounds together with the dispatch, without growth from 12 to 192 steps (§23.5).
+- *Not shown:* anything on the real system. With two temperatures and many capacities the version with momentum is slow so far.
 
 ## 23.1 The prices
 Let a parameter $\kappa$ (a capacity, a load) enter the limits: $u_a=a_a\cdot x+a_{a0}+h_a\kappa$. Present density $b=0$, $Z(\kappa)=\int_Pe^{-c\cdot x}dx$, notation of 22 §22.2: $\rho$ the auxiliary variables of a round, $\hat x$ the mean of its Gaussian. Define
@@ -91,8 +92,32 @@ A Langevin step is a random walk: $\frac2{Jr}$ rounds. With momentum (underdampe
 - **Without clipping the prices the chain is wrong** (spread 1 445 at $J=1$, far worse at 3): the heavy tail of §23.1.
 - *Limits:* one capacity, no stores, a dispatch that relaxes in a few rounds. With a dispatch that needs $\tau_d$ rounds one expects $J\,r\,\tau_d^2\ll1$ besides, otherwise the late score drives the motion. With several capacities $H$ becomes a matrix, and what counts is how well the mass approximates it.
 
-## 23.5 What it means
+## 23.5 Capacities as coordinates of the draw
+At one temperature ($r=1$) capacities and dispatch have a linear density on one polytope, so Theorem 16 applies to both together: the capacities are $d$ more coordinates, a border of the matrix. No score, no lag, no following: the solve moves a capacity with the best response of the whole year.
+
+**Test** (`scripts/check_capacity_network.py joint`): square grid with voltage law, cyclic time, stores at a quarter of the nodes; gas, wind, store power and lines free. $\tau$ in rounds, $k=26$ to 32, $\alpha=0.8$; optimum from the linear program.
+
+| nodes, steps (capacities, limits) | factor on $\beta$ | mean total cost over the optimum | $\tau$ of the total | $\tau$ of single capacities, median / 90 % |
+|---|---|---|---|---|
+| 9, 12 (32, 816) | 1 | 11 % | 7 | 34 / 58 |
+| 9, 48 (32, 3 264) | 1 | 10 % | 4 | 36 / 92 |
+| 9, 192 (32, 13 056) | 1 | 8.9 % | 11 | 20 / 28 |
+| 25, 48 (96, 9 792) | 1 | 8.3 % | 10 | 25 / 35 |
+| 9, 48 | 10 | 1.1 % | 5 | 14 / 53 |
+| 9, 192 | 10 | 0.90 % | 8 | 22 / 33 |
+| 25, 48 | 10 | 0.84 % | 8 | 16 / 27 |
+| 9, 48 | 100 | 0.11 % | 6 | 9 / 17 |
+
+- **No growth** with the number of steps, of nodes, nor with the temperature. (The values at 192 steps and 25 nodes come from 700 to 1 000 rounds and cannot show a $\tau$ much above 40.)
+- In 12 §12.4 a capacity was the hub that made alternate draws need of the order of $T$ rounds. Here it costs nothing visible, because dispatch and capacity move together.
+- Both far starts (capacities 1.6 and 0.5 times the usual, the latter at 7 times the optimal cost) reach the mean, with the damped warm-up of 22 §22.5.
+- **A near-optimal solver for capacity expansion** follows: states within 0.1 % of the optimum, one after another, each 10 to 20 solves from the last. For a single solution an interior-point method needs no more solves; the gain is many independent near-optimal ones, exactness with inexact solves (22, Prop. 19) and a gap known beforehand (§23.3).
+- *Not tested:* the border with the cheap matrix.
+
+**What one temperature does not give** is the wide spread of capacities the project wants, $\beta_k=10^{-3}\beta_v$: the excess cost is shared equally among all $n+d$ coordinates, and the capacities are few. The chain of §23.4 with many capacities (`momentum`, mass from the solves) is a first attempt only: $\tau$ of 400 to 1 000 rounds and more at $r=0.01$, and the check of the temperature (mean of force times distance) shows that it had not settled. At $r=1$ it is wrong, as expected, because the dispatch does not keep up. Directions in which the dispatch is stiff and the cost is flat need another mass than those where both agree.
+
+## 23.6 What it means
 1. **For the measuring session** (X14 in [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md)): record the price sums of all capacities in the runs of E61 and compare their noise with the scores in use.
 2. The capacity score of a scarce unit was the noisy part of the present sampler (E57, E58). If this holds on the real system, the averaging over many states between capacity steps is no longer needed for the noise, only for the relaxation of the dispatch.
 3. *For the optimiser* (16): at falling temperature the same quantities are the steps of a primal–dual method with noise. The prices converge first.
-4. *Open:* a bound for $e$; momentum for many capacities, with the Schur complement of the solve as a mass; the score when a capacity also scales the availability (wind, solar): then $h_a$ is the availability on the balance, no other change.
+4. *Open:* a bound for $e$; two temperatures for many capacities. Perhaps by a longer jump of the capacities followed by some 30 rounds of the dispatch, which is what a far start needs; the score when a capacity also scales the availability (wind, solar): then $h_a$ is the availability on the balance, no other change.

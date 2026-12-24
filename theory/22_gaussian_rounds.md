@@ -122,7 +122,9 @@ Each leaves its conditional law invariant, so the round stays exact (step 3 unch
 On the toy networks over time the slowest observable needs 13 to 47 rounds of one solve each. An interior-point method makes as many or more (30 to 100; 138 in 16 §16.2), each with a more extreme matrix than the last, and at the end the vertex. The sampler stays at one temperature. The structure enters at the same place in both: the cheap matrix (exact steps, one chain per store node).
 *Limits:*
 - *The first state* is made with the same solver: the centre $\min c\cdot x-\sum_a\log u_a$ at the sampler's temperature, 14 to 32 Newton steps with a line search on the toys up to 4 096 nodes. That is not a warm start in the sense of the theorem. In practice the draws are accepted from the first round, because every distance has the right *scale* there.
-- **Far starts:** the centre for a *tilted* cost (stores full or empty, gas 30 % dearer on one side). From two such starts, 4 to 46 standard deviations from the mean on opposite sides, all six observables of the table above arrive within 33 rounds and agree (16 nodes × 96 steps, ample and scarce gas, 49 × 48; `check_gauss_network.py … left`). A handmade start in which pressed limits are far away does not work: the Gaussian mean then lies far beyond them (E61: no draw accepted).
+- **Far starts, first way:** the centre for a *tilted* cost (stores full or empty, gas 30 % dearer on one side). From two such starts, 4 to 46 standard deviations from the mean on opposite sides, all six observables of the table above arrive within 33 rounds and agree (16 nodes × 96 steps, ample and scarce gas, 49 × 48; `check_gauss_network.py … left`). That is not safe: E61 found such a start on which every draw was refused.
+- **Why starts get stuck:** a force $f$ that the state does not balance moves the Gaussian mean by $\frac{fu^2}k$ at a limit of distance $u$. If $fu>k$ the mean lies beyond the limit, and waiting does not help. Handmade starts have too large $u$, too strong tilts too large $f$ (a tilt per step on a level adds up over all later steps).
+- **Far starts, the way that worked everywhere: a damped warm-up.** With $s=\max_a\frac{-a_a\cdot(\hat x-x)}{u_a}$ and $\theta=\min\big(1,\frac1{2(1+\alpha)s}\big)$ draw $y=x+\theta(1+\alpha)(\hat x-x)+\sqrt{1-\alpha^2}\,\xi$ and accept if $y\in P$, until 5 rounds running need no shortening (tested with 0.9 in place of $\frac12$). It is a damped Newton method with noise: a distance at most halves per round. These rounds are not exact and only make the start; all rounds after them are. Runs from capacities 1.6 and 0.5 times the usual ones in 23 §23.5, where nothing was accepted without it: at the mean after 18 to 150 rounds, 300 to 600 at colder temperatures.
 - *The matrix:* at $b=0$ single limits come much closer than on the central path, one in $m$ about $m$ times closer. What that does to $K,p$ is measured in §22.9 only.
 - At the largest size "near-optimal" needs a colder $\beta$ (16 §16.3), whose effect is not known.
 
@@ -167,6 +169,20 @@ $$e^{a|d|}=1+\int_0^\infty ae^{as}\,1[\,|d|\ge s\,]\,ds .$$
 
 - **Growth in $N$:** about 7 to 10 iterations per factor 4, like a logarithm so far. Extrapolated to $10^4$ nodes: about 50 here. The real 256 nodes needed twice the toy's number (45, 18 §18.1).
 - **Growth in $T$** although Prop. 17 has no $T$: more steps contain more bad ones. In 90 % of the steps $K_t\le13$, in the worst 60 to 110; there stores replace each other almost for free, far apart. The number must level off at $\frac12\sqrt{Kp}\ln\frac2\epsilon$, about 130 at worst. If it hurts: better blocks in the few bad steps only.
+- **Joint blocks for the stores of a small region** (`region=W`, all stores in tiles of $W\times W$ nodes, full entries of $F_t$) are the repair. Stores exchange cheaply mostly with their neighbours. Iterations to $10^{-6}$, gas at 1/8 of the nodes, $q$ the factor on $\beta$ of §22.10:
+
+| system, $q$ | one chain per store | tiles of 4 × 4 nodes (4 stores) | 8 × 8 (16 stores) |
+|---|---|---|---|
+| 256 × 16, $q=1$ | 28 | 15 | **13** |
+| 1 024 × 16, 1 | 28 to 30 | 17 | **14** |
+| 256 × 128, 1 | 60 | – | **30** |
+| 256 × 16, 10 | 53 | 25 | **21** |
+| 1 024 × 16, 10 | 46 | – | **30** |
+| 256 × 128, 10 | 196 | – | **88** |
+| 256 × 16, 100 | 94 | 38 | **24** |
+| 1 024 × 16, 100 | – | – | **78** |
+
+  The time per round did not rise. With tiles there is hardly any growth from 256 to 1 024 nodes at $q=1$. (E53 found that joint blocks do not help when the *followers* stay within two hops; here they are anywhere.)
 - **How accurate?** With Prop. 19 an *absolute* error of about 1 in the energy norm is enough, that of one coordinate out of $n$. At 256 nodes: 19 iterations with 16 steps (accepted 0.80; 0.97 with 22), 33 with 64 steps (0.93). At $n=6\cdot10^8$ that is a relative error of $4\cdot10^{-5}$ of the noise: hence 50 to 100 iterations in §22.1.
 - The logarithm of the test's residual factor keeps a scatter of 0.2 to 0.5 however long one iterates: round-off in the solves of the steps, I think. To watch at larger sizes; one step of refinement would cure it.
 - Mean costs agree with those of the exact factor (16 nodes: $-1.6588\cdot10^5$ in both).
@@ -182,6 +198,6 @@ The excess cost of a typical state is $n/\beta$ (23, Prop. 20). Relative to the 
 | 1 000 | nothing accepted (round-off, see below) | 133 / 178 | 130 / 170 000 |
 
 - **The number of rounds does not visibly depend on the temperature** up to $q=100$ (errors a third). For $b>0$ that is a theorem: the rate in Theorem 16 does not contain the cost at all.
-- **The iterations do:** about 20 to 30 more per decade, because the stores exchange among each other for nearly nothing while their sum is stiff, and a chain per store does not know the difference. A second level (one common chain per region) would be the natural repair. Untested.
+- **The iterations do:** about 20 to 30 more per decade, because the stores exchange among each other for nearly nothing while their sum is stiff, and a chain per store does not know the difference. Joint blocks for the stores of a region repair most of it (§22.9).
 - *Round-off:* at $q=1\,000$ the exact factor of the year in double precision no longer gives acceptable draws. The iterated solver with exact steps still does (accepted 1.00 at $q=100$, 0.65 at 1 000).
 - Newton steps to the first state: 25, 31, 39, 44.

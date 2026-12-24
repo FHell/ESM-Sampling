@@ -62,7 +62,7 @@ for it in range(R):
     tt = draw(-a * score(tt) + (1 - a * a)**.5 * rng.normal(size=len(u))); rho = tt / u; W = k * rho**2
     lu = sla.splu((At @ sp.diags(W) @ A).tocsc(), permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0., options=dict(SymmetricMode=True))
     xh = lu.solve(At @ (k * rho - W * a0) - c); nu = lu.solve(At @ (W**.5 * rng.normal(size=len(u)))); y = xh - a * (x - xh) + (1 - a * a)**.5 * nu; v = A @ y + a0
-    ok = v.min() > 0 and np.log(rng.random()) < np.log(-np.expm1(-2 * k * rho * v)).sum() - np.log(-np.expm1(-2 * k * rho * u)).sum(); acc.append(ok)
+    ur = rng.random(); ok = v.min() > 0 and np.log(ur) < np.log(-np.expm1(-2 * k * rho * v)).sum() - np.log(-np.expm1(-2 * k * rho * u)).sum(); acc.append(ok)
     if ok: x, u = y, v
     tt = np.maximum(rho * u, 1e-9)
     if seg: x = segments(x, seg); u = A @ x + a0; assert u.min() > 0, u.min()

@@ -1,7 +1,7 @@
 # Next steps: approaches, and the experiments that would decide between them
 
 2026-12-24. For an agent that sets up the experiments and does not know the earlier conversations. Rules of the project: [../CLAUDE.md](../CLAUDE.md). The mathematics: [HANDOVER.md](HANDOVER.md). The running test of the new sampler: [../docs/barrier_test.md](../docs/barrier_test.md) (E51). The present sampler: [../docs/move_ladder.md](../docs/move_ladder.md).
-The labels X0 to X14 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
+The labels X0 to X15 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
 All predictions and rules below were written before the data. They are not edited afterwards; outcomes go below them.
 
 ## In short
@@ -72,6 +72,7 @@ I and II belong together: I alone stops at about 1 000 nodes. III is the fallbac
 | **X12** | the level of a store: a whole path at once, or pairs by room, against uniform pairs | one-node systems of E51 | under 1 h | I |
 | **X13** | rounds with a Gaussian second step: one solve instead of all line draws | the prototype, states of H36 | minutes at 40 nodes | II, first |
 | **X14** | capacity scores from the prices of the solve, also for scarce units | E61's runs, one more solve per round | none of its own | IV, after X13 |
+| **X15** | two chains with the same random numbers: do they meet in every coordinate? | E61's code, equal seeds | two short runs | I, II, with X13 |
 
 ### X0. Additions to the 40-node test (E51, stage C)
 Its settings and rules are fixed and stay as they are. To add before the long runs start (the script keeps the last state only):
@@ -283,6 +284,15 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 **Prediction.** Means agree within the errors for at least 95 % of the units above 200 MW (85 %). Scatter of one round for units with a mean of at least 0.3 capital costs: at most 0.1 capital costs (median; 65 %), against 0.31 and 1.1 in E58. $\tau\le2$ rounds with $\alpha\ge0.7$ (75 %).
 
 **Rule.** *Use it* for the capacity step if scatter$^2\times\tau$ (in seconds) is at most a tenth of the present score's for the scarce units. *Drop it* if it is not smaller. The capacity step with momentum (23 §23.4) only after that.
+
+### X15. Do two chains meet?
+**Question.** How fast do two chains with the same random numbers approach each other on the real system, in every coordinate? ([25](25_same_numbers.md); added 2026-12-24, before any data on it.)
+
+**Set-up.** The rounds of E61 at the better of $k=30,34$ and $\alpha=0.85$, real 40 nodes × 365, two starts far apart (damped warm-up of 22 §22.5, or after the line draws), all random numbers equal and drawn also when not needed. 400 rounds; every 10th round the difference of every coordinate over its spread: root mean square, largest, and the ten coordinates with the largest. Two pairs.
+
+**Prediction.** Root mean square below 0.1 within 200 rounds (55 %). Falls by $e$ in 30 to 100 rounds (65 %). The last to meet are levels of large reservoirs or pumped stores and their contrasts between seasons (70 %).
+
+**Rule.** *Mixing at a fixed weather year is shown at this size* if both pairs come below 0.1 in all kinds of coordinates (median over each kind) and the largest single difference below 1. *Not shown* if the distance stops falling above 0.3 without refusals being the cause. Growth: the same at 76 and 256 nodes, at most 1.7 times the rounds from 40 to 256.
 
 ### X13. Rounds with a Gaussian second step
 **Question.** Does one Gaussian draw of the whole year per round ([22](22_gaussian_rounds.md)) replace all line draws on the real system? (Added 2026-12-24. **Before more work on far directions:** it needs no directions, so if it works, E59, E60 and X11 are no longer needed.)

@@ -1,0 +1,81 @@
+"""Capacities of a small network sampled with the rounds of theory/22 (theory/23 par. 23.6): grid with voltage law, cyclic time, stores at a quarter of the nodes.
+Investable: gas, wind (availability per step), store power (fixed hours), lines (impedance fixed). Law of the capacities: exp(-r (beta capital cost - log Z)), dispatch at beta.
+  joint      r = 1 only: the capacities are further coordinates of the Gaussian draw; exact
+  momentum   any r: price score of the solve, momentum with the mean inverse Schur complement of the solves as inverse mass (frozen after the first quarter), dispatch follows along the response
+  python -I theory/scripts/check_capacity_network.py WAY R J M T E K ROUNDS A [SEED] [cold=Q] [damped] [high | low]     J: mean square step per capacity and round in that mass; high, low: far starts; Q: factor on beta; 1 to 5 minutes
+momentum with many capacities is a first attempt and slow: 23 par. 23.6
+"""
+import sys, time
+import numpy as np, scipy.sparse as sp, scipy.sparse.linalg as sla, scipy.linalg as sl
+from scipy.special import ndtr, ndtri
+from scipy.optimize import linprog
+
+way, r, J = sys.argv[1], float(sys.argv[2]), float(sys.argv[3]); m, T, Eh, k, R, a = int(sys.argv[4]), int(sys.argv[5]), float(sys.argv[6]), float(sys.argv[7]), int(sys.argv[8]), float(sys.argv[9]); seed = int(sys.argv[10]) if len(sys.argv) > 10 else 1; far = sys.argv[-1] if sys.argv[-1] in ("high", "low") else ""
+g0 = np.random.default_rng(5); rng = np.random.default_rng(seed); N = m * m; idx = np.arange(N).reshape(m, m)
+def noise(k):
+    y = np.linspace(np.log(1e-9), np.log(1 + 9 / k**.5), 40001); t = np.exp(y); d = np.exp(-k * (1 - t)**2 / 2) * -np.expm1(-2 * k * t); c = np.r_[0, np.cumsum((d[1:] + d[:-1]) / 2)]; c = c / c[-1]; keep = np.r_[True, np.diff(c) > 1e-17]
+    return (lambda t: ndtri(np.clip(np.interp(np.log(t), y[keep], c[keep]), 1e-15, 1 - 1e-15))), (lambda z: np.exp(np.interp(ndtr(z), c[keep], y[keep])))
+score, draw = noise(k)
+def tau(X, B=16): n = len(X) // B; X = X[:n * B]; return n * X.reshape(B, n, -1).mean(1).var(0, ddof=1) / X.var(0)
+
+Ed = np.r_[np.c_[idx[:, :-1].ravel(), idx[:, 1:].ravel()], np.c_[idx[:-1].ravel(), idx[1:].ravel()]]; l = len(Ed); b = 10**g0.uniform(2.5, 3.5, l); st = np.sort(g0.permutation(N)[:max(2, N // 4)]); S = len(st)
+load0 = 10**g0.uniform(2, 3.3, N); t = np.arange(T); load = load0[None] * (1 + .15 * np.cos(2 * np.pi * t / T)[:, None] + .1 * g0.normal(size=(T, N)))
+cf = np.clip(.4 + .1 * np.cos(2 * np.pi * t / T)[:, None] + .25 * np.repeat(g0.normal(size=(T, 1)), N, 1) + .1 * g0.normal(size=(T, N)) + g0.uniform(-.1, .1, N), .01, 1); bd = 24 * 4e-5 * ([float(v[5:]) for v in sys.argv if v.startswith("cold=")] + [1.])[0]
+Bi = sp.csr_matrix((np.r_[np.ones(l), -np.ones(l)], (np.tile(np.arange(l), 2), np.r_[Ed[:, 0], Ed[:, 1]])), (l, N))[:, 1:]; Fl = sp.diags(b) @ Bi; Inc = sp.csr_matrix((np.r_[-np.ones(l), np.ones(l)], (np.r_[Ed[:, 0], Ed[:, 1]], np.tile(np.arange(l), 2))), (N, l)); In = Inc @ Fl
+nin = 3 * N - 1; I = sp.identity(N); O = sp.csr_matrix((N, N - 1)); Z = sp.csr_matrix((N, N)); Zl = sp.csr_matrix((l, 2 * N))
+one = sp.vstack([sp.hstack([Fl, Zl]), sp.hstack([-Fl, Zl]), sp.hstack([O, I, Z]), sp.hstack([O, -I, Z]), sp.hstack([O, Z, I]), sp.hstack([-In, -I, I])]).tocsr(); r1 = one.shape[0]
+Dt = sp.identity(T) - sp.csr_matrix((np.ones(T), (t, (t + 1) % T)), (T, T)); Qs = sp.csr_matrix((-np.ones(S), (r1 - N + st, np.arange(S))), (r1, S)); Ie, Dd = sp.identity(T * S), sp.kron(Dt, sp.identity(S))
+A = sp.vstack([sp.hstack([sp.kron(sp.identity(T), one), sp.kron(Dt, Qs)]), sp.hstack([sp.csr_matrix((4 * T * S, T * nin)), sp.vstack([Ie, -Ie, Dd, -Dd])])]).tocsr(); n = A.shape[1]
+d = 2 * N + S + l; name = np.r_[["gas"] * N, ["wind"] * N, ["store"] * S, ["line"] * l]                                                         # capacities: how they enter the limits
+Hk = sp.vstack([sp.hstack([sp.vstack([sp.csr_matrix((2 * l + N, N)), I, sp.csr_matrix((2 * N, N))]), sp.vstack([sp.csr_matrix((r1 - N, N)), -sp.diags(cf[s])]), sp.csr_matrix((r1, S)), sp.vstack([sp.identity(l), sp.identity(l), sp.csr_matrix((r1 - 2 * l, l))])]) for s in range(T)]
+     + [sp.hstack([sp.csr_matrix((4 * T * S, 2 * N)), sp.vstack([sp.csr_matrix((T * S, S))] + [Eh * sp.identity(S)] * T + [sp.identity(S)] * (2 * T)), sp.csr_matrix((4 * T * S, l))])]).tocsr()
+a0 = np.r_[np.concatenate([np.r_[np.zeros(r1 - N), load[s]] for s in range(T)]), np.zeros(4 * T * S)]; lo = np.r_[.01 * load0, .01 * load0, .01 * load0[st], np.full(l, .01 * np.median(load0))]; hi = np.r_[3 * load0, 4 * load0, load0[st], np.full(l, 2 * np.median(load0))]
+capital = np.r_[np.full(N, 45e3), np.full(N, 130e3), np.full(S, 60e3), np.full(l, 25e3)] * T / 365 / 24                                          # per MW, in the units of the operating cost (EUR/MWh times 24 h)
+cg = g0.uniform(70, 160, N); shed = np.zeros(A.shape[0]); shed[:T * r1] = np.tile(np.r_[np.zeros(r1 - N), np.ones(N)], T); c = bd * (np.r_[np.tile(np.r_[np.zeros(N - 1), cg, np.full(N, 5.)], T), np.zeros(T * S)] + 3000 * (A.T @ shed)); ck = bd * (capital + 3000 * (Hk.T @ shed)); const = bd * 3000 * (a0 @ shed)
+if way == "joint": Af = sp.vstack([sp.hstack([A, Hk]), sp.hstack([sp.csr_matrix((d, n)), sp.identity(d)]), sp.hstack([sp.csr_matrix((d, n)), -sp.identity(d)])]).tocsr(); af = np.r_[a0, -lo, hi]; cf_ = np.r_[c, ck]
+opt = linprog(np.r_[c, ck], A_ub=-sp.hstack([A, Hk]).tocsr(), b_ub=a0, bounds=[(None, None)] * n + list(zip(lo, hi)), method="highs"); unit = 1 / bd * 24 / 1e6 * 1e0
+
+def factor(A, w): return sla.splu((A.T @ sp.diags(w) @ A).tocsc(), permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0., options=dict(SymmetricMode=True))
+def centre(A, a0, c, x):
+    f = lambda x: c @ x - np.log(A @ x + a0).sum()
+    for it in range(200):
+        u = A @ x + a0; g = c - A.T @ (1 / u); dx = -factor(A, 1 / u**2).solve(g); dec = -g @ dx; h = min(1, .95 / max(1e-9, (-(A @ dx) / u).max()))
+        while h > 1e-9 and not f(x + h * dx) <= f(x) - .1 * h * dec: h /= 2
+        x = x + h * dx
+        if dec < 1e-4: break
+    return x
+kap = np.r_[1.2 * load0, 1.5 * load0, .25 * load0[st], np.full(l, .5 * np.median(load0))] * (dict(high=1.6, low=.5).get(far, 1.)); kap = np.clip(kap, 1.5 * lo, .95 * hi)
+x = np.concatenate([np.r_[np.zeros(N - 1), kap[:N] / 2, np.maximum(cf[s] * kap[N:2 * N] + kap[:N] / 2 - load[s], 0) + 20] for s in range(T)] + [np.tile(Eh * kap[2 * N:2 * N + S] / 2, T)])
+x = centre(A, a0 + Hk @ kap, c, x); FO, KP, OP, acc, th = [], [], [], [], []; t0 = time.time(); q = (1 - a * a)**.5
+if way == "joint":
+    z = centre(Af, af, cf_, np.r_[x, kap]) if not far else np.r_[x, kap]; u = Af @ z + af; tt = draw(rng.normal(size=len(u)))
+    warm, calm, wr = "damped" in sys.argv, 0, []                                # warm-up: the mean step is shortened so that no distance falls by more than nine tenths, until that is not needed in 5 rounds running
+    for it in range(R):
+        tt = draw(-a * score(tt) + q * rng.normal(size=len(u))); rho = tt / u; W = k * rho**2; lu = factor(Af, W); dz = lu.solve(Af.T @ (k * rho * (1 - rho * u)) - cf_); fr = (-(Af @ dz) / u).max(); f = min(1., .9 / ((1 + a) * max(fr, 1e-9))) if warm else 1.; warm = warm and calm < 5; calm = calm + 1 if f == 1 else 0; wr.append(f); y = z + f * (1 + a) * dz + q * lu.solve(Af.T @ (W**.5 * rng.normal(size=len(u)))); v = Af @ y + af
+        ok = v.min() > 0 and (warm or np.log(rng.random()) < np.log(-np.expm1(-2 * k * rho * v)).sum() - np.log(-np.expm1(-2 * k * rho * u)).sum()); acc.append(ok)
+        if ok: z, u = y, v
+        tt = np.maximum(rho * u, 1e-9); e = z[n - T * S:n].reshape(T, S); Em = Eh * z[n + 2 * N:n + 2 * N + S]; lo_, hi_ = -e.min(0), (Em - e).min(0); e += lo_ + (hi_ - lo_) * rng.random(S); u = Af @ z + af; KP.append(z[n:].copy()); OP.append(c @ z[:n] + (ck - bd * capital) @ z[n:])
+else:
+    b0 = a0 + Hk @ kap; u = A @ x + b0; tt = draw(rng.normal(size=len(u))); Pm, cnt = np.zeros((d, d)), 0; vel = None; om = (J * r)**.5; gam = 2 * om; Hd = Hk.toarray(); big = 20 * 160 * bd
+    for it in range(R):
+        tt = draw(-a * score(tt) + q * rng.normal(size=len(u))); rho = tt / u; W = k * rho**2; lu = factor(A, W); dx = lu.solve(A.T @ (k * rho * (1 - rho * u)) - c); lam = k * rho * (1 - rho * (u + A @ dx)); s = Hk.T @ np.clip(lam, -big, 3000 * bd + big)
+        if it < R // 4 or it % 5 == 0: WH = W[:, None] * Hd; Res = -lu.solve(A.T @ WH)                                                       # response of the dispatch to every capacity
+        elif it % 5: Res = None
+        y = x + (1 + a) * dx + q * lu.solve(A.T @ (W**.5 * rng.normal(size=len(u)))); v = A @ y + b0; ok = v.min() > 0 and np.log(rng.random()) < np.log(-np.expm1(-2 * k * rho * v)).sum() - np.log(-np.expm1(-2 * k * rho * u)).sum(); acc.append(ok)
+        if ok: x, u = y, v
+        if it < R // 4: P = WH.T @ (Hd + A @ Res); cnt += 1; Pm += np.linalg.inv((P + P.T) / 2 + np.diag(1 / (hi - lo)**2)); F = np.linalg.cholesky(Pm / cnt / r).T if it % 20 == 0 or it == R // 4 - 1 else F          # F'F = mean of (r P)^-1; the mean of P itself has a heavy tail
+        if it >= 20:
+            vel = om * F.T @ rng.normal(size=d) if vel is None else vel; vel = np.exp(-gam) * (vel + om**2 * F.T @ (F @ (r * (s - ck)))) + (1 - np.exp(-2 * gam))**.5 * om * F.T @ rng.normal(size=d)
+            new = kap + vel; out = (new < lo) | (new > hi); vel[out] *= -1; step = np.where(out, 0, vel); foll = lu.solve(-(A.T @ (W * (Hk @ step)))); du = Hk @ step + A @ foll; f = min(1., .7 / max(1e-9, (-du / u).max())); th.append(f); kap = kap + f * step; x = x + f * foll; b0 = a0 + Hk @ kap; u = A @ x + b0
+        tt = np.maximum(rho * u, 1e-9); e = x[n - T * S:].reshape(T, S); Em = Eh * kap[2 * N:2 * N + S]; lo_, hi_ = -e.min(0), (Em - e).min(0); e += lo_ + (hi_ - lo_) * rng.random(S); u = A @ x + b0; KP.append(kap.copy()); OP.append(c @ x + (ck - bd * capital) @ kap); FO.append(r * (s - ck))
+if way == "joint" and far: print(f"   warm-up: {int(np.sum(np.array(wr) < 1))} shortened rounds, the last is round {int(np.max(np.nonzero(np.array(wr) < 1)[0], initial=-1)) + 1}; accepted in rounds 1 to 50 {np.mean(acc[:50]):.2f}, 51 to 100 {np.mean(acc[50:100]):.2f}")
+KP = np.array(KP); OP = np.array(OP); cap = KP @ (bd * capital); tot = np.c_[cap, OP + const, cap + OP + const] / bd * 24 / 1e6; h = R // 2 if way == "momentum" else R // 5; me = 1e6 / 24
+print(f"{way} r {r:g} J {J:g} {far}, beta times {bd / (24 * 4e-5):g}: {N} nodes, T {T}, {d} capacities, {len(a0)} limits, k {k:g}, A {a}: accepted {np.mean(acc[h:]):.2f}, {(time.time() - t0) / R * 1e3:.0f} ms per round" + (f", capacity steps shortened {np.mean(np.array(th[h:]) < 1):.2f}" if th else ""))
+ko = opt.x[n:]; ot = (np.r_[c, ck] @ opt.x + const) / bd * 24 / 1e6; ocap = (bd * capital @ ko) / bd * 24 / 1e6
+f = lambda X: (X[h:].mean(0), (X[h:].var(0) * tau(X[h:]) / (R - h))**.5, X[h:].std(0), tau(X[h:]))
+G = np.c_[tot, *(KP[:, name == nm].sum(1) for nm in ("gas", "wind", "store", "line"))]; mn, er, sd, ta = f(G); og = [ocap, ot - ocap, ot] + [ko[name == nm].sum() for nm in ("gas", "wind", "store", "line")]
+for i, nm in enumerate(["capital, MEUR", "operation, MEUR", "total, MEUR", "gas, MW", "wind, MW", "stores, MW", "lines, MW"]): print(f"   {nm:16s} {mn[i]:9.2f} +- {er[i]:7.2f}  spread {sd[i]:8.2f}  tau {ta[i]:5.0f}   optimum {og[i]:9.2f}")
+mk, ek, sk, tk = f(KP)
+if FO: V = -(np.array(FO[h:]) * (KP[h:] - mk)).mean(0); print(f"   mean of force times distance (1 at the right temperature, less at a bound): median {np.median(V):.2f}, 10 and 90 % {np.quantile(V, .1):.2f} {np.quantile(V, .9):.2f}")
+w = np.argsort(-tk)[:3]; print(f"   single capacities: tau median {np.median(tk):.0f}, 90 % {np.quantile(tk, .9):.0f}; slowest " + ", ".join(f"{name[i]} {i} ({tk[i]:.0f}, {mk[i]:.0f} +- {sk[i]:.0f} of {hi[i]:.0f})" for i in w))
+if far: z_ = np.abs(tot[:, 2] - mn[2]) < 3 * sd[2]; print(f"   start: total {tot[0, 2]:.1f}; within three spreads of the mean after {int(np.argmax(z_)) + 1} rounds; final state: total {tot[-1, 2]:.4f}, first capacities " + " ".join(f"{v:.2f}" for v in KP[-1][:4]))
