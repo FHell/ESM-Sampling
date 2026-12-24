@@ -1066,6 +1066,18 @@ Tables `campaigns/H48/*_optimal*.txt`. Gaussian rounds with the random pairs in 
 
 **256 × 24 h at 5.6β** (campaign H52): the three variants, two chains each (same centre, other random numbers), 300 rounds, against the long runs of H51. **Rule** (X27): *good* if one variant arrives within 150 rounds: the mean of 10 rounds of the total cost within 2 spreads of the long runs, and staying there. *Predictions* (theory session): accepted above 0.8 in the first 20 rounds; 1.3 times the rounds of the 40 nodes.
 
+*Result* (23:29, `campaigns/H52/arrival.txt`; 16 threads; one round 1.2 s):
+
+| 256 × 24 h, 5.6β | start, s | accepted, first 20 (A, B) | cost at round 0, 20, 60, 100 (A), spreads | mean of 10 rounds within 2 spreads from round (A, B) |
+|---|---|---|---|---|
+| weights 1 | 161, 124 | 0.70, 0.85 | 111, 127, 28, 6 | 167, 180 |
+| exponent 0.35 | 213, 209 | 0.90, 0.95 | 111, 68, 25, 6 | 134, 177 |
+| exponent 0.35, own | 171, 242 | 0.85, 0.95 | −8, 38, 17, 3 | **125, 154** |
+
+- By the rule the best variant (`own=on`) is on the line: one chain within 150 rounds, the other 4 rounds late. The other two miss it. All six are inside before round 200, so **a burn-in of 300 rounds covers it, and line draws are no longer needed**: about 3 minutes of start against 30 minutes for 300 line draws, and no step that goes through the nodes one by one. From now on: `init=lewis own=on`.
+- 256 nodes take about 2 times the rounds of the 40 nodes (theory session: 1.3): the start is further off in spreads (their number grows like $\sqrt n$) and has to decay further.
+- With exponent 0.35 the seasonal contrasts of all stores are within 1.5 spreads from the first round; gas and dump are the last to settle.
+
 **LOSS.** In `barrier/src/cg.jl` a block of the preconditioner is recomputed from full answers if a pivot falls below LOSS of its diagonal; now 1e-9 instead of 1e-6 (found by the theory session). 256 nodes with free capacities at the end state of 100β: borders 7.6 instead of 21.7 s per matrix, 3 419 instead of 20 563 of 23 360 blocks, no lost pivot; at 40 nodes the same iterations in a single solve. A whole run at 40 nodes and 100β gained nothing (534 against 473 s, its last solves end at the limit of 2 000 iterations). Draws of the sampler change by round-off only.
 
 ### A preconditioner for the cold: larger blocks (E71, X26, 23:09)
@@ -1075,6 +1087,13 @@ Arrived states of H51, 8 rounds from each of 2 starts, same random numbers, 4 th
 |---|---|---|---|---|---|---|
 | iterations per solve | 77.5 | 21.8 | 21.4 | 19.8 | 16.6 | 5.1 |
 | set-up, s per round | 0.11 | 0.18 | 0.28 | 0.93 | 8.4 | 17.1 |
+
+256 nodes at 5.6β (`results/barrier/e71/regions_hops.txt`):
+
+| store nodes per block | 4 (now) | 8 | 16 | 32 | 64 |
+|---|---|---|---|---|---|
+| iterations per solve | 58.4 | 55.8 | 46.1 | 43.0 | 41.1 |
+| seconds per round | 3.0 | 3.1 | 4.7 | 6.3 | 12.8 |
 
 - **Larger blocks do not help:** 4 to 16 store nodes save a tenth of the iterations. Only a block that holds all stores does, so what is missing reaches across the whole grid. *Prediction* of the theory session (blocks of 16 halve the iterations): wrong here.
 

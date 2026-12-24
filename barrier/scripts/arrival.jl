@@ -1,5 +1,5 @@
 # X27 (E72): how fast runs of stage_c.jl arrive: the total cost and slow sums against long runs, in standard deviations of the long runs (their rounds from 301 on).
-#   nice -n 19 julia --project=. barrier/scripts/arrival.jl LONG_A.jls,LONG_B.jls,... -- RUN.jls ...
+#   nice -n 19 julia --project=. barrier/scripts/arrival.jl LONG_A.jls LONG_B.jls ... -- RUN.jls ...
 using Serialization, Statistics, Printf
 i=findfirst(==("--"),ARGS); L=ARGS[1:i-1]; N=ARGS[i+1:end]; dat=map(L) do f; s=deserialize(f); j=findfirst(==("op"),s.names); s.X[j,302:end]; end
 al=reduce(vcat,dat); mu,sd=mean(al),std(al); @printf("long runs: op %.8g, sd %.3g; runs %s (sd)\n",mu,sd,join(round.((mean.(dat).-mu)./sd;digits=2)," "))

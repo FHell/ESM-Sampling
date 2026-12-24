@@ -1,0 +1,32 @@
+long runs: op 3.1907526e+10, sd 1.97e+06; runs 0.03 -0.03 (sd)
+C_A_k35_np1_s1netG0.85W1C4P0_n256_t24.jls
+   accepted first 20 0.70, all 0.91; op at start 111.3 sd; first inside 2 sd after round 152, last outside round 300; mean of 10 rounds inside 2 sd from round 167; z at 0,10,20,30,40,60,80,100,120,150: 111.3 183.7 127.1 78.5 50.8 27.9 16.3 6.4 6.2 2.8
+   (init = "centre", e = nothing, own = false, acc = 0.001, passes = 8, steps = [75], solves = 150, iterations = 2511, gave = 0, lost = 0, seconds = 161.341985457)
+   iterations per round 61.65
+C_B_k35_np1_s1netG0.85W1C4P0_n256_t24.jls
+   accepted first 20 0.85, all 0.90; op at start 114.6 sd; first inside 2 sd after round 175, last outside round 245; mean of 10 rounds inside 2 sd from round 180; z at 0,10,20,30,40,60,80,100,120,150: 114.6 112.0 101.7 78.8 47.8 25.8 19.7 11.0 7.3 3.2
+   (init = "centre", e = nothing, own = false, acc = 0.001, passes = 8, steps = [69], solves = 138, iterations = 2075, gave = 0, lost = 0, seconds = 124.246123006)
+   iterations per round 59.51
+C_A_k35_np1_s1netG0.85W0.35C4P0_n256_t24.jls
+   accepted first 20 0.90, all 0.90; op at start 110.8 sd; first inside 2 sd after round 137, last outside round 300; mean of 10 rounds inside 2 sd from round 134; z at 0,10,20,30,40,60,80,100,120,150: 110.8 162.8 68.3 55.2 45.3 25.0 13.2 6.4 5.9 2.8
+   (init = "lewis", e = 0.35, own = false, acc = 0.001, passes = 8, steps = [75, 6, 4, 3, 6, 4, 3, 2, 2], solves = 274, iterations = 7084, gave = 0, lost = 0, seconds = 212.535626711)
+   iterations per round 63.84
+C_B_k35_np1_s1netG0.85W0.35C4P0_n256_t24.jls
+   accepted first 20 0.95, all 0.92; op at start 110.8 sd; first inside 2 sd after round 150, last outside round 202; mean of 10 rounds inside 2 sd from round 177; z at 0,10,20,30,40,60,80,100,120,150: 110.8 102.0 61.0 45.7 33.6 17.9 14.9 7.8 5.6 1.9
+   (init = "lewis", e = 0.35, own = false, acc = 0.001, passes = 8, steps = [69, 6, 4, 3, 6, 4, 3, 2, 2], solves = 262, iterations = 6666, gave = 0, lost = 0, seconds = 209.080767037)
+   iterations per round 58.086666666666666
+C_A_k35_np1_s1netG0.85W0.35nC4P0_n256_t24.jls
+   accepted first 20 0.85, all 0.92; op at start -8.2 sd; first inside 2 sd after round 128, last outside round 300; mean of 10 rounds inside 2 sd from round 125; z at 0,10,20,30,40,60,80,100,120,150: -8.2 81.5 38.0 37.0 30.1 17.0 10.9 3.3 4.4 1.0
+   (init = "lewis", e = 0.35, own = true, acc = 0.001, passes = 8, steps = [51, 24, 5, 3, 5, 5, 3, 2, 2], solves = 264, iterations = 8234, gave = 0, lost = 0, seconds = 171.383829116)
+   iterations per round 58.49333333333333
+C_B_k35_np1_s1netG0.85W0.35nC4P0_n256_t24.jls
+   accepted first 20 0.95, all 0.91; op at start -8.2 sd; first inside 2 sd after round 150, last outside round 262; mean of 10 rounds inside 2 sd from round 154; z at 0,10,20,30,40,60,80,100,120,150: -8.2 44.3 31.8 27.0 19.9 10.5 5.5 5.8 3.4 1.6
+   (init = "lewis", e = 0.35, own = true, acc = 0.001, passes = 8, steps = [51, 24, 5, 3, 5, 5, 3, 2, 2], solves = 264, iterations = 8112, gave = 0, lost = 0, seconds = 242.463165323)
+   iterations per round 60.99333333333333
+other sums, (value - mean) / sd at round 0, 20, 50, 100, 150:
+  C_A_k35_np1_s1netG0.85W1C4P0_n256_t24.jls: Khyd 22.1/8.8/-0.2/-0.3/-0.3, Kphs 11.2/6.6/2.7/3.0/2.1, Kh2 8.5/7.1/6.6/2.7/2.0, Kbat -0.3/1.5/-1.0/-0.1/1.3, Lhyd -0.0/0.5/-0.3/-0.0/1.1, Lphs -2.5/-0.7/-0.8/-0.0/0.5, Lh2 0.0/2.8/0.1/0.2/-1.5, Lbat -0.2/-0.5/-0.6/-0.3/0.6, exph 0.5/0.0/-0.4/1.1/2.5, expnet -0.0/-0.7/-0.2/0.1/1.6, gas_TWh 79.2/92.9/22.9/1.8/0.4, dump_TWh 90.1/73.5/31.2/7.8/5.8
+  C_B_k35_np1_s1netG0.85W1C4P0_n256_t24.jls: Khyd 22.1/8.2/1.3/-0.3/-0.3, Kphs 11.2/3.5/2.8/1.9/0.2, Kh2 8.7/7.8/6.6/3.4/2.5, Kbat -0.3/-0.1/1.2/0.2/0.1, Lhyd -0.0/0.3/1.5/0.5/-0.4, Lphs -2.5/-2.5/-1.3/-0.4/-0.4, Lh2 0.0/0.7/-0.3/0.0/-0.8, Lbat -0.2/-1.2/2.1/0.8/-0.4, exph 0.5/0.4/0.7/0.1/-0.4, expnet -0.0/0.4/0.2/1.9/-0.6, gas_TWh 81.4/69.7/18.9/6.4/0.5, dump_TWh 92.0/64.8/28.6/10.2/3.7
+  C_A_k35_np1_s1netG0.85W0.35C4P0_n256_t24.jls: Khyd 0.6/0.7/-1.2/-0.8/-0.1, Kphs 0.0/0.8/-0.4/1.0/1.0, Kh2 -0.1/0.7/1.7/1.1/0.8, Kbat 0.1/1.1/-0.2/0.1/0.3, Lhyd -0.0/0.5/-0.3/-0.1/1.1, Lphs -0.8/0.6/0.3/0.2/1.2, Lh2 -0.1/1.0/-0.2/0.5/0.3, Lbat 0.0/-1.2/-0.5/-1.2/0.3, exph 0.8/0.4/0.6/0.0/2.0, expnet 0.7/0.4/0.7/-0.9/0.5, gas_TWh 78.5/41.2/17.8/1.9/0.3, dump_TWh 83.7/54.2/27.9/7.5/5.1
+  C_B_k35_np1_s1netG0.85W0.35C4P0_n256_t24.jls: Khyd 0.6/1.5/-1.2/-1.1/0.1, Kphs 0.0/-0.9/0.0/0.0/-1.3, Kh2 -0.1/1.4/1.3/0.8/0.7, Kbat 0.1/-0.5/1.1/2.6/1.0, Lhyd -0.0/0.4/1.6/0.5/-0.5, Lphs -0.8/-1.5/-0.3/-0.5/-0.2, Lh2 -0.1/0.5/-0.3/1.9/-0.3, Lbat 0.0/-2.1/2.5/0.5/0.4, exph 0.8/-0.9/0.9/1.9/-1.9, expnet 0.7/0.1/0.6/3.0/-1.3, gas_TWh 78.5/35.7/12.7/4.8/-0.1, dump_TWh 83.7/49.3/22.7/7.0/3.2
+  C_A_k35_np1_s1netG0.85W0.35nC4P0_n256_t24.jls: Khyd 0.3/1.7/-0.2/-1.0/-0.5, Kphs -0.8/0.1/-0.5/1.8/1.4, Kh2 1.5/1.5/1.5/-0.5/-0.9, Kbat 0.2/0.8/-0.1/-0.1/0.1, Lhyd -0.0/0.5/-0.3/-0.0/1.1, Lphs 0.4/1.0/0.6/0.5/1.6, Lh2 0.1/1.6/0.0/0.9/-0.7, Lbat 0.0/-2.3/0.2/0.0/0.3, exph 0.3/1.8/-0.3/0.8/2.6, expnet 0.4/1.5/1.1/-0.3/0.5, gas_TWh -2.5/24.0/11.7/0.2/-0.3, dump_TWh 16.4/35.9/21.4/6.1/3.3
+  C_B_k35_np1_s1netG0.85W0.35nC4P0_n256_t24.jls: Khyd 0.3/1.7/-0.1/-1.0/-0.2, Kphs -0.8/-1.6/-0.5/-0.3/-0.3, Kh2 1.5/2.2/1.8/1.4/0.8, Kbat 0.2/-0.6/0.7/1.3/-0.4, Lhyd -0.0/0.4/1.5/0.4/-0.4, Lphs 0.4/-0.6/0.8/0.4/0.1, Lh2 0.1/0.8/-0.8/1.2/0.4, Lbat 0.0/-2.2/2.2/0.7/-0.1, exph 0.3/-0.7/0.4/0.4/-0.2, expnet 0.4/0.4/0.9/1.2/-0.6, gas_TWh -2.5/17.7/8.2/3.8/-0.1, dump_TWh 16.4/33.4/16.5/6.6/2.9
