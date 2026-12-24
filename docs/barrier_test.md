@@ -234,6 +234,17 @@ FC+O from the far starts (line 24) still drifts in gas and dump (τ 47 and 44 of
   | PHS contrast, TWh | −0.957 ± 0.006, −0.954 ± 0.004 | −0.978 ± 0.005 | −0.949 ± 0.001 |
 
   The pumped storage of line 20 had not arrived: from our states the present sampler gives our value. Prediction right (gas falls by 0.06 TWh; contrast and dump stay).
+- **H37 at 76 nodes (2026-12-24, 07:39): the level of the new rounds is confirmed as the equilibrium.** The present sampler, started from our states, stays within 0.024 % of our cost (0.05 % allowed) without drift. H32's best run from a far start (line 22) was still falling when it ended. Second half of 500 sweeps, two seeds; H36 at 6 000 rounds:
+
+  | | started from our states | H32 line 22 | form without burning (H36) |
+  |---|---|---|---|
+  | cost without wall prices, MEUR | 74 605.3 ± 0.4, 74 606.7 ± 0.3 | 74 614.9 ± 1.2 | 74 622.9 ± 0.1 |
+  | gas, TWh | 598.809 ± 0.003, 598.819 ± 0.002 | 598.907 ± 0.009 | 598.963 ± 0.001 |
+  | dump, TWh | 90.580 ± 0.018, 90.639 ± 0.026 | 90.580 ± 0.017 | 90.732 ± 0.004 |
+  | hydro contrast, TWh | −47.47 ± 0.10, −47.56 ± 0.07 | −47.51 ± 0.13 | −47.473 ± 0.008 |
+  | PHS contrast, TWh | −4.761 ± 0.005 (both) | −4.739 ± 0.002 | −4.758 ± 0.001 |
+
+  Gas falls by 0.15 TWh (0.025 %) and dump by 0.09 to 0.15 TWh, as at 40 nodes: soft against hard walls is the likely cause, not separately shown here.
 - Acceptance of the kink test 0.998 (directions, any length) and 0.999 (pairs): no further trick is needed. The time per round is that of the other form.
 - The full tree does not know the kink; only the local directions sample this form.
 
@@ -269,7 +280,10 @@ Slowest of the common set, $k=4$, mean over three grids, same systems and estima
 - **Reach 4 suffices at 256 × 64** by the stated rule (1.04 times the passes, 1.5 allowed). Finite reach is what makes a pass cost $NT\log T$ on a large grid; how the reach has to grow on the real grids: H35, H36.
 - Milliseconds per round at 256 × 64 on 8 threads: full tree 600 to 700, followers anywhere 126 to 150, reach 4 82 to 89.
 - The loss bound $K_t$ (above) is far too pessimistic for the passes: at two hops it reached hundreds. It bounds the worst function, and the observables are not that function.
-- Limits: synthetic grids, a store at every fourth node. Real grids and larger sizes: the rest of H35, and H36.
+- **A factor 64 in T (16 × 4 096, amendment to H35, 2026-12-24, 07:35; 8 000 rounds, three grids): compatible with logarithmic growth.** Seasonal 41.5 ± 6.0 passes (39, 36, 50), $R=2.0\pm0.4$ from 16 × 64; short 22.7 ± 3.2, $R=0.9\pm0.2$ (allowed 2.5). Against 16 × 1 024: 1.3 and 0.9 (predicted at most 1.5).
+  One of the six runs (seasonal, grid 2) counts as not arrived by the table's rule: one contrast between two stores differs between the starts by more than three errors. Without it seasonal 44.4 ± 8.7, $R=2.1\pm0.5$, the same verdict. What is slowest there is the half-year contrast of single stores.
+- 256 × 256 (6 000 rounds): 43 ± 9 passes by lag differences, 31 ± 3 by batch means; all three arrived within 133 rounds.
+- Limits: synthetic grids, a store at every fourth node. Real grids and 1 024 × 64: the rest of H35, and H36.
 
 ### The capacity scores: settings and rules, stated before the data (E54, 2026-12-24, 04:48)
 **Question.** What has to mix are the scores of the single capacities and their coarse contrasts in space (CLAUDE.md, "What has to mix"). The runs so far were judged by cost, gas, dump and the storage contrasts, not by the scores. The states kept by H36 (every 10th round after round 300, form without burning) and, for gas units, H35 answer it without new runs.
@@ -308,9 +322,11 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 
 - **No function with a large ratio was found**: at most 4.4, where the rule allows 20.
 - **In $N$ the conjecture is supported on $V$:** growth 1.00 ± 0.07 and 0.95 ± 0.08 from 16 to 256 nodes, 0.78 ± 0.08 from 40 to 76 real nodes.
-- **In $T$ undecided:** 2.2 ± 0.2 (seasonal) and 1.6 ± 0.2 (short) over a factor 16 (supported up to 1.5, refuted from 3). Slow growth is not excluded; one more factor in $T$ would tell. The passes grow less (1.3 and 1.2, E52).
+- **In $T$ undecided:** 2.2 ± 0.2 (seasonal) and 1.6 ± 0.2 (short) over a factor 16 (supported up to 1.5, refuted from 3). Slow growth is not excluded; one more factor in $T$: below. The passes grow less (1.3 and 1.2, E52).
 - **Both store moves are needed.** Without the shift or without the pairs the ratio grows with $T$ and reaches 13 to 216 on the real grids.
 - *The worst function:* on the small grids and at 16×1 024 a neighbouring part of the grid holds more energy at one time of the year and less gas burns there; at 256×64 no component stands out. On the real grids the total level of reservoir hydro, alternating in sign from eighth to eighth: a pattern of about a quarter of a year.
+- **At 4 096 steps (states of H35's amendment, 2026-12-24, 07:40; 700 per start, three grids): the growth slows down.** Seasonal 5.50 ± 0.82, short 2.90 ± 0.13; from 1 024 to 4 096 steps 1.26 ± 0.21 and 0.91 ± 0.14, as a power of $T$ 0.17 ± 0.12 and −0.07 ± 0.11, after 0.28 and 0.16 from 64 to 1 024.
+  Over the whole factor 64 the short store **supports** the conjecture (1.41 ± 0.10); the seasonal one stays **undecided** by the rule (2.8 ± 0.4; refuted from 3), with one grid at 7.1 and two at 4.7. Predicted below 6 for both: right. The states of 16 × 4 096 come from the local directions, the others from the full tree; the equilibrium is the same.
 - Predictions: X2's range 2 to 8 right within the errors, its growth below 1.5 over the whole range wrong in $T$; growth without the shift and without the pairs right. Ours for $N$ right; "a level pattern, not a flow" right on the real grids, half right on the others.
 - Limits: 51 functions at 16 nodes instead of 67 (two quarters have no store; the same 51 functions give the same growth); on the real grids only 220 states per start, about 3 per function, so their numbers may be too low. A measured $C(V)$ is a lower bound for the constant. 256 real nodes left out (162 s per factorisation).
 

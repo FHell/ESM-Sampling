@@ -67,8 +67,9 @@ function grid_case(N, T, type, seed)
     length(sys.q[:gas]) == N * T == length(sys.q[:dump]) || error("gas and dump per node and step expected")
     cols, names = functions(sys, P, groups, ["q$q" for q in 1:4], (t, n) -> sys.q[:gas][(t-1)*N+n], (t, n) -> sys.q[:dump][(t-1)*N+n], qn, qn)
     totals!(cols, names, sys, P, sys.q[:gas], sys.q[:dump])
-    base = "snapshot_B4_N$(N)_T$(T)$(type)_zeroP_kappa4.0_np1_s$seed"
-    states(s) = only(filter(isfile, [joinpath(RUNS, "H33", d, "$base.$s.states.f32") for d in readdir(joinpath(RUNS, "H33"))]))
+    pat = Regex("^snapshot_B4_N$(N)_T$(T)$(type)_zeroP(L99)?_kappa4\\.0_np1_s$seed\\.([AB])\\.states\\.f32\$")      # H33: chains by tree; H35: chains with followers anywhere
+    files = [(joinpath(RUNS, h, d, f), match(pat, f)[2]) for h in ("H33", "H35") for d in readdir(joinpath(RUNS, h)) if isdir(joinpath(RUNS, h, d)) for f in readdir(joinpath(RUNS, h, d)) if occursin(pat, f)]
+    states(s) = (c = [f for (f, q) in files if q == s]; isempty(c) ? error("no states $s of $N x $T $type, seed $seed") : first(c))      # H33 before H35
     return Case(sys, P, columns(size(P.A, 2), cols), names, states)
 end
 function real_case(size_, seed)
@@ -278,7 +279,7 @@ function report()
         m = match(r"^(.*):(\d+)\.([AB])\.jls$", f); m === nothing && continue
         get!(get!(found, String(m[1]), Dict()), parse(Int, m[2]), Dict())[String(m[3])] = joinpath(OUT, f)
     end
-    order = ["16x64:season", "64x64:season", "256x64:season", "16x1024:season", "64x256:season", "16x64:short", "64x64:short", "256x64:short", "16x1024:short", "64x256:short", "n40", "n76", "n256"]
+    order = ["16x64:season", "64x64:season", "256x64:season", "16x1024:season", "16x4096:season", "64x256:season", "16x64:short", "64x64:short", "256x64:short", "16x1024:short", "16x4096:short", "64x256:short", "n40", "n76", "n256"]
     total = Dict{Tuple{String,String},NTuple{3,Float64}}()
     for key in [k for k in order if haskey(found, k)]
         seeds = [s for s in sort!(collect(keys(found[key]))) if length(found[key][s]) == 2]; isempty(seeds) && continue
@@ -316,7 +317,7 @@ function report()
         end
     end
     println("\nGrowth of C(V) (mean over grids of the mean of both directions; error: the larger of grid and block error, propagated); rule: <= 1.5 and C <= 20 supports, >= 3 refutes, else undecided")
-    pairs_ = vcat([("$a:$t", "$b:$t") for t in ("season", "short") for (a, b) in (("16x64", "256x64"), ("16x64", "16x1024"), ("16x64", "64x256"))], [("n40", "n76")])
+    pairs_ = vcat([("$a:$t", "$b:$t") for t in ("season", "short") for (a, b) in (("16x64", "256x64"), ("16x64", "16x1024"), ("16x64", "16x4096"), ("16x1024", "16x4096"), ("16x64", "64x256"))], [("n40", "n76")])
     for (a, b) in pairs_, tag in ("full", "same", "max")
         haskey(total, (a, tag)) && haskey(total, (b, tag)) || continue
         x, y = total[(a, tag)], total[(b, tag)]; g = y[1] / x[1]; e = g * hypot(max(x[2], x[3]) / x[1], max(y[2], y[3]) / y[1])
