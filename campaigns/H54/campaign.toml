@@ -6,5 +6,13 @@ code = "/p/projects/coen/esm/campaigns/H54/code"
 runs = "/p/tmp/hellmann/esm/runs/H54"
 archive = "/p/projects/coen/esm/archive/H54"
 reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
-question = ""        # fill in: the question of the row in docs/campaigns.md
-design = ""          # fill in: configurations, sizes, seeds, resources
+question = "What do near-optimal capacities at n/beta = 1.5 % of the cost take in time, and what do they cost? (E75, X28)"
+design = "near_optimal.jl, 24 h, free capacities, solves to 1e-3, 16 threads: 76 nodes at 3.4 beta, 256 nodes at 20 beta."
+rules = "docs/barrier_test.md, section on E75, stated before the data."
+list = "campaigns/H54/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H54"
+submit = """In the pinned code: mkdir -p /p/tmp/hellmann/esm/runs/E68/h54
+  sbatch --array=1-2 -c 16 --time=3:00:00 hpc/jobs/cpu_array.sbatch H54 campaigns/H54/list.txt     # 4159885"""
+estimates = "15 to 40 minutes at 256 nodes; at most 24 GB."
+analysis = "the end of each run.log; states and capacities in /p/tmp/hellmann/esm/runs/E68/h54"
+collect = "bash hpc/collect.sh H54"
