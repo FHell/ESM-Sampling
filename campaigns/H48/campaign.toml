@@ -1,0 +1,24 @@
+# Campaign H48 (docs/campaigns.md, row H48; docs/system/hpc.md)
+id = "H48"
+commit = "57694582c7b341e6deb55dcd60b7c892a1dfab69"
+created = "2026-12-24T16:35:57+01:00"
+code = "/p/projects/coen/esm/campaigns/H48/code"
+runs = "/p/tmp/hellmann/esm/runs/H48"
+archive = "/p/projects/coen/esm/archive/H48"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "With the random pairs in time (needed: H45 at 40 nodes): seconds per independent sample at 256 nodes and growth in N and T of the Gaussian rounds, at ample and at optimal capacities; correlation time of every kind of coordinate"
+design = """list.txt, 44 lines. 1-12: as lines 9-20 of H45 with pairs=on (76, 256 nodes, 40 nodes x 3 h, ample capacities). 13-28: lines 1-8 and 13-20 of H47 with pairs=on (optimal capacities:
+40 nodes, 3 h, 76, 256). 29-44: memory_pairs.jl (E66), four pairs x 300 rounds at 40, 256 nodes, 3 h, 76, from the last states of H36 and H45."""
+rules = "docs/barrier_test.md, last section, stated before the data."
+list = "campaigns/H48/list.txt"
+submit = """In the pinned code: J=hpc/jobs/cpu_array.sbatch; L=campaigns/H48/list.txt
+  sbatch --array=1-4,21-24   -c 8  --time=4:00:00 $J H48 $L    # 4156787
+  sbatch --array=5-8,25-28   -c 16 --time=8:00:00 $J H48 $L    # 4156788
+  sbatch --array=9-12,17-20  -c 8  --time=8:00:00 $J H48 $L    # 4156789
+  sbatch --array=13-16,29-32 -c 4  --time=3:00:00 $J H48 $L    # 4156790
+  sbatch --array=33-36       -c 16 --time=2:00:00 $J H48 $L    # 4156791
+  sbatch --array=37-40       -c 8  --time=2:00:00 $J H48 $L    # 4156792
+  sbatch --array=41-44       -c 8  --time=2:00:00 $J H48 $L    # after lines 9-12 of H45 have ended (they give the starting states)"""
+estimates = "76 nodes 1 h, 256 nodes 2 h, 3 h steps 3 h, 40 nodes 45 min per run; pairs of chains 5 to 15 min; about 700 core-hours."
+analysis = "table_r.jl 300 DIR net; scores_c.jl; phs_modes.jl DIR; memory_pairs.jl report DIR long=DIR"
+collect = "bash hpc/collect.sh H48"
