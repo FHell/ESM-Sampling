@@ -74,6 +74,7 @@ mutable struct Work                                       # per task
     solve::Float64                                        # seconds spent on directions (the rest of a pass: draws and waiting)
 end
 
+abstract type Directions end                               # another set of directions than the full tree's: local.jl
 mutable struct Chain
     pl::Plan
     k::Vector{Float64}; q::Vector{Float64}; p::Float64    # k and b + k per limit; p: their common value, 0 if they differ
@@ -87,6 +88,7 @@ mutable struct Chain
     subtrees::Vector{Int}; rest::Vector{Int}; rows::Vector{Vector{Float64}}          # rows of L factored side by side, then the others
     drift::Float64
     time::Vector{Float64}                                 # seconds: Gamma variables, factorisation, passes
+    loc::Union{Nothing,Directions}
 end
 
 "k: one number, or one per limit (in the order of the polytope). shifts: fixed directions (coordinates of the polytope), one draw of each per round. store: keep all directions of a round (for more than one pass per round). ntask: threads; the result does not depend on it."
@@ -110,7 +112,7 @@ function Chain(pl::Plan, x0; k=8, seed=1, store=false, ntask=Threads.nthreads(),
     ks = k isa Number ? fill(float(k), m) : float.(k)[pl.lperm]; q = pl.b .+ ks
     C = Chain(pl, ks, q, all(==(q[1]), q) ? q[1] : 0.0, seed, 0, 0, x, zeros(m), zeros(m), zeros(length(S.Li)), zeros(length(S.Li)), zeros(Bool, n),
               store ? zeros(pl.offw[end]) : Float64[], store ? zeros(pl.offd[end]) : Float64[], store, ntask, ch, chunks, [Shift(pl, w) for w in shifts], 0, 0,
-              head, slot, zeros(NB, blocked ? n : 0), zeros(NB, blocked ? m : 0), subtrees, rest, [zeros(n) for _ in 1:ntask], 0.0, zeros(3))
+              head, slot, zeros(NB, blocked ? n : 0), zeros(NB, blocked ? m : 0), subtrees, rest, [zeros(n) for _ in 1:ntask], 0.0, zeros(3), nothing)
     slack!(C.u, pl, x)
     minimum(C.u) > 0 || error("the start is not interior: smallest distance $(minimum(C.u))")
     return C
@@ -185,32 +187,32 @@ function factor!(C::Chain)
     return bad[] + factor_rows!(C, C.rest, C.rows[1])
 end
 
-function factor_rows!(C::Chain, which, x)
-    S = C.pl.S; Mx, Lx = C.Mx, C.Lx; bad = 0
+factor_rows!(C::Chain, which, x) = factor_rows!(C.pl.S, C.Mx, C.Lx, C.dropped, which, x)
+function factor_rows!(S::Symbolic, Mx, Lx, dropped, which, x)
+    bad = 0
     @inbounds for k in which
         dg = d0 = Mx[S.Lp[k]]
         for q in S.Rp[k]:S.Rp[k+1]-1; x[S.Rj[q]] = Mx[S.Rpos[q]]; end
         for q in S.Rp[k]:S.Rp[k+1]-1
             j = S.Rj[q]; e = S.Rpos[q]
-            l = C.dropped[j] ? 0.0 : x[j] / Lx[S.Lp[j]]; x[j] = 0.0
+            l = dropped[j] ? 0.0 : x[j] / Lx[S.Lp[j]]; x[j] = 0.0
             @simd ivdep for p in S.Lp[j]+1:e-1; x[S.Li[p]] -= Lx[p] * l; end
             dg -= l * l; Lx[e] = l
         end
         # A pivot lost to round-off (distances of 1e-4 MW beside 1e4 MW, at b = 0): the rest of its column is noise too and would grow without
         # bound. The column is dropped (as interior-point codes do), which decouples the coordinate from its ancestors for this round. The
         # decision is a function of r alone: it costs speed, not exactness.
-        C.dropped[k] = !(dg > 1e-12 * d0); C.dropped[k] && (bad += 1; dg = d0)
+        dropped[k] = !(dg > 1e-12 * d0); dropped[k] && (bad += 1; dg = d0)
         Lx[S.Lp[k]] = sqrt(dg)
     end
     return bad
 end
 
-"w_j on first[j]:j (written to w at offset ow) and A w_j on la[j]:lb[j] (to d at offset od)."
-function direction!(w, ow, d, od, pl::Plan, Lx, j)
-    S = pl.S; f = S.first[j]; o = ow - f + 1
+"w_j, column j of L^-T, on first[j]:j; written to w with offset o"
+function column!(w, o, S::Symbolic, Lx, j)
     @inbounds begin
         w[o+j] = 1 / Lx[S.Lp[j]]
-        for i in j-1:-1:f
+        for i in j-1:-1:S.first[j]
             s = 0.0
             for p in S.Lp[i]+1:S.Lp[i+1]-1
                 r = S.Li[p]; r > j && break
@@ -218,6 +220,13 @@ function direction!(w, ow, d, od, pl::Plan, Lx, j)
             end
             w[o+i] = -s / Lx[S.Lp[i]]
         end
+    end
+end
+
+"w_j on first[j]:j (written to w at offset ow) and A w_j on la[j]:lb[j] (to d at offset od)."
+function direction!(w, ow, d, od, pl::Plan, Lx, j)
+    o = ow - pl.S.first[j] + 1; column!(w, o, pl.S, Lx, j)
+    @inbounds begin
         oo = od - pl.la[j] + 1
         for a in pl.la[j]:pl.lb[j]
             s = 0.0
@@ -326,6 +335,7 @@ function new_round!(C::Chain)
         minimum(C.u) > 0 || error("a distance is not positive after recomputation: $(minimum(C.u))")
     end
     C.time[1] += @elapsed (foreach(i -> shift!(C, i), eachindex(C.shifts)); draw_r!(C))
+    C.loc === nothing || return C                          # its factors belong to its pass
     C.time[2] += @elapsed (C.lost += factor!(C); C.store && run_chunks((j, _) -> direction!(C.W, C.pl.offw[j], C.D, C.pl.offd[j], C.pl, C.Lx, j), C.ntask, length(C.x)))
     return C
 end
@@ -333,6 +343,7 @@ end
 "Every level once, from the roots to the leaves."
 function pass!(C::Chain)
     C.pass += 1
+    C.loc === nothing || (C.time[3] += @elapsed local_pass!(C, C.loc); return C)
     C.time[3] += @elapsed for l in eachindex(C.chunks)
         lev = C.pl.S.levels[l]; ch = C.chunks[l]
         if length(ch) == 1

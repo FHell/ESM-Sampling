@@ -8,7 +8,59 @@ mutable struct Envelope
     n::Int
     t::Vector{Float64}; h::Vector{Float64}; g::Vector{Float64}   # points, log f, slope
     z::Vector{Float64}; A::Vector{Float64}                       # breakpoints, log areas
-    Envelope() = new(0, zeros(MAXT), zeros(MAXT), zeros(MAXT), zeros(MAXT + 1), zeros(MAXT))
+    big::Vector{Float64}; nb::Int; S::Vector{Float64}            # split!: the large rho, power sums of the others
+    Envelope() = new(0, zeros(MAXT), zeros(MAXT), zeros(MAXT), zeros(MAXT + 1), zeros(MAXT), Float64[], 0, zeros(8))
+end
+
+const SMALL = 0.05                                               # largest |t rho| in the series: the first term left out is below 0.05^9 / 9 = 2e-13
+"""
+Long lines: for |t| <= tmax the limits with |rho| <= SMALL / tmax enter by eight power sums, sum log(1 + t rho) = sum_j (-1)^(j+1) t^j S_j / j, exact to
+round-off; the others are collected in E.big. An evaluation then costs the large ones only.
+"""
+function split!(E::Envelope, rho, n, tmax)
+    c = SMALL / tmax; length(E.big) < n && resize!(E.big, n); big = E.big; nb = 0; a = 1
+    Base.Cartesian.@nexprs 8 j -> (S_j = 0.0)
+    @inbounds while a <= n
+        b = min(a + 63, n); top = 0.0
+        @simd for i in a:b
+            r = rho[i]; m = abs(r); top = max(top, m); y_1 = ifelse(m <= c, r, 0.0); y_2 = y_1 * y_1; y_3 = y_2 * y_1; y_4 = y_2 * y_2
+            y_5 = y_4 * y_1; y_6 = y_4 * y_2; y_7 = y_4 * y_3; y_8 = y_4 * y_4; Base.Cartesian.@nexprs 8 j -> (S_j += y_j)
+        end
+        if top > c; for i in a:b; r = rho[i]; big[nb+1] = r; nb += abs(r) > c; end; end
+        a = b + 1
+    end
+    E.nb = nb; Base.Cartesian.@nexprs 8 j -> (E.S[j] = S_j)
+    return
+end
+"The same for the piece rho[o+1:o+n] of a line, |rho| <= c counting as small: sums, smallest and largest rho to P[1:10, i]; the large ones to big[o+1:...], their number is returned."
+function piece!(P, i, big, rho, o, n, c)
+    Base.Cartesian.@nexprs 8 j -> (S_j = 0.0); nb = 0; a = 1; lo = hi = 0.0
+    @inbounds while a <= n
+        b = min(a + 63, n); mi = ma = 0.0
+        @simd for z in a:b
+            r = rho[o+z]; mi = min(mi, r); ma = max(ma, r); y_1 = ifelse(abs(r) <= c, r, 0.0); y_2 = y_1 * y_1; y_3 = y_2 * y_1; y_4 = y_2 * y_2
+            y_5 = y_4 * y_1; y_6 = y_4 * y_2; y_7 = y_4 * y_3; y_8 = y_4 * y_4; Base.Cartesian.@nexprs 8 j -> (S_j += y_j)
+        end
+        if max(ma, -mi) > c; for z in a:b; r = rho[o+z]; big[o+nb+1] = r; nb += abs(r) > c; end; end
+        lo = min(lo, mi); hi = max(hi, ma); a = b + 1
+    end
+    @inbounds begin; Base.Cartesian.@nexprs 8 j -> (P[j, i] = S_j); P[9, i] = lo; P[10, i] = hi; end
+    return nb
+end
+"Draw on a line given in pieces (piece!, at offsets off[i], cnt[i] large ones each) with exponents p > 0: the sums are added in the order of the pieces, whoever computed them."
+function draw_pieces!(rng, E::Envelope, rho, n, p, s, P, off, cnt, np, tmax)
+    lo = hi = 0.0; E.S .= 0.0; nb = 0; big = E.big
+    @inbounds for i in 1:np
+        for j in 1:8; E.S[j] += P[j, i]; end; lo = min(lo, P[9, i]); hi = max(hi, P[10, i])
+        for z in 1:cnt[i]; big[nb+z] = big[off[i]+z]; end; nb += cnt[i]
+    end
+    E.nb = nb; g, c = slopes(big, nb, p, E.S, 0, 0.0)
+    return sample_line!(rng, E, rho, n, p, E.S, 0, s, lo, hi, g + p * E.S[1] - s, c - p * E.S[2], tmax)
+end
+"sum over the small ones of log(1 + t rho), its first and its second derivative"
+function series(S, t)
+    f = g = h = 0.0; @inbounds for j in 8:-1:1; e = isodd(j) ? S[j] : -S[j]; f = f * t + e / j; g = g * t + e; j > 1 && (h = h * t + (j - 1) * e); end
+    return f * t, g, h
 end
 
 "splitmix64: independent streams by (seed, round, pass, index); makes the result independent of the threads"
@@ -103,12 +155,16 @@ end
 function draw_line!(rng, E::Envelope, rho, n, p, q, o, s)
     rmin = 0.0; rmax = 0.0
     @inbounds @simd for i in 1:n; rmin = min(rmin, rho[i]); rmax = max(rmax, rho[i]); end
+    g0, c0 = slopes(rho, n, p, q, o, 0.0); tmax = p > 0 && n >= 64 && c0 < 0 ? 8 / sqrt(-c0) : -1.0; tmax > 0 && split!(E, rho, n, tmax)
+    return sample_line!(rng, E, rho, n, p, q, o, s, rmin, rmax, g0 - s, c0, tmax)
+end
+"The same with the smallest and largest rho, slope g0 and curvature c0 at t = 0 known, and the small terms in E for |t| <= tmax."
+function sample_line!(rng, E::Envelope, rho, n, p, q, o, s, rmin, rmax, g0, c0, tmax)
     lo = rmax > 0 ? -1 / rmax : -Inf; hi = rmin < 0 ? -1 / rmin : Inf
     inside(x, y) = clamp(y, isinf(lo) ? -Inf : lo + 0.1 * (x - lo), isinf(hi) ? Inf : hi - 0.1 * (hi - x))   # of y, seen from x
-    slope(t) = ((g, c) = slopes(rho, n, p, q, o, t); (g - s, c))
-    logf(t) = logprod(rho, n, p, q, o, t) - s * t
-    ev = 1; t0 = 0.0; g0, c0 = slope(0.0)
-    c0 < 0 || error("a direction that no limit sees")
+    ev = 1; t0 = 0.0; c0 < 0 || error("a direction that no limit sees")
+    slope(t) = if abs(t) <= tmax; _, a, b = series(E.S, t); g, c = slopes(E.big, E.nb, p, q, o, t); (g + p * a - s, c + p * b); else; g, c = slopes(rho, n, p, q, o, t); (g - s, c); end
+    logf(t) = abs(t) <= tmax ? logprod(E.big, E.nb, p, q, o, t) + p * series(E.S, t)[1] - s * t : logprod(rho, n, p, q, o, t) - s * t
     walls = p == 0 && any(==(0.0), @view q[o+1:o+n])      # an exponent 0: a wall with finite density, where the mode can lie
     for _ in 1:60                                         # damped Newton to the neighbourhood of the mode
         lam = g0 / sqrt(-c0)
