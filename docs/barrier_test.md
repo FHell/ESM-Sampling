@@ -239,5 +239,23 @@ FC+O from the far starts (line 24) still drifts in gas and dump (τ 47 and 44 of
 - **X3 fails** (goal: 90 % below 10, none above 30, blocks of at most 16 stores): met at 40 nodes only. The largest block needed grows 8, 18, more than 64. The prediction (blocks of 8 at 76 nodes, mostly batteries, hydrogen and pumped stores) holds for the 90 % value only; the bad directions are pumped and reservoir hydro.
 - **X4 fails** as a preconditioner too: 323 to 375 iterations to $10^{-6}$ at 256 nodes, growth 2.8 to 3.3 from 40 (goal: 100 and 2.5); with blocks of 16 stores 147 to 170. Not a few bad functions but tens of them, each in one or two steps with two to five hydro stores. To $10^{-2}$: 29 to 76 iterations.
 - **What is missing is reach, not exchanges between stores.** With followers anywhere no blocks are needed, and $K_t$ does not grow from 76 to 256 nodes (it does from 40 to 76: 1.4 to 4.3 at 90 %). The unit that sets the price can be far away.
-- **Consequence.** (1) Steps plus one chain per store node with followers anywhere: about $N_sNT\log T$ per pass, $N^2T\log T$ with a small constant; within what the user allows for exploring. It is being built into the prototype (X5). (2) For $NT\log(NT)$ the far followers have to be reached through a coarse level over the grid; not designed yet.
+- **Consequence.** (1) Steps plus one chain per store node with followers anywhere: about $N_sNT\log T$ per pass, $N^2T\log T$ with a small constant; within what the user allows for exploring. Built into the prototype (X5, next section). (2) For $NT\log(NT)$ the far followers have to be reached through a coarse level over the grid; not designed yet.
 - Limits: $K_t$ bounds the loss, passes were not measured. About five versions of the greedy rule were tried on the 76-node states before one was fixed for 256.
+
+### Steps and one yearly chain per store node: X5 on the synthetic grids (E53, campaign H35, 2026-12-24)
+Code `barrier/src/local.jl`. One pass: for every step the exact directions of that step with all levels held, then for every node with stores the exact directions of its levels over the whole year, the other coordinates of each step answering with least energy (followers within a *reach* of hops over lines and links, or anywhere). Every direction depends on the Gamma variables alone, so every draw stays exact, whatever is left out.
+
+Slowest of the common set, $k=4$, mean over three grids, same systems and estimator as E52; passes. All 27 runs arrived.
+
+| nodes × steps | 16 × 64 | 64 × 64 | 256 × 64 | 16 × 1 024 | R in N (factor 16) | R in T (factor 16) |
+|---|---|---|---|---|---|---|
+| seasonal, followers anywhere | 21.2 ± 2.2 | 27.0 ± 3.4 | 29.4 ± 3.7 | 31.4 ± 4.9 | 1.4 ± 0.2 | 1.5 ± 0.3 |
+| short, followers anywhere | 25.5 ± 3.3 | 28.7 ± 4.1 | 27.6 ± 4.1 | 25.3 ± 2.9 | 1.1 ± 0.2 | 1.0 ± 0.2 |
+| passes over those of the full tree, seasonal / short | 1.0 / 1.2 | 1.0 / 1.2 | **1.1 ± 0.2 / 1.0 ± 0.2** | 1.1 / 1.0 | | |
+| seasonal, reach 4 hops | | | 30.6 ± 4.2 | | | |
+
+- **X5 passes** (fails if more than 4 times the full tree's passes, or if that factor grows by more than 1.5 from 16 to 256 nodes): the factor is 1.0 to 1.2 and does not grow. The prediction (at most twice) was right.
+- **Reach 4 suffices at 256 × 64** by the stated rule (1.04 times the passes, 1.5 allowed). Finite reach is what makes a pass cost $NT\log T$ on a large grid; how the reach has to grow on the real grids: H35, H36.
+- Milliseconds per round at 256 × 64 on 8 threads: full tree 600 to 700, followers anywhere 126 to 150, reach 4 82 to 89.
+- The loss bound $K_t$ (above) is far too pessimistic for the passes: at two hops it reached hundreds. It bounds the worst function, and the observables are not that function.
+- Limits: synthetic grids, a store at every fourth node. Real grids and larger sizes: the rest of H35, and H36.
