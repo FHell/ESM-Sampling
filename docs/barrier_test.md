@@ -897,7 +897,7 @@ Tables: `campaigns/H45/table_final.txt`, `scores_final.txt`. Rounds per independ
 
 **Predictions.** Theory session: 31 to 37 rounds (70 %; the product is 32.7); iterations per solve at most 1.3 times those at 256 nodes × 24 h (65 %).
 
-### Implied store walls at 3 h (H47, lines 9 to 12, 20:10): between "kept" and "dropped"
+### Implied store walls at 3 h (H47, lines 9 to 12, 20:06): between "kept" and "dropped"
 40 nodes × 3 h, ample, without the pairs; level limits implied by 5 standard deviations have no variable (31 % of those of batteries, 33 % of pumped stores, almost none of hydrogen and reservoirs keep one). Rounds, seeds 1, 2; tables `campaigns/H47/table_thin_3h.txt`, `scores_thin_3h.txt`:
 
 | | all limits (H45) | implied ones left out |
