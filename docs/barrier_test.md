@@ -849,3 +849,16 @@ The variance of the sum is 0.7 to 1.05 times the sum of the variances in both re
 - **The slow stores are not the obstacle here, the cost is:** its offset first *grows* over some 10 rounds and then decays, together with burnt energy and the storage cost (correlation times 27 and 28 rounds).
 - Predictions of the theory session: right are the draws' cost below the centre's (by 2.2 spreads), pumped and reservoir contrast within 0.5, hydrogen beyond 0.5, the spreads. Wrong are total cost within two errors at 10, hydrogen not yet at 10, everything within two errors at 30.
 - Cost of a draw: 11.3 steps (most 17), 100 iterations, 4 to 5 per solve, about 1.5 s on 4 threads, some 11 rounds of the solver with conjugate gradients (0.14 s). The centre with the fine weights: 73 s.
+
+**Cost of a draw at larger sizes (19:01): within the rule.** 8 draws each, centre with the coarse recipe (8 passes × 8 solves), $e=0.5$, 4 threads; other work ran beside it, so seconds are rough:
+
+| | variables | steps (most) | iterations per draw | per solve (largest) | seconds per draw | centre |
+|---|---|---|---|---|---|---|
+| 40 nodes × 24 h (32 draws, fine recipe) | 136 510 | 11.3 (17) | 100 | 4 to 5 (12) | 1.5 | 73 s |
+| 40 nodes × 3 h | 1 092 080 | 13.6 (14) | 109 | 4.0 (4) | 13.8 | 124 s |
+| 256 nodes × 24 h | 763 580 | 16.8 (21) | 172 | 5.1 (14) | 13.2 | 172 s |
+
+- At 256 nodes a draw costs about 14 rounds (0.97 s on 4 threads); the rule allows 40. No solve gave up, no pivot was lost, although the weights $p/u$ reach $5\cdot10^7$.
+- Steps: 2.3 more at 3 h, 5.5 more at 256 nodes. The theory session's "at most 2 more" is wrong at both, at 3 h only just. Whether the steps keep growing with $N$ is open.
+- So the cost side of X22 holds and the accuracy side (total cost after 10 rounds) does not: **not adopted**. The theory session decides what follows.
+
