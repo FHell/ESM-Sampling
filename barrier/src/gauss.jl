@@ -12,6 +12,10 @@
 # The form without burning (real.jl) has a factor exp(a|d|), a > 0, per store and step, d = change of the level - inflow. exp(a|d|) = 1 + int_0^|d| a e^(as) ds:
 # given x, v = U exp(a|d|); v < 1: nothing, else the wall sign(d) d >= s, s = log(v)/a, for this round (theory/22, Prop. 18). A wall is one more limit, its t
 # always fresh; it touches the two levels of the release limits, so M keeps its pattern. Then the kink is not in the test. walls=false: it is, all at once.
+#
+# thin > 0: a level limit that others already imply gets no variable (thin.jl; theory/26): rho = 0, no term in M, g and w, its t kept for the reflection; it is still
+# checked to be positive. The level limits then have a k of their own, kw. k per limit stands in C.q.
+# Without those limits whole levels are soft beside limits with u ~ 1e-6, and round-off in the factor shows more: the full ratio is then taken in every round.
 
 "t as a function of its normal score z and back: linear in log t between the points of two tables."
 struct Scores
@@ -66,13 +70,20 @@ mutable struct Gauss
     always::Bool                                                  # the full ratio also without lost pivots (checks)
     time::Vector{Float64}                                         # seconds: shifts and t, factor, solves, products and test
     slot::Vector{Int}; lam::Vector{Float64}                       # prices: the group of every limit (0: none), sum over the group (prices!)
+    thin::Union{Nothing,Thin}; Sw::Scores                         # the rule for level limits, their table
 end
+"the table of limit a; has it a variable this round?"
+scores(G::Gauss, a) = G.thin === nothing || !(@inbounds G.thin.wall[a]) ? G.S : G.Sw
+drawn(G::Gauss, a) = G.thin === nothing || @inbounds G.thin.on[a]
 
-"C: a chain on the full tree (its k, b = 0). lines: the stores of `PairMoves` groups, for the kink; walls: drawn as walls, else in the test."
-function Gauss(C::Chain; alpha=0.0, lines=StoreLines[], walls=true, always=false)
+"C: a chain on the full tree (its k, b = 0). lines: the stores of `PairMoves` groups, for the kink; walls: drawn as walls, else in the test.
+thin = z > 0: level limits implied by z standard deviations get no variable, the others k = kw (set in C); needs the lines of all stores."
+function Gauss(C::Chain; alpha=0.0, lines=StoreLines[], walls=true, always=false, thin=0, kw=50)
     C.loc === nothing && all(==(0.0), C.pl.b) && all(==(C.k[1]), C.k) && 0 <= alpha < 1 || error("Gauss: full tree, b = 0, one k, 0 <= alpha < 1")
-    n, m = length(C.x), length(C.u); lines = filter(s -> s.kink != 0, lines)
-    G = Gauss(C, Scores(C.k[1]), alpha, lines, Walls(C.pl, walls ? lines : StoreLines[]), zeros(m), zeros(m), zeros(n), zeros(n), zeros(n), zeros(n), zeros(m), zeros(m), 0, 0, 0, 0, (;), always, zeros(4), Int[], Float64[])
+    n, m = length(C.x), length(C.u); S = Scores(C.k[1]); H = nothing; Sw = S
+    if thin != 0; isempty(lines) && error("Gauss: thin needs the lines of the stores"); H = Thin(C.pl, lines; z=thin, k=S.k, kw); Sw = Scores(kw); C.k[H.wall] .= kw; C.q[H.wall] .= kw; C.p = kw == S.k ? C.p : 0.0; end
+    lines = filter(s -> s.kink != 0, lines)
+    G = Gauss(C, S, alpha, lines, Walls(C.pl, walls ? lines : StoreLines[]), zeros(m), zeros(m), zeros(n), zeros(n), zeros(n), zeros(n), zeros(m), zeros(m), 0, 0, 0, 0, (;), always || H !== nothing, zeros(4), Int[], Float64[], H, Sw)
     normals!(G.z, C, 0, 1 << 28); return G                        # the first scores: a draw, as at equilibrium
 end
 
@@ -122,8 +133,9 @@ function auxiliaries!(G::Gauss)
     C = G.C; s = sqrt(1 - G.alpha^2); normals!(G.tn, C, C.round, 1 << 28)
     @inbounds @simd for a in eachindex(G.z); G.z[a] = s * G.tn[a] - G.alpha * G.z[a]; end
     run_chunks(C.ntask, C.ntask) do i, _
-        m = length(G.t); @inbounds for a in (m*(i-1))÷C.ntask+1:(m*i)÷C.ntask; G.t[a] = from_score(G.S, G.z[a]); C.r[a] = G.S.k * G.t[a] / C.u[a]; end
+        m = length(G.t); @inbounds for a in (m*(i-1))÷C.ntask+1:(m*i)÷C.ntask; G.t[a] = from_score(scores(G, a), G.z[a]); C.r[a] = C.q[a] * G.t[a] / C.u[a]; end
     end
+    G.thin === nothing || thin!(C, G.thin)
     W = G.W; rng = keyed(C.seed, C.round, (1 << 28) + 3, 1)
     @inbounds for q in eachindex(W.a)
         d = C.x[W.j[q]] - C.x[W.i[q]] - W.inflow[q]; u = randexp(rng) / W.a[q]; z = randn(rng)      # |d| - s = -log(U) / a
@@ -139,7 +151,7 @@ function prices!(G::Gauss, v)
     @inbounds for a in eachindex(G.slot)
         G.slot[a] == 0 && continue
         d = 0.0; for q in pl.Ap[a]:pl.Ap[a+1]-1; d += pl.Av[q] * w[pl.Ai[q]]; end
-        G.lam[G.slot[a]] += C.r[a] * (1 - G.t[a] - C.r[a] / G.S.k * d)
+        G.lam[G.slot[a]] += C.r[a] * (1 - G.t[a] - C.r[a] / C.q[a] * d)
     end
 end
 
@@ -151,8 +163,9 @@ function draw!(G::Gauss, lost)
     t0 = time_ns(); un, tn = G.un, G.tn; low = Inf; lw = 0.0; dH = -dot(pl.bc, w)
     @inbounds for a in eachindex(un)
         d = 0.0; for q in pl.Ap[a]:pl.Ap[a+1]-1; d += pl.Av[q] * w[pl.Ai[q]]; end
-        un[a] = C.u[a] + d; low = min(low, un[a]); rho = C.r[a] / k; tn[a] = rho * un[a]; h = rho * d
-        dH += k * h * (1 - G.t[a] - h / 2); un[a] > 0 && (lw += logw(k, tn[a]) - logw(k, G.t[a]))
+        un[a] = C.u[a] + d; low = min(low, un[a]); drawn(G, a) || (tn[a] = G.t[a]; continue)
+        ka = C.q[a]; rho = C.r[a] / ka; tn[a] = rho * un[a]; h = rho * d
+        dH += ka * h * (1 - G.t[a] - h / 2); un[a] > 0 && (lw += logw(ka, tn[a]) - logw(ka, G.t[a]))
     end
     W = G.W; nw = 0; hit = 0
     @inbounds for q in eachindex(W.h)
@@ -169,7 +182,7 @@ function draw!(G::Gauss, lost)
     G.last = (; ok, lost, outside=count(<=(0), un) + hit, walls=nw, hit, logw=lw, kink, fix); G.done += 1; G.accepted += ok; G.outside += !(low > 0); G.lostrounds += lost > 0
     if ok
         C.x .+= w; C.u .= un; G.t .= tn
-        G.alpha > 0 && run_chunks(C.ntask, C.ntask) do i, _; m = length(tn); for a in (m*(i-1))÷C.ntask+1:(m*i)÷C.ntask; G.z[a] = to_score(G.S, tn[a]); end; end
+        G.alpha > 0 && run_chunks(C.ntask, C.ntask) do i, _; m = length(tn); for a in (m*(i-1))÷C.ntask+1:(m*i)÷C.ntask; drawn(G, a) && (G.z[a] = to_score(scores(G, a), tn[a])); end; end
     end
     return ok
 end
@@ -199,7 +212,7 @@ function damped!(G::Gauss; part=0.5, calm=0.9)
     for a in eachindex(C.u); G.un[a] = C.u[a] + row(w, a); end
     ok = minimum(G.un) > 0 && all(q -> W.t[q] + wall(w, q) > 0, on)
     if ok
-        for a in eachindex(C.u); G.t[a] = C.r[a] / G.S.k * G.un[a]; G.z[a] = to_score(G.S, G.t[a]); end
+        for a in eachindex(C.u); drawn(G, a) || continue; G.t[a] = C.r[a] / C.q[a] * G.un[a]; G.z[a] = to_score(scores(G, a), G.t[a]); end
         C.x .+= w; C.u .= G.un
     end
     return (; ok, theta, calm=need <= calm, at=mw > m ? 0 : pl.lperm[at])

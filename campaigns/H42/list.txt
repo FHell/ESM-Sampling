@@ -1,0 +1,8 @@
+campaigns/H42/configs/n40_t24.toml script barrier/scripts/stage_c.jl A 34 7000 seed=1 round=gauss alpha=0.85 warm=150 thin=5 kw=50 burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H42/configs/n40_t24.toml script barrier/scripts/stage_c.jl B 34 7000 seed=1 round=gauss alpha=0.85 warm=150 thin=5 kw=50 burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H42/configs/n40_t24.toml script barrier/scripts/stage_c.jl A 34 7000 seed=1 round=gauss alpha=0.85 warm=150 thin=5 kw=50 form=net burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H42/configs/n40_t24.toml script barrier/scripts/stage_c.jl B 34 7000 seed=1 round=gauss alpha=0.85 warm=150 thin=5 kw=50 form=net burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H42/configs/n40_t24.toml script barrier/scripts/stage_c.jl A 34 7000 seed=2 round=gauss alpha=0.85 warm=150 burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H42/configs/n40_t24.toml script barrier/scripts/stage_c.jl B 34 7000 seed=2 round=gauss alpha=0.85 warm=150 burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H42/configs/n40_t24.toml script barrier/scripts/stage_c.jl A 34 7000 seed=2 round=gauss alpha=0.85 warm=150 form=net burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls
+campaigns/H42/configs/n40_t24.toml script barrier/scripts/stage_c.jl B 34 7000 seed=2 round=gauss alpha=0.85 warm=150 form=net burn=300 tag=_n40_t24 data=/p/projects/coen/esm/campaigns/H35/data/n40_t24.jls

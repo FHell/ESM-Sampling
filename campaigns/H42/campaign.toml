@@ -1,0 +1,21 @@
+# Campaign H42 (docs/campaigns.md, row H42; ledger E63). CPU only, weather 2013, fixed capacities, real 40 nodes x 24 h.
+id = "H42"
+question = """
+Do the Gaussian rounds move the store levels faster if level limits that others already imply get no variable (theory/26)? Which coordinates carry the slowest random directions?"""
+design = """
+stage_c.jl round=gauss, k = 34, alpha = 0.85, starts A and B after 150 rounds of line draws (as H40), 7 000 rounds, form with burning and without.
+Lines 1-4: thin=5 kw=50 (E63), seed 1. Lines 5-8: all level limits (thin=0), seed 2, a second seed for the reference, lines 11, 12, 23, 24 of H40."""
+rules = """
+Stated before the data in docs/barrier_test.md, section E63. Kept: means agree with H40, H35, H36 within three errors and the slowest single level is at least 1.5 times faster
+without a loss of acceptance above 0.03. Dropped at daily steps: neither the levels nor the random directions gain 1.3 times."""
+known = """
+Trials on login01 (2026-12-24, 40 and 120 rounds from arrived states): share of level limits with a variable hydro 0.005, H2 0.05 to 0.09, PHS 0.46 to 0.65, battery 0.66 to 0.71;
+accepted 0.885 against 0.945 with all level limits (200 rounds each); most refusals come from the ratio for lost pivots, few from a limit below 0.
+In H40 the slowest random directions are angles alone (slow_groups.jl): their scale in the 20 directions is 1, their spread 1e3 to 1e4."""
+list = "campaigns/H42/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H42"
+prepare = "Uses the problem of H35, /p/projects/coen/esm/campaigns/H35/data/n40_t24.jls."
+submit = "sbatch --array=1-8 -c 4 --time=6:00:00 hpc/jobs/cpu_array.sbatch H42 campaigns/H42/list.txt"
+estimates = "2.1 h per run on 4 threads (about 1 s per round), about 70 core-hours."
+analysis = "table_r.jl 300 /p/tmp/hellmann/esm/runs/H42 burn (and net); slow_groups.jl /p/tmp/hellmann/esm/runs/H42 (and H40)."
+collect = "bash hpc/collect.sh H42"
