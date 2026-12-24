@@ -23,8 +23,7 @@ function components(N, a, b)
 end
 
 function real_system(d; name="C_n$(d.N)_T$(d.T)", mincap=1e-6)
-    d.dt == HOURS || error("steps of $(d.dt) h")
-    N, T = d.N, d.T; B = Builder(); dn = @view d.dnet[1, :, :]
+    N, T = d.N, d.T; B = Builder(d.dt); dn = @view d.dnet[1, :, :]
     units = findall(>(mincap), d.Acap); stores = findall(>(mincap), d.ks); links = findall(>(mincap), d.kcap)
     length(links) == length(d.kcap) || error("a link without capacity")
     ref = components(N, d.bus0, d.bus1); ns = length(stores); gasat = Dict(d.unode[g] => i for (i, g) in enumerate(units) if d.ucar[g] == "gas")

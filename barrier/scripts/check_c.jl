@@ -1,14 +1,15 @@
 # Stage C, step 2: checks of the polytope form before any sampling.
-#   nice -n 19 julia --project=. -t 4 barrier/scripts/check_c.jl [DATA.jls] [lp]
+#   nice -n 19 julia --project=. -t 4 barrier/scripts/check_c.jl [DATA.jls] [local] [lp]
 # (1) the device's states evaluated by both codes: observables, cost parts, balances, voltage law; (2) which device terms the polytope makes
 # hard, and their size in those states; (3) sizes, operation counts; (4) pairs and shifts against the polytope; (5) with "lp": the LP optimum.
+# local: the plan of the local directions (src/local.jl) instead of the full tree, which does not fit into memory beyond 40 nodes x 24 h.
 include(joinpath(@__DIR__, "..", "src", "Barrier.jl"))
 using Printf, Serialization, Statistics, LinearAlgebra
 const BR = Barrier
-let d = deserialize(isempty(ARGS) || ARGS[1] == "lp" ? "results/barrier/n40_t24.jls" : ARGS[1])
-    t = @elapsed R = BR.real_system(d); sys = R.sys; n = BR.ncoord(sys.P); tp = @elapsed pl = BR.Plan(BR.weigh(sys, "zero"); order=sys.order); o = BR.op_counts(pl.S)
-    touched = sum(float(pl.lb[j] - pl.la[j] + 1) for j in 1:n); dirs = sum(float(pl.S.depth[i]) for i in pl.S.Li)
-    @printf("%s: n %d (%.1f per step), m %d, beta %.3g; tree height %d; factor %.3g, solves %.3g mult-adds, limits touched %.3g; L %.2f GB; built in %.0f + %.0f s\n",
+let d = deserialize(isempty(ARGS) || !endswith(ARGS[1], ".jls") ? "results/barrier/n40_t24.jls" : ARGS[1])
+    t = @elapsed R = BR.real_system(d); sys = R.sys; n = BR.ncoord(sys.P); loc = "local" in ARGS; tp = @elapsed dirs_ = loc ? BR.LocalPlan(sys, BR.weigh(sys, "zero")) : BR.Plan(BR.weigh(sys, "zero"); order=sys.order); pl = loc ? dirs_.pl : dirs_; o = loc ? nothing : BR.op_counts(pl.S)
+    touched = loc ? 0.0 : sum(float(pl.lb[j] - pl.la[j] + 1) for j in 1:n); dirs = loc ? 0.0 : sum(float(pl.S.depth[i]) for i in pl.S.Li)
+    loc ? @printf("%s: n %d (%.1f per step), m %d, beta %.3g; built in %.0f + %.0f s\n", sys.name, n, n / d.T, BR.nlimit(sys.P), pl.P.beta, t, tp) : @printf("%s: n %d (%.1f per step), m %d, beta %.3g; tree height %d; factor %.3g, solves %.3g mult-adds, limits touched %.3g; L %.2f GB; built in %.0f + %.0f s\n",
             sys.name, n, n / d.T, BR.nlimit(sys.P), pl.P.beta, BR.height(pl.S), o.factor, dirs, touched, 16e-9 * o.nnzL, t, tp)
     kinds = unique(sys.kind); col(s, nm) = s.history[:, findfirst(==(nm), d.hcols)]
     for s in d.states
@@ -32,7 +33,7 @@ let d = deserialize(isempty(ARGS) || ARGS[1] == "lp" ? "results/barrier/n40_t24.
     for c in (1, 3)
         x = BR.from_device(R, d.states[1], c; inner=0.02); u = BR.slacks(sys.P, x); v, i = findmin(u ./ sys.width); println("start $c, 2 % inside: smallest distance over width $v ($(sys.kind[i])); observables ", [k => round(BR.value(a, x); digits=3) for (k, a) in sys.obs[1:6]])
         v > 0 || continue
-        C = BR.Chain(pl, x; k=2, seed=1, shifts=BR.level_shifts(sys)); PM = BR.PairMoves(pl, sys.lines); C.round = 1
+        C = BR.Chain(dirs_, x; k=2, seed=1, shifts=BR.level_shifts(sys)); PM = BR.PairMoves(pl, sys.lines); C.round = 1
         BR.pairs!(C, PM); t = minimum(@elapsed(BR.pairs!(C, PM)) for _ in 1:3); ts = @elapsed foreach(i -> BR.shift!(C, i), eachindex(C.shifts))
         w = BR.slack!(similar(C.u), pl, C.x); @printf("   after 4 rounds of pairs and one of shifts: distances kept to %.2e MW, smallest %.2e; %.1f ms per round of pairs, %.1f ms shifts\n", maximum(abs, w .- C.u), minimum(w), 1e3t, 1e3ts)
         ex = BR.extras(R, BR.coordinates(C)); y = R.Q * BR.coordinates(C) .+ R.q0; println("   ", collect(zip(BR.EXTRA, round.(ex; sigdigits=6))))

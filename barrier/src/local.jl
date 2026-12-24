@@ -74,10 +74,11 @@ function LocalPlan(sys, P::Polytope; reach=99)
     all(!=(0), place) || error("a limit of levels only that belongs to no store")
     has = falses(m); for (a, j) in zip(I, J); stepof[j] > 0 && (has[a] = true); end
     rows = [(r = findall(==(t), place); vcat(r[has[r]], r[.!has[r]])) for t in 1:T]; mx = length(rows[1]); m0 = count(has[rows[1]])      # limits without a coordinate of the step last
-    A1 = A[rows[1], X[:, 1]]; g1 = [A[rows[1], sys.stores[q][1]] for q in 1:ns]
+    A1 = A[rows[1], X[:, 1]]; g1 = [A[rows[1], sys.stores[q][1]] for q in 1:ns]; row = zeros(Int, m); for r in rows; row[r] .= eachindex(r); end
+    acts(j, t, s) = sort!([(row[A.rowval[z]], s * A.nzval[z]) for z in nzrange(A, j) if place[A.rowval[z]] == t]); gq = [acts(sys.stores[q][1], 1, 1.0) for q in 1:ns]      # a level on the limits of step t
     for t in 1:T
         length(rows[t]) == mx && A[rows[t], X[:, t]] == A1 && P.c[X[:, t]] == P.c[X[:, 1]] || error("step $t differs from step 1")
-        for q in 1:ns; e = sys.stores[q]; T > 1 && (A[rows[t], e[t]] == g1[q] && A[rows[t], e[mod1(t + 1, T)]] == -g1[q] || error("store $q acts on step $t by more than the change of its level")); end
+        for q in 1:ns; e = sys.stores[q]; T > 1 && (acts(e[t], t, 1.0) == gq[q] && acts(e[mod1(t + 1, T)], t, -1.0) == gq[q] || error("store $q acts on step $t by more than the change of its level")); end
     end
     for (q, S) in enumerate(sys.lines), t in 1:T; (A[S.lim[1, t], S.lev[t]], A[S.lim[2, t], S.lev[t]]) == (1.0, -1.0) || error("level limits of store $q"); end
     first_ = X[:, 1]; order = invperm(sortperm(first_))[[searchsortedfirst(first_, j) for j in sys.order if stepof[j] == 1]]

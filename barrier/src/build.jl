@@ -31,8 +31,9 @@ mutable struct Builder
     q::Dict{Symbol,Vector{Aff}}                           # physical quantities by name
     stores::Vector{Vector{Int}}                           # the level coordinates of every store
     lines::Vector{StoreLines}                             # what the pairs in time need (pairs.jl)
+    hours::Float64                                        # per step
 end
-Builder() = Builder(Float64[], Int[], Bool[], NTuple{2,Float64}[], Aff[], Symbol[], Float64[], Aff[], Dict{Symbol,Vector{Aff}}(), Vector{Int}[], StoreLines[])
+Builder(hours=HOURS) = Builder(Float64[], Int[], Bool[], NTuple{2,Float64}[], Aff[], Symbol[], Float64[], Aff[], Dict{Symbol,Vector{Aff}}(), Vector{Int}[], StoreLines[], hours)
 
 function var!(B, scale; step=1, couples=false, pos=(0.0, 0.0))
     push!(B.scale, scale); push!(B.step, step); push!(B.couples, couples); push!(B.pos, pos)
@@ -41,7 +42,7 @@ end
 "a >= 0; width: the typical size of the distance"
 limit!(B, a, kind, width) = (push!(B.lim, a); push!(B.kind, kind); push!(B.width, width); a)
 box!(B, a, hi, kind) = (limit!(B, a, Symbol(kind, :_lo), hi); limit!(B, hi - a, Symbol(kind, :_hi), hi))
-pay!(B, a, price) = push!(B.cost, (price * HOURS) * a)
+pay!(B, a, price) = push!(B.cost, (price * B.hours) * a)
 note!(B, name, a) = push!(get!(() -> Aff[], B.q, name), a)
 islevel(kind) = startswith(String(kind), "level")
 

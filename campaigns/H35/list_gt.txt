@@ -1,0 +1,33 @@
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x64:4 P 4 10000 1 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x64:4:short P 4 10000 1 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x64:4 P 4 10000 2 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x64:4:short P 4 10000 2 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x64:4 P 4 10000 3 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x64:4:short P 4 10000 3 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:64x64:4 P 4 10000 1 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:64x64:4:short P 4 10000 1 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:64x64:4 P 4 10000 2 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:64x64:4:short P 4 10000 2 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:64x64:4 P 4 10000 3 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:64x64:4:short P 4 10000 3 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x1024:4 P 4 8000 1 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x1024:4:short P 4 8000 1 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x1024:4 P 4 8000 2 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x1024:4:short P 4 8000 2 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x1024:4 P 4 8000 3 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:16x1024:4:short P 4 8000 3 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:256x64:4 P 4 8000 1 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:256x64:4:short P 4 8000 1 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:256x64:4 P 4 8000 2 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:256x64:4:short P 4 8000 2 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:256x64:4 P 4 8000 3 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:256x64:4:short P 4 8000 3 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:256x64:4 P 4 8000 1 dirs=local reach=4
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:256x64:4 P 4 8000 2 dirs=local reach=4
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:256x64:4 P 4 8000 3 dirs=local reach=4
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:256x256:4 P 4 6000 1 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:256x256:4 P 4 6000 2 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:256x256:4 P 4 6000 3 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:1024x64:4 P 4 6000 1 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:1024x64:4 P 4 6000 2 dirs=local
+campaigns/H35/configs/gt.toml script barrier/scripts/gridtime_b.jl gt:1024x64:4 P 4 6000 3 dirs=local

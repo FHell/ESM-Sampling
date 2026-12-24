@@ -1,0 +1,63 @@
+# Campaign H35 (docs/campaigns.md, row H35; ledger E53, part X5, and E51, stage C, at larger sizes). CPU only, weather 2013, fixed capacities.
+# Everything from `question` to `rules` was written on 2026-12-24, 03:25, before the campaign's runs. Seen before: 60 rounds at 76 nodes from
+# start A, 16 rounds at 256 nodes and 20 at 40 nodes x 3 h from start B (all three close to a plateau in cost), and the subagent's runs at 16x64 and
+# 64x64 (passes 0.98 to 1.27 times those of the full tree, errors 20 to 40 %).
+id = "H35"
+question = """
+(a) With directions of single steps plus one chain over the year per store node (X5) instead of the full elimination tree: do the real systems of
+40, 76 and 256 nodes x 24 h and of 40 nodes x 3 h (2 920 steps) arrive from far-apart starts, and does the number of passes to an independent
+sample stay flat from 40 to 256 nodes and from 365 to 2 920 steps? (b) What do these directions cost in passes against the full tree, and does that
+grow with the grid? (c) Does a reach of four hops suffice?"""
+design = """
+b = 0, beta = 4e-5; per round T random pairs of steps and one level shift per store, then one pass (steps, then chains). k = 4 (H33: the best
+compromise so far), k = 8 beside it. Starts A, B: chains 1 and 3 of make_starts! of H31/H32, moved 2 % inside.
+list.txt (real systems, barrier/scripts/stage_c.jl, 2 500 rounds, burn-in 300, every 10th state kept as Float32):
+  1-8    40 and 76 nodes x 24 h, followers anywhere, seeds 1, 2, starts A, B          9-12   the same with reach 4, seed 1
+  13-16  the same with k = 8, seed 1
+  17-20  256 nodes x 24 h, seeds 1, 2      21-24  40 nodes x 3 h, seeds 1, 2      25-26  256 nodes, reach 4      27-28  256 nodes, k = 8
+list_gt.txt (synthetic grids, barrier/scripts/gridtime_b.jl, burn-in 1 000, two starts per run, k = 4, three grid seeds):
+  1-24   16x64, 64x64, 16x1024, 256x64, seasonal and short stores: the systems of H33's list_k4 with the other directions
+  25-27  256x64 with reach 4      28-33  256x256 and 1024x64, seasonal: beyond the full tree's reach; exploration, their linear programs (starts) may
+         not finish"""
+estimators = """
+Real systems: tau in passes by lag differences pooled over the two starts of a seed (table_c.jl's estimator), mean over the seeds; error: the
+larger of the seeds' spread and the mean error over sqrt(2). DECIDING SET, the same five at every size: cost (op), gas, dump, half-year contrast of
+hydro and of pumped storage; the slowest decides. SECOND SET: the 20 random directions (the same number at every size), reported and judged beside
+it. The slowest single store is reported only (their number grows with N). Arrived: the starts agree within three errors, first and last fifth agree.
+Synthetic grids: as in H33 (common set)."""
+predictions = """
+Main session: (a) every real system arrives from both starts within 300 passes (80 %). R in N (40 -> 256) at most 1.7 (55 %), at least 2.5 (15 %);
+R in T (365 -> 2 920 steps) at most 1.8 (65 %). At 40 nodes the same means as H34's k = 4 runs within three errors (95 %), passes at most 1.5 times
+as many (75 %). (b) Theory session (NEXT_EXPERIMENTS.md, X5): at most twice the full tree's passes (65 %). Ours: at 256x64 at most 1.5 times (60 %).
+(c) Reach 4 loses little on the synthetic grids (stores answer near by), and at 256 real nodes at least a factor 2 in the slowest observable (60 %)."""
+rules = """
+Real systems, R = tau(largest) / tau(smallest), deciding set. The thresholds of H33 (2.2 and 4 for a factor 16) taken over as powers:
+  in N, 40 -> 256 nodes (factor 6.4): R <= 1.7 compatible with logarithmic growth, R >= 2.5 fails, between undecided;
+  in T, 365 -> 2 920 steps (factor 8): R <= 1.8 compatible, R >= 2.8 fails, between undecided.
+  A verdict needs R's error below a quarter of R. A system whose starts do not agree by round 1 000 fails at that size.
+  One real system per size: a verdict in N is about these three systems, not a law; the synthetic grids carry the law.
+Directions (X5, theory's rule): fail if they need more than 4 times the full tree's passes, or if that factor grows by more than 1.5 from 16 to 256
+nodes (x 64 steps, mean over seeds, seasonal and short each by itself).
+Reach 4 suffices if it needs at most 1.5 times the passes of unlimited reach at 256 nodes, real and synthetic.
+The means are compared with H32 where it has a run (40, 76, 256 nodes, 40 x 3 h) and reported; H32 has not arrived in cost at 76 and 256 nodes, and
+this form can burn energy in stores (docs/barrier_test.md, stage C), so differences in gas, dump and cost decide nothing here."""
+list = "campaigns/H35/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H35"
+prepare = """Login node, from the campaign's code, 2.5 min each, one after another (the problems as plain arrays with the two starts):
+  cd /p/projects/coen/esm/campaigns/H35/code && export ESM_REACTANT_VARIANT=cpu && source hpc/env.sh && esm_load_julia
+  export UPAIR_CACHE=$ESM_CACHE_DIR
+  for n in n40_t24 n76_t24 n256_t24 n40_t3; do nice -n 19 julia --project=device -t 4 barrier/scripts/extract_c.jl campaigns/H35/configs/$n.toml /p/projects/coen/esm/campaigns/H35/data/$n.jls; done
+Checks of the form on these problems: barrier/scripts/check_c.jl FILE local (observables and cost equal to the device's to round-off)."""
+submit = """CPU standby, requeued; 61 tasks.
+  J=hpc/jobs/cpu_array.sbatch
+  sbatch --array=1-16  -c 8  --time=08:00:00 $J H35 campaigns/H35/list.txt
+  sbatch --array=17-28 -c 16 --time=24:00:00 $J H35 campaigns/H35/list.txt
+  sbatch --array=1-18  -c 4  --time=06:00:00 $J H35 campaigns/H35/list_gt.txt
+  sbatch --array=19-27 -c 8  --time=08:00:00 $J H35 campaigns/H35/list_gt.txt
+  sbatch --array=28-33 -c 16 --time=48:00:00 $J H35 campaigns/H35/list_gt.txt"""
+estimates = """Per round on login01: 40 x 24 h 0.45 s (4 threads), 76 1.8 s (4), 256 7.6 s (8 threads on one L3 cache, 1.9 s spread over several), 40 x 3 h
+2.9 s (8). So 20 min, 1 h, 2 to 5 h, 2 h per run; 256x64 0.13 s: 40 min. Memory up to 18 GB while the problem is built (256 nodes). About 900
+core-hours. States: 90, 240, 670 and 960 MB per run, about 11 GB under /p/tmp."""
+resume = "A stopped run continues with the same chain up to round-off (exit 75, or the last 5 minutes)."
+analysis = "barrier/scripts/table_c.jl for each pair of starts; barrier/scripts/table_gt.jl for the synthetic grids"
+collect = "bash hpc/collect.sh H35"

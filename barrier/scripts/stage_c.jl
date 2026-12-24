@@ -22,7 +22,7 @@ function write_map(path, R)
     put(R.idx.theta, "angle", n -> (n, n, "", 0.0)); put(R.idx.link, "link flow", k -> (k, d.lbus0[k], "", d.kcap[k])); put(R.idx.shed, "shed", n -> (n, n, "", 0.0))
     put(R.idx.unit, "output", i -> (R.units[i], d.unode[R.units[i]], d.ucar[R.units[i]], d.Acap[R.units[i]]))
     E(q) = d.ks[q] * d.h[q] / d.dt; put(R.idx.lev, "level", i -> (q = R.stores[i]; (q, d.snode[q], d.scar[q], E(q)))); put(R.idx.ch, "charge", i -> (q = R.stores[i]; (q, d.snode[q], d.scar[q], d.ks[q])))
-    unit[kind.=="angle"] .= "angle against the reference node"; unit[kind.=="level"] .= "MW x step (24 h), start of the step"; all(!=(""), kind) || error("a coordinate without a name")
+    unit[kind.=="angle"] .= "angle against the reference node"; unit[kind.=="level"] .= "MW x step ($(R.d.dt) h), start of the step"; all(!=(""), kind) || error("a coordinate without a name")
     tmp = "$path.$(getpid())"
     h5open(tmp, "w") do f
         for (k, v) in ("kind" => kind, "carrier" => car, "unit" => unit); u = unique(v); f["$(k)_names"] = u; f[k, deflate=3] = Int32[findfirst(==(z), u) for z in v]; end      # numbers into <name>_names, from 1
