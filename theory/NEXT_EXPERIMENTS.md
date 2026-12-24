@@ -282,6 +282,8 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 2. *The same with conjugate gradients* and the cheap matrix of 18 §18.1, error $10^{-6}$: iterations, seconds.
 3. *76 and 256 nodes*, form 2, and the systems of E58.
 
+**Added 2026-12-24, before any data:** the form without burning has a kink per store and step, which this set-up overlooked. Draw a wall for each kink every round (22 §22.8, exact) instead of testing it: *prediction:* acceptance as in the form that can burn, within 5 percentage points (80 %); slowest of the five at most 1.5 times its rounds (60 %). Of the extra moves the shift of the whole level is the one that matters in the toys (22 §22.4). The measuring session runs this as E61, first with the form that can burn against H35.
+
 **Prediction.** Means as H36 within the errors (95 %). Accepted at $k=24$: 50 to 95 % (65 %). Passes with the best $\alpha$ at most those of H36 for cost and gas (60 %), for the slowest of the five at most 2 times (50 %): the level limits carry six times the information of $k=4$, which only shift and pairs make up for. Seconds per independent sample at 256 nodes at most a third of H36 (55 %).
 
 **Rule.** *Adopt* as the main line if at 256 nodes the seconds per independent sample of the slowest of the five are at most half of H36. *Stop* if at 40 nodes the slowest needs more than 5 times the passes of H36 for every $k$ and $\alpha$, or fewer than 20 % are accepted at $k=30$.

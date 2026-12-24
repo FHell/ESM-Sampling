@@ -90,6 +90,8 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_store_bound.py E T CELLS PRICES SIZE [WEIGHT] [SEED]` | 21: upper bound of the constant for all functions of a store's path | 1–80 s |
 | `scripts/check_store_exact.py E STEPS CELLS SIZE` | 21: the constant itself for 2 to 4 levels | s |
 | `scripts/check_gauss_rounds.py wall\|grid\|store\|node ...` | 22: rounds with a Gaussian second step, acceptance and passes | 5–30 s |
+| `scripts/check_gauss_network.py M T E K ROUNDS A [seg\|shift\|none] [SEED] [scarce]` | 22: the same on a grid with voltage law, stores and time | 5–300 s |
+| `scripts/check_kink.py A B0 K [ALPHA]` | 22 §22.8: the kink as a mixture of walls, against quadrature | 5 s |
 | `scripts/check_langevin.py` | 14: variance with a lagging dispatch, noise, one gas unit | 3 s |
 | `scripts/check_lag_theorem.py` | 15, Theorem 13: both sides of all inequalities on a grid, 34 cases | 35 s on 8 cores |
 | `scripts/check_response_score.py` | 15, Prop. 14: four scores by quadrature; noise of the gas units' scores on recorded 40-node states | 2 s |

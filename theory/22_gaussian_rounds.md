@@ -7,7 +7,9 @@
 - **A better round (Theorem 16).** Draw the auxiliary variable of each limit from another law than Gamma. Then all coordinates together are *exactly Gaussian* given these variables, up to an accept test that hardly ever refuses. **One solve per round (and new factors, as in every kind of round), no trajectory, no $n^{1/4}$, no directions**, for the present flat density and for every $b$. Exact for every choice of parameters.
 - **Reflecting both draws** (over-relaxation, also exact) makes up for the larger $k$ this needs. On a toy grid up to 256 nodes cost and gas relax in 3 to 6 rounds of *one* solve, where the trajectories of 19 needed 12 to 19 rounds of 8 to 12 solves.
 - **Store levels still need their own move.** With exact shifts of level segments between the rounds 2 to 22 rounds, without them 30 to 360.
-- *Not shown:* the voltage law, a network over time, the real system, the number of solves with the cheap matrix at $10^4$ nodes. *Not refereed yet.*
+- **Network with voltage law, stores and time** (up to 100 nodes or 384 steps, 50 000 limits): 5 to 50 rounds of one solve, no visible growth with either. One exact shift of each store's whole level per round is needed; segments add nothing there (§22.4).
+- **The kink of the form without burning** can be written as a mixture of walls, so it becomes one more linear limit per store and step and costs nothing in the accept test (§22.8, exact).
+- *Not shown:* the real system, the number of solves with the cheap matrix at $10^4$ nodes. *Not refereed yet.*
 
 ## 22.1 The budget at $N=T=10\,000$
 $6\cdot10^8$ coordinates, some $10^9$ limits. Entries of the factors of all steps: about $10^{10}$ (square grid with 61 per node for the angles, counted, plus about 40 for the rest as on the real 256 nodes): 80 GB in double precision, 40 in single. One solve with the cheap matrix (20 §20.5): $4\cdot10^{10}$ operations. New factors: about $10^{12}$.
@@ -87,6 +89,23 @@ Each leaves its conditional law invariant, so the round stays exact (step 3 unch
 - **Segments** contain the shift and the pairs of today. They are drawn from the density itself, so their speed does not suffer from the large $k$. The path draw of 21 §21.5 would take their place.
 - A node with gas, dump, shed and a cyclic store over 64 steps: cost 2, gas 4 rounds, level 67 to 102 without segments.
 
+**A network over time** (`scripts/check_gauss_network.py`): square grid with voltage law (angles as coordinates), gas, dump, shedding, stores at a quarter of the nodes, cyclic time, $E$ the store size in steps of full power. One solve and one shift of the whole level per store and round, $\alpha=0.8$ to $0.9$. $\tau$ in rounds:
+
+| nodes, steps, $E$ (limits) | $k$ | cost | gas | left–right | mean level | half years | half years × left–right |
+|---|---|---|---|---|---|---|---|
+| 16, 24, 6 (3 072) | 24 | 5 | 8 | 7 | 2 | 12 | 15 |
+| 16, 96, 20 (12 288) | 26 | 9 | 8 | 14 | 1 | 19 | 13 |
+| 16, 384, 60 (49 152) | 30 | 9 | 8 | 18 | 1 | 27 | 28 |
+| 49, 48, 12 (19 776) | 28 | 5 | 12 | 22 | 1 | 21 | 22 |
+| 100, 48, 12 (41 280) | 30 | 6 | 5 | 13 | 2 | 20 | 19 |
+| 16, 96, 20, gas scarce | 30 | 12 | 6 | 13 | 1 | 47 | 47 |
+| 49, 48, 12, gas scarce | 28 | 8 | 12 | 6 | 1 | 17 | 18 |
+
+- One run each, $\tau$ good to a third; accepted 0.87 to 1.00. Means agree between seeds, $k$, $\alpha$ and move sets, also with scarce gas.
+- **No visible growth** over a factor 16 in time and 6 in nodes, although $k$ rises from 24 to 30. The slowest is the difference of the half years: 12, 19, 27 rounds at 24, 96, 384 steps, which could be a slow growth.
+- Without the shift the mean level needs 80 to 160 rounds. Segments of $T/4$ in addition change nothing beyond the noise. So the store of the table above, slow at a *flat* price, is the harder case, not the typical one.
+- $\alpha=0$ is 3 to 5 times slower.
+
 ## 22.5 Why near-optimal is easier than optimal
 On the toy systems an independent sample costs a few to some tens of solves of the kind an interior-point method makes. An optimiser needs such solves too, and more of them, 30 to 100 (138 in 16 §16.2), each with a more extreme matrix than the last, and at the end the vertex. The sampler stays at one temperature, where the matrix is no worse than on the central path at the gap $n/\beta$. The structure enters at the same place in both: the cheap matrix (exact steps, one chain per store node).
 *Limits:* a first state is needed, by the same solver at the sampler's temperature. And at the largest size "near-optimal" needs a colder $\beta$ (16 §16.3), whose effect on $K,p$ is not known.
@@ -98,4 +117,19 @@ Segments and path draws run store by store; stores at different nodes at once if
 ## 22.7 Next
 1. **X13**: the real 40 nodes, one step, then 24 h × 365 ([NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md)). For the measuring session.
 2. *Theory:* the rate with reflections for log-concave laws (in the limit of large $k$ the round becomes an underdamped Langevin motion in the metric $G$, for which square-root rates are known in other settings); one accept test per window of time, so that $k$ follows the window; levels with less information (21) in a form that stays Gaussian.
-3. Capacities as further coordinates of the same Gaussian draw (12 §12.4): a dense border of a few hundred to some thousand columns, one solve each or iterated.
+3. The rate of the round with walls (§22.8), for which only exactness is shown.
+4. Capacities as further coordinates of the same Gaussian draw (12 §12.4): a dense border of a few hundred to some thousand columns, one solve each or iterated.
+
+## 22.8 The kink of the form without burning
+That form integrates simultaneous charge and release out of the model; what is left is a factor $e^{a|d|}$ per store and step, $d$ charge minus release, $a>0$ (about $1.5\cdot10^{-3}$ per MW for pumped storage at daily steps). It is log-*convex*. In the accept test, all stores and steps at once, it would refuse nearly everything. By Prékopa no log-concave enlargement of the space can have it as a marginal, so an auxiliary variable must allow two sides. This one does:
+$$e^{a|d|}=1+\int_0^\infty ae^{as}\,1[\,|d|\ge s\,]\,ds .$$
+
+**Proposition 18.** *Let $\pi\propto e^{-c\cdot x}\prod_ie^{a_i|d_i(x)|}$ on $P$. Per kink, given $x$: $v=Ue^{a|d|}$, $U$ uniform on $(0,1)$. If $v<1$: nothing. Else put the wall $\sigma d\ge s$, $\sigma=\mathrm{sign}\,d$, $s=\frac{\log v}a$. Then a round of §22.2 at $b=0$ for $e^{-c\cdot x}$ on $P$ with these walls as further limits leaves $\pi$ invariant.*
+
+*Proof.* On $\{d>0\}$ take the joint density $e^{-c\cdot x}1_P\,\big(\delta_{\text{none}}+ae^{as}1[0<s\le d]\,ds\big)$, on $\{d<0\}$ the same with $-d$ and $\sigma=-1$. Its marginal is $e^{-c\cdot x}1_P(1+e^{a|d|}-1)$. Given $x$, "none" has probability $e^{-a|d|}=P(v<1)$ and $s$ the density $ae^{as-a|d|}$, that of $\frac{\log v}a$. Given "none" the density in $x$ is $e^{-c\cdot x}1_P$, on *both* sides of $d=0$; given $(\sigma,s)$ it is $e^{-c\cdot x}1_P1[\sigma d\ge s]$. Both are the case of Theorem 16 (1). $\square$
+
+- $d$ changes sign in the rounds without a wall. With $a|d|\ll1$ walls are rare; with $a|d|\gg1$ the two signs are separate lumps, a barrier of the density, not of the method.
+- **Tilt:** any fixed $b_0\in[-a,a]$ may go into the linear cost; the rest $e^{a|d|-b_0d}$ is layered with rates $a-b_0$ and $a+b_0$ on the two sides. With $b_0=\pm a$ a step that mostly charges (releases) never meets a wall. $b_0$ is fixed beforehand, not read off the state.
+- Walls are drawn fresh each round, after all other moves; their $t$ is fresh, the reflection of §22.3 keeps its memory for the other limits only.
+- The same works for every convex piecewise linear exponent, with one layer per breakpoint.
+- *Test* (`scripts/check_kink.py`, $d$ uniform on $(-1,1)$ times the kink, against quadrature): $a=0,0.5,2,5$, $k=6,24$, $\alpha=0,0.8$, $b_0=0,1$. Second moment and the mass at $|d|<0.1$ and $|d|>0.9$ agree in all seven runs (28 comparisons, largest deviation 2.7 standard errors, in the run without kink). Accepted 1.00, at $k=6$ 0.93. $\tau$ of $d$: 8, 16, 53, 106 rounds at $a=0,0.5,2,5$.
