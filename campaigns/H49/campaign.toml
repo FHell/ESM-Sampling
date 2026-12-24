@@ -1,0 +1,22 @@
+# Campaign H49 (docs/campaigns.md, row H49; docs/system/hpc.md)
+id = "H49"
+commit = "a036b6166524d742a26d443021ed821da72c2fad"
+created = "2026-12-24T19:34:17+01:00"
+code = "/p/projects/coen/esm/campaigns/H49/code"
+runs = "/p/tmp/hellmann/esm/runs/H49"
+archive = "/p/projects/coen/esm/archive/H49"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do the growths of the capacity scores in N (1.24) and in T (1.03) multiply when both sizes are large? (E69, X24)"
+design = """
+256 nodes x 3 h, ample capacities, weather 2013. stage_c.jl round=gauss solver=cg, form without burning, alpha = 0.85, k = 39, accuracy 0.1, blocks of 4 store nodes, no random pairs in time,
+300 line draws first, starts A and B, seed 1, 2 500 rounds, every 5th state from round 300. Line 3: trial of 60 rounds (memory, time)."""
+rules = "docs/barrier_test.md, section on E69, stated before the data."
+list = "campaigns/H49/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H49"
+submit = """In the pinned code: J=hpc/jobs/cpu_array.sbatch; mkdir -p /p/projects/coen/esm/campaigns/H49/data
+  sbatch --array=1 -c 16 --time=4:00:00 $J H49 campaigns/H49/list_prepare.txt                              # 4158707, problem file
+  sbatch --dependency=afterok:4158707 --array=3 -c 16 --time=4:00:00 $J H49 campaigns/H49/list.txt         # 4158708, trial
+  sbatch --array=1-2 -c 16 --time=<from the trial> $J H49 campaigns/H49/list.txt                           # after the trial"""
+estimates = "About 5 s per round (8 to 10 times 0.58 s), 4 h per run besides the line draws; about 140 GB; states 440 x 24 MB per run."
+analysis = "scores_c.jl /p/tmp/hellmann/esm/runs/H49 n256_t3 data=/p/projects/coen/esm/campaigns/H49/data every=5 thin=2 (and thin=1)"
+collect = "bash hpc/collect.sh H49"

@@ -888,7 +888,7 @@ Tables: `campaigns/H45/table_final.txt`, `scores_final.txt`. Rounds per independ
 - Slowest dispatch contrast: R N 0.97 ± 0.48, R T 1.98 ± 0.79, both undecided (error).
 - *Resolution:* states are kept every 10 rounds, so no correlation time below 10 can be seen. With the pairs the 90 % quantile (15 to 16 at 40 and 76 nodes) is near this floor, and a growth measured there comes out too small.
 
-### Both sizes large: settings and rule, stated before the data (E69, X24 of the theory session, 2026-12-24, 19:35)
+### Both sizes large: settings and rule, stated before the data (E69, X24 of the theory session, 2026-12-24, 19:32)
 **Why.** Every growth number so far has one size small. The extrapolation to $N=T=10\,000$ assumes that the growths in $N$ (1.24) and in $T$ (1.03) multiply.
 
 **Set-up** (campaign H49). 256 nodes × 3 h (2 920 steps), about 6 million variables, ample capacities, weather 2013; settings of H45 without the pairs in time, $k=39$ by the same formula ($0.25\,m\sqrt k\,e^{-k/2}\le0.1$); start by 300 line draws, starts A and B, one seed, 2 500 rounds, states every 5 rounds from round 300. First a trial of 60 rounds for memory and time. The scores with `scores_c.jl every=5 thin=2`, that is at a spacing of 10 rounds as in H45, so that the quantiles compare; at 5 rounds beside it.
