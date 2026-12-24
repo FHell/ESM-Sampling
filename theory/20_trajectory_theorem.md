@@ -59,3 +59,17 @@ A GPU wants many equal, independent operations and few steps that wait for each 
 
 - Rooms span many orders of magnitude, so double precision is needed for factors and solves.
 - The compiled device code wants fixed patterns: directions that depend on $r$ in their *values* are fine, those that change their *shape* are not.
+
+## 20.5 What a solve costs
+Counted by symbolic elimination on the project's networks, 365 steps, all stores (`scripts/count_factor.py MODEL.h5 all [local]`). One solve is about 4 operations per entry of the factor.
+
+| | 40 nodes | 76 | 256 | growth in $N$, counted | on planar grids in general | in $T$ |
+|---|---|---|---|---|---|---|
+| **cheap matrix $\hat M$**: entries | $8.4\cdot10^5$ | $1.7\cdot10^6$ | $4.8\cdot10^6$ | $N^{0.94}$ (9 per coordinate) | $N\log N$ | linear |
+| its factor, once per round | $8\cdot10^6$ | $1.7\cdot10^7$ | $5\cdot10^7$ | $N^{1.0}$ | $N^{3/2}$ | linear |
+| **exact matrix $M$**: entries | $1.8\cdot10^7$ | $7.3\cdot10^7$ | $4.7\cdot10^8$ | $N^{1.8}$ | $N^2$ | linear |
+| its factor, once per round | $4\cdot10^9$ | $3.6\cdot10^{10}$ | $6\cdot10^{11}$ | $N^{2.7}$ | $N^3$ | linear |
+
+- The chains of the stores add $O(TN)$ to the first two rows and are not counted there. With a better order of elimination the exact matrix has $TN^{3/2}$ entries and $TN^{5/2}$ operations for $T\gg\sqrt N$ on a planar grid; still far outside the rule.
+- **Solves per round:** the step count of 19 §19.2, for $k=8$ about 33 at $10^6$ limits and 101 at $10^8$, for independent limits. With $\hat M$ up to $\sqrt{Kp}$ times as many: 7, 19, 9 at 40, 76, 256 nodes by the worst step. That this stays bounded in $N$ is measured, not proved.
+- **Together $(TN)^{5/4}$ up to logarithms and $\sqrt{Kp}$**, times the number of rounds. The excess over $TN\log TN$ is the number of leapfrog steps, about a hundred at the target size. In $T$ that misses the scaling rule by $T^{1/4}$; the ways out (19 §19.3: windows in time, or no accept test) are not worked out.

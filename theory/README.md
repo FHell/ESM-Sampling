@@ -90,7 +90,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_langevin.py` | 14: variance with a lagging dispatch, noise, one gas unit | 3 s |
 | `scripts/check_lag_theorem.py` | 15, Theorem 13: both sides of all inequalities on a grid, 34 cases | 35 s on 8 cores |
 | `scripts/check_response_score.py` | 15, Prop. 14: four scores by quadrature; noise of the gas units' scores on recorded 40-node states | 2 s |
-| `scripts/count_factor.py MODEL.h5 [all]` | 10: cost of a factorisation on the real networks | 1–20 s |
+| `scripts/count_factor.py MODEL.h5 [all] [local]` | 10: cost of a factorisation on the real networks; `local`: single steps only (20 §20.5) | 1–20 s |
 | `scripts/joint_check.py GRID.h5 [steps] [procs]` | 05 §5.7: joint exchanges against pairs in the proxy of the certificate | 10 s |
 | `scripts/dump_check.py GRID.h5 [steps] [procs]` | 07: the same with the dump as a coordinate and the plain families; `STEPS=out.csv` step by step | 10 s; 40 s for the year |
 | `scripts/proxy_scaling.py space\|time`, `scripts/proxy_local.py`, `scripts/proxy_spacetime.py` | scaling of move families on synthetic grids; the last: storage and grid together | 1–2 min |
