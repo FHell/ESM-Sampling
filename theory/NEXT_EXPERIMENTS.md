@@ -34,7 +34,7 @@ All predictions and rules below were written before the data. They are not edite
 - **$N$ gas exchanges per round between random nodes do not help** (reported later the same day): 13.3 ± 1.9, 19.0 ± 2.9, 34.4 ± 8.3, 38.1 ± 8.9 passes. Mean costs agree. So the conjecture gets no term for pairs in space.
 - Slow at 1 024 nodes is a *collective* shift of the left–right balance and of the dump (dump 32 ± 5 passes, at 256 nodes 2.4 ± 0.2).
 - **Much of the growth is the grid, and $k$ matters** (H33, first results): 256 nodes, four grids, $k=2$: 24, 114, 19, 16 passes. On the slow one (seed 2) 528, 114, 53, 38, 51 passes for $k=1,2,3,4,8$. Its slowest direction is a joint exchange of about six units with the loaded lines held (05), not a pair. Runs at $k=4$ on all systems are under way. What the theory says about $k$: [17](17_choice_of_k.md).
-- **First result of X2, one step, 16 to 256 nodes** (17 §17.4): the constant of the worst linear function is 1 to 3 without growth and without extra terms; the slow grid is slow because of the small $k$. At $k=8$ the loss is at most 3.4 at every size. **Use $k=8$ to compare sizes** (X1 was planned with $k=2$).
+- **First result of X2, one step, 16 to 1 024 nodes** (17 §17.4): the constant of the worst linear function is 1 to 2 without growth and without extra terms (weak test at 1 024); the slow grid is slow because of the small $k$. **$k=4$ passes the growth rule on one step:** 15.6, 23.4, 28.0, 26.1 passes, mean over four grids. $k=8$ is slower at every size so far, its loss stays at most 3.4. (X1 was planned with $k=2$; $k=4$ is the better choice.)
 
 ## 2. Approaches, ranked
 

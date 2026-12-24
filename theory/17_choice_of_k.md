@@ -6,7 +6,7 @@
 - **Right in kind, but the maximum over the limits is too pessimistic.** For linear observables (gas, dump, cost, balances between regions) only an *average* over the Gamma variables counts. With $k>8$ the loss is bounded by a number, for every polytope, any size and any elimination order (**Prop. 16**). No $\log n$.
 - **Small $k$ can cost a power.** For the single best direction the average is finite only for $k>4$. Below, the loss can grow with $q$, the room the rest of the system has where one limit has little: like $q$ for $k=1,2$ (up to a logarithm), $\sqrt q$ for $k=3$, $\log q$ for $k=4$.
 - This suggests, but does not prove, that a fixed $k$ between about 5 and 10 does at every size. The best $k$ on a given grid can be smaller, because the bound without this loss grows like $k+1$.
-- **Tested the same night (§17.4):** on grids of one step up to 256 nodes the loss at $k=8$ is at most 3.4 without a trend, at $k=2$ it reaches $10^5$. The slow grid is slow because of the small $k$. Use $k=8$.
+- **Tested the same night (§17.4):** on grids of one step up to 1 024 nodes the loss at $k=8$ is at most 3.4 without a trend, at $k=2$ it reaches $10^5$. The slow grid is slow because of the small $k$. **In measured passes $k=4$ is best** at every size so far, and flat enough: 16 to 28 passes from 16 to 1 024 nodes. $k=8$ is the one with a stable loss, but slower.
 - **What the proposition does not show:** that rounds are fast. It removes one possible reason for slowness. Conjecture A of the [handover](HANDOVER.md) does not contain $k$ and is not touched by the finding.
 
 ## 17.1 The statement
@@ -77,4 +77,20 @@ Computed by the session that measures (`barrier/scripts/loss_k.jl`, tables in `r
 
 So the open factor is 1.3, 1.4 and 1.9, not 3 to 4. A mixture of fast and slow parts in the observable alone gives such a factor. (The two are no strict bounds on each other: step (1) of the proof estimates the room of a line from below, and a pass runs through the directions in order.)
 
-**Consequence.** Among 2, 4, 8 and 16, $k=8$ has the smallest worst case of $\mathrm{Var}f\,\mathbb EN/(\mathbb EA)^2$: 7 to 16, against up to 30 at $k=4$, up to 27 at 16, and over 1 000 at 2. For a comparison of sizes $k=8$ is the safe choice; $k=4$ can be a little faster on single grids.
+**Consequence, as first written:** use $k=8$, because its worst case of $\mathrm{Var}f\,\mathbb EN/(\mathbb EA)^2$ over all observables is the smallest (7 to 16, against up to 30 at $k=4$). **Withdrawn the same night,** see below.
+
+### All sizes (four grids each at 16 and 256 nodes, two at 64, one at 1 024 with 80 states)
+| | 16 nodes | 64 | 256 | 1 024 |
+|---|---|---|---|---|
+| largest $L_8$ | 3.4 | 3.2 | 3.2 | 3.3 |
+| largest $L_4$ | 46 | 42 | 214 | 20 |
+| largest $c_f$, named observables | 1.4 | 1.5 | 2.0 | 1.7 |
+| $c$ of the worst linear function, judged on the other start | 2 | 2 | 2 | 1 (weak test: 40 states a start) |
+| **$k=4$:** passes measured (mean over four grids) / from the formula | 15.6 / 14 | 23.4 / 23 | 28.0 / 23 | 26.1 / 18 |
+| **$k=8$:** the same | 30.5 / 21 | 31.5 / 28 | 43.7 / 27 | running / 24 |
+
+Passes: slowest common observable; formula: $2\,\mathrm{Var}f\,\mathbb EN/(\mathbb EA)^2-1$ for the left–right balance, which is the slowest, over the grids for which it was computed. For comparison $k=2$: 10, 20, 43, 34; $k=1$: 10, 93, 300, 278.
+- **$L_8$ has no trend over a factor 64.** By the rule of §17.3 the proposition is useful in practice.
+- **$k=4$ passes the growth rule on one step** (1.7 over a factor 64) and beats $k=8$ at every size. My recommendation looked at the wrong observables: the heavy tail at $k=4$ sits in cost, gas, dump and shed, which are fast anyway. For the slow balance the formula itself puts $k=4$ at or below $k=8$ on nine of ten grids up to 256 nodes and on the one with 1 024.
+- The formula gives the measured passes to within a factor 1.0 to 1.6 on average over the grids.
+- One warning remains: $k=4$ is the edge of the theory (loss like $\log q$ for the best direction). If an observable with a heavy tail becomes the slowest at larger sizes or with stores, a slightly larger $k$ (5 or 6) is the first thing to try.
