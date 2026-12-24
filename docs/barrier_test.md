@@ -290,7 +290,9 @@ Slowest of the common set, $k=4$, mean over three grids, same systems and estima
 - **Real grids, form that can burn (H35, final, 2026-12-24, 08:47; 2 500 rounds, $k=4$, two seeds):** all runs arrive within 85 rounds with followers anywhere. Slowest of the five: 27 ± 9 passes at 40 nodes, 18 ± 10 at 76, 33 ± 8 at 256, 46 ± 11 at 3 h. $R$ in N 1.2 ± 0.5, in T 1.7 ± 0.7: **undecided**, the runs are too short. H36 (longer, form without burning) decides.
   Reach 4 at 256 nodes: 88 ± 32 passes and 208 rounds to arrive, so what held on the synthetic 256 × 64 does not hold on the real grid. $k=8$ is no faster (35, 28, 65 ± 30).
 - 256 × 256 (6 000 rounds): 43 ± 9 passes by lag differences, 31 ± 3 by batch means; all three arrived within 133 rounds.
-- Limits: synthetic grids, a store at every fourth node. Real grids and 1 024 × 64: the rest of H35, and H36.
+- **Real grids, form without burning (H36, final, 2026-12-24, 15:55; $k=4$, followers anywhere; two seeds at 40 and 76 nodes, four at 256 nodes and at 3 h, judged once on all four as stated before the added runs): compatible with logarithmic growth in N and in T.** All runs arrive within 139 rounds. Slowest of the five: 22 passes at 40 nodes, 17 at 76, 34 at 256, 30 at 3 h. $R$ in N 1.51 ± 0.38 (allowed 1.7), in T 1.36 ± 0.32 (allowed 1.8). The errors only just meet the stated bound of $R/4$, and with these errors a true ratio somewhat above the allowed one is not excluded. At 256 nodes the slowest is the pumped storage contrast in all four seeds (20 to 40).
+  *Finite reach (one seed):* at 76 nodes 22, 34, 79, 189 passes for reach 4, 2, 1, 0 against 17; at 256 nodes 135 ± 64, 159, 252, 347 against 34. Reach 4 suffices at 76 nodes by the rule (1.5 times), no reach tried does at 256: a fixed short reach is paid for in passes on the real grid.
+- Limits: synthetic grids, a store at every fourth node. Still open: 1 024 × 64 of H35.
 
 ### The capacity scores: settings and rules, stated before the data (E54, 2026-12-24, 04:48)
 **Question.** What has to mix are the scores of the single capacities and their coarse contrasts in space (CLAUDE.md, "What has to mix"). The runs so far were judged by cost, gas, dump and the storage contrasts, not by the scores. The states kept by H36 (every 10th round after round 300, form without burning) and, for gas units, H35 answer it without new runs.
@@ -604,6 +606,22 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - *Acceptance falls* in trials from arrived states: 0.885 against 0.945 over 200 rounds each (difference 0.06 ± 0.03; the rule allows 0.03). Mostly not limits below 0 but the correction for the inexact factor: a whole level is soft without its variables, and round-off shows. The theory session's remedy is a few steps of conjugate gradients on the exact matrix; it comes with the solver.
 - *Share of level limits with a variable:* hydro 0.005, hydrogen 0.05 to 0.09, pumped storage 0.46 to 0.65, batteries 0.66 to 0.71.
 - **The random directions say almost nothing but voltage angles.** The angles carry a share of 1.00 of the slowest one, because all coordinates enter with their nominal scale and that of the angles is 1 against a spread of 10³ to 10⁴. This holds for the row "random" in *every* table of this file since stage C. So E63 cannot be judged by them; single levels and the storage contrasts decide. Flows over the DC links are slow themselves: median τ of single steps 38 to 72 rounds, up to 160; all but one run parallel to AC lines.
+
+**H42 complete (16:00): neither kept nor dropped by the rule in the burning form, dropped without burning; no use at daily steps in my reading, the theory session decides.** One seed with the rule, against the same setting without it (seed 1 from H40, seed 2 from H42); 7 000 rounds, τ in rounds.
+
+| | accepted | slowest of the five | slowest single store value |
+|---|---|---|---|
+| burning form, all limits | 0.94, 0.94 | 13 ± 7, 22 ± 5 | 24 ± 8, 27 ± 5 |
+| implied limits left out | 0.867 | 15 ± 2 | 16 ± 2 |
+| without burning, all limits | 0.95, 0.945 | 28 ± 7, 36 ± 5 | 33 ± 9, 31 ± 5 |
+| implied limits left out | 0.867 | 33 ± 9 | 28 ± 8 |
+
+- *Means* agree with H40, H35 and H36 within three errors.
+- *Single levels:* 1.5 times faster in the burning form (error about 0.3), 1.1 times without burning. The hydro contrast 15 against 13 and 22 (burning), 15 against 22 and 18 (without): no gain of 1.5 shown.
+- *Random directions* do not gain (they are voltage angles, see above); the groups of level coordinates have the same τ with and without the rule (8 to 19 rounds).
+- *Acceptance* falls by 0.07 to 0.08, above the allowed 0.03. That is the old exact factor: with conjugate gradients the rule costs nothing (H43).
+- *Predictions:* 1.5 times faster single levels and contrast: not shown; random directions 1.3 times: wrong; acceptance: wrong with this factor.
+- Where the rule could still pay is a longer year in steps, where more level limits are implied: 3 h or 1 h steps.
 
 ### Gaussian rounds without the factor of the year: settings and rule, stated before the code (E64, X13 step 2 and 3, 2026-12-24, 13:48)
 **What.** At 40 nodes 0.86 of 0.9 s per round is the exact factor of the year, whose cost grows much faster than the grid. In its place: conjugate gradients on the exact matrix (applied as $A^\top WA$), preconditioned by exact factors of the single steps and yearly chains with joint blocks for the stores of a region (theory/22 §22.9). The accept test of theory/reviews/06 contains the residual, so the round is exact at any accuracy; the accuracy only decides the acceptance.

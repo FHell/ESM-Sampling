@@ -33,7 +33,8 @@ concrete next steps. Update it at the end of every work session.
 - H39 judged: at optimal capacities the capacity scores mix at 40, 76, 256 nodes and at 3 h; the pumped storage contrast is 2 to 5 times slower than with ample capacities, growth undecided.
 - E64: solve by conjugate gradients built (`barrier/src/cg.jl`, 1b2f2ef). H43: refusals from round-off gone, 0.27 s per round at 40 nodes. Trials at 76 and 256 nodes: 15 and 18 iterations, 0.59 and 2.4 s on 4 threads.
 - E62 / H44, H46: the random pairs in time keep coupled chains 0.2 standard deviations apart. Without them both pairs of chains meet in every coordinate in the burning form (rule of X15 met at 40 nodes); without burning the medians meet, the largest differences do not.
-- **Open:** H45 (Gaussian rounds without pairs over 40, 76, 256 nodes and 3 h; being prepared), judge H42 (E63), H36 (seeds 3, 4), H35 (1 024 × 64); then the Gaussian rounds at optimal capacities, where the pumped storage contrast is slow.
+- H36 judged on four seeds: growth in N and T compatible with logarithmic on the real grids. H42 judged: implied store walls bring nothing at daily steps.
+- **Open:** H45 (Gaussian rounds without pairs over 40, 76, 256 nodes and 3 h; running), judge H35 (1 024 × 64); then the Gaussian rounds at optimal capacities, where the pumped storage contrast is slow.
 
 ## 2026-12-23 (login01): file limit of the project folder
 - From about 18:20 no new file could be created under `/p/projects/coen` ("No space left on device"): the group folder held 20 971 505 files, 15 below 20 × 1024 × 1024, presumably its limit (`df -i /p/projects/coen`); this project held about 290 000 of them.
