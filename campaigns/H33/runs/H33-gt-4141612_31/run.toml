@@ -1,0 +1,40 @@
+[[attempt]]
+run_id = "H33-gt-4141612_31"
+campaign = "H33"
+config = "campaigns/H33/configs/gt.toml"
+config_sha = "6c1a9ac8bdc109df"
+commit = "97e88b2b7a1a67e78e126f88c731bf3a45718962"
+julia = "1.12.2"
+data = "data/processed/model.h5"
+data_sha = "b62cfaec5b0e0efd"
+mode = "script"
+reactant = "cpu"
+command = "julia --project=. -t 4 barrier/scripts/gridtime_b.jl /p/tmp/hellmann/esm/runs/H33/H33-gt-4141612_31/config.toml gt:16x64:4 PG 2 10000 1"
+job_id = "4141633"
+array_task = "31"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c15"
+cpus = 4
+threads = "julia 4, blas 1, omp 1, lp 4"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-12-24T00:37:22+01:00"
+end = "2026-12-24T00:41:32+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "00:04:10"
+max_rss = "635668K"
+total_cpu = "09:48.477"
+energy_j = "159500"
+outputs = [
+    "config.toml 319",
+    "B4_N16_T64season_zeroPG_kappa2.0_np1_s1.jls 10802819",
+    "run.toml 851",
+    "config.orig.toml 327",
+    "run.log 246",
+]
+

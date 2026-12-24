@@ -1,0 +1,6 @@
+out = "/p/tmp/hellmann/esm/runs/H33/H33-gt-4142380_7/out.h5"
+cache_dir = "/p/tmp/hellmann/esm/cache"
+data = "data/processed/model.h5"
+cache_mirror = "/p/projects/coen/esm/cache"
+checkpoint = "/p/tmp/hellmann/esm/runs/H33/H33-gt-4142380_7/snapshot.h5"
+stop_file = "/p/tmp/hellmann/esm/runs/H33/H33-gt-4142380_7/STOP"
