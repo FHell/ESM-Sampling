@@ -557,3 +557,16 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - *Acceptance falls* in trials from arrived states: 0.885 against 0.945 over 200 rounds each (difference 0.06 ± 0.03; the rule allows 0.03). Mostly not limits below 0 but the correction for the inexact factor: a whole level is soft without its variables, and round-off shows. The theory session's remedy is a few steps of conjugate gradients on the exact matrix; it comes with the solver.
 - *Share of level limits with a variable:* hydro 0.005, hydrogen 0.05 to 0.09, pumped storage 0.46 to 0.65, batteries 0.66 to 0.71.
 - **The random directions say almost nothing but voltage angles.** The angles carry a share of 1.00 of the slowest one, because all coordinates enter with their nominal scale and that of the angles is 1 against a spread of 10³ to 10⁴. This holds for the row "random" in *every* table of this file since stage C. So E63 cannot be judged by them; single levels and the storage contrasts decide. Flows over the DC links are slow themselves: median τ of single steps 38 to 72 rounds, up to 160; all but one run parallel to AC lines.
+
+### Gaussian rounds without the factor of the year: settings and rule, stated before the code (E64, X13 step 2 and 3, 2026-12-24, 13:48)
+**What.** At 40 nodes 0.86 of 0.9 s per round is the exact factor of the year, whose cost grows much faster than the grid. In its place: conjugate gradients on the exact matrix (applied as $A^\top WA$), preconditioned by exact factors of the single steps and yearly chains with joint blocks for the stores of a region (theory/22 §22.9). The accept test of theory/reviews/06 contains the residual, so the round is exact at any accuracy; the accuracy only decides the acceptance.
+
+**Order.**
+1. *40 nodes, exact factor as preconditioner* (one or two iterations): does the acceptance lost to round-off come back, with all level limits and with those of E63?
+2. *40 nodes, cheap preconditioner:* iterations to the accuracy that keeps the acceptance, seconds per round, single chains against joint blocks of a region (4 to 16 store nodes).
+3. *76 and 256 nodes × 365 steps* from arrived states of H36: the same, and the largest value and 99 % quantile of $K_t$. The full year from the start, since the iterations grow with $T$.
+4. *Campaign:* 76 and 256 nodes, $k$ by the formula with the constant 0.25, $\alpha=0.85$, two starts, two seeds, form without burning.
+
+**Rule** (X13): *adopt* as the main line if at 256 nodes the seconds per independent sample of the slowest of the five are at most half of H36's on the same 16 threads. H36 has 30 ± 8 passes at 6 s, 175 s; so 87 s, or about 3 s per round if the rounds stay near 28. Growth of the slowest of the five from 40 to 256 nodes: at most 1.7 compatible, 2.5 or more fails; the error below a quarter of the ratio.
+
+**Predictions.** Theory session: 40 to 70 iterations at 256 nodes. Mine: joint blocks at 256 nodes at most 40 (55 %); at most 3 s per round on 16 threads (50 %); the rounds grow by at most 1.7 (70 %).
