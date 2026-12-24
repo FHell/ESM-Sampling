@@ -31,3 +31,9 @@ resume = "A stopped run continues with the same chain up to round-off (exit 75, 
 analysis = """nice -n 19 julia --project=. -t 1 barrier/scripts/table_r.jl 100 /p/tmp/hellmann/esm/runs/H40 burn     (and: net; T after alpha: tilted starts)
 Reference: the same script on runs/H35 and runs/H36, reach 99, k 4."""
 collect = "bash hpc/collect.sh H40"
+commit = "23df111165f27c73f2d0fb70437cbd8b39dd97ec"
+created = "2026-12-24T12:00:28+01:00"
+code = "/p/projects/coen/esm/campaigns/H40/code"
+runs = "/p/tmp/hellmann/esm/runs/H40"
+archive = "/p/projects/coen/esm/archive/H40"
+reactant = "cpu"
