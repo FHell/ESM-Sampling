@@ -1121,3 +1121,12 @@ Arrived states of H51, 8 rounds from each of 2 starts, same random numbers, 4 th
 
 **Predictions** (theory session). Quantile at most 1.2 times (65 %); iterations 22 to 45 (60 %).
 
+### Moving capacities at a fixed weather year: settings and rule, stated before the data (E74, X17 of the theory session, 00:15)
+**Why.** So far the capacities were fixed. The project wants their distribution. Decided by the theory session on 2026-12-24 (the user had left the decision to its judgement, as it reports); weather fixed at 2013, no change of the ensemble.
+
+**Set-up.** 40 nodes × 365 steps, linear density, generation and storage capacities free (219), lines and impedances fixed; β_v = 4e-5, β_k = 4e-8 per EUR. Long capacity steps (theory/27 §27.1): all capacities move by ε of their widths with momentum (friction 1), the dispatch is brought to the new capacities by the primal–dual jump from the last *centre* with its prices (solves to 1e-3), then three exact rounds give the prices. Widths as in theory/NEXT_EXPERIMENTS.md, X17, learned every ten steps in the first third, then fixed. ε = 0.1 first, then 0.2; 500 steps. Starts: the near-optimal capacities of E68 at β, and all free capacities 1.5 times larger within their bounds. Recorded: squared velocity per capacity (above 1.2 listed), the identity of 27 §27.4, rounds per drag, share of the prices cut off.
+
+**Rule.** *Use it* if the median capacity needs at most 1 000 rounds, drag included, per independent value and both starts agree within three errors. *Stop* if the drag needs more than 100 rounds per step at ε = 0.1. No larger grid with moving capacities before it is passed.
+
+**Predictions** (theory session). 10 to 40 rounds per step (60 %); 200 to 700 rounds for the median capacity (55 %); mean squared velocity 0.9 to 1.1 at ε = 0.1 (75 %), at least one capacity above 1.2 (60 %); both starts agree (65 %).
+
