@@ -284,3 +284,19 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 - **Real grids:** the kept states of H35 at 40 and 76 nodes (the form that can burn, a polytope with linear cost), quarters from the node tree's top cuts, levels summed per carrier (hydro, PHS, battery, hydrogen) instead of per quarter. 256 nodes only if a factorisation takes less than a minute.
 - $D$ with the weights of one round as it is run: whole-path shift, $T$ pairs per store in the law of `draw_pair`. Reported besides: $C(V)$ without the pairs, without the shift, and the worst function in words.
 - *Ours, beside X2's prediction:* $C(V)$ at 256×64 within a factor 1.5 of 16×64 (65 %); the worst function is a level pattern of the seasonal stores, not a flow (60 %).
+
+### Random reach: settings and rules, stated before the code and the data (E56, 2026-12-24, 05:20)
+**Why.** On unfinished runs of H36 a fixed short reach is paid for in passes on the real 256 nodes: slowest of the five observables 47 (reach 4), 98 (2), 144 (1), 181 (0) against about 15 with followers anywhere, while at 76 nodes reach 4 and 2 need 20 and 28 against 15. So the reach would have to grow with the grid, and the seconds per independent sample come out nearly equal for every reach (about 100 s at 256 nodes). What is slow at short reach are gas, dump and pumped storage: exchanges over long distances, of which there are few kinds. Perhaps a few long directions per round are enough.
+
+**The move.** In every round each store node draws its reach at random from 2, 4, 8 hops and "anywhere", by round number and seed alone, so every draw stays exact. A reach $h$ has probability proportional to $(b_2/b_h)^a$, $b_h$ the mean number of limits that a node's directions move per step at reach $h$; equal or nearly equal reaches (within 10 % of each other in $b$) are merged.
+- $a=1$ (main arm): every scale costs the same, a pass costs (scales) × the pass at reach 2: $NT\log N\log T$ on a growing grid.
+- $a=1/2$ (control): more long directions, about $N^{3/2}T\log T$.
+
+**Runs:** real 40, 76, 256 nodes × 24 h, form without burning, $k=4$, starts A and B, seeds 1 and 2 for $a=1$, seed 1 for $a=1/2$; as many rounds as H36. Counted beside the passes: limits × evaluations per round of the chains, and seconds on the same threads.
+
+**Rule** (slowest of the deciding five, against followers anywhere in H36):
+- *Works* if at 256 nodes the passes are at most 2 times as many **and** passes × operations of the chains at most half of those with followers anywhere and of the best fixed reach; and if the passes grow by at most 1.7 from 40 to 256 nodes (2.5 or more: fails).
+- *Fails* if passes × operations at 256 nodes is not below both.
+- Then the far moments of theory/18 §18.3, which keep the directions and make their draws cheaper, are the way.
+
+**Prediction.** $a=1$: 30 to 70 passes at 256 nodes (60 %), so more likely than not no clear gain: if rates simply add, long directions are worth what they cost. It works only if the many long directions of a pass are mostly redundant (35 %).
