@@ -35,6 +35,7 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | [26_skipping_walls.md](26_skipping_walls.md) | **Prop. 22**: walls of the stores that the other auxiliary variables imply need no variable; exact, never slower. The last quantity that grew with the length of the year no longer does. **Prop. 23**: a bound without $T$ and $E$ for a store with a fixed pattern |
 | [27_long_capacity_steps.md](27_long_capacity_steps.md) | **capacities at their own temperature by few long steps**: 100 to 500 rounds per independent state on toys, independent of the ratio of the temperatures; checked against a known law; the steep wall that limits the step, and a free alarm for it |
 | [28_capacity_solver.md](28_capacity_solver.md) | **free capacities without a dense border**: a tile's capacities and store levels in one block, 11 to 16 iterations per solve on toys up to 256 nodes (Prop. 24: a bound without $T$); near-optimal capacities in minutes instead of a linear program (X19); dearer the colder |
+| [29_price_function.md](29_price_function.md) | **the dispatch without mixing**: one convex problem gives means, spreads and prices of the dispatch to a few percent on toys (**Prop. 26**: two-sided bound, convex), and centres with random weights give independent draws with a known density (**Prop. 27**) in 4 to 6 solver steps, growing by half a step per factor 4 in size. Not tried on the real system (X21, X22) |
 
 ## Verdict (2026-12-23)
 
@@ -112,7 +113,8 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_memory_bound.py M T E K LONG A PAIRS LEN [...]` | 25 §25.6: correlations of all quantities from pairs of chains with equal random numbers, against a long chain | 1–10 min |
 | `scripts/check_capacity_solver.py M T E K ROUNDS A [cold=Q] [region=W] [cap=...] [apart] [few] [lp] [spec]` | 28: capacities and dispatch in one draw by conjugate gradients; optimum by HiGHS; spectrum of the preconditioned matrix | 1 s to 5 min |
 | `scripts/check_long_steps.py R EPS [relax=3] [steps=3000] ...` | 27: long capacity steps of two units against quadrature | 1–5 min |
-| `scripts/check_capacity_network.py long R EPS M T E K ROUNDS A [SEED] [relax=3] [cold=Q] [high\|low]` | 27: the same on a network | 1–10 min |
+| `scripts/check_capacity_network.py long R EPS M T E K ROUNDS A [SEED] [relax=3] [cold=Q] [high\|low]` | 27: the same on a network; `pd`: primal–dual jump instead of the drag; `pd centreprice [vol] [exact]`: 29 §29.5 | 1–10 min |
+| `scripts/check_price_function.py small \| network M T E K ROUNDS A SEED [...] \| steps M T E K 1 A SEED` | 29: price function against exact volumes and long runs, independent draws, steps per draw | 1–5 min |
 | `scripts/check_langevin.py` | 14: variance with a lagging dispatch, noise, one gas unit | 3 s |
 | `scripts/check_lag_theorem.py` | 15, Theorem 13: both sides of all inequalities on a grid, 34 cases | 35 s on 8 cores |
 | `scripts/check_response_score.py` | 15, Prop. 14: four scores by quadrature; noise of the gas units' scores on recorded 40-node states | 2 s |

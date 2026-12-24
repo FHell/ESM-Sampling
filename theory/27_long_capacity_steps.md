@@ -4,7 +4,7 @@
 
 ## In short
 - The capacities have their own temperature, $r=\beta_k/\beta_v\approx10^{-3}$. The chain of [23](23_prices.md) §23.4 moved them a little in every round, and with many capacities it needed 400 to over 1 000 rounds.
-- **Better: few long steps.** Move all capacities by a fifth of their width, drag the dispatch along, take three rounds for the prices, next step. On networks with 32 to 194 capacities **about 100 to 400 rounds per independent state of a typical capacity, for every $r$ from $10^{-2}$ to $10^{-4}$**, no growth with the number of steps. The rounds per step do grow with the nodes, slowly (§27.5).
+- **Better: few long steps.** Move all capacities by a fifth of their width, drag the dispatch along, take three rounds for the prices, next step. On networks with 32 to 194 capacities **about 100 to 400 rounds per independent state of a typical capacity, for every $r$ from $10^{-2}$ to $10^{-4}$**, no growth with the number of steps. The rounds per step grow with the logarithm of the nodes (§27.5: 7 at 9 nodes, 10 at 100, with a primal–dual jump).
 - The noise of the prices does not matter at small $r$, and the dispatch only has to *arrive*, not to be sampled for long.
 - **What limits the step is a wall of the capacities' own law:** where supply stops covering the peak, the cost rises steeply. Steps of 0.4 widths run into it and heat the chain (mean off by more than a spread), *without a single refusal*. At 0.2 the means are off by up to 0.1 spreads on one node and about 0.4 for the total cost of the network, at 0.1 by nothing visible and about 0.1.
 - **Free alarm:** the mean squared velocity must be 1 (or a little less, §27.3). It was 1.1 to 2.9 wherever the result was clearly wrong.
@@ -80,10 +80,16 @@ $r=0.001$, $\epsilon=0.2$. Rounds of the drag per step, second half of the run:
 |---|---|---|---|---|---|---|---|
 | as in §27.1 | 10 | 14 | 18 | 23 to 28 | 30 | 9.5 | 10.6 |
 | without noise, along the centre | 8 | 12 | 15 | 20 | | | |
+| **primal–dual jump** | 6.9 | 8.0 | 9.2 | 10.3 | 11.6 | 7.1 | |
 
 - **Per factor 4 in the nodes about 7 rounds more:** a logarithm fits, $N^{0.37}$ as well. At 10 000 nodes that would be 45 to 130 rounds per step. (Runs of 70 to 900 steps, and at 100 and 196 nodes still short of an equilibrium of the capacities. In $T$ the widths in MW shrink as the cost of the year grows, which helps the longer rows.)
 - *Why:* three quarters of the rounds move the capacities by a part of the step only, 0.3 of it at 9 nodes and 0.16 at 100. Somewhere a limit changes from far to binding, and it falls by at most a fixed factor per round. Interior-point methods have the same trouble when started from the solution of a neighbouring problem. Tried without effect: letting every capacity advance at its own pace; limits of 0.85 to 0.99 instead of 0.7. Harmful: a smaller $k$ during the drag, whose noise keeps asking for shorter steps.
 - **Better: drag without noise** (`newton`): Newton steps towards the minimum of $c\cdot x-\sum\log u$, that is $\rho=1/u$, matrix $\sum aa^\top/u^2$, until one needs no shortening; then the exact rounds with fresh variables. About a fifth fewer rounds; all following exact rounds accepted; identity 1.00 ± 0.02 and the same total cost (816 to 830 ± 5 for all variants at 25 nodes, 809 ± 6 with 15 further rounds before the prices). So the centre is close enough to a typical state for the prices.
+- **Best: a primal–dual jump** (`pd`; added later the same day). Give up the way: set the new capacities at once and solve for the new centre from the last *centre*, with distances $s$ and prices $\lambda$ as separate unknowns, both kept positive, while $s=Ax+b$ and $A^\top\lambda=c$ may be violated on the way. Target $s\lambda=\mu$, where $\mu=\min(10,\max(1,\text{largest relative violation}))$: a short rise of the temperature while limits are violated. Predictor and corrected direction, longer one taken, 0.95 of the way to the wall. Stop when $\mu=1$, all distances are right to 1 % and all products within a factor 3 of 1. Then the exact rounds.
+  - **About one round more per factor 3 to 4 in the nodes**, instead of 5 to 7: at 10 000 nodes 15 to 20 rounds (extrapolated), not 45 to 130. (100 and 196 nodes: 80 and 48 steps, not in equilibrium.)
+  - The law is the same: total cost 833 ± 7 at 25 nodes, 1 141 ± 8, 1 138 ± 4 and 1 132 ± 5 at 49 nodes (last two from far starts), Newton drag 828 ± 5, 1 134 ± 5; identity 1.00 ± 0.05, 1.04 ± 0.03, 0.96 ± 0.02; squared velocity 0.96 to 1.04; largest number of rounds in a step 53, from far starts.
+  - *Two things that matter:* start from the last centre with its prices, not from the present random state (that sometimes never arrives); and stop tightly. With a loose stop it is one to three rounds shorter, but at 100 nodes only 0.75 of the exact rounds are accepted and the cost spreads too wide.
+  - Each round: one matrix, two solves, as the Newton drag with conjugate gradients.
 - *With conjugate gradients* a round of the drag costs two solves (centre and response) instead of one.
 
 ## 27.6 What it means
@@ -93,7 +99,8 @@ $r=0.001$, $\epsilon=0.2$. Rounds of the drag per step, second half of the run:
 4. *GPU:* nothing but the solves of a round.
 
 ## 27.7 Open
-- *The drag at 10 000 nodes* (§27.5). A primal–dual step, which carries the prices along, is the standard cure for warm starts in interior-point solvers. Not tried.
+- *The jump at real scale* (§27.5): conjugate gradients with its matrices, single precision.
+- *Without random rounds at all:* prices from a centre whose limits are weighted by their leverages, [29](29_price_function.md).
 - *The wall.* A cheap stand-in for $U$ that has it, such as merit order per hour or the highest of the cutting planes the prices give anyway ($U$ is convex), could carry the steep part in many small sub-steps without solves, and the prices only the difference. That allows longer steps; since the drag then takes more rounds, I expect a factor of at most 2.
 - A proof: $U$ convex and the errors of §27.2 give bounds of the kind known for noisy underdamped Langevin, with the steepest curvature of $U$ in them.
 - Impedances that follow the line capacity (13): $U$ need not be convex.

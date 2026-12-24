@@ -3,7 +3,9 @@ Investable: gas, wind (availability per step), store power (fixed hours), lines 
   joint      r = 1 only: the capacities are further coordinates of the Gaussian draw; exact
   long       any r (27): steps of length J (in widths, learned in the first third) with momentum; the dispatch is dragged along by damped rounds, then a few exact rounds give the prices
   momentum   any r: one small capacity step per round, the dispatch follows along the response; a first attempt, slow (23 par. 23.5)
-  python -I theory/scripts/check_capacity_network.py WAY R J M T E K ROUNDS A [SEED] [cold=Q] [damped] [relax=3 calm=2 gamma=1] [newton] [high | low]     newton: drag along the centre of the limits, without noise; high, low: far starts; Q: factor on beta; 1 to 10 minutes
+  pd         (with long, 27 par. 27.5) primal-dual steps to the next centre instead of the drag, from the last centre; hot=10: highest temporary barrier parameter; tight=3: how far the products may stay from their target
+  centreprice (with pd, 29 par. 29.5) prices of the centre alone, no random rounds; exact: accept test, possible because the price function is known; vol: volumetric centre, leverages from probes=2 random solves per step, running average gain=.2
+  python -I theory/scripts/check_capacity_network.py WAY R J M T E K ROUNDS A [SEED] [cold=Q] [damped] [relax=3 calm=2 gamma=1] [newton] [pd hot=10 tight=3 [centreprice [vol] [exact]]] [high | low]     newton: drag along the centre of the limits, without noise; high, low: far starts; Q: factor on beta; 1 to 10 minutes
 """
 import sys, time
 import numpy as np, scipy.sparse as sp, scipy.sparse.linalg as sla, scipy.linalg as sl
@@ -83,15 +85,56 @@ elif way == "long":                                                             
             x, u, b0, kap = y, v, bn, kap + f * rem
         tt = np.clip(rho * u, 1e-9, 1 + 9 / k**.5) if rem is None or not newton else draw(rng.normal(size=len(u))); e = x[n - T * S:].reshape(T, S); Em = Eh * kap[2 * N:2 * N + S]; lo_, hi_ = -e.min(0), (Em - e).min(0); e += lo_ + (hi_ - lo_) * rng.random(S); u = np.maximum(A @ x + b0, 1e-9)                    # MW: below that only round-off
         return sc, f
+    def jump(step):                                                                   # primal-dual steps to the centre at the new capacities: distances s and prices lam stay positive, the equations s = A x + b and A'lam = c may be violated on the way
+        global tt, x, u, kap, b0, used
+        kap = kap + step; b0 = a0 + Hk @ kap; hist_ = []
+        if KEEP and "fromx" not in sys.argv: y, s, lam = (v.copy() for v in KEEP[0])
+        else: y = centre(A, b0 - Hk @ step, c, x); s = A @ y + b0 - Hk @ step; lam = 1 / s
+        we = WT[0] if WT else 1.
+        hot = opt_("hot", 10.)
+        for it in range(80):
+            used += 1; rp = A @ y + b0 - s; rd = c - A.T @ lam; w = lam / s; lu = factor(A, w); rel = np.abs(rp / s).max(); mu = min(hot, max(1., rel)); tc = mu * we - s * lam
+            def direc(tc): dx = lu.solve(A.T @ (tc / s - w * rp) - rd); ds = A @ dx + rp; return dx, ds, (tc - lam * ds) / s
+            lng = lambda v, dv: min(1., PDF / max(1e-9, (-dv / v).max()))
+            dx, ds, dl = direc(tc); ap, ad = lng(s, ds), lng(lam, dl); pr = np.clip((s + ds) * (lam + dl) - mu * we, -.9 * mu * we, 3. * mu * we); q1 = direc(tc - pr); bp, bd_ = lng(s, q1[1]), lng(lam, q1[2])
+            if bp + bd_ > ap + ad: (dx, ds, dl), ap, ad = q1, bp, bd_
+            y = y + ap * dx; s = s + ap * ds; lam = lam + ad * dl; v = A @ y + b0; pr = s * lam / we; hist_.append((ap, ad))
+            if mu == 1 and v.min() > 0 and np.abs(v / s - 1).max() < .01 and pr.min() > 1 / TIGHT and pr.max() < TIGHT: break
+        else: print("no centre", v.min(), pr.min(), pr.max())
+        KEEP[:] = [(y, np.maximum(v, 1e-9), lam)]; STEPS.append(hist_); x, u = y.copy(), np.maximum(v, 1e-9); tt = draw(rng.normal(size=len(u)))
+    TIGHT = opt_("tight", 3.); PDF, STEPS, KEEP = opt_("pdf", .95), [], []
+    def probe(u_):                                                                    # leverages of the limits, unbiased: squares of a Gaussian draw at the centre
+        global used
+        lu = factor(A, 1 / u_**2); out = 0; m_ = int(opt_("probes", 2)); used += m_
+        for _ in range(m_): out = out + (A @ lu.solve(A.T @ (rng.normal(size=len(u_)) / u_)) / u_)**2 / m_
+        return out, lu
+    WT, FL = [], 1e-3
+    def energy(): u_ = KEEP[0][1]; lu = factor(A, 1 / u_**2); return r * (c @ KEEP[0][0] + ck @ kap + .5 * np.log(np.abs(lu.U.diagonal())).sum()) if WT else r * (c @ KEEP[0][0] + ck @ kap - np.log(u_).sum())
     def force(step):
         rem = step.copy(); full = 0; n0 = used
+        if "pd" in sys.argv: jump(rem); full = calm
         while full < calm and used - n0 < 400: _, f = turn(rem); rem = rem * (1 - f); full = full + 1 if f == 1 else 0
+        if "centreprice" in sys.argv: drag.append(used - n0); y_, s_, l_ = KEEP[0]; acc.append(1)
+        if "centreprice" in sys.argv:
+            if "vol" in sys.argv:
+                if not WT:
+                    WT.append(np.ones(len(u)))
+                    for i in range(25): WT[0] = np.maximum(WT[0] + (probe(KEEP[0][1])[0] - WT[0]) / (1 + i / 3)**.7, FL); jump(0 * step)
+                else: WT[0] = np.maximum(WT[0] + opt_("gain", .2) * (probe(s_)[0] - WT[0]), FL)
+                l_ = KEEP[0][2]
+            return r * (Hd @ l_ - ck)
         drag.append(used - n0); return r * (np.mean([turn()[0] for _ in range(relax)], 0) - ck)
-    p = rng.normal(size=d); g = force(np.zeros(d)); hist = []; VE = []
+    p = rng.normal(size=d); g = force(np.zeros(d)); hist = []; VE = []; EX = []; p0_ = p
     while used < R:
         o = np.exp(-gam * J); p = p + J / 2 * sig * g; new = kap + J / 2 * sig * p; p = o * p + (1 - o * o)**.5 * rng.normal(size=d); new = new + J / 2 * sig * p             # splitting BAOAB (Leimkuhler and Matthews)
+        if "exact" in sys.argv:                                                      # the price function is known, so the step can be tested: refreshed velocity, one leapfrog step, turned round if refused
+            o2 = np.exp(-gam * J); p = p0_ if len(KP) else p; p = o2 * p + (1 - o2 * o2)**.5 * rng.normal(size=d); H0 = energy() + p @ p / 2; back = (kap.copy(), b0.copy(), KEEP[0], g, p); p = p + J / 2 * sig * g; new = kap + J * sig * p
         for i in np.nonzero((new < lo) | (new > hi))[0]: new[i] = 2 * (lo[i] if new[i] < lo[i] else hi[i]) - new[i]; p[i] = -p[i]
         new = np.clip(new, lo * 1.0001, hi * .9999); g = force(new - kap); p = p + J / 2 * sig * g
+        if "exact" in sys.argv:
+            H1 = energy() + p @ p / 2; ok = np.log(rng.random()) < H0 - H1; EX.append(ok)
+            if not ok: kap, b0, KEEP[0], g, p = back; p = -p; x, u = KEEP[0][0].copy(), KEEP[0][1].copy()
+            p0_ = p.copy()
         KP.append(kap.copy()); OP.append(c @ x + (ck - bd * capital) @ kap); FO.append(g.copy()); hist.append(used); VE.append(p**2)
         if used < R // 3 and len(KP) % 10 == 0: sig = np.minimum((np.array(KP[len(KP) // 2:]).std(0) / np.array(FO[len(KP) // 2:]).std(0))**.5, (hi - lo) / 3)          # spread of the positions over that of the forces: right also before the chain has spread out
     per = used / len(KP); R = len(KP)
@@ -121,3 +164,7 @@ if FO: V = -(np.array(FO[h:]) * (KP[h:] - mk)).mean(0); print(f"   mean of force
 if way == "long": print(f"   mean squared velocity (1 if right): {np.mean(VE[h:]):.3f}, largest of a capacity {np.mean(VE[h:], 0).max():.2f}"); print(f"   {R} capacity steps of {per:.1f} rounds each (dragged {np.mean(drag[len(drag) // 2:]):.1f}, at most {max(drag)}); part of the prices cut off, relative to the capital cost, largest {np.abs(cut / len(acc) / (bd * capital)).max():.3f}")
 w = np.argsort(-tk)[:3]; print(f"   single capacities: tau median {np.median(tk):.0f}, 90 % {np.quantile(tk, .9):.0f}; slowest " + ", ".join(f"{name[i]} {i} ({tk[i]:.0f}, {mk[i]:.0f} +- {sk[i]:.0f} of {hi[i]:.0f})" for i in w))
 if far: z_ = np.abs(tot[:, 2] - mn[2]) < 3 * sd[2]; print(f"   start: total {tot[0, 2]:.1f}; within three spreads of the mean after {int(np.argmax(z_)) + 1} rounds; final state: total {tot[-1, 2]:.4f}, first capacities " + " ".join(f"{v:.2f}" for v in KP[-1][:4]))
+
+if "pd" in sys.argv: print("   steps of the last jumps:", " | ".join(" ".join(f"{a:.2f}/{b:.2f}" for a, b in h_) for h_ in STEPS[-3:]))
+
+if 'exact' in sys.argv: print('   exact test: accepted %.3f' % np.mean(EX[len(EX) // 2:]))

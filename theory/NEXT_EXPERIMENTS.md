@@ -1,7 +1,7 @@
 # Next steps: approaches, and the experiments that would decide between them
 
 2026-12-24. For an agent that sets up the experiments and does not know the earlier conversations. Rules of the project: [../CLAUDE.md](../CLAUDE.md). The mathematics: [HANDOVER.md](HANDOVER.md). The running test of the new sampler: [../docs/barrier_test.md](../docs/barrier_test.md) (E51). The present sampler: [../docs/move_ladder.md](../docs/move_ladder.md).
-The labels X0 to X20 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
+The labels X0 to X22 are only for this note; whoever sets up an experiment gives it its number in [../docs/experiments.md](../docs/experiments.md).
 All predictions and rules below were written before the data. They are not edited afterwards; outcomes go below them.
 
 ## In short
@@ -12,7 +12,8 @@ All predictions and rules below were written before the data. They are not edite
 - **A second product (added later on 2026-12-24, after a remark of the project owner):** the same linear algebra may give an optimiser for sizes where Gurobi and the like fail ([16](16_optimiser.md)). → **X4, then X10**
 - **X0 is taken over** by the session that measures (2026-12-24, 00:13), which then plans X1, X3 with X4, and X7.
 - **Then X3, X4 and X7**: minutes of computing on recorded states, no new runs.
-- **X1 and X2 matter most.** They either give the theorem its exact form or name the function that breaks it.
+- **Newest and most far-reaching (added late on 2026-12-24): X21, then X22.** On toys the averages of the dispatch come from one convex problem, and independent draws from about 5 solver steps each, without any mixing ([29](29_price_function.md)). If that holds on the real 40 nodes, the growth of relaxation times stops being the question. Both are cheap.
+- **X1 and X2 matter most** if X22 fails. They either give the theorem its exact form or name the function that breaks it.
 - Bottleneck: states that have arrived at 76 and 256 nodes. None exist (X6).
 
 ## 1. Where things stand
@@ -78,6 +79,8 @@ I and II belong together: I alone stops at about 1 000 nodes. III is the fallbac
 | **X18** | one exact draw per link and step | a table links × lines | small | only with free line or link capacities |
 | **X19** | near-optimal capacities from the solver of E64, capacities inside its blocks | E64's code plus a border per block | minutes per year | VI; also starts and capacities for other runs |
 | **X20** | growth of the relaxation with the system, from pairs of chains with equal random numbers | arrived states of H45, H47; the script of E62 | minutes per size | I, **the growth question itself** |
+| **X21** | averages of all coordinates and prices from one convex problem, against long runs | H48's means; the solver of E64 | minutes | all; a check that needs no mixing |
+| **X22** | independent draws by random weights plus a few rounds | X21 | less than one long run | **could replace the mixing question** |
 
 ### X0. Additions to the 40-node test (E51, stage C)
 Its settings and rules are fixed and stay as they are. To add before the long runs start (the script keeps the last state only):
@@ -314,7 +317,7 @@ $(t,t')$ drawn like the random pairs. $D(f)$ is what the moves of one round can 
 ### X17. Long capacity steps on the real system
 **Question.** How many rounds per independent set of capacities on the real 40 nodes at the project's $\beta_k/\beta_v$? ([27](27_long_capacity_steps.md); added 2026-12-24, before any data on it. Only after the solver of E64, and only if the project owner wants moving capacities now.)
 
-**Set-up.** Fixed weather year, impedances frozen, the capacities that are free in the present runs. The step of 27 §27.1 with the drag of §27.5 (`newton`): $\epsilon=0.1$ and 0.2, friction 1, two calm rounds, three rounds for the prices, clipped. Widths from the spreads of the capacities and of the forces in the first third. Two starts: present capacities, and all free capacities 1.5 times larger. 500 steps. Record: mean squared velocity per capacity, the identity of 27 §27.4, rounds per drag, part of the prices cut off.
+**Set-up.** Fixed weather year, impedances frozen, the capacities that are free in the present runs. The step of 27 §27.1 with the drag of §27.5 (`newton`; *changed the same day, before any data: the primal–dual jump from the last centre, which needs 7 to 10 rounds on toys*): $\epsilon=0.1$ and 0.2, friction 1, two calm rounds, three rounds for the prices, clipped. Widths from the spreads of the capacities and of the forces in the first third. Two starts: present capacities, and all free capacities 1.5 times larger. 500 steps. Record: mean squared velocity per capacity, the identity of 27 §27.4, rounds per drag, part of the prices cut off.
 
 **Prediction.** 10 to 40 rounds per step (60 %). $\tau$ of the total cost at $\epsilon=0.2$ below 40 steps (60 %). Mean squared velocity between 0.9 and 1.1 at 0.1 (75 %); at 0.2 for at least one gas unit outside (50 %). Both starts agree within three errors (65 %).
 
@@ -348,6 +351,30 @@ Report $\tau=1+2\sum_{t\ge1}c(t)/c(0)$ and the round where $d$ has fallen by $e$
 **Prediction.** Agreement at 40 nodes within 15 % (75 %). Error of every ratio of sizes at most 10 % (70 %). Growth from 40 to 256 nodes at most 1.3 for every kind (60 %), from 365 to 2 920 steps at most 1.5 (60 %; toys: 1.3 to 1.7 over a factor 16 in the steps when stores stay short).
 
 **Rule.** *Compatible with logarithmic growth* if every kind stays within the allowed ratios of H35 (1.7 in $N$, 1.8 in $T$) by more than two errors. *Not* if one kind exceeds them by two errors; then that kind names the problem. This does not replace the single contrasts between seasons and regions, for which the long runs remain.
+
+**First data** (reported by the measuring session, 2026-12-24): 40 nodes daily *without* random pairs in time, two pairs of chains × 100 rounds: mean $\tau$ over all coordinates 28.5, with a correlation of 0.036 left at round 100; the long runs give 33.2 ± 1.5. The equality holds up. Per kind: hydrogen levels 76, angles 56, link flows 53, pumped storage levels 42, batteries 14, gas 10, reservoirs 6.5, sheds 5.
+
+**The random pairs in time are needed on the real system** (same report, H45, two seeds, 7 000 rounds; with / without pairs): pumped storage contrast 25, 31 / 92, 162 rounds; hydro contrast 18, 25 / 71, 99; cost 9 / 26; slowest single store 33 / 350; mean over random directions 14.3 ± 0.3 / 33.2 ± 1.5; means agree. So the rounds alone do mix, but single large pumped stores slowly, and level shift with reflections does not replace the pairs as it did on the toys. The runs go on with pairs (H48), X20 as well.
+
+### X21. The averages of the dispatch from one convex problem
+**Question.** Does the volumetric centre ([29](29_price_function.md) §29.1) give the means of the long runs on the real 40 nodes, above all of the slow stores? (Added 2026-12-24, before any data on the real system.)
+
+**Set-up.** The states and means of the long runs with pairs in time (H48), same capacities, weather, temperature and form (with or without burning). Solve: start from the plain centre; 8 passes of (a) leverages from 8 random solves, $\delta=(A^\top U^{-2}A)^{-1}A^\top U^{-1}z$, $\sigma_i\leftarrow$ mean of $(U^{-1}A\delta)_i^2$, geometric mean with the old weights in the first three passes, then running average, floor $10^{-3}$; (b) primal–dual steps to the centre with these weights (27 §27.5; stop when products differ from the weights by less than 0.3 max(weight, 0.1)). All limits of the ensemble take part, also the implied ones, also the two pieces of a kink as limits of an extra variable. Exact factor first, then conjugate gradients.
+Compare per coordinate: (centre − mean of the long run)/spread; the contrasts of pumped storage, hydro, hydrogen; the scores of the capacities, unclipped. *Cost:* about 15 steps and 64 further solves, minutes at 40 nodes.
+
+**Prediction.** Every one of the tracked slow quantities (pumped storage and hydro contrast, single largest stores) off by at most 0.2 spreads or two errors of the long run (65 %). Root mean square over all coordinates at most 0.15 spreads (70 %). Total cost off by at most 1 spread (60 %), low rather than high (75 %). Capacity scores: average per kind within 10 % of the capital cost (60 %). At 3 h the same bounds (55 %).
+
+**Rule.** *Works* if the first two hold: then every long run gets this as its check, and X22 follows. *Fails* if a slow contrast is off by more than 0.5 spreads while both long runs agree with each other; then report which limits have leverages between 0.1 and 0.9 around it.
+
+### X22. Independent draws instead of mixing
+**Question.** Are draws from centres with random weights (29 §29.3), followed by a few exact rounds, as good as arrived states, and does a draw stay cheap from 40 to 256 nodes and from 365 to 2 920 steps? **If yes, the relaxation time of the dispatch no longer decides anything**; this concerns the question of the whole project. (Added 2026-12-24, before any data on the real system. Only after X21.)
+
+**Set-up.** Weights $g_i=\sigma_i/s_i\cdot\Gamma(s_i)$, $s_i=\min(1,2\sigma_i)$, $\sigma$ from X21, floor $10^{-6}$. From the volumetric centre with its prices, primal–dual steps with target $g$ (stop at 0.1). 32 draws at 40 nodes daily, then 30 exact rounds each, with pairs in time and level shifts. Record means and spreads over the 32 after 0, 1, 3, 10, 30 rounds against the long runs; steps per draw, iterations per solve, the largest ratio of weights $p/u$. Then 8 draws each at 40 nodes 3 h, 76 and 256 nodes daily: steps, iterations, seconds.
+*Cost:* about 12 solves per draw plus 30 per chain: 32 chains are 1 300 solves, less than one long run.
+
+**Prediction.** At 40 nodes after 0 rounds: slow contrasts off by at most 0.35 spreads (noise 0.18) and spreads between 0.7 and 1.35 of the true ones (65 %); after 10 rounds no tracked quantity off by more than two errors (60 %). Steps per draw: 5 to 9 at 40 nodes daily, at most 2 more at the three other sizes (65 %). Iterations at most 2.5 times those of a round (55 %; this is the weak point: the weights are spread wider).
+
+**Rule.** *Adopt* draws plus 10 rounds as the way to get dispatch states, and stop work on moves for slow stores, if after 10 rounds all tracked quantities agree and a draw at 256 nodes costs at most 40 rounds' time. *Use as starts only* if the contrasts agree but the cost does not. *Stop* if more than 100 iterations per solve are needed with every preconditioner at hand.
 
 ### Rounds at optimal capacities (H47, proposed by the measuring session)
 Line draws at the optimal capacities are slow in the contrast of the pumped storage: 36 to 42, 80 and 121 passes at 40 nodes, 256 nodes and 3 h, against 22, 30, 23 with ample gas (H39).
