@@ -476,7 +476,9 @@ All in units of the annual capital cost of a gas unit, 43 900 EUR/MW. The states
 
 **Predictions.** $q=8$ within the limits (70 %); $q=4$ too (55 %); $q=0$ fails (75 %).
 
-**Paused (2026-12-24, 11:22), before any run:** the theory session proposes a round without directions (theory/22, X13). If it works, E60 and the moments are not needed; it goes first. The code begun is kept as a patch.
+**Paused (2026-12-24, 11:22), before any run:** the theory session proposes a round without directions (theory/22, X13). If it works, E60 and the moments are not needed; it goes first. The option (`reach=c0`, `c4`, `c8`) is built and passes its checks, on the local branch `e60-common-responses`; missing are the evaluation of its files, smoke runs and the campaign.
+
+*Defect found in E59's script on the way, not corrected there:* its cut of small eigenvalues drops real directions, so its energies are up to 13 % too high (median $2\cdot10^{-4}$, 40 nodes). In a spot check (one state, 6 steps per size) $K_t$ changed only at 256 nodes with $q=8$, by about 1 % and downwards. The tables of E59 are not recomputed; nothing suggests that the verdict changes.
 
 ### Rounds with a Gaussian second step: settings and rule, stated before the data (E61, X13 of theory/NEXT_EXPERIMENTS.md, 2026-12-24, 11:22)
 **What.** The auxiliary variable of each limit gets another law than Gamma (theory/22 §22.2). Given these variables all coordinates of the year are jointly Gaussian up to an accept test: one factorisation and one solve per round in place of all line draws. Exact at $b=0$. Shift and pairs stay, drawn from the density itself between the rounds. Both draws can be reflected with weight $\alpha$ (§22.3).
