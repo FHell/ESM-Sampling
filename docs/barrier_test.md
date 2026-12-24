@@ -768,6 +768,11 @@ The variance of the sum is 0.7 to 1.05 times the sum of the variances in both re
 - **Optimal capacities, 40 nodes (about 4 000 of 7 000 rounds; H47 without the pairs complete): not cured.** Pumped storage contrast 135 ± 16 rounds with the pairs, 189 ± 33 without, against 28 ± 5 with ample capacities (4.8 times; 3 or more is "not cured") and against 42 passes of the line draws. Both predictions wrong. It is one store: the one with the largest spread takes 150 rounds, the median store 10, random differences 15. Everything else keeps its pace (cost 13, gas 12, hydro contrast 27).
 - So where gas is scarce the Gaussian round is *slower* than the line draws for the single large store, while it is as fast elsewhere. A mixture of both is the obvious remedy to try; E67 may make it unnecessary.
 
+**Complete at 40 and 76 nodes, daily (18:06); the other sizes are running.**
+- *Ample capacities, 76 nodes with the pairs:* slowest of the five 21 ± 5 and 28 ± 5 rounds against 29 ± 7 and 31 ± 7 at 40 nodes, 0.93 accepted, 0.42 s per round on 8 threads. Scores shown for both seeds, 90 % quantile of τ 16.2 ± 0.5 and 15.5 ± 0.5 rounds (40 nodes: 15.9, 15.0).
+- *Optimal capacities, 40 nodes:* pumped storage contrast 175 ± 39 and 92 ± 25 rounds, mean 133 against 28: 4.8 times, **not cured** by the rule of E65 (3 or more).
+- **The capacity scores do not feel the slow store:** at the optimal capacities their 90 % quantile of τ is 14.9 ± 0.8 rounds in both seeds, the slowest of 197 needs 21. Shown for seed 2; in seed 1 two of 22 contrasts, gas and price of the same cut (12), differ by 3.1 errors between the starts (no single contrast may exceed 3), so by the rule not shown there. What has to mix by CLAUDE.md is fast also where gas is scarce; the seasonal level of the large pumped stores is a cost-flat direction, the second goal.
+
 **Which limits hold the slow store (17:23; recipe of the theory session, `barrier/scripts/wall_shares.jl`, `results/barrier/e65/shares_*.txt`)?** 40 nodes, 4 last states, 2 draws each; share of every limit in what holds the half-year contrast of one store in a round.
 
 | store with the largest spread | ample | optimal |
