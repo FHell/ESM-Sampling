@@ -1489,3 +1489,12 @@ Proposal of the theory session after H64: all reservoirs and pumped stores (222 
 - *Predictions:* (d) 50 iterations with the run's steps, 47 with all: right (25 to 50, at the edge); 1.11 times the best groups of 128: right (within 1.3).
 - The new factor takes the groups of 256 from 70.2 s to 10.3 s. What is left of the set-up is the stores' answers in the steps (4.1 to 4.6 s of some 5 s), nearly the same in every setting.
 - The run itself with its first setting needs 258 iterations on this state.
+
+### X34: levels of the hydrogen stores at 3-hour steps, with and without implied level limits (E77, campaign H68; stated before the data, 2026-12-25)
+**Why.** The capacity scores do not see that the levels of the hydrogen stores slow down with finer steps without the random pairs: median 120 rounds at daily steps (H45), 300 at 3 hours and the same coldness per coordinate (H51), 860 at 3 hours and β (H45); with `thin=5 kw=50` 44 instead of 860 (H47) (theory/31 §31.4, from the saved runs). H45 lines 17, 18 and H47 lines 9, 10 differ only in these two options (checked: list files, and no change of `barrier/src` or `stage_c.jl` between the two commits).
+
+**Set-up.** 40 nodes × 2 920 steps of `model40_series.h5`, near-optimal capacities solved at these steps (factor 31.8, 1.5 % of the cost), β × n / 99 645 (some 8 times colder), k 36, no pairs, two starts (centre; tilted centre from the states of A of the same arm), 2 500 rounds, every 2nd state (relaxation below 20 rounds would be missed by every 5th), blocks at most 16 with threshold 0.002 and 16 zones; without and with `thin=5 kw=50`.
+
+**Rule** (theory/NEXT_EXPERIMENTS.md, X34). *Taken for hourly runs* if the median relaxation of the hydrogen directions (`theory/scripts/check_crowding.jl stores` with the problem file of these runs) falls at least 3 times and the 90 % quantile of the capacity scores, in seconds, rises at most 1.5 times. Then 40 × 8 760, only the better arm.
+
+**Predictions** (theory session). Without: hydrogen median 200 to 500 rounds (70 %); with: below 80 (70 %); capacity scores within 1.3 times of each other (75 %); time per round at most 1.4 times (60 %).

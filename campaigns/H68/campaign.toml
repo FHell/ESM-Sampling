@@ -1,0 +1,22 @@
+# Campaign H68 (docs/campaigns.md, row H68; docs/system/hpc.md)
+id = "H68"
+commit = "5051d835b38a83afcf289729044563bc1bbe194a"
+created = "2026-12-25T10:35:20+01:00"
+code = "/p/projects/coen/esm/campaigns/H68/code"
+runs = "/p/tmp/hellmann/esm/runs/H68"
+archive = "/p/projects/coen/esm/archive/H68"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do the levels of the hydrogen stores stay fast at 3-hour steps if implied level limits get no variable? (E77, X34)"
+design = "40 nodes x 2920 steps of model40_series.h5 at near-optimal capacities, beta n / 99 645, k 36, no pairs, starts A (centre) and B (tilted centre), without and with thin=5 kw=50, 2500 rounds, every 2nd state."
+rules = "docs/barrier_test.md, section on X34, before the data."
+list = "campaigns/H68/list.txt"
+create = """ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H68. D=/p/tmp/hellmann/esm/runs/E76/x34; before line 1:
+  julia --project=. -t 2 barrier/scripts/extract_series.jl campaigns/H68/configs/t3.toml $D/free_40_t3.jls data=data/processed/model40_series.h5 dt=3
+after line 1: julia --project=. barrier/scripts/fix_capacities.jl $D/free_40_t3.jls $D/near_*.jls $D/fixed_40_t3.jls"""
+submit = """In the pinned code, J=hpc/jobs/cpu_array.sbatch L=campaigns/H68/list.txt:
+  sbatch --array=1 -c 16 --time=3:00:00 $J H68 $L     # 4160949
+  sbatch --array=2-3 -c 8 --mem=32G --time=8:00:00 $J H68 $L     # then links runs/H68/A, runs/H68/Athin to their run directories
+  sbatch --dependency=afterok:<2,3> --array=4-5 -c 8 --mem=32G --time=8:00:00 $J H68 $L"""
+estimates = "Line 1 a quarter of an hour; the others 1 to 2 h each."
+analysis = "theory/scripts/check_crowding.jl stores; scores_c.jl every=2"
+collect = "bash hpc/collect.sh H68"
