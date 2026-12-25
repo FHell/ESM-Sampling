@@ -198,7 +198,9 @@ end
 The tiny rooms of one step (theory/31, Lemma 55). A limit with several coordinates and a weight far above all others costs the later ones of its coordinates their digits. The factor of such a step has the weights of
 these limits capped, W = Wc + D on the rows b of the step's matrix; U = Hc^-1 b', M = D^-1 + b U, J = g_b - U'Gc give the rest exactly, and nothing large is subtracted: energies F = Fc + J'M^-1 J,
 H^-1 = E Hc^-1 E' + U M^-1 D^-1 M^-1 U' and H^-1 G = E Hc^-1 Gc + U M^-1 g_b with E = 1 - U M^-1 b. This form of the lemma's formulas is symmetric and positive whatever digits U and M have, and takes one solve.
-Which limits: a common ceiling on the weights of the limits with several coordinates, from the largest one down by factors of 10, until no pivot is below AIM of its diagonal. Reads rho alone.
+Which limits: the diagonal of a coordinate whose pivot is below AIM of it is made of limits with several coordinates (one with this coordinate alone goes into the pivot in full). At every such coordinate they get a ceiling,
+a tenth of the largest weight they have there, and the step is factored again, until no pivot is below AIM. One ceiling for the whole step takes far more on a large grid, where weights of all sizes stand side by side
+(1 730 nodes: 408 limits per such step instead of 6, up to 3 581), and then M loses its digits. Reads rho alone.
 """
 struct Tiny
     a::Vector{Int}; g::Vector{Vector{Tuple{Int,Float64}}} # the capped limits (of the step), and the stores that change them
@@ -430,16 +432,20 @@ end
 @inline row_dot(st::Plan, a, v) = (s = 0.0; @inbounds for z in st.Ap[a]:st.Ap[a+1]-1; s += st.Av[z] * v[st.Ai[z]]; end; s)
 "v <- v + U y"
 add_answers!(v, U, y) = @inbounds for l in eachindex(y); e = y[l]; e == 0 && continue; @simd ivdep for i in eachindex(v); v[i] += U[i, l] * e; end; end
-lowest_pivot(S::Symbolic, D) = minimum(j -> D.dropped[j] ? 0.0 : D.Lx[S.Lp[j]]^2 / D.Mx[S.Lp[j]], eachindex(D.dropped))
+low_pivot(S::Symbolic, D, j) = D.dropped[j] ? 0.0 : D.Lx[S.Lp[j]]^2 / D.Mx[S.Lp[j]]      # of its diagonal
+lowest_pivot(S::Symbolic, D) = minimum(j -> low_pivot(S, D, j), eachindex(D.dropped))
 "The factor of step t again, with capped weights, and what brings the capped limits back; D: the step, x: a row. `Tiny` says how."
 function cap_step!(K::Cheap, C::Chain, D::Chain, t, x)
-    lp = K.lp; st = lp.step; nx, m0, ns = lp.nx, length(st.a0), length(K.stores); ou = (t - 1) * lp.mx; true_ = D.r; r = C.r[ou+1:ou+lp.mx]; q = D.q; Ap = st.Ap; W(a) = @inbounds true_[a]^2 / q[a]
-    shared = [a for a in 1:m0 if Ap[a+1] - Ap[a] >= 2]; top = maximum(W, shared; init=0.0); part = r[1:m0]; D.r = part      # part: what `assemble!` reads
-    for _ in 1:40
-        top /= 10; for a in shared; W(a) > top && (part[a] = sqrt(top * q[a])); end
+    lp = K.lp; st = lp.step; nx, m0, ns = lp.nx, length(st.a0), length(K.stores); ou = (t - 1) * lp.mx; true_ = D.r; r = C.r[ou+1:ou+lp.mx]; q = D.q; Ap = st.Ap; W(a) = @inbounds true_[a]^2 / q[a]; J = (lp.pl.year::Year).cols
+    several(a) = Ap[a+1] - Ap[a] >= 2; part = r[1:m0]; D.r = part      # part: what `assemble!` reads
+    for _ in 1:80
+        for j in 1:nx
+            low_pivot(st.S, D, j) < AIM || continue; here = Iterators.filter(several, view(J.i, J.p[j]:J.p[j+1]-1)); top = maximum(a -> part[a]^2 / q[a], here; init=0.0) / 10
+            for a in here; part[a]^2 / q[a] > top && (part[a] = sqrt(top * q[a])); end
+        end
         assemble!(D); D.lost = factor_rows!(st.S, D.Mx, D.Lx, D.dropped, 1:nx, x); lowest_pivot(st.S, D) < AIM || break
     end
-    D.r = true_; copyto!(r, part); on = [a for a in shared if W(a) > r[a]^2 / q[a]]; n = length(on); at = Dict(a => l for (l, a) in enumerate(on)); g = [Tuple{Int,Float64}[] for _ in on]
+    D.r = true_; copyto!(r, part); on = [a for a in 1:m0 if several(a) && W(a) > r[a]^2 / q[a]]; n = length(on); at = Dict(a => l for (l, a) in enumerate(on)); g = [Tuple{Int,Float64}[] for _ in on]
     for s in 1:ns, (a, h) in K.g[s]; l = get(at, a, 0); l > 0 && push!(g[l], (s, h)); end
     U = zeros(nx, n); L = zeros(n, n); X = zeros(n, ns); Di = [1 / (W(a) - r[a]^2 / q[a]) for a in on]
     for (l, a) in enumerate(on); u = view(U, :, l); for z in Ap[a]:Ap[a+1]-1; u[st.Ai[z]] += st.Av[z]; end; solve_columns!(u, st.S, D.Lx); end
