@@ -1345,3 +1345,20 @@ Tables `campaigns/H60/scores_n40_t24.txt`, `scores_n256_t24.txt` (states every 5
 The prediction of 50 to 75 iterations is wrong. Rounds whose solve is given up are refused by the exact test: they cost time, the law is unharmed. At 25 s the 2 500 rounds take some 17 hours, within the limit, so the run goes on. *Guess:* with thousands of stores of a few MW each pair is coupled below the threshold of 0.02, but a zone of the grid with open lines shares one price, and all its stores together make a strong mode that no block of 16 can hold.
 
 **Test (campaign H63, `store_modes.jl`), expectations of the theory session before the data:** outliers of (blocks)⁻¹F at the upper end (75 %), at most 40 per step above 3 (60 %), one sign within a zone (70 %). If blocks with the threshold 0.002 and groups of 16, 32, 64 only bring 274 down to about 200, the modes are collective. The cure would then be a few vectors per step for whole zones on top of the blocks (used as deflation); nothing is built before the theory session has tried it on the exported matrices. At 40 nodes the lower threshold brings 36 to 27 iterations, groups of 32 to 23.
+
+**Result of H63 (07:52): collective modes, few per step** (`campaigns/H63/summary.py`; steps 250 to 297, state of H61 near round 100).
+
+| | 256 nodes | 1 730 nodes |
+|---|---|---|
+| stores; blocks | 631; 557 | 3 664; 3 528 |
+| the round as the run makes it, iterations | 46 | 258 |
+| spectrum of the whole system (Lanczos), ends | 0.074 to 6.0 | 0.0062 to 36.5 |
+| eigenvalues of (blocks)⁻¹F above 3, per step: median, largest; extreme | 2, 4; 28.7 | 4, 10; 42.9 |
+| the same below 1/3; extreme | 2, 10; 0.040 | 7, 26; 0.0075 |
+| stores that carry 90 % of a vector, median: upper end; lower end | 41; 4 | 159; 5 |
+| share of one sign, median: upper; lower | 0.83; 0.77 | 0.78; 0.68 |
+| iterations with threshold 0.002, groups of 16, 32, 64 | 41, 46, 25 | 177, 161, 136 |
+
+- *Expected:* outliers at the upper end: they are there, but so are more at the lower end, down to 0.0075. At most 40 per step above 3: right, by far (10). One sign: only partly (above 0.9 in 18 % of the upper vectors at 1 730 nodes).
+- *Two kinds:* the upper ones are collective, some 160 stores each, up to 380; the lower ones sit on some 5 stores, mostly large reservoirs and pumped storage next to each other, where a block is too small or in the wrong place.
+- *Larger groups help, not enough:* 136 iterations with groups of 64 and the lower threshold, half of the present number at nearly the same cost per iteration; the set-up takes 5 s of a round.
