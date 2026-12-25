@@ -25,9 +25,10 @@ concrete next steps. Update it at the end of every work session.
 - CPU memory and speed of `barrier/` (ebdf109 to 79cf01d): at 1 730 nodes 25 instead of 156 GB and half the time per round, states the same to the last bit; a ring block that does not factor no longer stops a run (barrier_test.md, "Memory and speed").
 - X36 (tiny rooms as a correction, `cg=(; tiny=true)`) built, off by default: cures the kept solve of H68 and needs no dense answers, but its rule is missed (iterations +15 % between separate runs at 1 730 nodes; −3 % from the same states, a comparison added afterwards). barrier_test.md, X36.
 - **To do:** X36: a paired run with its rule stated first; switch in `stage_c.jl` if taken. Solves at 400 iterations that break off with both preconditioners (cause open).
-- Margin of the skipping rule (E77): `thin=6 kw=72` for the hourly runs, 0.060 instead of 0.143 of the rounds with missed limits. Some solves at 3-hour steps run out of digits, probably at `dump_branch` limits with very little room; one is kept to test X35 on (barrier_test.md, end of X34).
+- Margin of the skipping rule (E77): `thin=6 kw=72` has 0.060 instead of 0.143 of the rounds with missed limits at `5, 50`; its capacity scores are measured in H69 before any hourly run uses it. Some solves at 3-hour steps run out of digits, probably at `dump_branch` limits with very little room; one is kept to test X35 on (barrier_test.md, end of X34).
 - **To do:** solves that break off after 1 to 5 iterations at 3-hour steps (51 of 2 500 in H68 Athin): not reproduced, cause unknown; `thin_check.jl dump=DIR` keeps the state before the next one.
 - H67: the capacities mix at a fixed weather year (40 nodes, daily steps), all points of the rule met. H68 (X34): levels of hydrogen 3.6 times faster (181 → 50 rounds), capacity scores 1.56 to 2 times slower in seconds (1.5 allowed): not taken with 5 and 50; both arms mix from two starts. X36: second test running (`campaigns/H68/x36_test2.sbatch`).
+- H69 (E78) set up: 40 nodes at hourly steps without skipping, and `thin=6 kw=72` at 3 hours; rules and predictions in barrier_test.md, last section, before the data.
 - **To do:** `refusals.jl` on H61 A and start B when both are complete; if the rate after a refusal stays near 0.2 (0.115 at the smaller sizes, theory/31 §31.12), try k larger by 2 to 3 at 1 730 nodes, not before.
 - **To do:** `take!` (`barrier/src/cg.jl`) rewrites the scores z only for alpha > 0. Right as long as alpha is fixed for a run (it is everywhere, checked); before anyone mixes plain rounds (alpha = 0) into a run with reflections, z has to be rewritten after every accepted round, else the next reflected round is biased (theory/31 §31.15). Do it when the file is touched for X35.
 - **To do:** X35 (implied `dump_branch` limits skipped, theory/NEXT_EXPERIMENTS.md) after X34 (H68).
@@ -234,7 +235,7 @@ concrete next steps. Update it at the end of every work session.
 ## Status (2026-12-19, login01): H27, H28, H29 read; nothing running
 
 **Start here.** No job, subagent or wake-up is in flight. To push (the user): `main` and the branches `cpu-variant/H21`, `H24`, `H25`.
-Core dumps to delete (the user; 4.4–4.8 GB each): `$ESM_PROJ/campaigns/H26/code/core-*` (3), `/p/tmp/hellmann/esm/gcfix/r2-nogdb-eta01_s1-1-4069083/core-*`.
+Core dumps, deleted 2026-12-25 at the user's request (4.4–4.8 GB each): `$ESM_PROJ/campaigns/H26/code/core-*` (3), `/p/tmp/hellmann/esm/gcfix/r2-nogdb-eta01_s1-1-4069083/core-*`.
 
 **Built since 2026-12-18** (commits on main): the missed-probe rule (`replica_probe_miss_max`, d3b38b4), npclip recorded by the device
 driver (b63b853), planted starts (`replica_start_from`, `stream_seed`) and the gap estimator `scripts/replicas/gap_relax.jl` (2148b3c,
@@ -300,7 +301,7 @@ data.md §8), `scripts/replicas/sep_tau.jl` (results/k_haar/sep.jl parametrised:
   Julia 1.12.2's parallel GC under about 30 collections per second (52·10⁹ allocations in 74 min); `--gcthreads=1` avoids it at 3.8×
   the run time. Closed without a code change (the user: switch to the next line of work if not reproducible); a crashed CPU run is
   rerun from its snapshot. Lowering the CPU sweeps' allocation rate would help both crash risk and speed (structs of 672 and 288 bytes
-  per move). Core dumps (4.4–4.8 GB each, deletable, left for the user): three in `$ESM_PROJ/campaigns/H26/code/core-*`, one in
+  per move). Core dumps (4.4–4.8 GB each, deleted 2026-12-25): three in `$ESM_PROJ/campaigns/H26/code/core-*`, one in
   `/p/tmp/hellmann/esm/gcfix/r2-nogdb-eta01_s1-1-4069083/`.
 
 - **Gate bound (decided by the user 2026-12-18, option 3)**: `replica_gate_max_window` = 60 exceeds `replica_burst_every` = 40, so

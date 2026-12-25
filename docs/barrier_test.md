@@ -1550,7 +1550,7 @@ The large arrays per thread are gone (per thread: answers of one step to all sto
 | iterations of finished solves | 166 | 164 | within 5 % |
 | level limits with a variable | 0.180 | 0.198 | |
 
-*Taken for the hourly runs:* `thin=6 kw=72` (below 0.09). All four predictions hold. The runs of X34 itself keep 5 and 50.
+*Next margin to try:* `thin=6 kw=72` (below 0.09); it is used for hourly runs only if its capacity scores pass the rule of X34 (campaign H69, below). All four predictions hold. The runs of X34 itself keep 5 and 50.
 
 **Solves that break off.** Start A: 43 of 2 500 without skipping, 158 with it (150 of them recognisable in the record: 51 after at most 5 iterations, 96 at the limit of 400). The larger part of these draws is refused, as the error of the solve enters the accept test. In the 600 rounds above there was one, at 400 iterations; it repeats from its kept state (`broke_z6_235.jls` in the run folder, `replay3.jl`):
 - It is a matter of digits, not of patience: after 2 562 iterations the solver reports convergence, yet the log of the residual's factor is still −15.
@@ -1574,6 +1574,7 @@ Kept states, every 2nd round; the first fifth (levels) or none (scores) left out
 - **Not taken** with 5 and 50: the first condition holds, the second is missed, narrowly with the time of start A. The ratio of the rounds has an error of about 0.2.
 - Both arms mix in the capacity scores: 1 of 209 beyond 3 errors, no contrast, from both starts. So 40 nodes at 3-hour steps and constant coldness mix with and without skipping.
 - *Predictions:* hydrogen without 200 to 500 rounds: just missed (181); with below 80: right (50); scores within 1.3 times: wrong; time per round at most 1.4 times: right.
+- *Next:* H69, at the end of this document.
 - *Guess:* much of the loss comes from the refusals, which turn the reflected motion back; with `thin=6 kw=72` they fall from 0.18 to 0.10 (below). Whether its scores stay within 1.5 times has not been measured.
 
 ### X36: tiny rooms as a correction in the step's factor (`cg=(; tiny=true)`; theory/31 §31.17, Lemma 55; 2026-12-25, 21:00)
@@ -1593,3 +1594,11 @@ In a step with a pivot below 1e-9 of its diagonal the limits with several coordi
 - The two at 400 iterations break off with both preconditioners at the same factor: another cause, open (states `broke_on_30.jls`, `broke_on_33.jls` in the folder of X36). *Guess:* round-off in the residual; the smallest rooms there are 6e-7 MW.
 - Not Lemma 55 as first planned: one ceiling for the whole step caps some 390 limits per bad step at 1 730 nodes and takes 20 s per round. Capped now: about 9 per bad step.
 - Not on this path: free capacities (`capacity.jl`) and the centres (`volumetric.jl`).
+
+### X34, next runs (campaign H69, E78): hourly steps, and a second margin at 3 hours; written before the data
+Fixed by the theory session (theory/NEXT_EXPERIMENTS.md, X34, "Next, fixed before the data").
+
+- **(i) 40 nodes, hourly, no skipping:** near-optimal capacities at constant coldness (`factor=95.28`, three times that of 3 hours), two starts, 2 500 rounds. Time estimated before the start: 3 times the 4.6 s per round of 3 hours, at most 1.5 times the iterations, so about 21 s per round and 15 h on 32 cores, plus some hours for the centre; far below the 7 days above which it would not be started.
+- **(ii) 3 hours with `thin=6 kw=72`:** two starts, 2 500 rounds, against the runs of H68 without skipping. Rule of X34 unchanged: median relaxation of the hydrogen levels at least 3 times faster in rounds, 90 % quantile of the capacity scores at most 1.5 times slower in seconds. Seconds per round from one job on one node that runs both arms in turn, 50 rounds each (`thin_time.jl`). Second margin tried; no third at 3 hours. If the rule is met, (i) is repeated with it.
+- **Mixing:** as before: at most 2 % of the scores beyond 3 errors, no contrast beyond 3, none beyond 5.
+- **Predictions** (theory session): (i) refused 0.10 to 0.20 (60 %), scores 90 % quantile 20 to 40 rounds (60 %), hydrogen median 250 to 600 rounds (60 %). (ii) Refused 0.09 to 0.13 (75 %), hydrogen median 45 to 80 (70 %), scores at most 1.3 times in rounds (60 %), rule met (60 %).
