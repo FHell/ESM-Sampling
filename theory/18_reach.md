@@ -122,3 +122,19 @@ With Prop. 17 the year's eigenvalues lie in $[1-\max_t\varrho_t,\,1+\max_t\varrh
 - Evenly spaced steps are a matter of luck below some 90: a direction that sits in one step is seen only if that step is among them.
 - *Picked by the solver* (`place` in the script): run the solve once with any groups, keep the vectors $z$ of its iterations, form the approximate eigenvectors (Lanczos) with values below 0.5, and take the 12 steps that hold most of their energy, each weighted by one over its value. Choose groups from the coupling in these steps only; repeat once with the new groups and add the 12 new steps. Costs two solves and some 24 dense $F_t$, **whatever the number of steps of the year.** One state per size, single stores as first groups.
 - *Cost at 1 730 nodes, counted:* some 4 300 stores and 6 000 coordinates per step. By the half solves ($F=G-B^\top B$) about $10^{11}$ multiplications per step, seconds; 24 steps are a minute or two, once per run. So no sparse form is needed there. The digits lost in $G-B^\top B$ do not matter for a choice.
+
+## 18.6 Near-optimal capacities are harder; an extra solve in the hard steps
+Added 2026-12-25. Check: `scripts/check_hard_steps.py`, on level systems taken by `extract_levels.jl` from single states of runs.
+
+**The new series (X29) at 40 nodes needs 33 iterations at accuracy 0.03, where X25's 40 nodes took about 20.** Like for like, at 0.1 and by the prototype's rule:
+
+| | single stores | groups up to 8 | up to 16 | up to 32 |
+|---|---|---|---|---|
+| new series, 40 nodes, near-optimal capacities | 143 | 35 | **25** | 20 |
+| the same, half of the batteries and hydrogen stores made tiny | 126 | 19 | 14 | 11 |
+| X25, 40 nodes, ample capacities | | 21 | 19 | 15 |
+| X25, 256 nodes, two states | | 39 / 49 | 24 / 25 | 22 / 22 |
+
+So 1.3 times harder, and of the same kind: exchanges in 1 to 2 steps between neighbouring groups; batteries now take part. *Reading, not shown:* where generation is scarce, stores set the balance of single steps, and so they couple more strongly.
+
+**Tried: in the 12 to 48 steps where the soft directions sit, one exact solve for the levels of all stores, before and after the groups.** With groups up to 16: new series 25 → 20, X25's systems 19 → 18 and 24 → 23. 12 steps do as much as 48. In all steps 25 → 13 and 19 → 11, but such an iteration costs an estimated two to three times as much. *Not worth a new part:* groups up to 32 reach the same 20, and whether they pay is a question of seconds, not of iterations.

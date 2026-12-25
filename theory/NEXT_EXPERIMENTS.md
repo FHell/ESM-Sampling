@@ -597,6 +597,8 @@ The reference is a lower bound (its reservoirs may burn energy), so the true exc
 
 *The comparison must be like for like (fixed before any run).* X25 used ample capacities and another weather source. So the same recipe at 40, 256 and 1 730 nodes: the `_series` files, capacities from X28's solver at $n/\beta=1.5\,\%$ of the cost, $\beta=4\cdot10^{-5}\,n/99\,645$ with the actual $n$, groups by coupling, the same starts. The rule below then refers to the 40 nodes *of this series*. The two small sizes cost about an hour each and can run first. *Prediction for them:* 256 over 40 nodes 1.2 to 1.7 (65 %).
 
+*Iterations, 2026-12-25, before the rounds at 256 nodes:* the 40 nodes of the series need 33 at `tol=0.03`; like for like 1.3 times X25's (18 §18.6), the same kind of slow directions. No reason to wait. Largest group 16 or 32 by seconds per round at 40 nodes, then the same at all sizes. *Prediction for 256 nodes:* 33 to 50 iterations (60 %); above 70 to be looked at before the long run. The prediction for 1 730 nodes below stands, but is now more likely too low than too high.
+
 **Prediction.** 90 % quantile 50 to 80 rounds (55 %); iterations 25 to 50 (50 %); 4 to 10 s per round on 16 threads (60 %). **Rule** (a factor 43 in $N$; a logarithm or $N^{0.17}$ through today's numbers gives 1.7 to 1.9): *compatible* if at most 2.5 times the quantile at 40 nodes, *fails* above 4.
 
 ### X30. The GPU form
