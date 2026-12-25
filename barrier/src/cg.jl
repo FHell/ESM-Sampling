@@ -294,12 +294,18 @@ function answers!(Z, V, K::Cheap, C::Chain, t, who=1:length(K.stores))
         for q in 1:nq, (a, g) in K.g[who[q0+q]]; a <= m0 || continue; h = C.r[ou+a]^2 / C.q[ou+a] * g; for z in Ap[a]:Ap[a+1]-1; V[q, Ai[z]] -= h * Av[z]; end; end
         solve_block!(V, S, Lx)
         if worst                                          # once more with the forces that are left: small numbers, no digits lost
-            for q in 1:nq, i in 1:nx; Y[i, who[q0+q]] = V[q, i]; end; fill!(V, 0.0)
-            for q in 1:nq
-                for a in 1:m0; e = 0.0; for z in Ap[a]:Ap[a+1]-1; e += Av[z] * Y[Ai[z], who[q0+q]]; end; Z[a, q0+q] = e; end; for (a, g) in K.g[who[q0+q]]; Z[a, q0+q] += g; end
-                for a in 1:m0; h = C.r[ou+a]^2 / C.q[ou+a] * Z[a, q0+q]; Z[a, q0+q] = 0.0; for z in Ap[a]:Ap[a+1]-1; V[q, Ai[z]] -= h * Av[z]; end; end
-                for a in m0+1:size(Z, 1); Z[a, q0+q] = 0.0; end
+            for q in 1:nq, i in 1:nx; Y[i, who[q0+q]] = V[q, i]; end
+            for a in 1:m0
+                Base.Cartesian.@nexprs 8 q -> (s_q = 0.0)
+                for z in Ap[a]:Ap[a+1]-1; l = Av[z]; i = NB * (Ai[z] - 1); Base.Cartesian.@nexprs 8 q -> (s_q += l * V[i+q]); end
+                Base.Cartesian.@nexprs 8 q -> (q <= nq && (Z[a, q0+q] = s_q))
             end
+            fill!(V, 0.0); for q in 1:nq, (a, g) in K.g[who[q0+q]]; Z[a, q0+q] += g; end
+            for a in 1:m0
+                e = r[ou+a]^2 / k[ou+a]; Base.Cartesian.@nexprs 8 q -> (h_q = q <= nq ? e * Z[a, q0+q] : 0.0)
+                for z in Ap[a]:Ap[a+1]-1; l = Av[z]; i = NB * (Ai[z] - 1); Base.Cartesian.@nexprs 8 q -> (V[i+q] -= h_q * l); end
+            end
+            for q in 1:nq, a in 1:size(Z, 1); Z[a, q0+q] = 0.0; end
             solve_block!(V, S, Lx); for q in 1:nq, i in 1:nx; V[q, i] = Y[i, who[q0+q]] += V[q, i]; end
         end
         for a in 1:m0
@@ -511,12 +517,21 @@ function solve_columns!(v, S::Symbolic, Lx)
     @inbounds for j in reverse(eachindex(v)); s = v[j]; @simd for p in S.Lp[j]+1:S.Lp[j+1]-1; s -= Lx[p] * v[S.Li[p]]; end; v[j] = s / Lx[S.Lp[j]]; end
     return v
 end
-const PART = 256                                          # stores or coordinates; a multiple of what the kernels of BLAS take at once, so that the parts give the bits of the whole
+const PART = 256                                          # stores; a multiple of what the kernels of BLAS take at once, so that the parts give the bits of the whole
+"z[I] += Y[I, :] d, column after column (`axpy!` to the last bit), four of them at a time: the matrix is far larger than the caches"
+function add_columns!(z, o, Y, I, d)
+    n = length(d); q = 1
+    @inbounds while q + 3 <= n
+        a, b, c, e = d[q], d[q+1], d[q+2], d[q+3]; @simd ivdep for i in I; z[o+i] = fma(e, Y[i, q+3], fma(c, Y[i, q+2], fma(b, Y[i, q+1], fma(a, Y[i, q], z[o+i])))); end; q += 4
+    end
+    @inbounds while q <= n; a = d[q]; @simd ivdep for i in I; z[o+i] = fma(a, Y[i, q], z[o+i]); end; q += 1; end
+    return z
+end
 "z = P^-1 R: the steps, the levels, the steps' answer to them. start: the coarse space in place of the blocks (what a solve with zones starts from)"
 function precondition!(z, K::Cheap, C::Chain, R; start=false)
     L = C.loc::Local; lp = K.lp; st = lp.step; T, nx, m0 = lp.T, lp.nx, length(st.a0); nt = min(C.ntask, T); ns = length(K.stores); c = K.c
     Ap, Ai, Av = st.Ap, st.Ai, st.Av
-    worst = findall(!isempty, K.Y); n1, n2 = cld(ns, PART), cld(nx, PART); nw = length(worst)      # a step with Y: products with a large dense matrix, in parts, first
+    worst = findall(!isempty, K.Y); n1, n2 = cld(ns, PART), cld(nx, 4PART); nw = length(worst)      # a step with Y: products with a large dense matrix, in parts, first
     run_free(C.ntask, nw * n1 + T) do i, _
         if i <= nw * n1; w, k = fldmod1(i, n1); t = worst[w]; o = (t - 1) * nx; J = PART*(k-1)+1:min(PART * k, ns); mul!(view(c, J, t), view(K.Y[t], :, J)', view(R, o+1:o+nx), -1.0, 0.0); return; end
         t = i - nw * n1; o, ou = (t - 1) * nx, (t - 1) * lp.mx; v = view(z, o+1:o+nx); @inbounds for i in 1:nx; v[i] = R[o+i]; end; solve_columns!(v, st.S, L.steps[t].Lx)
@@ -541,7 +556,7 @@ function precondition!(z, K::Cheap, C::Chain, R; start=false)
     end
     for t in worst, q in 1:ns; c[q, t] = z[level_at(lp, K.stores[q], t)] - z[level_at(lp, K.stores[q], t == T ? 1 : t + 1)]; end
     run_free(C.ntask, nw * n2 + T) do i, task
-        if i <= nw * n2; w, k = fldmod1(i, n2); t = worst[w]; o = (t - 1) * nx; I = PART*(k-1)+1:min(PART * k, nx); for q in 1:ns; axpy!(c[q, t], view(K.Y[t], I, q), view(z, o .+ I)); end; return; end
+        if i <= nw * n2; w, k = fldmod1(i, n2); t = worst[w]; o = (t - 1) * nx; add_columns!(z, o, K.Y[t], 4PART*(k-1)+1:min(4PART * k, nx), view(c, :, t)); return; end
         t = i - nw * n2; isempty(K.Y[t]) || return; o, ou = (t - 1) * nx, (t - 1) * lp.mx; b = view(K.V[task], 1:nx); fill!(b, 0.0)
         @inbounds for q in 1:ns
             d = z[level_at(lp, K.stores[q], t)] - z[level_at(lp, K.stores[q], t == T ? 1 : t + 1)]
