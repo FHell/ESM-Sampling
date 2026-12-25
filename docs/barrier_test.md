@@ -1292,6 +1292,30 @@ All three: X17 passes at 40 nodes. (1) fails: ε is halved first. (2) or (3) fai
 
 **Predictions** (theory session). Median correlation time of gas 25 to 60 steps (65 %); root mean square difference of the gas means between the starts at most 0.8 GW, from 1.93 (70 %); sums unchanged (90 %); (1) holds (75 %); all three (55 %).
 
+**Result (H62, 2 × 1 000 steps, 3.5 and 3.7 h on 8 cores): the rule is missed, (1) holds, (2) and (3) do not.**
+
+| | start 1 | start 2 | rule |
+|---|---|---|---|
+| (1) squared velocity, all | 0.97 | 1.02 | 1.00 ± 0.05: holds |
+| capacities above 1.2, largest | 1.42 (gas) | 1.66 (onshore wind) | listed |
+| (2) capacities beyond 3 errors; largest | 6 of 219; 4.1 | | at most 3: **missed**; none beyond 4.5: holds |
+| (3) gas, 90 % quantile of the correlation times, steps | 49.7 | 39.0 | at most 100: holds |
+| gas, median from all steps against the first half | 26.6 / 16.6 = 1.60 | 17.9 / 14.2 = 1.26 | at most 1.25: **missed** |
+
+The six are of four kinds: onshore wind (nodes 2, 30), H2 (24, 25), solar (40), gas (6). Eleven of their twelve correlation times are measured at 7 to 21 steps, short beside the medians. All sums agree within 2.2 errors (gas 118.6 ± 0.7 and 117.6 ± 0.6 GW, capital 83.5 ± 0.15 and 83.7 ± 0.12 billion EUR/a). Prices right in both (gas −0.1 ± 0.6 % and +0.8 ± 0.4 % of the capital cost; single checks swing from −9 to +10 %).
+
+*Predictions:* median time of gas 25 to 60 steps: 27 and 18, one of two; difference of the gas means at most 0.8 GW: 0.86, just missed (1.93 in H57); sums unchanged, (1): right; all three: wrong.
+
+*What the miss says* (`campaigns/H62/rule_check.jl`, made after the result, so it changes nothing in the verdict). The correlation times are measured too short from 900 steps, hence the errors too small, also in chains that mix. The rule applied to pairs of synthetic chains (AR 1, stationary, 219 capacities, 900 steps):
+
+| chain | beyond 3 errors, mean | more than 3 of them | one beyond 4.5 | growth of the median time, mean; 90 % |
+|---|---|---|---|---|
+| time 25 | 3.0 | 37 % | 13 % | 1.26; 1.43 |
+| time 40 | 5.6 | 90 % | 40 % | 1.29; 1.47 |
+| half of the variance on 10, half on 80 | 5.7 | 83 % | 40 % | 1.37; 1.60 |
+
+So 6 capacities and a growth of 1.26 are what mixing chains with a time of some 40 steps would show; 1.60 is at the edge. With errors from means over batches, which need no correlation time, the differences are as large as chance makes them: rms 1.16 with 6 batches (Student: 1.12), 1.15 with 9 (1.07). The means of the two starts differ by 0.24 to 0.34 spreads per kind, less than the two halves of one run (0.3 to 0.5); the starts began 1.4 spreads apart. *Reading:* no sign that the starts stay apart, and no proof either: 900 steps are too short for a rule of this kind. More steps with a rule tested on synthetic chains beforehand would decide it.
+
 ### 1 730 nodes: the capacities arrive (E76, campaigns H59 and H61, 05:40)
 H59 stopped at its 500 steps without arriving (73 min, 122 GB); from its last state 49 more suffice (1 744 s on 32 cores, 153 GB, 15 223 iterations in 98 solves).
 
