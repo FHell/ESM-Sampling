@@ -1,0 +1,18 @@
+# Campaign H65 (docs/campaigns.md, row H65; docs/system/hpc.md)
+id = "H65"
+commit = "7590f11f2adbcd81175b6e9e4e54f62d60f331c3"
+created = "2026-12-25T08:34:47+01:00"
+code = "/p/projects/coen/esm/campaigns/H65/code"
+runs = "/p/tmp/hellmann/esm/runs/H65"
+archive = "/p/projects/coen/esm/archive/H65"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "What do blocks and zones leave at 1 730 nodes, and which steps should choose the blocks? (E76, X32)"
+design = "store_modes.jl steps=none on the copy of H61's record at round 100: line 1 groups of 64, 16 zones (107 iterations in H64), its outermost vectors; lines 2, 3 groups of 64, 128, 256 with blocks from the run's 24 steps, 24 more picked with these blocks and zones, all 365."
+rules = "docs/barrier_test.md, section X32 (above 80 iterations: export what is left)."
+list = "campaigns/H65/list.txt"
+inputs = "as H63"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H65"
+submit = """In the pinned code: sbatch --array=1-3 -c 32 --mem=200G --time=4:00:00 hpc/jobs/cpu_array.sbatch H65 campaigns/H65/list.txt     # 4160668"""
+estimates = "Half an hour to an hour each."
+analysis = "run.log; runs/E76/modes/left64, left128 (README.txt there)"
+collect = "bash hpc/collect.sh H65"
