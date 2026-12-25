@@ -1,0 +1,19 @@
+# Campaign H57 (docs/campaigns.md, row H57; docs/system/hpc.md)
+id = "H57"
+commit = "d1c4468ee8d8593db3bac9649ceb38f25fc76fba"
+created = "2026-12-25T03:11:38+01:00"
+code = "/p/projects/coen/esm/campaigns/H57/code"
+runs = "/p/tmp/hellmann/esm/runs/H57"
+archive = "/p/projects/coen/esm/archive/H57"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do few long capacity steps in log kappa mix the capacities at a fixed weather year? (E74, X17)"
+design = "capacity_steps.jl, 40 nodes x 365 days, 219 free capacities, beta 4e-5, r 1e-3, 20 rounds discarded + 3 for the prices, side check every 25 steps after the learning; starts E68 and big; 500 steps, learn 166; eps 0.1 (lines 1-2), then 0.2 (lines 3-4)."
+rules = "docs/barrier_test.md, sections on X17 (E74), amended before the data."
+list = "campaigns/H57/list.txt"
+inputs = "/p/tmp/hellmann/esm/runs/E68/free_n40_t24.jls (extract_c.jl, extract_capacity.jl), near_n40_T365_b1.jls (near_optimal.jl), both of E68"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H57"
+submit = """In the pinned code:
+  sbatch --array=1-2 -c 8 --time=5:00:00 hpc/jobs/cpu_array.sbatch H57 campaigns/H57/list.txt     # 4160195"""
+estimates = "18 s per step and 24 s per side check at 4 threads: about 2.7 h; 2.2 GB."
+analysis = "capacity_table.jl K_E68_e0.1_s1.jls K_big_e0.1_s1.jls"
+collect = "bash hpc/collect.sh H57"
