@@ -634,6 +634,21 @@ As X25 with 8 760 steps, $k=41$, two starts, 1 500 rounds. By node-steps some 15
 
 *Added before its data* (H65): (d) all reservoirs and pumped stores in one group, the others at most 16, 16 zones; (e) the others at most 64. *As a yardstick only: it names unit types (30 §30.11). The setting to use is one of the groups by coupling.* *Prediction:* (d) 25 to 50 iterations (60 %), within 1.3 times of the best with groups of 128 (65 %); groups of 128 chosen from all 365 steps below 45 (75 %). Start B at 1 730 nodes takes the setting with the fewest seconds per round.
 
+### X17, third run (H67): longer, with the learned direction
+**H62 judged** (2026-12-25, by its rule of steps 101 to 1 000): squared velocity right (0.97, 1.02); 6 of 219 capacities beyond 3 errors, 3 allowed; median time from all steps against the first half 1.60 and 1.26, 1.25 allowed. **Missed.** The rule was mine and too sharp for 900 steps: on synthetic chains without any fault the measuring session finds it missed in 37 % (time 25 steps) to 90 % (40 steps) of cases. That was seen after the data, so the verdict stays. My predictions: gas time (27, 18; one of two inside 25 to 60), distance of the gas means (0.86 GW, 0.8 predicted) nearly, sums and velocity right, all three points wrong.
+
+**Set-up.** Both starts from the last states of H62, 3 000 further steps. The sum of gas is replaced by the *first principal direction of the force in units of the spreads*, learned from H57 (steps 168 to 501) and H62 (101 to 1 000), all four runs together, each about its own mean, fixed before the run. Spreads $D$ and mixed coordinate as in H62. Step size $\varepsilon=0.1$ if the steepest frequency on that record, with the learned direction, is at most 1.1 times that with the sum by hand; else smaller by the ratio.
+
+**Rule** (errors from 10 batches of 300 steps; the measuring session first runs it on synthetic chains with times of 25, 40 and 60 steps and loosens a threshold *before the run* until a faultless pair passes in 95 %):
+1. mean squared velocity 1.00 ± 0.03 in both runs;
+2. starts agree: over the 219 capacities the root mean square of (difference / error) at most 1.25, none beyond 5;
+3. times: 90 % quantile of the gas units at most 100 steps; median over all capacities from 3 000 steps at most 1.25 times that from 1 500;
+4. the learned form does what the named one did: sums of all kinds within 3 errors of H62; median gas time in windows of 900 steps at most 1.3 times that of H62 (22).
+
+**Prediction.** Overlap of the learned direction with the sum of gas at least 0.97 (75 %). (1) 85 %, (2) 75 %, (3) 70 %, (4) 75 %, all four 45 %. Median gas time from all 3 000 steps 25 to 50 (65 %).
+
+**If it fails:** (1) smaller $\varepsilon$. (2) or (3) alone: the slowest direction of the positions says what is missing; no named cure. (4) alone: the direction needs more data or is not one direction; then widths from the curvature of the cost.
+
 ### X33. A new unit type, nothing else changed
 **Question.** Does the sampler survive a unit type it was not made for? (Added 2026-12-25 on the project owner's request, 30 §30.11.)
 
