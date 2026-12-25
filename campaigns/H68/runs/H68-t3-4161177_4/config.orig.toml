@@ -1,0 +1,13 @@
+# Campaign H68 (campaigns/H68/campaign.toml): weather year, 40 nodes x 3 h; the data file is given by data= of extract_series.jl.
+# barrier/scripts/extract_c.jl, run by barrier/scripts/stage_c.jl, which uses the directory of `out` only.
+out = "results/h68_n256_t3.h5"
+data = "data/processed/model256.h5"
+basis = "haar"
+measure = "physical"
+levels = [[10, 3], [40, 3]]
+init = "heuristic"
+use_bias = false
+weather_year = 2013             # the historical year of every size
+nchains = 4
+device_backend = "cpu"
+checkpoint_minutes = 10.0

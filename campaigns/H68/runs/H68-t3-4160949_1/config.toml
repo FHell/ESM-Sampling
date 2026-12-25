@@ -1,0 +1,15 @@
+init = "heuristic"
+measure = "physical"
+data = "data/processed/model256.h5"
+weather_year = 2013
+checkpoint_minutes = 10.0
+device_backend = "cpu"
+out = "/p/tmp/hellmann/esm/runs/H68/H68-t3-4160949_1/out.h5"
+cache_dir = "/p/tmp/hellmann/esm/cache"
+levels = [[10, 3], [40, 3]]
+use_bias = false
+basis = "haar"
+cache_mirror = "/p/projects/coen/esm/cache"
+nchains = 4
+stop_file = "/p/tmp/hellmann/esm/runs/H68/H68-t3-4160949_1/STOP"
+checkpoint = "/p/tmp/hellmann/esm/runs/H68/H68-t3-4160949_1/snapshot.h5"
