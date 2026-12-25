@@ -1417,3 +1417,21 @@ Proposal of the theory session after H64: all reservoirs and pumped stores (222 
 | 64 | 28, 0.44 s (1.02) | 14, 0.32 s (0.68) | 28, 1.9 s (4.3) | 20, 1.7 s (3.8) |
 
 **1 730 nodes: H66** (submitted; the same state as H63 to H65). *Candidates:* groups of 128 and 256 by coupling with the new factor, each with 0 and 16 zones, blocks from the run's steps and from all. *Yardstick only:* one block of all reservoirs and pumped stores and groups of 16 (d) or 64 (e). A block picked by the names of unit types is no setting for a run: nothing in the sampler may depend on a unit type's name (theory/30 §30.11, the user's words as passed on by the theory session: "if someone changes the model by adding another unit type. We don't want things to be fragile. So learned tuning is also okay."). *Predictions* (theory session, before the data): (d) with 16 zones 25 to 50 iterations (60 %), within 1.3 times those of the best groups of 128 (65 %); groups of 128 from all steps better than the 45 iterations from the run's (75 %; right, 42, seen in H65 after the prediction). *Rule for start B at 1 730 nodes:* groups of 128 or 256 by coupling with 16 zones, whichever takes the fewest seconds per round, set-up included; after that no further tuning of the solver.
+
+**Result of H66 (1 730 nodes, the same state, tol 0.03, 32 threads, second of two runs):** iterations, seconds of set-up and solve.
+
+| groups at most | blocks from | no zones | 16 zones |
+|---|---|---|---|
+| 128 by coupling | the run's 22 steps | 68, 13.6 s | 45, 11.5 s |
+| 128 by coupling | all 365 | 48, 13.1 s | 42, 13.0 s |
+| 256 by coupling | 22 | 63, 12.8 s | 43, 11.1 s |
+| **256 by coupling** | **all** | 38, 11.2 s | **30, 10.3 s** |
+| yardstick: one block by kind, others 16 | 22 | 69, 11.9 s | 50, 10.5 s |
+| the same | all | 61, 11.2 s | 47, 10.1 s |
+| yardstick: one block by kind, others 64 | 22 | 69, 11.8 s | 50, 10.6 s |
+| the same | all | 58, 12.7 s | 52, 13.0 s |
+
+- *Start B:* groups of at most 256 by coupling from all steps, 16 zones. The choice of the blocks takes 28 s once. It is as fast as the block by kind (within 3 %) without naming a type.
+- *Predictions:* (d) 50 iterations with the run's steps, 47 with all: right (25 to 50, at the edge); 1.11 times the best groups of 128: right (within 1.3).
+- The new factor takes the groups of 256 from 70.2 s to 10.3 s. What is left of the set-up is the stores' answers in the steps (4.1 to 4.6 s of some 5 s), nearly the same in every setting.
+- The run itself with its first setting needs 258 iterations on this state.
