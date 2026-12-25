@@ -125,6 +125,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_coldness.jl [SIZE ...]` | 30 §30.7: money per variable in units of the temperature on the real problem files | 0.5 min per size |
 | `scripts/check_path.jl DATA FACTOR Q` | 28 §28.3: near-optimal capacities of the real 40 nodes with the temperature lowered in stages (does not help) | 2–8 min, 4 threads |
 | `scripts/check_centre_start.jl DATA FACTOR [REL] [LAG] [old] [shed=MW]` | 28 §28.5: does a better start save Newton steps? (hardly, at 40 nodes) | 1–2 min, 4 threads |
+| `scripts/check_slow_scores.jl PROBLEM RUN_A RUN_B [DATA_DIR]` | 30 §30.4: are the slowest single scores slow, or spikes? three estimates of $\tau$ | 1–2 min |
 | `scripts/score_window.jl SIZE` | 22 §22.12: relaxation of the recorded capacity scores with a window that is long enough | 0.5–1.5 min |
 | `scripts/extract_levels.jl RUN DATA OUTDIR` | 18 §18.5: what the preconditioner has to solve, taken from the end state of a run | 1–2.5 min, 4 threads, up to 17 GB |
 | `scripts/check_far_start.jl "((D, eps, side), …)"` | 29 §29.11: far-apart starts by a mild tilt on the real 40 nodes; reads the states of H51 | 2 min per start, 4 threads |

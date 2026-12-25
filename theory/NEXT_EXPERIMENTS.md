@@ -605,7 +605,9 @@ The reference is a lower bound (its reservoirs may burn energy), so the true exc
 
 *Iterations, 2026-12-25, before the rounds at 256 nodes:* the 40 nodes of the series need 33 at `tol=0.03`; like for like 1.3 times X25's (18 §18.6), the same kind of slow directions. No reason to wait. Largest group 16 or 32 by seconds per round at 40 nodes, then the same at all sizes. *Prediction for 256 nodes:* 33 to 50 iterations (60 %); above 70 to be looked at before the long run. *Settled by seconds:* largest group 16, steps picked by the solver (0.30 s per round; 0.32 with 32; every 8th step 0.37 and 0.47). The prediction for 1 730 nodes below stands, but is now more likely too low than too high.
 
-*First size of the series, 40 nodes* (H60, 2026-12-25): 90 % quantile $20.4\pm2.6$ rounds, both starts agree in all 209 scores and 22 contrasts. So the rule below means at most 51 rounds at 256 and 1 730 nodes, and failure above 82.
+**Outcome at 40 and 256 nodes** (H60, 2026-12-25): *compatible by the rule.* 90 % quantile $20.4\pm2.6$ and $24.2\pm2.3$ rounds, ratio $1.19\pm0.19$ (limit 1.7). Both starts agree in all 209 and 1 143 scores and all contrasts; start B was far (7.8 to 18.7 spreads), 48 of 50 settling rounds accepted. *Predictions:* ratio 1.2 to 1.7 just missed, on the good side; iterations 33 to 50 right (46). The few scores with up to 399 rounds are spikes of the estimator (30 §30.4).
+
+*Before any round at 1 730 nodes* (H61 is in its set-up): the rule below means at most 51 rounds, and failure above 82. The prediction of 50 to 80 rounds below came from X25's numbers and stays on record; from the two sizes above I now expect **25 to 40** (60 %; a logarithm or a power give 28 to 29), 50 to 75 iterations (55 %).
 
 **Prediction.** 90 % quantile 50 to 80 rounds (55 %); iterations 25 to 50 (50 %); 4 to 10 s per round on 16 threads (60 %). **Rule** (a factor 43 in $N$; a logarithm or $N^{0.17}$ through today's numbers gives 1.7 to 1.9): *compatible* if at most 2.5 times the quantile at 40 nodes, *fails* above 4.
 
