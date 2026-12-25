@@ -1490,6 +1490,18 @@ Proposal of the theory session after H64: all reservoirs and pumped stores (222 
 - The new factor takes the groups of 256 from 70.2 s to 10.3 s. What is left of the set-up is the stores' answers in the steps (4.1 to 4.6 s of some 5 s), nearly the same in every setting.
 - The run itself with its first setting needs 258 iterations on this state.
 
+### Refused rounds in a row (`barrier/scripts/refusals.jl`, 2026-12-25)
+Refusal is a little more likely after a refusal; long rows are rare.
+
+| run | rounds | refused | after a refusal | longest row |
+|---|---|---|---|---|
+| H60, 40 nodes, A, B | 2 500 each | 0.062, 0.071 | 0.147, 0.113 (± 0.019) | 6, 3 |
+| H60, 256 nodes, A, B | 2 500 each | 0.088, 0.095 | 0.113, 0.071 | 5, 3 |
+| H53 A, H56 B, 256 nodes × 3 h | 2 500 each | 0.098, 0.098 | 0.135, 0.119 | 5, 10 |
+| H61, 1 730 nodes, A, still running | 738 | 0.099 | 0.192 ± 0.035 | 8 |
+
+Rows of five or more: none to two per run; 0.00 to 0.02 per run would be expected if rounds were independent. So there are single states from which several draws are refused.
+
 ### X34: levels of the hydrogen stores at 3-hour steps, with and without implied level limits (E77, campaign H68; stated before the data, 2026-12-25)
 **Why.** The capacity scores do not see that the levels of the hydrogen stores slow down with finer steps without the random pairs: median 120 rounds at daily steps (H45), 300 at 3 hours and the same coldness per coordinate (H51), 860 at 3 hours and β (H45); with `thin=5 kw=50` 44 instead of 860 (H47) (theory/31 §31.4, from the saved runs). H45 lines 17, 18 and H47 lines 9, 10 differ only in these two options (checked: list files, and no change of `barrier/src` or `stage_c.jl` between the two commits).
 
