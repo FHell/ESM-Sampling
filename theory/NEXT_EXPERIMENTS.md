@@ -699,6 +699,18 @@ As X25 with 8 760 steps, $k=41$, two starts, 1 500 rounds. By node-steps some 15
 
 **Rule.** *Taken* if (a) finishes and in (c) neither time nor mean iterations rise by more than 5 %. **When:** before the hourly runs at 1 730 nodes, where the dense answers are estimated at 113 of 285 GB; not urgent for the runs under way.
 
+*Outcome of (a) to (c), 2026-12-25 (implementing session; option `tiny=true`, off by default):* (a) 136 iterations, finished, no dense answers: right. (b) No solve at 400 (without: 1), iterations 164.1 and 164.4: right. (c) Solves at 400: 2 and 2, **wrong**; dense answers 6.8 GB → 0, right; time per round 5.4 → 3.9 s, right; mean iterations 39.1 → 45.2, 15 % more. **The rule above is not met, the option stays off.**
+
+*What the comparison in (c) could not tell.* The two chains part after a few rounds and meet different states; two solves at 400 iterations alone make up 8 of the 45. A solve that breaks off after one iteration lowers the mean. 100 rounds solved both ways from the same states (*looked at after (c)*): iterations 46.6 without, 45.2 with; not finished 9 and 2. But this gain comes from one stretch, rounds 68 to 81; elsewhere the two agree. And five versions of the option had been run on these 100 rounds. They decide nothing more.
+
+**Second and last test, fixed before the data (2026-12-25).** *Code frozen* as merged. New state: the latest record of H61 A in double precision; two new seeds, 150 rounds each. Every round is solved both ways from the same state and variables, the order of the two alternating from round to round. In the first run the chain goes on with the option, in the second without. Both runs together count.
+
+**Rule.** *Default from 1 000 nodes on* if all three hold: (1) iterations of all rounds divided by accepted rounds, with the option at most 1.05 times without; (2) solves not finished: not more with the option; (3) seconds per accepted round at most 1.05 times. Otherwise it stays off, and is used only where the dense answers do not fit in memory (the law is the same either way). No third test of this version.
+
+**Predictions** (theory session). (1) ratio 0.85 to 1.00 (60 %); (2) not finished at most half as many (60 %); solves at 400 the same both ways within 1 (70 %); all three conditions met (75 %). *Report also* the number of separate stretches with broken solves: events in one stretch are not independent.
+
+*The solves at 400 that break off both ways* (kept: `broke_on_30.jls`, `broke_on_33.jls`): cause open. *Guess, not tested:* the residual itself has no digits left. The largest weight there is $7\cdot10^{17}$; flows of $10^4$ MW are stored to about $10^{-12}$ MW, so the residual along such a limit is uncertain by up to about $10^{5\ldots6}$, and residuals of $10^4$ are what one sees. *Test:* at the last $f$ of that solve evaluate the rooms and the residual once with twice the digits and compare. If they differ by as much as the residual, the cure is to carry the rooms of these few limits with twice the digits, not a better preconditioner. If not, the groups of limits one by one, as in `scripts/check_broken_solve.jl`.
+
 **When to doubt the whole ladder:** if X25 shows rounds growing with coldness, or X29 a growth above 4. Then the first thing is the slowest score and the place where it sits, as for the pumped stores, not a larger machine.
 
 ## 4. Order
