@@ -1,0 +1,42 @@
+
+== n40_t24, form netG0.85W0.35nC4K16P0, k 32, reach 99  (/tmp/claude-3147/-p-projects-coen-esm/cadbb6e7-4f5e-5a79-b040-db61af26971f/scratchpad/h60)
+  seed 1: states A 440, B 440
+  group               n zero | mean score med, max   |         | noise sd: med, q90, max      | corr med/q90 at 10, 20, 50   | tau rounds: med, q90, max         | starts: share>3, n>5, largest
+  gas                40    0 |        2.6       2.94 |         |     0.99        1      1.1  | 0.12/0.18  0.06/0.09 -0.01/0.04 |  11.8  15.1±0.8   18.4 (gas n38) | 0.000 0 +2.2 (gas n3)
+  price              40    0 |       13.9       15.1 |         |      1.1      1.2      1.2  | 0.15/0.22  0.07/0.13  0.02/0.07 |  14.8  24.0±2.0   31.8 (price n38) | 0.000 0 -2.2 (price n29)
+  battery rating     40    0 |       1.15       1.28 |         |     0.25     0.26     0.27  | 0.17/0.22  0.06/0.10  0.00/0.06 |  12.7  17.6±2.5   22.2 (battery n25) | 0.000 0 +2.2 (battery n15)
+  battery energy     40    0 |       1.15       1.28 |         |     0.25     0.26     0.27  | 0.17/0.22  0.06/0.10  0.00/0.06 |  12.7  17.6±2.5   22.2 (battery n25) | 0.000 0 +2.2 (battery n15)
+  H2 rating          40    0 |       6.72       7.46 |         |      1.9      2.4      4.8  | 0.21/0.28  0.09/0.15 -0.02/0.06 |  14.5  24.9±22.3 399.4 (H2 n18) | 0.000 0 -2.5 (H2 n19)
+  H2 energy          40    0 |       1.05        1.2 |         |      1.2      1.4      1.4  | 0.18/0.23  0.08/0.13 -0.00/0.05 |  13.3  17.1±5.5   20.8 (H2 n34) | 0.000 0 -2.2 (H2 n9)
+  PHS rating         25    0 |       1.05       4.99 |         |     0.22      1.3      2.3  | 0.19/0.26  0.07/0.13  0.02/0.06 |  14.4  19.1±2.2   21.8 (PHS n11) | 0.000 0 +2.2 (PHS n3)
+  PHS energy         25    0 |       1.03       3.99 |         |     0.22        1      1.3  | 0.19/0.26  0.07/0.13  0.02/0.06 |  14.4  19.1±2.2   21.8 (PHS n11) | 0.000 0 +2.2 (PHS n3)
+  hydro rating       24    0 |       3.86        6.6 |         |      2.3      4.1      4.3  | 0.17/0.26  0.02/0.07 -0.01/0.09 |  11.4  24.3±50.5 283.5 (hydro n25) | 0.000 0 -1.8 (hydro n9)
+  hydro energy       24    5 |     0.0583       1.33 |         |     0.61      3.1      3.8  | -0.01/0.08 -0.01/0.03 -0.02/0.03 |   5.0   9.3±3.1   10.7 (hydro n2) | 0.000 0 +1.8 (hydro n5)
+  contrast gas       11    0 |     0.0598      0.368 |         |     0.49      0.8      1.1  | 0.11/0.13  0.03/0.08 -0.01/0.01 |   9.9  15.2±1.7   19.1 (gas cut11) | 0.000 0 +1.9 (gas cut13)
+  contrast price     11    0 |      0.613        3.8 |         |     0.54      0.9      1.1  | 0.16/0.18  0.07/0.11 -0.01/0.06 |  12.5  20.8±8.2   23.7 (price cut11) | 0.000 0 +2.3 (price cut4)
+  all scores        209    0 |       3.37       15.1 |         |      1.1      2.2      4.8  | 0.17/0.24  0.06/0.12  0.00/0.06 |  13.3  20.4±2.6  399.4 (H2 n18) | 0.000 0 -2.5 (H2 n19)
+  verdict seed 1: scores beyond 3: 0.0 % of 209, contrasts beyond 3: 0 of 22, beyond 5: 0  ->  mixing SHOWN
+    price cut11    tau   23.7 (without a fifth of the run: 17.6 to 36.6), starts +0.5 errors apart
+    price cut2     tau   20.8 (without a fifth of the run: 13.6 to 28.5), starts +0.3 errors apart
+    price cut8     tau   20.8 (without a fifth of the run: 13.6 to 28.5), starts +0.3 errors apart
+    gas cut11      tau   19.1 (without a fifth of the run: 16.7 to 19.6), starts +0.3 errors apart
+    price cut12    tau   15.5 (without a fifth of the run: 13.0 to 16.8), starts -0.6 errors apart
+    gas cut1       tau   15.2 (without a fifth of the run: 13.3 to 15.9), starts +0.5 errors apart
+    price cut1     tau   15.1 (without a fifth of the run: 13.7 to 15.9), starts +0.6 errors apart
+    gas cut12      tau   12.6 (without a fifth of the run: 10.8 to 13.7), starts -0.2 errors apart
+    price cut14    tau   12.5 (without a fifth of the run: 10.4 to 15.5), starts +1.2 errors apart
+    price cut13    tau   11.8 (without a fifth of the run: 10.5 to 12.7), starts +0.8 errors apart
+    gas cut2       tau   10.9 (without a fifth of the run: 9.3 to 13.1), starts -0.3 errors apart
+    gas cut8       tau   10.9 (without a fifth of the run: 9.3 to 13.1), starts -0.3 errors apart
+    price cut4     tau   10.7 (without a fifth of the run: 9.5 to 11.9), starts +2.3 errors apart
+    price cut10    tau   10.7 (without a fifth of the run: 9.5 to 11.9), starts +2.3 errors apart
+    gas cut13      tau    9.9 (without a fifth of the run: 8.7 to 11.0), starts +1.9 errors apart
+    price cut3     tau    9.9 (without a fifth of the run: 8.4 to 12.4), starts +0.8 errors apart
+    price cut9     tau    9.9 (without a fifth of the run: 8.4 to 12.4), starts +0.8 errors apart
+    gas cut14      tau    9.7 (without a fifth of the run: 9.0 to 10.0), starts +0.9 errors apart
+    gas cut4       tau    9.6 (without a fifth of the run: 8.9 to 10.8), starts +1.2 errors apart
+    gas cut10      tau    9.6 (without a fifth of the run: 8.9 to 10.8), starts +1.2 errors apart
+    gas cut3       tau    9.5 (without a fifth of the run: 8.8 to 10.6), starts +0.8 errors apart
+    gas cut9       tau    9.5 (without a fifth of the run: 8.8 to 10.6), starts +0.8 errors apart
+
+growth of the 90 % quantile of tau (mean over seeds; error: larger of seed spread and jackknife); a verdict needs an error below R/4

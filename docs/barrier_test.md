@@ -1304,3 +1304,25 @@ H59 stopped at its 500 steps without arriving (73 min, 122 GB); from its last st
 The fixed problem has 3 362 380 coordinates, 11 969 445 limits, β = 1.35e-3 (the coldness of the smaller sizes). Its smallest capacities are small: 1 020 of 1 721 gas units below 10 MW, 316 hydrogen stores below 1 MW. Start A runs (H61, line 2; k = 39, 2 500 rounds).
 
 **Rule for the 1 730 nodes** (X29, unchanged): with 20.4 rounds at 40 nodes, a 90 % quantile of at most 51 rounds is compatible with logarithmic growth, above 82 it fails.
+
+### Result of H60: 40 to 256 nodes, both mix, the rounds hardly grow (E76, 06:05)
+Tables `campaigns/H60/scores_n40_t24.txt`, `scores_n256_t24.txt` (states every 5 rounds from round 300, window 5); the slow contrasts by `slow.py` from the logs (every 10 rounds).
+
+| | 40 nodes | 256 nodes |
+|---|---|---|
+| coordinates | 106 945 | 560 275 |
+| correlation time of the scores, rounds: median | 13.3 | 15.8 |
+| the same, 90 % quantile | 20.4 ± 2.6 | 24.2 ± 2.3 |
+| scores beyond 3 errors between the starts | 0 of 209 | 0 of 1 143 |
+| contrasts beyond 3 errors | 0 of 22 | 0 of 26 |
+| start B, spreads from A's mean: hydro, pumped storage, gas | all contrasts 8.9 to 20.2 | 7.8, 11.2, 9.6 to 18.7 |
+| settling rounds accepted; rounds accepted, A and B | 49 of 50; 0.94, 0.93 | 48 of 50; 0.91, 0.91 |
+| iterations per solve, A and B | 33.6, 34.9 | 46.7, 45.2 |
+| seconds per round (threads), memory | 0.31 (8), 2.1 GB | 1.08 (16), 6.3 GB |
+| pumped storage pattern, correlation time in rounds, A and B | 61, 90 | 104, 54 |
+| yearly hydrogen pattern | 127, 64 | 47, 132 |
+
+- **By the rule: compatible with logarithmic growth.** Ratio of the quantiles 1.19 ± 0.19 (limit 1.7) at 5.2 times the coordinates. Both starts agree at both sizes: mixing shown.
+- *Iterations* grow by 1.35 (*prediction* 33 to 50 right; the predicted ratio 1.2 to 1.7 is met at its lower end). So the time of a round per coordinate grows by the solves, not by the number of rounds.
+- *Exceptions:* a few scores of single plants are far slower, at both sizes (largest 399 rounds, hydrogen at node 18, and 335, hydrogen at node 186; some reservoirs near 300). They agree between the starts, but 2 200 rounds hold only some 7 independent values of them. Too noisy to say whether they grow.
+- *Flat valleys* (the second goal): the seasonal patterns of pumped storage and hydrogen relax within about 50 to 130 rounds at both sizes; the starts agree within 2.3 errors.
