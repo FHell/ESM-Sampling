@@ -55,7 +55,7 @@ The list from before that check:
 
 ## 4. Open problems, by importance
 
-*2026-12-25: new handle on A, [31](31_crowding.md): rounds at most $ek\Lambda$, $\Lambda$ the largest eigenvalue of the correlations between limits. Bounded for one balance, for trees of lines, for one store with any prices (weakened level limits). Left: a bound on the responses on a mesh with several stores.*
+*2026-12-25: new handle on A, [31](31_crowding.md): rounds at most $ek\Lambda$, $\Lambda$ the largest eigenvalue of the correlations between limits. Bounded for one balance, for trees of lines, for one store with any prices if level limits get no variable. Refereed. Left: a version that ignores rare tilts and rare states ($\Lambda$ can be a factor $T$ too large), then responses on a mesh with several stores.*
 
 **A. The flat density on a grid times time.** *Is there a constant, at most logarithmic in $T$ and $N$, with* $\mathrm{Var}f\le c_*\,\mathbb E\nabla f^\top G^{-1}\nabla f$, $G=\sum_aa_aa_a^\top/u_a^2$, *for the dispatch at $b=0$?* Then the rounds of 08 work without changing the ensemble.
 - Known: $c_*\le16m$ for every polytope (useless); at least about 4.
