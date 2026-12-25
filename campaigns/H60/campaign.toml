@@ -1,0 +1,23 @@
+# Campaign H60 (docs/campaigns.md, row H60; docs/system/hpc.md)
+id = "H60"
+commit = "89ca26cf7b7f4906f394b4f9c1be76be83a12c0e"
+created = "2026-12-25T04:17:57+01:00"
+code = "/p/projects/coen/esm/campaigns/H60/code"
+runs = "/p/tmp/hellmann/esm/runs/H60"
+archive = "/p/projects/coen/esm/archive/H60"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do the rounds grow from 40 to 256 nodes with one recipe at near-optimal capacities, from far-apart starts? (E76, first two sizes of X29)"
+design = "stage_c.jl, 24 h, 2013, problems of H58, k 32 and 35, blocks by coupling at the solver's steps, tol 0.03, starts from the centre (A) and from the tilted centre (B)."
+rules = "docs/barrier_test.md, section on H60, stated before the data."
+list = "campaigns/H60/list.txt"
+create = """ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H60. Problems, for "40 3.97" and "256 20.9" as s f:
+  julia --project=. barrier/scripts/fix_capacities.jl D/free_${s}_t24.jls /p/tmp/hellmann/esm/runs/E76/h58/near_n${s}_T365_b$f.jls D/fixed_${s}_t24.jls, D = /p/projects/coen/esm/campaigns/H58/data"""
+submit = """In the pinned code, J=hpc/jobs/cpu_array.sbatch L=campaigns/H60/list.txt R=/p/tmp/hellmann/esm/runs/H60:
+  sbatch --array=1 -c 8 --time=4:00:00 $J H60 $L     # 4160254
+  sbatch --array=2 -c 16 --time=8:00:00 $J H60 $L     # 4160255
+  links to A's run directories, read by B: ln -s $R/H60-n40_t24-<job>_1 $R/A40; ln -s $R/H60-n256_t24-<job>_2 $R/A256
+  sbatch --dependency=afterok:<A40> --array=3 -c 8 --time=4:00:00 $J H60 $L     # 4160256
+  sbatch --dependency=afterok:<A256> --array=4 -c 16 --time=8:00:00 $J H60 $L     # 4160257"""
+estimates = "A quarter to half an hour at 40 nodes, 1.5 to 2.5 h at 256, each start."
+analysis = "arms.sh OUT; scores_c.jl OUT data=... every=5 window=5 list=1; table_r.jl"
+collect = "bash hpc/collect.sh H60"
