@@ -26,7 +26,7 @@ function pair(files, burn)
 end
 let a = copy(ARGS); burn = !isempty(a) && tryparse(Int, a[1]) !== nothing ? parse(Int, popfirst!(a)) : 300; dir = isempty(a) ? "/p/tmp/hellmann/esm/runs/H35" : a[1]; form = length(a) > 1 ? a[2] : ""; G = Dict{Any,Dict{Int,Dict{String,String}}}()
     for (p, _, q) in walkdir(dir), f in q
-        m = match(r"^C_([AB])_k([\d.]+)_np1_s(\d+)(net)?(?:L(\d+|r[\d.]+)|G([\d.]+T?D?(?:W[\d.]+n?(?:[tsa][pm])?)?(?:Z[\d.]+)?(?:C\d+)?(?:K\d+H?)?(?:Q\d+)?(?:P0)?))_(n\d+_t\d+)\.jls$", f); m === nothing && continue
+        m = match(r"^C_([AB])_k([\d.]+)_np1_s(\d+)(net)?(?:L(\d+|r[\d.]+)|G([\d.]+T?D?(?:W[\d.]+n?(?:[tsa][pm])?)?(?:Z[\d.]+)?(?:C\d+)?(?:K\d+H?)?(?:Q\d+)?R?(?:P0)?))_(n\d+_t\d+)\.jls$", f); m === nothing && continue
         isempty(form) || (m[4] === nothing ? "burn" : "net") == form || continue; way = m[6] !== nothing ? "alpha $(m[6])" : m[5][1] == 'r' ? String(m[5]) : parse(Int, m[5])
         get!(get!(get!(G, (m[7], parse(Float64, m[2]), way), Dict()), parse(Int, m[3]), Dict()), String(m[1]), joinpath(p, f))
     end

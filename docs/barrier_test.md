@@ -1578,7 +1578,7 @@ Kept states, every 2nd round; the first fifth (levels) or none (scores) left out
 - *Guess:* much of the loss comes from the refusals, which turn the reflected motion back; with `thin=6 kw=72` they fall from 0.18 to 0.10 (below). Whether its scores stay within 1.5 times has not been measured.
 
 ### X36: tiny rooms as a correction in the step's factor (`cg=(; tiny=true)`; theory/31 §31.17, Lemma 55; 2026-12-25, 21:00)
-In a step with a pivot below 1e-9 of its diagonal the limits with several coordinates at the lost pivots, and at small pivots before them in the elimination tree, are capped until no pivot is below 1e-9; they come back exactly by Lemma 55, and the capped matrix is factored with twice the digits. **Rule missed by the letter, so the option is off by default** and `stage_c.jl` has no switch for it yet. Off, the states are those of before to the last bit (40 and 256 nodes).
+In a step with a pivot below 1e-9 of its diagonal the limits with several coordinates at the lost pivots, and at small pivots before them in the elimination tree, are capped until no pivot is below 1e-9; they come back exactly by Lemma 55, and the capped matrix is factored with twice the digits. **Taken after the second test (below):** `stage_c.jl tiny=auto` is on from 1 000 nodes on, `on` and `off` set it by hand; in the library it is off by default. The first test missed its rule by the letter. Off, the states are those of before to the last bit (40 and 256 nodes).
 
 | | without | with | predicted |
 |---|---|---|---|
@@ -1605,7 +1605,7 @@ In a step with a pivot below 1e-9 of its diagonal the limits with several coordi
 | seconds / accepted round | 5.26; 3.59 | 5.89; 2.76 | 5.52; 3.17: **0.57** | at most 1.05: holds |
 | separate stretches with broken solves | 3; 2 | 2; 0 | 5; 2 | reported |
 
-- **All three points hold**, so by the rule the option becomes the default from 1 000 nodes on; judged by the theory session.
+- **All three points hold**, so the option is the default from 1 000 nodes on (confirmed by the theory session, theory/NEXT_EXPERIMENTS.md, X36). The threshold has no reason in the mathematics; 100 paired rounds at 40 nodes and 3 hours are to show whether it can go.
 - The size of the gain comes largely from one stretch: in run 1 the chain without the option stays from round 75 on where most of its solves break off, 42 in 76 rounds; 26 of these 76 draws are accepted, 67 with the option from the same states. Run 0 alone gives 0.94 in iterations and 0.68 in seconds, and holds as well.
 - Three solves of run 0 break off both ways (two at 400 iterations, one after 5): the open cause.
 - *Predictions:* ratio of the iterations 0.85 to 1.00: wrong (0.78, better); unfinished at most half: right; solves at 400 the same within 1: wrong (5 without, 2 with); all three points: right.
