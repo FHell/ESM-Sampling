@@ -6,6 +6,9 @@
 # its variable cost and the dump's price on all it could give (`cost` in `free_system`).
 # The coordinates of the chain are y = log kappa, for every capacity (theory/27: next to capacity 0 the force on kappa grows like r T / kappa, in y it stays bounded): density of y ~ kappa exp(-U), force on y
 #       r kappa (s - beta K') + 1.
+# With w (theory session after H57): z = w log(exp(kappa / w) - 1) instead, log kappa near zero and kappa above w = 1 / (r beta capital cost); g = dkappa/dz = 1 - exp(-kappa / w), force on z: g r (s - beta K') + (1 - g) / w.
+# With q, rho: z moves by L v = D (v - (1 - rho) q (q.v)) in place of D v, D the widths, and v gets L'f: the sum of the capacities of one kind, along which the prices are steep (their exchange costs next to nothing),
+# has a width of its own, rho |D a| (q = D a / |D a|, a = 1 for this kind). Any fixed L leaves the law as it is.
 # Here -dU/dkappa = r (s - beta K'), s = d log Z / d kappa = mean over rho of sum h_a lam_a, lam_a = k rho_a (1 - rho_a u_a(xh)), xh the mean of the round's Gaussian (theory/23, Prop. 20).
 # The walls that stand for the kinks do not depend on a capacity (no inflow), so they are more limits of the Gaussian, with h = 0.
 #
@@ -75,14 +78,27 @@ mutable struct LongSteps
     kap::Vector{Float64}; v::Vector{Float64}; sig::Vector{Float64}; force::Vector{Float64}
     x::Vector{Float64}; u::Vector{Float64}; p::Vector{Float64}
     step::Int; Ks::Vector{Vector{Float64}}; Fs::Vector{Vector{Float64}}; info::NamedTuple      # capacities and forces of all steps
+    w::Vector{Float64}; q::Vector{Float64}; rho::Float64      # empty: log kappa; one width per capacity
 end
 "A Gaussian round and the solver of the centres on one set of factors. x0: a point strictly inside at capacities c (order of the polytope). region: as in `Cheap`, or blocks."
-function LongSteps(F::FreeDispatch, c, x0; k=32, alpha=0.85, tol=0.1, region=4, acc=1e-3, r=1e-3, eps=0.1, gamma=1.0, relax=3, calm=0, learn=166, seed=1, stop=0.3, along=false, ntask=Threads.nthreads())
+function LongSteps(F::FreeDispatch, c, x0; k=32, alpha=0.85, tol=0.1, region=4, acc=1e-3, r=1e-3, eps=0.1, gamma=1.0, relax=3, calm=0, learn=166, seed=1, stop=0.3, along=false, w=Float64[], ntask=Threads.nthreads())
     sys = F.R.sys; P = weigh(sys, "zero"); P = Polytope(P.A, constants!(copy(F.a00), F, c), P.c, P.b, P.beta); lp = LocalPlan(sys, P); pl = lp.pl; C = Chain(lp, x0; k, seed, ntask, shifts=level_shifts(sys)); PM = PairMoves(pl, sys.lines)
     G = Gauss(C; alpha, lines=reduce(vcat, PM.groups), sys, cg=(; tol, region)); n, m = length(C.x), length(C.u); V = Centring(C, G.cg.P, G.cg.B, ntask, 0.0, acc, 5, 2000, ones(Bool, m), zeros(n), zeros(n), zeros(n), zeros(m), zeros(m), Int[], 0, 0, 0, (NaN, NaN), zeros(2))
     d = F.R.d; nk = length(F.caps); lo, hi, cost = (Float64[q[f] for q in F.caps] for f in (:lo, :hi, :cost)); beta = P.beta; lo = max.(lo, 0.1); all(lo .< hi) || error("a free capacity without room"); c = inside(c, lo, hi); sig = 0.3 .* min.(1, 1 ./ (r * beta .* cost .* c)); v = randn(keyed(seed, 0, 1 << 25, 1), nk)
-    L = LongSteps(F, G, V, r, eps, gamma, relax, calm, learn, seed, stop, along, lo, hi, beta * d.dt * (d.c_shed + 20 * 160), 10 * sqrt(k), c, v, sig, zeros(nk), copy(C.x), copy(C.u), 1 ./ C.u, 0, Vector{Float64}[], Vector{Float64}[], (;))
+    L = LongSteps(F, G, V, r, eps, gamma, relax, calm, learn, seed, stop, along, lo, hi, beta * d.dt * (d.c_shed + 20 * 160), 10 * sqrt(k), c, v, sig, zeros(nk), copy(C.x), copy(C.u), 1 ./ C.u, 0, Vector{Float64}[], Vector{Float64}[], (;), w, Float64[], 1.0)
     return L
+end
+"the coordinate of the chain at capacities c, and back; per MW"
+place(w, c) = isempty(w) ? log.(c) : c .+ w .* log.(-expm1.(-c ./ w))
+capacity(w, z) = isempty(w) ? exp.(z) : [z[i] > 0 ? z[i] + w[i] * log1p(exp(-z[i] / w[i])) : w[i] * log1p(exp(z[i] / w[i])) for i in eachindex(z)]
+"force on the coordinate from the force f on the capacities"
+on_place(w, c, f) = isempty(w) ? c .* f .+ 1 : (g = -expm1.(-c ./ w); g .* f .+ (1 .- g) ./ w)
+"L v and L'f"
+stride_(L::LongSteps, v) = isempty(L.q) ? L.sig .* v : L.sig .* (v .- (1 - L.rho) * dot(L.q, v) .* L.q)
+pull(L::LongSteps, f) = (u = L.sig .* f; isempty(L.q) ? u : u .- (1 - L.rho) * dot(L.q, u) .* L.q)
+"widths D for the whole run, and the width `own` (MW) for the sum of the capacities of kind `kind` (own = 0: none)"
+function set_widths!(L::LongSteps, D, kind="gas", own=0.0)
+    L.sig .= D; a = [Float64(q.carrier == kind) for q in L.F.caps]; u = D .* a; L.q = own > 0 ? u ./ norm(u) : Float64[]; L.rho = own > 0 ? own / norm(u) : 1.0; return L
 end
 "a start: at least 1 MW, within the bounds"
 inside(c, lo, hi) = clamp.(max.(c, 1.0), max.(lo, 0.1), hi)
@@ -115,7 +131,7 @@ function price_round!(L::LongSteps)
     G = L.G; S = G.cg; step!(G); lam = zeros(length(G.C.u)); lp = G.C.pl.lperm; @inbounds for a in eachindex(lam); lam[lp[a]] = S.e[a] / 2; end
     return price_sums(L.F, lam, L.kap; L.big, L.small)
 end
-"Centre at capacities c, exact rounds from there, the force on their logarithms: r c (mean of the price sums - beta K') + 1. Fills L.info."
+"Centre at capacities c, exact rounds from there, the force on their coordinates from the mean of the price sums (`on_place`). Fills L.info."
 function force!(L::LongSteps, c)
     G = L.G; x, u = L.x, L.u; t1 = @elapsed q = jump!(L, c); theta = 0.0; n = length(c); s2, s, cut, hit = zeros(n), zeros(n), zeros(n), zeros(Int, n); its = Int[]; ok = Bool[]; fix = 0.0; beta = G.C.pl.P.beta
     t2 = @elapsed begin
@@ -125,18 +141,32 @@ function force!(L::LongSteps, c)
         end
     end
     L.relax == 0 && (lam = zeros(length(L.p)); lam[G.C.pl.lperm] .= L.p; (s, cut, hit) = price_sums(L.F, lam, c; L.big, L.small))
-    L.force = L.r .* c .* (s .- beta .* L.F.K) .+ 1; noise = L.relax > 1 ? sqrt.(max.(s2 .- s .^ 2, 0.0) .* (L.relax / (L.relax - 1))) : fill(NaN, n)      # of one round
+    L.force = on_place(L.w, c, L.r .* (s .- beta .* L.F.K)); noise = L.relax > 1 ? sqrt.(max.(s2 .- s .^ 2, 0.0) .* (L.relax / (L.relax - 1))) : fill(NaN, n)      # of one round
     L.info = (; theta, q.steps, drag=q.its, q.halved, its, ok, fix, s, noise, cut, hit, cost=total_cost(L.F, coordinates(G.C), c), seconds=(t1, t2)); return L.force
 end
 "coordinates and velocities turned round at the bounds"
 function reflect!(c, v, lo, hi)
     @inbounds for i in eachindex(c); while !(lo[i] <= c[i] <= hi[i]); c[i] = 2(c[i] < lo[i] ? lo[i] : hi[i]) - c[i]; v[i] = -v[i]; end; end; return c
 end
-"One capacity step in y = log kappa: half kick, half way, friction and noise, half way, reflection, centre and prices at the new capacities, half kick. noise = false: neither friction nor noise (tests)."
+"""
+The coordinates y moved by L v for the time T, with v turned round at the bounds, one after the other in the order in which the path meets them: row l of L (l = e_i - (1 - rho) q_i q, without its factor D_i),
+v <- v - 2 l (l.v) / |l|^2, which keeps |v| and turns the velocity of coordinate i. With a width for a sum this changes the way of the others too, so turning round one coordinate afterwards would not be exact.
+"""
+function drift!(L::LongSteps, y, T)
+    lo, hi = place(L.w, L.lo), place(L.w, L.hi)
+    for hit in 1:10^5
+        dy = stride_(L, L.v); t = T; at = 0
+        for i in eachindex(y); dy[i] == 0 && continue; ti = max(0.0, ((dy[i] > 0 ? hi[i] : lo[i]) - y[i]) / dy[i]); ti < t && ((t, at) = (ti, i)); end
+        y .+= t .* dy; T -= t; at == 0 && return y; y[at] = dy[at] > 0 ? hi[at] : lo[at]
+        l = isempty(L.q) ? zeros(length(y)) : -(1 - L.rho) * L.q[at] .* L.q; l[at] += 1; L.v .-= 2dot(l, L.v) / dot(l, l) .* l
+    end
+    error("drift!: too many reflections")
+end
+"One capacity step in y = log kappa (or z, with w): half kick, half way, friction and noise, half way, reflection, centre and prices at the new capacities, half kick. noise = false: neither friction nor noise (tests)."
 function capacity_step!(L::LongSteps; noise=true)
-    h = L.eps / 2; L.step += 1; L.v .+= h .* L.sig .* L.force; y = log.(L.kap) .+ h .* L.sig .* L.v
+    h = L.eps / 2; L.step += 1; L.v .+= h .* pull(L, L.force); y = place(L.w, L.kap); one_ = isempty(L.q); one_ ? (y .+= h .* L.sig .* L.v) : drift!(L, y, h)
     noise && (o = exp(-L.gamma * L.eps); L.v .= o .* L.v .+ sqrt(1 - o^2) .* randn(keyed(L.seed, L.step, 1 << 25, 1), length(y)))
-    y .+= h .* L.sig .* L.v; reflect!(y, L.v, log.(L.lo), log.(L.hi)); force!(L, clamp.(exp.(y), L.lo, L.hi)); L.v .+= h .* L.sig .* L.force
+    one_ ? (y .+= h .* L.sig .* L.v; reflect!(y, L.v, place(L.w, L.lo), place(L.w, L.hi))) : drift!(L, y, h); force!(L, clamp.(capacity(L.w, y), L.lo, L.hi)); L.v .+= h .* pull(L, L.force)
     push!(L.Ks, copy(L.kap)); push!(L.Fs, copy(L.force)); L.step <= L.learn && L.step % 10 == 0 && widths!(L); return L
 end
 "sigma = min[(spread of log kappa / spread of the force)^1/2, 2 / |mean force|, log(hi / lo) / 3] over the later half of the steps so far"

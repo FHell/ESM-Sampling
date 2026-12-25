@@ -1269,3 +1269,25 @@ A constant error of a price sum is the same as a lower capital cost, so neither 
 - **Why:** gas capacity can move between nodes at almost no cost. The sum of gas has a spread of 3.4 GW, the single spreads added in squares give 9.8 GW. In units of the learned widths the joint record has directions with spreads of 13.5, 9.7, 7.9, 7.8, ..., all mostly gas against gas; friction 1 makes the chain diffuse along them, some 100 steps for the first even at the best friction and over 1 000 at the present one (estimate for a Gaussian). One width per capacity cannot see this.
 - *Predictions* (theory session): 200 to 700 rounds for the median (55 %) just wrong, 730 and 790; at least one capacity above 1.2 in v² (60 %) right; both starts agree (65 %) wrong for single units, right for the sums.
 - *Next:* widths for directions in place of single capacities, asked of the theory session. No larger grid with moving capacities before that. The runs at ε = 0.2 wait for it.
+
+### X17: a width of its own for the sum of the gas capacities, and a coordinate linear above 0.6 GW: settings and rule, stated before the data (E74, theory session after H57, campaign H62, 05:32)
+**What was wrong with H57's step.** The prices hold the *sum* of the gas capacities tightly; the exchange between nodes they leave nearly free. One width per capacity has to respect the sum and is then far too small for the exchange. The logarithm adds to it: at 5 GW its natural width is that of 0.6 GW.
+
+**The new step** (`barrier/src/longstep.jl`, options `coordinate= widths= own=` of `capacity_steps.jl`).
+- Coordinate $z$ with $\kappa = w\log(1+e^{z/w})$, $w_i = 1/(r\beta K_i)$, $K_i$ the capital cost: $w\log(\kappa/w)$ well below $w$, $\kappa$ itself above (gas: $w$ = 0.57 GW). Force on $z$: $g\,r(s-\beta K')+(1-g)/w$ with $g = 1-e^{-\kappa/w}$.
+- Widths $D$ fixed for the whole run (`learn=0`): the spread of $z$ over the states of steps 168 to 500 of both runs of H57 taken together, so that the distance between the two runs counts as width; for gas one common value, their root mean square: 1.94 GW.
+- $\dot z = Lv$ with $Lv = D(v-(1-\rho)q\,(q\cdot v))$, $q = Da/|Da|$, $a = 1$ for gas: the sum of the gas capacities has the width 1.1 GW, $\rho$ = 0.090. Any fixed $L$ leaves the law as it is. The reflection at the bounds is done event by event, since it now turns other velocities too.
+- ε = 0.1, friction 0.5 (before 1), 20 + 3 rounds, side checks every 25 steps as before.
+- *Tests without a dispatch* (`runtests.jl`, "moving capacities"): with ρ = 1 the same as the step of H57, to round-off; the sum of the gas moves with its own width; the step returns to its start when the velocity is turned round, bounds included.
+- *Trial, 5 steps:* 28 steps of the drag per capacity step (H57 27), 16.5 s per step on 4 threads, squared velocity 0.96 to 1.01.
+
+**Run.** Both starts go on from H57's last states with new velocities, 1 000 steps each.
+
+**Rule** (theory session), counted over steps 101 to 1 000:
+1. squared velocity 1.00 ± 0.05 overall; capacities above 1.2 are listed;
+2. at most 3 of the 219 capacities more than three errors apart between the starts, none beyond 4.5 (errors with the correlation times);
+3. gas: 90 % quantile of the correlation times at most 100 steps, and their median from all steps at most 1.25 times that from the first half.
+
+All three: X17 passes at 40 nodes. (1) fails: ε is halved first. (2) or (3) fails with (1) right: the full curvature of the prices is next.
+
+**Predictions** (theory session). Median correlation time of gas 25 to 60 steps (65 %); root mean square difference of the gas means between the starts at most 0.8 GW, from 1.93 (70 %); sums unchanged (90 %); (1) holds (75 %); all three (55 %).
