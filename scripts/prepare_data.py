@@ -70,6 +70,11 @@ def parse_args():
     p.add_argument("--network", default="",
                    help="composed PyPSA-Eur electricity network (resources/<run>/networks/composed_<year>.nc); "
                         "default: the carbon_management example in --raw")
+    p.add_argument("--min-reservoir-hours", type=float, default=0.0,
+                   help="with --network: a reservoir (hydro) with fewer hours is no store, its inflow becomes run of river; "
+                        "0: the earlier rule, reservoirs below 0.5 h are left out with their inflow")
+    p.add_argument("--min-potential", type=float, default=0.0,
+                   help="leave out gas units and new stores whose upper bound (--kbar-dispatch) is below this, MW")
     p.add_argument("--pypsa-series", action="store_true",
                    help="with --network: the weather is the network's own time series (renewable p_max_pu per "
                         "generator row, nodal loads) as one weather year at its snapshots, instead of NASA POWER "
@@ -341,6 +346,16 @@ def extract_network_elec(n, countries, a):
     for (nd, kind), df in su[su.carrier.isin(["PHS", "hydro"])].groupby(["bus", "carrier"]):
         p = df.p_nom.sum()
         hours = float((df.max_hours * df.p_nom).sum() / p) if p > 0 else 0.0
+        if kind == "hydro" and p >= 1.0 and hours < a.min_reservoir_hours:
+            print(f"  reservoir at {nd}: {p:.0f} MW, {hours:.2f} h: run of river with its inflow")
+            ror = next((c for c in gens if c["node"] == nd and c["carrier"] == "ror"), None)
+            if ror is None:
+                gens.append(dict(node=nd, carrier="ror", weather="", invest=False, kbar=p, k=p, capex=0.0, mc=0.0,
+                                 avail=a.hydro_inflow_cf, cf_target=np.nan))
+            else:                      # one unit per node: the mean output is kept
+                k = ror["k"] + p
+                ror.update(avail=(ror["avail"] * ror["k"] + a.hydro_inflow_cf * p) / k, k=k, kbar=k)
+            continue
         if p < 1.0 or hours < 0.5:
             continue
         stores.append(dict(node=nd, carrier=kind, invest=False, kbar=p, k=p, hours=hours,
@@ -640,6 +655,10 @@ def main():
         for c in lst:
             if np.isnan(c["kbar"]):
                 c["kbar"] = a.kbar_dispatch * peak[nodes.index(c["node"])]
+    small = [c for lst in (gens, stores) for c in lst if c["invest"] and c["kbar"] < a.min_potential]
+    if small:
+        print("left out, upper bound below %g MW:" % a.min_potential, *(f"{c['carrier']} at {c['node']} ({c['kbar']:.3g})" for c in small))
+        gens, stores = ([c for c in lst if not (c["invest"] and c["kbar"] < a.min_potential)] for lst in (gens, stores))
 
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with h5py.File(a.out, "w") as f:
