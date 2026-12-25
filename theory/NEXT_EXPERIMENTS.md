@@ -728,6 +728,23 @@ The sharper thresholds are met as well, so loosening them did not decide the res
 
 **Predictions** (theory session). (1) ratio 0.85 to 1.00 (60 %); (2) not finished at most half as many (60 %); solves at 400 the same both ways within 1 (70 %); all three conditions met (75 %). *Report also* the number of separate stretches with broken solves: events in one stretch are not independent.
 
+**Outcome of the second test, 2026-12-25 (job 4163413; sums computed again here from the two output files): all three conditions hold. The option is taken: default from 1 000 nodes on.**
+
+| both runs, 300 rounds | without | with | ratio (allowed) |
+|---|---|---|---|
+| (1) iterations per accepted round | 45.9 | 36.0 | 0.78 (1.05) |
+| (2) solves not finished | 46 | 3 | not more |
+| (3) seconds per accepted round | 5.52 | 3.17 | 0.57 (1.05) |
+| separate stretches with broken solves | 5 | 2 | reported |
+
+*Predictions:* ratio 0.85 to 1.00 wrong (better); unfinished at most half right; solves at 400 the same within 1 wrong (5 and 2); all three met right.
+
+*What carries the result.* (a) Where nothing breaks, the option does nothing: in run 0, 146 rounds with 33.6 iterations both ways and the same draws accepted. The saving in time there comes from the dense answers that are no longer needed. (b) The rest is one stretch: in run 1, whose chain goes on *without*, 42 of the 76 solves from round 75 on break off, and 26 of 76 draws are accepted against 67 from the same states. One event, not 42. *Guess:* it lasts because a refused draw leaves the chain where the solves break. That slows the chain and does not change its law.
+
+*H61, start A* (refusals and iterations only, no scores looked at): not trapped. 0.90 accepted over 2 031 rounds, at most 8 refusals in a row, no solve ended after 8 iterations or fewer; 73 reached 400, of which 49 were accepted all the same. It runs with an older form of the solver without zones (median 265 iterations, about 30 with zones). Start B with zones and the option has the same law, so the rule of X29 stays; report the times of A and B singly as well.
+
+*The threshold of 1 000 nodes* is what the rule said and has no reason in the mathematics: the option acts only in steps that lose digits, whatever the size, and in the first test's 300 rounds at 40 nodes and 3 hours it did no harm. After H69, drop it if 100 paired rounds at 40 nodes and 3 hours show the same iterations within 2 % where nothing breaks. H69 itself stays as submitted.
+
 *The solves at 400 that break off both ways* (kept: `broke_on_30.jls`, `broke_on_33.jls`): cause open. *Guess, not tested:* the residual itself has no digits left. The largest weight there is $7\cdot10^{17}$; flows of $10^4$ MW are stored to about $10^{-12}$ MW, so the residual along such a limit is uncertain by up to about $10^{5\ldots6}$, and residuals of $10^4$ are what one sees. *Test:* at the last $f$ of that solve evaluate the rooms and the residual once with twice the digits and compare. If they differ by as much as the residual, the cure is to carry the rooms of these few limits with twice the digits, not a better preconditioner. If not, the groups of limits one by one, as in `scripts/check_broken_solve.jl`.
 
 **When to doubt the whole ladder:** if X25 shows rounds growing with coldness, or X29 a growth above 4. Then the first thing is the slowest score and the place where it sits, as for the pumped stores, not a larger machine.
