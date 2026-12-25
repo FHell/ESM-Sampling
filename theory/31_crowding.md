@@ -498,7 +498,7 @@ Added 2026-12-25. *Question:* everything above assumes an exact draw of the stat
 
 | | without | with `thin=5 kw=50` |
 |---|---|---|
-| rounds that end without a usable solve (counted in the log) | 43 | 158, most of them in rounds 500 to 630 |
+| rounds that end without a usable solve (counted in the log) | 43 | 158, about half of them in rounds 500 to 630 |
 | solve finished, but 1 to 5 limits missed by the draw | 0.062 | 0.134 |
 
 - *The first cause is numerical,* not a matter of this section: in the bad stretch many solves break off after 1 to 5 iterations, and 26 refusals in a row belong to it. The implementing session has since changed how blocks that do not factor are treated.
@@ -509,7 +509,7 @@ Added 2026-12-25. *Question:* everything above assumes an exact draw of the stat
 | daily | 5, 50 | 58 000 | 0.1 to 0.25 | 0 of 1 600 | 0.72, 0.10 |
 | 3 hours | 5, 50 | 618 000 | 3.4 | **0.077** | 0.344, 0.0107 |
 | 3 hours | 5.5, 60 | 611 000 | 0.4 | 0.003 | 0.362, 0.0118 |
-| 3 hours | 6, 72 | 605 000 | 0 | 0 of 352 | 0.380, 0.0128 |
+| 3 hours | 6, 72 | 604 000 | 0 | 0 of 352 | 0.380, 0.0128 |
 
 - **The count explains the excess:** 0.077 against $0.134-0.062=0.072$ in the run. Nearly all of it are batteries (0.071), the rest pumped storage; hydrogen adds nothing. Single states carry it (0.6 to 0.9 of the draws in two of 44), which fits the short rows with one or two missed limits.
 - *The estimates are right* (scores with mean $-0.2$ to 0 and spread 1.0). But the Gaussian of the step is in places wider than $\sigma$, as the review had said: with normal tails at $\sigma$ the count would be 0.003.
