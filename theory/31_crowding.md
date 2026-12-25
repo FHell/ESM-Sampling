@@ -451,6 +451,20 @@ Added 2026-12-25. *Question:* everything above assumes an exact draw of the stat
 
   *Predictions:* right at $z=5$ and 4, **wrong** at $z=2$ (more than 5 % expected, none seen). A smaller $z$ also mixes faster, since fewer walls get a variable. For one store $z=3$ would do; but the refusals of all stores add up, and at $10^4$ stores and 80 times the steps the $z=5$ to 6 in use is right.
 
+**On the real runs** (six finished runs, 40 and 256 nodes, 15 000 rounds; rows found by the implementing session, `barrier/scripts/refusals.jl`, docs/barrier_test.md "Refused rounds in a row"; analysed with `scripts/check_refusal_rows.jl`). Refused: 0.085 on average, as chosen by the formula for $k$. The toy has one store and hardly any refusals, so it says nothing about this.
+
+| | refused |
+|---|---|
+| right after a refusal | 0.115 ± 0.008 |
+| two rounds after one, if the round between was accepted | 0.087 ± 0.008 |
+| three rounds after one, the same | 0.077 ± 0.008 |
+| after a row of 1, 2, 3 | 105 of 1 133, 26 of 105, 5 of 26 |
+| after a row of 4 or more | 10 of 15 (longest row 10) |
+
+- *One accepted round ends the memory.* So there is no region of the state space where the sampler sticks, but there are **single states from which most draws are refused**: roughly one in a thousand of those visited. Rounds in rows of five or more: 0 to 0.4 % of a run. As a loss of speed that is nothing.
+- *What it does not show:* these rows measure how often a given *state* is refused with new variables each time. Proposition 49 asks how often given *variables* are bad, $Z(\rho)<\frac12$; that needs two draws with the same variables and is not measured. From the mean rate alone only $\mathbb P(Z<\frac12)\le0.17$ follows, too much for the bound (an error of 0.17 against $\mathbb E\mathrm{Var}(f|\rho)$ of the order $\frac1{\text{rounds}}$). So on the real system part (1) holds in the form $\mathbb E[Z\,\mathrm{Var}(f|\rho)]$, and the loss is the factor 0.9 for a function that does not single out the bad variables; for *every* function $k$ would have to be larger, by about $2\ln$ of the factor wanted.
+- At 1 730 nodes (738 rounds, still running): 0.099 refused, 0.192 ± 0.035 after a refusal, longest row 8. Higher than at the smaller sizes by two standard errors; to be looked at when the run is complete.
+
 **Still not in the theorem:** the reflection ($\alpha>0$: it changes the round to a non-reversible one; it helps in every test) and *inexact solves*. Those stay exact in law (Prop. 19), but given the noise the step is then a fixed map and not a draw, so the comparison in (1) does not apply.
 
 ## 31.13 What is crowded now: the limits of one kink
