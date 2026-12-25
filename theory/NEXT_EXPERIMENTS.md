@@ -675,6 +675,14 @@ As X25 with 8 760 steps, $k=41$, two starts, 1 500 rounds. By node-steps some 15
 
 *Outcome, 2026-12-25 (job 4162316):* missed 0.143 and 0.060, refused in all 0.180 and 0.097, iterations 166 and 164. All four predictions hold; `thin=6 kw=72` is taken.
 
+**Outcome of X34, 2026-12-25 (H68, two starts, 2 500 rounds, scores from the last 1 100 states of each): the rule is not met, skipping with 5 and 50 is not taken.** Hydrogen levels, median 181 → 50 rounds, 3.6 times (3 asked): met. Scores, 90 % quantile (ends) 22.8 ± 1.3 → 34.3 ± 3.9 rounds; in seconds 1.56 times with the times of start A, 2.0 with those of start B (1.5 allowed): missed. Refused 0.11 → 0.22. Both arms mix. *Predictions:* hydrogen without 200 to 500 just missed; with below 80 right; scores within 1.3 times **wrong** (1.5); time per round at most 1.4 right. *Likely reason, not tested:* with $\alpha=0.85$ a refusal turns the motion back, and 22 §22.3 asks for refusals well below $1-\alpha=0.15$. So all scores slow down, not only those of the stores.
+
+*So "`thin=6 kw=72` is taken for the hourly runs" is withdrawn.* It rested on refusals alone; its scores were never measured.
+
+**Next, fixed before the data.** (i) *By the letter of the rule:* 40 × 8 760 without skipping, two starts, 2 500 rounds. (ii) *Beside it, a new try at the same question:* 3 hours with `thin=6 kw=72`, two starts, 2 500 rounds, against the runs without skipping that exist; the rule of X34 unchanged. Seconds per round from one job on one node that runs both arms in turn, 50 rounds each, since the nodes of H68 differ by a third. It is the second margin tried; no third at 3 hours. If (ii) meets the rule, the hourly run is repeated with it.
+
+**Predictions** (theory session). (i) Refused 0.10 to 0.20 (60 %); scores, 90 % quantile 20 to 40 rounds (60 %); hydrogen median 250 to 600 rounds (60 %). (ii) Refused 0.09 to 0.13 (75 %); hydrogen median 45 to 80 (70 %); scores at most 1.3 times those without, in rounds (60 %); rule met (60 %).
+
 ### X35. Implied limits of a node's kink skipped
 **Question.** Does the rule of X34 also help at the dump limits? (Added 2026-12-25, 31 §31.13.) A node with $s$ lossy stores has $2^s$ limits `dump_branch` per step that mostly say the same; since the levels are thinned they are the most crowded group left (40 nodes, H60 states, judged: about 4 in every band and 7.9 at the worst single step; with the rule below 2 and 2.6).
 

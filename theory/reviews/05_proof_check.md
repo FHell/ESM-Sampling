@@ -86,7 +86,7 @@ Also, part 2 uses part 1 with $\delta/R$, so it needs $k\ge C\log(mBR/\delta)$, 
 - **Corollary:** scores with variance $k/(u_a+\epsilon)^2$, two limits per change, the norm of a round $\frac{2kC}{1+2kC}$.
 - **Counterexample:** $\frac1{12}\big/\big(\frac2{3\ell}+\frac1{12\ell\ln T}\big)\ge\frac\ell9$ for $T\ge3$.
 - **E51:** the arm has $b_a=2/T$ on level limits only, $\kappa=4$, so $k_a=0.125$ at $T=64$ (`barrier/src/build.jl`, `stage_b.jl`); one round is one pass. The corollary with weights applies.
-- **Computed** (one core, 7 s at most each; `referee5/` in the scratchpad): Lemmas 1, 3, 4 and (1) on a grid of 200 cells per unit; largest ratios 0.96 (bound 1), 1.9 (8.3), 2.8 (8), smallest $a_s$ 0.69 ($\frac1{64}$); the tables of problems 1 and 6; the floor. Spot check of `check_store_bound.py`: 2.2 at $E=4$, $T=8$ as in the note.
+- **Computed** (one core, 7 s at most each; `referee5/`, scratch files deleted 2026-12-25): Lemmas 1, 3, 4 and (1) on a grid of 200 cells per unit; largest ratios 0.96 (bound 1), 1.9 (8.3), 2.8 (8), smallest $a_s$ 0.69 ($\frac1{64}$); the tables of problems 1 and 6; the floor. Spot check of `check_store_bound.py`: 2.2 at $E=4$, $T=8$ as in the note.
 
 ## Against the author's list (HANDOVER §3)
 

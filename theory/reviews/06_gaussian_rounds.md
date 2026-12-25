@@ -114,4 +114,4 @@ A handful of searches; absence there proves little. The construction itself (one
 - Whether trajectories with reflected Gamma variables catch up (problem 5). I am sure the comparison is unequal, not how it would end.
 - My $\tau$ values are single runs. The factor 0.66 in problem 1 comes from three grids of one family; I am sure of the power of $k$, not of the factor on the real system.
 
-Scripts: `referee6/` in the scratchpad (`inv.py`, `norm.py`, `refuse.py`, `calib.py`, `near0.py`, `rjpo.py`, `acf.py`, `segonly.py`, `start.py`), one core, a minute at most each.
+Scripts (scratch files, deleted 2026-12-25): `referee6/` (`inv.py`, `norm.py`, `refuse.py`, `calib.py`, `near0.py`, `rjpo.py`, `acf.py`, `segonly.py`, `start.py`), one core, a minute at most each.

@@ -111,4 +111,4 @@ Good to about 0.03 (0.1 for force 5 at $L=E=4$). The theorem therefore covers *m
 - The 4 096-node runs; E61; anything on the real system; momentum with several capacities.
 - My $\tau$ values are single runs of 1 200 rounds after burn-in, good to a third at best.
 
-Scripts: `referee7/` in the scratchpad (`mem1.py` to `mem4.py`, `check_memory_fixed.py`, `thm21.py`, `prop20.py`, `clip.py`, `tau.py`, `p19.py`), one core, a minute at most each.
+Scripts (scratch files, deleted 2026-12-25): `referee7/` (`mem1.py` to `mem4.py`, `check_memory_fixed.py`, `thm21.py`, `prop20.py`, `clip.py`, `tau.py`, `p19.py`), one core, a minute at most each.
