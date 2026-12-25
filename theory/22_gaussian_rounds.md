@@ -186,7 +186,7 @@ $$e^{a|d|}=1+\int_0^\infty ae^{as}\,1[\,|d|\ge s\,]\,ds .$$
 | 1 024 × 16, 100 | – | – | **78** |
 
   The time per round did not rise. 64 nodes × 256 steps, stores of 60 steps, tiles of 4 × 4: 13 / 19. With tiles there is hardly any growth from 256 to 1 024 nodes at $q=1$. (E53 found that joint blocks do not help when the *followers* stay within two hops; here they are anywhere.)
-- **How accurate?** With Prop. 19 an *absolute* error of about 1 in the energy norm is enough, that of one coordinate out of $n$. At 256 nodes: 19 iterations with 16 steps (accepted 0.80; 0.97 with 22), 33 with 64 steps (0.93). At $n=6\cdot10^8$ that is a relative error of $4\cdot10^{-5}$ of the noise: hence the iterations in §22.1. (Prices need more: 23 §23.1.)
+- **How accurate?** (Formula since 2026-12-25: accepted $\mathrm{erfc}(\varepsilon/2\sqrt{1+\alpha})$, 31 §31.14.) With Prop. 19 an *absolute* error of about 1 in the energy norm is enough, that of one coordinate out of $n$. At 256 nodes: 19 iterations with 16 steps (accepted 0.80; 0.97 with 22), 33 with 64 steps (0.93). At $n=6\cdot10^8$ that is a relative error of $4\cdot10^{-5}$ of the noise: hence the iterations in §22.1. (Prices need more: 23 §23.1.)
 - **Skipping walls** (26) saves 5 to 20 % of the iterations: the worst $K_t$ fall, e.g. from 200 to 62 at 256 × 64.
 - The logarithm of the test's residual factor keeps a scatter of 0.2 to 0.5 however long one iterates: round-off in the solves of the steps, I think. To watch at larger sizes; one step of refinement would cure it.
 - Mean costs agree with those of the exact factor (16 nodes: $-1.6588\cdot10^5$ in both).
