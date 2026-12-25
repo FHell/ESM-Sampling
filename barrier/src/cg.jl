@@ -319,12 +319,11 @@ end
 """
 The blocks of step t by the forward half of the solve only: energy of a level change = g'Wg - |L^-1 A'Wg|^2 (g: change of the limits, coordinates held), without the answers
 on all limits, which cost ten times as much. Digits are lost where the step answers with nearly all of g'Wg: a block with a Cholesky pivot below LOSS g'Wg comes from the
-full answers instead, as a sum of squares; a step with Y as a whole. Z, V: any memory (V: (NB, coordinates)); room(n): memory for n full answers, seldom needed. Returns the number of blocks from full answers.
+full answers instead, as a sum of squares (`full_blocks!`); a step with Y as a whole. Z, V: any memory (V: (NB, coordinates)). Marks such blocks (H[1, 1] = NaN).
 """
-function blocks!(Z, V, K::Cheap, C::Chain, t; room=n -> zeros(K.lp.mx, n))
-    st = K.lp.step; Lx = (C.loc::Local).steps[t].Lx; m0 = length(st.a0); ou = (t - 1) * K.lp.mx; worst = !isempty(K.Y[t]); again = 0
+function half_blocks!(Z, V, K::Cheap, C::Chain, t)
+    st = K.lp.step; Lx = (C.loc::Local).steps[t].Lx; m0 = length(st.a0); ou = (t - 1) * K.lp.mx
     Ap, Ai, Av = st.Ap, st.Ai, st.Av
-    worst && return sum(P -> worst_blocks!(V, K, C, t, P; room), K.packs)
     fill!(V, 0.0); most = maximum(P -> P.most, K.packs); length(Z) >= most || (Z = zeros(most, 1)); B = vec(Z)      # per region (coordinates reached, stores), one after the other
     for P in K.packs
         o1 = first(P.stores) - 1
@@ -348,19 +347,22 @@ function blocks!(Z, V, K::Cheap, C::Chain, t; room=n -> zeros(K.lp.mx, n))
             end
         end
     end
-    left = [i for (i, Q) in enumerate(K.regions) if isnan(Q.H[1, 1, t])]; i = 1; much(j) = K.regions[left[j]].tree.b
-    while i <= length(left)                               # these too with NB stores at once, whatever blocks they are from
-        j = i; n = much(i); while j < length(left) && n + much(j + 1) <= NB; j += 1; n += much(j); end
-        who = [Q.o + c for Q in view(K.regions, view(left, i:j)) for c in 1:Q.tree.b]; Y = answers!(room(n), V, K, C, t, who); at = 0
-        for l in i:j; H = view(K.regions[left[l]].H, :, :, t); y = view(Y, :, at+1:at+much(l)); gram!(H, y); at += much(l); again += 1; end; i = j + 1
-    end
-    return again
+    return
 end
-"of a step with Y: the blocks of one pack, and its stores' part of Y"
-function worst_blocks!(V, K::Cheap, C::Chain, t, P::Pack; room=n -> zeros(K.lp.mx, n))
-    Y = answers!(room(length(P.stores)), V, K, C, t, P.stores)
-    for Q in view(K.regions, P.regions); y = view(Y, :, Q.o+2-first(P.stores):Q.o+Q.tree.b+1-first(P.stores)); gram!(view(Q.H, :, :, t), y); end
-    return length(P.regions)
+"the blocks of the regions `which` in step t from full answers; room(n): memory for n of them. A step with Y: the stores' part of Y too"
+function full_blocks!(V, K::Cheap, C::Chain, t, which; room=n -> zeros(K.lp.mx, n))
+    who = [Q.o + c for Q in view(K.regions, which) for c in 1:Q.tree.b]; Y = answers!(room(length(who)), V, K, C, t, who); at = 0
+    for i in which; Q = K.regions[i]; gram!(view(Q.H, :, :, t), view(Y, :, at+1:at+Q.tree.b)); at += Q.tree.b; end
+end
+"the regions that step t needs full answers for (all if it has a Y, else those marked), in groups of at most NB stores or one region, the largest first"
+function full_groups(K::Cheap, t)
+    G = Vector{Int}[]; n = NB
+    for (i, Q) in enumerate(K.regions); isempty(K.Y[t]) && !isnan(Q.H[1, 1, t]) && continue; b = Q.tree.b; n + b <= NB ? (push!(G[end], i); n += b) : (push!(G, [i]); n = b); end
+    return sort!(G; by=g -> -sum(i -> K.regions[i].tree.b, g))
+end
+"all blocks of step t; returns the number of those from full answers"
+function blocks!(Z, V, K::Cheap, C::Chain, t)
+    isempty(K.Y[t]) && half_blocks!(Z, V, K, C, t); G = full_groups(K, t); foreach(g -> full_blocks!(V, K, C, t, g), G); return sum(length, G; init=0)
 end
 # 1e-9: about seven digits are left in the smallest pivot, plenty for a preconditioner. With 1e-6 most blocks of a cold system with free capacities came from the full answers (capacity.jl, 256 nodes at
 # 100 beta: 20 563 of 23 360, now 3 419), for the same iterations and no lost pivot. The accept test does not depend on it; draws change by round-off.
@@ -385,11 +387,9 @@ function setup!(K::Cheap, C::Chain, walls)
         small < 1e-9 && (n1[t] = 1; D.lost = factor_twice!(st, D.r, D.q, D.Lx, D.dropped, K.twice[z]...)); small < 1e-12 && (K.Y[t] = lock(() -> isempty(K.spare) ? zeros(lp.nx, length(K.stores)) : pop!(K.spare), one_))
     end
     K.time[2] += @elapsed begin
-        work = [(t, P) for t in 1:T if !isempty(K.Y[t]) for P in sort(K.packs; by=P -> -length(P.stores))]; nw = length(work); fine = findall(isempty, K.Y)      # a step with Y costs as much as a hundred others: pack by pack, first
-        run_free(C.ntask, nw + length(fine)) do i, z; room(n) = columns_of!(K, z, n)
-            i <= nw ? worst_blocks!(K.V[z], K, C, work[i]...; room) : (t = fine[i-nw]; n3[t] = blocks!(columns_of!(K, z, cld(most, lp.mx)), K.V[z], K, C, t; room))
-        end
-        for (t, P) in work; n3[t] += length(P.regions); end
+        fine = findall(isempty, K.Y); run_free(nt, length(fine)) do i, z; half_blocks!(columns_of!(K, z, cld(most, lp.mx)), K.V[z], K, C, fine[i]); end
+        work = [(t, g) for t in 1:T for g in full_groups(K, t)]      # a step whose blocks all need full answers costs as much as a hundred others: group by group
+        run_free(C.ntask, length(work)) do i, z; full_blocks!(K.V[z], K, C, work[i]...; room=n -> columns_of!(K, z, n)); end; for (t, g) in work; n3[t] += length(g); end
         run_chunks(nt, T) do t, _; for R in K.regions, i in 1:R.tree.b; isempty(walls) || (R.H[i, i, t] += walls[K.stores[R.o+i], t]); R.own[i, t] = R.H[i, i, t]; end; end
     end
     K.time[3] += @elapsed begin
