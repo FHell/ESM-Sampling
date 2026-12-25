@@ -2,6 +2,7 @@
 # near limits N: room below DELTA of its mean; J = inverse covariance of their rooms under the Gaussian with precision G; B = |J_ab| / sqrt(J_aa J_bb) (no diagonal). Largest eigenvalue of B below 1: Theorem 43 with single limits.
 # Else limits are joined to clusters (B_ab above a threshold, the largest one that works) until the matrix between clusters has its largest eigenvalue at most 0.9; printed: the largest cluster.
 #   julia --project=. -t 4 theory/scripts/check_near_limits.jl PROBLEM.jls STATES.f32 [W=8] [windows=6] [states=3]
+#   ... year state=0.5 [delta=0.03]: the whole year in one Gaussian, one state (0: first kept, 1: last); lists what the groups are made of (40 nodes: 1 to 2 min, 6 GB)
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, Statistics, LinearAlgebra, Printf, SparseArrays; const BR = Barrier; BLAS.set_num_threads(3)
 opt(k, v) = (z = filter(startswith(k * "="), ARGS); isempty(z) ? v : parse(typeof(v), split(z[1], "=")[2]))
 perron(B) = (isempty(B) ? 0.0 : (v = ones(size(B, 1)); r = 0.0; for _ in 1:300; w = B * v .+ 1e-12; r = norm(w) / norm(v); v = w / norm(w); end; r))
@@ -21,4 +22,30 @@ function main(fp, fx, W, nw, ns)
     end
     for del in sort(collect(keys(acc)); rev=true); v = acc[del]; c(j) = [o[j] for o in v]; @printf("near below %.2f: share of limits %.3f | smallest eigenvalue of the correlations: median %.3f, least %.1e | single limits, largest eigenvalue of B: median %.2f, largest %.2f, below 1 in %d of %d | with clusters: largest cluster median %d, max %d; eigenvalue then at most %.2f | strongest pair: %s\n", del, mean(c(1)), median(c(2)), minimum(c(2)), median(c(3)), maximum(c(3)), count(<(1), c(3)), length(v), round(Int, median(c(4))), maximum(c(4)), maximum(c(6)), worst[del][2]); end
 end
-main(ARGS[1], ARGS[2], opt("W", 8), opt("windows", 6), opt("states", 3))
+"join groups only where the largest eigenvalue sits: the pair with the largest v_a M_ab v_b, until it is at most goal. M: Frobenius norms between whitened groups, an upper bound. Returns groups, eigenvalue, number of joins"
+function greedy(J, cl, goal)
+    cl = copy(cl); K = length(cl); n = size(J, 1); W = copy(J); M = zeros(K, K); alive = trues(K); white(c) = cholesky(Symmetric(J[c, c])).L
+    for c in cl; W[:, c] = J[:, c] / white(c)'; end      # columns whitened
+    row(k) = (Y = white(cl[k]) \ W[cl[k], :]; [alive[l] && l != k ? sqrt(sum(abs2, @view Y[:, cl[l]])) : 0.0 for l in 1:K]); for k in 1:K; M[k, :] = row(k); end; M .= max.(M, M')
+    v = ones(K); joins = 0; r = Inf
+    while true
+        for _ in 1:(joins == 0 ? 300 : 40); w = M * v .+ 1e-9; r = norm(w) / norm(v); v = w ./ norm(w); end
+        (r <= goal || joins >= 3000) && break; top = partialsortperm(v, 1:min(60, K); rev=true); best = (0.0, 0, 0); for a in top, b in 1:K; z = v[a] * M[a, b] * v[b]; z > best[1] && (best = (z, a, b)); end
+        (_, a, b) = best; cl[a] = [cl[a]; cl[b]]; cl[b] = Int[]; alive[b] = false; M[b, :] .= 0; M[:, b] .= 0; v[b] = 0; c = cl[a]; W[:, c] = J[:, c] / white(c)'; m = row(a); M[a, :] = m; M[:, a] = m; joins += 1
+    end
+    return filter(!isempty, cl), r, joins
+end
+function year(fp, fx, frac, dmax)
+    d = deserialize(fp); R = BR.real_system(d; burn=false); P = R.sys.P; n, m = BR.ncoord(P), BR.nlimit(P); T = d.T; ms = m ÷ T; At = SparseMatrixCSC(P.A'); K = filesize(fx) ÷ 4n; k0 = ceil(Int, 0.2K) + 1; kind = String.(R.sys.kind)
+    io = open(fx); xm = zeros(n); x = zeros(n); v = Vector{Float32}(undef, n); pick = k0 + round(Int, frac * (K - k0)); for k in 1:K; read!(io, v); k >= k0 && (xm .+= v); k == pick && (x .= v); end; close(io); xm ./= K - k0 + 1
+    mu = P.a0 .+ At' * xm; u = max.(P.a0 .+ At' * x, 0.0); use = findall((mu .> 0) .& (diff(At.colptr) .> 0)); G = At[:, use] * Diagonal(1 ./ mu[use] .^ 2) * At[:, use]'; F = cholesky(Symmetric(G, :L))
+    N = [a for a in use if u[a] < dmax * mu[a]]; r = length(N); Q = zeros(r, r); AN = At[:, N] * Diagonal(1 ./ mu[N]); for p in Iterators.partition(1:r, 400); Q[:, p] .= AN' * (F \ Matrix(AN[:, p])); end; Q .= (Q .+ Q') ./ 2
+    for del in (dmax, dmax / 3)
+        I = findall(a -> u[a] < del * mu[a], N); D = 1 ./ sqrt.(diag(Q)[I]); Rn = Symmetric(D .* Q[I, I] .* D' + 1e-9LinearAlgebra.I); J = inv(cholesky(Rn)); J = Matrix(Symmetric(J)); g = 1 ./ sqrt.(diag(J)); J .= g .* J .* g'; B = abs.(J); B[diagind(B)] .= 0; p1 = perron(B); cl = [[i] for i in eachindex(I)]; q = p1; th = 0
+        p1 > 0.9 && ((cl, q, th) = greedy(J, clusters(B, 0.5), 0.9))
+        sz = sort(length.(cl); rev=true); pr = Dict{String,Int}(); for j in axes(B, 2), i in 1:j-1; B[i, j] > 0.3 && (a = sort([kind[N[I[i]]], kind[N[I[j]]]]); key = join(a, "/"); pr[key] = get(pr, key, 0) + 1); end
+        @printf("year, state %d of %d, near below %.3f: %d limits near (%.4f of all) | single limits: largest eigenvalue of B %.2f | groups (%d joins beyond B > 0.5): eigenvalue at most %.2f, largest %s, groups of more than one %d\n   pairs with B > 0.3: %s\n", pick, K, del, length(I), length(I) / length(use), p1, round(Int, th), q, join(sz[1:min(8, end)], " "), count(>(1), sz), join(["$k $v" for (k, v) in sort(collect(pr), by=x -> -x[2])[1:min(8, end)]], ", "))
+        for c in sort(cl, by=c -> -length(c))[1:min(4, end)]; z = sort(N[I[c]]); slots = sort(unique((z .- 1) .% ms .+ 1)); st = unique((z .- 1) .÷ ms .+ 1); println("   group of $(length(c)): $(length(slots)) different limits of a step (places $(join(slots[1:min(12, end)], " ")) in the list of a step), $(length(st)) steps from $(minimum(st)) to $(maximum(st)): ", join(unique(kind[z]), ", ")); end
+    end
+end
+"year" in ARGS ? year(ARGS[1], ARGS[2], opt("state", 0.5), opt("delta", 0.03)) : main(ARGS[1], ARGS[2], opt("W", 8), opt("windows", 6), opt("states", 3))
