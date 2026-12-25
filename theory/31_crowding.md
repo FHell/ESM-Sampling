@@ -564,6 +564,15 @@ Added 2026-12-25. The sampler works with $\alpha=0.85$: the noise of a round is 
 
 So the bound for the sampler *with* reflections is $\frac2p$ times that for plain rounds. It says that reflections do no harm; not that they help.
 
+**With small errors.** Theorem 47 does not give the property in this strict form, only for bounded functions and with an error; and Prop. 49 gives $Z\ge\frac12$ only up to rare variables. That is enough. *Let $\mathbb E\mathrm{Var}(g|V,\rho_V)\ge\gamma\mathrm{Var}g-e$ for all $g(x)$ with values in an interval of length 1, and $\mathbb P(Z<Z_0)\le p_b$. Then for every such $f(x,\rho)$ the standard deviation of $P^nf$ falls by the factor $1-\frac p4\gamma Z_0$ per round until the variance is below*
+$$\frac8\gamma\Big(e+p_b\big(\tfrac14+\tfrac1{2Z_0}\big)\Big).$$
+
+*Proof.* Let $P_0$ be the plain round, $g=P_0f$, $\|g\|^2=\mathbb E\,\mathbb E[g|\rho]\,a+\mathbb E\,\mathrm{Cov}_\rho(g,b)$. Where $Z<Z_0$ the covariance is at most $\frac14$; elsewhere as above. With $v$ the part of $\mathbb E\mathrm{Var}(g|\rho)$ where $Z\ge Z_0$: $\|g\|^2-\frac{p_b}4\le\sqrt{\|g\|^2-Z_0v}\,\|f\|$ and $v\ge\gamma\|g\|^2-e-\frac{p_b}4$. Squared, divided by $\|g\|^2$ and with $\|g\|\le\|f\|$: $\|g\|^2\le\big(1-\gamma Z_0+\frac{1}{\|g\|^2}(Z_0e+\frac{Z_0p_b}4+\frac{p_b}2)\big)\|f\|^2$. So either $\|g\|^2\le F$, a quarter of the bound above, or $\|g\|^2\le(1-\frac{\gamma Z_0}2)\|f\|^2$. As long as $\|f\|^2\ge4F$ both give $\|g\|\le(1-\frac{\gamma Z_0}4)\|f\|$. A Markov step keeps the interval, so this can be repeated. $\square$
+
+- With Theorem 47: $\gamma=1/R$, $R$ its number of rounds, floor $8R\,\big(q+m^{-p}+\frac54\mathbb P(Z<\frac12)\big)$. As said there, the errors are multiplied by the whole bound.
+- The rare pairs of old and new state in Prop. 50 enter like $p_b$: take them out of the round's kernel and fill up on the diagonal; that changes $\langle g,P_0f\rangle$ by at most a constant times their probability.
+- *Checked exactly* on small random chains (`scripts/check_plain_rounds.py cases=2000`, 2 000 each, 3 to 8 states, random non-reversible steps in between): the strict form reaches at most 0.72 of the true contraction; with one rare bad value of the variables no round is slower than the second form allows.
+
 *Prediction, before the toy* (what the plain rounds cost; the node of §31.13 with the rule, $\alpha=0.85$): with one plain round in 50 the relaxation of the dump gets slower by at most 15 % (70 %), with one in 10 by 20 to 80 % (65 %).
 
 **Computed** (`scripts/check_kink_rule.py plain=…`, 3 500 rounds, 400 chains; $\tau$ in rounds):
