@@ -1362,3 +1362,18 @@ The prediction of 50 to 75 iterations is wrong. Rounds whose solve is given up a
 - *Expected:* outliers at the upper end: they are there, but so are more at the lower end, down to 0.0075. At most 40 per step above 3: right, by far (10). One sign: only partly (above 0.9 in 18 % of the upper vectors at 1 730 nodes).
 - *Two kinds:* the upper ones are collective, some 160 stores each, up to 380; the lower ones sit on some 5 stores, mostly large reservoirs and pumped storage next to each other, where a block is too small or in the wrong place.
 - *Larger groups help, not enough:* 136 iterations with groups of 64 and the lower threshold, half of the present number at nearly the same cost per iteration; the set-up takes 5 s of a round.
+
+### X32: zones of the grid as a coarse space on top of the blocks (E76, theory/18 §18.7, 08:15)
+Built in `barrier/src/cg.jl` (`Coarse`, `zones=` of `CG` and `Cheap`): the grid in r parts by hops; one vector per part and step with the weights 1/(F_ii(t) + F_ii(t−1) + Λ_i(t)) on its stores, new in every round; the exact answer of these r·T directions (a ring in time with r × r blocks) corrects the blocks' answer and the start. It depends on the round's variables ρ and fixed data only, so the accept test and the law stay as they are. Cost per round: 2r solves per step and T·r³; per iteration 4r numbers per store and step.
+
+*Tests* (`runtests.jl`, "blocks of stores by coupling"): against dense matrices what the start leaves in steps and zones 5e-9, asymmetry 1e-13, the same draw as without zones to 4e-9, the same with any number of threads.
+
+*One saved state, one round* (tol 0.03, 4 threads on the login node; `store_modes.jl steps=none groups= zones=`), iterations and seconds of set-up and solve:
+
+| groups; zones | 40 nodes | 256 nodes |
+|---|---|---|
+| as the run has it (16, 0.02; none) | 36 | 46 |
+| 16, 0.002; none, 16 | 27, 0.31 s; 15, 0.26 s | 41, 2.1 s; 30, 1.9 s |
+| 64, 0.002; none, 16, 32 | 17, 0.90 s; 12, 0.83 s; 11, 0.89 s | 25, 2.1 s; 16, 1.8 s; 15, 2.0 s |
+
+**Rule and predictions for 1 730 nodes** (theory session, before the data; campaign H64): 25 to 60 iterations with 16 zones and groups of 64 (60 %), 32 zones at most 1.3 times fewer (70 %), seconds per round at most half of today's (70 %). *Use it* if a round takes at most 0.6 of the time with groups of 64 alone; above 80 iterations: export what is left and stop. (14 to 22 iterations at 256 nodes were predicted as well: 16.)

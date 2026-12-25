@@ -1,9 +1,9 @@
 # E76 (X29) (root environment): what is left of the coupling of the stores after the blocks of the preconditioner, on the last state of a stage_c.jl run by conjugate gradients.
-#   julia --project=. -t 16 barrier/scripts/store_modes.jl PROBLEM.jls RECORD.jls OUT.jls [steps=5,72,100:110,...] [most=300] [raw=DIR] [groups=16,32,64 least=0.002]
+#   julia --project=. -t 16 barrier/scripts/store_modes.jl PROBLEM.jls RECORD.jls OUT.jls [steps=5,72,100:110,...] [most=300] [raw=DIR] [groups=16,32,64 least=0.002] [zones=0,16,32] [repeat=1]
 # Through hpc/run.sh (script mode) the config.toml before the files is ignored. 1. The spectrum of the whole preconditioned system from one solve of `most` iterations (Lanczos): its ends, and how many lie outside.
 # 2. Per step t: F, the energy of all stores' level changes (walls included), against its diagonal blocks: all eigenvalues; for the outermost ones how many stores carry the vector (1 / sum of its squared shares).
 # raw=DIR: per step F_<t>.f32 (stores x stores, Float32, without the walls), and for all steps limits.f64, walls.f64 (stores x steps: energy of the own level limits, of the kinks' walls), stores.txt (node, kind, MW, MWh, block), README.txt.
-# groups, least: blocks chosen anew from the couplings in the run's own steps with this threshold, and the iterations of the same round with them.
+# groups, least: blocks chosen anew from the couplings in the run's own steps with this threshold, and the iterations of the same round with them; zones: each with so many parts of the grid as a coarse space (`Coarse`) as well. steps=none: only this.
 # OUT: (; lanczos, stores (node, carrier, MW), blocks, modes = [(; t, F, own, values, vectors: the 40 lowest and the 40 highest, l: energy of the own level limits)]).
 include(joinpath(@__DIR__, "..", "src", "Barrier.jl"))
 using Printf, Serialization, Statistics, LinearAlgebra
@@ -18,7 +18,7 @@ function main(args)
     w = eigvals(SymTridiagonal([1 / a[i] + (i > 1 ? b[i] / a[i-1] : 0.0) for i in 1:m], [sqrt(b[i+1]) / a[i] for i in 1:m-1])) ./ c
     println("Lanczos, $m iterations; lowest ", round.(w[1:min(12, m)]; sigdigits=3), "; highest ", round.(w[max(1, m - 11):m]; sigdigits=3)); println("  outside: below 0.05 $(count(<(0.05), w)), 0.2 $(count(<(0.2), w)), 0.5 $(count(<(0.5), w)); above 2 $(count(>(2), w)), 5 $(count(>(5), w)), 10 $(count(>(10), w))")
     println("  squared residual (norm of the preconditioner) after 1, 50, 100, ...: ", [@sprintf("%.2g", rz[i]) for i in [1; 50:50:n]]); flush(stdout)
-    info = [(; node=d.snode[q], car=d.scar[q], MW=d.ks[q], MWh=d.ks[q] * d.h[q]) for q in R.stores]; inf = info[K.stores]; steps = reduce(vcat, [(v = parse.(Int, split(z, ":")); v[1]:v[end]) for z in split(get(o, "steps", "5,72,100,180,259,288,348"), ",")]); raw = get(o, "raw", ""); isempty(raw) || mkpath(raw); Ls, Ws = zeros(length(K.stores), length(steps)), zeros(length(K.stores), length(steps)); out = Vector{Any}(undef, length(steps)); BLAS.set_num_threads(Threads.nthreads())
+    info = [(; node=d.snode[q], car=d.scar[q], MW=d.ks[q], MWh=d.ks[q] * d.h[q]) for q in R.stores]; inf = info[K.stores]; steps = get(o, "steps", "") == "none" ? Int[] : reduce(vcat, [(v = parse.(Int, split(z, ":")); v[1]:v[end]) for z in split(get(o, "steps", "5,72,100,180,259,288,348"), ",")]); raw = get(o, "raw", ""); isempty(raw) || mkpath(raw); Ls, Ws = zeros(length(K.stores), length(steps)), zeros(length(K.stores), length(steps)); out = Vector{Any}(undef, length(steps)); BLAS.set_num_threads(Threads.nthreads())
     for (j, t) in enumerate(steps)
         Z = BR.answers!(K.Z[1], K.V[1], K, C, t); F = Matrix(Z'Z); isempty(raw) || write(joinpath(raw, "F_$t.f32"), Float32.(F)); wall = isempty(S.walls) ? zeros(length(K.stores)) : S.walls[K.stores, t]; F += Diagonal(wall); Ws[:, j] .= wall; B = zeros(size(F)); for r in K.regions; i = r.o+1:r.o+r.tree.b; B[i, i] .= F[i, i]; end
         l = [(q = BR.limit_at(K.lp, i, t); C.r[q]^2 / C.q[q] + C.r[q+1]^2 / C.q[q+1]) for i in K.stores]; Ls[:, j] .= l; h = 1 ./ sqrt.(diag(F)); e = eigen(Symmetric(h .* F .* h'), Symmetric(h .* B .* h')); v = e.values; ns = length(v)
@@ -33,8 +33,12 @@ function main(args)
         write(joinpath(raw, "README.txt"), "$(files[2]), after round $(s.round). F_<t>.f32: $(length(inf)) x $(length(inf)), Float32, energy of the stores' level changes e(t) - e(t+1) in step t (Schur complement, WITHOUT the walls of the kinks and without the level limits). limits.f64, walls.f64: stores x steps, Float64, columns = steps $(join(steps, " ")); limits: r^2/q of the two level limits at the start of step t, on e(t) alone. walls: to be added to the diagonal of F. Order of the stores: stores.txt.\n")
     end
     for g in filter(!isempty, split(get(o, "groups", ""), ","))
-        least = parse(Float64, get(o, "least", "0.002")); BLAS.set_num_threads(1); ls = BR.merge_blocks(BR.coupling(K, C, S.walls, cg.chosen.steps; half=true), parse(Int, g); least); b = length.(ls); S.P = BR.Cheap(C, sys, ls; like=K); ts = @elapsed BR.setup!(S.P, C, S.walls); S.fixed = 0; tm = @elapsed BR.solve!(S, C, G.W, G.S.k, kap)
-        println("groups of $g, threshold $least: $(length(b)) blocks, largest $(maximum(b)), alone $(count(==(1), b)); $(S.its) iterations, given up $(S.fails); set-up $(round(ts; digits=1)) s, solve $(round(tm; digits=1)) s"); flush(stdout); S.P = K; BR.setup!(K, C, S.walls)
+        least = parse(Float64, get(o, "least", "0.002")); BLAS.set_num_threads(1); ls = BR.merge_blocks(BR.coupling(K, C, S.walls, cg.chosen.steps; half=true), parse(Int, g); least); b = length.(ls); println("groups of $g, threshold $least: $(length(b)) blocks, largest $(maximum(b)), alone $(count(==(1), b))"); base = NaN
+        for r in parse.(Int, split(get(o, "zones", "0"), ",")), i in 1:parse(Int, get(o, "repeat", "1"))
+            S.P = BR.Cheap(C, sys, ls; like=K, zones=r); ts = @elapsed lost = BR.setup!(S.P, C, S.walls); S.fixed = 0; S.time .= 0; f0 = S.fails; tm = @elapsed BR.solve!(S, C, G.W, G.S.k, kap)
+            @printf("  %2d zones: %3d iterations%s; set-up %.2f s (coarse space %.2f), solve %.2f s (products %.2f, preconditioner %.2f), together %.2f s; pivots lost %d, coarse %d\n", r, S.its, S.fails > f0 ? ", GIVEN UP" : "", ts, r == 0 ? 0.0 : S.P.coarse.time[1], tm, S.time[2], S.time[3], ts + tm, lost, r == 0 ? 0 : S.P.coarse.lost[1]); flush(stdout)
+        end
+        S.P = K; BR.setup!(K, C, S.walls)
     end
 end
 main(ARGS)

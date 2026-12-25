@@ -619,6 +619,21 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
             @test run(lists, 1) == run(lists, 2) == run(lists, 3)
             draw(reg) = (H = make(reg, 2; tol=1e-7); BR.step!(H); (copy(H.cg.f), H.last.fix)); f1, f2, f3 = draw(1), draw(lists), draw(mixed); scale = sqrt.(vec(sum(abs2, f1[1]; dims=2)) .+ 1); wo[3] = max(wo[3], maximum(abs, (f2[1] .- f1[1]) ./ scale), maximum(abs, (f3[1] .- f1[1]) ./ scale)); wo[4] = max(wo[4], abs(f2[2]), abs(f3[2]))
         end
+        # zones as a coarse space on top of the blocks: the start leaves nothing in the steps and in the zones, the preconditioner nothing in the zones, and is symmetric on such residuals; the same draw as without
+        H4 = [0 1 5 6; 1 0 4 5; 5 4 0 1; 6 5 1 0.0]; @test BR.parts_by_hops(H4, ones(4), 2) in ([1, 1, 2, 2], [2, 2, 1, 1]) && sort(BR.parts_by_hops(H4, ones(4), 9)) == 1:4; wz = zeros(4)
+        for burn in (true, false), zones in (1, 2), k in (3.0, 20.0)
+            R = BR.real_system(d; burn); sys = R.sys; P = BR.weigh(sys, "zero"); lp = BR.LocalPlan(sys, P); pl = lp.pl; PM = BR.PairMoves(pl, sys.lines); sh = BR.level_shifts(sys)
+            W0 = BR.Chain(lp, BR.from_device(R, d.states[1], 1; inner=0.05); k=4, seed=3, ntask=2, shifts=sh); for _ in 1:50; BR.step!(W0, 1); end; x0 = BR.coordinates(W0)
+            make(zones, nt; tol=0.5) = BR.Gauss(BR.Chain(lp, x0; k, seed=5, ntask=nt, shifts=sh); alpha=0.7, lines=reduce(vcat, PM.groups), sys, cg=(; tol, region=0, zones)); G = make(zones, 2); for _ in 1:3; BR.step!(G); end; K = G.cg.P; B = K.coarse; C = G.C; n = length(C.x); @test B.r == zones && B.lost[1] == 0
+            Q = Matrix(P.A)[pl.lperm, pl.S.perm] .* (C.r ./ sqrt.(C.q)); M = Q'Q; W = G.W; for w in eachindex(W.h); y = zeros(n); y[W.j[w]] += G.cg.hw[w]; y[W.i[w]] -= G.cg.hw[w]; M .+= y * y'; end; dg = sqrt.(diag(M)); lev = [BR.level_at(lp, q, t) for q in K.stores, t in 1:d.T]; steps = setdiff(1:n, vec(lev)); rng = Xoshiro(4)
+            left(r, z) = (r[lev] .* B.Z; [sum((r[lev].*B.Z)[B.zone.==j, t]) / sqrt(sum(abs2, (dg[lev].*B.Z)[B.zone.==j, t])) for j in 1:zones, t in 1:d.T]); rs = Vector{Float64}[]
+            for _ in 1:3
+                b = dg .* randn(rng, n); z = BR.precondition!(zeros(n), K, C, b; start=true); r = b .- M * z; wz[1] = max(wz[1], maximum(abs, r[steps] ./ dg[steps]), maximum(abs, left(r, z))); z = BR.precondition!(zeros(n), K, C, r); wz[2] = max(wz[2], maximum(abs, left(r .- M * z, z))); push!(rs, r)
+            end
+            Z3 = [BR.precondition!(zeros(n), K, C, r) for r in rs]; A3 = [dot(x, z) for x in rs, z in Z3]; wz[3] = max(wz[3], maximum(abs, A3 .- A3') / maximum(abs, A3)); @test eigmin(Symmetric((A3 .+ A3') ./ 2)) > 0
+            draw(zones, nt; tol=1e-7) = (H = make(zones, nt; tol); BR.step!(H); (copy(H.cg.f), H.last.fix, H.cg.its)); f1, f2 = draw(0, 2), draw(zones, 2); wz[4] = max(wz[4], maximum(abs, (f1[1] .- f2[1]) .* dg)); @test abs(f2[2]) < 1e-5 && draw(zones, 1; tol=0.5) == draw(zones, 3; tol=0.5)
+        end
+        @test wz[1] < 1e-6 && wz[2] < 1e-6 && wz[3] < 1e-6 && wz[4] < 1e-5; @printf("   zones: left in the steps and zones by the start %.1e, in the zones by the preconditioner %.1e, asymmetry %.1e, draw against that without %.1e\n", wz...)
         @test_throws ErrorException (R = BR.real_system(d); P = BR.weigh(R.sys, "zero"); BR.Cheap(BR.Chain(BR.LocalPlan(R.sys, P), BR.from_device(R, d.states[1], 1; inner=0.05); k=1), R.sys, [[1, 2], [2, 3], [4], [5]]))
         @printf("   blocks by coupling: couplings against dense algebra %.1e, P^-1 symmetric to %.1e; one round with other blocks, tight solve: %.1e, log of the residual factor %.1e; slow steps as from dense eigenvectors in %d of %d\n", wo..., hits[2], hits[1]); @test hits[1] > 0 && hits[2] == hits[1]; @test all(wo .< (1e-6, 1e-6, 1e-6, 1e-3))
     end
