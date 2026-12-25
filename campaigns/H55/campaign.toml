@@ -1,0 +1,17 @@
+# Campaign H55 (docs/campaigns.md, row H55; docs/system/hpc.md)
+id = "H55"
+commit = "5639819ddf34a88491f1f786d6f3121319c43958"
+created = "2026-12-25T01:31:17+01:00"
+code = "/p/projects/coen/esm/campaigns/H55/code"
+runs = "/p/tmp/hellmann/esm/runs/H55"
+archive = "/p/projects/coen/esm/archive/H55"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Which far-apart start from the centre of a tilted cost do the Gaussian rounds take in the cold? Then start B of X25b from it. (E73)"
+design = "tilted_starts.jl: 100 rounds from both sides, tilt of stores 1, of gas 0 or 1/coldness; 256 nodes x 24 h at 5.6 beta, 40 nodes x 3 h at 8 beta."
+rules = "docs/barrier_test.md, section on the refused far start of X25b, stated before the data."
+list = "campaigns/H55/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H55"
+submit = """In the pinned code: sbatch --array=1-2 -c 16 --time=3:00:00 hpc/jobs/cpu_array.sbatch H55 campaigns/H55/list.txt     # 4160031"""
+estimates = "Half an hour."
+analysis = "run.log"
+collect = "bash hpc/collect.sh H55"
