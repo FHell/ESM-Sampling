@@ -1543,3 +1543,21 @@ The large arrays per thread are gone (per thread: answers of one step to all sto
 - Five steps have so few digits left that they need dense answers; in four of them the smallest room is that of a `dump_branch` limit (1.5e-5 to 3e-4 MW). *Guess, not shown:* these limits are the cause, and leaving out the implied ones (X35) would help here as well.
 - The solves that end after 1 to 5 iterations did not come up again and are not explained.
 - 1 730 nodes, daily steps, first 1 450 rounds of H61: 64 solves at the limit of 400; none in H60 at 40 and 256 nodes.
+
+### X36: tiny rooms as a correction in the step's factor (`cg=(; tiny=true)`; theory/31 §31.17, Lemma 55; 2026-12-25, 21:00)
+In a step with a pivot below 1e-9 of its diagonal the limits with several coordinates at the lost pivots, and at small pivots before them in the elimination tree, are capped until no pivot is below 1e-9; they come back exactly by Lemma 55, and the capped matrix is factored with twice the digits. **Rule missed by the letter, so the option is off by default** and `stage_c.jl` has no switch for it yet. Off, the states are those of before to the last bit (40 and 256 nodes).
+
+| | without | with | predicted |
+|---|---|---|---|
+| (a) kept solve of H68: iterations; steps with dense answers | 400, broken off; 5 | 136, finished; 0 | 130 to 160; 0: right |
+| (b) 300 rounds, 3 h: solves at 400; mean iterations; refused | 1; 164.4; 0.097 | 0; 164.1; 0.063 | none; within 3 %: right |
+| (c) 1 730 nodes, 100 rounds: solves at 400 | 2 | 2 | at most a quarter: wrong |
+| (c) mean iterations | 39.1 | 45.2 | rule: at most +5 %; **+15 %** |
+| (c) seconds per round, mean; median | 5.43; 4.17 | 3.93; 2.79 | not longer: right |
+| (c) dense answers; largest memory | 6.8 GB; 19.2 GB | none; 13.7 GB | gone: right |
+
+- The arms of (c) are separate chains, and the iterations depend on the states they pass (17 to 400 in one run). *Added after seeing them, so no part of the rule:* each of 100 rounds solved both ways from the same state: 45.2 iterations with, 46.6 without; 2 solves broken off against 9.
+- Seven of the nine end after one iteration, all in rounds 69 to 80, and finish in 28 to 32 with the option. So at 1 730 nodes the class "ends after 1 to 5 iterations" comes from the old preconditioner; for H68 not checked.
+- The two at 400 iterations break off with both preconditioners at the same factor: another cause, open (states `broke_on_30.jls`, `broke_on_33.jls` in the folder of X36). *Guess:* round-off in the residual; the smallest rooms there are 6e-7 MW.
+- Not Lemma 55 as first planned: one ceiling for the whole step caps some 390 limits per bad step at 1 730 nodes and takes 20 s per round. Capped now: about 9 per bad step.
+- Not on this path: free capacities (`capacity.jl`) and the centres (`volumetric.jl`).

@@ -1,0 +1,21 @@
+Model name:                              AMD EPYC 9554 64-Core Processor
+round 10: off 107  fix 0.133 true, on 110  fix 0.0745 true, capped 1942
+round 20: off 36  fix 0.00707 true, on 36  fix 0.00895 true, capped 1750
+round 30: off 400 BROKE fix -22.5 false, on 400 BROKE fix -22.5 false, capped 1866
+round 33: off 400 BROKE fix -40.6 false, on 400 BROKE fix -40.5 false, capped 2061
+round 40: off 36  fix -0.00269 true, on 35  fix 0.00466 true, capped 1928
+round 50: off 28  fix -0.0107 true, on 27  fix -0.0199 true, capped 1903
+round 60: off 27  fix -0.00564 false, on 27  fix -0.00619 false, capped 1882
+round 69: off 1 BROKE fix -3.59e+14 false, on 32  fix -0.0104 true, capped 1716
+round 70: off 1 BROKE fix -1.26e+11 false, on 29  fix 2.83e-05 true, capped 1667
+round 73: off 1 BROKE fix -2.07e+13 false, on 28  fix -0.269 true, capped 2264
+round 75: off 1 BROKE fix -1.89e+07 false, on 31  fix 0.00279 true, capped 2322
+round 76: off 1 BROKE fix -2.6e+06 false, on 32  fix -2.34e-05 true, capped 1867
+round 78: off 1 BROKE fix -2.87e+08 false, on 31  fix -0.0137 true, capped 1735
+round 80: off 1 BROKE fix -1.61e+07 false, on 29  fix 0.000854 true, capped 1632
+round 90: off 79  fix 0.0318 false, on 82  fix 0.0495 false, capped 1733
+round 100: off 40  fix -0.0138 true, on 40  fix -0.00386 true, capped 1766
+off: not finished 9, at 400 2, accepted 76; iterations mean 46.58, median 29.0; where both finished 42.56; seconds mean 6.302, median 4.503, where both finished 5.880
+32 31 32 34 30 33 33 182 44 107 140 32 30 27 29 45 61 31 46 36 35 29 30 29 27 77 263 17 26 400 35 33 400 138 29 27 29 27 29 36 28 27 26 25 26 27 28 26 29 28 28 29 24 24 23 27 27 28 28 27 24 25 24 23 29 29 41 41 1 1 144 95 1 64 1 1 65 1 61 1 54 39 29 29 29 29 32 28 28 79 35 32 29 29 29 31 34 34 31 40
+on: not finished 2, at 400 2, accepted 84; iterations mean 45.16, median 29.0; where both finished 38.67; seconds mean 4.685, median 3.378, where both finished 4.147
+32 30 31 30 28 32 32 190 45 110 124 33 29 27 29 45 60 31 47 36 35 29 30 29 27 77 265 17 26 400 35 33 400 138 29 27 29 27 29 35 28 26 25 24 26 27 26 26 29 27 28 29 24 24 23 27 26 28 27 27 24 25 24 23 29 29 39 29 32 29 27 28 28 33 31 32 29 31 27 29 33 38 28 29 29 27 32 28 28 82 35 32 29 28 29 30 33 33 30 40
