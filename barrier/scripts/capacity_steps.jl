@@ -2,7 +2,7 @@
 #   nice -n 19 julia --project=. -t 4 barrier/scripts/capacity_steps.jl START STEPS [data=FILE] [near=FILE] [eps=0.1] [r=1e-3] [gamma=1] [learn=STEPS/3] [relax=3] [calm=20] [from=centre|moved] [stop=0.3] [k=32] [alpha=0.85] [tol=0.1] [acc=1e-3]
 #                                                                       [check=25] [checkfrom=STEP] [checkrounds=60] [most=16] [every=1] [settle=50] [seed=1] [limit=SECONDS] [dir=DIR] [tag=TEXT]
 # START: E68 (the near-optimal capacities in near=, written by near_optimal.jl) or big (1.5 times these, within the bounds). data: written by extract_capacity.jl. Form without burning.
-# A step: capacities by eps widths with momentum, the centre at the new capacities from the last one (drag), `calm` exact rounds thrown away, `relax` rounds for the prices. learn: widths learned up to this step.
+# Bounds: below at least 0.1 MW, a start at least 1 MW. A step: the logarithms of the capacities by eps widths with momentum, the centre at the new capacities from the last one (drag), `calm` exact rounds thrown away, `relax` rounds for the prices. learn: widths learned up to this step.
 # calm=20: the dispatch has to arrive first. Right out of a centre the prices are too high, all with one sign: rounds 1 to 3 at 40 nodes by 13 % of the capital cost for gas, 7 % for battery and hydrogen, 3 to 5 %
 # for renewables; rounds 10 to 12 by 0.5, 1 to 2 and 2 to 3 %; renewables need 20 to 30. An error that is the same in every step acts like a lower capital cost, so the capacities settle elsewhere (3 rounds: up to about
 # one spread, a rough estimate) and neither the squared velocities nor the identity nor two starts show it (theory/27 par. 27.8).
@@ -10,7 +10,7 @@
 # half gives the prices to compare with (`side_check!`); the run itself is the same bit by bit with and without. In the record: checks, a vector of (; step, b, se, ok, seconds), b and se per capacity in shares of the capital cost.
 # from=moved: the rounds start from the last state moved along with the centre (`move_along!`) instead of the centre: about half of this error; a pilot only. stop: products distance x price of a centre within this share of 1.
 # Before step 1: the centre, `settle` rounds with blocks of neighbouring nodes, then blocks of at most `most` stores by coupling (`choose_blocks`), kept for the whole run and in the record.
-# Record DIR/K_<start>_e<eps>_s<seed><tag>.jls, every 5 minutes and at the end; a restart continues from it bit by bit. Per step (columns, column 1: the start): kap, vel, force, s (price sums), noise (of one round),
+# Record DIR/K_<start>_e<eps>_s<seed><tag>.jls, every 5 minutes and at the end; a restart continues from it bit by bit. Per step (columns, column 1: the start): kap (MW), vel and force (of log kap; sigma too), s (price sums), noise (of one round),
 # cut (part of s clipped off), hit (prices clipped), cost and capital (EUR/a, state after the last round), drag (steps of the jump, iterations of its solves, halvings), its, ok (per round), fix, seconds (drag, rounds), theta (from=moved),
 # small (the smallest capacity, MW; as a share of its upper bound; the smallest such share of any); widths: (step, sigma). A restart with another STEPS needs learn= as it was.
 # Through hpc/run.sh (script mode) the first argument is the run directory's config.toml: DIR is then that directory, its STOP file ends the run (exit 75, continues on a restart).
@@ -52,7 +52,7 @@ function main(args)
         BR.capacity_step!(L); rec(); L.step <= set.learn && L.step % 10 == 0 && push!(widths, (L.step, copy(L.sig))); (L.step <= 20 || L.step % 10 == 0) && line()
         if every_ > 0 && L.step >= side.from && L.step % every_ == 0
             tc = @elapsed z = BR.side_check!(L; side.rounds); push!(checks, (; L.step, z..., seconds=tc))
-            @printf("   side check: accepted %d of %d, %.1f s; prices too high by, %% of the capital cost: %s\n", z.ok, side.rounds, tc, join((@sprintf("%s %+.1f", k, 100mean(z.b[i] for i in 1:nk if caps[i].carrier == k)) for k in unique(q.carrier for q in caps)), ", ")); flush(stdout)
+            @printf("   side check: accepted %d of %d, %.1f s; prices too high by, %% of the capital cost: %s\n", z.ok, side.rounds, tc, join((@sprintf("%s %+.1f", k, 100sum(capital[i] * L.kap[i] * z.b[i] for i in 1:nk if caps[i].carrier == k) / sum(capital[i] * L.kap[i] for i in 1:nk if caps[i].carrier == k)) for k in unique(q.carrier for q in caps)), ", ")); flush(stdout)
         end
         time() - ts > 300 && (write_(); ts = time()); time() - t1 > limit && break
         if !isempty(rundir) && isfile(stopfile); write_(); rm(stopfile; force=true); println("stop file: state saved after step $(L.step)"); exit(75); end

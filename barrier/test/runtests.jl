@@ -93,6 +93,7 @@ function exact_net(d, M)
     return out
 end
 
+include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
 @testset "barrier" begin
     @testset "analysis, factor, directions" begin
         rng = Xoshiro(1)
@@ -713,27 +714,43 @@ end
             a0 = big.([pl.a0; [-W.inflow[a] - sign(W.h[a]) * W.s[a] for a in on]]); one_ = sqrt(big(k)); bc = big.(pl.bc)      # a wall: h and the distance both signed; the exponent: bc.x + |one - h u|^2 / 2
             low(a0) = (x = (A' * (h .^ 2 .* A)) \ (A' * (h .* (one_ .- h .* a0)) .- bc); (dot(bc, x) + sum(abs2, one_ .- h .* (A * x .+ a0)) / 2, h .* (one_ .- h .* (A * x .+ a0))))
             _, lam = low(a0); z = zeros(m + length(W.h)); BR.normals!(z, C, C.round, (1 << 28) + 1); v = big.([z[1:m]; z[m .+ on]]); v .-= h .* (A * ((A' * (h .^ 2 .* A)) \ (A' * (h .* v)))); own = lam .+ h .* v ./ sqrt(big(kap)); e = [S.e[1:m]; S.e[m .+ on] .* sign.(W.h[on])] ./ 2
-            w[1] = max(w[1], Float64(maximum(abs.(e .- own) ./ (abs.(own) .+ h)))); lp(v) = (y = zeros(m); y[pl.lperm] .= Float64.(v[1:m]); y); s, = BR.price_sums(F, lp(lam)); sc = zeros(nk)
+            w[1] = max(w[1], Float64(maximum(abs.(e .- own) ./ (abs.(own) .+ h)))); lp(v) = (y = zeros(m); y[pl.lperm] .= Float64.(v[1:m]); y); s, = BR.price_sums(F, lp(lam), c0); sc = zeros(nk)
             for j in 1:nk; e1 = zeros(nk); e1[j] = 1; H = [big.(BR.constants!(zeros(m), F, e1))[pl.lperm]; zeros(BigFloat, length(on))]; q = big(1e-6); s1 = -(low(a0 .+ q .* H)[1] - low(a0 .- q .* H)[1]) / 2q; w[2] = max(w[2], Float64(abs(s1 - s[j]) / dot(abs.(H), abs.(lam)))); end
         end
         @test seen > 0
-        a = zeros(m); a[F.parts[3][1][1][:, 2]] .= [5.0, -3.0]; s, cut, hit = BR.price_sums(F, a; big=1.0, top=0.5); @test size(F.parts[3][1][1], 1) == 2; @test s[3] ≈ 1.5 * d.free.gens[3].avail[2]; @test cut[3] ≈ 0.5 * d.free.gens[3].avail[2]; @test sum(hit) == 1      # the two branches of a dump as one price
+        a = zeros(m); a[F.parts[3][1][1][:, 2]] .= [5.0, -3.0]; s, cut, hit = BR.price_sums(F, a, c0; big=1.5); g = d.free.gens[3].avail[2]; @test BR.price_sums(F, -a, c0; big=1.5)[1:2] == (-s, -cut); @test BR.price_sums(F, a, c0; big=1.5, small=3 * c0[3] * g)[1][3] ≈ 2g; @test size(F.parts[3][1][1], 1) == 2; @test s[3] ≈ 1.5 * d.free.gens[3].avail[2]; @test cut[3] ≈ 0.5 * d.free.gens[3].avail[2]; @test sum(hit) == 1      # the two branches of a dump as one price
         # the centre after a jump: that of a solve from scratch at the new capacities; its prices against finite differences of its value
         tight = (; stop=1e-9, acc=1e-12, relax=0); L = make(; tight...); BR.jump!(L, c1); F1 = BR.free_dispatch(d, c1); B1 = BR.free_system(d; start=0.3); L1 = BR.LongSteps(F1, c1, BR.unburnt(F1.R, B1.R, B1.x0[1:end-nk]); k=20, region=1, tight...); BR.jump!(L1, c1); w[3] = maximum(abs, L.u ./ L1.u .- 1)
-        val(L) = dot(big.(pl.bc), big.(L.x)) - sum(log.(big.(L.u))); BR.force!(L, c1); f = L.force ./ L.r .+ pl.P.beta .* F.K; for j in 1:nk; e1 = zeros(nk); e1[j] = 0.02; BR.jump!(L, c1 .+ e1); a = val(L); BR.jump!(L, c1 .- e1); b = val(L); w[4] = max(w[4], abs(Float64(-(a - b) / 0.04) / f[j] - 1)); end
+        val(L) = dot(big.(pl.bc), big.(L.x)) - sum(log.(big.(L.u))); BR.force!(L, c1); f = (L.force .- 1) ./ c1 ./ L.r .+ pl.P.beta .* F.K; for j in 1:nk; e1 = zeros(nk); e1[j] = 0.02; BR.jump!(L, c1 .+ e1); a = val(L); BR.jump!(L, c1 .- e1); b = val(L); w[4] = max(w[4], abs(Float64(-(a - b) / 0.04) / f[j] - 1)); end
         # reflection, and steps back: without noise, the velocity turned round, forces from the centre's prices
         c, v = [-1.0, 5.0, 12.0, 23.0], ones(4); BR.reflect!(c, v, zeros(4), fill(10.0, 4)); @test c == [1.0, 5.0, 8.0, 3.0] && v == [-1.0, 1.0, -1.0, 1.0]
-        L = make(; tight..., eps=0.5); BR.force!(L, c0); L.sig .= (hi .- lo) ./ 3; a = copy(L.kap); L.v .= [1.5, -1, 1.5, 1, -1, -1.5, 1]; b = copy(L.v); L.learn = 0; for _ in 1:6; BR.capacity_step!(L; noise=false); end; far = maximum(abs.(L.kap .- a) ./ (hi .- lo)); turned = any(sign.(L.v) .!= sign.(b)); L.v .*= -1
-        for _ in 1:6; BR.capacity_step!(L; noise=false); end; w[5] = maximum(abs.(L.kap .- a) ./ (hi .- lo)); w[6] = maximum(abs, L.v .+ b); @test far > 0.1 && turned
+        L = make(; tight..., eps=0.5); BR.force!(L, c0); L.sig .= log.(L.hi ./ L.lo) ./ 3; a = copy(L.kap); L.v .= [1.5, -1, 1.5, 1, -1, -1.5, 1]; b = copy(L.v); L.learn = 0; for _ in 1:6; BR.capacity_step!(L; noise=false); end; far = maximum(abs.(log.(L.kap ./ a))); turned = any(sign.(L.v) .!= sign.(b)); L.v .*= -1
+        for _ in 1:6; BR.capacity_step!(L; noise=false); end; w[5] = maximum(abs.(log.(L.kap ./ a))); w[6] = maximum(abs, L.v .+ b); @test far > 0.1 && turned
         # threads and restart, bit by bit, widths learned on the way
         pl_(L) = L.G.C.pl; L = make(along=true); BR.force!(L, c0); C = L.G.C; x, u, s, su = copy(L.x), copy(L.u), copy(C.x), copy(C.u); BR.jump!(L, c1); th = BR.move_along!(L, x, u); @test 0 < th <= 1 && C.x ≈ L.x .+ th .* (s .- x); @test minimum(C.u) > 0; @test C.u ≈ BR.slack!(similar(C.u), pl_(L), C.x) rtol = 1e-9
         run(nt, cut, on=true, side=0) = (L = make(ntask=nt, along=on, calm=1); BR.force!(L, c0); for i in 1:12; i == cut && (s = deepcopy(BR.state(L)); L = make(ntask=nt, along=on, calm=1); BR.restore!(L, s)); BR.capacity_step!(L); side > 0 && i % side == 0 && push!(chk, BR.side_check!(L; rounds=20)); end; (BR.state(L), copy(L.G.z), L.G.accepted)); chk = []; s1 = run(1, 0)[1]; @test s1 == run(3, 0)[1] == run(2, 6)[1] == run(2, 12)[1]; @test run(1, 0, false)[1] == run(2, 7, false)[1];
         for on in (true, false); @test run(2, 0, on) == run(2, 0, on, 3) && run(2, 0, on)[1] == run(1, 7, on, 3)[1] == run(3, 6, on, 3)[1]; a = chk[end-3:end]; @test chk[end-7:end-4] == a == chk[end-11:end-8]; @test all(c -> all(isfinite, c.b) && all(c.se .> 0), a); end      # side checks leave no trace, nor does a restart in them
-        @test s1.sig != make().sig && all(lo .< s1.kap .< hi)
+        @test s1.sig != make().sig && all(max.(lo, 0.1) .<= s1.kap .<= hi)
         w[7] = maximum(abs, s1.v)
-        @printf("   moving capacities: a round's prices against the Gaussian's mean and the formula of their noise %.1e, slopes in the capacities %.1e; centre after a jump against one from scratch %.1e, its prices %.1e; six steps and back: capacities %.1e of the range, velocities %.1e\n", w[1:6]...); @test all(w .< (1e-5, 1e-6, 1e-5, 1e-3, 1e-5, 1e-4, 10))
+        @printf("   moving capacities: a round's prices against the Gaussian's mean and the formula of their noise %.1e, slopes in the capacities %.1e; centre after a jump against one from scratch %.1e, its prices %.1e; six steps and back: logarithms of the capacities %.1e, velocities %.1e\n", w[1:6]...); @test all(w .< (1e-5, 1e-6, 1e-5, 1e-3, 1e-5, 1e-4, 10))
     end
 
+    @testset "a problem from a data file: against the energy model, at other capacities, a state inside" begin
+        rng = Xoshiro(5); N = 6; at = [1, 2, 3, 4, 5, 6]; f(m, a, b) = a .+ (b - a) .* rand(rng, m); wind = [2, 4, 5]; day(a, b) = Float32.(a .+ (b - a) .* rand(rng, 1, 8760, 2))
+        table(bus, car, free, k, bar, mc) = Dict{Symbol,Any}(:bus => bus, :carrier => fill(car, length(bus)), :invest => fill(free, length(bus)), :k => k, :kbar => bar, :mc => mc, :capex => f(length(bus), 4e4, 9e4)); join_(a...) = Dict{Symbol,Any}(k => reduce(vcat, [z[k] for z in a]) for k in keys(a[1]))
+        gen = join_(table(wind, "onwind", 1.0, zeros(3), f(3, 100, 900), f(3, 0, 1)), table([1, 3], "solar", 0.0, f(2, 100, 200), f(2, 300, 400), f(2, 0, 1)), table(at, "gas", 1.0, zeros(6), f(6, 500, 900), f(6, 100, 160)), table([6], "ror", 0.0, [40.0], [40.0], [0.1])); gen[:avail] = [ones(11); 0.4]; gen[:ef] = f(12, 0, 0.3)
+        stor = join_(table(at, "battery", 1.0, zeros(6), f(6, 100, 300), zeros(6)), table([2, 5], "hydro", 0.0, [50.0, 9.0], [50.0, 9.0], zeros(2)), table([1], "PHS", 0.0, [70.0], [70.0], [0.0])); stor[:hours] = [fill(6.0, 6); 2000.0; 900.0; 40.0]; stor[:eta_in] = [fill(0.9, 6); 0.0; 0.0; 0.8]; stor[:eta_out] = fill(0.9, 9); stor[:inflow] = [zeros(6); 0.3; 0.3; 0.0]
+        weather = Dict{Symbol,Tuple{Vector{Int},Array{Float32,3}}}(:load => (at, 200 .* reduce(vcat, [day(0.5, 1.5) for _ in at])), :onwind => (wind, reduce(vcat, [day(-0.1, 1.05) for _ in wind])), :solar => ([1, 3], reduce(vcat, [day(0, 0.4) for _ in 1:2])))
+        ML = ESMSampling; ML.completion_keys!(gen); sys = ML.System(N, string.(at), ["A", "A", "A", "B", "B", "C"], zeros(N), zeros(N), [1, 2, 3, 4, 1], [2, 3, 4, 5, 3], f(5, 1, 3), f(5, 100, 200), [5], [6], [80.0], gen, stor, weather, [2012, 2013], zeros(5), [1.0], Dict{Symbol,Any}(), 100.0)
+        cfg = ML.Config(; data="", levels=[(3, 24), (6, 24)], weather_year=2013, co2_price=150.0); d = series_problem(sys, cfg); E = ML.energy_model(cfg, sys); W = ML.datamapped(E, ML.historical_weather(E, ML.Layout(E.vspecs, 6, 24), 2013)); w = 0.0; un = [(g, i) for g in E.gens if g.vf > 0 for i in eachindex(g.bus)]
+        @test (d.unode, d.ucar, d.mc, d.gav) == ([g.bus[i] for (g, i) in un], [g.carrier for (g, _) in un], [g.mc[i] for (g, i) in un], [g.avail[i] for (g, i) in un]); st = [(s, i) for s in E.stors for i in eachindex(s.bus)]; @test (d.snode, d.scar, d.h, d.qt) == ([s.bus[i] for (s, i) in st], [s.carrier for (s, _) in st], [s.hours[i] for (s, i) in st], [s.qt[i] for (s, i) in st])
+        fr = [(g, i) for g in E.gens if g.kf > 0 for i in eachindex(g.bus)]; @test [(z.carrier, z.node, z.hi, z.cost, z.mc) for z in d.free.gens] == [(g.carrier, g.bus[i], E.kspecs[g.kf].hi[i], g.capex[i], g.mc[i]) for (g, i) in fr]; @test all(z.avail == (g.wf > 0 ? W[g.wf][i, :] : ones(365)) for (z, (g, i)) in zip(d.free.gens, fr)); @test [(z.node, z.store) for z in d.free.stores] == [(n, n) for n in at]
+        c = [q.lo + (0.1 + 0.8rand(rng)) * (q.hi - q.lo) for q in BR.free_caps(d)]; p = BR.fixed_problem(d, c); net = copy(W[1]); cost = 0.0      # load less renewables and their cost, straight from the energy model
+        for g in E.gens; g.wf > 0 || continue; for (i, n) in enumerate(g.bus); k = g.kf > 0 ? c[findfirst(z -> (z.carrier, z.node) == (g.carrier, n), d.free.gens)] : g.kfix[i]; net[n, :] .-= k .* W[g.wf][i, :]; cost += 24 * g.mc[i] * k * sum(W[g.wf][i, :]); end; end
+        @test p.dnet[1, :, :] ≈ net' rtol = 1e-13; @test all(≈(cost), p.cren); @test p.Acap[end] == 40.0 * 0.4 && p.obsq == [7, 8, 9] && p.pairs == [(7, 2, 2), (8, 5, 5), (9, 1, 1)]
+        @test d.cuts[1] == ([1, 2, 3, 4, 5], [6]) || sort(vcat(d.cuts[1]...)) == at; @test length(d.cuts) == 14 && all(isempty(intersect(A, B)) for (A, B) in d.cuts) && all(!=(0), d.phi) && allequal(d.phi[1:3]) && d.phi[1] == -d.phi[6]
+        for burn in (true, false); R = BR.real_system(p; burn); @test minimum(BR.slacks(R.sys.P, BR.from_device(R, p.states[1], 1; inner=0.02))) > 0; end; @test_throws ErrorException series_problem(sys, ML.Config(; data="", levels=[(6, 24)], weather_year=1999)); @test BR.free_system(d).P.beta ≈ cfg.beta_v
+    end
     @testset "threads" begin
         sys = BR.meshed(36, 6; every=6); x0 = BR.references(sys).starts[1]; pl = BR.Plan(BR.weigh(sys, "level"); order=sys.order)
         run(nt, store, rounds) = (C = BR.Chain(pl, x0; k=4 .* pl.P.b, seed=5, store, ntask=nt); for _ in 1:rounds; BR.step!(C, 1); end; BR.coordinates(C))

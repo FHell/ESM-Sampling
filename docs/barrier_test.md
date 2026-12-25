@@ -1194,3 +1194,23 @@ A constant error of a price sum is the same as a lower capital cost, so neither 
 - *Predictions* (theory session): |b| at most 0.02 everywhere 75 %, at most 0.01 35 %; sd(f·κ) at most 0.3 70 %.
 
 **Pilot, before any campaign (02:46): capacities near zero break the step.** The side check is built and leaves the run unchanged bit for bit. In trials of 26 to 40 steps at 40 nodes (from the centre with 20 rounds discarded, and with the moved state) single batteries and hydrogen stores reached 0.1 to 4 MW; there the price sum was 17 to 219 times the capital cost, and the next half kick threw them up by a factor of 10 to 1 000 (battery 4: 3.1 → 2 400 MW). Mean squared velocity 1.5 and 3.2. r·s·κ stays near 0.4 below 20 MW, so the law near zero looks like κ^0.4 and the mean squared force diverges: a smaller ε does not help. The clipping, not symmetric around the noise, makes the kick 2 to 3 times larger. The error of the prices: at most 0.01 but for solar, 0.019 ± 0.005 (2 checks; limit 0.02); with the moved state and 10 rounds discarded solar 0.023, and its θ falls to 0.1 to 0.6, so it is not used. The coordinate for small capacities and the clipping are with the theory session; the campaign waits.
+
+### X17: steps in the logarithm of the capacities (E74, change of the rule before the campaign, 02:53)
+**Change** (theory session, theory/27 §27.9). The chain moves y = log κ for all 219 capacities, with the force r κ (s − β K') + 1; near zero the law κ^(rT) (exponent 0.365 here) is exact and stays.
+- *Bounds:* a lower bound below 0.1 MW becomes 0.1 MW; capacities below 1 MW start at 1 MW. Velocities turn round at the bounds in y.
+- *Widths* learned in y: min[(spread of y / spread of its force)^½, 2 / |mean force|, log(hi/lo) / 3]; before the learning 0.3 · min(1, 1 / (r β · capital cost · κ)).
+- *Clipping* symmetric, on what a price gives to the force: a price is cut at ± max(shed price + 3 200 EUR/MWh, 10 √k / (κ h)). The part cut off must stay below 0.002 of the capital cost for every carrier, else the theory session is asked first.
+- *Side check:* b of a carrier is weighted with the capital of its units. For capacities with r β K κ < 1 the error of the force on y is given instead, r κ × (s used − s of the check); up to 0.05 is fine.
+- The 20 discarded rounds stay; the moved state is dropped. Every |v| above 6 is listed. The identity is taken in y.
+
+**Before the campaign:** 40 steps from E68 in y. *Go* if the mean squared velocity is at most 1.1 and no |v| exceeds 6. The other rules (1 000 rounds, both starts, prices, 40 discarded rounds if they fail) stand.
+
+**Predictions** (theory session). Mean squared velocity 0.95 to 1.05 (80 %); no |v| above 6 in 500 steps (75 %); at most 20 steps per drag from E68 on average (55 %).
+
+**Pilot in log κ (steps 1 to 20, E68, ε = 0.1): the go test failed as it was written, and was badly specified.** Mean squared velocity about 1.0 up to step 13, then rising to 1.69 at step 20; largest |v| 3.8; at most 4 prices clipped in a step. The rise sits in wind and solar units that E68 leaves at 1 to 10 MW: there the force on log κ is 1 within 2 %, the width becomes 2, and they drift up at a mean velocity of 2 without any large kick. That is the relaxation of a start that is far out, and v² = 1 holds in equilibrium only. The theory session tested this: 51 units with r β K κ < 0.3 have mean velocity +0.83 and scatter 0.89, the other 168 v² = 1.12 ± 0.11; on a known law κ^a exp(−κ) v² rises to 2 to 3 in steps 21 to 30 and is back at 1.00 to 1.07 in steps 51 to 100. Side check at step 20: at most 1.4 % of the capital cost (H2; solar 1.2 %).
+
+**Rule, amended after this failed test and before the campaign** (theory session; H57). The other parts stand.
+- Squared velocity over all capacities in the steps after the learning at most 1.1. Every |v| above 6 is listed, in all steps.
+- So that the amendment can fail: if v² over steps 101 to 166 is above 1.15, the explanation is wrong or the start is not forgotten; the run then does not count and the theory session is asked.
+- v² is listed per ten steps, separately for r β K κ below and above 0.3.
+- *Predictions:* v² peaks between steps 15 and 40 at 1.3 to 2.2 (70 %); steps 101 to 166 at most 1.1 (80 %).

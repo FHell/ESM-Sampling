@@ -1,0 +1,4 @@
+campaigns/H57/configs/n40_t24.toml script barrier/scripts/capacity_steps.jl E68 500 eps=0.1 learn=166 seed=1
+campaigns/H57/configs/n40_t24.toml script barrier/scripts/capacity_steps.jl big 500 eps=0.1 learn=166 seed=1
+campaigns/H57/configs/n40_t24.toml script barrier/scripts/capacity_steps.jl E68 500 eps=0.2 learn=166 seed=1
+campaigns/H57/configs/n40_t24.toml script barrier/scripts/capacity_steps.jl big 500 eps=0.2 learn=166 seed=1
