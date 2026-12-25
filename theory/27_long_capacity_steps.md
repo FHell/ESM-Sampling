@@ -14,7 +14,8 @@
 Law of the capacities: $\propto e^{-U}$, $U=r\,(\beta_vK(\kappa)-\log Z(\kappa))$; $\log Z$ is concave for fixed impedances, so $U$ is convex. Force $r(s-\beta_vK')$, $s$ the price sums of 23 §23.2, clipped as there.
 1. *Move* the capacities by $\epsilon$ in units of their widths $\sigma_i$, with momentum (friction 1; order of the sub-steps: half kick, half way, friction and noise, half way, half kick). At a bound the velocity turns round.
 2. *Drag.* The dispatch first moves to the centre of its Gaussian. Only if that needs no shortening do the capacities move, with the best response of the solve, as far as no distance loses more than 0.7 of itself. Repeat until the whole step is made and two rounds in a row needed no shortening. These rounds are not exact and need not be: they only make a start.
-3. *Prices:* three exact rounds, mean of their price sums. **On the real grid not enough straight out of a centre: throw 20 rounds away first (§27.8).**
+3. *Coordinates:* on a real system all this in $\log\kappa$, not $\kappa$ (§27.9).
+4. *Prices:* three exact rounds, mean of their price sums. **On the real grid not enough straight out of a centre: throw 20 rounds away first (§27.8).**
 
 *Widths:* $\sigma_i=(\text{spread of }\kappa_i/\text{spread of the force}_i)^{1/2}$, learned in the first third, then fixed. Not the spread alone: with it the chain heats already at $\epsilon=0.2$ (squared velocity 5.6), because the wall is much steeper than the rest. Diagonal; no matrix of all capacities was needed. *In detail* (`check_capacity_network.py`): force $=-\partial U/\partial\kappa_i$, so with the factor $r$; both spreads from the later half of the steps so far, renewed every ten steps; for a harmonic law the ratio is the spread itself, also while the chain is still arriving. Before the first estimate 0.3 of the smaller of $1/(\beta_k\times\text{annual capital cost per MW})$ and a quarter of the range.
 
@@ -130,4 +131,25 @@ Added 2026-12-25, after the first trial on the real 40 nodes (measuring session,
 - *A second run with more rounds does not show it either.* 333 steps with $\tau$ of 14 to 28 steps: three errors of a difference are 0.9 to 1.2 spreads.
 - **Side check:** at some steps go on for 60 rounds at the same capacities, compare the price sums used with rounds 31 to 60, restore the state. 14 times: error per capacity about 0.2 % of the capital cost for renewables, 1 % for gas and batteries, 2 % for hydrogen (estimated from the noise of one round), for 5 minutes per run.
 
-**A state carried along instead of the centre.** Out of a centre the error starts anew in every step. A state that moves along with the centre keeps its own: if every step adds an error $\delta$ of the same sign, the long run has $\delta/(1-\theta\varrho)$ ($\varrho$: decay over the rounds of a step, $\theta$: factor by which its distance from the centre is shortened to stay inside). On the numbers of the trial a factor of about 2 for wind and solar. If the sign follows the direction of the step, it cancels. A trial of one step cannot tell the two apart. And $\theta$ is set by the worst of all limits, so I expect it to fall as the grid grows.
+**A state carried along instead of the centre.** Out of a centre the error starts anew in every step. A state that moves along with the centre keeps its own: if every step adds an error $\delta$ of the same sign, the long run has $\delta/(1-\theta\varrho)$ ($\varrho$: decay over the rounds of a step, $\theta$: factor by which its distance from the centre is shortened to stay inside). On the numbers of the trial a factor of about 2 for wind and solar. If the sign follows the direction of the step, it cancels. A trial of one step cannot tell the two apart. And $\theta$ is set by the worst of all limits, so I expect it to fall as the grid grows. *Outcome of a pilot of 40 steps:* $\theta$ fell from 0.9 to 0.1 to 0.6, the error for solar is 0.023 ± 0.002 with 10 rounds thrown away (from the centre with 20: 0.019 ± 0.005). Dropped. The single step had looked better because it went back and forth between two centres.
+
+## 27.9 Capacities near zero: step in the logarithm
+Added 2026-12-25, after stores of a few MW were thrown to thousands of MW in the first trial on the real grid. Check: `scripts/check_small_capacity.py`. Prop. 34 is not refereed.
+
+**Prop. 34 (law near zero).** Let a store, or a unit, have one coordinate per step, let all its own limits be proportional to its capacity $\kappa$, and let the system be feasible without it. Then $\kappa\,\partial\log Z/\partial\kappa\to T$ for $\kappa\to0$, and the law of the capacity goes like $\kappa^{rT}$.
+*Proof.* Put $x=\kappa y$ for its $T$ coordinates. $Z(\kappa)=\kappa^T\int_{Y}\Phi(\kappa y)\,dy$ with $Y$ fixed and bounded and $\Phi$ the integral over everything else, continuous and positive at 0. $\square$
+
+*Exact numbers*, one store, 48 steps: $\kappa s=48.00$, 48.02, 48.55, 56.3 at 0.1, 1, 5, 20 MW. *Real 40 nodes:* $r\,s\,\kappa$ has the median 0.40 for hydrogen below 20 MW; $rT=0.365$.
+
+- **Not an artefact of the method:** it is the volume of the dispatch, which every number of the ensemble contains. A capacity of no use has the mean $(1+rT)/(\beta_kK)$ instead of $1/(\beta_kK)$. With $\beta_v\propto n$ (30 §30.7) $r\propto1/T$, so $rT$ does not grow with the year; on the full grid it is of order 1.
+- **Steps in $\kappa$ fail there, at every step length:** the force is $rT/\kappa$, and its mean square under the law diverges for $rT\le1$. Smaller steps make the hits rarer, not harmless.
+- **In $\eta=\log\kappa$ the force is $r\,s\,\kappa+1-r\beta_vK\kappa$**, bounded near zero, and so is its noise, since the store's part of a round scales with $\kappa$. Against the exact law $\kappa^{0.365}e^{-\kappa}$ (20 000 chains):
+
+| | $\epsilon$ | mean / exact | spread / exact | squared velocity | largest velocity |
+|---|---|---|---|---|---|
+| $\kappa$ | 0.05, 0.1, 0.2 | 9.4, 20, 44 | 63, 126, 280 | 64, 102, 256 | 1 800 to 6 500 |
+| $\log\kappa$ | 0.05, 0.1, 0.2 | 1.000, 1.002, 1.001 | 1.000, 1.000, 1.001 | 1.000, 0.997, 0.989 | 5.6 to 5.8 |
+
+- *So:* all free capacities in $\log\kappa$, widths learned there by the same rule, reflection at the bounds, floor 0.1 MW. Capacities far from zero lose nothing. Prices clipped by the size of $\kappa h_a\lambda_a$, on both sides alike; limits that do not scale with $1/\kappa$ cut off true prices of small capacities.
+- *Why the toys of §27.3 and §27.4 did not show it:* all their capacities were needed, none came near zero.
+- *Not tested:* many capacities at once in $\log\kappa$ on a network. The real 40 nodes come first.

@@ -45,7 +45,7 @@ The list from before that check:
 | **Props. 22, 23 (26)**: refereed and correct after small repairs ([reviews/08](reviews/08_skipping_long_steps.md)) | 22 (2) is about the integrated autocorrelation time only; no bound on refusals when walls are skipped. The estimates of 27 §27.2 are repaired, but how few rounds suffice after the drag is only observed |
 | **Props. 24 (28), 25 (25), 26, 27 (29)**: refereed and correct after small repairs ([reviews/09](reviews/09_price_function.md)) | 24: the bound is loose by a factor of 10 and more. 26 (3) was wrong as first written; the lower bound in 26 (2) is the referee's. How close the draws are to the flat law is measured on toys, no bound |
 | Prop. 32 (18 §18.5) | two lines; not refereed. Checked step by step on the real 40 nodes, no violation; weak as a bound, used as a rule |
-| Prop. 33 (27 §27.8) | one line; not refereed |
+| Prop. 33, 34 (27 §27.8, §27.9) | a few lines each; not refereed. 34 checked by exact integration for one store |
 | **Prop. 29 (29 §29.9)**: the mean of a flat law is the centre with weights price × mean distance, in [0, 1], sum $n$ | refereed ([reviews/10](reviews/10_weights.md)); checked on random polytopes and toy grids |
 | **Prop. 28 (29 §29.8)**: weights with an exponent, convexity, curvature, upper bound, exact response on cubes, simplices, balls | refereed, repairs taken in ([reviews/10](reviews/10_weights.md)); the recipes built on it are measured on toys |
 | Theorem 1 (01) | the regularity step is only sketched |
