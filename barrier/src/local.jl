@@ -202,7 +202,7 @@ function Chain(lp::LocalPlan, x0; k=8, seed=1, ntask=Threads.nthreads(), shifts=
     all(==(0.0), pl.b) || error("local directions: b = 0 only"); ks = fill(float(k), m); q = pl.b .+ ks; e = Int[]
     wk(nr) = [Work(zeros(nr), Float64[], zeros(nr), 0, 0, 0, Envelope(), 0.0) for _ in 1:ntask]
     C = Chain(pl, ks, q, float(k), seed, 0, 0, x, zeros(m), zeros(m), Float64[], Float64[], Bool[], Float64[], Float64[], false, ntask, wk(m), Vector{UnitRange{Int}}[],
-              [Shift(pl, w) for w in shifts], 0, 0, e, e, zeros(0, 0), zeros(0, 0), e, e, Vector{Float64}[], 0.0, zeros(3), nothing)
+              Shifts(pl, shifts), 0, 0, e, e, zeros(0, 0), zeros(0, 0), e, e, Vector{Float64}[], 0.0, zeros(3), nothing)
     slack!(C.u, pl, x); minimum(C.u) > 0 || error("the start is not interior: smallest distance $(minimum(C.u))")
     part(v, o, len) = unsafe_wrap(Array, pointer(v, o + 1), len)                  # a window of the state; C keeps the state alive
     one_ = stepchain(st, k)                                                        # symbolic parts, shared by all steps

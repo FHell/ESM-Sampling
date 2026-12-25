@@ -127,7 +127,8 @@ struct Cheap
     time::Vector{Float64}                                 # seconds: factors of the steps, answers, factors of the chains
 end
 "region: about so many store nodes per block (1: one chain per store node, 0: one per store); or the blocks themselves, lists of stores in the order of sys.lines (`choose_blocks`)"
-function Cheap(C::Chain, sys, region)
+# like: another `Cheap` of the same chain, whose work arrays are used
+function Cheap(C::Chain, sys, region; like=nothing)
     lp = C.loc.lp; st = lp.step; m0 = length(st.a0); ns = length(sys.lines); nodes = sort(unique(S.node for S in sys.lines)); parts = [[i] for i in eachindex(nodes)]
     if region isa Int && region > 1
         o = sortperm(lp.pl.lperm[1:m0]); A = permutedims(SparseMatrixCSC(lp.nx, m0, copy(st.Ap), copy(st.Ai), copy(st.Av))); _, _, hop = step_graph(A[o, :], sys.kind[lp.pl.lperm[o]]); parts = region >= length(nodes) ? [eachindex(nodes)] : clusters(float(hop[nodes, nodes]), region)
@@ -138,6 +139,7 @@ function Cheap(C::Chain, sys, region)
     regions = [(K = trees[length(l)]; nl = length(K.S.Li); n = length(K.t); RegionChain(at[i], K, zeros(length(l), length(l), lp.T), zeros(nl), zeros(nl), zeros(Bool, n), zeros(n), zeros(n), zeros(length(l), lp.T))) for (i, l) in enumerate(lists)]
     shared = [(D = [Dict(g[stores[Q.o+i]]) for i in 1:Q.tree.b]; [(i, j, a, h * D[j][a]) for i in 1:Q.tree.b for (a, h) in g[stores[Q.o+i]] for j in 1:i if haskey(D[j], a)]) for Q in regions]
     rows = [reached(st, m0, g[stores[Q.o+1:Q.o+Q.tree.b]]) for Q in regions]
+    like === nothing || return Cheap(lp, stores, g[stores], regions, shared, rows, like.c, like.V, like.Z, like.twice, like.Y, zeros(Int, 4), zeros(3))
     return Cheap(lp, stores, g[stores], regions, shared, rows, zeros(ns, lp.T), [zeros(NB, lp.nx) for _ in 1:C.ntask], [zeros(lp.mx, ns) for _ in 1:C.ntask], [(l = length(st.S.Li); Tuple(fill(Twice(0.0), k) for k in (l, l, lp.nx))) for _ in 1:C.ntask], [zeros(0, 0) for _ in 1:lp.T], zeros(Int, 4), zeros(3))
 end
 
@@ -305,14 +307,52 @@ end
 How strongly the stores hang together in the steps `which`, with the present factors (after `setup!`): the largest over the steps of -log(1 - c^2) / 2, c = F_ij / sqrt((F_ii + l_i) (F_jj + l_j)),
 F the energy of all stores' level changes in the step (walls on the diagonal), l_i the energy of store i's own two level limits at the start of the step. The worst step decides, not the mean: the slow
 directions are exchanges of water in one to three steps of the year (X26). Order: sys.lines. Kept: one matrix (store, store) per task. Work: (limits of a step) x stores^2 per step, N^3 T in all.
+half: off the diagonal F = g'Wg - |L^-1 A'Wg|^2 by half solves (`half_energies`), the diagonal from the blocks of this round, which are safe: a fraction of the work; the digits it loses do not matter for a choice.
 """
-function coupling(K::Cheap, C::Chain, walls, which=1:K.lp.T)
+function coupling(K::Cheap, C::Chain, walls, which=1:K.lp.T; half=false)
     ns = length(K.stores); nt = min(C.ntask, length(which)); A = [zeros(ns, ns) for _ in 1:nt]
+    touch = half ? limit_users(K) : nothing; own = half ? own_energies(K) : zeros(0, 0)
     run_chunks(nt, length(which)) do j, z
-        t = which[j]; Z = answers!(K.Z[z], K.V[z], K, C, t); F = Z'Z; d = [(a = limit_at(K.lp, q, t); w = isempty(walls) ? 0.0 : walls[q, t]; F[i, i] + w + C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]) for (i, q) in enumerate(K.stores)]
+        t = which[j]; F = half ? half_energies(K, C, t, z, touch) : (Z = answers!(K.Z[z], K.V[z], K, C, t); Z'Z); half && for i in 1:ns; F[i, i] = own[i, t] - (isempty(walls) ? 0.0 : walls[K.stores[i], t]); end; d = [(a = limit_at(K.lp, q, t); w = isempty(walls) ? 0.0 : walls[q, t]; F[i, i] + w + C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]) for (i, q) in enumerate(K.stores)]
         B = A[z]; @inbounds for q in 1:ns, i in 1:q-1; B[i, q] = max(B[i, q], -log(max(1 - F[i, q]^2 / (d[i] * d[q]), 1e-8)) / 2); end
     end
     M = zeros(ns, ns); for B in A; M .= max.(M, B); end; D = zeros(ns, ns); D[K.stores, K.stores] .= M .+ M'; return D
+end
+"per limit of a step that stores change: these stores and their changes"
+limit_users(K::Cheap) = (D = Dict{Int,Vector{Tuple{Int,Float64}}}(); for (q, g) in enumerate(K.g), (a, h) in g; push!(get!(D, a, Tuple{Int,Float64}[]), (q, h)); end; D)
+"energy of the level change of every store alone, walls included (store, step), from the blocks; order: K.stores"
+own_energies(K::Cheap) = (E = zeros(length(K.stores), K.lp.T); for R in K.regions, t in axes(E, 2), i in 1:R.tree.b; E[R.o+i, t] = R.H[i, i, t]; end; E)
+"energies of all stores' level changes in step t, upper triangle only, by the forward half of the solves (as in `blocks!`); z: the task"
+function half_energies(K::Cheap, C::Chain, t, z, touch)
+    st = K.lp.step; Lx = (C.loc::Local).steps[t].Lx; nx, m0 = K.lp.nx, length(st.a0); ou = (t - 1) * K.lp.mx; ns = length(K.stores); V = K.V[z]; B = reshape(view(K.Z[z], 1:nx*ns), nx, ns)
+    @inbounds for q0 in 0:NB:ns-1
+        nq = min(NB, ns - q0); fill!(V, 0.0)
+        for q in 1:nq, (a, g) in K.g[q0+q]; a <= m0 || continue; h = C.r[ou+a]^2 / C.q[ou+a] * g; for y in st.Ap[a]:st.Ap[a+1]-1; V[q, st.Ai[y]] += h * st.Av[y]; end; end
+        solve_block!(V, st.S, Lx; half=true); for i in 1:nx, q in 1:nq; B[i, q0+q] = V[q, i]; end
+    end
+    F = zeros(ns, ns); BLAS.syrk!('U', 'T', -1.0, B, 0.0, F)
+    @inbounds for (a, users) in touch, (i, g) in users, (j, h) in users; i <= j && (F[i, j] += C.r[ou+a]^2 / C.q[ou+a] * g * h); end
+    return F
+end
+
+"""
+The m steps of the year in which the slow directions of the solve sit (theory/18 §18.5), after `setup!` and `right_side!`: a solve of `most` iterations; the approximate eigenvectors (Lanczos: the preconditioned residuals z,
+scaled by (z.R)^-1/2) with eigenvalues below 0.5 (none: the smallest one); of each the energy per step, sum over the stores of F_ii(t) (e_i(t) - e_i(t+1))^2, as a share of its sum, weighted by 1 / eigenvalue.
+Kept: the levels of z in every iteration, Float32.
+"""
+function soft_steps(G, m; most=90)
+    C = G.C; S = G.cg; K = S.P; lp = K.lp; T = lp.T; ns = length(K.stores); kap = (1 + G.alpha) / (1 - G.alpha); c = 1 + 1 / kap; Z = Matrix{Float32}[]; al, be = Float64[], Float64[]; first_ = Ref(0.0); open_ = Ref(true)
+    function watch(z, new, b, a)
+        isempty(al) ? (first_[] = new) : (b == 0 || new < 1e-16 * first_[]) && (open_[] = false); open_[] || return      # begun anew or solved: no more of one Lanczos run
+        push!(al, a); push!(be, b); s = (isodd(length(al)) ? 1 : -1) / sqrt(c * new); push!(Z, [Float32(s * z[level_at(lp, q, t)]) for q in K.stores, t in 1:T])
+    end
+    keep = (S.fixed, S.fails, S.its); S.fixed = most; solve!(S, C, G.W, G.S.k, kap; watch); S.fixed, S.fails, S.its = keep; n = length(al); n > 0 || return Int[]
+    E = eigen(SymTridiagonal([1 / al[i] + (i > 1 ? be[i] / al[i-1] : 0.0) for i in 1:n], [sqrt(be[i+1]) / al[i] for i in 1:n-1])); w = E.values ./ c; J = findall(<(0.5), w); isempty(J) && (J = [1]); own = own_energies(K); e = zeros(T); X = zeros(Float32, ns, T)
+    for j in J
+        fill!(X, 0); for i in 1:n; axpy!(Float32(E.vectors[i, j]), Z[i], X); end
+        b = [sum(own[q, t] * Float64(X[q, t] - X[q, mod1(t + 1, T)])^2 for q in 1:ns) for t in 1:T]; e .+= b ./ sum(b) ./ max(w[j], 1e-3)
+    end
+    return sort(partialsortperm(e, 1:min(m, T); rev=true))
 end
 "Blocks of at most `most` stores from the couplings A: again and again the two blocks with the largest sum of A between them / sqrt(size size) become one, down to `least`. Sorted lists."
 function merge_blocks(A, most; least=0.02)
@@ -346,10 +386,16 @@ block_line(lists) = (b = length.(lists); "$(length(b)) blocks, sizes $(join(sort
 """
 Blocks of stores by coupling, from the state and the variables t of a Gaussian round about to be made (G with any blocks; its state does not move, its round number does): for a new `Gauss` with cg = (; region = blocks).
 Exactness: P may depend on rho and fixed data only, so the blocks are chosen ONCE, before the rounds that count, never again from the running state. every: only every so many steps are looked at.
+every = :pick (needs sys): the steps that the solver points to, whatever the length of the year: 12 by `soft_steps` with the blocks of G, blocks from the couplings there, 12 more with these, the choice from all of them; put into `steps`.
 """
-function choose_blocks(G, most; every=1, least=0.02)
+function choose_blocks(G, most; every=1, least=0.02, sys=nothing, steps=Int[], m=12)
     C = G.C; S = G.cg; C.round += 1; C.round > 1 && refresh!(C); auxiliaries!(G); wall_energies!(S, C, G.W, G.S.k); setup!(S.P, C, S.walls)
-    return merge_blocks(coupling(S.P, C, S.walls, 1:every:S.P.lp.T), most; least)
+    every === :pick || return merge_blocks(coupling(S.P, C, S.walls, 1:every:S.P.lp.T), most; least)
+    sys === nothing && error("choose_blocks: every = :pick needs sys"); first_ = S.P; right_side!(G); lists = Vector{Int}[]
+    for pass in 1:2
+        pass == 1 || (S.P = Cheap(C, sys, lists; like=first_); setup!(S.P, C, S.walls)); union!(steps, soft_steps(G, m)); lists = merge_blocks(coupling(S.P, C, S.walls, sort!(steps); half=true), most; least)
+    end
+    S.P = first_; return lists
 end
 
 mutable struct CG
@@ -395,9 +441,9 @@ end
 """
 f from (rho, s): conjugate gradients from 2 ref. It reads r = k rho, q = k, s, the walls (a0w, hw) and fixed data; NOT C.x, C.u. Ends when the last `lag` iterations
 together moved f by less than tol in the norm of M, which estimates the error before them (lag = 0: when R.P^-1 R, the squared error if P = M, is below tol^2), or after `most`
-(counted in fails; the test is exact there too). Then U and R are computed from f itself. false: no number came out (refuse).
+(counted in fails; the test is exact there too). watch: called in every iteration with z, z.R / c, and the two numbers of the recursion. Then U and R are computed from f itself. false: no number came out (refuse).
 """
-function solve!(S::CG, C::Chain, W, k, kap)
+function solve!(S::CG, C::Chain, W, k, kap; watch=nothing)
     nt = C.ntask; r, q = C.r, C.q; pl = C.pl; m, n = length(r), length(S.f); c = 1 + 1 / kap; f, R, p, z, U, d, a0 = S.f, S.R, S.p, S.z, S.U, S.d, pl.a0; gains = empty!(S.gains); rz = 0.0; t = S.time
     function fresh()
         rowsw!(U, S, W, f, nt); pieces(nt) do i; @inbounds for a in piece(m, i); U[a] += 2a0[a]; end; end; for w in eachindex(S.hw); S.hw[w] == 0 || (U[m+w] += 2S.a0w[w]); end
@@ -411,7 +457,7 @@ function solve!(S::CG, C::Chain, W, k, kap)
         t[2] += @elapsed begin
             b = rz == 0 ? 0.0 : new / rz; rz = new; pieces(nt) do i; @inbounds @simd for j in piece(n, i); p[j] = z[j] + b * p[j]; end; end
             rowsw!(d, S, W, p, nt); pq = psum(a -> r[a]^2 / q[a] * d[a]^2, nt, m) + sum(w -> S.hw[w]^2 * d[m+w]^2, eachindex(S.hw); init=0.0)
-            al = rz / pq; push!(gains, al * rz)
+            al = rz / pq; push!(gains, al * rz); watch === nothing || watch(z, rz, b, al)
             pieces(nt) do i; @inbounds @simd for j in piece(n, i); f[j] += al * p[j]; end; @inbounds @simd for a in piece(m + length(S.hw), i); U[a] += al * d[a]; end; end
             residual!(S, r, q, kap, nt); wall_residual!(S, W, k, kap)
         end
@@ -423,15 +469,18 @@ function solve!(S::CG, C::Chain, W, k, kap)
     return isfinite(sum(R)) && isfinite(sum(f))
 end
 
+"what a round's solve gets beside rho: the noise s per limit and wall, the constants of the walls"
+function right_side!(G)
+    C = G.C; S = G.cg; W = G.W; k, al = G.S.k, G.alpha; kap = (1 + al) / (1 - al); m = length(C.u)
+    normals!(S.s, C, C.round, (1 << 28) + 1); pieces(C.ntask) do i; @inbounds for a in piece(m, i); S.s[a] = sqrt(C.q[a]) * G.t[a] + sqrt(kap) * S.s[a]; end; end
+    for q in eachindex(W.h)                                # u of a wall is t / rho; its a0 = u - A x is fixed by the wall
+        S.hw[q] = W.h[q] / sqrt(k); W.h[q] == 0 && continue; g = sign(W.h[q]); S.s[m+q] = sqrt(k) * W.t[q] + sqrt(kap) * S.s[m+q]; S.a0w[q] = -g * W.inflow[q] - W.s[q]
+    end
+end
 "Steps 2 and 3 of the round with `solve!`: s, f, the test, the move y = f - x. Returns whether y was accepted."
 function draw_cg!(G, lost)
     C = G.C; S = G.cg; pl = C.pl; W = G.W; k, al = G.S.k, G.alpha; kap = (1 + al) / (1 - al); nt = C.ntask; m = length(C.u); un, tn, w = G.un, G.tn, G.w; t = S.time
-    t[4] += @elapsed begin
-        normals!(S.s, C, C.round, (1 << 28) + 1); pieces(nt) do i; @inbounds for a in piece(m, i); S.s[a] = sqrt(C.q[a]) * G.t[a] + sqrt(kap) * S.s[a]; end; end
-        for q in eachindex(W.h)                            # u of a wall is t / rho; its a0 = u - A x is fixed by the wall
-            S.hw[q] = W.h[q] / sqrt(k); W.h[q] == 0 && continue; g = sign(W.h[q]); S.s[m+q] = sqrt(k) * W.t[q] + sqrt(kap) * S.s[m+q]; S.a0w[q] = -g * W.inflow[q] - W.s[q]
-        end
-    end
+    t[4] += @elapsed right_side!(G)
     fine = solve!(S, C, W, k, kap); t0 = time_ns()
     pieces(nt) do i; @inbounds for j in piece(length(w), i); w[j] = S.f[j] - 2C.x[j]; end; end
     rows!(view(S.d, 1:m), S.B, w, nt); lo = fill(Inf, PIECES); lws = zeros(PIECES); fx = zeros(PIECES); no = zeros(Int, PIECES)      # w: y - x

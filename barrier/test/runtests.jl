@@ -211,7 +211,7 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
     @testset "draw along a fixed shift: exact, target invariant, b = 0 and b > 0" begin
         sys = BR.one_store(8); ref = BR.references(sys)
         for setting in ("zero", "level", "flat")          # exact: quantiles of one draw from one state against quadrature of pi on the line
-            P = BR.weigh(sys, setting); pl = BR.Plan(P; order=sys.order); x0 = ref.starts[1]; w = BR.level_shifts(sys)[1]
+            P = BR.weigh(sys, setting); pl = BR.Plan(P; order=sys.order); x0 = ref.starts[1]; w = Vector(BR.level_shifts(sys)[1]); sf, ss = BR.Shift(pl, w), BR.Shifts(pl, BR.level_shifts(sys))[1]; @test all(getfield(sf, q) ≈ getfield(ss, q) for q in fieldnames(BR.Shift))
             C = BR.Chain(pl, x0; k=8, ntask=1, shifts=[w]); u0 = copy(C.u); xs0 = copy(C.x)
             @test Set(sys.kind[pl.lperm[C.shifts[1].a]]) == Set([:level_lo, :level_hi])        # it moves nothing but level limits
             ts = map(1:20000) do i; C.round = i; copyto!(C.u, u0); copyto!(C.x, xs0); BR.shift!(C, 1); end
@@ -588,7 +588,7 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
             end
         end
         rng = Xoshiro(8); for n in (7, 20, 40), most in (3, 8, 16); B = abs.(randn(rng, n, n)) .* (rand(rng, n, n) .< 0.3); B = triu(B, 1); B += B'; @test BR.merge_blocks(B, most) == plain(B, most, 0.02); end
-        d = merge(small_problem(), (; c_dump=300.0)); wo = zeros(4)
+        d = merge(small_problem(), (; c_dump=300.0)); wo = zeros(4); hits = [0, 0]
         for burn in (true, false)
             R = BR.real_system(d; burn); sys = R.sys; P = BR.weigh(sys, "zero"); lp = BR.LocalPlan(sys, P); pl = lp.pl; PM = BR.PairMoves(pl, sys.lines); sh = BR.level_shifts(sys); ns = length(sys.lines)
             W0 = BR.Chain(lp, BR.from_device(R, d.states[1], 1; inner=0.05); k=4, seed=3, ntask=2, shifts=sh); for _ in 1:50; BR.step!(W0, 1); end; x0 = BR.coordinates(W0)
@@ -602,6 +602,14 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
                 for i in 1:ns, j in 1:ns; i == j || (own[i, j] = max(own[i, j], Float64(-log(max(1 - f[i, j]^2 / (dg[i] * dg[j]), 1e-8)) / 2))); end
             end
             wo[1] = max(wo[1], maximum(abs, A .- own)); @test maximum(own) > 0.1
+            half = BR.coupling(S.P, C, S.walls; half=true); wo[1] = max(wo[1], maximum(abs, half .- own))
+            # steps picked by the solver: against eigenvectors of the dense matrix, whose slowest directions the recursion finds; other blocks, threads and a second call change nothing
+            for reg in (0, 2); H = make(reg, 2); st = Int[]; got = BR.choose_blocks(H, 3; every=:pick, sys, steps=st, m=2); @test sort(reduce(vcat, got)) == 1:ns && 2 <= length(st) <= 4 && issorted(st) && allunique(st); K = H.cg.P; BR.right_side!(H)
+                pick(m) = BR.soft_steps(H, m); q = pick(2); st2 = Int[]; @test got == BR.choose_blocks(make(reg, 1), 3; every=:pick, sys, steps=st2, m=2) && st == st2 && issubset(q, st) && K.stores == H.cg.P.stores; @test BR.choose_blocks(make(reg, 2), 3; every=:pick, sys, m=d.T) == lists
+                n = length(H.C.x); M = zeros(n, n); W = H.W; Q = Matrix(P.A)[pl.lperm, pl.S.perm] .* (H.C.r ./ sqrt.(H.C.q)); M .= Q'Q; for w in eachindex(W.h); y = zeros(n); y[W.j[w]] += H.cg.hw[w]; y[W.i[w]] -= H.cg.hw[w]; M .+= y * y'; end
+                V = reduce(hcat, [BR.precondition!(zeros(n), K, H.C, collect(1.0I[1:n, j])) for j in 1:n]); E = eigen(Symmetric(M), Symmetric(inv(Symmetric((V + V') / 2)))); w = E.values; J = findall(<(0.5), w); isempty(J) && (J = [1]); e = zeros(d.T); F = BR.own_energies(K); lev(x, t) = [x[BR.level_at(lp, s, t)] for s in K.stores]
+                for j in J; b = [sum(F[:, t] .* (lev(E.vectors[:, j], t) .- lev(E.vectors[:, j], mod1(t + 1, d.T))) .^ 2) for t in 1:d.T]; e .+= b ./ sum(b) ./ max(w[j], 1e-3); end; all(diff(sort(w))[1:length(J)] .> 1e-6) && (hits[1] += 1; hits[2] += q == sort(partialsortperm(e, 1:2; rev=true)))
+            end
             mixed = [[1, 5], [2, 4], [3]]                  # stores of one node apart, nodes mixed
             for reg in (lists, mixed)
                 H = make(reg, 2); BR.step!(H); K = H.cg.P; n = length(H.C.x); V = reduce(hcat, [BR.precondition!(zeros(n), K, H.C, collect(1.0I[1:n, j])) for j in 1:n]); s = sqrt.(big.(vec(sum(abs2, Matrix(P.A)[pl.lperm, pl.S.perm] .* (H.C.r ./ sqrt.(H.C.q)); dims=1)))); V = Float64.(s .* V .* s')
@@ -612,7 +620,7 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
             draw(reg) = (H = make(reg, 2; tol=1e-7); BR.step!(H); (copy(H.cg.f), H.last.fix)); f1, f2, f3 = draw(1), draw(lists), draw(mixed); scale = sqrt.(vec(sum(abs2, f1[1]; dims=2)) .+ 1); wo[3] = max(wo[3], maximum(abs, (f2[1] .- f1[1]) ./ scale), maximum(abs, (f3[1] .- f1[1]) ./ scale)); wo[4] = max(wo[4], abs(f2[2]), abs(f3[2]))
         end
         @test_throws ErrorException (R = BR.real_system(d); P = BR.weigh(R.sys, "zero"); BR.Cheap(BR.Chain(BR.LocalPlan(R.sys, P), BR.from_device(R, d.states[1], 1; inner=0.05); k=1), R.sys, [[1, 2], [2, 3], [4], [5]]))
-        @printf("   blocks by coupling: couplings against dense algebra %.1e, P^-1 symmetric to %.1e; one round with other blocks, tight solve: %.1e, log of the residual factor %.1e\n", wo...); @test all(wo .< (1e-6, 1e-6, 1e-6, 1e-3))
+        @printf("   blocks by coupling: couplings against dense algebra %.1e, P^-1 symmetric to %.1e; one round with other blocks, tight solve: %.1e, log of the residual factor %.1e; slow steps as from dense eigenvectors in %d of %d\n", wo..., hits[2], hits[1]); @test hits[1] > 0 && hits[2] == hits[1]; @test all(wo .< (1e-6, 1e-6, 1e-6, 1e-3))
     end
 
     @testset "volumetric centre: closed forms, leverages, prices, a real small system" begin
@@ -664,9 +672,20 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
             q, q2, qn = BR.centre_start(Rb, 1; e, region=1, ntask=1), BR.centre_start(Rb, 1; e, region=1, ntask=2), BR.centre_start(Rn, 1; e, region=1, ntask=1); @test q.x == q2.x && qn.x == BR.unburnt(Rn, Rb, q.x); @test q.gave == 0; @test length(q.steps) == (e === nothing ? 1 : 9)
             @test minimum(BR.slacks(Pn, qn.x)) > 0
             qo = BR.centre_start(Rn, 1; e, own=true, region=1); @test qo.gave == 0 && minimum(BR.slacks(Pn, qo.x)) > 0
+            Fo = BR.obs_matrix(Rn.sys, length(qo.x)); @test Matrix(Fo) == reduce(hcat, [BR.dense(q.second, length(qo.x)) for q in Rn.sys.obs])
             names, G = BR.contrasts(Rn, 1:length(d.cuts)); @test all(G[:, j] == BR.dense(Rn.sys.obs[findfirst(z -> z.first == names[j], Rn.sys.obs)].second, size(G, 1)) for j in 1:2); at(side) = (z = BR.centre_start(Rn, 1; side, cost=BR.pushed(Rn, side, G[:, 3:3], [abs(G[:, 3]' * qo.x) / 100]; D=1.0), e, own=true, region=1); minimum(BR.slacks(Pn, z.x)) > 0 ? G[:, 3]' * z.x : NaN)
+            @test BR.pushed(Rn, 1, G, ones(size(G, 2))) == BR.pushed(Rn, 1, G, ones(size(G, 2)); signs=ones(Int, size(G, 2))) != BR.pushed(Rn, 1, G, ones(size(G, 2)); signs=[1; fill(-1, size(G, 2) - 1)])
             @test at(-1) < G[:, 3]' * qo.x < at(1); e === nothing || continue      # the contrast that is tilted moves to its side (the minimum of cost - theta g: g grows with theta)
             u = BR.slacks(Pb, q.x); A = Matrix(Pb.A) ./ u; g = Pb.beta .* Pb.c .- vec(sum(A; dims=1)); @test sqrt(dot(g, (A' * A) \ g)) < 0.3 * sqrt(length(u))      # Newton decrement: the products are within 0.3 of 1
+        end
+    end
+
+    @testset "signs of the pushed contrasts" begin
+        rng = Xoshiro(5); low(K, s) = minimum(s .* (K * s)); @test BR.push_signs(Matrix(1.0I, 4, 4)) == (ones(Int, 4), ones(4))
+        @test BR.push_signs([1 -0.4 0; -0.4 1 0; 0 0 1.0])[1] == [1, -1, 1]; @test BR.push_signs([1 0.4; 0.4 1])[1] == [1, 1]
+        for n in (2, 5, 7), _ in 1:5
+            B = randn(rng, n, n + 2); K = B * B'; K ./= sqrt.(diag(K)) .* sqrt.(diag(K))'; s, r = BR.push_signs(K)
+            @test s[1] == 1 && r ≈ s .* (K * s) && low(K, s) ≈ maximum(low(K, collect(z)) for z in Iterators.product(fill((-1, 1), n)...)) && low(K, s) >= low(K, ones(n))
         end
     end
 

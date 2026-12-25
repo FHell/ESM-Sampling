@@ -1234,3 +1234,14 @@ A constant error of a price sum is the same as a lower capital cost, so neither 
 
   The excess is over a lower bound that itself lies about one n/β below the optimum, so it is not comparable with the 2.8 to 3.0 % of E75, which refer to an LP.
 - **1 730 nodes: stopped in the set-up**, 9 nodes have no store at all (batteries and hydrogen below 1 MW are left out), but 11 wind and solar capacities. These now go with the block of the nearest node with a store (`store_homes`); on 40 nodes with three such nodes the solver arrives as before (38 steps, 1 615 iterations against 37 and 1 544). Repeated as H59.
+
+### Growth from 40 to 256 nodes by one recipe: settings and rule, stated before the data (E76, X29's first two sizes, campaign H60, 04:05)
+**Choice of the blocks, measured** (`fixed_40_t24`, one arrived state, 15 rounds, tol 0.03; every step / every 8th / 21 steps the solver points to): 32 / 35 / 31 iterations with groups of at most 16, 22 / 32 / 23 with 32; seconds per round 0.28 / 0.37 / 0.30 and 0.33 / 0.47 / 0.32. On end states of H51 at 256 nodes 22.9 with every step, 23.7 with the 24 steps of the solver. So groups of 16 (32 are not faster) and the solver's steps (`every=pick`), which do not depend on the length of the year.
+
+**Set-up.** Problems of H58 at the near-optimal capacities, n/β about 1.5 % of the cost there; 106 945 and 560 275 coordinates at β = 4.29e-5 and 2.25e-4 (constant coldness, 4e-5·n/99 645). k = 32 and 35, α = 0.85, form without burning, no pairs in time, solves to 0.03, blocks chosen after 50 settling rounds, 2 500 rounds, states every 5 from round 300. Start A: weighted centre (exponent 0.35). Start B: the same of the cost tilted by D = 10 along hydro, pumped storage and the gas of the cuts 2, 4, 14, 11, 12, with the spreads of chain A of the same size; the signs are chosen from A's correlations so that no contrast is pushed back by the others (`signs=auto`; smallest row sum 1.0 and 1.3 on earlier chains instead of 0.3).
+
+**Rule** (theory session, X29). The 90 % quantile of the correlation times of the scores: *compatible* with logarithmic growth if 256 nodes need at most 1.7 times the rounds of 40, *fails* from 2.5. Both starts must agree (at most 2 % of the scores and no contrast beyond 3 errors, none beyond 5). B is a far start if hydro, pumped storage and at least 3 gas contrasts begin 4 spreads or more from A's mean, and counts from where cost and contrasts are within 2 spreads of A (means of 10 rounds). Fewer than half of the settling rounds accepted: D is halved once, then the theory session is asked. Iterations above 70 at 256 nodes: it is told.
+
+**Predictions** (theory session). Quantile at 256 over 40 nodes 1.2 to 1.7 (65 %); 33 to 50 iterations at 256 nodes (60 %).
+
+**Start B of X25b (H56)** begins 9.2 (hydro), 13.9 (pumped storage), 9.2, 5.8, 13.6, 6.5, 7.9 (gas of the five cuts) spreads from the mean of 143 states of A: a far start by its rule.

@@ -66,6 +66,12 @@ function Shift(pl::Plan, w)
     P = pl.P; d = (P.A * w)[pl.lperm]; wp = w[pl.S.perm]; i = findall(!=(0.0), wp); a = findall(!=(0.0), d)
     return Shift(i, wp[i], a, d[a], pl.b[a], dot(pl.bc, wp))
 end
+"The same from a sparse vector, by its entries only; ip, il: the inverses of pl.S.perm and pl.lperm."
+function Shift(pl::Plan, w::SparseVector, ip, il)
+    J, v = findnz(w); o = sortperm(ip[J]); D = Dict{Int,Float64}(); A = pl.P.A; for (j, h) in zip(J, v), z in nzrange(A, j); a = il[A.rowval[z]]; D[a] = get(D, a, 0.0) + A.nzval[z] * h; end
+    a = sort!([p for (p, h) in D if h != 0]); i = ip[J][o]; return Shift(i, v[o], a, [D[p] for p in a], pl.b[a], dot(view(pl.bc, i), v[o]))
+end
+Shifts(pl::Plan, ws) = eltype(ws) <: SparseVector ? (ip = invperm(pl.S.perm); il = invperm(pl.lperm); Shift[Shift(pl, w, ip, il) for w in ws]) : Shift[Shift(pl, w) for w in ws]
 
 mutable struct Work                                       # per task
     w::Vector{Float64}; d::Vector{Float64}; rho::Vector{Float64}
@@ -112,7 +118,7 @@ function Chain(pl::Plan, x0; k=8, seed=1, store=false, ntask=Threads.nthreads(),
     end
     ks = k isa Number ? fill(float(k), m) : float.(k)[pl.lperm]; q = pl.b .+ ks
     C = Chain(pl, ks, q, all(==(q[1]), q) ? q[1] : 0.0, seed, 0, 0, x, zeros(m), zeros(m), zeros(length(S.Li)), zeros(length(S.Li)), zeros(Bool, n),
-              store ? zeros(pl.offw[end]) : Float64[], store ? zeros(pl.offd[end]) : Float64[], store, ntask, ch, chunks, [Shift(pl, w) for w in shifts], 0, 0,
+              store ? zeros(pl.offw[end]) : Float64[], store ? zeros(pl.offd[end]) : Float64[], store, ntask, ch, chunks, Shifts(pl, shifts), 0, 0,
               head, slot, zeros(NB, blocked ? n : 0), zeros(NB, blocked ? m : 0), subtrees, rest, [zeros(n) for _ in 1:ntask], 0.0, zeros(3), nothing)
     slack!(C.u, pl, x)
     minimum(C.u) > 0 || error("the start is not interior: smallest distance $(minimum(C.u))")

@@ -256,6 +256,9 @@ function tilted(R, sg; store=1.0, gas=1.0)
     return c
 end
 
+"The observables of a system without their constants, one per column, sparse (dense at 1 730 nodes: 16 GB)."
+obs_matrix(sys, n) = (a = last.(sys.obs); sparse(reduce(vcat, [q.i for q in a]), reduce(vcat, [fill(j, length(q.i)) for (j, q) in enumerate(a)]), reduce(vcat, [q.v for q in a]), n, length(a)))
+
 """
 The slow contrasts of a real system as the columns of a matrix over the coordinates of the polytope, with their names: hydro and pumped storage first against second half of the year (as in sys.obs), gas
 energy (TWh) of one side of each cut minus the other (cuts: numbers in d.cuts).
@@ -272,6 +275,15 @@ end
 
 """
 The cost tilted along the contrasts G themselves (theory session, X25b): side sum_j D / sd_j g_j in units of the temperature is taken off, which moves the mean of each contrast by about D of its spreads sd
-to that side (exactly so for a Gaussian with uncorrelated contrasts) and a single step by little, whatever beta is.
+to that side (exactly so for a Gaussian with uncorrelated contrasts; else contrast i by D signs_i times its row sum, `push_signs`) and a single step by little, whatever beta is. signs: the side of each contrast.
 """
-pushed(R, side, G, sd; D=10.0) = R.sys.P.c .- (side * D / weigh(R.sys, "zero").beta) .* (G * (1 ./ sd))
+pushed(R, side, G, sd; D=10.0, signs=ones(Int, length(sd))) = R.sys.P.c .- (side * D / weigh(R.sys, "zero").beta) .* (G * (signs ./ sd))
+"""
+Signs for `pushed` from the correlations K of the contrasts: linear response moves contrast i by D sum_j K_ij signs_j of its spreads, so a contrast correlated the wrong way with the others starts too near its mean.
+All choices are tried (the first sign +, 2^(n-1) of them): the one whose smallest row sum signs_i sum_j K_ij signs_j is largest, on a tie the one found first, starting from all +. Returns signs and row sums.
+"""
+function push_signs(K)
+    n = size(K, 1); n <= 20 || error("$n contrasts: too many signs to try"); row(s) = s .* (K * s); best = ones(Int, n); low = minimum(row(best))
+    for c in 1:2^(n-1)-1; s = [1; [isodd(c >> (j - 1)) ? -1 : 1 for j in 1:n-1]]; q = minimum(row(s)); q > low + 1e-12 && ((best, low) = (s, q)); end
+    return best, row(best)
+end

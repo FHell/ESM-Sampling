@@ -72,7 +72,7 @@ function finish(B::Builder, name, T, obs, alt; beta=2e-4, dissection=false)
     return System(name, P, T, order, B.kind, B.width, B.scale, B.q, [k => compact(a, n) for (k, a) in obs], [dense(a, n) for a in alt], B.stores, B.lines)
 end
 "The shift of every store's whole level path, all other coordinates held (charge, release, units: unchanged)."
-level_shifts(sys::System) = [(w = zeros(ncoord(sys.P)); w[s] .= 1.0; w) for s in sys.stores]
+level_shifts(sys::System) = [sparsevec(s, ones(length(s)), ncoord(sys.P)) for s in sys.stores]      # sparse: dense they take 100 GB at 1 730 nodes
 
 """
 The weights b_a. "flat": b on every limit. "level": b on every limit except those of stored energies, which get b/T per step
