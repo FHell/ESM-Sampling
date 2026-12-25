@@ -1,0 +1,28 @@
+# theory/31 par. 31.11 after review 14: the hypotheses of Theorem 47 with ONE set of weights, pbar = mean share of draws in which the rule of 26 names a level limit (smoothed over +-10 steps), taken from the other run.
+# Per store: crowding number with these weights, direction from one run, value on the other ("judged"), and one run alone; M = delta^2 x largest eigenvalue of Gb^-1 x (sum over the far level limits REALLY named in a draw of a a' / u_a^2),
+# far: room above delta_a = delta max(1, sqrt P_a) of its mean; P_a and Gb from the store alone (levels with pbar, power limits with 1), an upper bound for P_a. Also the largest number really named on a run of near levels.
+#   julia --project=. -t 4 theory/scripts/check_rule_theorem.jl PROBLEM.jls STATES_A STATES_B save=FILE [states=120] [nx=6] [draws=8] [delta=0.03]     40 nodes: 1 min. save: pbar of all limits (A, B) and P per level limit, for check_crowding_bands.jl pbar=FILE and check_near_limits.jl rule=FILE
+include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, Statistics, LinearAlgebra, Printf, SparseArrays, Random; const BR = Barrier; BLAS.set_num_threads(1)
+opt(k, v) = (z = filter(startswith(k * "="), ARGS); isempty(z) ? v : v isa String ? String(split(z[1], "=")[2]) : parse(typeof(v), split(z[1], "=")[2]))
+let s = read(joinpath(@__DIR__, "..", "..", "barrier", "src", "thin.jl"), String), i = findfirst("function Thin(pl::Plan", s)[1], j = findnext("\nend", s, i)[end]; Base.include_string(BR, replace(s[i:j], "pl::Plan" => "pl")); end
+draw(c, q) = q[min(searchsortedfirst(c, rand()), length(q))]
+function main(fp, fs; k, z, kw, del, nd, ns, nx, out)
+    d = deserialize(fp); R = BR.real_system(d; burn=false); P = R.sys.P; n, m = BR.ncoord(P), BR.nlimit(P); T = d.T; At = SparseMatrixCSC(P.A'); S = length(R.sys.lines); car = String.(d.scar[R.stores])
+    H = BR.Thin((; a0=P.a0), R.sys.lines; z, k, kw); order = BR.coarse(T); q1, w1 = BR.law(k; keep=1); c1 = cumsum(w1); q2, w2 = BR.law(kw; keep=1); c2 = cumsum(w2); println("boxes per store: ", extrema(length(s.boxes) for s in H.stores))
+    U = map(fs) do fx; K = filesize(fx) ÷ 4n; ks = unique(round.(Int, range(ceil(Int, 0.2K) + 1, K, ns))); u = zeros(Float32, m, length(ks)); io = open(fx); v = Vector{Float32}(undef, n); for (j, q) in enumerate(ks); seek(io, 4n * (q - 1)); read!(io, v); u[:, j] .= max.(P.a0 .+ At' * Float64.(v), 1e-9); end; close(io); u; end
+    mu = vec(mean(hcat(U...); dims=2))
+    function named(i, u, r, on); s = H.stores[i]; for b in s.boxes, a in Iterators.flatten((b.up, b.lo)); r[a] = k * draw(c1, q1) / u[a]; end; for a in s.lev; r[a] = kw * draw(c2, q2) / u[a]; end; BR.needed!(on, H, r, s, order, rand(0:length(order)-1)); return on[s.lev]; end
+    pb = [zeros(2, T, S) for _ in 1:2]; for g in 1:2; Threads.@threads for i in 1:S; r = zeros(m); on = ones(Bool, m); c = zeros(2, T); for j in axes(U[g], 2), _ in 1:2; c .+= named(i, @view(U[g][:, j]), r, on); end; c ./= 2size(U[g], 2); for t in 1:T, f in 1:2; pb[g][f, t, i] = mean(c[f, mod1(t + h, T)] for h in -10:10); end; end; end
+    jud = zeros(S, 2); M = [Float64[] for _ in 1:S]; run = zeros(Int, S); P_ = [zeros(2, T, S) for _ in 1:2]
+    Threads.@threads for i in 1:S; s = H.stores[i]; mb = mu[s.lev]; Y = map(1:2) do g; y = Float64.(U[g][vec(s.lev), :]) ./ vec(mb) .* sqrt.(vec((pb[1][:, :, i] .+ pb[2][:, :, i]) ./ 2)); y .- mean(y; dims=2); end; e = map(y -> svd(y), Y); K = size.(Y, 2); v = [x.U[:, 1] for x in e]; jud[i, 1] = (sum(abs2, Y[2]' * v[1]) / K[2] + sum(abs2, Y[1]' * v[2]) / K[1]) / 2; jud[i, 2] = (e[1].S[1]^2 / K[1] + e[2].S[1]^2 / K[2]) / 2
+        r = zeros(m); on = ones(Bool, m)
+        for g in 1:2; p = pb[g][:, :, i]; Gb = zeros(T, T); for t in 1:T; Gb[t, t] += sum(p[:, t] ./ mb[:, t] .^ 2); w = 1 / sum(1 / (b.gu^2 / mu[b.up[t]]^2 + b.gl^2 / mu[b.lo[t]]^2) for b in s.boxes); t2 = mod1(t + 1, T); Gb[t, t] += w; Gb[t2, t2] += w; Gb[t, t2] -= w; Gb[t2, t] -= w; end      # boxes in parallel
+            F = cholesky(Symmetric(Gb)); V = diag(inv(F)); P_[g][:, :, i] .= V' ./ mb .^ 2; da = del .* max.(1, sqrt.(P_[g][:, :, i])); u_ = U[3-g]
+            for j in unique(round.(Int, range(1, size(u_, 2), nx))); u = @view u_[:, j]; for _ in 1:nd; o = named(i, u, r, on); D = zeros(T); for t in 1:T, f in 1:2; x = u[s.lev[f, t]]; o[f, t] && x >= da[f, t] * mb[f, t] && (D[t] += 1 / x^2); end; push!(M[i], del^2 * eigmax(Symmetric(F.L \ (Diagonal(D) / F.L'))))
+                for f in 1:2; last = -9; e_ = 0; for t in 1:T; u[s.lev[f, t]] < da[f, t] * mb[f, t] || continue; t - last > 2 && (e_ = 0); e_ += o[f, t]; last = t; run[i] = max(run[i], e_); end; end; end; end; end
+    end
+    @printf("%d nodes, %d steps, states %d and %d, delta %.2f; weights: mean of the rule\n", d.N, T, size(U[1], 2), size(U[2], 2), del)
+    for c in unique(car); q = findall(==(c), car); x = reduce(vcat, M[q]); @printf("%-8s crowding number, worst store: judged %.1f, one run %.1f | M really named: median %.2f, 99 %% %.2f, largest %.2f (%d draws) | P largest %.1f | really named on a run of near levels: at most %d\n", c, maximum(jud[q, 1]), maximum(jud[q, 2]), median(x), quantile(x, 0.99), maximum(x), length(x), maximum(P_[1][:, :, q]), maximum(run[q])); end
+    if out != ""; W = [ones(m) for _ in 1:2]; Pa = [ones(m) for _ in 1:2]; for g in 1:2, i in 1:S; W[g][H.stores[i].lev] .= pb[g][:, :, i]; Pa[g][H.stores[i].lev] .= P_[g][:, :, i]; end; serialize(out, (; w=W, Pa)); end
+end
+main(ARGS[1], ARGS[2:3]; k=opt("k", 32), z=opt("z", 5.0), kw=opt("kw", 50), del=opt("delta", 0.03), nd=opt("draws", 8), ns=opt("states", 120), nx=opt("nx", 6), out=opt("save", ""))

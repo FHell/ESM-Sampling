@@ -144,6 +144,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_rule_counts.jl PROBLEM STATES [far=1]` | 31 §31.11: how often the implemented rule of 26 names each level limit in saved states; crowding numbers with these weights; `far=1`: the far and near conditions of Theorem 47 | 40 nodes, 40 to 60 s |
 | `scripts/check_refusal_rows.jl RECORD.jls …` | 31 §31.12: rows of refused rounds in finished runs: does the state or the last variables carry them | 10 s |
 | `scripts/check_kink_rule.py [R=3] [z=5] [alpha=0.85] …` | 31 §31.13: one node with three stores, the skipping rule applied to the $2^s$ dump limits; relaxation times and exactness against independent draws | 20 to 30 s |
+| `scripts/check_rule_theorem.jl PROBLEM A B save=FILE` | 31 §31.11: the hypotheses of Theorem 47 with one set of weights from the other run; then `check_crowding_bands.jl … pbar=FILE` (year and grid) and `check_near_limits.jl PROBLEM STATES rule=FILE g=1 state=0` (limits really named per group) | 40 nodes: 45 s, 40 s, 55 s |
 | `scripts/check_adaptive_rule.py [cells]` | 31 §31.11: Theorem 45 exactly, an interval with rules that skip implied limits | 2 to 4 s |
 | `scripts/check_crowding_bands.jl PROBLEM A B [weights=1 or 2] [skip=1]` | 31 §31.9: crowding number of the whole year and grid by time scale, neighbouring frequencies pooled | 40 nodes 25 s, 256 nodes 35 s |
 | `scripts/check_tilt_store.py` | 29 §29.11: why a push towards full or empty is no far start for the seasonal contrast | 1 s |
