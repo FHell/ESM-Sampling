@@ -16,7 +16,8 @@
 - **The whole year and grid together are no more crowded than their worst step or store** (§31.9): 4 to 6 at 40 nodes, 4 to 9 at 256, except for seasonal motions (reservoirs 194; the rest at most about 17 at 40 nodes, not settled at 256). Only limits *with a variable* count; with thinned levels the largest reservoir falls from about 235 to 22 (counted, §31.10).
 - **Long spells and finer steps** (§31.10): in a group only limits with a variable count (**Lemma 44**), 6 and 8 instead of 24 and 125. If levels get variables at a fixed distance in hours, finer steps add nothing to the bound from the levels.
 - **The rule the sampler uses is inside the theorem** (§31.11): a limit counts by how often the rule names it (**Theorems 45, 47**, Lemmas 46, 48). Counted with the implemented rule: the crowding number of the worst reservoir falls from about 250 to 2.6, of the worst hydrogen store from 17 to 2.8; year and grid together are then at 2 to 4 at every time scale, at 40 and at 256 nodes; the spell of 117 near levels carries 2 variables.
-- *Open:* the seasonal part at 256 nodes; how rare states without small groups are; what finer time steps do to the groups; free loops; the inexact second step.
+- *Open:* the seasonal part at 256 nodes; how rare states without small groups are; what finer time steps do to the groups; free loops; reflections and inexact solves.
+- **Refusals do not spoil it** (§31.12, Prop. 49): with $k$, $k_w$ and $z^2$ of the order $\ln m$ the real Gaussian step with its test needs at most twice the rounds of an exact draw, up to a small error.
 
 ## 31.1 Information that arrives gradually
 $\pi\propto e^{-V}1_P$, $V$ convex, $P=\{u_a(x)\ge0,\ a=1..m\}$ without lines. Given $x$, let $r_a(s)$, $s\ge0$, be independent Gamma processes: $r_a(s)\sim\mathrm{Gamma}(s,\text{rate }u_a(x))$, jumps of size $z$ at rate $e^{-zu_a}dz/z$. At $s=k$ this is the variable of a round (08 §8.3). The law of $x$ given $r(s)=r$ is
@@ -421,3 +422,32 @@ All levels in such a window have rooms of the order $a_j$, so each counts in $O(
 **Finer time steps.** With the rule the number of named levels follows the time the store needs to empty, not the steps: $\bar p\approx1/\bar u$ falls like the step. So the levels' part of $\lambda$ does not grow under refinement if the rooms stay the same in MWh. For a store without strong prices whose level wanders for a time like $E^2$, the weight of Lemma 48 is too large (it assumes the level may always move at full power): the number would grow like $E$; the rule itself names far fewer (every $u^2$ steps), which the measured means show and the lemma does not.
 
 **Limits of this section.** Not refereed. An exact second step is assumed: the Gaussian step is refused if it hits a limit without a variable (rare by the choice of $z$, measured 1 to 2 %), and its solves are inexact. $M$ is proved with a factor $C/\delta$, measured as 1. $q$ is not known below about 10 %. Groups of units and lines at finer steps are not counted.
+
+## 31.12 The Gaussian second step and its refusals
+Added 2026-12-25. *Question:* everything above assumes an exact draw of the state given the variables. The sampler draws from a Gaussian and tests; a limit without a variable is a wall the Gaussian does not see. 26 §26.7: "how often a round is refused has no bound". What has to be small is not the mean rate of refusals but the share of rounds in which $Z(\rho)$, the probability to be accepted given the variables, is small: there the chain is stuck for that round.
+
+*Prediction, before the check* (one store, flat price, $E=20$, $T=128$, $k=30$, $k_w=50$; share of rounds with $Z<\frac12$): below 0.3 % at $z=5$ (75 %), below 1 % at $z=4$ (65 %), more than 5 % at $z=2$ (65 %).
+
+**Proposition 49 (Gaussian step and test instead of an exact draw).** *Let $G_\rho$ be the Gaussian given the variables, $w\le1$ the weight of the test, $Z(\rho)=G_\rho(w)$.*
+1. *For $\alpha=0$ and all $f$: $\ \langle f,(1-P)f\rangle\ge\mathbb E\big[Z(\rho)\,\mathrm{Var}(f|V,\rho_V)\big]$, $P$ the round with the test. So for $f$ with values in an interval of length 1 it is at least $\frac12\big(\mathbb E\mathrm{Var}(f|V,\rho_V)-\mathbb P(Z<\frac12)\big)$: every bound of this note holds for the real round with twice the rounds and the error $\mathbb P(Z<\frac12)$.*
+2. *Let the rule leave a limit $a$ without a variable only if its estimate from the variables is $\hat u_a>z\sigma_a$, $\sigma_a^2\ge\mathrm{Var}_{G_\rho}(u_a)$. Let $\epsilon(\rho)$ be the probability, under the* exact *law of $x$ given the variables, that $u_a<\sigma_a$ for some limit without a variable or $|\rho_au_a-1|>\frac18$ for some limit with one. Then $1-Z(\rho)\le C\sqrt{\epsilon\ln\frac1\epsilon}$. With estimates whose errors have Gaussian tails, $\mathbb E\epsilon\le Cm^2e^{-c\min(k,k_w,z^2)}$: so $k$, $k_w$ and $z^2$ of the order $\ln m$ suffice, for every network and any length of the year.*
+
+*Proof.* (1) Given $\rho$ the step proposes $y\sim G_\rho$ and accepts with $\min(1,w(y)/w(x))\ge w(y)$. The exact law is $\pi_\rho=G_\rho w/Z$. So the rate from $x$ to $y$ is at least $G_\rho(y)w(y)=Z\pi_\rho(y)$. $\square$
+(2) Let $w=w_V1_A$, $A$ the limits without a variable, $\nu\propto G_\rho w_V$: log-concave with at least the curvature $M$ of $G_\rho$, since $\ln(1-e^{-s})$ is concave. $\pi_\rho=\nu(\cdot|A)$. *Limits without a variable:* $h=\min_{a\notin V}u_a/\sigma_a$ is concave with slope at most 1 in the metric $M$. So $L(t)=-\ln\nu(h\ge t)$ is convex and increasing (Prékopa), and $L(1)-L(0)\le2\epsilon$ says that its slope is at most $2\epsilon$ on $(-\infty,0]$. If the mean of $h$ under $\nu$ is $-H<0$, then $L(0)\ge\frac{H^2}2$ and $L(-H-s)\le2e^{-s^2/2}$ (concentration), so $L(0)\le2e^{-s^2/2}+2\epsilon(H+s)$; with $s^2=2\ln\frac1\epsilon$ this gives $H\to0$ and $L(0)\le C\epsilon\sqrt{\ln\frac1\epsilon}$. (For a mean above 0 the same with $H=0$.) So $\nu(A)\ge1-C\epsilon\sqrt{\ln\frac1\epsilon}$. *Limits with one:* so $\nu$ and $\pi_\rho$ differ by as little, and $\nu(|\rho_au_a-1|>\frac18\text{ for some }a\in V)\le C\epsilon\sqrt{\ln\frac1\epsilon}$. That is the situation of the proof of Theorem 16 (3), with $V$ for all limits: $G_\rho(w_V)\ge1-C\sqrt{\epsilon\ln\frac1\epsilon}$. And $Z=G_\rho(w_V)\nu(A)$. $\square$
+
+- *In words:* the Gaussian could only run into a wall it does not see if the true law often came close to it. But the rule has left out only walls that are $z$ standard deviations away, and the true law comes close to those with probability $e^{-cz^2}$. A convex set that is hardly noticed from inside cuts off hardly anything outside. (The same argument as in step 2 of Theorem 43.)
+- **This answers 26 §26.7.** No warm start is needed any more either: (1) compares the two rounds directly, where Theorem 16 (3) needed a start of bounded density.
+- *The assumption on the estimates:* the change per step $\hat d-d=\big(\rho_+(t_+-1)-\rho_-(t_--1)\big)/(\rho_+^2+\rho_-^2)$ is at most $\sqrt{v}$ times $\sqrt k\,|(t_+-1,t_--1)|$; Gaussian tails, but with a bias of the order $\sqrt{v/k}$ that adds up over a chain of steps. Without the correction by the table of 26 §26.2 the statement holds only for chains of up to about $z^2k$ steps. That the corrected sums have Gaussian tails is assumed, not proved.
+- **Computed** (`scripts/check_walls.py 20 128 30 50 z 0.9 1600 skip 0 12 shift refuse`, 864 rounds each, 300 draws per round):
+
+| $z$ | walls with a variable | mean of $1-Z$ | least $Z$ | share $Z<\frac12$ | half years, $\tau$ |
+|---|---|---|---|---|---|
+| 2 | 0.7 % | 0.004 | 0.86 | 0 | 6 |
+| 3 | 0.9 % | below 0.001 | 0.94 | 0 | 7 |
+| 4 | 1.3 % | below 0.001 | 0.83 | 0 | 9 |
+| 5 | 2.0 % | below 0.001 | 0.997 | 0 | 13 |
+| all walls | 100 % | below 0.001 | 0.99 | 0 | 142 |
+
+  *Predictions:* right at $z=5$ and 4, **wrong** at $z=2$ (more than 5 % expected, none seen). A smaller $z$ also mixes faster, since fewer walls get a variable. For one store $z=3$ would do; but the refusals of all stores add up, and at $10^4$ stores and 80 times the steps the $z=5$ to 6 in use is right.
+
+**Still not in the theorem:** the reflection ($\alpha>0$: it changes the round to a non-reversible one; it helps in every test) and *inexact solves*. Those stay exact in law (Prop. 19), but given the noise the step is then a fixed map and not a draw, so the comparison in (1) does not apply.

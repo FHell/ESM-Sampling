@@ -1,12 +1,13 @@
 """One store in a closed year, Gaussian rounds (theory/22), a variable for every level wall or only for those that the variables drawn so far do not imply (theory/26). Level 0..E in steps of
 full power, change per step |d| <= 1, density exp(-sum p_t d_t), p = +- force in blocks of 6 steps; mean and mean square of the level against quadrature (transfer matrix, if T <= 64).
-  python -I theory/scripts/check_walls.py E T k kw z ALPHA ROUNDS all|skip FORCE CHAINS [shift]        seconds to 3 minutes
+  python -I theory/scripts/check_walls.py E T k kw z ALPHA ROUNDS all|skip FORCE CHAINS [shift] [refuse]        seconds to 3 minutes
+refuse: every 20th round Z(rho) = probability that a draw from the Gaussian given these rho is accepted (300 draws, exact weight): quantiles and the share below 1/2 (theory/31 par. 31.12)
 """
 import sys, time
 import numpy as np
 from scipy.special import ndtr, ndtri
 
-E, T, k, kw, z, al, R = [float(v) for v in sys.argv[1:8]]; T, R = int(T), int(R); skip = sys.argv[8] == "skip"; force = float(sys.argv[9]); C = int(sys.argv[10]); shift = "shift" in sys.argv; rng = np.random.default_rng(1); t0 = time.time(); I = np.arange(T); I1 = (I + 1) % T
+E, T, k, kw, z, al, R = [float(v) for v in sys.argv[1:8]]; T, R = int(T), int(R); skip = sys.argv[8] == "skip"; force = float(sys.argv[9]); C = int(sys.argv[10]); shift = "shift" in sys.argv; refuse = "refuse" in sys.argv; Zs = []; rng = np.random.default_rng(1); t0 = time.time(); I = np.arange(T); I1 = (I + 1) % T
 def table(k):                                                                       # t against its normal score
     t = np.linspace(1e-6, 1 + 12 / k**.5, 40001); g = np.exp(-k * (1 - t)**2 / 2) * -np.expm1(-2 * k * t) / t; c = np.r_[0, np.cumsum((g[1:] + g[:-1]) / 2)]; return t, np.clip(c / c[-1], 1e-15, 1 - 1e-12)
 def moments(k):                                                                     # of 1/t; and of the estimate of a step made from its two power limits, as functions of the step
@@ -31,6 +32,9 @@ for n in range(R):
     if skip: on[2:] = needed(r)
     used += on[2:].mean(); r = np.where(on, r, 0); W = K * r**2; M = np.zeros((C, T, T)); dd = W[0] + W[1]; M[:, I, I] = dd + np.roll(dd, 1, 1) + W[2] + W[3]; M[:, I, I1] -= dd; M[:, I1, I] -= dd
     q = K * r * (1 - r * U); gd = q[1] - q[0]; G = np.roll(gd, 1, 1) - gd + q[2] - q[3] - cost; dis = np.sqrt(W) * rng.standard_normal(U.shape); gd = dis[1] - dis[0]; nu = np.roll(gd, 1, 1) - gd + dis[2] - dis[3]
+    if refuse and n % 20 == 10:                                                         # weight 1 inside, prod (1 - exp(-2 k rho u)) over the limits with a variable
+        mean = x + np.linalg.solve(M, G[..., None])[..., 0]; Lc = np.linalg.cholesky(M); xi = np.linalg.solve(np.swapaxes(Lc, 1, 2), rng.standard_normal((C, T, 300)))
+        for c in range(C): yy = mean[c] + xi[c].T; Uy = limits(yy); ok = (Uy > 0).all((0, 2)); Zs.append(np.mean(ok * np.exp(np.where(on[:, c][:, None], np.log(-np.expm1(-2 * K[:, 0] [:, None] * r[:, c][:, None] * np.maximum(Uy, 1e-9) - 1e-300)), 0).sum((0, 2)))))
     try: y = x + np.linalg.solve(M, ((1 + al) * G + (1 - al**2)**.5 * nu)[..., None])[..., 0]
     except np.linalg.LinAlgError: y = x - 2 * E                                          # depends on rho only, so a refusal is exact
     Y = limits(y); good = (Y > 0).all((0, 2)); lw = np.where(on, np.log(-np.expm1(-2 * K * r * np.where(good[None, :, None], Y, U) - 1e-300)) - np.log(-np.expm1(-2 * K * r * U - 1e-300)), 0).sum((0, 2)); a = good & (np.log(rng.random(C)) < lw); acc += a.mean(); x = np.where(a[:, None], y, x)
@@ -41,6 +45,7 @@ o = np.array(obs)[R // 10:]
 def tau(v): n = len(v); v = v - v.mean(); f = np.fft.rfft(v, 2 * n, axis=0); c = np.fft.irfft((abs(f)**2).mean(1))[:n]; S = 2 * np.cumsum(c / c[0]) - 1; w = np.nonzero(np.arange(n) > 5 * S)[0]; return S[w[0]] if len(w) else S[-1]
 se = lambda v: v.mean(0).std() / C**.5
 print(" ".join(sys.argv[1:]) + f": accepted {acc / R:.3f}, walls with a variable {used / R:.3f}, {1e3 * (time.time() - t0) / R:.0f} ms; tau: mean level {tau(o[:, 0]):.0f}, one level {tau(o[:, 1]):.0f}, half years {tau(o[:, 2]):.0f}; mean {o[:, 0].mean():.4f} +- {se(o[:, 0]):.4f}, square {o[:, 3].mean():.3f} +- {se(o[:, 3]):.3f}")
+if refuse: q = np.array(Zs[len(Zs) // 10:]); print(f"   Z(rho), {len(q)} rounds: mean {q.mean():.3f}, 10 % {np.quantile(q, .1):.3f}, 1 % {np.quantile(q, .01):.3f}, least {q.min():.3f}; share below 1/2: {np.mean(q < .5):.4f}, below 0.9: {np.mean(q < .9):.4f}")
 if T <= 64:
     n = 300; e = (np.arange(n) + .5) * E / n; d = e[None] - e[:, None]; w = np.clip((1 + E / n / 2 - abs(d)) * n / E, 0, 1); F = [np.eye(n)]; B = [np.eye(n)]
     for t in range(T): a = F[-1] @ (w * np.exp(-p[t] * d)); F.append(a / a.max()); a = (w * np.exp(-p[T - 1 - t] * d)) @ B[-1]; B.append(a / a.max())
