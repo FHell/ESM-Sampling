@@ -141,7 +141,9 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_mesh_real.jl PROBLEM..` | 31 §31.7: the formula on the real grids | 1 min |
 | `scripts/check_local_walls.py one\|two\|two_off\|soft` | 31 §31.8: exact constants near one and two walls, Theorem 41 on an interval and a triangle | 1 to 3 s |
 | `scripts/check_near_limits.jl PROBLEM STATES [W=8] [windows=6] [states=3]` | 31 §31.8: do the limits near in a saved state fall into small, weakly coupled groups; `year state=0.5`: the whole year at 40 nodes; `thin`: with thinned levels, counting limits with a variable (§31.10) | 30 to 60 s |
-| `scripts/check_crowding_bands.jl PROBLEM A B [skip=1]` | 31 §31.9: crowding number of the whole year and grid by time scale, neighbouring frequencies pooled | 40 nodes 25 s, 256 nodes 35 s |
+| `check_rule_counts.jl PROBLEM STATES [far=1]` | 31 §31.11: how often the implemented rule of 26 names each level limit in saved states; crowding numbers with these weights; `far=1`: the far and near conditions of Theorem 47 | 40 nodes, 40 to 60 s |
+| `check_adaptive_rule.py [cells]` | 31 §31.11: Theorem 45 exactly, an interval with rules that skip implied limits | 2 to 4 s |
+| `scripts/check_crowding_bands.jl PROBLEM A B [weights=1] [skip=1]` | 31 §31.9: crowding number of the whole year and grid by time scale, neighbouring frequencies pooled | 40 nodes 25 s, 256 nodes 35 s |
 | `scripts/check_tilt_store.py` | 29 §29.11: why a push towards full or empty is no far start for the seasonal contrast | 1 s |
 | `scripts/check_regions.py DIR [CHOSEN_ON] [soft] [bound] [few]` | 18 §18.5: iterations with regions by hops and by coupling; what the slow directions are; how few steps the choice needs | 10 s to 10 min |
 | `scripts/check_hard_steps.py DIR [CHOSEN_ON]` | 18 §18.6: groups of stores plus an exact solve for all stores in the few hard steps | 1 to 6 min |

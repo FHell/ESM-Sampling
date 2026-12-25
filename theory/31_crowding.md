@@ -15,7 +15,8 @@
 - **Without tilts and without the conjecture** (§31.8, refereed): with linear costs and the theorem of Kannan, Lovász and Simonovits the law splits in *one* step into Gaussians cut by the limits, at the price of the factor $\lambda\delta^{-2}$; there only the limits near at the same moment matter (room below $\delta$ of its mean), and it suffices that they fall into small, weakly coupled groups (**Theorems 41, 43**). The bound is $k\lambda\ell/(\eta\delta^2)$ up to logarithms; it is small *if* these numbers are, which is shown for no large system. In seven states of a whole year at 40 nodes the groups are the kink of one node (at most 8 limits) and, in two of them, one reservoir that stays near empty for weeks (24, 125).
 - **The whole year and grid together are no more crowded than their worst step or store** (§31.9): 4 to 6 at 40 nodes, 4 to 9 at 256, except for seasonal motions (reservoirs 194; the rest at most about 17 at 40 nodes, not settled at 256). Only limits *with a variable* count; with thinned levels the largest reservoir falls from about 235 to 22 (counted, §31.10).
 - **Long spells and finer steps** (§31.10): in a group only limits with a variable count (**Lemma 44**), 6 and 8 instead of 24 and 125. If levels get variables at a fixed distance in hours, finer steps add nothing to the bound from the levels.
-- *Open:* the seasonal part at 256 nodes; how rare states without small groups are; what finer time steps do to the groups; free loops; a set of variables chosen anew in each round (26).
+- **The rule the sampler uses is inside the theorem** (§31.11): a limit counts by how often the rule names it (**Theorems 45, 47**, Lemmas 46, 48). Counted with the implemented rule: the crowding number of the worst reservoir falls from about 250 to 2.6, of the worst hydrogen store from 17 to 2.8; year and grid together are then at 2 to 4 at every time scale, at 40 and at 256 nodes; the spell of 117 near levels carries 2 variables.
+- *Open:* the seasonal part at 256 nodes; how rare states without small groups are; what finer time steps do to the groups; free loops; the inexact second step.
 
 ## 31.1 Information that arrives gradually
 $\pi\propto e^{-V}1_P$, $V$ convex, $P=\{u_a(x)\ge0,\ a=1..m\}$ without lines. Given $x$, let $r_a(s)$, $s\ge0$, be independent Gamma processes: $r_a(s)\sim\mathrm{Gamma}(s,\text{rate }u_a(x))$, jumps of size $z$ at rate $e^{-zu_a}dz/z$. At $s=k$ this is the variable of a round (08 §8.3). The law of $x$ given $r(s)=r$ is
@@ -313,7 +314,7 @@ Added 2026-12-25. *Question:* Theorem 43 needs $\lambda$ of all limits together;
 **Limits without a variable** (not refereed). *Theorems 41 and 43 hold for any fixed set "on" of limits that get a variable, with $\bar G$, $G$ and $\lambda$ formed from these limits alone, as long as $\bar G_{\rm on}$ is regular; all limits still cut.* "Near" means for a limit without a variable: room below $\delta\bar u_a\max(1,\sqrt{P_a})$, $P_a=a_a^\top\bar G_{\rm on}^{-1}a_a/\bar u_a^2$.
 *Proof.* Theorem 41 observes only rooms of "on"; given them the law is a Gaussian of precision $\tau\bar G_{\rm on}$ cut by all limits, and $\mathrm{Cov}(\pi)\le\lambda_{\rm on}\bar G_{\rm on}^{-1}$. In Theorem 43 rooms without a variable fluctuate by $\sqrt{P_a/\tau}\,\bar u_a$ in $\pi_z$, hence the new meaning of near. Step 4 gives the walls of a group with *all* its limits, which only helps: $(\tau J_\beta+D_\beta)^{-1}\le(\tau J_\beta+D_\beta^{\rm on})^{-1}$. Step 5 needs only limits of "on". $\square$
 - **So the reservoirs need no theorem of their own.** Give variables to one level in thirty: I estimated that their part of $\lambda$ falls from 194 to about $194/30\approx6$ (their levels move together). *Counted in §31.10, with a rule that knows no names: 22 to 23,* for reservoirs that keep every 7th level. Dividing by the spacing is right; the rule only thins them less than by thirty. The same for hydrogen at finer time steps: $\lambda$ counts the limits with a variable, not the steps. One level per store must keep its variable, otherwise $\bar G_{\rm on}$ does not hold the shift.
-- *Price:* the second step must respect the walls without a variable. An exact step does; our Gaussian step is refused there. Rule 26 takes the variable only from limits that others imply, which is the practical form; it chooses them anew in each round, and that is *not* covered by a fixed set.
+- *Price:* the second step must respect the walls without a variable. An exact step does; our Gaussian step is refused there. Rule 26 takes the variable only from limits that others imply, which is the practical form; it chooses them anew in each round, and that is *not* covered by a fixed set (*covered in §31.11*).
 - What is *not* cured: spells of an empty reservoir still form one group (§31.8), now with $\ell$ limits of which few have a variable. *Settled in §31.10:* only those with a variable count.
 
 **State of the bound** $k\,\lambda\,\ell/(\eta\,\delta^2)$ for the system at 40 nodes, near-optimal capacities, daily steps: with thinned levels $\lambda$ about 23 for a reservoir and at most 17 for the rest, so at most about 40 if both met in one direction (not measured together); $\eta\ge0.1$ at $\delta=0.03$, and $\ell\le8$ limits with a variable in a group, spells of an empty reservoir included (§31.10, two states). From 40 to 256 nodes no factor is seen to grow where it can be resolved. *Not known:* $q$ below 10 %, the seasonal part at 256 nodes, finer steps.
@@ -322,6 +323,8 @@ Added 2026-12-25. *Question:* Theorem 43 needs $\lambda$ of all limits together;
 Added 2026-12-25. *Question:* a reservoir near empty for weeks makes one group of up to 125 limits (§31.8), and finer time steps make such groups longer. Is the factor $\ell$ real?
 
 *Predictions, before the counts below* (levels thinned without names: a store keeps the variable of every $s$-th level, $s$ a quarter of its size in steps of full power, at least 1; the two states with long spells, $\delta=0.03$): at most 10 limits with a variable in any group (75 %); crowding number of the thinned levels of any reservoir at most 15 (70 %).
+
+*(Lemma 46 in §31.11 replaces this lemma: better constant, and valid for rules.)*
 
 **Lemma 44 (one group).** *A Gaussian of precision $H$, cut to any convex set, among whose walls are limits on $\ell\ge1$ quantities that have a variable, $D=\sum_{\rm with\ variable}a_aa_a^\top/u_a^2$. Then*
 $$\mathrm{Var}F\ \le\ e\,h\,\ell\;\mathbb E\nabla F^\top(H+D)^{-1}\nabla F,\qquad h=\frac8{\ln^22}=16.7,$$
@@ -345,3 +348,76 @@ $$\mathrm{Var}F\ \le\ e\,h\,\ell\;\mathbb E\nabla F^\top(H+D)^{-1}\nabla F,\qqua
 **Do finer time steps hurt?** *Not the bound, if the levels with a variable keep a fixed distance in hours* and the second step is exact. Then the levels add to $\lambda$ and to $\ell$ by their number per year, not per step; and the rooms in between fluctuate less, not more ($P_a\sim$ (gap in hours) $\times$ (step) $\times$ (power/size)$^2$). With a variable at *every* level both grow, as measured for hydrogen (§31.4) and as the reviewer computed for spells. Not shown: how the other near limits (units, lines, powers) group when steps are refined, since a slow plant or line stays near for more steps. No states with fine steps and near-optimal capacities exist yet; X34 will bring them.
 
 **What it says for the sampler.** The number of variables on levels should follow the hours, not the steps. A Gaussian second step is refused at walls without a variable, so in practice only levels that others imply can go: the rule of 26, X34. In theory the variables may also be thinned by a fixed pattern; then the second step has to respect the walls in another way.
+
+## 31.11 A rule that chooses anew in every round
+Added 2026-12-25. *Question:* §31.9 and §31.10 need a *fixed* set of limits with a variable. The sampler uses the rule of [26](26_skipping_walls.md): in every round it names limits one after another, depending on the variables drawn so far, and leaves out those already implied. Which limits "count" then?
+
+*Predictions, before the counts* (rule as implemented, $z=5$, $k_w=50$, $k=32$; saved states of H60, 40 nodes, daily steps; $p_a(x)$ the probability that limit $a$ is named in state $x$, $\bar p_a$ its mean over the run): (1) crowding number of a store's levels with weights $\bar p_a$: reservoirs at most 10 (70 %), hydrogen at most 10 (60 %). (2) In the two states with long spells: at most 30 expected variables among the near limits of the empty reservoir (60 %; 24 and 125 limits). (3) Reservoirs outside such spells: at most 6 variables a year on their levels (65 %).
+
+*Predictions, before the second count* (what the theorem below needs besides): (4) far limits, $M$ defined in Theorem 47, for every store and ten states: at most 1.5 at $\delta=0.03$ (75 %). (5) Uninterrupted runs of near levels of one store (gaps of at most 2 steps): at most 8 expected variables on any (75 %).
+
+*Prediction, before the third count* (whole year and grid as in §31.9, level limits weighted with the weight of Lemma 48, $\min(1,\text{full power per step}/\text{mean room})$, all else 1): seasonal band at most 6 judged at 40 nodes (65 %) and at 256 (60 %), the other bands as before.
+
+**Theorem 45 (a limit counts by how often it is named).** *Let a rule name limits one after another, reading only the variables drawn so far, $V$ the set it named, $p_a(x)=P(a\in V|x)$ and*
+$$G_p(x)=\sum_ap_a(x)\,\frac{a_aa_a^\top}{u_a^2}.$$
+*If $\mathrm{Var}f\le c_p\,\mathbb E\nabla f^\top G_p^{-1}\nabla f$ for all $f$, then $\mathrm{Var}f\le(1+Jc_p)\,\mathbb E\mathrm{Var}(f|V,\rho_V)$: a round with exact second step relaxes in at most $1+Jc_p$ rounds.* ($J\approx k$, Theorem 16; the largest one if limits have different $k$.)
+
+*Proof.* The probability of $(V,\rho_V)$ given $x$ is $\prod_{a\in V}u_ag(\rho_au_a)$ where the rule allows it. Its score is $\sum_{a\in V}\frac{a_a}{u_a}S_a$, $S_a=1+t_ag'(t_a)/g(t_a)$, and each $S_a$ has mean 0 and variance $J$ given all that came before. So $e_a=1_{a\in V}S_a/\sqrt{Jp_a}$ are orthonormal given $x$. For $h(x)=\mathbb E[\varphi(V,\rho_V)|x]$: $\nabla h=\sum\sqrt{Jp_a}\,\gamma_a\frac{a_a}{u_a}$ with $\sum\gamma_a^2\le\mathrm{Var}(\varphi|x)$, so $\nabla h^\top G_p^{-1}\nabla h\le J\,\mathrm{Var}(\varphi|x)$. The rest as in Theorem 16 (2). $\square$
+
+- Since $G_p\le G$, $c_p\le c_*$: the statement of Prop. 22 (2), now with a number.
+- *Computed exactly* (`scripts/check_adaptive_rule.py`: an interval, a cost, two or three limits, rules that skip what is implied, $k=8$ and 30, twelve cases): rounds are 0.5 to 0.6 times the bound at $k=8$ and 0.8 to 0.9 times at $k=30$. (A first run with evenly spaced cells violated the bound; at the wall its cells differed by a factor of three. With cells fine at the walls three resolutions agree.)
+
+**Lemma 46 (a Hardy inequality without dimension).** *$\mu$ log-concave on a convex set with limits $a$, its exponent of curvature at least $H\ge0$. Let $N_x(v)=\max\big(|v|_H,\ \max_a\frac{|a_a\cdot v|}{u_a(x)}\big)$ and $N_x^*$ the dual norm. Then*
+$$\mathrm{Var}F\le C_0\,\mathbb E\,N_x^*(\nabla F)^2,\quad C_0=\tfrac4{\ln^22}=8.33;\qquad\text{so}\quad\mathrm{Var}F\le C_0\,\mathbb E\,(1+\ell(x))\,\nabla F^\top\Big(H+\sum_aw_a(x)\frac{a_aa_a^\top}{u_a^2}\Big)^{-1}\nabla F$$
+*for any weights $w_a(x)\ge0$ with sum $\ell(x)$. Limits without weight, and their number, do not appear.*
+
+*Proof.* If the first claim fails for some $F$ of mean 0, the localisation lemma (Lovász and Simonovits 1993; Kannan, Lovász and Simonovits 1995) gives a segment with direction $v$, $|v|=1$, and on it a log-concave density $\psi$ of curvature at least $|v|_H^2$ with $\int F\psi=0$ for which it fails too. There let $w(t)$ be the smaller of $|v|_H^{-1}$ and the distance to the nearer end of the segment. With $Q$ the distribution function, $\min(Q,1-Q)\le w\psi/\ln2$: for the distance this is Lemma 3 of 21; and on the side where $\psi$ falls the rest is at most $\psi\int_0^\infty e^{-|v|_H^2s^2/2}ds=1.26\,\psi/|v|_H$. Hardy: $\mathrm{Var}F\le\frac4{\ln^22}\int w^2(\nabla F\cdot v)^2\psi$. Both parts of $w$ are at most $1/N_x(v)$, since the segment lies inside the set, and $|\nabla F\cdot v|\le N_x(v)N_x^*(\nabla F)$: contradiction. Second claim: $v^\top(H+\sum w_a\frac{a_aa_a^\top}{u_a^2})v\le(1+\ell)N_x(v)^2$. $\square$
+
+- *Known:* without $H$ this is the inequality in the Hilbert metric behind the $16m$ of 08 §8.5 (Lovász 1999; Lovász and Vempala 2007; Gu et al. 2026). New here, as far as I know: the curvature, and weights that depend on the state.
+- **For every system with convex costs, at once:** $c_p\le8.33\,\max_x\mathbb E[|V|\,|x]$. *What counts is the number of variables a round draws, not the number of limits.* Still useless as a number for a whole year.
+- **It replaces Lemma 44** (constant $8.33(1+\ell)$ instead of $46\,\ell$, shorter, and for rules).
+
+**Theorem 47 (Theorem 43 for a rule).** *Costs linear. Fixed reference weights $\bar p_a\in[0,1]$; $\bar G=\sum\bar p_a\frac{a_aa_a^\top}{\bar u_a^2}$ regular; $\lambda$ the largest eigenvalue of $\mathrm{Cov}(\sqrt{\bar p_a}\,y_a)$; $P_a=a_a^\top\bar G^{-1}a_a/\bar u_a^2$; near: $u_a<\delta_a\bar u_a$, $\delta_a=\delta\max(1,\sqrt{P_a})$. Suppose:*
+1. *(far limits) $\displaystyle\sum_{a\notin N}p_a(x)\frac{a_aa_a^\top}{u_a^2}\le\frac M{\delta^2}\,\bar G$ for every set $N$ and every $x$ with $u_a\ge\frac{\delta_a}6\bar u_a$ outside $N$;*
+2. *(near limits) except with probability $q$ the near limits fall into groups, weakly coupled with $\eta$, on each of which the rule names at most $\ell$ limits. ("The rule" is run in a second state with the same $z$, that is, equal up to a share $\delta/\sqrt{\ln m}$ of the rooms.)*
+
+*Then for $f$ with values in an interval of length 1*
+$$\mathrm{Var}f\le C\,(1+C_K\tau\lambda)\Big(1+J\,\frac{(1+\ell)(1+M/\ln m)}\eta\Big)\Big(\mathbb E\mathrm{Var}(f|V,\rho_V)+q+\frac1m\Big),\qquad\tau=\frac{C\ln m}{\delta^2}:$$
+***rounds at most $k\,\lambda\,\ell\,(\ln m+M)/(\eta\,\delta^2)$, all numbers counting limits by how often the rule names them.***
+
+*Proof.* Theorem 41 with noise of precision $\tau\bar p_a$ on $y_a$: given $z$ a Gaussian of precision $\tau\bar G$, cut by all limits; $\mathrm{Cov}(\pi)\le\lambda\bar G^{-1}$. Now fix $z$. Knowing $z$ as well only lowers the variance given $(V,\rho_V)$, so it suffices to compare within $\pi_z$, and there we may stop the rule, *depending on $z$*, as soon as it has named $\ell$ limits of a group of $N$ (step 1 of Theorem 43 chooses groups for each $z$). The stopped rule agrees with the full one except on an event it can see, whose probability is in $q$; so $\mathbb E\mathrm{Var}(f|\text{full})\ge\mathbb E\mathrm{Var}(f|\text{stopped})-q$. For it $\sum_{a\in\beta}p'_a(x)\le\ell$ for *all* $x$, and $p'\le p$. Show $\mathrm{Var}f\le c\,\mathbb E\nabla f^\top(G_{p'}+\tau\bar G)^{-1}\nabla f$ in $\pi_z$; then Theorem 45. Steps 1 to 3 of Theorem 43 stay, with rooms of width at most $\sqrt{P_a/\tau}$; the cut-offs have slope at most $6/(\delta\sqrt\tau)\le1$ in the metric $\tau\bar G$. Step 4 is Lemma 46 with $H=\tau J_\beta$, $w=p'$, constant $C_0(1+\ell)$. Step 5: by 1., $v^\top(G_{p'}+\tau\bar G)v\le\sum_\beta(L_\beta v)^\top D'_\beta L_\beta v+(\frac M{\delta^2}+\tau)v^\top\bar Gv$, and $\frac M{\delta^2}+\tau\le(1+\frac M{\ln m})\tau$. $\square$
+
+- A fixed set is the case $p_a=\bar p_a\in\{0,1\}$, $M=36$. (This also closes a gap in §31.9: the cut-offs at limits without a variable have no small slope in $G_{\rm on}$, but they have in $G_{\rm on}+\tau\bar G$.)
+
+**Lemma 48 (levels under the rule of 26).** *Rooms of levels in units of full power per step, a variable on every limit of power, $k_w>z^2$, and reference weights $\bar p=\min(1,1/\bar u)$ for level limits. Then the level limits satisfy condition 1 with $M\le C/\delta$, for every path of the level, any length of the year and any size; $C$ depends on $z$, $k$, $k_w$.*
+
+*Proof.* One wall. Sort the levels by room into scales $U_j$, $u\in[a_j,(1+r)a_j)$, $a_j=(1+r)^j$, and the year into windows of $n_j=\lceil c\,a_j\rceil$ steps, $r$, $c$ small. *In a window the rule names on average at most $C$ limits of $U_j$:* let $s$ be one that is named. If its own variable gives $u_s$ up to a factor $1\pm r$, and the estimated changes are right up to $ra_j$, then it implies all others of $U_j$ in the window, because $z^2\big(\frac{(1+r)^4}{k_w}+\frac Ck\frac{n_j}{a_j^2}\big)<(1-4r)^2$. The first fails with a probability $q_0<1$, independently at each named limit, so on average $\frac1{1-q_0}$ are needed; the second fails with probability $Ce^{-ca_j}$ and costs at most $n_j$. Then, with $\max_wv^2\le\frac2{n_j}\sum_wv^2+2n_j\sum_w(\Delta v)^2$, the second term absent for $n_j=1$,
+$$\mathbb E\sum_{t\in V\cap U_j}\frac{v_t^2}{u_t^2}\le\frac C{a_j^2}\sum_w\Big[\frac1{n_j}\sum_{s\in w}v_s^2+n_j\sum_{s\in w}(v_{s+1}-v_s)^2\Big].$$
+All levels in such a window have rooms of the order $a_j$, so each counts in $O(1)$ scales. The second part is at most $C\sum(v_{s+1}-v_s)^2$, which the limits of power give in $\bar G$. The first is at most $C\sum v_s^2/(u_s^2\max(1,u_s))$, and with $u_s\ge\frac\delta{12}\bar u_s$ at most $\frac C{\delta^3}\sum\bar p_sv_s^2/\bar u_s^2$. $\square$ ($P_a>1$ only helps.) *No names:* a store is a quantity whose changes per step are bounded by other limits.
+
+**Measured** (`scripts/check_rule_counts.jl`, `check_crowding_bands.jl … weights=1`; the rule as implemented, run on saved states, H60, 40 nodes, both runs):
+
+| kind | variables per store and year (of 730), median, most | crowding number, largest store: all levels | mean of the rule | weight of Lemma 48 | $M$ ($\delta=0.03$), largest | variables on a run of near levels, most |
+|---|---|---|---|---|---|---|
+| reservoirs | 4, 86 | 235 to 268 | **1.8 to 2.6** | 11 | 0.95 | 4.2 (a run of 117 levels: at most 2.1) |
+| hydrogen | 78, 120 | 16 to 18 | **2.8** | 6.0 | 0.92 | 2.0 |
+| pumped storage | 522, 562 | 9 | 8 | 9 | 1.00 | 3.0 |
+| batteries | 526, 555 | 5 | 4.3 | 5.2 | 1.00 | 3.0 |
+
+*($M$ is measured with rooms above $\delta_a$, where a fixed set has 1, and with the mean of the rule as reference weight; five states per run.)*
+
+*The whole year and grid,* weights of Lemma 48, judged (one run alone):
+
+| nodes | seasonal | 3 to 8 half waves | 9 to 26 | 27 to 78 | 81 to 357 |
+|---|---|---|---|---|---|
+| 40 | **2.8** (9.4), was 70 | 3.7 (7.1) | 3.8 (5.4) | 4.2 (5.5) | 3.9 (5.2) |
+| 256 | **1.6** (28), was 58 | 1.7 (16) | 3.5 (7.5) | 3.7 (6.8) | 3.6 (6.6) |
+
+- **The seasonal motions no longer stand out.** The largest value is now that of the dump branches, at every time scale and at both sizes. At 256 nodes the slowest bands are still poorly resolved (the numbers in brackets are mostly noise), but the lower values do not rise.
+- *Predictions:* (1) right, reservoirs 1.8 to 2.6, hydrogen 2.8; (2) right, at most 2.1 for the spell; (3) reservoirs at most 6 variables a year: **wrong** as said for all, median 4 but 34 to 37 at the 90 % quantile (small reservoirs); (4) right, 1.00; (5) right, 4.2; the last one right at both sizes.
+
+**What this gives.** *The rule the sampler really uses is now inside the theorem,* and it does better than a fixed thinning (§31.10: 22): a level gets a variable where it is close to a limit and hardly ever elsewhere. State of the bound $k\lambda\ell(\ln m+M)/(\eta\delta^2)$ at 40 nodes, daily steps: $\lambda$ about 4 (single reservoir at most 11), $\ell\le8$ (kinks), $\eta\ge0.1$, $M$ about 1 measured.
+
+**Finer time steps.** With the rule the number of named levels follows the time the store needs to empty, not the steps: $\bar p\approx1/\bar u$ falls like the step. So the levels' part of $\lambda$ does not grow under refinement if the rooms stay the same in MWh. For a store without strong prices whose level wanders for a time like $E^2$, the weight of Lemma 48 is too large (it assumes the level may always move at full power): the number would grow like $E$; the rule itself names far fewer (every $u^2$ steps), which the measured means show and the lemma does not.
+
+**Limits of this section.** Not refereed. An exact second step is assumed: the Gaussian step is refused if it hits a limit without a variable (rare by the choice of $z$, measured 1 to 2 %), and its solves are inexact. $M$ is proved with a factor $C/\delta$, measured as 1. $q$ is not known below about 10 %. Groups of units and lines at finer steps are not counted.
