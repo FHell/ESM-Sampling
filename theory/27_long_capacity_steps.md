@@ -1,11 +1,11 @@
 # 27. Long capacity steps at two temperatures
 
-2026-12-24. Status: estimates in a quadratic model, and tests on toys: one node against a law known by quadrature (`scripts/check_long_steps.py`), small networks (`scripts/check_capacity_network.py long`). Nothing on the real system. §§27.1–27.2 refereed ([reviews/08](reviews/08_skipping_long_steps.md)); the second row of the table there was wrong and is repaired, and how few rounds suffice after the drag is an observation, not derived.
+2026-12-24. Status: estimates in a quadratic model, and tests on toys: one node against a law known by quadrature (`scripts/check_long_steps.py`), small networks (`scripts/check_capacity_network.py long`). On the real system only trials of single steps (§27.8). §§27.1–27.2 refereed ([reviews/08](reviews/08_skipping_long_steps.md)); the second row of the table there was wrong and is repaired, and how few rounds suffice after the drag is an observation, not derived.
 
 ## In short
 - The capacities have their own temperature, $r=\beta_k/\beta_v\approx10^{-3}$. The chain of [23](23_prices.md) §23.4 moved them a little in every round, and with many capacities it needed 400 to over 1 000 rounds.
-- **Better: few long steps.** Move all capacities by a fifth of their width, drag the dispatch along, take three rounds for the prices, next step. On networks with 32 to 194 capacities **about 100 to 400 rounds per independent state of a typical capacity, for every $r$ from $10^{-2}$ to $10^{-4}$**, no growth with the number of steps. The rounds per step grow with the logarithm of the nodes (§27.5: 7 at 9 nodes, 10 at 100, with a primal–dual jump).
-- The noise of the prices does not matter at small $r$, and the dispatch only has to *arrive*, not to be sampled for long.
+- **Better: few long steps.** Move all capacities by a fifth of their width, drag the dispatch along, take three rounds for the prices, next step. (On the real grid 20 rounds have to be thrown away before these three: §27.8.) On networks with 32 to 194 capacities **about 100 to 400 rounds per independent state of a typical capacity, for every $r$ from $10^{-2}$ to $10^{-4}$**, no growth with the number of steps. The rounds per step grow with the logarithm of the nodes (§27.5: 7 at 9 nodes, 10 at 100, with a primal–dual jump).
+- The noise of the prices does not matter at small $r$, and the dispatch only has to *arrive*, not to be sampled for long. *Arriving takes longer on the real grid than on the toys: §27.8.*
 - **What limits the step is a wall of the capacities' own law:** where supply stops covering the peak, the cost rises steeply. Steps of 0.4 widths run into it and heat the chain (mean off by more than a spread), *without a single refusal*. At 0.2 the means are off by up to 0.1 spreads on one node and about 0.4 for the total cost of the network, at 0.1 by nothing visible and about 0.1.
 - **Free alarm:** the mean squared velocity must be 1 (or a little less, §27.3). It was 1.1 to 2.9 wherever the result was clearly wrong.
 - An accept test does not repair long steps: at 0.2 it costs more than it gains, at 0.4 the chain sticks.
@@ -14,7 +14,7 @@
 Law of the capacities: $\propto e^{-U}$, $U=r\,(\beta_vK(\kappa)-\log Z(\kappa))$; $\log Z$ is concave for fixed impedances, so $U$ is convex. Force $r(s-\beta_vK')$, $s$ the price sums of 23 §23.2, clipped as there.
 1. *Move* the capacities by $\epsilon$ in units of their widths $\sigma_i$, with momentum (friction 1; order of the sub-steps: half kick, half way, friction and noise, half way, half kick). At a bound the velocity turns round.
 2. *Drag.* The dispatch first moves to the centre of its Gaussian. Only if that needs no shortening do the capacities move, with the best response of the solve, as far as no distance loses more than 0.7 of itself. Repeat until the whole step is made and two rounds in a row needed no shortening. These rounds are not exact and need not be: they only make a start.
-3. *Prices:* three exact rounds, mean of their price sums.
+3. *Prices:* three exact rounds, mean of their price sums. **On the real grid not enough straight out of a centre: throw 20 rounds away first (§27.8).**
 
 *Widths:* $\sigma_i=(\text{spread of }\kappa_i/\text{spread of the force}_i)^{1/2}$, learned in the first third, then fixed. Not the spread alone: with it the chain heats already at $\epsilon=0.2$ (squared velocity 5.6), because the wall is much steeper than the rest. Diagonal; no matrix of all capacities was needed. *In detail* (`check_capacity_network.py`): force $=-\partial U/\partial\kappa_i$, so with the factor $r$; both spreads from the later half of the steps so far, renewed every ten steps; for a harmonic law the ratio is the spread itself, also while the chain is still arriving. Before the first estimate 0.3 of the smaller of $1/(\beta_k\times\text{annual capital cost per MW})$ and a quarter of the range.
 
@@ -116,3 +116,18 @@ $r=0.001$, $\epsilon=0.2$. Rounds of the drag per step, second half of the run:
 - *The wall.* A cheap stand-in for $U$ that has it, such as merit order per hour or the highest of the cutting planes the prices give anyway ($U$ is convex), could carry the steep part in many small sub-steps without solves, and the prices only the difference. That allows longer steps; since the drag then takes more rounds, I expect a factor of at most 2.
 - A proof: $U$ convex and the errors of §27.2 give bounds of the kind known for noisy underdamped Langevin, with the steepest curvature of $U$ in them.
 - Impedances that follow the line capacity (13): $U$ need not be convex.
+
+## 27.8 Prices that are wrong the same way in every step
+Added 2026-12-25, after the first trial on the real 40 nodes (measuring session, E74). Prop. 33 is one line and not refereed.
+
+**What was seen.** Price sums of rounds 1 to 3 out of a centre, against 620 rounds at the same capacities: too high for every carrier, by 13 % of the capital cost for gas, 7 % for batteries and hydrogen, 3 to 5 % for wind and solar. In rounds 10 to 12 still 2 to 3 % for wind and solar. So "three rounds are enough" (§27.1) was an observation on toys that does not carry over. The table of §27.2 has the right cure: averaging removes this error like $1/n$, throwing rounds away like $\varrho^{n_0}$.
+
+**Prop. 33 (constant error of the prices).** Let the force be wrong by a constant, $f_i=r\,b_i$. Then the chain has the law $\propto e^{-U+f\cdot\kappa}$ in place of $e^{-U}$: exactly the law for annual capital costs lower by $b_i/\beta_v$ per MW. To first order the mean of any $g(\kappa)$ moves by $\mathrm{Cov}(g,f\cdot\kappa)$, so in units of its own spread by at most $\mathrm{sd}(f\cdot\kappa)$, reached by $g=f\cdot\kappa$.
+*Proof.* $-U+f\cdot\kappa$ has the gradient of the wrong force; $U$ contains $r\beta_vK\cdot\kappa$. The derivative of a mean under $e^{tf\cdot\kappa}$ is the covariance; Cauchy–Schwarz.
+
+- **No check inside the chain sees it:** squared velocity, the identity of §27.4 and the agreement of two starts all hold for the wrong law. It has to be measured at fixed capacities.
+- *How bad is it?* An error of 2 % is a capital cost 2 % off, less than such costs are known. The yardstick inside the ensemble is $\mathrm{sd}(f\cdot\kappa)$; it grows with the number of capacities (at most like its root if they are independent), so a large grid needs smaller $b$ for the same number of spreads, not for the same meaning.
+- *A second run with more rounds does not show it either.* 333 steps with $\tau$ of 14 to 28 steps: three errors of a difference are 0.9 to 1.2 spreads.
+- **Side check:** at some steps go on for 60 rounds at the same capacities, compare the price sums used with rounds 31 to 60, restore the state. 14 times: error per capacity about 0.2 % of the capital cost for renewables, 1 % for gas and batteries, 2 % for hydrogen (estimated from the noise of one round), for 5 minutes per run.
+
+**A state carried along instead of the centre.** Out of a centre the error starts anew in every step. A state that moves along with the centre keeps its own: if every step adds an error $\delta$ of the same sign, the long run has $\delta/(1-\theta\varrho)$ ($\varrho$: decay over the rounds of a step, $\theta$: factor by which its distance from the centre is shortened to stay inside). On the numbers of the trial a factor of about 2 for wind and solar. If the sign follows the direction of the step, it cancels. A trial of one step cannot tell the two apart. And $\theta$ is set by the worst of all limits, so I expect it to fall as the grid grows.
