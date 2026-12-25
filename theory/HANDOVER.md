@@ -55,6 +55,8 @@ The list from before that check:
 
 ## 4. Open problems, by importance
 
+*2026-12-25: new handle on A, [31](31_crowding.md): rounds at most $ek\Lambda$, $\Lambda$ the largest eigenvalue of the correlations between limits. Bounded for one balance, for trees of lines, for one store with any prices (weakened level limits). Left: a bound on the responses on a mesh with several stores.*
+
 **A. The flat density on a grid times time.** *Is there a constant, at most logarithmic in $T$ and $N$, with* $\mathrm{Var}f\le c_*\,\mathbb E\nabla f^\top G^{-1}\nabla f$, $G=\sum_aa_aa_a^\top/u_a^2$, *for the dispatch at $b=0$?* Then the rounds of 08 work without changing the ensemble.
 - Known: $c_*\le16m$ for every polytope (useless); at least about 4.
 - **In time, reduced to one number (2026-12-24, [24](24_memory.md), Theorem 21):** if the stores forget their level within $L$ steps, $c_*$ is bounded by a constant of one window of $2L$ steps, whatever $T$. Open: seasonal stores (with the shift as a move), and space.

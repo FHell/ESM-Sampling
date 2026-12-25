@@ -643,6 +643,15 @@ As X25 with 8 760 steps, $k=41$, two starts, 1 500 rounds. By node-steps some 15
 
 **Rule.** *Robust* if no line of the sampler had to be changed and both parts stay within 1.5 times of the present system. Every line that had to be changed is a defect to be removed. **When:** after H62 and the choice of the solver's groups; before moving capacities on larger grids.
 
+### X34. Implied level limits skipped, at fine time steps
+**Question.** Do the levels of long stores stay fast at 3-hour and hourly steps if implied level limits get no variable (26, `thin=5 kw=50`)? (Added 2026-12-25, 31 §31.4: without that 120 → 300 rounds from daily to 3-hour steps at the same coldness per coordinate.)
+
+**Set-up.** 40 nodes × 2 920 steps at 8 times the coldness, near-optimal capacities, no pairs, two starts, 2 500 rounds, states every 5; with and without `thin=5 kw=50`. Then 40 × 8 760 at 24 times, only the better one. `theory/scripts/check_crowding.jl stores`.
+
+**Prediction.** Without: median $\tau$ of the hydrogen directions 200 to 500 rounds at 3 hours (70 %). With: below 80 (70 %), and at hourly steps within 1.5 times of 3-hour steps (60 %). Capacity scores within 1.3 times of each other (75 %). Time per round at most 1.4 times (60 %).
+
+**Rule.** *Taken for hourly runs* if the hydrogen median falls at least 3 times and the 90 % quantile of the capacity scores, in seconds, rises at most 1.5 times. **When:** before the hourly runs X31; not needed for the running 1 730 nodes at daily steps.
+
 **When to doubt the whole ladder:** if X25 shows rounds growing with coldness, or X29 a growth above 4. Then the first thing is the slowest score and the place where it sits, as for the pumped stores, not a larger machine.
 
 ## 4. Order

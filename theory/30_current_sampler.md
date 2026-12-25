@@ -74,6 +74,7 @@ For *general* polytopes at $b=0$ there are counterexamples for line draws (08, T
 | the same two by the measuring session (`scores_c.jl window=5`) | 34; 16 | 36; 16 | 46; 31 | 33; 15 |
 | slowest single store, with pairs (H48) | 33 | 34 to 52 | 108 to 123 | 34 to 39 |
 
+- **Added 2026-12-25 ([31](31_crowding.md) §31.4): "no growth in $T$" is true of the capacity scores, not of the levels of hydrogen stores,** which slow down from 120 to 300 rounds from daily to 3-hour steps at the same coldness per coordinate. Cure: implied level limits skipped (26), or pairs.
 - No growth in $T$; a factor 1.37 ± 0.13 (mine: 1.41) in $N$ from 40 to 256 without pairs. Extrapolated as a logarithm or a power: 60 to 80 rounds at 2 810 nodes. With pairs the growth is larger (1.9) because fewer nodes have a big store of their own; the values stay below those without.
 - *At scarce capacities* one pumped store needs about 130 rounds with pairs (H48), the scores of the others do not.
 - **At near-optimal capacities and constant coldness** (H60, 2026-12-25; no pairs, two far starts per size, 2 500 rounds; 40 → 256 nodes × 365): 90 % quantile 20.4 ± 2.6 → 24.2 ± 2.3 rounds, ratio **1.19 ± 0.19**; iterations of the solver 34 → 46. The seasonal patterns of pumped storage and hydrogen need 50 to 130 rounds at both sizes. So the work per independent state grows by about 1.6 beyond the 5.2 times larger number of coordinates: some $N^{1.3}$ if it is a power, from two sizes only.
@@ -140,7 +141,7 @@ At fixed capacities a weather year enters through availability, load and inflow:
 - memory per year is that of §30.6, so on the full grid years run one after the other or on several cards.
 
 ## 30.10 What is open
-1. **A bound on the rounds at $b=0$ for the dispatch.** Problem A of the [handover](HANDOVER.md) §4.
+1. **A bound on the rounds at $b=0$ for the dispatch.** Problem A of the [handover](HANDOVER.md) §4. *Partly answered 2026-12-25 by [31](31_crowding.md):* at most $ek\Lambda$ rounds, $\Lambda$ the correlation of the limits among each other; bounded for one balance, trees, one store with any prices. Open: meshes, several stores.
 2. Growth with both sizes large at constant coldness (X25b); each alone is measured (X25).
 3. $K,p$ on large real grids, cold: does a fixed largest group suffice (18 §18.5)?
 4. Scarce capacities: one pumped store, 130 rounds.
@@ -162,6 +163,6 @@ Added 2026-12-25. The project owner: *"what if someone changes the model by addi
 | random pairs in time | yes, gas at the store's node | off in all present runs |
 | far starts, seasonal and gas contrasts | yes | a test tool; a new store type needs its contrast, or the slowest directions of a run |
 | capacity scores (`scores_c.jl`) | yes, for gas | a report; new free units have no score there yet |
-| data (`prepare_data.py`) | yes, a table of carriers | a generator it does not know **is left out without a message**; it should stop instead |
+| data (`prepare_data.py`) | yes, a table of carriers | unknown generators, storage units, stores and links were left out without a message; since 2026-12-25 it stops and lists them for PyPSA-Eur networks (`--network`), and our three networks contain none |
 
 **The stiff direction can be learned** (`scripts/check_learned_direction.py`, records of H57). The principal direction of the force, in units of the spreads, from steps 168 to 501 of one run: it is the sum of gas to 0.94 and 0.95 without being told, and agrees between the two runs to 0.87. Softest spread times steepest frequency on both runs together: 68 without it, 40 and 42 with the learned one, 31 with the sum put in by hand. *It needs a run that has arrived:* from steps 50 to 167 it is something else (0.44 and 0.12) and helps nothing; from steps 168 to 334 it is half as good. Second and third directions add nothing.
