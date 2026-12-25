@@ -141,7 +141,7 @@ At fixed capacities a weather year enters through availability, load and inflow:
 - memory per year is that of §30.6, so on the full grid years run one after the other or on several cards.
 
 ## 30.10 What is open
-1. **A bound on the rounds at $b=0$ for the dispatch.** Problem A of the [handover](HANDOVER.md) §4. *Partly answered 2026-12-25 by [31](31_crowding.md):* at most $ek\Lambda$ rounds, $\Lambda$ the correlation of the limits among each other; bounded for one balance, trees, and one store with any prices if level limits get no variable (exact second step). Refereed. For the whole system the rounds would be bounded, up to logarithms, by two numbers measured on the runs (31 §31.6), if one conjecture holds. Open: that conjecture, and these numbers for meshes.
+1. **A bound on the rounds at $b=0$ for the dispatch.** Problem A of the [handover](HANDOVER.md) §4. *Partly answered 2026-12-25 by [31](31_crowding.md):* at most $ek\Lambda$ rounds, $\Lambda$ the correlation of the limits among each other; bounded for one balance, trees, and one store with any prices if level limits get no variable (exact second step). Refereed. For the whole system the rounds from not too special starts would be bounded, up to logarithms, by two properties of the law itself, how rooms move together and how many limits bind together (31 §31.6), if one conjecture holds. Open: that conjecture, and these numbers for meshes.
 2. Growth with both sizes large at constant coldness (X25b); each alone is measured (X25).
 3. $K,p$ on large real grids, cold: does a fixed largest group suffice (18 §18.5)?
 4. Scarce capacities: one pumped store, 130 rounds.

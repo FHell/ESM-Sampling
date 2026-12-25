@@ -92,3 +92,5 @@
 | Kardoš, Kourounis, Schenk 2019, [1907.05420](https://arxiv.org/abs/1907.05420) | interior-point methods that use the structure of many periods and storage | A |
 | Bubeck, Eldan 2014, [1412.1587](https://arxiv.org/abs/1412.1587); Chewi 2021, [2112.10947](https://arxiv.org/abs/2112.10947) | the entropic barrier is self-concordant with parameter n | A |
 | Survey 2025, [2506.02174](https://arxiv.org/abs/2506.02174); cuPDLP 2023, [2311.12180](https://arxiv.org/abs/2311.12180) | first-order methods for linear programs on GPUs | A |
+| Bizeul, Klartag, Lehec 2026, [2610.05474](https://arxiv.org/abs/2610.05474); Balasubramanian, Kasiviswanathan 2026, [2610.07728](https://arxiv.org/abs/2610.07728); Song, Zhang 2026, [2610.01447](https://arxiv.org/abs/2610.01447) | reported proofs of the conjecture of Kannan, Lovász and Simonovits: Poincaré constant of an isotropic log-concave law bounded for every dimension (second paper: by 25) | A |
+| Klartag, Lehec 2022, [2203.15551](https://arxiv.org/abs/2203.15551) | the same up to powers of logarithms; Lemma 5.2: covariance along a Gaussian observation process | A |

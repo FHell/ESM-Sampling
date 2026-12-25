@@ -128,7 +128,7 @@ This removes the factor $B$ (number of compensating coordinates) from Theorem 6.
 
 **Proposition 6 (no artificial quadratic cost).** Theorem 1 needs $\nabla^2U\succeq H>0$, which a piecewise linear cost with rounded kinks does not have. For every log-concave $\pi$ with covariance $\Sigma$ and any lines with fixed probabilities,
 $$\mathrm{gap}(\pi)\ \ge\ \tfrac12\inf_y\mathrm{gap}(\pi_y),\qquad\pi_y(x)\propto\pi(x)\,e^{-|x-y|^2_{\Sigma^{-1}}/2\eta},\quad\eta=C\log n .$$
-So the floor $H=\Sigma^{-1}/(C\log n)$ comes for free, at the price of a logarithm. *Proof.* As Theorem 7 with $y|x\sim N(x,\eta\Sigma)$ in place of $r$ and Klartag's bound $\mathrm{Var}f\le C\log n\,\mathbb E|\nabla f|_\Sigma^2$ in place of Brascamp–Lieb: $\mathbb E\,\mathrm{Var}(f|y)\ge\frac12\mathrm{Var}f$. Apply the gap of $\pi_y$ inside, and
+So the floor $H=\Sigma^{-1}/(C\log n)$ comes for free, at the price of a logarithm. (2026-12-25: without the logarithm if the reported proofs of the conjecture of Kannan, Lovász and Simonovits stand, 31 §31.6.) *Proof.* As Theorem 7 with $y|x\sim N(x,\eta\Sigma)$ in place of $r$ and Klartag's bound $\mathrm{Var}f\le C\log n\,\mathbb E|\nabla f|_\Sigma^2$ in place of Brascamp–Lieb: $\mathbb E\,\mathrm{Var}(f|y)\ge\frac12\mathrm{Var}f$. Apply the gap of $\pi_y$ inside, and
 $\mathbb E\,\mathrm{Var}(f|\text{line},y)\le\mathbb E\,\mathrm{Var}(f|\text{line})$. $\square$ This settles the first point of 04 §4.3 for the relaxation time. The upper curvature (the walls) stays in the bound.
 
 ## 8.8 What is new, what is not, what is open
