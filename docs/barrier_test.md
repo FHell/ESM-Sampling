@@ -1606,7 +1606,7 @@ In a step with a pivot below 1e-9 of its diagonal the limits with several coordi
 | separate stretches with broken solves | 3; 2 | 2; 0 | 5; 2 | reported |
 
 - **All three points hold**, so by the rule the option becomes the default from 1 000 nodes on; judged by the theory session.
-- The size of the gain comes largely from one stretch: in run 1 the chain without the option stays from round 63 on where most of its solves break off, 41 in 88 rounds, and is mostly refused there. Run 0 alone gives 0.94 in iterations and 0.68 in seconds, and holds as well.
+- The size of the gain comes largely from one stretch: in run 1 the chain without the option stays from round 75 on where most of its solves break off, 42 in 76 rounds; 26 of these 76 draws are accepted, 67 with the option from the same states. Run 0 alone gives 0.94 in iterations and 0.68 in seconds, and holds as well.
 - Three solves of run 0 break off both ways (two at 400 iterations, one after 5): the open cause.
 - *Predictions:* ratio of the iterations 0.85 to 1.00: wrong (0.78, better); unfinished at most half: right; solves at 400 the same within 1: wrong (5 without, 2 with); all three points: right.
 
