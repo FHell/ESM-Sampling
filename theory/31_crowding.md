@@ -16,8 +16,9 @@
 - **The whole year and grid together are no more crowded than their worst step or store** (§31.9): 4 to 6 at 40 nodes, 4 to 9 at 256, except for seasonal motions (reservoirs 194; the rest at most about 17 at 40 nodes, not settled at 256). Only limits *with a variable* count; with thinned levels the largest reservoir falls from about 235 to 22 (counted, §31.10).
 - **Long spells and finer steps** (§31.10): in a group only limits with a variable count (**Lemma 44**), 6 and 8 instead of 24 and 125. If levels get variables at a fixed distance in hours, finer steps add nothing to the bound from the levels.
 - **The rule the sampler uses is inside the theorem** (§31.11, refereed): a limit counts by how often the rule names it (**Theorems 45, 47**, Lemmas 46, 48). Counted with the implemented rule at 40 nodes: crowding number of the worst reservoir 235 → about 1, of the worst hydrogen store 17 → 1 to 2; year and grid together between 4 and 8 as far as resolved, led by the dump limits and no longer by a store; at most 8 limits really named in a group, 7 in the spell with 125.
-- *Open:* the seasonal part at 256 nodes; how rare states without small groups are; what finer time steps do to the groups; free loops; the reflections.
+- *Open:* the seasonal part at 256 nodes; how rare states without small groups are; what finer time steps do to the groups; free loops.
 - **Solves stopped early** (§31.14, Prop. 50): with fixed coefficients an *absolute* error of one over the logarithm of the rounds costs a factor 2, at any size. The refusals they cause follow a formula, $\mathrm{erfc}(\varepsilon/2\sqrt{1+\alpha})$; about one refusal in ten is the cheapest tolerance.
+- **Reflections, shifts and all other exact moves** (§31.15, Prop. 51): with one plain round in 50 the bound holds for the whole sampler, whatever the other rounds do; in a toy that costs a few per cent.
 - **Next place for the same rule** (§31.13): the $2^s$ dump limits of a node, now the most crowded group. Skipping the implied ones halves the crowding number of year and grid (judged 4.2 → 1.9), and in a toy the dump relaxes twice as fast (X35).
 - **Refusals do not spoil it** (§31.12, Prop. 49): with $k$, $k_w$ and $z^2$ of the order $\ln m$ the real Gaussian step with its test needs at most twice the rounds of an exact draw, up to a small error.
 
@@ -531,4 +532,28 @@ Added 2026-12-25. *Question:* the solve in each round is stopped early. The law 
 - **How accurate should a solve be?** For small errors the refusals from the solve are $R\approx0.56\,\varepsilon/\sqrt{1+\alpha}$. If each iteration lowers $\varepsilon$ by the factor $e^{-\theta}$, iterations per *accepted* round $\frac m{1-R}$ are fewest at $R=\frac1{1+\theta m}$: *one over the number of e-foldings.* With some 10 of them about one round in ten may be refused because of the solve; a sharper tolerance costs more than it gains. The refusals of the real runs (0.06 to 0.10, all causes) are in this range.
 - 22 §22.9 says "an absolute error of about 1 is enough". With the formula that is an acceptance of 0.60 at $\alpha=0.85$; 0.95 needs $\varepsilon=0.12$.
 
-**State of the proof for the real round.** Covered, each up to constants, logarithms and small additive errors: hard limits and the flat density (Theorem 41, 47), the rule (45 to 48), the Gaussian step with its test (49), early stopping with fixed coefficients (50). Not covered: the reflection $\alpha=0.85$, the separate shift of each store (exact; §31.1 has an inequality for such draws), coefficients of conjugate gradients, kinks written with random walls (22, Prop. 18).
+**State of the proof for the real round.** Covered, each up to constants, logarithms and small additive errors: hard limits and the flat density (Theorem 41, 47), the rule (45 to 48), the Gaussian step with its test (49), early stopping with fixed coefficients (50). Not covered by these: the reflection $\alpha=0.85$, the separate shift of each store, coefficients of conjugate gradients, kinks written with random walls (22, Prop. 18). §31.15 covers them all at once, if one round in some 50 is a plain one.
+
+## 31.15 Reflections
+Added 2026-12-25. The sampler works with $\alpha=0.85$: the noise of a round is $-\alpha$ times the old one plus something new, which saves a factor of several in every test, but the round is then not reversible and no bound above applies.
+
+**Proposition 51.** *With probability $p$ let a round be a plain one: all variables drawn anew, $\alpha=0$. If the plain round has the property $\mathbb E\mathrm{Var}(f|V,\rho_V)\ge\gamma\,\mathrm{Var}f$ and is accepted with $Z\ge Z_0$, then the whole chain, state and variables together, contracts the standard deviation of every function by at least $1-\frac p2\gamma Z_0$ per round, whatever the rounds in between do, as long as they leave the law invariant.*
+
+*Proof.* A step that leaves the law invariant never increases a standard deviation. For the plain round let $f(x,\rho)$ have mean 0, $a=\mathbb E[f|\rho]$, $b=K_\rho(f-a)$, $K_\rho$ the step given $\rho$; $\|b\|\le(1-Z_0)\|f-a\|$ since $K_\rho\ge Z\pi_\rho$. For any $h(x)$ with $\|h\|=1$: $\langle h,a+b\rangle\le\|\mathbb E[h|\rho]\|\|a\|+\|h-\mathbb E[h|\rho]\|\|b\|$, where the two norms of $h$ have squares $1-s^2$ and $s^2\ge\gamma$. So the round maps $f$ to at most $\sqrt{1-s^2+s^2(1-Z_0)^2}\,\|f\|\le\sqrt{1-\gamma Z_0}\,\|f\|$. $\square$
+
+So the bound for the sampler *with* reflections is $\frac2p$ times that for plain rounds. It says that reflections do no harm; not that they help.
+
+*Prediction, before the toy* (what the plain rounds cost; the node of §31.13 with the rule, $\alpha=0.85$): with one plain round in 50 the relaxation of the dump gets slower by at most 15 % (70 %), with one in 10 by 20 to 80 % (65 %).
+
+**Computed** (`scripts/check_kink_rule.py plain=…`, 3 500 rounds, 400 chains; $\tau$ in rounds):
+
+| share of plain rounds | 0 | 1 in 50 | 1 in 20 | 1 in 10 | 3 in 10 |
+|---|---|---|---|---|---|
+| dump | 40 | 39 | 41 | 43 | 54 |
+| renewable | 28 | 28 | 29 | 31 | 42 |
+| gas | 7.9 | 8.5 | 9.2 | 11 | 17 |
+
+- *Predictions:* 1 in 50 costs at most 15 % right (gas 8 %, dump nothing); 1 in 10 costs the dump 20 to 80 % **wrong** (6 %; gas 34 %).
+- **One plain round in 50 brings everything else under the theorem for a few per cent:** the proposition does not ask what the other 49 do. That covers the reflections, the shifts of the stores, pairs, walls drawn at random, and solves by conjugate gradients, as long as each is exact. Only the plain round has to meet the conditions of §§31.11 to 31.14 (fresh variables, the rule, a solve with fixed coefficients or a sharp one).
+- *Price in the bound:* a factor 100. The proved rate is that of one plain round in 50; that the 49 others do most of the work is measured, not proved.
+- *For the implementation:* only worth it if the guarantee is wanted. It makes nothing faster.

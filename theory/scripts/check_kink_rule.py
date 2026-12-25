@@ -1,10 +1,10 @@
 """theory/31 par. 31.13: one node, one step: renewable output r in [0, R] free, gas g in [0, G] at a cost, s stores with net change d_i in [-p, p] and losses; dump = r + g - L - sum c_i(d_i) >= 0 written as 2^s linear limits (branches).
 Gaussian rounds (theory/22) with reflections, a variable on every branch or only on those that the named ones and the power limits do not imply (theory/26). Relaxation times over many chains; means of both arms agree if exact.
-  python -I theory/scripts/check_kink_rule.py [R=3] [force=5] [stores=3] [alpha=0.85] [k=32] [kw=50] [z=5] [rounds=3000] [seed=1]        20 s. Chains start from exact draws"""
+  python -I theory/scripts/check_kink_rule.py [R=3] [force=5] [stores=3] [alpha=0.85] [k=32] [kw=50] [z=5] [rounds=3000] [seed=1] [plain=0: share of rounds without reflection, 31 par. 31.15]        20 s. Chains start from exact draws"""
 import sys, itertools
 import numpy as np
 from scipy.special import ndtr, ndtri
-o = dict(R=3., force=5., stores=3, alpha=.85, k=32., kw=50., z=5., rounds=3000, seed=1, L=1.5, G=1., p=.5); o.update({a.split("=")[0]: float(a.split("=")[1]) for a in sys.argv[1:]}); S = int(o["stores"]); C = 400; al = o["alpha"]
+o = dict(R=3., force=5., stores=3, alpha=.85, k=32., kw=50., z=5., rounds=3000, seed=1, plain=0., L=1.5, G=1., p=.5); o.update({a.split("=")[0]: float(a.split("=")[1]) for a in sys.argv[1:]}); S = int(o["stores"]); C = 400; al = o["alpha"]
 def table(k):
     t = np.linspace(1e-6, 1 + 12 / k**.5, 40001); g = np.exp(-k * (1 - t)**2 / 2) * -np.expm1(-2 * k * t) / t; c = np.r_[0, np.cumsum((g[1:] + g[:-1]) / 2)]; return t, np.clip(c / c[-1], 1e-15, 1 - 1e-12), g / g.sum()
 n = 2 + S; br = np.array(list(itertools.product([1 / .9, .9], repeat=S))); nb = len(br); A = np.zeros((4 + 2 * S + nb, n)); a0 = np.zeros(len(A)); A[0, 0] = A[2, 1] = 1; A[1, 0] = A[3, 1] = -1; a0[1], a0[3] = o["R"], o["G"]
@@ -20,6 +20,7 @@ def run(rule, seed):
     to_t = lambda s: np.c_[np.interp(ndtr(s[:, :nB]), ck, tk), np.interp(ndtr(s[:, nB:]), cw, tw)]; to_s = lambda t: np.c_[ndtri(np.interp(t[:, :nB], tk, ck)), ndtri(np.interp(t[:, nB:], tw, cw))]
     x = exact(C, rng); s = rng.standard_normal((C, m)); obs = []; acc = named = 0.
     for it in range(int(o["rounds"])):
+        al = 0. if rng.random() < o["plain"] else o["alpha"]
         U = x @ A.T + a0; s = -al * s + (1 - al**2)**.5 * rng.standard_normal(s.shape); tt = to_t(s); r = tt / U; on = np.ones((C, m), bool)
         if rule:
             a, b = r[:, 4:nB:2] * o["p"], r[:, 5:nB:2] * o["p"]; w = a**2 + b**2; d = (a**2 * (1 - 1 / a) + b**2 * (1 / b - 1)) / w * o["p"]; v = o["p"]**2 / (o["k"] * w); est = 1 / r[:, B] / i1; order = np.argsort(rng.random((C, nb)), 1); c = np.arange(C); on[:, B] = False; have = np.zeros((C, nb), bool)
