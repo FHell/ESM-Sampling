@@ -94,7 +94,20 @@ Stores at a quarter of the nodes, 4.2 capacities per node, tiles of 16 nodes (4 
 3. *For the long steps* (27): the block of a tile contains the stiffness of its capacities with the dispatch following. That could replace the widths learned in the first third of a run. Not tried.
 4. *What it does not do:* the wide ensemble at $\beta_k=10^{-3}\beta_v$. There the capacities move much further than one Gaussian reaches.
 
+**Steps on the larger grids** (added 2026-12-25; check `scripts/check_centre_start.jl`). The same recipe took 56, 146 and 549 Newton steps at 40, 256 and 1 730 nodes × 365 (E76), and most of them went less than 1 % of the way. Two causes tried on the real 40 nodes, one run each:
+
+| start at 40 nodes | prices at their target from step 1 (as now) | larger prices, falling target |
+|---|---|---|
+| 100 MW per node not served beyond need | 56 steps | 54 |
+| 1 000 MW (as now) | 56 | 58 |
+| 43 000 MW: the start cost of 1 730 nodes | 115 | 96 |
+
+- *Prices that violate $A^{\mathsf T}p=\beta c$ by 100 % at the start* are the textbook reason. **Not the cause:** the violation is gone after 14 steps, and the number of steps stays.
+- *The start's cost:* `free_system` leaves 1 000 MW per node unserved whatever the size of the node, so the start costs 26, 106 and 640 times the end. That explains a factor of 2 of the 10. A share of the node's load would avoid it.
+- *The rest is not explained.* The time is spent in the last steps anyway (1 740 of 6 100 s in the last 49), so it does not limit what we need now.
+
 ## 28.6 Open
+- Why the steps of the solver get so short at 1 730 nodes (§28.5).
 - A bound for $K$ that uses the sum over the year.
 - The cold: a second level whose levels follow cheaply across tiles.
 - Does the growth with the grid end? And a real grid with its few strong corridors.
