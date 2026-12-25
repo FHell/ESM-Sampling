@@ -1,0 +1,163 @@
+
+K_E68_e0.1_s1.jls: E68, eps 0.1, r 0.001, 20 + 3 rounds, 500 steps, counted from 167; 8 threads
+per step: drag 27.4 (90 % 28, largest 30; halved 0), rounds in all 50.4; seconds: drag 6.5, rounds 5.9; accepted 0.942, solves of the drag 819 iterations, of a round 28.0; log of the residual's factor, 99 % 0.45
+              tau, steps      tau, rounds     s per value  | v^2 mean, largest | identity: units at a bound, others (median, number) | clipped off, share of the kind's capital cost | noise of a round's price sum, median
+  onwind      17.3    29.3   869.9  1478.8   214.5   364.6 | 1.058 1.60 | 1.08 +- 0.10 (1.08, 16), 1.40 +- 0.30 (1.22, 24) | +0.0000 | 0.010
+  solar       13.5    35.2   680.4  1774.4   167.8   437.5 | 0.984 1.31 | 0.76 +- 0.13 (0.71, 7), 0.87 +- 0.31 (0.46, 32) | +0.0000 | 0.011
+  offwind     12.8    37.3   644.4  1880.1   158.9   463.5 | 0.987 1.96 | 0.94 +- 0.11 (0.93, 14), 1.10 +- 0.97 (0.27, 5) | +0.0000 | 0.010
+  gas         27.4    43.4  1382.3  2189.7   340.8   539.9 | 1.023 1.63 | 0.62 +- 0.17 (0.32, 17), 1.02 +- 0.22 (0.82, 23) | +0.0000 | 0.073
+  battery     12.9    23.8   650.2  1200.0   160.3   295.9 | 0.935 1.62 | 0.95 +- 0.17 (1.06, 8), 0.97 +- 0.22 (0.96, 32) | +0.0000 | 0.187
+  H2          14.8    35.0   743.9  1763.5   183.4   434.8 | 0.992 1.65 | 0.41 +- NaN (0.41, 1), -0.24 +- 1.69 (-0.50, 10) | +0.0007 | 0.272
+  all         15.7    35.8   791.8  1806.4   195.2   445.3 | 0.997 1.96 | 0.86 +- 0.07 (0.95, 63), 0.95 +- 0.18 (0.79, 126) | +0.0000 | 0.064
+  tau above a tenth of the steps: 28 of 219; squared velocity above 1.2: offwind 31 (1.96), H2 24 (1.65), gas 25 (1.63), battery 16 (1.62), onwind 36 (1.6), onwind 38 (1.6), gas 10 (1.54), battery 22 (1.49), offwind 2 (1.47), onwind 27 (1.43), onwind 40 (1.41), gas 26 (1.4), onwind 12 (1.4), onwind 1 (1.36), battery 23 (1.34), offwind 27 (1.34), gas 29 (1.33), H2 37 (1.31), solar 40 (1.31), onwind 3 (1.29), onwind 26 (1.28), H2 15 (1.27), H2 5 (1.27), gas 32 (1.26), gas 20 (1.26), onwind 10 (1.25), H2 19 (1.25), solar 6 (1.25), offwind 14 (1.25), H2 10 (1.24), H2 22 (1.23), gas 38 (1.23), onwind 22 (1.23), solar 14 (1.22), solar 7 (1.22), offwind 10 (1.22), battery 21 (1.21), battery 35 (1.2)
+  velocities above 6, over all steps (any is an alarm): none, largest 4.6
+  squared velocity in steps, all; r beta K kappa below 0.3; above (theory/27: a start far out drifts, 1 only after it):
+       1-10   0.99  1.03 (60 capacities)  0.97
+      11-20   1.28  1.97 (55 capacities)  1.05
+      21-30   1.67  2.96 (28 capacities)  1.48
+      31-40   1.26  1.79 (10 capacities)  1.23
+      41-50   0.98  1.63 (8 capacities)  0.96
+      51-60   1.08  1.03 (8 capacities)  1.08
+      61-70   1.03  1.30 (11 capacities)  1.02
+      71-80   1.03  1.06 (13 capacities)  1.02
+      81-90   0.93  0.76 (10 capacities)  0.94
+      91-100  0.98  0.88 (8 capacities)  0.99
+     101-110  0.97  1.23 (6 capacities)  0.96
+     111-120  0.98  1.50 (7 capacities)  0.96
+     121-130  0.96  1.34 (10 capacities)  0.95
+     131-140  0.93  0.88 (16 capacities)  0.93
+     141-150  0.96  1.34 (14 capacities)  0.93
+     151-160  1.03  0.78 (10 capacities)  1.05
+     161-170  0.98  0.71 (12 capacities)  1.00
+     171-180  1.01  0.68 (7 capacities)  1.03
+     181-190  0.98  1.15 (5 capacities)  0.98
+     191-200  0.98  0.92 (6 capacities)  0.98
+     201-210  0.87  0.79 (10 capacities)  0.88
+     211-220  0.99  0.79 (12 capacities)  1.00
+     221-230  0.95  0.81 (11 capacities)  0.96
+     231-240  0.99  1.16 (11 capacities)  0.98
+     241-250  1.03  0.70 (8 capacities)  1.04
+     251-260  1.00  0.87 (5 capacities)  1.01
+     261-270  0.92  0.55 (5 capacities)  0.93
+     271-280  0.97  0.84 (10 capacities)  0.97
+     281-290  1.06  0.94 (12 capacities)  1.07
+     291-300  1.11  1.35 (12 capacities)  1.09
+     301-310  1.17  0.75 (15 capacities)  1.20
+     311-320  1.09  1.00 (18 capacities)  1.10
+     321-330  0.97  0.74 (16 capacities)  0.98
+     331-340  0.93  0.93 (15 capacities)  0.93
+     341-350  0.99  0.87 (13 capacities)  1.00
+     351-360  1.10  1.08 (12 capacities)  1.10
+     361-370  1.02  0.87 (14 capacities)  1.03
+     371-380  1.01  0.82 (12 capacities)  1.02
+     381-390  0.96  0.91 (11 capacities)  0.96
+     391-400  0.99  1.63 (12 capacities)  0.95
+     401-410  0.98  0.80 (14 capacities)  0.99
+     411-420  1.01  1.26 (14 capacities)  1.00
+     421-430  0.98  1.22 (11 capacities)  0.96
+     431-440  0.94  0.95 (14 capacities)  0.94
+     441-450  1.01  0.51 (13 capacities)  1.04
+     451-460  1.03  1.09 (12 capacities)  1.02
+     461-470  0.94  1.01 (11 capacities)  0.93
+     471-480  0.99  1.26 (10 capacities)  0.97
+     481-490  0.93  1.26 (14 capacities)  0.91
+     491-500  1.05  1.13 (12 capacities)  1.05
+     101-166  0.97  1.10 (11 capacities)  0.97
+     167-500  1.00  0.96 (11 capacities)  1.00
+  onwind        275.5 +- 1.5, spread 8.89, tau 10 steps, 496 rounds (GW)
+  solar         617.8 +- 2, spread 16.3, tau 5 steps, 242 rounds (GW)
+  offwind       94.83 +- 0.53, spread 3.37, tau 8 steps, 412 rounds (GW)
+  gas             118 +- 0.71, spread 3.36, tau 15 steps, 757 rounds (GW)
+  battery        40.7 +- 1.1, spread 5.57, tau 13 steps, 652 rounds (GW)
+  H2            7.018 +- 0.32, spread 1.46, tau 16 steps, 793 rounds (GW)
+  capital       83.49 +- 0.14, spread 0.744, tau 12 steps, 622 rounds (billion EUR/a)
+  cost          103.4 +- 0.051, spread 0.286, tau 11 steps, 541 rounds (billion EUR/a)
+  steps of the drag: correlation with the log of the smallest capacity in MW +0.06 (median 2.27 MW), of the smallest share of the upper bound +0.09, of the largest relative change of a capacity -0.05
+  side checks: 14, steps 175 to 500, 15.8 s each; prices too high by, share of the capital cost: onwind +0.0090 +- 0.0013, solar +0.0105 +- 0.0013, offwind +0.0071 +- 0.0013, gas -0.0037 +- 0.0047, battery +0.0024 +- 0.0025, H2 -0.0001 +- 0.0046
+     (error of one check from its own rounds alone: onwind 0.0006, solar 0.0005, offwind 0.0006, gas 0.0015, battery 0.0018, H2 0.0061)
+     small capacities (r beta K kappa < 1), error of the force on log kappa: onwind +0.003 (largest of a mean over the checks' capacities 0.006), solar +0.004 (largest of a mean over the checks' capacities 0.008), offwind +0.002 (largest of a mean over the checks' capacities 0.005), gas +0.005 (largest of a mean over the checks' capacities 0.072), battery +0.014 (largest of a mean over the checks' capacities 0.057), H2 +0.022 (largest of a mean over the checks' capacities 0.066)
+  spread of f.kappa 0.247; shifts of the means, in spreads, largest: onwind 40 +0.09, H2 13 -0.08, offwind 29 +0.08, gas 27 -0.07, solar 21 +0.07
+  verdict: prices right (needs |b| <= 0.02 for every kind: yes; spread of f.kappa <= 0.5: yes)
+
+K_big_e0.1_s1.jls: big, eps 0.1, r 0.001, 20 + 3 rounds, 500 steps, counted from 167; 8 threads
+per step: drag 27.4 (90 % 28, largest 30; halved 0), rounds in all 50.4; seconds: drag 6.9, rounds 6.1; accepted 0.941, solves of the drag 830 iterations, of a round 27.9; log of the residual's factor, 99 % 0.47
+              tau, steps      tau, rounds     s per value  | v^2 mean, largest | identity: units at a bound, others (median, number) | clipped off, share of the kind's capital cost | noise of a round's price sum, median
+  onwind      13.5    25.9   679.0  1306.2   174.6   335.8 | 1.004 1.49 | 0.98 +- 0.10 (0.87, 18), 0.88 +- 0.33 (0.52, 22) | +0.0000 | 0.010
+  solar       11.5    36.8   580.0  1855.8   149.1   477.1 | 0.961 1.68 | 0.84 +- 0.24 (1.00, 9), 0.75 +- 0.23 (0.92, 31) | +0.0000 | 0.011
+  offwind     14.4    31.0   728.9  1564.0   187.4   402.1 | 1.036 1.37 | 0.96 +- 0.12 (0.71, 14), 0.99 +- 0.36 (0.89, 5) | +0.0000 | 0.009
+  gas         26.2    42.3  1321.5  2132.7   339.8   548.3 | 1.008 1.61 | 0.66 +- 0.15 (0.54, 23), 0.77 +- 0.25 (0.92, 17) | +0.0000 | 0.071
+  battery     11.7    26.0   588.2  1310.4   151.2   336.9 | 0.976 1.40 | 0.84 +- 0.33 (0.50, 9), 0.75 +- 0.20 (0.91, 31) | +0.0000 | 0.167
+  H2          12.9    28.4   652.7  1434.6   167.8   368.9 | 1.016 1.70 | -3.73 +- NaN (-3.73, 1), 0.39 +- 1.10 (0.12, 12) | +0.0014 | 0.247
+  all         14.5    34.7   730.8  1748.2   187.9   449.5 | 0.997 1.70 | 0.78 +- 0.10 (0.81, 74), 0.75 +- 0.15 (0.72, 118) | +0.0000 | 0.060
+  tau above a tenth of the steps: 25 of 219; squared velocity above 1.2: H2 5 (1.7), solar 39 (1.68), gas 27 (1.61), solar 3 (1.54), gas 14 (1.5), onwind 10 (1.49), H2 29 (1.45), H2 19 (1.42), battery 31 (1.4), gas 38 (1.39), offwind 14 (1.37), battery 33 (1.36), offwind 27 (1.36), onwind 26 (1.36), onwind 9 (1.36), onwind 5 (1.35), onwind 13 (1.35), gas 3 (1.34), H2 23 (1.33), offwind 21 (1.33), offwind 31 (1.32), offwind 39 (1.32), H2 35 (1.31), H2 11 (1.3), gas 34 (1.29), onwind 3 (1.29), gas 26 (1.27), H2 21 (1.27), solar 14 (1.26), battery 22 (1.26), battery 12 (1.25), solar 27 (1.24), battery 35 (1.24), solar 37 (1.24), onwind 8 (1.23), gas 36 (1.23), battery 30 (1.23), H2 26 (1.22), gas 12 (1.22), solar 35 (1.22), battery 40 (1.22), onwind 37 (1.22), onwind 22 (1.21), gas 8 (1.21), gas 35 (1.21), battery 17 (1.2), battery 10 (1.2)
+  velocities above 6, over all steps (any is an alarm): none, largest 4.9
+  squared velocity in steps, all; r beta K kappa below 0.3; above (theory/27: a start far out drifts, 1 only after it):
+       1-10   1.05  1.08 (60 capacities)  1.04
+      11-20   1.35  1.38 (55 capacities)  1.34
+      21-30   2.01  2.16 (32 capacities)  1.98
+      31-40   1.52  1.44 (13 capacities)  1.53
+      41-50   1.23  1.50 (12 capacities)  1.22
+      51-60   1.05  1.29 (12 capacities)  1.04
+      61-70   1.00  1.05 (10 capacities)  1.00
+      71-80   1.11  0.68 (8 capacities)  1.13
+      81-90   1.04  1.61 (9 capacities)  1.02
+      91-100  1.01  0.56 (8 capacities)  1.02
+     101-110  1.15  1.24 (8 capacities)  1.15
+     111-120  1.04  0.87 (8 capacities)  1.05
+     121-130  0.97  0.74 (9 capacities)  0.98
+     131-140  1.01  0.68 (11 capacities)  1.03
+     141-150  0.96  1.09 (12 capacities)  0.95
+     151-160  1.05  1.16 (10 capacities)  1.05
+     161-170  1.08  1.41 (13 capacities)  1.06
+     171-180  1.08  1.05 (13 capacities)  1.08
+     181-190  1.01  1.08 (9 capacities)  1.01
+     191-200  1.02  1.26 (12 capacities)  1.00
+     201-210  0.88  1.39 (9 capacities)  0.86
+     211-220  0.98  0.61 (6 capacities)  0.99
+     221-230  0.98  1.61 (6 capacities)  0.96
+     231-240  0.91  0.98 (5 capacities)  0.90
+     241-250  1.11  0.74 (7 capacities)  1.12
+     251-260  0.99  0.87 (7 capacities)  1.00
+     261-270  0.94  1.22 (9 capacities)  0.93
+     271-280  1.06  1.49 (10 capacities)  1.03
+     281-290  0.96  1.22 (12 capacities)  0.94
+     291-300  0.99  1.12 (10 capacities)  0.98
+     301-310  0.95  0.82 (14 capacities)  0.96
+     311-320  0.95  1.25 (12 capacities)  0.94
+     321-330  1.03  1.03 (9 capacities)  1.03
+     331-340  1.05  1.75 (8 capacities)  1.02
+     341-350  1.05  0.98 (12 capacities)  1.05
+     351-360  0.90  1.33 (15 capacities)  0.87
+     361-370  1.01  0.96 (12 capacities)  1.01
+     371-380  1.00  0.67 (12 capacities)  1.02
+     381-390  0.89  0.70 (13 capacities)  0.91
+     391-400  1.06  1.07 (10 capacities)  1.06
+     401-410  0.97  1.01 (10 capacities)  0.97
+     411-420  1.02  0.95 (10 capacities)  1.02
+     421-430  0.88  0.64 (15 capacities)  0.89
+     431-440  0.98  1.07 (15 capacities)  0.98
+     441-450  1.08  0.79 (14 capacities)  1.10
+     451-460  1.05  1.06 (15 capacities)  1.05
+     461-470  1.15  0.89 (14 capacities)  1.17
+     471-480  0.94  0.85 (13 capacities)  0.95
+     481-490  0.94  0.98 (17 capacities)  0.94
+     491-500  1.06  1.23 (17 capacities)  1.04
+     101-166  1.04  1.02 (10 capacities)  1.04
+     167-500  1.00  1.04 (11 capacities)  0.99
+  onwind        278.7 +- 1, spread 6.51, tau 9 steps, 434 rounds (GW)
+  solar         619.6 +- 4.2, spread 16.4, tau 22 steps, 1096 rounds (GW)
+  offwind       93.34 +- 1.5, spread 4.11, tau 42 steps, 2132 rounds (GW)
+  gas           117.5 +- 0.79, spread 2.61, tau 31 steps, 1565 rounds (GW)
+  battery       42.32 +- 1.3, spread 4.85, tau 23 steps, 1137 rounds (GW)
+  H2             7.13 +- 0.24, spread 1.15, tau 14 steps, 716 rounds (GW)
+  capital       83.72 +- 0.25, spread 0.886, tau 27 steps, 1341 rounds (billion EUR/a)
+  cost          103.5 +- 0.1, spread 0.326, tau 32 steps, 1591 rounds (billion EUR/a)
+  steps of the drag: correlation with the log of the smallest capacity in MW +0.13 (median 0.767 MW), of the smallest share of the upper bound +0.11, of the largest relative change of a capacity +0.02
+  side checks: 14, steps 175 to 500, 16.2 s each; prices too high by, share of the capital cost: onwind +0.0063 +- 0.0015, solar +0.0093 +- 0.0015, offwind +0.0065 +- 0.0012, gas -0.0021 +- 0.0077, battery +0.0028 +- 0.0024, H2 +0.0127 +- 0.0047
+     (error of one check from its own rounds alone: onwind 0.0005, solar 0.0005, offwind 0.0006, gas 0.0016, battery 0.0017, H2 0.0052)
+     small capacities (r beta K kappa < 1), error of the force on log kappa: onwind +0.002 (largest of a mean over the checks' capacities 0.005), solar +0.006 (largest of a mean over the checks' capacities 0.018), offwind +0.002 (largest of a mean over the checks' capacities 0.004), gas +0.007 (largest of a mean over the checks' capacities 0.059), battery +0.002 (largest of a mean over the checks' capacities 0.053), H2 +0.026 (largest of a mean over the checks' capacities 0.061)
+  spread of f.kappa 0.291; shifts of the means, in spreads, largest: gas 5 -0.16, offwind 37 +0.15, onwind 40 +0.15, gas 28 -0.14, gas 34 +0.13
+  verdict: prices right (needs |b| <= 0.02 for every kind: yes; spread of f.kappa <= 0.5: yes)
+
+K_E68_e0.1_s1.jls against K_big_e0.1_s1.jls: capacities more than 3 errors apart 25 of 219, rms 2.19, largest gas 7 (12.5), gas 17 (9.6), gas 37 (7.4), gas 40 (7.4), H2 20 (6.2)
+   sums, in errors: onwind -1.7, solar -0.4, offwind 1.0, gas 0.5, battery -1.0, H2 -0.3, capital -0.8, cost -0.3
