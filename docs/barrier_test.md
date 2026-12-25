@@ -1502,6 +1502,21 @@ Refusal is a little more likely after a refusal; long rows are rare.
 
 Rows of five or more: none to two per run; 0.00 to 0.02 per run would be expected if rounds were independent. So there are single states from which several draws are refused.
 
+### Memory and speed of the rounds on the CPU (2026-12-25)
+The large arrays per thread are gone (per thread: answers of one step to all stores, vectors over all limits), the matrix of the year is read from one step (`Year` in `core.jl`), the work of a step with dense answers is shared by all threads, and small blocks do without calls of BLAS, which queue for one lock. The states are the same to the last bit, checked at 40, 256 and 1 730 nodes (`same.jl` of the runs folder; the last: 5 rounds from a state of H61).
+
+| groups of up to 256, 16 zones | before | now |
+|---|---|---|
+| 1 730 nodes, 57 threads, seconds per round | 9.1 | 4.4 |
+| 1 730 nodes, 32 threads | 9.7 | 4.5 |
+| 256 nodes, 1 and 4 threads | 5.6, 2.1 | 4.9, 1.6 |
+| 40 nodes, 1 and 4 threads | 0.85, 0.33 | 0.77, 0.29 |
+| 1 730 nodes, 57 threads, largest memory with the choice of the blocks from all steps | 156 GB | 25 GB |
+
+- *Hourly steps at 1 730 nodes, by proportion, not measured:* about 285 GB living, of which 113 GB dense answers of the steps with lost digits (`Cheap.Y`), 163 MB each. Their factor in twice the digits instead would take about 1 MB per step; not built.
+- *A block of a ring that does not factor* got 1e-8 on its diagonal and stopped the run if that was not enough (256 nodes, groups of 256, round 17 from a state of H60). Now it gets as much as it takes. The solve of that round is given up at 400 iterations and the draw refused; the next round is normal.
+- *The weight of the accept test* was added up in a variable that all threads shared. No wrong value: 6 rounds at 1 730 nodes on 57 threads and 300 repeats of the loop on 8, 32 and 57 threads equal the serial sum exactly. The runs before stand; the variable now belongs to each task.
+
 ### X34: levels of the hydrogen stores at 3-hour steps, with and without implied level limits (E77, campaign H68; stated before the data, 2026-12-25)
 **Why.** The capacity scores do not see that the levels of the hydrogen stores slow down with finer steps without the random pairs: median 120 rounds at daily steps (H45), 300 at 3 hours and the same coldness per coordinate (H51), 860 at 3 hours and β (H45); with `thin=5 kw=50` 44 instead of 860 (H47) (theory/31 §31.4, from the saved runs). H45 lines 17, 18 and H47 lines 9, 10 differ only in these two options (checked: list files, and no change of `barrier/src` or `stage_c.jl` between the two commits).
 
