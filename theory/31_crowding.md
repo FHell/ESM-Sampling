@@ -424,6 +424,8 @@ All levels in such a window have rooms of the order $a_j$, so each counts in $O(
 
 **Limits of this section.** Not refereed. An exact second step is assumed: the Gaussian step is refused if it hits a limit without a variable (rare by the choice of $z$, measured 1 to 2 %), and its solves are inexact. $M$ is proved with a factor $C/\delta$, measured as 1. $q$ is not known below about 10 %. Groups of units and lines at finer steps are not counted.
 
+*Predictions, before the counts after the review* (one set of weights for everything: $\bar p$ = mean of the rule, taken from the other run; realised numbers instead of expected ones): (6) crowding number of the worst single store, direction from one run and value from the other: at most 4 (65 %); year and grid at most 4.5 in every band, led by the dump branches (75 %). (7) $M$ for the set really named, rooms above $\delta_a$: at most 2 in 99 % of the draws (70 %), at most 4 in all (60 %). (8) Groups with these weights in the two states with long spells: at most 10 limits really named in any group (70 %), with $\eta\ge0.1$.
+
 ## 31.12 The Gaussian second step and its refusals
 Added 2026-12-25. *Question:* everything above assumes an exact draw of the state given the variables. The sampler draws from a Gaussian and tests; a limit without a variable is a wall the Gaussian does not see. 26 §26.7: "how often a round is refused has no bound". What has to be small is not the mean rate of refusals but the share of rounds in which $Z(\rho)$, the probability to be accepted given the variables, is small: there the chain is stuck for that round.
 
