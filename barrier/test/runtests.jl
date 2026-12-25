@@ -596,6 +596,15 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
             @test maximum(abs, vec(y[1]) .- x) < 1e-8 && y[1] == y[2]
         end
         @test_throws ErrorException BR.DenseRing(2, 4)
+        # blocks that do not factor: 1e-8 on the diagonal is not enough here; the factor still stands for a symmetric positive matrix, the same on any number of tasks
+        for bump in (1e-3, 0.5)
+            A = BR.DenseRing(3, 7); Q = Matrix{Float64}[]
+            for nt in (1, 3)
+                A.E .= 0; for t in 1:7; A.D[:, :, t] .= Matrix(1.0I, 3, 3); end; A.D[1, 2, [2, 5]] .= A.D[2, 1, [2, 5]] .= 1 + bump; for t in 1:7; A.E[:, :, t] .= -0.01 .* Matrix(I, 3, 3); end
+                @test BR.factor!(A, nt) >= 2; push!(Q, reduce(hcat, [(A.v .= 0; A.v[i] = 1; BR.solve!(A, nt); vec(copy(A.v))) for i in 1:21]))
+            end
+            @test Q[1] == Q[2] && Q[1] ≈ Q[1]' && minimum(eigvals(Symmetric(Q[1]))) > 0
+        end
         d = merge(small_problem(), (; c_dump=300.0)); wo = zeros(4); hits = [0, 0]
         for burn in (true, false)
             R = BR.real_system(d; burn); sys = R.sys; P = BR.weigh(sys, "zero"); lp = BR.LocalPlan(sys, P); pl = lp.pl; PM = BR.PairMoves(pl, sys.lines); sh = BR.level_shifts(sys); ns = length(sys.lines)

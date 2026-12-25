@@ -136,14 +136,15 @@ function DenseRing(b, T)
 end
 """
 D: diagonal blocks, E[:, :, t]: block (t, t+1), both set by the caller; both triangles of D. nt: tasks. Returns the number of blocks whose pivots fell below 1e-10 of the unit diagonal: digits are lost there, and a
-block that would not factor gets 1e-8 on its diagonal (P stays positive definite, the test of the round is exact whatever P is; many iterations would show it).
+block that would not factor gets 1e-8 on its diagonal, or 100 times as much as often as it takes (P stays positive definite, the test of the round is exact whatever P is; many iterations would show it).
 """
 function factor!(A::DenseRing, nt)
     b, T = A.b, A.T; each(f, L) = run_chunks((i, _) -> f(L[i]), min(nt, length(L)), length(L)); bad = zeros(Bool, T)
     each(1:T) do t; for i in 1:b; A.scale[i, t] = 1 / sqrt(A.D[i, i, t]); end; end
     each(1:T) do t; u = t == T ? 1 : t + 1; @inbounds for j in 1:b, i in 1:b; A.D[i, j, t] *= A.scale[i, t] * A.scale[j, t]; A.E[i, j, t] *= A.scale[i, t] * A.scale[j, u]; end; end
     function chol!(U, t)
-        d = copy(U); _, info = LAPACK.potrf!('U', U); if info != 0; U .= d; for i in axes(U, 1); U[i, i] += 1e-8; end; _, info = LAPACK.potrf!('U', U); info == 0 || error("a block of the ring is not positive definite"); bad[t] = true; end
+        d = copy(U); _, info = LAPACK.potrf!('U', U); more = 1e-8
+        while info != 0; more < 1e9 || error("a block of the ring is not positive definite"); U .= d; for i in axes(U, 1); U[i, i] += more; end; _, info = LAPACK.potrf!('U', U); bad[t] = true; more *= 100; end
         A.low[t] = minimum(i -> U[i, i]^2, axes(U, 1)); A.low[t] < 1e-10 && (bad[t] = true)
     end
     for (gone, keep) in zip(A.rounds, A.keep)
