@@ -87,3 +87,82 @@ So $M\delta\approx53$, and with Theorem 47 as stated the *proved* bound goes lik
 1. **One set of weights for $\lambda$ and $M$.** Until then $\lambda\ge11$ (Lemma 48) or at least 8 with the whole grid unmeasured (mean of the rule). Take "2 to 4" and "about 4" out of the text and of "In short", and say that $\ell$ is an expected number and $q$ would have to be below $10^{-9}$.
 2. **Weaken condition 1 of Theorem 47** by two-sided cut-offs and a rule stopped on the far limits too. As stated it forces $M\approx53/\delta$ and a bound like $\delta^{-3}$. In the same pass repairs (a) to (d).
 3. **Lemma 48:** the case of a year shorter than the window (through $P_a$), the tail ($C/a_j$, or estimates cut to the range), and the unit with inflow and spill.
+
+---
+
+# Second pass
+
+2026-12-25, on 31 as of commit f17c914: §31.11 in its new form, §31.12, the new table, §31.13. One script of seconds (scratchpad); the Julia scripts were read, not run.
+
+| item | verdict |
+|---|---|
+| Theorem 47, new form | **correct**; two words missing in the proof |
+| Lemma 48, new form | **correct as written**, logarithms where you say; but the numbers "with the weights of Lemma 48" use another unit |
+| Prop. 49 (1) | **correct**, choice of $V$ included; add that the round is a positive operator |
+| Prop. 49 (2) | **correct after a repair of the statement**: a term and a condition on $k$ are missing |
+| Conclusions of §31.12 | "no warm start", "no region" and "new variables each time" **do not follow**; 0.17 should be about 0.20 |
+| New table, §31.11 | numbers support **most** of the sentences; "the same weights" holds up to a factor 2; the range "4 to 8" has the wrong lower end and no upper end in the seasonal band |
+| §31.13 | the gain in the toy is shown; "no group stands out any more" is not |
+
+## 1. Theorem 47 and Lemma 48
+**The stopped rule is a rule within $\pi_z$.** $x'$ is chosen once for each $z$, so its rooms are constants there. Whether the next limit would break 1 or 2 depends on $z$ and the names so far, and the next name is known before its variable is drawn. Both conditions are monotone in $V$. Off the stop the data are those of the full rule. The order of step 4, the additive errors and the factor $1.44\le1.5$ are right.
+
+*Missing words:*
+- $x'$ must also have all its rooms within $\frac{\delta_a}{24}\bar u_a$ of their means under $\pi_z$ (true except with probability $m^{-p}$, so it fits into the same choice). Otherwise "$\theta=1$ except with probability $m^{-p}$" does not follow.
+- "Of probability $Cq$" is $Cq_z$ for the given $z$, with mean $Cq$. Rooms of $x$ and $x'$ differ by a share $\delta_a/\sqrt{\ln m}$, not $\delta/\sqrt{\ln m}$.
+
+**$P_a$ may be any upper bound.** It enters through the near limits and the slope and width of the cut-offs, and all three only improve. One set for the whole proof, chosen beforehand.
+
+*"A run can test them":* a run gives $x$, not the pair. The scripts take $x'=x$. That differs only for limits close to the threshold; say so.
+
+**Lemma 48.** The three places are right: the geometric number gives $\ln m$; scales below $C\ln m$ have windows of at most $C\ln m$ steps; above that Hoeffding is enough. The logarithm enters $M$ once. The short year is right, because "$P_a$ from the store alone" is at least the true one. The correction of the bias is not even needed: $c\le r/0.05$ does it.
+
+**But the unit was changed in the lemma and not in the scripts.** `check_crowding_bands.jl` (weights=1) and `check_rule_counts.jl` take $E\,\Delta t/h$, without inflow and spill. With the lemma's unit the weights of reservoirs are larger, so "worst reservoir 11" and the seasonal band are too small. "With the weights of Lemma 48 (proved, not only measured)" is therefore not true at present. *Repair:* the summed widths of the store's boxes as unit.
+
+## 2. Proposition 49
+**(1) Correct.** $V$ belongs to what is conditioned on. Where the rule names $V$ does not depend on $x$, so $\pi_\rho$ is the Gaussian times $w_V$, cut by *all* limits (Prop. 22), and $w=w_V1_A\le1$. The error can be $\frac14\mathbb P(Z<\frac12)$. *Add:* the round is a positive operator, since $\min(w(x),w(y))=\int1[s<w(x)]\,1[s<w(y)]\,ds$. Only then does a lower bound for $\langle f,(1-P)f\rangle$ bound the rounds. As in Theorem 47 the error is multiplied by the whole bound.
+
+**(2) The two steps one after the other: right.** $Z=G_\rho(w_V)\,\nu(A)$ is an identity. The first step uses only that $\nu$ is log-concave with curvature at least $M$; the second needs $\nu(\mathcal N>1)$ small, which the first supplies. To repair:
+- *A term is missing.* On $\mathcal N\le1$ the proof of Theorem 16 (3) leaves $1-w_V\le m\,e^{-7k/4}$, and it needs $w_V\ge\frac12$ where $\mathcal N\le4$, that is $k\ge\ln2m$. For a single $\rho$ this is not covered by $\epsilon(\rho)$. State: for $\min(k,k_w)\ge\ln2m$, $\ 1-Z\le C\epsilon\sqrt{\ln\frac1\epsilon}+m\,e^{-7\min(k,k_w)/4}$. The root over $\epsilon$ is not needed.
+- *$\sigma_a^2\ge\mathrm{Var}_{G_\rho}(u_a)$ is not what the code guarantees.* `estimate` sets the spread by the distance to the wall. If both $t$ of a step are small, the Gaussian's variance is larger by about $1/t^2$. *Repair:* allow $4\sigma_a^2\ge\mathrm{Var}$; the proof runs with $2\sigma_a$ and $\frac z2$.
+- *As a number it says nothing:* $\mathbb P(|t-1|>\frac18)\approx e^{-k/128}$ asks for $k$ above 2 000. "This answers 26 §26.7" is true for the order $\ln m$ only.
+- *"In short" leaves out the assumptions:* Gaussian tails of the corrected sums (assumed), $\alpha=0$, exact solves.
+
+**"No warm start is needed any more": wrong.** It is right for the form with $\mathbb E[Z\,\mathrm{Var}]$. The form with $\mathbb P(Z<\frac12)$ has an additive error, and from there to a given start one needs a bounded density, as in Theorem 43.
+
+**The remark on the mean refusal rate: right in substance, not in the number.** Markov's inequality needs $1-Z$, and the test refuses *less* than $1-Z$. For independent limits, computed:
+
+| $Z$ | 0.95 | 0.915 | 0.8 | 0.5 | 0.3 |
+|---|---|---|---|---|---|
+| refused | 0.047 | 0.079 | 0.18 | 0.43 | 0.60 |
+
+So 0.085 gives $\mathbb P(Z<\frac12)\le0.085/0.43=0.20$, and in general nothing (a constant small $w$ is never refused). The conclusion stays. "$2\ln$ of the factor" is right.
+
+**The real rows:**
+- *"New variables each time":* no. With $\alpha=0.85$ the scores are reflected (`gauss.jl`, line 137): correlation $-0.85$ with the last round, $+0.72$ with the one before. Rows of refusals can come from the state or from variables carried over; the data do not separate them. "Single *pairs* of state and variables" is what is seen.
+- *"So there is no region where the sampler sticks":* does not follow. No such region was visited in 15 000 rounds. One that is rarely entered would not show.
+- *"One in a thousand":* rests on five rows of four or more. Say so.
+- *Toy, "right at $z=5$":* 0 of 864 gives below 0.35 % at 95 %; the prediction was 0.3 %. Not contradicted, rather than right.
+
+## 3. The table with one set of weights
+- **"The same weights":** $M$ and the groups use $\bar p$ of the other run, $\lambda$ the mean of both runs. The two differ by at most a factor 2 in the bad direction, so the conclusion holds up to 2. Simplest: $\bar p$ from run A for all three.
+- **"$\lambda$ between 4 and 8":**
+  - *Lower end:* §31.4 has a single step with a judged 7.8 (the largest of 365, so somewhat favoured by selection). A step is a principal block, so if the dump limits lead there, $\lambda$ is at least about 8, not 4.
+  - *Upper end:* the seasonal 8.0 is pooled over three frequencies. A single one can have up to three times as much (194 against 70 before). For reservoirs one by one this is excluded (0.9), for all stores together not.
+  - Write "about 8 at the worst step, 4 in the bands, seasonal at most 24".
+- **"No longer any store":** right for reservoirs and hydrogen. For pumped storage and batteries the one-run values (7.1, 5.3) are mostly noise, but nothing excludes 4. In $\ell$ it is a tie: 8 for a kink, 7 for the spell.
+- **Compare like with like.** The column "all levels" is one run, the bold numbers are judged. Judged on both sides (§31.4): reservoirs 234 → 0.9, hydrogen 8.0 → 1.2, pumped storage 1.3 → 1.3, batteries 0.9 → 0.8. That is the cleaner statement, and it shows that the rule matters for two kinds only. In "In short", 17 → 1 to 2 mixes the two.
+- **"$M$ about 1":** per store and for levels only. Condition 2 is for all limits together. The limits that always have a variable add at most 1, so $M\le2.4$; harmless beside $\ln m$. Twelve states.
+- **"$\ell\le8$, $\eta\ge0.1$":** four states, 25 draws each, $x'=x$. Supported for these.
+
+## 4. §31.13
+- *Shown:* exactness (Prop. 22), the count of named branches, the dump 1.9 to 2.5 times faster in the toy, the same at $\alpha=0$.
+- *"What is thrown away relaxes twice as fast":* only with plenty of renewable output (1.8, 2.3); 1.1 in the short case.
+- **"No group of limits stands out any more": not shown.** Judged values are lower bounds. One run alone the slow bands stand at 6.2 (40 nodes), 24 and 13 (256), and single steps, where 7.8 was found, were not counted again. "Halves the judged number" is right.
+- **"What is left are $\ell$, $\eta$ and $\delta$":** $M$ and $\ell$ were not counted with this rule. The branches now have $\bar p_a<1$, so one that is named although it is far counts $\bar p_a^{-1}$ times. `ruled_` gives every branch a variable.
+- The levels in this count have the weights of Lemma 48 (old unit), not $\bar p$; "as in §31.11" is ambiguous.
+
+## The three most important corrections
+1. **§31.12:** the missing term and $k\ge\ln2m$ in (2); take back "no warm start" and "no region"; put the assumptions into "In short".
+2. **$\lambda$:** "about 8 at the worst step", judged against judged for the stores, and no "no group stands out" before single steps, $M$ and $\ell$ are counted with the branch rule.
+3. **The unit of Lemma 48 in the two scripts.**
