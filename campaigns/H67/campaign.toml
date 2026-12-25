@@ -1,0 +1,18 @@
+# Campaign H67 (docs/campaigns.md, row H67; docs/system/hpc.md)
+id = "H67"
+commit = "465fc22267ae4c0fcbfe26e9654a67fc05a32d33"
+created = "2026-12-25T10:10:19+01:00"
+code = "/p/projects/coen/esm/campaigns/H67/code"
+runs = "/p/tmp/hellmann/esm/runs/H67"
+archive = "/p/projects/coen/esm/archive/H67"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do the capacities mix at a fixed weather year with the stiff direction learned from earlier runs, no unit type named? (E74, X17, third run)"
+design = "capacity_steps.jl as in H62 (mixed coordinate, its widths, eps 0.1, friction 0.5, 20 + 3 rounds, side check every 25 steps), from H62's last states with new velocities, 3000 steps; the direction with a width of its own learned from H57 and H62 (capacity_direction.jl) in place of the sum of gas."
+rules = "docs/barrier_test.md, X17, third run, before the data; thresholds tested on synthetic chains (rule_check.jl, rule_check.txt)."
+list = "campaigns/H67/list.txt"
+inputs = "direction.sh writes runs/E74/direction_h67.jls from the records of H57 and H62; last states of H62"
+create = "bash campaigns/H67/direction.sh; ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H67"
+submit = """In the pinned code: sbatch --array=1-2 -c 8 --mem=8G --time=24:00:00 hpc/jobs/cpu_array.sbatch H67 campaigns/H67/list.txt     # 4160851"""
+estimates = "about 13 s per step, with side checks 11 to 12 h; 2 GB."
+analysis = "judge.jl H67_E68 H67_big H62_E68 H62_big (records K_*.jls); capacity_table.jl"
+collect = "bash hpc/collect.sh H67"
