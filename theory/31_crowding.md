@@ -501,7 +501,7 @@ Added 2026-12-25. *Question:* everything above assumes an exact draw of the stat
 | rounds that end without a usable solve (counted in the log) | 43 | 158, about half of them in rounds 500 to 630 |
 | solve finished, but 1 to 5 limits missed by the draw | 0.062 | 0.134 |
 
-- *The first cause is numerical,* not a matter of this section: in the bad stretch many solves break off after 1 to 5 iterations, and 26 refusals in a row belong to it. The implementing session has since changed how blocks that do not factor are treated.
+- *The first cause is numerical,* not a matter of this section: in the bad stretch many solves break off after 1 to 5 iterations, and 26 refusals in a row belong to it. The cause is open. It is *not* what commit 79cf01d repaired (that concerns blocks of 48 stores or more, here they have at most 16). In the record 51 solves end after 1 to 5 iterations, because the preconditioned residual came out not positive or a step not finite, and 96 at the limit of 400. The snapshots do not reproduce it: single precision and the pull back inside remove the very small rooms (implementing session, 2026-12-25; `barrier/scripts/thin_check.jl` now saves the exact state before every broken solve).
 - *The second is what Prop. 49 is about.* Counted on saved states (`scripts/check_unseen_walls.jl`: the rule as implemented, then the true room of every limit left out against the estimate $\hat u$ and the spread $\sigma$ of the limit that implied it):
 
 | | $z$, $k_w$ | limits left out | limits left out with room below $\sigma$, per state | rounds with a missed limit, drawn from each store's own Gaussian | level limits with a variable: batteries, hydrogen |
