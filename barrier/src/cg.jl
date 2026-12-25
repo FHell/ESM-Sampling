@@ -156,17 +156,20 @@ function factor!(A::DenseRing, nt)
     for i in 1:n; j = mod1(i + 1, n); R[at(i), at(i)] .= view(A.D, :, :, A.rest[i]); i < j ? (R[at(i), at(j)] .+= view(A.E, :, :, A.rest[i])) : (R[at(j), at(i)] .+= view(A.E, :, :, A.rest[i])'); end
     chol!(R, A.rest[1]); return count(bad)
 end
-"A.v (store, step) <- the solution"
-function solve!(A::DenseRing, nt)
-    b, v = A.b, A.v; v .*= A.scale; each(f, L) = run_chunks((i, _) -> f(L[i]), min(nt, length(L)), length(L)); c(t) = view(v, :, t)
-    for (gone, keep) in zip(A.rounds, A.keep)
-        each(gone) do (p, _, _); BLAS.trsv!('U', 'T', 'N', view(A.D, :, :, p), c(p)); end
-        each(keep) do (k, before, after); before == 0 || BLAS.gemv!('T', -1.0, view(A.E, :, :, before), c(before), 1.0, c(k)); after == 0 || BLAS.gemv!('T', -1.0, view(A.F, :, :, after), c(after), 1.0, c(k)); end
+"A.v (store, step) <- the solution, for all rings As side by side (the blocks that go in one round do not depend on b)"
+function solve!(As::Vector{DenseRing}, nt)
+    isempty(As) && return; all(A -> A.T == As[1].T, As) || error("rings of different length"); c(A, t) = view(A.v, :, t)
+    each(f, L) = (n = length(L) * length(As); run_free((i, _) -> ((q, k) = fldmod1(i, length(L)); f(As[q], L[k])), min(nt, n), n)); steps = 1:As[1].T
+    each(steps) do A, t; @inbounds for i in 1:A.b; A.v[i, t] *= A.scale[i, t]; end; end
+    for (gone, keep) in zip(As[1].rounds, As[1].keep)
+        each(gone) do A, (p, _, _); BLAS.trsv!('U', 'T', 'N', view(A.D, :, :, p), c(A, p)); end
+        each(keep) do A, (k, before, after); before == 0 || BLAS.gemv!('T', -1.0, view(A.E, :, :, before), c(A, before), 1.0, c(A, k)); after == 0 || BLAS.gemv!('T', -1.0, view(A.F, :, :, after), c(A, after), 1.0, c(A, k)); end
     end
-    x = reduce(vcat, [v[:, t] for t in A.rest]); BLAS.trsv!('U', 'T', 'N', A.R, x); BLAS.trsv!('U', 'N', 'N', A.R, x); for (i, t) in enumerate(A.rest); c(t) .= view(x, (i-1)*b+1:i*b); end
-    for gone in Iterators.reverse(A.rounds); each(gone) do (p, l, r); BLAS.gemv!('N', -1.0, view(A.F, :, :, p), c(l), 1.0, c(p)); BLAS.gemv!('N', -1.0, view(A.E, :, :, p), c(r), 1.0, c(p)); BLAS.trsv!('U', 'N', 'N', view(A.D, :, :, p), c(p)); end; end
-    v .*= A.scale; return v
+    each(1:1) do A, _; b = A.b; x = reduce(vcat, [A.v[:, t] for t in A.rest]); BLAS.trsv!('U', 'T', 'N', A.R, x); BLAS.trsv!('U', 'N', 'N', A.R, x); for (i, t) in enumerate(A.rest); c(A, t) .= view(x, (i-1)*b+1:i*b); end; end
+    for gone in Iterators.reverse(As[1].rounds); each(gone) do A, (p, l, r); BLAS.gemv!('N', -1.0, view(A.F, :, :, p), c(A, l), 1.0, c(A, p)); BLAS.gemv!('N', -1.0, view(A.E, :, :, p), c(A, r), 1.0, c(A, p)); BLAS.trsv!('U', 'N', 'N', view(A.D, :, :, p), c(A, p)); end; end
+    each(steps) do A, t; @inbounds for i in 1:A.b; A.v[i, t] *= A.scale[i, t]; end; end
 end
+solve!(A::DenseRing, nt) = (solve!([A], nt); A.v)
 
 "The levels of the stores of one region: stores o+1 ... o+b of the order of `Cheap`, a cyclic chain with full blocks."
 struct RegionChain
@@ -337,7 +340,7 @@ function blocks!(Z, V, K::Cheap, C::Chain, t; room=n -> zeros(K.lp.mx, n))
         end
         at = 0
         for i in P.regions
-            Q = K.regions[i]; S = K.shared[i]; b = Q.tree.b; n = length(K.rows[i]); H = view(Q.H, :, :, t); Y = reshape(view(B, at+1:at+n*b), n, b); mul!(H, Y', Y); at += n * b; H .*= -1
+            Q = K.regions[i]; S = K.shared[i]; b = Q.tree.b; n = length(K.rows[i]); H = view(Q.H, :, :, t); Y = reshape(view(B, at+1:at+n*b), n, b); gram!(H, Y); at += n * b; H .*= -1
             if b == 1; gg = 0.0; @inbounds for (_, _, a, g) in S; e = C.r[ou+a]^2 / C.q[ou+a] * g; H[1, 1] += e; gg += e; end; H[1, 1] > LOSS * gg || (H[1, 1] = NaN)
             else
                 gg = zeros(b); @inbounds for (i, j, a, g) in S; e = C.r[ou+a]^2 / C.q[ou+a] * g; H[i, j] += e; i == j ? (gg[i] += e) : (H[j, i] += e); end
@@ -349,14 +352,14 @@ function blocks!(Z, V, K::Cheap, C::Chain, t; room=n -> zeros(K.lp.mx, n))
     while i <= length(left)                               # these too with NB stores at once, whatever blocks they are from
         j = i; n = much(i); while j < length(left) && n + much(j + 1) <= NB; j += 1; n += much(j); end
         who = [Q.o + c for Q in view(K.regions, view(left, i:j)) for c in 1:Q.tree.b]; Y = answers!(room(n), V, K, C, t, who); at = 0
-        for l in i:j; H = view(K.regions[left[l]].H, :, :, t); y = view(Y, :, at+1:at+much(l)); mul!(H, y', y); at += much(l); again += 1; end; i = j + 1
+        for l in i:j; H = view(K.regions[left[l]].H, :, :, t); y = view(Y, :, at+1:at+much(l)); gram!(H, y); at += much(l); again += 1; end; i = j + 1
     end
     return again
 end
 "of a step with Y: the blocks of one pack, and its stores' part of Y"
 function worst_blocks!(V, K::Cheap, C::Chain, t, P::Pack; room=n -> zeros(K.lp.mx, n))
     Y = answers!(room(length(P.stores)), V, K, C, t, P.stores)
-    for Q in view(K.regions, P.regions); y = view(Y, :, Q.o+2-first(P.stores):Q.o+Q.tree.b+1-first(P.stores)); mul!(view(Q.H, :, :, t), y', y); end
+    for Q in view(K.regions, P.regions); y = view(Y, :, Q.o+2-first(P.stores):Q.o+Q.tree.b+1-first(P.stores)); gram!(view(Q.H, :, :, t), y); end
     return length(P.regions)
 end
 # 1e-9: about seven digits are left in the smallest pivot, plenty for a preconditioner. With 1e-6 most blocks of a cold system with free capacities came from the full answers (capacity.jl, 256 nodes at
@@ -390,7 +393,7 @@ function setup!(K::Cheap, C::Chain, walls)
         run_chunks(nt, T) do t, _; for R in K.regions, i in 1:R.tree.b; isempty(walls) || (R.H[i, i, t] += walls[K.stores[R.o+i], t]); R.own[i, t] = R.H[i, i, t]; end; end
     end
     K.time[3] += @elapsed begin
-        few = findall(R -> R.ring === nothing, K.regions); run_chunks(min(C.ntask, length(few)), length(few)) do j, _; i = few[j]; n2[i] .= region_factor!(K, C, K.regions[i]); end
+        few = findall(R -> R.ring === nothing, K.regions); run_free(min(C.ntask, length(few)), length(few)) do j, _; i = few[j]; n2[i] .= region_factor!(K, C, K.regions[i]); end
         for (i, R) in enumerate(K.regions); R.ring === nothing || (n2[i][2] = ring_factor!(K, C, R)); end      # one after the other, each on all threads
     end
     K.coarse === nothing || (K.coarse.time[1] = @elapsed setup!(K.coarse, K, C, walls))
@@ -426,6 +429,23 @@ function region_factor!(K::Cheap, C::Chain, R::RegionChain)
     end
     return factor_repaired!(J.S, M, R.Lx, R.dropped, eachindex(J.t), R.row, R.v, repair!, (_, i) -> D[J.q[i], J.t[i]])
 end
+
+"""
+H = Y'Y. Up to NB columns by plain sums: every call of BLAS takes a lock that all threads share, and at a million small blocks per round they wait for it. Rows in parts of ROWS, as OpenBLAS cuts them
+on processors with AVX-512: the same bits there (on others the last digits may differ).
+"""
+function gram!(H, Y)
+    n, b = size(Y); b <= NB || return mul!(H, Y', Y)
+    @inbounds for j in 1:b, i in 1:j
+        c = 0.0; l = 0
+        while l < n
+            k = n - l; k = k >= 2ROWS ? ROWS : k > ROWS ? (k + 1) ÷ 2 : k; s = 0.0; for a in l+1:l+k; s = fma(Y[a, i], Y[a, j], s); end; c += s; l += k
+        end
+        H[i, j] = H[j, i] = c
+    end
+    return H
+end
+const ROWS = 384
 
 "The coarse space of this round, after the blocks (their diagonals are the F_ii). The energies are sums of squares over the limits of a step, so no digits are lost where a step answers with nearly everything."
 function setup!(B::Coarse, K::Cheap, C::Chain, walls)
@@ -506,12 +526,11 @@ function precondition!(z, K::Cheap, C::Chain, R; start=false)
             c[q, t] = s
         end
     end
-    B = K.coarse; start ? fill!(B.y, 0.0) : for G in K.regions
-        A = G.ring; A === nothing && continue
-        run_chunks(nt, T) do t, _; @inbounds for i in 1:A.b; q = G.o + i; A.v[i, t] = R[level_at(lp, K.stores[q], t)] - c[q, t] + c[q, t == 1 ? T : t - 1]; end; end
-        solve!(A, C.ntask); run_chunks(nt, T) do t, _; @inbounds for i in 1:A.b; z[level_at(lp, K.stores[G.o+i], t)] = A.v[i, t]; end; end
-    end
-    start || run_chunks(min(C.ntask, length(K.regions)), length(K.regions)) do i, _
+    B = K.coarse; start && fill!(B.y, 0.0); rings = start ? RegionChain[] : [G for G in K.regions if G.ring !== nothing]
+    isempty(rings) || run_chunks(nt, T) do t, _; @inbounds for G in rings; A = G.ring::DenseRing; for i in 1:A.b; q = G.o + i; A.v[i, t] = R[level_at(lp, K.stores[q], t)] - c[q, t] + c[q, t == 1 ? T : t - 1]; end; end; end
+    solve!(DenseRing[G.ring for G in rings], C.ntask)
+    isempty(rings) || run_chunks(nt, T) do t, _; @inbounds for G in rings; A = G.ring::DenseRing; for i in 1:A.b; z[level_at(lp, K.stores[G.o+i], t)] = A.v[i, t]; end; end; end
+    start || run_free(min(C.ntask, length(K.regions)), length(K.regions)) do i, _
         G = K.regions[i]; G.ring === nothing || return; J = G.tree; v = G.v
         @inbounds for j in eachindex(v); q, t = G.o + J.q[j], J.t[j]; v[j] = R[level_at(lp, K.stores[q], t)] - c[q, t] + c[q, t == 1 ? T : t - 1]; end
         solve_columns!(v, J.S, G.Lx); @inbounds for j in eachindex(v); z[level_at(lp, K.stores[G.o+J.q[j]], J.t[j])] = v[j]; end
