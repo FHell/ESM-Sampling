@@ -23,7 +23,22 @@ function table(path, from)
     println("  tau above a tenth of the steps: $(count(>(length(w) / 10), t)) of $(length(t)); squared velocity above 1.2: ", join(("$(car[i]) $(s.caps[i].node) ($(round(v2[i]; digits=2)))" for i in sortperm(-v2) if v2[i] > 1.2), ", "))
     sums = [(c => vec(sum(s.kap[car.==c, w]; dims=1)) ./ 1e3 for c in kinds)...; "capital" => s.capital[w] ./ 1e9; "cost" => s.cost[w] ./ 1e9]; S = [k => stat(x) for (k, x) in sums]
     for (k, z) in S; @printf("  %-8s %10.4g +- %.2g, spread %.3g, tau %.0f steps, %.0f rounds (%s)\n", k, z.m, z.e, z.sd, z.t, per * z.t, k in ("capital", "cost") ? "billion EUR/a" : "GW"); end
+    drag = float.(s.drag[1, w]); small(j) = cor(drag, log.(s.small[j, w])); far = [maximum(abs.(s.kap[:, i] ./ s.kap[:, i-1] .- 1)) for i in w]
+    @printf("  steps of the drag: correlation with the log of the smallest capacity in MW %+.2f (median %.3g MW), of the smallest share of the upper bound %+.2f, of the largest relative change of a capacity %+.2f\n", small(1), median(s.small[1, w]), small(3), cor(drag, log.(far)))
+    isempty(s.checks) ? println("  no side checks: nothing is known about an error of the prices that is the same in every step") : side(s, w, car, kinds, ref)
     return (; path, s.caps, K, S, v2, id, t, per)
+end
+"""
+The side checks: b per kind (mean over its capacities and the checks, error from the spread over the checks). The error taken as constant, U has the term - f.kappa too much, f_i = r x (b of the kind) x beta x capital cost,
+so to first order every mean is off by Cov(kappa_i, f.kappa) (theory/27 §27.8), here in spreads.
+"""
+function side(s, w, car, kinds, ref)
+    q = s.checks; n = length(q); B = [mean(c.b[car.==k]) for k in kinds, c in q]; b = vec(mean(B; dims=2)); e = n > 1 ? vec(std(B; dims=2)) ./ sqrt(n) : fill(NaN, length(b)); own = [sqrt(sum(abs2, c.se[car.==k])) / count(==(k), car) for k in kinds, c in q]
+    @printf("  side checks: %d, steps %d to %d, %.1f s each; prices too high by, share of the capital cost: %s\n", n, q[1].step, q[end].step, mean(c.seconds for c in q), join((@sprintf("%s %+.4f +- %.4f", k, b[i], e[i]) for (i, k) in enumerate(kinds)), ", "))
+    println("     (error of one check from its own rounds alone: ", join((@sprintf("%s %.4f", k, sqrt(mean(abs2, own[i, :]))) for (i, k) in enumerate(kinds)), ", "), ")")
+    f = [s.set.r * b[findfirst(==(car[i]), kinds)] * ref[i] for i in eachindex(car)]; y = s.kap[:, w]' * f; sh = [(sd = std(s.kap[i, w]); sd > 0 ? cov(s.kap[i, w], y) / sd : 0.0) for i in eachindex(car)]; o = sortperm(-abs.(sh))[1:min(5, end)]
+    @printf("  spread of f.kappa %.3f; shifts of the means, in spreads, largest: %s\n", std(y), join((@sprintf("%s %d %+.2f", car[i], s.caps[i].node, sh[i]) for i in o), ", "))
+    println("  verdict: ", all(abs.(b) .<= 0.02) && std(y) <= 0.5 ? "prices right" : "PRICES NOT RIGHT", " (needs |b| <= 0.02 for every kind: ", all(abs.(b) .<= 0.02) ? "yes" : "no: " * join(kinds[abs.(b).>0.02], ", "), "; spread of f.kappa <= 0.5: ", std(y) <= 0.5 ? "yes" : "no", ")")
 end
 function main(args)
     o = Dict(split(z, "="; limit=2) for z in args if occursin("=", z)); R = [table(p, haskey(o, "from") ? parse(Int, o["from"]) : nothing) for p in args if !occursin("=", p)]

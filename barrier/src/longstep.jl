@@ -137,3 +137,16 @@ state(L::LongSteps) = (; cx=copy(L.G.C.x), cu=copy(L.G.C.u), L.kap, L.v, L.sig, 
 function restore!(L::LongSteps, s)
     L.kap, L.v, L.sig, L.force, L.x, L.u, L.p = copy.((s.kap, s.v, s.sig, s.force, s.x, s.u, s.p)); L.step = s.step; L.G.C.round = s.round; L.G.C.x .= s.cx; L.G.C.u .= s.cu; L.Ks, L.Fs = collect.(eachcol(s.Ks)), collect.(eachcol(s.Fs)); return L
 end
+
+"""
+How wrong the prices of the last step are (theory/27 §27.8): after `capacity_step!` `rounds` more exact rounds at the same capacities, from where its rounds ended. An error that is the same in every step acts
+like another capital cost: no velocity, identity or second start shows it. Returns b, per capacity (price sum of the step - mean over the later half of these rounds) / (beta x capital cost), and the standard error
+of that mean in the same unit, from batches of 5 rounds. Everything the chain depends on is put back, and the round numbers lie beyond those of any step (2^40 step): the run is the same, bit by bit, with and without.
+"""
+function side_check!(L::LongSteps; rounds=60)
+    G, C = L.G, L.G.C; w = rounds ÷ 2; rounds >= 20 && rounds % 10 == 0 || error("side_check!: 20, 30, ... rounds"); ref = C.pl.P.beta .* [q.cost for q in L.F.caps]; own = L.info.s
+    vecs = (C.x, C.u, C.r, G.t, G.tn, G.z, G.un, G.w, G.cg.ref, G.cg.f, G.W.h, G.W.t, G.W.tn, G.W.s); kept = copy.(vecs); C0 = (C.round, C.pass, C.kept, C.lost, C.drift); G0 = (G.done, G.accepted, G.outside, G.lostrounds, G.last, G.cg.its, G.cg.fails)
+    C.round = (1 << 40) + L.step * (1 << 20); S = zeros(length(ref), rounds); for i in 1:rounds; S[:, i] .= price_round!(L)[1]; end; ok = G.accepted - G0[2]
+    foreach((v, z) -> v .= z, vecs, kept); C.round, C.pass, C.kept, C.lost, C.drift = C0; G.done, G.accepted, G.outside, G.lostrounds, G.last, G.cg.its, G.cg.fails = G0
+    late = @view S[:, w+1:end]; batch = reduce(hcat, [mean(late[:, i:i+4]; dims=2) for i in 1:5:w]); return (; b=(own .- vec(mean(late; dims=2))) ./ ref, se=vec(std(batch; dims=2)) ./ sqrt(size(batch, 2)) ./ ref, ok)
+end
