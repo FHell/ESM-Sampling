@@ -55,7 +55,7 @@ The list from before that check:
 
 ## 4. Open problems, by importance
 
-*2026-12-25: new handle on A, [31](31_crowding.md): rounds at most $ek\Lambda$, $\Lambda$ the largest eigenvalue of the correlations between limits. Bounded for one balance, for trees of lines, for one store with any prices if level limits get no variable. Refereed. With rare tilts and states left out (31 §31.6): one conjecture is missing. On meshes (§31.7) the number can grow like $N$ (voltage law, equal costs, wide lines; formula), below 1 without the voltage law (measured, no proof), 0.2 to 1.6 on our grids. Left: the conjecture, free loops, several stores.*
+*2026-12-25: new handle on A, [31](31_crowding.md): rounds at most $ek\Lambda$, $\Lambda$ the largest eigenvalue of the correlations between limits. Bounded for one balance, for trees of lines, for one store with any prices if level limits get no variable. Refereed. With rare tilts and states left out (31 §31.6): one conjecture is missing. On meshes (§31.7) the number can grow like $N$ (voltage law, equal costs, wide lines; formula), below 1 without the voltage law (measured, no proof), 0.2 to 1.6 on our grids. **§31.8 (not refereed yet) goes around the conjecture:** Theorems 41 and 43, growth governed by $\lambda$ and by the groups of limits near at the same moment. Left: $\lambda$ of the whole year, separate draws inside Theorem 43, free loops.*
 
 **A. The flat density on a grid times time.** *Is there a constant, at most logarithmic in $T$ and $N$, with* $\mathrm{Var}f\le c_*\,\mathbb E\nabla f^\top G^{-1}\nabla f$, $G=\sum_aa_aa_a^\top/u_a^2$, *for the dispatch at $b=0$?* Then the rounds of 08 work without changing the ensemble.
 - Known: $c_*\le16m$ for every polytope (useless); at least about 4.

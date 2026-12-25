@@ -12,7 +12,8 @@
 - **It found something the capacity scores do not show:** hydrogen levels slow down with finer time steps, at daily steps 120 rounds, at 3 hours 300 to 860. The cure exists, is exact and knows no names: skip implied level limits ([26](26_skipping_walls.md)), 860 → 44 rounds.
 - **Leaving out what practically never happens** (§31.6, refereed): for bounded functions, with idle limits cut, the norm at the actual law is bounded up to logarithms by the crowding number and by *how many limits bind together*, and an idle limit counts by its closeness only. For a full theorem one step is missing, a conjecture: that the norm hardly grows under the tilts that occur. For one store it falls. On the real runs no common binding is seen above the noise (3 at 40 nodes, 6 at 256), except that of reservoirs through their shift (307, 317), which has a draw of its own.
 - **On a grid with loops the crowding number can grow like $N$** (§31.7): with the voltage law, equal costs and lines far from their limits; there is a formula. Without the voltage law it stays below 1 up to 576 nodes (measured). On our grids of 40, 256 and 1 730 nodes the formula gives 0.2 to 1.6, no growth.
-- *Open:* that conjecture; a bound for free loops and for several stores; kinks.
+- **Without tilts and without the conjecture** (§31.8, not refereed yet): with the theorem of Kannan, Lovász and Simonovits the law splits in *one* step into Gaussians cut by the limits, at the price of the factor $\lambda$; there only the limits near at the same moment matter, and it suffices that they fall into small, weakly coupled groups (**Theorems 41, 43**). On saved states of 40 and 256 nodes the largest group has 4 limits. So growth with the size is governed by two things that can be read off a run.
+- *Open:* the crowding number of the whole year and grid together; the separate draws inside Theorem 43; free loops.
 
 ## 31.1 Information that arrives gradually
 $\pi\propto e^{-V}1_P$, $V$ convex, $P=\{u_a(x)\ge0,\ a=1..m\}$ without lines. Given $x$, let $r_a(s)$, $s\ge0$, be independent Gamma processes: $r_a(s)\sim\mathrm{Gamma}(s,\text{rate }u_a(x))$, jumps of size $z$ at rate $e^{-zu_a}dz/z$. At $s=k$ this is the variable of a round (08 §8.3). The law of $x$ given $r(s)=r$ is
@@ -105,7 +106,7 @@ And at capacities of H39: daily, without pairs 117, with random pairs in time at
 ## 31.5 What follows
 1. **A way to find missing moves that knows no unit types** (30 §30.11). Compute $\lambda$ per store, per step, for any group of limits. Where it is far above the rest, the rounds are slow, and its eigenvector says in which direction. Then either draw that direction separately or let those limits speak less. The shift of reservoirs would have been found this way.
 2. **At hourly steps skip implied level limits.** The rule of 26 is exact, makes no use of names, and is the practical form of what Theorem 37 asks for. It was put aside because it gained only 1.9 on the slowest store and nothing on the capacity scores at 3 hours (30 rounds instead of 26), for 1.3 times the time per round (E65). For the levels of hydrogen it gains 20; those of pumped storage took 67 rounds instead of 44. The random pairs in time do as well but are balanced by gas, a name.
-3. **Next in theory:** (i) ~~a version of Theorem 35 for bounded functions that ignores rare tilts and rare states~~ done up to one conjecture, §31.6; (ii) with it, responses on a mesh, first lossless networks without voltage law (computed in §31.7, no proof); (iii) skipped limits as in 26 inside Theorem 37; (iv) the loop of the cyclic year.
+3. **Next in theory:** (i) ~~a version of Theorem 35 for bounded functions that ignores rare tilts and rare states~~ done, §31.6 and §31.8; (ii) with it, responses on a mesh, first lossless networks without voltage law (computed in §31.7, no proof); (iii) skipped limits as in 26 inside Theorem 37; (iv) the loop of the cyclic year.
 
 ## 31.6 Leaving out what practically never happens
 Added 2026-12-25, after the review. Refereed the same day ([reviews/12](reviews/12_crowding_rare.md)): theorems correct, wording corrected here. Aim: a bound that uses the law as it is, not every tilt, and in which idle limits do not count.
@@ -140,7 +141,7 @@ $$q_1=s_0\sum_{a\ \rm idle}\mathbb E\int_{Z_a}^\infty e^{-zu_a}\frac{dz}z,\qquad
 
 **At the tilts that occur the norm falls** in the median of every case, also at three more prices tried by the review; single draws can rise a little (3.0 → 3.1). (6 to 10 draws exclude only probabilities above 20 to 30 %.) So the worst case of Theorem 35 is an artefact of the proof here, and one may expect
 
-> **Conjecture.** For log-concave laws $\|K^{\rm cut}_{s,r(s)}\|\le\mathrm{polylog}(m)\,\|K_0^{\rm cut}\|$ for $s\le1/(\|K_0^{\rm cut}\|\,\mathrm{polylog}(m))$, except with small probability. Then, from starts with density at most $B$, $B^2(q_1+q_2)\ll1$, **the rounds are at most $k\,(\lambda+\Gamma_\delta+1)$ times powers of logarithms, for every network, with both numbers taken from the law itself** ($\lambda$ with $1/Z_a$ for idle limits).
+> **Conjecture** (no longer needed for bounds up to logarithms, §31.8). For log-concave laws $\|K^{\rm cut}_{s,r(s)}\|\le\mathrm{polylog}(m)\,\|K_0^{\rm cut}\|$ for $s\le1/(\|K_0^{\rm cut}\|\,\mathrm{polylog}(m))$, except with small probability. Then, from starts with density at most $B$, $B^2(q_1+q_2)\ll1$, **the rounds are at most $k\,(\lambda+\Gamma_\delta+1)$ times powers of logarithms, for every network, with both numbers taken from the law itself** ($\lambda$ with $1/Z_a$ for idle limits).
 
 - *Soft limits:* the jumps are many and small, the process is close to a Gaussian observation of the rooms with a constant metric, and for that the statement is known: Klartag and Lehec ([2203.15551](https://arxiv.org/abs/2203.15551), Lemma 5.2, read by the reviewer). Missing: the step from small Gamma jumps to a Gaussian.
 - *Hard limits* are new: one jump can change a covariance by a constant factor. The review tried three ways to build a counterexample; each gains only $\ln\frac1p$ or its square at probability $p$.
@@ -203,3 +204,62 @@ The lines together have 3 to 26 times the capacity of the gas plants, and a flow
 **The cure, if needed, is the one for stores and knows no names:** a line limit that the others keep away from needs no variable (26, applied to lines). Without line variables one step has $\Lambda\le2h$ on *every* network whose line limits are implied (Theorem 36), voltage law or not.
 
 **One picture for §31.3 to §31.7.** Replace every limit by a soft one of the same width: a Gaussian law. Then the sum of all limits can never move by more than each alone, $\lambda\le1$, on any network and over any time. A crowding number above 1 comes only from the flat bottom of hard limits: a common motion meets no resistance until some limit is reached. It appears where many limits lie along one cheap motion: a store at a flat price, a region that exchanges power with another at equal cost.
+
+## 31.8 The tilts are not needed: from the whole law to near limits
+Added 2026-12-25, after §31.7. Theorem 35 follows the law through all tilts of a process, and §31.6 ends in a conjecture about them. This section reaches the same goal without a process: *one* step from the law to small Gaussian pieces, then a local count. It needs the theorem of Kannan, Lovász and Simonovits for $\pi$ itself, with constant $C_K$ (reported: 25; with the older proof of Klartag $C\ln n$).
+
+$\pi\propto e^{-c\cdot x}1_P$, $P$ without lines, $y_a=u_a/\bar u_a$ the relative rooms, $\bar G=\sum_aa_aa_a^\top/\bar u_a^2$ (constant), $G=\sum_aa_aa_a^\top/u_a^2$, $\lambda$ the crowding number of *all* limits.
+
+**Theorem 41 (localisation in one step).** *Observe all relative rooms with Gaussian noise of precision $\tau$: $z_a=y_a+\xi_a/\sqrt\tau$. Given $z$, $x$ has the law $\pi_z$: **a Gaussian with the constant precision $\tau\bar G$, cut by the limits.** And for all $f$*
+$$\mathrm{Var}f\le(1+C_K\tau\lambda)\,\mathbb E\,\mathrm{Var}(f|z),\qquad\text{so}\qquad c_*(\pi)\le(1+C_K\tau\lambda)\,\sup_zc_*(\pi_z).$$
+*The factor is of the right size: for the crowded direction $\mathrm{Var}f\ge\tau\lambda\,\mathbb E\mathrm{Var}(f|z)$.*
+
+*Proof.* The exponent of $\pi_z$ is $-c\cdot x-\frac\tau2\sum(y_a-z_a)^2$. The covariance of $y$ has the largest eigenvalue $\lambda$, that is $\mathrm{Cov}(\pi)\le\lambda\bar G^{-1}$, and the theorem says $\mathrm{Var}g\le C_K\mathbb E\nabla g^\top\mathrm{Cov}(\pi)\nabla g\le C_K\lambda\,\mathbb E\nabla g^\top\bar G^{-1}\nabla g$. In the metric $\bar G$ the pair $x\to z\to x$ is the proximal sampler with step $1/\tau$, which contracts by $1/(1+\frac1{C_K\lambda\tau})$ (Chen, Chewi, Salim, Wibisono 2022). *Directly, with 2 in place of 1:* let $g=Pf$, $P$ the map $x\to z\to x$. Its slope comes from the noise only: $\nabla g^\top\bar G^{-1}\nabla g\le\tau\,\mathrm{Var}(\mathbb E[f|z]\,|x)$, with mean at most $\tau\langle f,(P-P^2)f\rangle\le\tau\,\mathbb E\mathrm{Var}(f|z)$; and $\mathrm{Var}f=\mathrm{Var}g+\langle f,(1-P^2)f\rangle\le\mathrm{Var}g+2\mathbb E\mathrm{Var}(f|z)$. Last claim: $f=v\cdot y$, $|v|=1$, has at most the variance $1/\tau$ under $\pi_z$ (Brascamp and Lieb). $\square$
+
+- **The same trick gives the rounds for every $k$:** with the Gamma variables $r(k)$ the slope is bounded in the metric $G$ by $k$, so $\mathrm{Var}f\le(2+kc_*)\,\mathbb E\mathrm{Var}(f|r(k))$. No condition on $k$, no process.
+- *Computed exactly* (`scripts/check_local_walls.py soft`), relaxation of $x\to z\to x$ at $\tau=3,10,30,100$: interval ($\lambda=0.67$) 3.2, 8.8, 25, 82; triangle ($\lambda=0.75$) 3.8, 11, 31, 102. That is 1.2 to 1.4 times $\tau\lambda$, plus one.
+- So for observations of *constant* width the crowding number is the answer from above and from below. What is left is what happens close to limits, and that is local.
+
+**Lemma 42 (one wall).** *A Gaussian of width $\sigma$, any centre, cut at $u\ge0$: $\mathrm{Var}\varphi\le C_1\,\mathbb E\,\varphi'^2/(\frac1{\sigma^2}+\frac1{u^2})$ with $C_1=16/\ln^22=33$.* *Proof.* Split $\varphi$ at $u=\sigma$ into a part that varies below and one that varies above. Below: 21, Lemma 3; above: Brascamp and Lieb. $\min(u^2,\sigma^2)\le2/(\frac1{\sigma^2}+\frac1{u^2})$. $\square$ *Computed:* at most 3.2 for all centres from $-100\sigma$ to $10\sigma$.
+
+**Near limits.** Let $N$ be a set of limits, divided into groups $\beta$ whose normals span independent subspaces. Under the Gaussian of precision $\bar G$, let $J$ be the inverse covariance of the coordinates of all groups, and
+$$B_{\beta\gamma}=\big\|J_\beta^{-1/2}J_{\beta\gamma}J_\gamma^{-1/2}\big\|\ (\beta\ne\gamma),\qquad\text{for single limits }B_{ab}=\frac{|J_{ab}|}{\sqrt{J_{aa}J_{bb}}}.$$
+Call $N$ *weakly coupled* with $(\ell,\eta)$ if groups have at most $\ell$ limits and the largest eigenvalue of $B$ is at most $1-\eta$. $B$ does not depend on $\tau$.
+
+**Theorem 43.** *Let $0<\delta<1$. For a state $x$ let $N_\delta(x)=\{a:u_a<\delta\bar u_a\}$, and let $q$ be the probability that $N_\delta(x)$ or a subset of it is not weakly coupled with $(\ell,\eta)$. Then, with universal constants $C$, for all $f$ with values in an interval of length 1,*
+$$\mathrm{Var}f\ \le\ C\Big(1+C_K\lambda\frac{\ln m}{\delta^2}\Big)\Big(\frac{C_\ell}\eta\,\mathbb E\nabla f^\top G^{-1}\nabla f+q+\frac1m\Big),\qquad C_\ell=C\ell\ln m,\ \text{for single limits }C_1.$$
+***So the rounds are at most $k\,\lambda\,\ell/\eta$ times $\delta^{-2}$ and logarithms,** down to an error of the order $\lambda\delta^{-2}(q+\frac1m)$ (times the square of the density of the start), for every network. $\lambda$, $\ell$, $\eta$, $q$ are properties of the law itself; no tilted law appears.* For single limits subsets need no extra condition (step 5).
+
+*Proof.* Theorem 41 with $\tau=C\ln m/\delta^2$; to show: for all $z$ but a set of probability $C(q+\frac1m)$ the bracket holds for $\pi_z$ without $q$.
+1. *Which limits are near, seen from $z$.* $N(z)$: those with $\pi_z(u_a<\frac\delta3\bar u_a)\ge m^{-4}$. Under $\pi_z$ each $y_a$ is at least as concentrated as a Gaussian of width $\tau^{-1/2}$. So for $x\sim\pi_z$, except with probability $m^{-3}$, $N(z)\subset N_\delta(x)$, and all other limits have $u_a\ge\frac\delta3\bar u_a$. If $N(z)$ is not weakly coupled, then neither is that subset of $N_\delta(x)$; this has probability at most $C(q+\frac1m)$.
+2. *Only near walls.* Let $\mu$ be the Gaussian cut by the limits in $N=N(z)$ alone. The others have together at most the mass $m^{-2}$ beyond them. Replace $f$ by $\theta f$, $\theta$ a product of cut-offs in $u_a$, $a\notin N$, between $\frac\delta6\bar u_a$ and $\frac\delta3\bar u_a$: cost at most $C/m$, since a cut-off has a slope of order 1 in the metric $G$. So it suffices to treat $\mu$ and functions that vanish where some $u_a<\frac\delta6\bar u_a$, $a\notin N$.
+3. *Groups relax each other.* Let $w=Lx$ be the coordinates of the groups. Under $\mu$ the rest of $x$ is, given $w$, Gaussian and uncut, with covariance $\Sigma_\perp$. $w$ itself has the precision $\tau J$, cut group by group. Given the others, the law of $w_\beta$ is a cut Gaussian whose centre moves with them; two such laws are at most as far apart as their centres (same noise in both reflected diffusions). In the metrics $J_\beta$ the update of one random group contracts squared distances by $1-\frac1{n_g}(1-(1-\eta)^2)$, $n_g$ the number of groups. For reversible updates that is a spectral gap of at least $\frac\eta{2n_g}$: $\mathrm{Var}F(w)\le\frac2\eta\,\mathbb E\sum_\beta\mathrm{Var}_\beta F$.
+4. *One group.* $\mathrm{Var}_\beta F\le C_\ell\,\mathbb E_\beta\nabla_\beta F^\top(\tau J_\beta+D_\beta)^{-1}\nabla_\beta F$, $D_\beta=\sum_{a\in\beta}a_aa_a^\top/u_a^2$. One limit: Lemma 42. More: put the group in a box of half side $\sqrt{C\ln m}$ in units of $(\tau J_\beta)^{-1/2}$, which costs $m^{-4}$; now a law on a polytope with at most $3\ell$ limits, constant $16\cdot3\ell$ (08 §8.5), and the walls of the box give at least $\tau J_\beta/(C\ln m)$.
+5. *Together.* With $V=\Sigma L^\top\tau J$ ($LV=1$): $\mathrm{Var}_\mu f\le\mathbb E\nabla f^\top\big[\Sigma_\perp+\frac{2C_\ell}\eta\sum_\beta V_\beta(\tau J_\beta+D_\beta)^{-1}V_\beta^\top\big]\nabla f$. The inverse of the bracket is, for $v=v_\perp+VLv$, $v_\perp^\top\Sigma^{-1}v_\perp+\frac\eta{2C_\ell}\sum_\beta(L_\beta v)^\top(\tau J_\beta+D_\beta)L_\beta v$. And $v^\top Gv\le\sum_\beta(L_\beta v)^\top D_\beta L_\beta v+\frac{36}{\delta^2}v^\top\bar Gv$, where $\tau v^\top\bar Gv=v_\perp^\top\Sigma^{-1}v_\perp+(Lv)^\top\tau J\,Lv\le v_\perp^\top\Sigma^{-1}v_\perp+2\sum_\beta(L_\beta v)^\top\tau J_\beta L_\beta v$ and $36/\delta^2\le\tau$. So the bracket is at most $\frac{4C_\ell}\eta G^{-1}$. $\square$
+*Subsets of single limits:* $B$ has its largest eigenvalue $\le1-\eta$ exactly if $\sum_{b\ne a}|J_{ab}|w_b\le(1-\eta)J_{aa}w_a$ for some $w>0$. Leaving out a limit $s$ replaces $J_{ab}$ by $J_{ab}-J_{as}J_{sb}/J_{ss}$; inserting the row of $s$ shows that the same $w$ still works.
+
+**What it says.** A round is fast if (i) no cheap common motion reaches many limits ($\lambda$), and (ii) the limits that are near *at the same moment* fall into small groups that hardly feel each other. (ii) is what "binding together" of §31.6 meant, now as a statement about single states. In a sparse network (ii) is what one expects for small $\delta$: couplings fall off with distance, near limits get rare in proportion to $\delta$, and rare points on a sparse network do not percolate.
+
+**Measured** (`scripts/check_near_limits.jl`; H60, near-optimal capacities, windows of $W$ steps with the levels at both ends fixed; groups formed until the largest eigenvalue of $B$ is at most 0.9; largest group, median and maximum over windows and states):
+
+| | states × windows | $\delta=0.3$ | 0.1 | 0.03 | 0.01 |
+|---|---|---|---|---|---|
+| share of limits that are near | | 0.09 to 0.12 | 0.03 to 0.04 | 0.01 | 0.003 |
+| 40 nodes, $W=1$ | 48 | 6, 9 | 2, 8 | 1, **4** | 1, 4 |
+| 40 nodes, $W=4$ | 8 | no | 8, no | 2, **3** | 1, 2 |
+| 40 nodes, $W=10$ | 12 | no | 21, no | 2, **4** | 2, 2 |
+| 256 nodes, $W=1$ | 12 | 8, 12 | 4, 8 | 2, **4** | 1, 2 |
+| 256 nodes, $W=3$ | 4 | no | 4, no | 3, **4** | 1, 2 |
+
+- **At $\delta=0.03$ the largest group has 4 limits, at both sizes and for all windows.** At 0.3 near limits of several steps hang together over the whole window ("no": no grouping reaches 0.9, or only one with more than 20 limits).
+- The strongest pairs are always the *branches of the dump*: several nearly parallel limits that describe one kink. They form the groups of 2 to 4. Nothing else comes close.
+- *No prediction was written before these runs;* they are a first look. They cannot show $q$ below a few percent, and the theorem wants it small against $\delta^2/\lambda$.
+
+**Honest limits.**
+- *The constants are absurd* ($25\cdot\lambda\cdot C\ln m/\delta^2$ is about $10^6$ and more at $\delta=0.03$). The theorem is about growth. Real rounds are some 20 to 50. Two walls computed exactly give 2.9 to 3.4 for every coupling up to 0.9 and every centre: the condition on $B$ is an artefact of step 3, too.
+- *$\lambda$ is that of all limits of the year together.* Measured are only parts (per store, per step). The bound in time of §31.6 has an analogue here: not worked out.
+- *Reservoirs* have $\lambda=234$ through their shift, which the sampler draws separately. That draw is not in Theorem 43.
+- Limits that get no variable (26), an inexact second step and reflections are not in it either. Charging losses are: the dump makes the set convex, at the price of the parallel limits.
+- It stands on the theorem of Kannan, Lovász and Simonovits, whose proofs are two months old; with Klartag's $C\ln n$ in its place nothing changes but a logarithm.
+
+> **The conjecture of §31.6 is no longer needed** for a bound that is polylogarithmic in the size. What has to be known about a system is $\lambda$ and the groups of near limits, both from its own states.
