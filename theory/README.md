@@ -128,6 +128,8 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/extract_levels.jl RUN DATA OUTDIR` | 18 §18.5: what the preconditioner has to solve, taken from the end state of a run | 1–2.5 min, 4 threads, up to 17 GB |
 | `scripts/check_far_start.jl "((D, eps, side), …)"` | 29 §29.11: far-apart starts by a mild tilt on the real 40 nodes; reads the states of H51 | 2 min per start, 4 threads |
 | `scripts/check_small_capacity.py` | 27 §27.9: exponent of the law near zero; steps in $\kappa$ and in $\log\kappa$ against an exact law | 30 s |
+| `scripts/check_exchange.py COORD SIG EPS GAMMA [N]` | 27 §27.10: free exchange between capacities, the sum at a wall; one width per capacity against a width for the sum | 1 to 5 min |
+| `scripts/extract_capacity_record.jl`, `scripts/check_stiff_directions.py DIR` | 27 §27.10: stiff directions in the records of H57 | 1 min |
 | `scripts/check_tilt_store.py` | 29 §29.11: why a push towards full or empty is no far start for the seasonal contrast | 1 s |
 | `scripts/check_regions.py DIR [CHOSEN_ON] [soft] [bound] [few]` | 18 §18.5: iterations with regions by hops and by coupling; what the slow directions are; how few steps the choice needs | 10 s to 10 min |
 | `scripts/check_hard_steps.py DIR [CHOSEN_ON]` | 18 §18.6: groups of stores plus an exact solve for all stores in the few hard steps | 1 to 6 min |

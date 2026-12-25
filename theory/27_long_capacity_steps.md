@@ -1,6 +1,6 @@
 # 27. Long capacity steps at two temperatures
 
-2026-12-24. Status: estimates in a quadratic model, and tests on toys: one node against a law known by quadrature (`scripts/check_long_steps.py`), small networks (`scripts/check_capacity_network.py long`). On the real system only trials of single steps (§27.8). §§27.1–27.2 refereed ([reviews/08](reviews/08_skipping_long_steps.md)); the second row of the table there was wrong and is repaired, and how few rounds suffice after the drag is an observation, not derived.
+2026-12-24. Status: estimates in a quadratic model, and tests on toys: one node against a law known by quadrature (`scripts/check_long_steps.py`), small networks (`scripts/check_capacity_network.py long`). On the real system: two runs of 500 steps at 40 nodes (§27.10). §§27.1–27.2 refereed ([reviews/08](reviews/08_skipping_long_steps.md)); the second row of the table there was wrong and is repaired, and how few rounds suffice after the drag is an observation, not derived.
 
 ## In short
 - The capacities have their own temperature, $r=\beta_k/\beta_v\approx10^{-3}$. The chain of [23](23_prices.md) §23.4 moved them a little in every round, and with many capacities it needed 400 to over 1 000 rounds.
@@ -8,6 +8,7 @@
 - The noise of the prices does not matter at small $r$, and the dispatch only has to *arrive*, not to be sampled for long. *Arriving takes longer on the real grid than on the toys: §27.8.*
 - **What limits the step is a wall of the capacities' own law:** where supply stops covering the peak, the cost rises steeply. Steps of 0.4 widths run into it and heat the chain (mean off by more than a spread), *without a single refusal*. At 0.2 the means are off by up to 0.1 spreads on one node and about 0.4 for the total cost of the network, at 0.1 by nothing visible and about 0.1.
 - **Free alarm:** the mean squared velocity must be 1 (or a little less, §27.3). It was 1.1 to 2.9 wherever the result was clearly wrong.
+- **On the real 40 nodes** step, prices and all sums come out right, but single gas units are exchanged between nodes too slowly: only their *sum* is held firmly. The sum needs a width of its own (§27.10; tested on a surrogate, not yet on the real grid).
 - An accept test does not repair long steps: at 0.2 it costs more than it gains, at 0.4 the chain sticks.
 
 ## 27.1 The step
@@ -154,3 +155,47 @@ Added 2026-12-25, after stores of a few MW were thrown to thousands of MW in the
 - *Why the toys of §27.3 and §27.4 did not show it:* all their capacities were needed, none came near zero.
 - *Not tested:* many capacities at once in $\log\kappa$ on a network. The real 40 nodes come first.
 - **A start near zero drifts, and that is no error.** There the force on $\log\kappa$ is constant ($1+rT$, or 1 for a renewable), the width becomes 2 and the capacity rises with a mean velocity; the squared velocity is 1 in equilibrium only. Known law, start at 0.005 of the scale: 1.0, 1.9 to 2.0, 2.5 to 3.1, 1.7 to 2.1, 1.0 to 1.1 in steps 1–10, 11–20, 21–30, 31–50, 51–100; after learning 1.00 and the law right to 1 %. Widths capped at 1 only stretch it. *Real 40 nodes, steps 12 to 18:* the 51 capacities near zero have a mean velocity of 0.83 and a scatter of 0.89 around it, the other 168 a mean of −0.04 and a square of 1.12 ± 0.11. So judge the squared velocity after the learning.
+
+## 27.10 Exchanges between capacities: the sum gets its own width
+Added 2026-12-25, after the first two full runs on the real 40 nodes (X17, H57: 500 steps from two starts). Checks: `scripts/check_exchange.py` (surrogate, 1 to 5 min), `scripts/check_stiff_directions.py` (the records). No proposition here; an observation, a model of it, and a proposal.
+
+**What was seen.** Squared velocity 1.00, all sums agree within 1.7 errors, but 25 of 219 single capacities differ by more than three errors between the two starts, gas units by 1.9 GW (root mean square). The estimated $\tau$ still grew with the length of the run (9, 13, 15 steps at 280, 400, 500), so the errors were too small as well.
+
+**Why.** Someone has to cover the peak, but it hardly matters who. The force on the *sum* of the gas capacities has a scatter of 1.3 per GW, common to all 40 units; what is left on a single unit is 0.1 to 0.2. The sum moves within 3 GW, a unit alone could move by 2 to 2.5 GW. One width per capacity must be small enough for the sum, and then the exchange crawls: with friction 1 it needs about $2s^2/\epsilon$ steps, $s$ the spread in units of the width.
+
+**From the records** (in sample, steps 168 to 501 of both runs; own spreads as widths; the product of softest spread and steepest frequency is 1 in the ideal case):
+
+| directions with their own width | 0 | 1 | 3 | 12 | 50 |
+|---|---|---|---|---|---|
+| steps in $\log\kappa$ | 91 | 37 | 34 | 31 | 31 |
+| steps in the mixed coordinate | 68 | 30 | 25 | 21 | 21 |
+
+- The one direction that counts is 93 % gas with equal signs: the sum. It is known beforehand and need not be learned.
+- The softest spread left (4.5) is about what 219 capacities and some 27 independent samples give by chance ($1+\sqrt{219/27}=3.8$). The records can neither show nor exclude further slow directions.
+- *Learning the metric from the run fails:* a linear fit of force on capacity from one run explains nothing of the other ($R^2\le0.07$). Stiff directions learned from one part of the record gained little on the other.
+
+**The step.** Two changes:
+1. *Coordinate* $\kappa=w\log(1+e^{z/w})$, $w=1/(r\beta_vK)$ (0.05 to 0.6 GW): the logarithm near zero (§27.9), $\kappa$ itself above $w$. In $z$ an exchange at constant sum is a straight line; in $\log\kappa$ it is curved. Force: $g(rs-r\beta_vK)+(1-g)/w$ with $g=1-e^{-\kappa/w}$.
+2. *Widths* $L=D\,(1-(1-\rho)\,qq^{\mathsf T})$, $q=Da/|Da|$, $a$ = 1 for gas and 0 otherwise, $D$ the spreads of the single capacities. The sum then moves with $\rho|Da|$, the exchange with the full $D$. Cost $O(\text{number of capacities})$, no solve.
+
+**Surrogate:** 40 units with $\kappa^{0.365}$ and free exchange, a one-sided wall for their sum whose position moves, sizes from the records (law known by exact moves; the first line has the widths of H57):
+
+| widths | $\epsilon$ | friction | $\tau$ of one unit, steps | spread / exact | squared velocity |
+|---|---|---|---|---|---|
+| one per unit, 0.3 in $\log\kappa$ | 0.1 | 1 | 111 | 0.85 | 1.13 |
+| | 0.1 | 0.5 | 45 | 0.74 | 1.29 |
+| | 0.1 | 0.15 | 23 | 0.70 | 1.76 |
+| | 0.05 | 1 | 318 | 0.98 | 1.00 |
+| | 0.05 | 0.15 | 91 | 0.97 | 1.04 |
+| sum with its own width | 0.1 | 1 | 36 | 1.00 | 1.01 |
+| | 0.1 | 0.5 | 26 | 1.00 | 1.03 |
+| | 0.2 | 1 | 18 | 1.00 | 1.10 |
+| 160 units: one per unit, 0.3 | 0.1 | 1 | 49 | 0.61 | 1.27 |
+| 160 units: one per unit, 0.15 | 0.1 | 1 | 419 | 0.84 | 1.03 |
+| 160 units: sum with its own width | 0.1 | 0.5 | 25 | 1.00 | 1.07 |
+
+- **It explains the outcome:** $\tau=111$ steps gives 1.9 GW between the unit means of two runs of 334 steps; seen: 1.93.
+- **Less friction alone** is faster only where the chain is already too hot.
+- **It matters more on larger grids.** With one width per unit the frequency of the sum grows with the number of units; with its own width $\tau$ stays the same from 40 to 160 units.
+- *Limits.* The wall of the surrogate is harsher than the real one (squared velocity 1.13 there, 1.00 on the grid). It has one kind of unit and no network. Where lines are full, sums over regions may need their own widths too: a tree of regions would do it at the same cost up to a logarithm. *Not tested.*
+- *The dense curvature of the price function* as metric would contain all this. After the first direction the records promise at most a further factor of 1.4, so it waits.
