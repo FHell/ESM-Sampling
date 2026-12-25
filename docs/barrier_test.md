@@ -1377,3 +1377,13 @@ Built in `barrier/src/cg.jl` (`Coarse`, `zones=` of `CG` and `Cheap`): the grid 
 | 64, 0.002; none, 16, 32 | 17, 0.90 s; 12, 0.83 s; 11, 0.89 s | 25, 2.1 s; 16, 1.8 s; 15, 2.0 s |
 
 **Rule and predictions for 1 730 nodes** (theory session, before the data; campaign H64): 25 to 60 iterations with 16 zones and groups of 64 (60 %), 32 zones at most 1.3 times fewer (70 %), seconds per round at most half of today's (70 %). *Use it* if a round takes at most 0.6 of the time with groups of 64 alone; above 80 iterations: export what is left and stop. (14 to 22 iterations at 256 nodes were predicted as well: 16.)
+
+**Result of H64 (1 730 nodes, one state near round 100 of H61, tol 0.03, 32 threads):** iterations, and seconds of set-up and solve.
+
+| groups (threshold 0.002) | no zones | 8 | 16 | 32 | 64 |
+|---|---|---|---|---|---|
+| at most 16 | 177, 22.6 s | 179, 24.1 s | 189, 25.7 s | 140, 21.3 s | 114, 20.4 s |
+| at most 64 | 136, 20.2 s | 112, 18.9 s | 107, 18.0 s | 90, 16.8 s | 87, 18.1 s |
+| at most 128 | 68, 15.6 s | 49, 13.9 s | 45, 13.4 s | see `campaigns/H64` | |
+
+The run itself: 258. With groups of 64 the rule is missed (0.89 of the time instead of 0.6; above 80 iterations), so what is left is exported (H65) and nothing more built before the theory session has seen it. Groups of 128 with 16 zones do what was hoped for. The size of the groups decides at this size, the zones add a factor of 1.5.
