@@ -1525,3 +1525,21 @@ The large arrays per thread are gone (per thread: answers of one step to all sto
 **Rule** (theory/NEXT_EXPERIMENTS.md, X34). *Taken for hourly runs* if the median relaxation of the hydrogen directions (`theory/scripts/check_crowding.jl stores` with the problem file of these runs) falls at least 3 times and the 90 % quantile of the capacity scores, in seconds, rises at most 1.5 times. Then 40 × 8 760, only the better arm.
 
 **Predictions** (theory session). Without: hydrogen median 200 to 500 rounds (70 %); with: below 80 (70 %); capacity scores within 1.3 times of each other (75 %); time per round at most 1.4 times (60 %).
+
+**The margin of the skipping rule (after start A, 18:20; rule and predictions: theory/NEXT_EXPERIMENTS.md, end of X34).** With skipping 0.213 of the draws of start A were refused, without 0.108. 300 rounds from the last state of the arm with skipping (`barrier/scripts/thin_check.jl`, `campaigns/H68/thin_check.sbatch`):
+
+| | `thin=5 kw=50` | `thin=6 kw=72` | predicted |
+|---|---|---|---|
+| solve finished, 1 to 5 limits missed | 0.143 | 0.060 | 0.10 to 0.17; 0.04 to 0.08 |
+| refused in all | 0.180 | 0.097 | second at most 0.13 |
+| iterations of finished solves | 166 | 164 | within 5 % |
+| level limits with a variable | 0.180 | 0.198 | |
+
+*Taken for the hourly runs:* `thin=6 kw=72` (below 0.09). All four predictions hold. The runs of X34 itself keep 5 and 50.
+
+**Solves that break off.** Start A: 43 of 2 500 without skipping, 158 with it (150 of them recognisable in the record: 51 after at most 5 iterations, 96 at the limit of 400). The larger part of these draws is refused, as the error of the solve enters the accept test. In the 600 rounds above there was one, at 400 iterations; it repeats from its kept state (`broke_z6_235.jls` in the run folder, `replay3.jl`):
+- It is a matter of digits, not of patience: after 2 562 iterations the solver reports convergence, yet the log of the residual's factor is still −15.
+- A move of the whole state by 1e-5 towards another state cures it (137 iterations). The smallest room of all, unserved load of 5.5e-7 MW, is not the cause: raised to 1e-3 nothing changes.
+- Five steps have so few digits left that they need dense answers; in four of them the smallest room is that of a `dump_branch` limit (1.5e-5 to 3e-4 MW). *Guess, not shown:* these limits are the cause, and leaving out the implied ones (X35) would help here as well.
+- The solves that end after 1 to 5 iterations did not come up again and are not explained.
+- 1 730 nodes, daily steps, first 1 450 rounds of H61: 64 solves at the limit of 400; none in H60 at 40 and 256 nodes.

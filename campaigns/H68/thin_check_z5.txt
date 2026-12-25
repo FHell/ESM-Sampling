@@ -1,0 +1,17 @@
+round 20, 4.38 s per round
+round 40, 4.37 s per round
+round 60, 4.44 s per round
+round 80, 4.33 s per round
+round 100, 4.31 s per round
+round 120, 4.29 s per round
+round 140, 4.36 s per round
+round 160, 4.42 s per round
+round 180, 4.41 s per round
+round 200, 4.48 s per round
+round 220, 4.54 s per round
+round 240, 4.59 s per round
+round 260, 4.57 s per round
+round 280, 4.57 s per round
+round 300, 4.60 s per round
+thin 5 kw 50, 300 rounds: refused 0.180; solves broken off 0.000, of these after at most 5 iterations 0; finished and 1 to 5 limits outside 0.143 of all rounds; iterations of finished solves, mean 166.0
+level limits with a variable: 0.1797 of all

@@ -24,6 +24,8 @@ concrete next steps. Update it at the end of every work session.
 - Correlation times: `scores_c.jl tau=ends` (an estimate from both ends that does not react to single spikes) beside `tau=lag`.
 - CPU memory and speed of `barrier/` (ebdf109 to 79cf01d): at 1 730 nodes 25 instead of 156 GB and half the time per round, states the same to the last bit; a ring block that does not factor no longer stops a run (barrier_test.md, "Memory and speed").
 - **To do:** `Cheap.Y` as factors in twice the digits, before 1 730 nodes at hourly steps (113 of some 285 GB); draws change by round-off.
+- Margin of the skipping rule (E77): `thin=6 kw=72` for the hourly runs, 0.060 instead of 0.143 of the rounds with missed limits. Some solves at 3-hour steps run out of digits, probably at `dump_branch` limits with very little room; one is kept to test X35 on (barrier_test.md, end of X34).
+- **To do:** solves that break off after 1 to 5 iterations at 3-hour steps (51 of 2 500 in H68 Athin): not reproduced, cause unknown; `thin_check.jl dump=DIR` keeps the state before the next one.
 - **To do:** `refusals.jl` on H61 A and start B when both are complete; if the rate after a refusal stays near 0.2 (0.115 at the smaller sizes, theory/31 §31.12), try k larger by 2 to 3 at 1 730 nodes, not before.
 - **To do:** `take!` (`barrier/src/cg.jl`) rewrites the scores z only for alpha > 0. Right as long as alpha is fixed for a run (it is everywhere, checked); before anyone mixes plain rounds (alpha = 0) into a run with reflections, z has to be rewritten after every accepted round, else the next reflected round is biased (theory/31 §31.15). Do it when the file is touched for X35.
 - **To do:** X35 (implied `dump_branch` limits skipped, theory/NEXT_EXPERIMENTS.md) after X34 (H68).
