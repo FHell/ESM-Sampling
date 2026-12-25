@@ -1302,3 +1302,5 @@ H59 stopped at its 500 steps without arriving (73 min, 122 GB); from its last st
 | wind on land, solar, gas, batteries, hydrogen, GW | | 145, 540, 65, 16 | 138, 546, 71, 16, 2.0 |
 
 The fixed problem has 3 362 380 coordinates, 11 969 445 limits, β = 1.35e-3 (the coldness of the smaller sizes). Its smallest capacities are small: 1 020 of 1 721 gas units below 10 MW, 316 hydrogen stores below 1 MW. Start A runs (H61, line 2; k = 39, 2 500 rounds).
+
+**Rule for the 1 730 nodes** (X29, unchanged): with 20.4 rounds at 40 nodes, a 90 % quantile of at most 51 rounds is compatible with logarithmic growth, above 82 it fails.
