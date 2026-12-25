@@ -73,12 +73,18 @@ mutable struct Joint <: Centre
     time::Vector{Float64}                                 # seconds: matrices, solves, of the matrices: borders
 end
 plan(V::Joint) = V.pl
+"for every node the nearest one with a store, over lines and links (itself, if it has one): capacities at nodes without stores go with its block"
+function store_homes(d, nodes)
+    home = zeros(Int, d.N); home[nodes] .= nodes; near = [Int[] for _ in 1:d.N]; for (a, b) in Iterators.flatten((zip(d.bus0, d.bus1), zip(d.lbus0, d.lbus1))); push!(near[a], b); push!(near[b], a); end
+    front = sort(nodes); while !isempty(front); next_ = Int[]; for a in front, b in near[a]; home[b] == 0 && (home[b] = home[a]; push!(next_, b)); end; front = next_; end; return home
+end
 "region: store nodes per block; ntask: threads"
 function Joint(F::FreeSystem; region=4, separate=false, tol=1e-2, rel=0.1, lag=5, most=2000, ntask=Threads.nthreads())
     sys = F.R.sys; n, m = ncoord(sys.P), nlimit(sys.P); k = length(F.caps); lp = LocalPlan(sys, Polytope(sys.P.A, sys.P.a0, sys.P.c, zeros(m), F.P.beta)); C = Chain(lp, F.x0[1:n]; k=1, ntask); K = Cheap(C, sys, region)
     pl = bare_plan(F.P, [lp.pl.S.perm; n+1:n+k], [lp.pl.lperm; m+1:m+2k]); pos = invperm(lp.pl.lperm); st = lp.step; m0 = length(st.a0); all_ = [[(pos[a], v) for (a, v) in G] for G in F.lim]; gu = unique(all_); cu = [findfirst(==(G), gu) for G in all_]; all(a <= lp.mx for G in gu for (a, _) in G) || error("limits of step 1"); blocks = CapBlock[]; seen = Int[]
+    home = store_homes(F.R.d, unique(q.node for q in sys.lines))
     for Q in K.regions
-        who = K.stores[Q.o+1:Q.o+Q.tree.b]; nodes = unique(sys.lines[q].node for q in who); caps = [j for j in 1:k if F.caps[j].node in nodes]; append!(seen, caps); b = length(who); d = length(caps); cols = unique(cu[caps]); nc = b + length(cols)
+        who = K.stores[Q.o+1:Q.o+Q.tree.b]; nodes = unique(sys.lines[q].node for q in who); caps = [j for j in 1:k if home[F.caps[j].node] in nodes]; append!(seen, caps); b = length(who); d = length(caps); cols = unique(cu[caps]); nc = b + length(cols)
         g = vcat(K.g[Q.o+1:Q.o+b], gu[cols]); D = Dict.(g)
         shared = [(i, j, a, v * D[j][a]) for i in eachindex(g) for (a, v) in g[i] for j in 1:i if haskey(D[j], a)]
         push!(blocks, CapBlock(caps, reached(st, m0, g), g, cols, [findfirst(==(cu[j]), cols) for j in caps], shared, [(i, findfirst(==(F.caps[j].store), who), F.depth[j]) for (i, j) in enumerate(caps) if F.caps[j].store > 0],

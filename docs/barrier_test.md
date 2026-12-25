@@ -1221,3 +1221,16 @@ A constant error of a price sum is the same as a lower capital cost, so neither 
 - **Then** `fix_capacities.jl`: β = 4e-5·n/99 645, n the coordinates at fixed capacities.
 - *Prediction* (theory session, stated under X28): less than 2 hours at 1 730 nodes. *Good* if all three arrive.
 - **Found on the way:** at 40 nodes the rounds at these capacities need 33 iterations with blocks by coupling, against 17 to 20 in X26; so do the rounds of X17 at the capacities of E68. The capacities are the likely reason. No growth run starts before the theory session has looked at it.
+- **The 33 iterations, looked at by the theory session** on the end states: about 25 at accuracy 0.1, against 19 of X25's 40 nodes, so 1.3 times harder and of the same kind (exchanges over one or two steps between neighbouring places, now with batteries in them). Groups up to 32 stores give 20. *Go on* at 256 nodes with groups of at most 16; 32, then at all sizes, only if the seconds per round fall at 40 nodes; the steps for the choice of the groups by the solver rather than every 8th, if that is ready. *Prediction:* 33 to 50 iterations at 256 nodes with tol 0.03 (60 %); above 70 it is asked before the long run.
+- **H58, results:** the capacities arrive at both smaller sizes.
+
+| | 40 nodes | 256 nodes |
+|---|---|---|
+| steps; iterations | 56; 4 716 | 146; 19 497 |
+| seconds on 16 threads (without set-up) | 42 | 671 |
+| n/β, share of the cost | 1.493 % | 1.440 % |
+| cost above the lower bound of the prices | 4.45 % (2.85 n/β) | 4.23 % (2.82 n/β) |
+| wind on land, solar, gas, batteries, GW at 256 nodes | | 145, 540, 65, 16 |
+
+  The excess is over a lower bound that itself lies about one n/β below the optimum, so it is not comparable with the 2.8 to 3.0 % of E75, which refer to an LP.
+- **1 730 nodes: stopped in the set-up**, 9 nodes have no store at all (batteries and hydrogen below 1 MW are left out), but 11 wind and solar capacities. These now go with the block of the nearest node with a store (`store_homes`); on 40 nodes with three such nodes the solver arrives as before (38 steps, 1 615 iterations against 37 and 1 544). Repeated as H59.
