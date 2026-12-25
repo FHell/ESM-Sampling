@@ -1,0 +1,18 @@
+# Campaign H63 (docs/campaigns.md, row H63; docs/system/hpc.md)
+id = "H63"
+commit = "052e8cec99ceed0cbfb840a11fa056a8bd04e82c"
+created = "2026-12-25T07:43:07+01:00"
+code = "/p/projects/coen/esm/campaigns/H63/code"
+runs = "/p/tmp/hellmann/esm/runs/H63"
+archive = "/p/projects/coen/esm/archive/H63"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Why does the solver need 274 iterations at 1 730 nodes? (E76, X29)"
+design = "store_modes.jl on the last state of start A of H60 (256 nodes) and on a copy of H61's record at round 100 or shortly after (1 730 nodes): one solve as the run makes it, 300 iterations of Lanczos, steps 250-297: energy of the stores against its blocks; other blocks (threshold 0.002, groups of 16, 32, 64)."
+rules = "Expectations of the theory session in docs/barrier_test.md, before the data."
+list = "campaigns/H63/list.txt"
+inputs = "fixed problems of H58 and H61; runs/E76/modes/record_all_t24.jls: copy of the record of H61-t24-4160385_2, 07:42"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H63"
+submit = """In the pinned code: sbatch --array=1-2 -c 16 --mem=200G --time=6:00:00 hpc/jobs/cpu_array.sbatch H63 campaigns/H63/list.txt     # 4160547"""
+estimates = "Minutes at 256 nodes; one to two hours at 1 730."
+analysis = "run.log; matrices in runs/E76/modes/{n256,n1730} (README.txt there)"
+collect = "bash hpc/collect.sh H63"

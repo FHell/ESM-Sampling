@@ -1330,3 +1330,18 @@ Tables `campaigns/H60/scores_n40_t24.txt`, `scores_n256_t24.txt` (states every 5
 **Predictions for 1 730 nodes, before its first round** (theory session): 90 % quantile 25 to 40 rounds (60 %; earlier 50 to 80), 50 to 75 iterations (55 %). The seasonal patterns need the full 2 500 rounds.
 
 **Limits for 1 730 nodes, fixed before its first round** (theory session; replaces 51 and 82 as the deciding pair): with `tau=ends` and 19.1 rounds at 40 nodes, at most 48 rounds compatible, above 76 fails. `tau=lag` is reported beside it with 51 and 82; if the two verdicts differ, the result is open.
+
+### 1 730 nodes, the first 100 rounds: right, but 274 iterations per solve (E76, campaign H61, 07:40)
+| | 256 nodes (H60) | 1 730 nodes, rounds 1 to 100 |
+|---|---|---|
+| start: Newton steps, solves, seconds | 144, 352, 252 | 260, 584, 3 139 |
+| settling rounds accepted | 48 of 50 | 42 of 50 |
+| blocks for the stores | 562 | 3 528 for 3 684 stores, nearly all single |
+| iterations per round | 46 | 274 (150 to 400; 5 solves given up at the limit of 400) |
+| seconds per round | 1.1 (16 threads) | 25 (57 threads) |
+| accepted | 0.91 | 0.88 |
+| memory of the process | 6 GB | 137 GB |
+
+The prediction of 50 to 75 iterations is wrong. Rounds whose solve is given up are refused by the exact test: they cost time, the law is unharmed. At 25 s the 2 500 rounds take some 17 hours, within the limit, so the run goes on. *Guess:* with thousands of stores of a few MW each pair is coupled below the threshold of 0.02, but a zone of the grid with open lines shares one price, and all its stores together make a strong mode that no block of 16 can hold.
+
+**Test (campaign H63, `store_modes.jl`), expectations of the theory session before the data:** outliers of (blocks)⁻¹F at the upper end (75 %), at most 40 per step above 3 (60 %), one sign within a zone (70 %). If blocks with the threshold 0.002 and groups of 16, 32, 64 only bring 274 down to about 200, the modes are collective. The cure would then be a few vectors per step for whole zones on top of the blocks (used as deflation); nothing is built before the theory session has tried it on the exported matrices. At 40 nodes the lower threshold brings 36 to 27 iterations, groups of 32 to 23.
