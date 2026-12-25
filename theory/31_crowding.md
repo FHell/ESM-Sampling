@@ -16,7 +16,7 @@
 - **The whole year and grid together are no more crowded than their worst step or store** (§31.9): 4 to 6 at 40 nodes, 4 to 9 at 256, except for seasonal motions (reservoirs 194; the rest at most about 17 at 40 nodes, not settled at 256). Only limits *with a variable* count; with thinned levels the largest reservoir falls from about 235 to 22 (counted, §31.10).
 - **Long spells and finer steps** (§31.10): in a group only limits with a variable count (**Lemma 44**), 6 and 8 instead of 24 and 125. If levels get variables at a fixed distance in hours, finer steps add nothing to the bound from the levels.
 - **The rule the sampler uses is inside the theorem** (§31.11, refereed twice): a limit counts by how often the rule names it (**Theorems 45, 47**, Lemmas 46, 48). Counted with the implemented rule at 40 nodes, judged on a second run: crowding number of the worst reservoir 234 → 0.9, of the worst hydrogen store 8.0 → 1.2; pumped storage and batteries as before, about 1. Year and grid together: at least about 4 in every band of time scales and 8 at the worst single step, there from the dump limits (judged values are lower bounds; one run alone gives up to 8 and 28). At most 8 limits really named in a group, 7 in the spell with 125.
-- **A store's levels never crowd** (§31.16, Theorem 53, not refereed): with weights that follow the store's own random motion the crowding number of its levels is bounded by a constant, for any prices, size, length of the year and time step (computed: at most 1.2 in 56 cases, 2.5 in a search for the worst). Missing for the full use in Theorem 47: far limits in short valleys.
+- **A store's levels never crowd** (§31.16, Theorem 53, Lemma 54, not refereed): with weights that follow the store's own random motion the crowding number of its levels is bounded by a constant, for any prices, size, length of the year, time step and number of units at its node (computed: at most 1.5 in 56 cases, 2.5 in a search for the worst), and with the same weights the far limits count at most logarithms. For one store only the near limits in long spells are left of the conditions of Theorem 47.
 - *Open:* the seasonal part at 256 nodes; how rare states without small groups are; what finer time steps do to the groups; free loops.
 - **Solves stopped early** (§31.14, Prop. 50): with fixed coefficients an *absolute* error of one over the logarithm of the rounds costs a factor 2, at any size. The refusals they cause follow a formula, $\mathrm{erfc}(\varepsilon/2\sqrt{1+\alpha})$; per accepted round about one refusal in ten is the cheapest tolerance; with reflections it should be less, since a refusal turns the motion back.
 - **Reflections, shifts and all other exact moves** (§31.15, Prop. 51): with one plain round in 50 the bound, 200 times larger, holds for the whole sampler, whatever the other rounds do; in a toy that costs a few per cent. For linear costs only: *kinks of the cost that are not convex (stores with losses, without burning) are open*, since the plain round has them too.
@@ -617,7 +617,7 @@ $$\frac8\gamma\Big(e+p_b\big(\tfrac14+\tfrac1{2Z_0}\big)\Big).$$
 ## 31.16 The clock of a store
 Added 2026-12-25. *Question:* Lemma 48 weights a level by $1/\bar u$ (room in units of the largest change per step). The levels' part of $\lambda$ is then bounded only by how often a year the store could be emptied, hundreds of times for a battery. But the rule of 26 names a level again only when the estimated changes since the last named one have spread by about the room. Their spread per step is not the full power but $s$, $\frac1{s^2}=\frac1{\bar e_+^2}+\frac1{\bar e_-^2}$ with the mean rooms $\bar e_\pm$ of the two limits of the change: small if the store runs at full power or is idle. So the natural weight is
 $$\bar p_t=\min\Big(1,\ \frac{s_t^2}{\bar u_t^2}\Big),$$
-the share of its *own diffusion time* $\bar u^2$ that the level uses up in step $t$. Is $\lambda$ of one store bounded with these weights, for all sizes, lengths of the year and prices?
+the share of its *own diffusion time* $\bar u^2$ that the level uses up in step $t$. Is $\lambda$ of one store bounded with these weights, for all sizes, lengths of the year and prices? (Yes, see below; the final form of the weights is by cells, because of short valleys.)
 
 *Prediction, before the computation* (one store, power 1, level in $[0,E]$, free ends, cost $\sum c_td_t$, exact by recursion along the year; $E$ from 1 to 100, $T$ up to 3 200; prices flat, white noise, waves, random walks, each at strengths 0.3 to 10, and a search for the worst): with the new weights $\lambda\le3$ in every case tried (60 %); with $1/\bar u$ above 10 for flat prices at $E=100$ (70 %); with all weights 1 above 1 000 there (70 %).
 
@@ -632,33 +632,43 @@ $$\varrho^2\ \le\ 1-c_0\min\Big(1,\frac{s^2}{\sigma^2}\Big),\qquad c_0>0\text{ a
 
 *(c)* The chain $x'\to x\to x''$ is reversible with law $\mu$ and gap $1-\varrho^2$. The two-sided exponential law has Cheeger constant 1, and from points at a distance of at most $c\,\theta$ the next steps overlap by $\frac78$. So its conductance is at least $c\,\theta$ (Lovász and Simonovits) and its gap at least $c_0\theta^2$. $\square$
 
-**Theorem 53 (the levels of one store do not crowd).** *One store with linear costs $\sum_tc_td_t$, any prices, size, power and number of steps, start and end free or fixed. $s_t$: the smaller mean room of the change in step $t$. Give each level limit the weight*
-$$\bar p_t=\min\Big(1,\ \frac{s_t^2+s_{t+1}^2}{\bar u_t^2}\Big).$$
-*Then the crowding number of all its level limits is at most a number $C$.*
+**Weights by cells.** *Clock* of the store: $\Theta_t=\sum_{i<t}s_i^2$, $s_i$ the smaller mean room of the change in step $i$ (several units at the node, each with a linear cost: the sum of their squares). A level limit with mean room $\bar u_t\in[2^j,2^{j+1})$ belongs to the cell $(j,\lfloor\Theta_t/4^j\rfloor)$: same scale, and the same stretch of the clock, as long as the room squared. Its weight is $\bar p_t=1/N_t$, $N_t$ the number of limits (of this wall) in its cell. *Every cell has the total weight 1, however many steps it has.* (Where the room changes slowly this is the weight $s_t^2/\bar u_t^2$ above. A bottom that a store passes every day at full power gets a weight too.)
 
-*Proof.* The levels are a Markov chain in time, and each step has the form of Lemma 52. Let $q_t=\min(1,s_t^2/\sigma^2)$, $\sigma$ the smaller of the standard deviations before and after step $t$. Maximal correlations of a Markov chain multiply: $|\mathrm{Corr}(x_t,x_r)|\le e^{-\frac{c_0}2\sum_{t<i\le r}q_i}$. A log-concave room has $\mathrm{sd}\le$ mean, so $\sigma\le\bar u_t$, $\mathrm{Var}(y_t)\le1$ and $\bar p_t\le q_t+q_{t+1}$. For one wall, Schur's test with the weights $\sqrt{\bar p}$: $\lambda\le\max_t\sum_r\bar p_r\,|\mathrm{Corr}(x_t,x_r)|\le1+\frac{4(1+e^{c_0/2})}{c_0}$. Two walls: twice that. $\square$
+**Theorem 53 (the levels of one store do not crowd).** *One store with linear costs: any prices, size, power, number of steps and number of units at its node; start and end free or fixed. With the weights by cells the crowding number of all its level limits is at most a number $C$.*
+
+*Proof.* The levels are a Markov chain in time; a step with several units is a chain of steps of Lemma 52. $\sigma_t$: standard deviation of $x_t$. Four facts:
+1. $|\mathrm{Corr}(x_t,x_r)|\le e^{-R}$, $R=\frac{c_0}2\sum_i\min(1,s_i^2/\min(\sigma_{i-1},\sigma_i)^2)$ over the steps between (Lemma 52; maximal correlations of a Markov chain multiply).
+2. $|\mathrm{Cov}(x_t,x_r)|\le\min(\sigma_t^2,\sigma_r^2)$: $\mathbb E[x_r|x_t]$ has slopes in $[0,1]$, and the other way round.
+3. $\sigma_{i+1}^2\le\sigma_i^2+s_i^2$, in both directions of time: by 2, and since a log-concave room has a standard deviation of at most its mean, the change has at most $s_i$.
+4. $\sigma_t\le\bar u_t$, for the same reason.
+
+*A cell that is passed costs a factor.* Let $t$ have scale $j$, and let the clock run on by at least $4^j$ until $r$. Up to that point $\sigma_i^2\le4^{j+1}+4^j$ by 3 and 4, so the sum in 1 is at least $\frac15$: $R\ge\frac{c_0}{10}$.
+*One wall, Schur's test with the weights $\sqrt{\bar p}$:* $\lambda\le\max_t\sum_r\bar p_r|\mathrm{Cov}(y_t,y_r)|$. For $r$ of scale $j$ the covariance is, by 1, 2 and 4, at most $\min(K_j,e^{-R})$, $K_j=\min\big(\frac{2^{j+1}}{\sigma_t},\frac{\sigma_t}{2^j}\big)$. Of the cells of scale $j$ after $t$ the $n$-th has $R\ge\frac{c_0}{10}\lfloor\frac{n-1}2\rfloor$. So scale $j$ gives at most $CK_j(1+\ln\frac1{K_j})$, and the sum over $j$ is a number, since $K_j$ falls geometrically on both sides of $\sigma_t$. Two walls: twice that. $\square$
 
 - **In words:** a level that has moved, by its own random changes, as far as its room is wide has forgotten where it was. Changes that are forced (full power, or no profit) do not move the clock, and then the rule needs no new variable either.
-- *What it replaces:* "the levels' part of $\lambda$ is at most $T/\bar u$" of §31.11. The new bound contains neither the length of the year nor the time step nor the size. A constant factor $\kappa$ in the weights costs at most the same factor in $\lambda$.
-- *Several units at the store's node* (charging and discharging with losses, a generator; one linear cost each): the change is a chain of $n$ steps of the lemma, $s_t^2=\sum_is_{t,i}^2$, and $\lambda\le Cn$. (The spread between two units is at most $\sigma+\sum_is_{t,i}$, since each room has sd $\le$ mean.) The factor $n$ is probably not needed.
+- *What it replaces:* "the levels' part of $\lambda$ is at most $T/\bar u$" of §31.11. The new bound contains neither the length of the year nor the time step nor the size. A constant factor in the weights costs at most the same factor in $\lambda$.
+- *With the limits of power,* which always have a variable: Theorem 37 bounds their crowding number by a number ($\lambda\le2c_*$, §31.1), and together it is at most twice the sum.
+
+**Lemma 54 (far limits, with the same weights).** *Rule of 26 with $k,k_w,z^2$ of the order $\ln m$, assumptions as in Lemma 48, rooms between $m^{-C}$ and $m^C$ in units of the power. With the weights by cells the level limits satisfy condition 2 of Theorem 47 with $M\le C\,(\ln m)^4/\delta^2$ except with probability $m^{-p}$, for every path.*
+
+*Proof.* As for Lemma 48, with the clock instead of the time. All rooms of a state are at most $C\ln m$ times their means. Take levels whose true room is about $a$ and whose clocks differ by at most $a^2/L$, $L=C\ln^2m$: the spread of the estimated changes between them is at most $\big(\frac Ck\ln^2m\sum s_i^2\big)^{1/2}$, small against $a$. So a named one whose own variable is right up to a small factor implies all the others, *also on other days and if the level was far away in between*, and at most $C\ln m$ are named. A cell $Q$ of scale $j$ has at most $1+4^jL/a^2$ such stretches, and far means $a\ge\delta2^j$. So its named far limits contribute at most $\frac{CL\ln m}{\delta^4}\,4^{-j}\max_Qv^2$, summed over $a$. And $\max_Qv^2\le2\sum_{t\in Q}\frac{v_t^2}{N_t}+2\cdot4^j\sum_{i\in Q}\frac{(\Delta v_i)^2}{s_i^2}$, since the clock runs by at most $4^j$ in $Q$. Both parts are in $\bar G$; each step lies in at most one cell per scale, and there are at most $C\ln m$ scales. $\square$
+
+**So for one store two of the three numbers of Theorem 47 are bounded for good:** $\lambda\le C$ and $M\le C\,\mathrm{polylog}(m)/\delta^2$, with the same weights. The third is open: $\ell$, the number of *near* limits really named in a group. A large store that stays near empty for a long time may collect many (counted: 7 in the longest spell, §31.11). There the small scales relax fast by themselves, and the theorem does not use that.
 
 **Computed, one step** (`scripts/check_clock_step.py`: random log-concave $\alpha,\beta$ and prices and a search, 8 000 to 18 000 cases per seed, five seeds): smallest $(1-\varrho^2)/\min(1,s^2/\sigma^2)$ is **0.12**, the same at every size from 3 to 20; claim (a) holds with 0.47 in place of $\frac1{14}$.
 
 **Computed, whole stores** (`scripts/check_clock.jl`, power 1, crowding number of all level limits, exact):
 
-| prices, strength | $E$ | $T$ | clock | $1/\bar u$ | all weights 1 |
-|---|---|---|---|---|---|
-| flat | 3 | 800 | 0.41 | 1.2 | 1.8 |
-| flat | 10 | 800 | 0.26 | 2.6 | 13 |
-| flat | 30 | 3 200 | 0.21 | 6.4 | 97 |
-| flat | 100 | 3 200 | 0.13 | 13 | 660 |
-| random walk, 3 | 30 | 3 200 | 1.2 | 4.1 | 51 |
-| random walk, 3 | 100 | 3 200 | 1.1 | 3.5 | 46 |
-| waves, blocks, noise, one year's cycle, 0.3 to 10 (40 cases) | 3, 10 | 400 | at most 1.1 | at most 2.8 | at most 13 |
-| the worst found by search | 1, 3, 10 | 60 to 200 | **2.5**, 2.0, 1.9 | | |
+| prices, strength | $E$ | $T$ | cells | $s^2/\bar u^2$ | $1/\bar u$ | all weights 1 |
+|---|---|---|---|---|---|---|
+| flat | 30 | 3 200 | 0.8 | 0.21 | 6.4 | 97 |
+| flat | 100 | 3 200 | 0.4 | 0.13 | 13 | 660 |
+| random walk, 3 | 30 | 3 200 | 1.2 | 1.2 | 4.1 | 51 |
+| random walk, 3 | 100 | 3 200 | 1.2 | 1.1 | 3.5 | 46 |
+| full cycle every day, 10 | 10 | 3 200 | 1.0 | | | |
+| waves, blocks, noise, random walks, one year's cycle, 0.3 to 10 (40 cases) | 3, 10 | 400 | at most 1.5 | at most 1.1 | at most 2.8 | at most 13 |
+| the worst found by search | 1, 3, 10 | 60 to 200 | **2.5**, 2.0, 1.7 | 2.5, 2.0, 1.9 | | |
 
-*Predictions:* at most 3 with the clock: right. Above 10 with $1/\bar u$ at $E=100$: right (13). Above 1 000 with all weights 1: **wrong** (660; the year is shorter than the $E^2$ steps such a store needs to forget).
-
-**What is still missing.** Theorem 47 needs small $\lambda$ *and* that far limits really named count little (condition 2) *with the same weights*. Lemma 48 shows the second for the weights $1/\bar u$, larger than the clock's. With the clock's weights its proof goes through where the level stays at one scale while the clock runs. It fails for **valleys**: a store that is emptied and filled again at full power every day passes the bottom quickly, the clock hardly moves, but the rule still names a limit there. (Once per scale and clock window: a named one implies the others at the same height, on all days of the window.) The weights must allow for that, for instance with $\frac1{N_t}$ added, $N_t$ the number of steps within the same clock window whose mean room is at most $2\bar u_t$. I expect that Theorem 53 survives this, since these weights add at most a constant per scale and window; not proved.
+*Predictions:* at most 3 with $s^2/\bar u^2$: right. With cells at most 3 in the cases of the table and 5 in the search (made before that run): right. Above 10 with $1/\bar u$ at $E=100$: right (13). Above 1 000 with all weights 1: **wrong** (660; the year is shorter than the $E^2$ steps such a store needs to forget).
 
 **Limits.** One store at given prices; in the whole system the prices respond, and stores influence each other (measured in §31.11: with the weights of the real rule the worst single store has 1.2 to 1.3). A closed year is covered for a given start level only. Kinks without burning are not covered. Not refereed.
