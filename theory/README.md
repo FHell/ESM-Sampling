@@ -135,7 +135,8 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/extract_capacity_record.jl`, `scripts/check_stiff_directions.py DIR` | 27 §27.10: stiff directions in the records of H57 | 1 min |
 | `scripts/check_learned_direction.py DIR` | 30 §30.11: the stiff direction of the capacities learned from a run, without names | 10 s |
 | `scripts/check_crowding_toys.py wall\|balance\|store` | 31: one flat limit, units under one balance, one store, all exact on a grid | 2 s, 2 s, 25 s |
-| `scripts/check_crowding.jl grid\|stores PROBLEM A B` | 31 §31.4: crowding number and relaxation of its direction from two saved runs; the problem file must be the one of the runs | 25 to 50 s |
+| `scripts/check_crowding.jl grid\|stores PROBLEM A B` | 31 §31.4: crowding number and relaxation of its direction from two saved runs; `near=0.1`: limits that bind together (§31.6); the problem file must be the one of the runs | 25 to 50 s |
+| `scripts/check_typical_tilts.py T E PRICE SAMPLES s1 s2 ..` | 31 §31.6: norm of the crowding operator of one store at the tilts that occur, against the worst one | 2 to 10 s |
 | `scripts/check_tilt_store.py` | 29 §29.11: why a push towards full or empty is no far start for the seasonal contrast | 1 s |
 | `scripts/check_regions.py DIR [CHOSEN_ON] [soft] [bound] [few]` | 18 §18.5: iterations with regions by hops and by coupling; what the slow directions are; how few steps the choice needs | 10 s to 10 min |
 | `scripts/check_hard_steps.py DIR [CHOSEN_ON]` | 18 §18.6: groups of stores plus an exact solve for all stores in the few hard steps | 1 to 6 min |

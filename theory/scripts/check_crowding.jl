@@ -1,9 +1,10 @@
 # The crowding number of a real run (theory/31): largest eigenvalue of the covariances of the relative rooms y_a = (room of limit a) / (its mean), over the limits of one store (the year), of one step (the grid), and all.
 # Two independent runs: the direction from run A is judged on run B and the other way round ("judged"); the eigenvalue of one run alone is too large by noise ("raw").
-#   julia --project=. -t 4 check_crowding.jl grid|stores PROBLEM.jls STATES_A.f32 STATES_B.f32 [every=1: every Nth step]      (grid: 1 min at 40 nodes; the first 20 % of the states are left out)
+#   julia --project=. -t 4 check_crowding.jl grid|stores PROBLEM.jls STATES_A.f32 STATES_B.f32 [every=1: every Nth step] [near=0: see NEAR below]      (grid: 1 min at 40 nodes; the first 20 % of the states are left out)
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, Statistics, LinearAlgebra, Printf, SparseArrays; const BR = Barrier; BLAS.set_num_threads(1)
 function states(f, n); K = filesize(f) ÷ 4n; X = Matrix{Float32}(undef, n, K); read!(f, X); return X[:, ceil(Int, 0.2K)+1:K]; end
 "relative rooms (states x limits) of a set of limits; each run about its own mean, over the common mean. centre: levels of one store, averaged over the exact draw that shifts them all together (uniform between the first limits met)"
+const NEAR = Ref(0.0)      # near=0.1: instead of the relative rooms the events "room below 0.1 of its mean", over the root of their probability (theory/31 par. 31.6: limits that bind together)
 function rel(At, a0, X, KA, set; centre=false)
     K = size(X, 1); Y = zeros(Float32, K, length(set)); rv, nz = rowvals(At), nonzeros(At)
     for i in eachindex(set)
@@ -13,21 +14,22 @@ function rel(At, a0, X, KA, set; centre=false)
         up = [nz[first(nzrange(At, a))] > 0 for a in set]; for k in 1:K; lo = minimum(@view Y[k, up]); hi = minimum(@view Y[k, .!up]); h = (hi - lo) / 2; for i in eachindex(set); Y[k, i] += up[i] ? h : -h; end; end
     end
     for i in eachindex(set)
-        y = @view Y[:, i]; mu = sum(y) / K; mu > 0 || (y .= 0; continue); a = @view y[1:KA]; b = @view y[KA+1:K]; a .= (a .- mean(a)) ./ mu; b .= (b .- mean(b)) ./ mu
+        y = @view Y[:, i]; mu = sum(y) / K; mu > 0 || (y .= 0; continue)
+        if NEAR[] > 0; y .= y .< NEAR[] * mu; mu = sqrt(sum(y) / K); mu > 0 || continue; end; a = @view y[1:KA]; b = @view y[KA+1:K]; a .= (a .- mean(a)) ./ mu; b .= (b .- mean(b)) ./ mu
     end
     return Y
 end
 gram(Y) = (G = zeros(Float32, size(Y, 1), size(Y, 1)); BLAS.syrk!('U', 'N', 1f0, Y, 0f0, G); Float64.(Symmetric(G, :U)))
 function eig2(G, KA)
     r = Float64[]; j = Float64[]; K = size(G, 1)
-    for (p, q) in ((1:KA, KA+1:K), (KA+1:K, 1:KA)); E = eigen(Symmetric(G[p, p]), length(p):length(p)); w = E.vectors[:, 1]; push!(r, E.values[1] / length(p)); push!(j, sum(abs2, G[q, p] * w) / E.values[1] / length(q)); end
+    for (p, q) in ((1:KA, KA+1:K), (KA+1:K, 1:KA)); E = eigen(Symmetric(G[p, p]), length(p):length(p)); w = E.vectors[:, 1]; v = E.values[1]; push!(r, v / length(p)); push!(j, v > 1e-9 ? sum(abs2, G[q, p] * w) / v / length(q) : 0.0); end      # 0: a group that never comes near a limit
     return mean(r), mean(j)
 end
 "autocorrelation time (in kept states) of the direction found on one run, seen on the other: mean of both ways, window 5 tau"
 function tau2(G, KA)
     K = size(G, 1); t = Float64[]
     for (p, q) in ((1:KA, KA+1:K), (KA+1:K, 1:KA))
-        w = eigen(Symmetric(G[p, p]), length(p):length(p)).vectors[:, 1]; y = G[q, p] * w; y .-= mean(y); n = length(y); v = sum(abs2, y) / n; s = 1.0
+        w = eigen(Symmetric(G[p, p]), length(p):length(p)).vectors[:, 1]; y = G[q, p] * w; y .-= mean(y); n = length(y); v = max(sum(abs2, y) / n, 1e-300); s = 1.0
         for l in 1:n÷4; s += 2sum(y[i] * y[i+l] for i in 1:n-l) / (n - l) / v; l >= 5max(s, 1) && break; end; push!(t, max(s, 1))
     end
     return mean(t)
@@ -54,4 +56,5 @@ function main(what, fp, fa, fb, every)
         println("largest: ", join([@sprintf("%s %.1f (sum %.0f, %.0f h, %.0f MW)", o.name, o.jud, o.sum, o.hours, o.k) for o in sort(res, by=o -> -o.jud)[1:min(8, end)]], "; "))
     end
 end
-main(ARGS[1:4]..., length(ARGS) > 4 ? parse(Int, split(ARGS[5], "=")[2]) : 1)
+opt(k, v) = (z = filter(startswith(k * "="), ARGS); isempty(z) ? v : parse(typeof(v), split(z[1], "=")[2])); NEAR[] = opt("near", 0.0)
+main(ARGS[1:4]..., opt("every", 1))

@@ -10,7 +10,8 @@
 - **Theorem 37:** the same for lines in a tree with limits that speak more quietly, and for *one store with any prices, any size, any length of the year and any number of units per step*, if the level limits get no variable at all: $\Lambda\le67$. This counts rounds with an exact second step.
 - **On the real system the number tells slow from fast.** It is computed from variances alone and orders the measured relaxation times: 0.7 → 14 to 36 rounds, around 5 → 80 to 140, 25 to 200 → 400 to 1 100. It finds by itself, without names, the one direction for which the sampler has a separate draw (the shift of a reservoir: 230).
 - **It found something the capacity scores do not show:** hydrogen levels slow down with finer time steps, at daily steps 120 rounds, at 3 hours 300 to 860. The cure exists, is exact and knows no names: skip implied level limits ([26](26_skipping_walls.md)), 860 → 44 rounds.
-- *Open:* meshed grids and several stores together; a bound that ignores what practically never happens (worst tilts, idle limits), without which a mesh cannot be treated; kinks.
+- **Leaving out what practically never happens** (§31.6, not refereed yet): the norm at the actual law is bounded, up to logarithms, by two measurable numbers, the crowding number $\lambda$ and *how many limits bind together*; idle limits count by closeness only. On the real runs the second is about 1. For a full theorem one step is missing, a conjecture: that both do not grow under the tilts that occur. For one store they fall.
+- *Open:* that conjecture; bounds on the two numbers for meshed grids and several stores; kinks.
 
 ## 31.1 Information that arrives gradually
 $\pi\propto e^{-V}1_P$, $V$ convex, $P=\{u_a(x)\ge0,\ a=1..m\}$ without lines. Given $x$, let $r_a(s)$, $s\ge0$, be independent Gamma processes: $r_a(s)\sim\mathrm{Gamma}(s,\text{rate }u_a(x))$, jumps of size $z$ at rate $e^{-zu_a}dz/z$. At $s=k$ this is the variable of a round (08 §8.3). The law of $x$ given $r(s)=r$ is
@@ -103,4 +104,56 @@ And at capacities of H39: daily, without pairs 117, with random pairs in time at
 ## 31.5 What follows
 1. **A way to find missing moves that knows no unit types** (30 §30.11). Compute $\lambda$ per store, per step, for any group of limits. Where it is far above the rest, the rounds are slow, and its eigenvector says in which direction. Then either draw that direction separately or let those limits speak less. The shift of reservoirs would have been found this way.
 2. **At hourly steps skip implied level limits.** The rule of 26 is exact, makes no use of names, and is the practical form of what Theorem 37 asks for. It was put aside because it gained only 1.9 on the slowest store and nothing on the capacity scores at 3 hours (30 rounds instead of 26), for 1.3 times the time per round (E65). For the levels of hydrogen it gains 20; those of pumped storage took 67 rounds instead of 44. The random pairs in time do as well but are balanced by gas, a name.
-3. **Next in theory:** (i) a version of Theorem 35 for bounded functions that ignores rare tilts *and* rare states, first for one store with all level limits, where the answer is known; (ii) with it, responses on a mesh, first lossless networks without voltage law; (iii) skipped limits as in 26 inside Theorem 37; (iv) the loop of the cyclic year.
+3. **Next in theory:** (i) ~~a version of Theorem 35 for bounded functions that ignores rare tilts and rare states~~ done up to one conjecture, §31.6; (ii) with it, responses on a mesh, first lossless networks without voltage law; (iii) skipped limits as in 26 inside Theorem 37; (iv) the loop of the cyclic year.
+
+## 31.6 Leaving out what practically never happens
+Added 2026-12-25, after the review; *not refereed*. Aim: a bound that uses the law as it is, not every tilt, and in which idle limits do not count.
+
+**Theorem 38 (the norm from two measurable numbers).** *Let $\pi$ be log-concave in $n$ dimensions with $m$ limits, $\bar u_a$ the mean rooms, $\lambda$ the crowding number, $0<\delta<1$. Let $\Gamma_\delta$ be the best constant in $\mathrm{Var}\sum_a\varphi_a(u_a)\le\Gamma_\delta\sum_a\mathrm{Var}\varphi_a(u_a)$ for functions $\varphi_a$ that vanish where $u_a>\delta\bar u_a$. Then, with a universal $C$,*
+$$\|K_0\|\ \le\ C\Big(\Gamma_\delta+\frac{\ln n\,\ln^2m}{\delta^2}\,\lambda+1\Big).$$
+*Proof.* $K_0=AA^*$; bound $\mathrm{Var}F$, $F=Ah$, for $|h|=1$. Cut at $Z_a=\frac{2\ln m}{\delta\bar u_a}$.
+*Soft part, $z\le Z_a$.* $F_a$ has the derivative $F_a'=-\int_0^{Z_a}h_a\frac{e^{-zu_a}}{\sqrt{\mathbb Ee^{-zu_a}}}dz$, so $F_a'^2\le\frac{Z_a^2}2\int\frac{dz}z\frac{h_a^2e^{-zu_a}}{\mathbb Ee^{-zu_a}}$. Klartag (2023): $\mathrm{Var}F\le C\ln n\;\mathbb E\nabla F^\top\Sigma\nabla F=C\ln n\;\mathbb E\sum_{ab}F_a'F_b'\,\mathrm{Cov}(u_a,u_b)\le C\ln n\,\lambda_{\max}\big[Z_aZ_b\mathrm{Cov}(u_a,u_b)\big]\cdot\frac12$, and the matrix is $\big(\frac{2\ln m}\delta\big)^2$ times that of $\lambda$.
+*Hard part, $z>Z_a$, where $u_a>\delta\bar u_a$.* $\mathbb E[e^{-2zu_a};u_a>\delta\bar u_a]\le e^{-z\delta\bar u_a}\mathbb Ee^{-zu_a}$, so its norm is at most $|h_a|/m$ per limit, together $m^{-1/2}$.
+*Hard part, where $u_a\le\delta\bar u_a$.* At most $\Gamma_\delta$ times the sum of the single variances. These are at most $C|h_a|^2$: the operator of one limit has norm at most $8.4$ (§31.2), and removing the mean costs $\int_{Z_a}\frac{dz}z\mathbb Ee^{-zu_a}\le C$, since $P(u_a\le t\bar u_a)\le Ct$ for log-concave rooms. $\square$
+
+- **So $\lambda$ was the right number after all, together with a second one:** $\Gamma_\delta$, *how many limits bind together*. The example of the review ($p^2$ copies of the wall of a nearly full store) has $\lambda\approx2$ and $\Gamma_\delta=p^2$.
+- The powers of the logarithm are useless as numbers.
+
+**Theorem 39 (rare events, idle limits).** *Name some limits idle, with cuts $Z_a$. Let $K^{\rm cut}$ be $K$ without the jumps $z>Z_a$ at idle limits, $s_0=1/\Lambda$,*
+$$q_1=s_0\sum_{a\ \rm idle}\mathbb E\int_{Z_a}^\infty e^{-zu_a}\frac{dz}z,\qquad q_2=P\big(\|K^{\rm cut}_{s,r(s)}\|>\Lambda\text{ for some }s\le s_0\big).$$
+*Then for $k\ge1/\Lambda$ and $f$ with values in an interval of length 1:* $\ \mathbb E\mathrm{Var}(f|r(k))\ge\frac1{k\Lambda}\big(\frac1e\mathrm{Var}f-q_1-q_2\big)$.
+*Proof.* A jump changes the mean of $f$ by at most 1, so the idle jumps cost at most $\sum\int\frac{dz}z\mathbb E_se^{-zu_a}$ per unit of $s$. **Its mean over $r(s)$ is the value under $\pi$ itself**, whatever the tilts. Stop at the first violation, as in §31.1. $\square$
+
+- *For idle limits only the soft part is left:* they enter Theorem 38 through $\lambda$ alone, with $1/Z_a$, the room practically reached (up to a logarithm), in place of $\delta\bar u_a$. The weight of a limit is $(\text{spread}/\text{nearest room})^2$. That is the weighting by closeness that §31.3 needed.
+
+**What is still missing: the norm along the process.** Theorem 38 speaks about $\pi$ and holds for each tilted law with its own $\lambda$ and $\Gamma_\delta$. Needed: that these do not grow for the tilts that occur. *Computed* for one store with all level limits (`scripts/check_typical_tilts.py`: state from $\pi$, $r_a\sim\mathrm{Gamma}(s,u_a)$, norm exact; median and largest of 6 to 10 draws):
+
+| case | $s=0$ | 0.05 | 0.1 | 0.2 | worst tilt known |
+|---|---|---|---|---|---|
+| $T=20$, $E=4$, flat price | 4.2 | 3.6, 3.8 | 3.2, 3.4 | 2.7, 2.8 | 17 |
+| $T=40$ | 4.4 | 3.9, 4.0 | 3.4, 3.6 | 2.8, 2.9 | 32 |
+| $T=80$ | 4.6 | | 3.4, 3.6 | 2.7, 2.9 | 64 |
+| $T=40$, $E=6$ | 7.1 | 5.8, 5.9 | 4.8, 5.0 | | 38 |
+| $T=40$, $E=4$, random prices of size 3 | 3.0 | 2.8, 3.1 | 2.5, 2.8 | 2.1, 2.4 | 32 |
+
+**At the tilts that occur the norm falls.** So the worst case of Theorem 35 is an artefact of the proof here, and one may expect
+
+> **Conjecture.** For log-concave laws $\|K^{\rm cut}_{s,r(s)}\|\le\mathrm{polylog}(m)\,\|K_0^{\rm cut}\|$ for $s\le1/(\|K_0^{\rm cut}\|\,\mathrm{polylog}(m))$, except with small probability. Then **the rounds are at most $k\,(\lambda+\Gamma_\delta)$ times powers of logarithms, for every network, with both numbers taken from the law itself.**
+
+If all limits are soft, the jumps are many and small, the process is a Gaussian observation of the rooms with a constant metric, and the statement is of the kind that Klartag and Lehec prove on the way to the conjecture of Kannan, Lovász and Simonovits (from memory). New are the hard jumps: one of them can change a covariance by a constant factor. In full strength the conjecture contains that open problem; with powers of logarithms it does not look out of reach.
+
+**In time.** *For a whole grid with an open year, let $\rho_j$ be the largest correlation between a function of all levels at one moment and one of all levels $j$ steps later. Then $\|K\|\le\big(3+2\sum_{j\ge1}\rho_j\big)\max_t\|K_t\|$, $K_t$ the operator of the limits of step $t$ alone.* (Limits of steps $t$, $t'$ are functions of the variables of these steps, which are independent given the levels between; Schur's test on the matrix of norms.) So a year is as crowded as its worst step times the memory of its stores. This replaces the *window* of 24, Theorem 21, by a step, and its condition by a sum.
+
+**Measured: limits do not bind together, except those of a reservoir through its common shift,** which has a draw of its own (H60, near-optimal capacities; events "room below $\delta\bar u_a$", divided by the root of their probability; largest eigenvalue of their covariances, judged as in §31.4; independent limits give just under 1):
+
+| | $\delta$ | median | largest |
+|---|---|---|---|
+| one step, 40 nodes | 0.1 | 0.95 | 2.6 |
+| one step, 256 nodes | 0.1 | 0.95 | 1.3 |
+| one step, 40 nodes | 0.3 | 1.8 | 4.6 |
+| levels of one store over the year, 40 and 256 nodes: batteries, pumped storage, hydrogen | 0.1 | 0.2 to 0.8 | 1.0 |
+| reservoirs, 40 and 256 nodes | 0.1 | 6.6, 3.6 | **307, 317** |
+| reservoirs, after averaging over the shift | 0.1 | 0.0 | 1.0, 1.9 |
+
+- *Prediction before the data:* median at most 5, largest at most 15 at both sizes: right.
+- *Limits of the measurement:* 352 states per run show a common direction only if its value is above about 3 (40 nodes) or 6 (256 nodes) per step. Events tell less than all functions near the wall. And it is a statement about $\pi$, not about tilts.
