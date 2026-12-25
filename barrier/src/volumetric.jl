@@ -12,7 +12,7 @@
 
 abstract type Centre end                                 # what `solve` and `weighted_centre` work on: `Centring`, and with free capacities `Joint` (capacity.jl)
 mutable struct Centring <: Centre
-    C::Chain; K::Union{Nothing,Cheap}; B::Matrix2; n::Int
+    C::Chain; K::Union{Nothing,Cheap}; B::Union{Matrix2,Year}; n::Int
     tol::Float64; rel::Float64; lag::Int; most::Int       # error of a solve in the norm of its matrix; in the steps also relative to the solution; iterations the estimate looks back; most iterations
     on::Vector{Bool}                                      # does the limit take part? Those that others imply are better left out (`implied`): they then get the weight 1e-9
     R::Vector{Float64}; z::Vector{Float64}; q::Vector{Float64}; Aq::Vector{Float64}; h::Vector{Float64}
@@ -22,7 +22,7 @@ mutable struct Centring <: Centre
 end
 function Centring(C::Chain, sys; region=4, tol=C.loc === nothing ? 1e-3 : 1e-2, rel=0.1, lag=C.loc === nothing ? 1 : 3, most=1000, on=ones(Bool, length(C.u)))
     all(s -> s.kink == 0, sys.lines) || error("Centring: a form with kinks is not log-concave")
-    n, m = length(C.x), length(C.u); return Centring(C, C.loc === nothing ? nothing : Cheap(C, sys, region), Matrix2(C.pl), C.ntask, tol, rel, lag, most, on, zeros(n), zeros(n), zeros(n), zeros(m), zeros(m), Int[], 0, 0, 0, (NaN, NaN), zeros(2))
+    n, m = length(C.x), length(C.u); return Centring(C, C.loc === nothing ? nothing : Cheap(C, sys, region), product(C.pl), C.ntask, tol, rel, lag, most, on, zeros(n), zeros(n), zeros(n), zeros(m), zeros(m), Int[], 0, 0, 0, (NaN, NaN), zeros(2))
 end
 plan(V::Centring) = V.C.pl
 "A'diag(h) A and what the solves need of it"
@@ -54,7 +54,7 @@ A'p = beta c within `dual` of the sum of the sizes of its terms at every coordin
 show(step, (; x, u, s, p, ap, ad, dual, b)): called after every step, b the last right-hand side, the matrix still that of the step.
 """
 function weighted_centre(V::Centre, g, x, s, p; tol=0.3, dual=0.01, hot=10.0, most=200, show=(_...) -> nothing)
-    pl = plan(V); nt = V.n; m, n = length(s), length(x); x, s, p = copy(x), copy(s), copy(p); u, e, dx, D = zeros(m), zeros(m), zeros(n), zeros(n); B1 = Matrix2(pl, V.B.cp, V.B.ci, abs.(V.B.cv))
+    pl = plan(V); nt = V.n; m, n = length(s), length(x); x, s, p = copy(x), copy(s), copy(p); u, e, dx, D = zeros(m), zeros(m), zeros(n), zeros(n); B1 = absolute(V.B)
     u_!() = (rows!(u, V.B, x, nt); u .+= pl.a0); left!() = (columns!(e_, V.B, p, nt); columns!(D, B1, p, nt); maximum(j -> abs(pl.bc[j] - e_[j]) / (abs(pl.bc[j]) + D[j]), 1:n)); e_ = zeros(n); b = dx
     long(v, dv) = min(1.0, 0.95 / max(1e-9, maximum(a -> -dv[a] / v[a], 1:m))); u_!()
     for step in 1:most

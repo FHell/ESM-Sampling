@@ -23,27 +23,48 @@ function compact(a::Aff, n)
     return Aff(copy(s.nzind), copy(s.nzval), a.c)
 end
 dense(a::Aff, n) = Vector(sparsevec(a.i, a.v, n))
+"Many affine functions in four vectors: a system has millions, and two small arrays for each take several times the numbers in them."
+struct Affs <: AbstractVector{Aff}
+    p::Vector{Int}; i::Vector{Int}; v::Vector{Float64}; c::Vector{Float64}      # function j: entries p[j] to p[j+1]-1
+end
+Affs() = Affs([1], Int[], Float64[], Float64[])
+Base.size(A::Affs) = (length(A.c),)
+Base.getindex(A::Affs, j::Int) = (r = A.p[j]:A.p[j+1]-1; Aff(A.i[r], A.v[r], A.c[j]))
+Base.push!(A::Affs, a::Aff) = (append!(A.i, a.i); append!(A.v, a.v); push!(A.p, length(A.i) + 1); push!(A.c, a.c); A)
+Base.empty!(A::Affs) = (resize!(A.p, 1); empty!(A.i); empty!(A.v); empty!(A.c); A)
+"gives the memory back that `push!` has kept for more"
+tight!(A::Affs) = foreach(v -> sizehint!(v, length(v)), (A.p, A.i, A.v, A.c))
+"Their matrix (functions x coordinates); in every function the coordinates ascend, each once (`compact`)."
+function matrix(A::Affs, n)
+    cp = zeros(Int, n + 1); cp[1] = 1; for i in A.i; cp[i+1] += 1; end; cumsum!(cp, cp); at = copy(cp); rows = zeros(Int, length(A.i)); v = zeros(length(A.i))
+    for j in eachindex(A), z in A.p[j]:A.p[j+1]-1; q = at[A.i[z]]; at[A.i[z]] += 1; rows[q] = j; v[q] = A.v[z]; end
+    return SparseMatrixCSC(length(A), n, cp, rows, v)
+end
 
 mutable struct Builder
     scale::Vector{Float64}; step::Vector{Int}; couples::Vector{Bool}; pos::Vector{NTuple{2,Float64}}
-    lim::Vector{Aff}; kind::Vector{Symbol}; width::Vector{Float64}
-    cost::Vector{Aff}
-    q::Dict{Symbol,Vector{Aff}}                           # physical quantities by name
+    lim::Affs; kind::Vector{Symbol}; width::Vector{Float64}      # lim: compact
+    cost::Affs; paid::Vector{Float64}                     # paid: what `settle!` has taken out of cost, per coordinate
+    q::Dict{Symbol,Affs}                                  # physical quantities by name
     stores::Vector{Vector{Int}}                           # the level coordinates of every store
     lines::Vector{StoreLines}                             # what the pairs in time need (pairs.jl)
     hours::Float64                                        # per step
 end
-Builder(hours=HOURS) = Builder(Float64[], Int[], Bool[], NTuple{2,Float64}[], Aff[], Symbol[], Float64[], Aff[], Dict{Symbol,Vector{Aff}}(), Vector{Int}[], StoreLines[], hours)
+Builder(hours=HOURS) = Builder(Float64[], Int[], Bool[], NTuple{2,Float64}[], Affs(), Symbol[], Float64[], Affs(), Float64[], Dict{Symbol,Affs}(), Vector{Int}[], StoreLines[], hours)
 
 function var!(B, scale; step=1, couples=false, pos=(0.0, 0.0))
     push!(B.scale, scale); push!(B.step, step); push!(B.couples, couples); push!(B.pos, pos)
     return Aff([length(B.scale)], [1.0], 0.0)
 end
 "a >= 0; width: the typical size of the distance"
-limit!(B, a, kind, width) = (push!(B.lim, a); push!(B.kind, kind); push!(B.width, width); a)
+limit!(B, a, kind, width) = (push!(B.lim, compact(a, length(B.scale))); push!(B.kind, kind); push!(B.width, width); a)
 box!(B, a, hi, kind) = (limit!(B, a, Symbol(kind, :_lo), hi); limit!(B, hi - a, Symbol(kind, :_hi), hi))
 pay!(B, a, price) = push!(B.cost, (price * B.hours) * a)
-note!(B, name, a) = push!(get!(() -> Aff[], B.q, name), a)
+note!(B, name, a) = push!(get!(Affs, B.q, name), a)
+"The costs so far as numbers per coordinate, added up in their order; their constants are left out."
+function settle!(B)
+    append!(B.paid, zeros(length(B.scale) - length(B.paid))); for z in eachindex(B.cost.i); B.paid[B.cost.i[z]] += B.cost.v[z]; end; empty!(B.cost); return B.paid
+end
 islevel(kind) = startswith(String(kind), "level")
 
 "A system: the polytope (weights b: see `weigh`), an elimination order, and what the runs record. obs: name => affine function."
@@ -53,7 +74,7 @@ struct System
     T::Int
     order::Vector{Int}
     kind::Vector{Symbol}; width::Vector{Float64}; scale::Vector{Float64}
-    q::Dict{Symbol,Vector{Aff}}
+    q::Dict{Symbol,Affs}
     obs::Vector{Pair{String,Aff}}
     alt::Vector{Vector{Float64}}                          # costs whose LP optima are the far-apart starts
     stores::Vector{Vector{Int}}
@@ -62,13 +83,12 @@ end
 
 "alt: the altered costs of the starts A and B, affine."
 function finish(B::Builder, name, T, obs, alt; beta=2e-4, dissection=false)
-    n = length(B.scale); L = [compact(a, n) for a in B.lim]
-    A = sparse(reduce(vcat, [fill(r, length(a.i)) for (r, a) in enumerate(L)]), reduce(vcat, [a.i for a in L]), reduce(vcat, [a.v for a in L]), length(L), n)
-    P = Polytope(A, [a.c for a in L], dense(total(B.cost), n), fill(2.0, length(L)), beta)
+    n = length(B.scale); m = length(B.lim); foreach(tight!, values(B.q)); A = matrix(B.lim, n); P = Polytope(A, B.lim.c, settle!(B), fill(2.0, m), beta)
+    dissection || (order = time_order(Neighbours(A, B.lim.p, B.lim.i), B.step, B.couples); return System(name, P, T, order, B.kind, B.width, B.scale, B.q, [k => compact(a, n) for (k, a) in obs], [dense(a, n) for a in alt], B.stores, B.lines))
     adj = coordinate_graph(A)
     cands = [time_order(adj, B.step, B.couples)]
-    dissection && push!(cands, time_order(adj, B.step, B.couples, [p[i] for i in 1:2, p in B.pos]))
-    order = length(cands) == 1 ? cands[1] : cands[argmin([op_counts(analyse(adj, o)).directions for o in cands])]
+    push!(cands, time_order(adj, B.step, B.couples, [p[i] for i in 1:2, p in B.pos]))
+    order = cands[argmin([op_counts(analyse(adj, o)).directions for o in cands])]
     return System(name, P, T, order, B.kind, B.width, B.scale, B.q, [k => compact(a, n) for (k, a) in obs], [dense(a, n) for a in alt], B.stores, B.lines)
 end
 "The shift of every store's whole level path, all other coordinates held (charge, release, units: unchanged)."

@@ -98,10 +98,11 @@ at(prof, t) = isempty(prof) ? 1.0 : prof[t]
 "The joint energies of a region's columns in step t: g'H g - |L^-1 A'H g|^2; true if they came from the full answers instead, which also gives V.Y where cg.jl has K.Y"
 function joint_block!(V::Joint, B::CapBlock, t, X)
     C, lp = V.C, V.K.lp; st = lp.step; m0, nx = length(st.a0), lp.nx; ou = (t - 1) * lp.mx; Lx = (C.loc::Local).steps[t].Lx; F = view(B.F, :, :, t); nc = length(B.g); b = nc - length(B.who); worst = !isempty(V.K.Y[t]); h(a) = @inbounds C.r[ou+a]^2 / C.q[ou+a]
+    Ap, Ai, Av = st.Ap, st.Ai, st.Av
     if !worst
         Z = zeros(length(B.rows), nc); gg = zeros(nc); fill!(X, 0.0)
         @inbounds for q0 in 0:NB:nc-1
-            nq = min(NB, nc - q0); for q in 1:nq, (a, g) in B.g[q0+q]; a <= m0 || continue; e = h(a) * g; for z in st.Ap[a]:st.Ap[a+1]-1; X[q, st.Ai[z]] += e * st.Av[z]; end; end
+            nq = min(NB, nc - q0); for q in 1:nq, (a, g) in B.g[q0+q]; a <= m0 || continue; e = h(a) * g; for z in Ap[a]:Ap[a+1]-1; X[q, Ai[z]] += e * Av[z]; end; end
             half_block!(X, st.S, Lx, B.rows); for (i, j) in enumerate(B.rows); for q in 1:nq; Z[i, q0+q] = X[q, j]; end; for q in 1:NB; X[q, j] = 0.0; end; end
         end
         mul!(F, Z', Z); F .*= -1; for (i, j, a, g) in B.shared; e = h(a) * g; F[i, j] += e; i == j ? (gg[i] += e) : (F[j, i] += e); end
@@ -111,10 +112,10 @@ function joint_block!(V::Joint, B::CapBlock, t, X)
     for q in 1:nc
         fill!(y, 0.0); u = view(Z, :, q)
         for _ in 1:2                                       # the answer, then once more with the forces that are left
-            fill!(u, 0.0); @inbounds for a in 1:m0, z in st.Ap[a]:st.Ap[a+1]-1; u[a] += st.Av[z] * y[st.Ai[z]]; end; for (a, g) in B.g[q]; u[a] += g; end
-            fill!(v, 0.0); @inbounds for a in 1:m0; e = h(a) * u[a]; for z in st.Ap[a]:st.Ap[a+1]-1; v[st.Ai[z]] -= e * st.Av[z]; end; end; solve_columns!(v, st.S, Lx); y .+= v
+            fill!(u, 0.0); @inbounds for a in 1:m0, z in Ap[a]:Ap[a+1]-1; u[a] += Av[z] * y[Ai[z]]; end; for (a, g) in B.g[q]; u[a] += g; end
+            fill!(v, 0.0); @inbounds for a in 1:m0; e = h(a) * u[a]; for z in Ap[a]:Ap[a+1]-1; v[Ai[z]] -= e * Av[z]; end; end; solve_columns!(v, st.S, Lx); y .+= v
         end
-        fill!(u, 0.0); @inbounds for a in 1:m0, z in st.Ap[a]:st.Ap[a+1]-1; u[a] += st.Av[z] * y[st.Ai[z]]; end; for (a, g) in B.g[q]; u[a] += g; end
+        fill!(u, 0.0); @inbounds for a in 1:m0, z in Ap[a]:Ap[a+1]-1; u[a] += Av[z] * y[Ai[z]]; end; for (a, g) in B.g[q]; u[a] += g; end
         for a in 1:lp.mx; u[a] *= sqrt(h(a)); end; worst && q > b && (V.Y[t][:, B.who[q-b]] .= y)
     end
     mul!(F, Z', Z); return true
@@ -150,10 +151,11 @@ end
 "z = P^-1 R: the steps, then levels and capacities of every region, then the steps' answer to them (`precondition!` of cg.jl, with the capacities)"
 function approx!(z, V::Joint, R)
     C, K = V.C, V.K; L = C.loc::Local; lp = K.lp; st = lp.step; T, nx, m0 = lp.T, lp.nx, length(st.a0); nt = min(V.n, T); ns = length(K.stores); n = length(C.x); k = length(V.col); f(j, t) = at(V.F.prof[j], t); c, cc = K.c, V.c
+    Ap, Ai, Av = st.Ap, st.Ai, st.Av
     run_chunks(nt, T) do t, _
         o, ou = (t - 1) * nx, (t - 1) * lp.mx; v = view(z, o+1:o+nx); @inbounds for i in 1:nx; v[i] = R[o+i]; end; solve_columns!(v, st.S, L.steps[t].Lx)
         isempty(K.Y[t]) || (mul!(view(c, :, t), K.Y[t]', view(R, o+1:o+nx), -1.0, 0.0); mul!(view(cc, :, t), V.Y[t]', view(R, o+1:o+nx), -1.0, 0.0); return)
-        force(G) = (s = 0.0; @inbounds for (a, g) in G; a <= m0 || continue; e = 0.0; for y in st.Ap[a]:st.Ap[a+1]-1; e += st.Av[y] * v[st.Ai[y]]; end; s += C.r[ou+a]^2 / C.q[ou+a] * g * e; end; s)
+        force(G) = (s = 0.0; @inbounds for (a, g) in G; a <= m0 || continue; e = 0.0; for y in Ap[a]:Ap[a+1]-1; e += Av[y] * v[Ai[y]]; end; s += C.r[ou+a]^2 / C.q[ou+a] * g * e; end; s)
         for q in 1:ns; c[q, t] = force(K.g[q]); end; for j in eachindex(V.g); cc[j, t] = force(V.g[j]); end
     end
     run_chunks(min(V.n, length(V.blocks)), length(V.blocks)) do i, _
@@ -165,7 +167,7 @@ function approx!(z, V::Joint, R)
     end
     run_chunks(nt, T) do t, i
         o, ou = (t - 1) * nx, (t - 1) * lp.mx; b = view(K.V[i], 1:nx); fill!(b, 0.0); worst = !isempty(K.Y[t])
-        move(G, d) = @inbounds for (a, g) in G; a <= m0 || continue; h = C.r[ou+a]^2 / C.q[ou+a] * g * d; for y in st.Ap[a]:st.Ap[a+1]-1; b[st.Ai[y]] += h * st.Av[y]; end; end
+        move(G, d) = @inbounds for (a, g) in G; a <= m0 || continue; h = C.r[ou+a]^2 / C.q[ou+a] * g * d; for y in Ap[a]:Ap[a+1]-1; b[Ai[y]] += h * Av[y]; end; end
         for q in 1:ns; d = z[level_at(lp, K.stores[q], t)] - z[level_at(lp, K.stores[q], t == T ? 1 : t + 1)]; worst ? axpy!(-d, view(K.Y[t], :, q), b) : move(K.g[q], d); end
         for j in 1:k; d = z[n+j] * f(j, t); worst ? axpy!(-d, view(V.Y[t], :, V.col[j]), b) : move(V.g[V.col[j]], d); end
         worst || solve_columns!(b, st.S, L.steps[t].Lx); @inbounds for i in 1:nx; z[o+i] -= b[i]; end

@@ -84,28 +84,29 @@ end
 function LocalPlan(sys, P::Polytope; reach=99)
     T = sys.T; n, m = ncoord(P), nlimit(P); ns = length(sys.stores); A = P.A
     lev = falses(n); for s in sys.stores; lev[s] .= true; end
-    X = reshape(findall(!, lev), :, T); nx = size(X, 1); stepof = zeros(Int, n); for t in 1:T; stepof[X[:, t]] .= t; end
+    X = reshape(findall(!, lev), :, T); nx = size(X, 1); stepof = zeros(Int32, n); for t in 1:T, j in view(X, :, t); stepof[j] = t; end
     all(sys.lines[q].lev == sys.stores[q] for q in 1:ns) || error("stores and store lines in different orders")
-    place = zeros(Int, m)                                  # step of every limit; -1: a level's own
+    place = zeros(Int32, m)                                # step of every limit; -1: a level's own
     for S in sys.lines, t in 1:T; place[S.lim[1:2, t]] .= -1; for a in S.lim[3:end, t]; a > 0 && (place[a] = t); end; end
-    I, J, _ = findnz(A)
-    for (a, j) in zip(I, J); t = stepof[j]; t == 0 && continue; place[a] in (0, t) || error("limit $a lies in two steps"); place[a] = t; end
+    has = falses(m)
+    for j in 1:n, z in nzrange(A, j); t = stepof[j]; t == 0 && continue; a = A.rowval[z]; place[a] in (0, t) || error("limit $a lies in two steps"); place[a] = t; has[a] = true; end
     all(!=(0), place) || error("a limit of levels only that belongs to no store")
-    has = falses(m); for (a, j) in zip(I, J); stepof[j] > 0 && (has[a] = true); end
-    rows = [(r = findall(==(t), place); vcat(r[has[r]], r[.!has[r]])) for t in 1:T]; mx = length(rows[1]); m0 = count(has[rows[1]])      # limits without a coordinate of the step last
-    A1 = A[rows[1], X[:, 1]]; g1 = [A[rows[1], sys.stores[q][1]] for q in 1:ns]; row = zeros(Int, m); for r in rows; row[r] .= eachindex(r); end
-    acts(j, t, s) = sort!([(row[A.rowval[z]], s * A.nzval[z]) for z in nzrange(A, j) if place[A.rowval[z]] == t]); gq = [acts(sys.stores[q][1], 1, 1.0) for q in 1:ns]      # a level on the limits of step t
+    rows = [Int[] for _ in 1:T]; for h in (true, false), a in 1:m; place[a] > 0 && has[a] == h && push!(rows[place[a]], a); end      # limits without a coordinate of the step last
+    mx = length(rows[1]); m0 = count(has[rows[1]]); A1 = A[rows[1], X[:, 1]]; g1 = [A[rows[1], sys.stores[q][1]] for q in 1:ns]; row = zeros(Int32, m); for r in rows; row[r] .= eachindex(r); end
+    acts(j, t, s) = sort!([(Int(row[A.rowval[z]]), s * A.nzval[z]) for z in nzrange(A, j) if place[A.rowval[z]] == t]); gq = [acts(sys.stores[q][1], 1, 1.0) for q in 1:ns]      # a level on the limits of step t
+    like(i, j) = (r = nzrange(A, i); o = nzrange(A, j); length(r) == length(o) && (all(row[A.rowval[p]] == row[A.rowval[q]] && A.nzval[p] == A.nzval[q] for (p, q) in zip(r, o)) || acts(i, stepof[i], 1.0) == acts(j, stepof[j], 1.0)))      # two coordinates at the same place of their steps
     for t in 1:T
-        length(rows[t]) == mx && A[rows[t], X[:, t]] == A1 && P.c[X[:, t]] == P.c[X[:, 1]] || error("step $t differs from step 1")
+        length(rows[t]) == mx && all(i -> like(X[i, 1], X[i, t]) && P.c[X[i, t]] == P.c[X[i, 1]], 1:nx) || error("step $t differs from step 1")
         for q in 1:ns; e = sys.stores[q]; T > 1 && (acts(e[t], t, 1.0) == gq[q] && acts(e[mod1(t + 1, T)], t, -1.0) == gq[q] || error("store $q acts on step $t by more than the change of its level")); end
     end
     for (q, S) in enumerate(sys.lines), t in 1:T; (A[S.lim[1, t], S.lev[t]], A[S.lim[2, t], S.lev[t]]) == (1.0, -1.0) || error("level limits of store $q"); end
     first_ = X[:, 1]; order = invperm(sortperm(first_))[[searchsortedfirst(first_, j) for j in sys.order if stepof[j] == 1]]
     sub(r, c) = Polytope(A1[r, c], zeros(length(r)), P.c[first_[c]], P.b[rows[1][r]], P.beta)
     st = Plan(sub(1:m0, 1:nx); order); sperm = vcat(st.lperm, m0+1:mx); spos = invperm(sperm); xpos = invperm(st.S.perm)
-    perm = vcat(vec(X[st.S.perm, :]), reduce(vcat, sys.stores; init=Int[])); lperm = vcat(reduce(vcat, [r[sperm] for r in rows]), reduce(vcat, [vec(S.lim[1:2, :]) for S in sys.lines]; init=Int[]))
-    isperm(perm) && isperm(lperm) || error("positions")
-    pl = bare_plan(P, perm, lperm)
+    perm = zeros(Int, n); lperm = zeros(Int, m); for t in 1:T; for i in 1:nx; perm[(t-1)*nx+i] = X[st.S.perm[i], t]; end; for a in 1:mx; lperm[(t-1)*mx+a] = rows[t][sperm[a]]; end; end
+    for q in 1:ns, t in 1:T; l = (q - 1) * T + t; perm[nx*T+l] = sys.stores[q][t]; lperm[mx*T+2l-1:mx*T+2l] .= sys.lines[q].lim[1:2, t]; end
+    isperm(perm) && isperm(lperm) || error("positions"); e_ = Int[]
+    pl = Plan(P, Symbolic(perm, e_, e_, e_, Vector{Int}[], e_, e_, e_, e_, e_), lperm, e_, e_, Float64[], P.a0[lperm], P.b[lperm], P.beta .* P.c[perm], e_, e_, e_, e_, e_, e_, year_matrix(sys, A, rows, X, sperm, xpos))
     # groups
     trees = Dict{Int,TimeTree}(); nodes = sort(unique(S.node for S in sys.lines)); mine(v) = [q for q in 1:ns if sys.lines[q].node == v]
     gs(q, where_) = [(where_[spos[a]], v) for (a, v) in zip(findnz(g1[q])...)]
@@ -142,6 +143,18 @@ function LocalPlan(sys, P::Polytope; reach=99)
            answers=float(sum(w * answer(G) for (w, G) in each; init=0.0)), chain_touched=float(sum(w * touched(G) for (w, G) in each; init=0.0)))
     net = any(S.kink != 0 for S in sys.lines)
     return LocalPlan(pl, T, nx, mx, reach, st, groups, random, ops, net ? [-P.beta * S.kink for S in sys.lines] : Float64[], net ? [S.inflow for S in sys.lines] : Float64[])
+end
+
+"The entries of one step for the products of a LocalPlan; the steps are the same (checked there). sperm: position -> limit of a step (index into rows), xpos: coordinate of a step -> position"
+function year_matrix(sys, A, rows, X, sperm, xpos)
+    T = sys.T; nx = size(X, 1); mx = length(sperm); ns = length(sys.stores)
+    function step_rows(t)                                 # the coordinates in the order of the polytope
+        c = vcat(X[:, t], [s[t] for s in sys.stores], T > 1 ? [s[mod1(t + 1, T)] for s in sys.stores] : Int[]); code = vcat(xpos, nx+1:nx+length(c)-nx); o = sortperm(c); B = permutedims(A[rows[t][sperm], c[o]]); return Rows(B.colptr, code[o][B.rowval], B.nzval)
+    end
+    R = step_rows(1); B = SparseMatrixCSC(nx + 2ns, mx, Int.(R.p), Int.(R.i), copy(R.v)); for a in 1:mx; r = nzrange(B, a); o = sortperm(B.rowval[r]); B.rowval[r] .= B.rowval[r][o]; B.nzval[r] .= B.nzval[r][o]; end
+    Q = permutedims(B); part(c) = (r = Q.colptr[first(c)]:Q.colptr[last(c)+1]-1; Rows(Q.colptr[first(c):last(c)+1] .- (first(r) - 1), Q.rowval[r], Q.nzval[r]))
+    nnz(A) == T * length(R.v) + 2ns * T || error("a level limit with other coordinates")
+    return Year(T, nx, mx, ns, (R, step_rows(T)), part(1:nx), part(nx+1:nx+ns), part(nx+ns+1:nx+2ns), -1.0, Ref{Any}(nothing))
 end
 
 "Groups of one node with followers anywhere, merged in their order into groups of up to NB stores."
@@ -204,7 +217,7 @@ function Chain(lp::LocalPlan, x0; k=8, seed=1, ntask=Threads.nthreads(), shifts=
     sh = Shifts(pl, shifts); wk = [Work(Float64[], Float64[], zeros(z == 1 ? maximum(s -> length(s.a), sh; init=0) : 0), 0, 0, 0, Envelope(), 0.0) for z in 1:ntask]      # for the shifts, made by the first task
     C = Chain(pl, ks, q, float(k), seed, 0, 0, x, zeros(m), zeros(m), Float64[], Float64[], Bool[], Float64[], Float64[], false, ntask, wk, Vector{UnitRange{Int}}[],
               sh, 0, 0, e, e, zeros(0, 0), zeros(0, 0), e, e, Vector{Float64}[], 0.0, zeros(3), nothing)
-    slack!(C.u, pl, x); minimum(C.u) > 0 || error("the start is not interior: smallest distance $(minimum(C.u))")
+    slack!(C.u, pl, x, ntask); minimum(C.u) > 0 || error("the start is not interior: smallest distance $(minimum(C.u))")
     part(v, o, len) = unsafe_wrap(Array, pointer(v, o + 1), len)                  # a window of the state; C keeps the state alive
     one_ = stepchain(st, k)                                                        # symbolic parts, shared by all steps
     steps = [Chain(st, part(C.k, (t - 1) * lp.mx, m0), part(C.q, (t - 1) * lp.mx, m0), float(k), mix(UInt64(seed) * 0x9e3779b97f4a7c15 + UInt64(t)), 0, 0, part(C.x, (t - 1) * nx, nx), part(C.u, (t - 1) * lp.mx, m0), part(C.r, (t - 1) * lp.mx, m0),
@@ -257,19 +270,20 @@ end
 "y = -M_FF^-1 A_F' H g for every store of the group at step t, z = g + A_F y; also z'H z' within nodes and the slope beta c.y + r.z."
 function answer!(C::Chain, L::Local, G::Group, t, Q::Scratch)
     pl = G.pl; S = pl.S; R = G.R; nF, nR, m0, ng = length(G.F), length(R), length(pl.a0), length(G.stores); ox, ou = (t - 1) * L.lp.nx, (t - 1) * L.lp.mx; V = Q.V; r = C.r; k = C.p
+    Ap, Ai, Av = pl.Ap, pl.Ai, pl.Av
     if G.full; Lx = L.steps[t].Lx
     else
         Lx = Q.Lx; Mx = Q.Mx; @inbounds for i in 1:length(S.Li); Mx[i] = 0.0; end
         @inbounds for a in 1:m0
             h = r[ou+R[a]]^2 / k; z = pl.asm_ptr[a]
-            for q in pl.Ap[a]:pl.Ap[a+1]-1; hv = h * pl.Av[q]; for p in q:pl.Ap[a+1]-1; Mx[pl.asm[z]] += hv * pl.Av[p]; z += 1; end; end
+            for q in Ap[a]:Ap[a+1]-1; hv = h * Av[q]; for p in q:Ap[a+1]-1; Mx[pl.asm[z]] += hv * Av[p]; z += 1; end; end
         end
         factor_rows!(S, Mx, Lx, Q.dropped, 1:nF, Q.row)
     end
     @inbounds begin
         for i in 1:nF, q in 1:NB; V[q, i] = 0.0; end
         for q in 1:ng, (a, g) in G.g[q]; a <= m0 || continue
-            h = r[ou+R[a]]^2 / k * g; for z in pl.Ap[a]:pl.Ap[a+1]-1; V[q, pl.Ai[z]] += h * pl.Av[z]; end
+            h = r[ou+R[a]]^2 / k * g; for z in Ap[a]:Ap[a+1]-1; V[q, Ai[z]] += h * Av[z]; end
         end
         for j in 1:nF                                     # L v = b
             o = NB * (j - 1); any_ = false; Base.Cartesian.@nexprs 8 q -> (any_ |= V[o+q] != 0.0); any_ || continue
@@ -285,7 +299,7 @@ function answer!(C::Chain, L::Local, G::Group, t, Q::Scratch)
         for q in 1:ng; s = 0.0; for i in 1:nF; y = -V[q, i]; Y[oy+nF*(q-1)+i] = y; s += y * C.pl.bc[ox+G.F[i]]; end; L.c[q, t] = s; end
         for a in 1:m0
             Base.Cartesian.@nexprs 8 q -> (s_q = 0.0)
-            for z in pl.Ap[a]:pl.Ap[a+1]-1; l = -pl.Av[z]; i = NB * (pl.Ai[z] - 1); Base.Cartesian.@nexprs 8 q -> (s_q = muladd(l, V[i+q], s_q)); end
+            for z in Ap[a]:Ap[a+1]-1; l = -Av[z]; i = NB * (Ai[z] - 1); Base.Cartesian.@nexprs 8 q -> (s_q = muladd(l, V[i+q], s_q)); end
             Base.Cartesian.@nexprs 8 q -> (q <= ng && (Z[oz+nR*(q-1)+a] = s_q))
         end
         for q in 1:ng; o = oz + nR * (q - 1); for a in m0+1:nR; Z[o+a] = 0.0; end; for (a, g) in G.g[q]; Z[o+a] += g; end; end

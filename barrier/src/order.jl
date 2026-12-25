@@ -7,6 +7,10 @@ function coordinate_graph(A::SparseMatrixCSC)
     return [[i for i in view(P.rowval, nzrange(P, j)) if i != j] for j in 1:size(A, 2)]
 end
 
+"The lists of `coordinate_graph`, made when they are asked for; Ap, Ai: the rows of A."
+struct Neighbours; A::SparseMatrixCSC{Float64,Int}; Ap::Vector{Int}; Ai::Vector{Int}; end
+Base.getindex(G::Neighbours, j) = (o = Int[]; for z in nzrange(G.A, j); a = G.A.rowval[z]; append!(o, view(G.Ai, G.Ap[a]:G.Ap[a+1]-1)); end; filter!(!=(j), unique!(sort!(o))))
+
 "Minimum degree among `which`; other coordinates are neighbours but are not eliminated. Ties: lowest height, then index."
 function min_degree(adj, which=1:length(adj))
     G = Dict{Int,Set{Int}}(i => Set(adj[i]) for i in which)
@@ -84,14 +88,14 @@ function time_order(adj, step, couples, pos=nothing)
     for i in eachindex(step); push!(couples[i] ? level[step[i]] : inner[step[i]], i); end
     # a step whose graph is that of the step before, shifted, gets the same order: minimum degree looks at the numbers of a step only to break ties
     here = zeros(Int, length(step)); count_ = zeros(Int, T); for i in eachindex(step); here[i] = (count_[step[i]] += 1); end
-    seen(i) = sort!([(mod(step[j] - step[i], T), here[j]) for j in adj[i]]); same(a, b) = length(a) == length(b) && all(here[i] == here[j] && seen(i) == seen(j) for (i, j) in zip(a, b))
-    out = Int[]; last_ = Int[]; from = 0
+    seen(i) = sort!([(mod(step[j] - step[i], T), here[j]) for j in adj[i]]); same(a, b) = length(a) == length(b) && all(here[i] == here[j] && was[q] == seen(j) for (q, (i, j)) in enumerate(zip(a, b)))
+    out = Int[]; last_ = Int[]; from = 0; was = Vector{Tuple{Int,Int}}[]      # was: seen by step `from`
     for t in 1:T
         isempty(inner[t]) && continue
         if pos === nothing && from > 0 && same(inner[from], inner[t]); append!(out, inner[t][last_])
         else
             o = pos === nothing ? min_degree(adj, inner[t]) : dissect(adj, pos, inner[t]); append!(out, o)
-            from = t; at = Dict(i => k for (k, i) in enumerate(inner[t])); last_ = [at[i] for i in o]
+            from = t; was = pos === nothing ? seen.(inner[t]) : was; at = Dict(i => k for (k, i) in enumerate(inner[t])); last_ = [at[i] for i in o]
         end
     end
     for t in bisect_cycle(T); append!(out, level[t]); end

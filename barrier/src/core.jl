@@ -16,6 +16,20 @@ ncoord(P::Polytope) = size(P.A, 2)
 nlimit(P::Polytope) = size(P.A, 1)
 slacks(P::Polytope, x) = P.A * x .+ P.a0
 
+"Rows of a sparse matrix"
+struct Rows; p::Vector{Int32}; i::Vector{Int32}; v::Vector{Float64}; end
+"""
+A of a system whose steps are all the same (local.jl), from the entries of one step: the matrix of the year read from memory costs more than the products with it. Step t: coordinates (t-1) nx + 1:t nx, limits
+(t-1) mx + 1:t mx; then the levels, store by store, and their two limits each (`level_at`, `limit_at`). The sums run in the order of the coordinates and limits of the polytope, as they do in `Plan`, to the last bit;
+in the last step level t+1 is level 1 and comes before level t: hence rows of its own.
+"""
+struct Year
+    T::Int; nx::Int; mx::Int; ns::Int
+    rows::NTuple{2,Rows}                                  # limits of a step before the last, of the last; coordinates 1:nx, nx + q: level t of store q, nx + ns + q: level t+1
+    cols::Rows; now::Rows; next::Rows                     # limits of a step by coordinate, by level t, by level t+1
+    top::Float64                                          # the level in its upper limit: -1 (`absolute`: 1)
+    kept::Base.RefValue{Any}                              # the whole matrix, once somebody has asked for it (`entries`)
+end
 struct Plan
     P::Polytope
     S::Symbolic
@@ -25,7 +39,45 @@ struct Plan
     la::Vector{Int}; lb::Vector{Int}                     # limits touched by w_j
     asm_ptr::Vector{Int}; asm::Vector{Int}               # where a_a a_a' goes in the pattern of L
     offw::Vector{Int}; offd::Vector{Int}                 # storage of directions
+    year::Union{Nothing,Year}                            # stands for Ap, Ai, Av, which are then made only if they are read (tests, scripts)
 end
+Plan(a...) = Plan(a..., nothing)
+@inline Base.getproperty(p::Plan, s::Symbol) = (s === :Ap || s === :Ai || s === :Av) && getfield(p, :year) !== nothing ? getfield(entries(getfield(p, :year)), s) : getfield(p, s)
+"Ap, Ai, Av of the whole year"
+function entries(Y::Year)
+    Y.kept[] === nothing || return Y.kept[]::@NamedTuple{Ap::Vector{Int}, Ai::Vector{Int}, Av::Vector{Float64}}
+    T, nx, ns = Y.T, Y.nx, Y.ns; Ap = [1]; Ai = Int[]; Av = Float64[]; at(i, t) = i <= nx ? (t - 1) * nx + i : i <= nx + ns ? nx * T + (i - nx - 1) * T + t : nx * T + (i - nx - ns - 1) * T + mod1(t + 1, T)
+    for t in 1:T; R = Y.rows[t == T ? 2 : 1]; for a in 1:Y.mx; for z in R.p[a]:R.p[a+1]-1; push!(Ai, at(R.i[z], t)); push!(Av, R.v[z]); end; push!(Ap, length(Ai) + 1); end; end
+    for l in 1:ns*T, v in (1.0, Y.top); push!(Ai, nx * T + l); push!(Av, v); push!(Ap, length(Ai) + 1); end
+    return Y.kept[] = (; Ap, Ai, Av)
+end
+"y = A x + a0 (nothing: 0)"
+function rows!(y, Y::Year, x, nt, a0=nothing)
+    T, nx, mx, ns = Y.T, Y.nx, Y.mx, Y.ns; nt = min(nt, T); L = nx * T; w = [zeros(nx + 2ns) for _ in 1:nt]; start(a) = a0 === nothing ? 0.0 : @inbounds a0[a]
+    run_chunks(nt, T) do t, z
+        c = w[z]; R = Y.rows[t == T ? 2 : 1]; o, ou = (t - 1) * nx, (t - 1) * mx; u = t == T ? 1 : t + 1
+        @inbounds begin
+            for i in 1:nx; c[i] = x[o+i]; end; for q in 1:ns; c[nx+q] = x[L+(q-1)*T+t]; c[nx+ns+q] = x[L+(q-1)*T+u]; end
+            for a in 1:mx; s = start(ou + a); for p in R.p[a]:R.p[a+1]-1; s += R.v[p] * c[R.i[p]]; end; y[ou+a] = s; end
+        end
+    end
+    run_chunks(min(nt, ns), ns) do q, _; @inbounds for t in 1:T; l = (q - 1) * T + t; a = mx * T + 2l - 1; y[a] = start(a) + x[L+l]; y[a+1] = start(a + 1) + Y.top * x[L+l]; end; end
+    return y
+end
+"z = A'y"
+function columns!(z, Y::Year, y, nt)
+    T, nx, mx, ns = Y.T, Y.nx, Y.mx, Y.ns; L = nx * T
+    run_chunks(min(nt, T), T) do t, _
+        o, ou = (t - 1) * nx, (t - 1) * mx; on = t == 1 ? (T - 1) * mx : ou - mx; C = Y.cols
+        @inbounds for j in 1:nx; s = 0.0; for p in C.p[j]:C.p[j+1]-1; s += C.v[p] * y[ou+C.i[p]]; end; z[o+j] = s; end
+        @inbounds for q in 1:ns
+            s = 0.0; for (R, b) in (t == 1 ? ((Y.now, ou), (Y.next, on)) : ((Y.next, on), (Y.now, ou))), p in R.p[q]:R.p[q+1]-1; s += R.v[p] * y[b+R.i[p]]; end
+            l = (q - 1) * T + t; a = mx * T + 2l - 1; s += y[a]; z[L+l] = s + Y.top * y[a+1]
+        end
+    end
+    return z
+end
+absolute(Y::Year) = (f(R) = Rows(R.p, R.i, abs.(R.v)); Year(Y.T, Y.nx, Y.mx, Y.ns, f.(Y.rows), f(Y.cols), f(Y.now), f(Y.next), 1.0, Ref{Any}(nothing)))
 
 function Plan(P::Polytope; order=min_degree(coordinate_graph(P.A)))
     n, m = ncoord(P), nlimit(P)
@@ -125,10 +177,12 @@ function Chain(pl::Plan, x0; k=8, seed=1, store=false, ntask=Threads.nthreads(),
     return C
 end
 
-function slack!(u, pl::Plan, x)
+function slack!(u, pl::Plan, x, nt=1)
+    pl.year === nothing || return rows!(u, pl.year, x, nt, pl.a0)
+    Ap, Ai, Av = pl.Ap, pl.Ai, pl.Av
     @inbounds for a in eachindex(u)
         s = pl.a0[a]
-        for q in pl.Ap[a]:pl.Ap[a+1]-1; s += pl.Av[q] * x[pl.Ai[q]]; end
+        for q in Ap[a]:Ap[a+1]-1; s += Av[q] * x[Ai[q]]; end
         u[a] = s
     end
     return u
@@ -160,12 +214,13 @@ end
 "M = A' diag(r^2 / (b+k)) A  in the pattern of L"
 function assemble!(C::Chain)
     pl = C.pl; Mx = C.Mx
+    Ap, Ai, Av = pl.Ap, pl.Ai, pl.Av
     fill!(Mx, 0.0)
     @inbounds for a in eachindex(C.r)
         h = C.r[a]^2 / C.q[a]; z = pl.asm_ptr[a]
-        for q in pl.Ap[a]:pl.Ap[a+1]-1
-            hv = h * pl.Av[q]
-            for p in q:pl.Ap[a+1]-1; Mx[pl.asm[z]] += hv * pl.Av[p]; z += 1; end
+        for q in Ap[a]:Ap[a+1]-1
+            hv = h * Av[q]
+            for p in q:Ap[a+1]-1; Mx[pl.asm[z]] += hv * Av[p]; z += 1; end
         end
     end
 end
@@ -232,14 +287,15 @@ end
 
 "w_j on first[j]:j (written to w at offset ow) and A w_j on la[j]:lb[j] (to d at offset od)."
 function direction!(w, ow, d, od, pl::Plan, Lx, j)
+    Ap, Ai, Av = pl.Ap, pl.Ai, pl.Av
     o = ow - pl.S.first[j] + 1; column!(w, o, pl.S, Lx, j)
     @inbounds begin
         oo = od - pl.la[j] + 1
         for a in pl.la[j]:pl.lb[j]
             s = 0.0
-            for q in pl.Ap[a]:pl.Ap[a+1]-1
-                i = pl.Ai[q]; i > j && break
-                s += pl.Av[q] * w[o+i]
+            for q in Ap[a]:Ap[a+1]-1
+                i = Ai[q]; i > j && break
+                s += Av[q] * w[o+i]
             end
             d[oo+a] = s
         end
@@ -265,6 +321,7 @@ end
 "Directions of the block with head h: w to BW[:, first[h]:h], A w to BD[:, la[h]:lb[h]]."
 function block!(C::Chain, h)
     pl = C.pl; S = pl.S; Lx, BW, BD = C.Lx, C.BW, C.BD; f = S.first[h]
+    Ap, Ai, Av = pl.Ap, pl.Ai, pl.Av
     @inbounds for i in h:-1:f
         Base.Cartesian.@nexprs 8 q -> (s_q = 0.0)
         for p in S.Lp[i]+1:S.Lp[i+1]-1
@@ -278,9 +335,9 @@ function block!(C::Chain, h)
     end
     @inbounds for a in pl.la[h]:pl.lb[h]
         Base.Cartesian.@nexprs 8 q -> (s_q = 0.0)
-        for z in pl.Ap[a]:pl.Ap[a+1]-1
-            i = pl.Ai[z]; i > h && break
-            l = pl.Av[z]; o = NB * (i - 1)
+        for z in Ap[a]:Ap[a+1]-1
+            i = Ai[z]; i > h && break
+            l = Av[z]; o = NB * (i - 1)
             Base.Cartesian.@nexprs 8 q -> (s_q = muladd(l, BW[o+q], s_q))
         end
         o = NB * (a - 1)
@@ -333,12 +390,15 @@ end
 
 "The distances from the coordinates: removes the round-off of the updates."
 function refresh!(C::Chain)
-    old = copy(C.u); slack!(C.u, C.pl, C.x)
-    for a in eachindex(old)                               # at b = 0 a distance can be as small as the round-off: keep the updated value
-        C.u[a] <= 0 && old[a] < 1e-7 && (C.u[a] = old[a]; C.kept += 1)
+    old = C.r; copyto!(old, C.u); slack!(C.u, C.pl, C.x, C.ntask); m = length(old); n = 64; kept = zeros(Int, n); drift = zeros(n); low = fill(Inf, n)      # r is drawn anew after this
+    run_chunks(C.ntask, n) do i, _
+        k = 0; d = 0.0; l = Inf
+        @inbounds for a in (m*(i-1))÷n+1:(m*i)÷n             # at b = 0 a distance can be as small as the round-off: keep the updated value
+            C.u[a] <= 0 && old[a] < 1e-7 && (C.u[a] = old[a]; k += 1); d = max(d, abs(C.u[a] - old[a]) / old[a]); l = min(l, C.u[a])
+        end
+        kept[i] = k; drift[i] = d; low[i] = l
     end
-    C.drift = max(C.drift, maximum(abs(C.u[a] - old[a]) / old[a] for a in eachindex(old)))
-    minimum(C.u) > 0 || error("a distance is not positive after recomputation: $(minimum(C.u))")
+    C.kept += sum(kept); C.drift = max(C.drift, maximum(drift)); minimum(low) > 0 || error("a distance is not positive after recomputation: $(minimum(low))")
 end
 
 function new_round!(C::Chain)

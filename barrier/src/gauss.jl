@@ -121,7 +121,8 @@ end
 "g = A'(k rho (1 - t)) - beta c, with k rho in C.r; tw: t of the walls"
 function force!(g, C::Chain, t, W, tw)
     pl = C.pl; g .= .-pl.bc
-    @inbounds for a in eachindex(t); h = C.r[a] * (1 - t[a]); for q in pl.Ap[a]:pl.Ap[a+1]-1; g[pl.Ai[q]] += h * pl.Av[q]; end; end
+    Ap, Ai, Av = pl.Ap, pl.Ai, pl.Av
+    @inbounds for a in eachindex(t); h = C.r[a] * (1 - t[a]); for q in Ap[a]:Ap[a+1]-1; g[Ai[q]] += h * Av[q]; end; end
     @inbounds for q in eachindex(tw); h = W.h[q] * (1 - tw[q]); g[W.j[q]] += h; g[W.i[q]] -= h; end
     return g
 end
@@ -151,9 +152,10 @@ add_walls!(Mx, W::Walls, k) = @inbounds for q in eachindex(W.h); h = W.h[q]^2 / 
 "Prices at the mean xh of the Gaussian, k rho (1 - rho u(xh)) per limit, summed over the groups G.slot. v: L^-1 g(x). One more half solve."
 function prices!(G::Gauss, v)
     C = G.C; pl = C.pl; w = backward!(copy(v), C); fill!(G.lam, 0.0)
+    Ap, Ai, Av = pl.Ap, pl.Ai, pl.Av
     @inbounds for a in eachindex(G.slot)
         G.slot[a] == 0 && continue
-        d = 0.0; for q in pl.Ap[a]:pl.Ap[a+1]-1; d += pl.Av[q] * w[pl.Ai[q]]; end
+        d = 0.0; for q in Ap[a]:Ap[a+1]-1; d += Av[q] * w[Ai[q]]; end
         G.lam[G.slot[a]] += C.r[a] * (1 - G.t[a] - C.r[a] / C.q[a] * d)
     end
 end
@@ -161,11 +163,12 @@ end
 "Step 2 and 3: y, the test, the move. Returns whether y was accepted."
 function draw!(G::Gauss, lost)
     C = G.C; pl = C.pl; k, al = G.S.k, G.alpha; s = sqrt(1 - al^2); v, w, xi = G.v, G.w, G.xi
+    Ap, Ai, Av = pl.Ap, pl.Ai, pl.Av
     G.time[4] += @elapsed (normals!(xi, C, C.round, (1 << 28) + 1); force!(v, C, G.t, G.W, G.W.t))
     G.time[3] += @elapsed (forward!(v, C); isempty(G.slot) || prices!(G, v); w .= (1 + al) .* v .+ s .* xi; G.g .= w; backward!(w, C))      # g: L' (y - x), w: y - x
     t0 = time_ns(); un, tn = G.un, G.tn; low = Inf; lw = 0.0; dH = -dot(pl.bc, w)
     @inbounds for a in eachindex(un)
-        d = 0.0; for q in pl.Ap[a]:pl.Ap[a+1]-1; d += pl.Av[q] * w[pl.Ai[q]]; end
+        d = 0.0; for q in Ap[a]:Ap[a+1]-1; d += Av[q] * w[Ai[q]]; end
         un[a] = C.u[a] + d; low = min(low, un[a]); drawn(G, a) || (tn[a] = G.t[a]; continue)
         ka = C.q[a]; rho = C.r[a] / ka; tn[a] = rho * un[a]; h = rho * d
         dH += ka * h * (1 - G.t[a] - h / 2); un[a] > 0 && (lw += logw(ka, tn[a]) - logw(ka, G.t[a]))
@@ -207,9 +210,10 @@ step would have needed no shortening with `calm` in place of `part`, and the lim
 """
 function damped!(G::Gauss; part=0.5, calm=0.9)
     C = G.C; pl = C.pl; al = G.alpha; v, w = G.v, G.w; C.round += 1; C.pass = 1; C.round > 1 && refresh!(C); auxiliaries!(G)
+    Ap, Ai, Av = pl.Ap, pl.Ai, pl.Av
     C.lost += factor!(C, Mx -> add_walls!(Mx, G.W, G.S.k)); normals!(G.xi, C, C.round, (1 << 28) + 1)
     force!(v, C, G.t, G.W, G.W.t); forward!(v, C); backward!(v, C); w .= sqrt(1 - al^2) .* G.xi; backward!(w, C)      # v: xh - x, w: the noise
-    row(z, a) = (e = 0.0; @inbounds for q in pl.Ap[a]:pl.Ap[a+1]-1; e += pl.Av[q] * z[pl.Ai[q]]; end; e)
+    row(z, a) = (e = 0.0; @inbounds for q in Ap[a]:Ap[a+1]-1; e += Av[q] * z[Ai[q]]; end; e)
     W = G.W; on = findall(!=(0.0), W.h); wall(z, q) = W.h[q] / G.S.k * (z[W.j[q]] - z[W.i[q]])                         # change of the wall's t
     m, at = findmax(a -> -row(v, a) / C.u[a], eachindex(C.u)); mw = maximum(q -> -wall(v, q) / W.t[q], on; init=0.0); need = (1 + al) * max(m, mw, 1e-300)
     theta = min(1.0, part / need); w .+= (theta * (1 + al)) .* v
@@ -228,12 +232,13 @@ coordinates, kinks left out. Step: the minimum on the line, at most 0.95 of the 
 """
 function centre!(C::Chain, c; tol=1e-3, most=200)
     pl = C.pl; bc = pl.P.beta .* c[pl.S.perm]; g = similar(C.x); dec = Inf; n = 0
+    Ap, Ai, Av = pl.Ap, pl.Ai, pl.Av
     while true
         C.r .= sqrt.(C.q) ./ C.u; factor!(C); g .= .-bc
-        @inbounds for a in eachindex(C.u), q in pl.Ap[a]:pl.Ap[a+1]-1; g[pl.Ai[q]] += pl.Av[q] / C.u[a]; end
+        @inbounds for a in eachindex(C.u), q in Ap[a]:Ap[a+1]-1; g[Ai[q]] += Av[q] / C.u[a]; end
         forward!(g, C); dec = sum(abs2, g); (dec <= tol || n >= most) && return (; steps=n, dec)
         backward!(g, C); s = dot(bc, g); rho = zeros(length(C.u))
-        @inbounds for a in eachindex(rho); for q in pl.Ap[a]:pl.Ap[a+1]-1; rho[a] += pl.Av[q] * g[pl.Ai[q]]; end; rho[a] /= C.u[a]; end
+        @inbounds for a in eachindex(rho); for q in Ap[a]:Ap[a+1]-1; rho[a] += Av[q] * g[Ai[q]]; end; rho[a] /= C.u[a]; end
         lo, hi = 0.0, 0.95 / max(-minimum(rho), 1e-300); slope(h) = s - sum(r -> r / (1 + h * r), rho)
         if slope(min(hi, 1e6)) > 0; for _ in 1:40; h = (lo + hi) / 2; slope(h) > 0 ? (hi = h) : (lo = h); end; end
         C.x .+= min(hi, 1e6) .* g; slack!(C.u, pl, C.x); n += 1; minimum(C.u) > 0 || error("centre!: a distance is not positive")

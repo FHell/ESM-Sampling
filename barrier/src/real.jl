@@ -81,6 +81,7 @@ function real_system(d; burn=true, name="C_n$(d.N)_T$(d.T)$(burn ? "" : "net")",
             pay!(B, x + total([-(1 / d.etain[stores[i]] + d.etaout[stores[i]]) / 2 * dls[i] for i in chargers[n]]), d.c_dump)
         end
         for (i, q) in enumerate(stores); m = nd[d.snode[q]]; lim[9:8+m, t, i] .= dumplim[d.snode[q]] .+ (0:m-1); end
+        settle!(B)
     end
     for (i, q) in enumerate(stores)
         n = d.snode[q]; g = get(gasat, n, 0); push!(B.stores, ix.lev[i, :])
@@ -90,10 +91,9 @@ function real_system(d; burn=true, name="C_n$(d.N)_T$(d.T)$(burn ? "" : "net")",
                                   b === nothing ? 0.0 : d.dt * (d.smc[q] * (f + fo) - d.c_dump * (f - fo)) / 2, d.ks[q] * d.qt[q]))
     end
     sys = finish(B, name, T, real_observables(B, d, units, stores), Vector{Aff}[]; beta=3 * d.beta[1])
-    n = length(B.scale); block = Dict{Symbol,UnitRange{Int}}(); at = 0; rows = Aff[]
-    for k in (:charge, :release, :level, :shed, :dump, :unit, :flow, :linkflow); v = get(B.q, k, Aff[]); block[k] = at+1:at+length(v); at += length(v); append!(rows, [compact(a, n) for a in v]); end
-    Q = sparse(reduce(vcat, [fill(r, length(a.i)) for (r, a) in enumerate(rows)]), reduce(vcat, [a.i for a in rows]), reduce(vcat, [a.v for a in rows]), at, n)
-    return Dispatch(sys, d, units, stores, ref, Q, [a.c for a in rows], block, ix, !burn)
+    n = length(B.scale); block = Dict{Symbol,UnitRange{Int}}(); at = 0; rows = Affs()
+    for k in (:charge, :release, :level, :shed, :dump, :unit, :flow, :linkflow); v = get(B.q, k, Affs()); block[k] = at+1:at+length(v); at += length(v); for a in v; push!(rows, compact(a, n)); end; end
+    return Dispatch(sys, d, units, stores, ref, matrix(rows, n), rows.c, block, ix, !burn)
 end
 "what the node receives per unit of d of its b-th store that charges, in dump limit j: a bit of j says charging or releasing"
 branch(d, q, b, j) = isodd(j >> (b - 1)) ? -1 / d.etain[q] : -d.etaout[q]
@@ -114,7 +114,7 @@ end
 
 "The linear observables of campaigns H31 and H32 under their names and definitions (device/scripts/ladder_real.jl `history_row`, `net_export`, `cut_row`)."
 function real_observables(B, d, units, stores)
-    N, T = d.N, d.T; h = T ÷ 2; sg = [t <= h ? 1.0 : -1.0 for t in 1:T]; q(k, m) = reshape(get(B.q, k, Aff[]), m, T); ns = length(stores); w = d.dt / 1e6
+    N, T = d.N, d.T; h = T ÷ 2; sg = [t <= h ? 1.0 : -1.0 for t in 1:T]; q(k, m) = reshape(get(B.q, k, Affs()), m, T); ns = length(stores); w = d.dt / 1e6
     lev, fl, lk, un = q(:level, ns), q(:flow, length(d.b)), q(:linkflow, length(d.kcap)), q(:unit, length(units)); obs = Pair{String,Aff}[]
     for (c, short) in (("hydro", "hyd"), ("PHS", "phs"), ("H2", "h2"), ("battery", "bat"))
         S = findall(i -> d.scar[stores[i]] == c, 1:ns); isempty(S) && continue
