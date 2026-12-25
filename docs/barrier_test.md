@@ -1594,6 +1594,21 @@ In a step with a pivot below 1e-9 of its diagonal the limits with several coordi
 - The two at 400 iterations break off with both preconditioners at the same factor: another cause, open (states `broke_on_30.jls`, `broke_on_33.jls` in the folder of X36). *Guess:* round-off in the residual; the smallest rooms there are 6e-7 MW.
 - Not Lemma 55 as first planned: one ceiling for the whole step caps some 390 limits per bad step at 1 730 nodes and takes 20 s per round. Capped now: about 9 per bad step.
 - Not on this path: free capacities (`capacity.jl`) and the centres (`volumetric.jl`).
+- The step with twice the digits rests on one run each (1 broken solve with it, 6 without).
+
+**Second and last test** (rule in theory/NEXT_EXPERIMENTS.md, X36, before the data; `x36_test2.sbatch`, job 4163413): 1 730 nodes, every one of 150 rounds solved both ways from the same state; run 0 goes on with the option, run 1 without.
+
+| | run 0: without; with | run 1: without; with | both, ratio | rule |
+|---|---|---|---|---|
+| iterations of all rounds / accepted rounds | 45.2; 42.5 | 46.8; 29.5 | 45.9; 36.0: **0.78** | at most 1.05: holds |
+| solves not finished | 4; 3 | 42; 0 | 46; 3 | not more: holds |
+| seconds / accepted round | 5.26; 3.59 | 5.89; 2.76 | 5.52; 3.17: **0.57** | at most 1.05: holds |
+| separate stretches with broken solves | 3; 2 | 2; 0 | 5; 2 | reported |
+
+- **All three points hold**, so by the rule the option becomes the default from 1 000 nodes on; judged by the theory session.
+- The size of the gain comes largely from one stretch: in run 1 the chain without the option stays from round 63 on where most of its solves break off, 41 in 88 rounds, and is mostly refused there. Run 0 alone gives 0.94 in iterations and 0.68 in seconds, and holds as well.
+- Three solves of run 0 break off both ways (two at 400 iterations, one after 5): the open cause.
+- *Predictions:* ratio of the iterations 0.85 to 1.00: wrong (0.78, better); unfinished at most half: right; solves at 400 the same within 1: wrong (5 without, 2 with); all three points: right.
 
 ### X34, next runs (campaign H69, E78): hourly steps, and a second margin at 3 hours; written before the data
 Fixed by the theory session (theory/NEXT_EXPERIMENTS.md, X34, "Next, fixed before the data").
