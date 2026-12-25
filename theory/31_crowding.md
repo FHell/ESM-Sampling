@@ -19,6 +19,7 @@
 - **A store's levels never crowd** (§31.16, Theorem 53, Lemma 54, not refereed): with weights that follow the store's own random motion the crowding number of its levels is bounded by a constant, for any prices, size, length of the year, time step and number of units at its node (computed: at most 1.5 in 56 cases, 2.5 in a search for the worst), and with the same weights the far limits count at most logarithms. For one store only the near limits in long spells are left of the conditions of Theorem 47.
 - **Tiny rooms cost no digits** (§31.17, Lemma 55): the few limits that act as equations come into a step's matrix as an exact small correction, a sum of positive parts. It cures the solve that broke off in H68 (400 iterations without result → 147) and would replace the dense answers of such steps.
 - **One store without groups and rare states** (§31.18, Props. 56, 57, not refereed): followed along the year, the bound for one store is $k$ times one number per scale, whatever the near limits in long spells do. The number can be computed for any price series in seconds; it was at most 9.3 in all cases tried (on a grid of 20 cells per step's power; it grows slowly with the grid), at every size and length, but that it is bounded for *all* prices is not proved. It also gives the first numbers for stores with losses, up to moderate strength.
+- **Several stores on a grid** (§31.19, Props. 58, 59, Lemma 60, not refereed): along the year there is an exact balance for any number of stores and any grid, in which nothing multiplies up from step to step. The second half, that the limits are paid out of this balance, holds for the flat law without obtuse angles and fails step by step when the future fixes a level sharply. Next: the whole year as one polytope, a conjecture with one computable number.
 - *Open:* the seasonal part at 256 nodes; how rare states without small groups are; what finer time steps do to the groups; free loops.
 - **Solves stopped early** (§31.14, Prop. 50): with fixed coefficients an *absolute* error of one over the logarithm of the rounds costs a factor 2, at any size. The refusals they cause follow a formula, $\mathrm{erfc}(\varepsilon/2\sqrt{1+\alpha})$; per accepted round about one refusal in ten is the cheapest tolerance; with reflections it should be less, since a refusal turns the motion back.
 - **Reflections, shifts and all other exact moves** (§31.15, Prop. 51): with one plain round in 50 the bound, 200 times larger, holds for the whole sampler, whatever the other rounds do; in a toy that costs a few per cent. For linear costs only: *kinks of the cost that are not convex (stores with losses, without burning) are open*, since the plain round has them too.
@@ -768,4 +769,56 @@ It does not grow with $T$ from 100 to 400 (43 against 39, 71 against 61 at $a=2$
 
 *Predictions, before the runs* (numbers for the weight $\min(1,e^2/u^2)$ unless said): pointwise condition instead of the integral: $C\le20$ **wrong**, it grows like the number of cells, which led to the integral. Integral form: at most doubling from 10 to 80 cells, right; independent of $T$ and $E$, right; at most 20 at 320 cells, right; at most 12 in the search, right; always naming grows at least 3 times, right; true $c_p$ at least 3 times smaller, right; naming $L$ times as often costs at most $\sqrt L$, right; one per cell at most 15, right; small rooms at most 12 at 20 to 40 cells, just missed (12.1); kinks up to 2 at most 20, **wrong** (71).
 
-**Limits.** One store at given prices, an exact second step, an open year (closed year: given the start level). Stores that act on each other through the grid are not covered; the same argument works along the year for the vector of all levels, with matrices in place of $\tau$ and one step of the whole grid in place of the one-dimensional inequality. That is the next question. Not refereed.
+**Limits.** One store at given prices, an exact second step, an open year (closed year: given the start level). Stores that act on each other through the grid are not covered; the same argument works along the year for the vector of all levels, with matrices in place of $\tau$ and one step of the whole grid in place of the one-dimensional inequality (§31.19: half of that works). Not refereed.
+
+## 31.19 Several stores on a grid: nothing compounds, but one half is missing
+Added 2026-12-25. *Question:* does the recursion of §31.18 carry over to all stores and the grid, with matrices in place of $\tau$? The fear was a factor per step that multiplies up over the year. *Answer:* there is an exact balance without any such factor. The inequality that would turn it into a bound on the rounds holds for the flat law in special shapes and **fails step by step in general**.
+
+**Setting.** $x_t\in\mathbb R^S$ the levels of all stores. The variables of step $t$, $\xi_t=(d_t,y_t)$, are the changes of all stores and the dispatch of the whole grid, in a polytope that does not depend on the level; $x_t=x_{t-1}+d_t$; linear costs. $b_t(x)$ is the weight of the future (with the box of $x_t$), log-concave, $S_t=-\nabla^2\ln b_t\ge0$ (at hard walls a measure: the limit of smooth penalties). $P_t$ any constant metric on $\xi_t$.
+
+**Proposition 58 (balance along the year).** *For $\psi$ of mean 0 let $\psi_t=\mathbb E[\psi|\xi_{\le t}]-\mathbb E[\psi|\xi_{<t}]$. Given the past and $w=v_{t-1}$, let $u$ solve on the polytope of step $t$, without flux through its walls,*
+$$-L_tu=\chi:=w\cdot\nabla\ln b_t(x_{t-1}+d)-\text{mean}+\psi_t,\qquad q_t=P_t\nabla u,\quad v_t=v_{t-1}+(q_t)_d ,$$
+*$L_t$ the generator of the law of $\xi_t$ in the metric $P_t$. Then $\mathbb E\,\psi h=\mathbb E\sum_t\big(v_t\cdot\partial_{x_t}h+(q_t)_y\cdot\partial_{y_t}h\big)$ for all $h$, and*
+$$\mathbb E\big[S_t(v_t,v_t)+|\nabla q_t|^2\,\big|\,\text{past}\big]=S_{t-1}(v_{t-1},v_{t-1})+\mathbb E[\psi_t^2|\text{past}],\qquad\text{so}\quad\sum_t\mathbb E|\nabla q_t|^2\le\mathbb E\,\psi^2,\quad\mathbb E\,S_t(v_t,v_t)\le\mathbb E\,\psi^2 .$$
+
+*Proof.* *Field:* for $H=\mathbb E[h|\xi_{\le t}]$, differentiating $\mathbb E[H|x_{t-1}]$ at fixed $\xi$ gives $w\cdot\nabla\mathbb E[H]=\mathbb E[w\cdot\nabla H+H(\chi-\psi_t)]$, and $\mathbb E\,\chi H=\mathbb E\,q_t\cdot\nabla_\xi H$; go backwards. *Balance:* the walls are flat and the cost is linear, so Bochner's formula gives $\mathbb E\chi^2=\mathbb E|\nabla q|^2+\mathbb E S_t(q,q)$ ($q$ short for $q_d$ in $S_t$). Next $\mathbb E S_t(w,q)=-\mathbb E\,q\cdot\nabla(\chi-\psi_t)=-\mathbb E\chi^2+\mathbb E\chi\psi_t$. With $\chi_0=\chi-\psi_t$: $\mathbb E S_t(w+q,w+q)=\mathbb ES_t(w,w)-\mathbb E|\nabla q|^2-\mathbb E\chi_0^2+\mathbb E\psi_t^2$. And $S_{t-1}(w,w)=-\partial_w^2\ln b_{t-1}=\mathbb ES_t(w,w)-\mathbb E\chi_0^2$. $\square$
+
+- **Any number of stores, any grid, any prices, any length: the curvature of the future passes with the factor 1.** So the fear of §31.18 is settled.
+- What a bound on the rounds still needs: that the limits' form is paid by this budget, $\mathbb E\sum_t\big(|q_t|^2_{A_t}+|v_t|^2_{B_t}\big)\le K\,\mathbb E\sum_t|\nabla q_t|^2$, with $A_t$ the limits of a step and $B_t$ those of the levels that get a variable. Then $c_p\le K$. For the levels a further idea, not worked out: a store that comes within one step of a wall in its own clock $Ca^2$ with a chance $\rho$ pays for its limits at scale $a$ out of $A_t$.
+
+**Proposition 59 (flat law, no obtuse angles).** *Uniform law on a polytope with walls $n_a$, a constant metric $P$ with $n_a^\top Pn_b\le0$ for every two walls. Then*
+$$\mathrm{Var}h\le4\,\Theta_P\,\mathbb E\nabla h^\top G^{-1}\nabla h,\qquad\Theta_P=\lambda_{\max}\Big[\frac{(n_a^\top Pn_b)^2}{(n_a^\top Pn_a)(n_b^\top Pn_b)}\Big]_{ab}.$$
+
+*Proof.* Take $P=1$, $|n_a|=1$. Let $-\Delta u=h-\mathbb Eh$ without flux, $H=\nabla^2u$, $g_a=n_a\cdot\nabla u$, which vanishes at wall $a$. $\mathbb E\mathrm{tr}H^2=\mathrm{Var}h$. Since $\partial_{n_a}(1/u_a)=1/u_a^2$, integrating by parts $\mathbb Eg_a^2/u_a^2=-2\mathbb Eg_a\partial_{n_a}g_a/u_a+\sum_{b\ne a}(n_a\cdot n_b)\oint_bg_a^2/u_a$, and the walls contribute nothing positive. So $\mathbb Eg_a^2/u_a^2\le4\,\mathbb E(n_a^\top Hn_a)^2$. The matrices $n_an_a^\top$ have the products $(n_a\cdot n_b)^2$, so $\sum_a(n_a^\top Hn_a)^2\le\Theta\,\mathrm{tr}H^2$. Finally $\mathrm{Var}h=\mathbb E\nabla u\cdot\nabla h$, Cauchy and Schwarz. $\square$
+
+- *Short and nearly sharp* ($c_p\ge4$ for every polytope), but the class is small: such polytopes are products of simplices. Our walls do meet at obtuse angles, for instance "full power" and "store full". $\Theta$ is not the $\Lambda$ of §31.1: it is pure geometry, one matrix, no tilts.
+
+**Lemma 60 (linear costs add no crowding).** *$e^{-c\cdot x}$ on $\{u_a\ge0\}$ is the limit $N\to\infty$ of the $x$-part of the uniform law on $\{u_a(x)\ge0,\ y\in\mathbb R^N_{\ge0},\ \sum y_i\le N-c\cdot x\}$. With the metric $P\oplus1$ the $\Theta$ of the larger polytope tends to $\Theta_P$, and its $c_p$ bounds that of the law with costs.* *Proof.* The $y$-volume is proportional to $(1-c\cdot x/N)^N$. The new long wall has with wall $a$ a squared correlation $\le\frac{c^\top Pc}{c^\top Pc+N}$, with each $y_i\ge0$ at most $\frac1N$: its block has the eigenvalue $1+N^{-1/2}$. The Schur complement of $y$ in the larger form is at least $G$. $\square$ *So a theorem for all flat polytopes would cover all linear costs; costs are nothing but walls at angles just above a right one.*
+
+**Computed** (`scripts/check_step_identity.py`, two stores in one step, seconds). $K$: the best constant over all fields tangential at the walls, which bounds $c_p$ from above; both grow slowly with the mesh, since a wall alone gives 4 in the limit. So the values below 4 are unfinished, comparisons are at equal mesh (for 12 sides $K$ has not yet passed $c_p$, as it must in the limit).
+
+| | $c_p$ | $K$ | $4\Theta$ |
+|---|---|---|---|
+| square; triangle | 2.7; 2.0 | 2.8; 2.6 | 8; 6 |
+| cut square; hexagon; 12 sides; a corner of 178° | 2.8; 2.8; 4.4; 3.9 | 3.0; 3.1; 4.1; 4.1 | 10.5; 12; 24; 12 |
+| cut square with costs of 5 and 20 | 2.5 to 2.8 | 2.4 to 2.9 | 10.5 |
+| strips 8 to 32 long, bent | 2.9 to 3.1 | 3.0 to 3.3 | 11 to 12 |
+| cut square, future a Gaussian of width 3; 1; 0.3; 0.2; 0.15 | 2.8; 2.5; 1.6; 1.2; 0.9 | 3.0; 3.3; **9.7; 85; 3 750** | |
+
+- *The balance:* two stores in one step, four polygons, 0.05 to 0.2 % on the finest mesh; one store with level walls, year of 4 and 8 steps, flat and random prices: $1\cdot10^{-3}$ to $6\cdot10^{-3}$ at 40 cells, about halved with the mesh.
+- **Where the route breaks:** if the future fixes the level sharply, the field need not vanish where the law sits, $\nabla q$ is tiny and the limits still cost. Then $K$ is not bounded, although $c_p$ is small. For one store the recursion of §31.18 copes by also keeping $e^{(2)}(1-\tau)^2$ in $W$; $W=K\,S$ alone is not enough.
+- **What looks right:** for the flat law with and without costs $K\le4\Theta$ in every case, obtuse angles or not.
+
+**Two ways on.** (i) *Whole year at once:* one polytope, no future weights. *Conjecture:* $K\le C\,\Theta_P$ for every polytope, perhaps with a logarithm. By Lemma 60 it would cover our system, any prices, and the constant would be the eigenvalue of one sparse matrix that can be computed for the real grid. Missing: the wall terms with $n_a\cdot n_b>0$. (ii) *Step by step:* $W_t=K S_t+R_t$ with a remainder that takes the resets. (i) comes first. *What the conjecture would give for one store over the year* ($P$ from a random walk held in the store, $T=200$ and 1 000; with weights $p_a$ on the levels $\Theta$ is that of the matrix times $\sqrt{p_ap_b}$):
+
+| $E$ | every level gets a variable | weight $\min(1,4/E^2)$, about one per cell |
+|---|---|---|
+| 3 | 7.3 | 3.5 |
+| 10 | 89 to 98 | 3.6 to 3.9 |
+| 30 | 306 to 720, still growing with $T$ | 2.0 to 3.2 |
+
+So $\Theta$ sees both the crowding of the levels and its cure, and the length of the year drops out with the cure. The same matrix for the real grid is the next small computation (implementing nothing: limits and one metric).
+
+*Predictions, before the runs:* the balance, right (three times); no obtuse angle, below $4\Theta$, right; obtuse angles below $4\Theta$ (55 %), right; angles of 170 and 178°, right; costs make $K$ three times larger, **wrong** (it falls); bent strips let $K$ grow, **wrong** on these meshes; $K$ at most doubled by future weights, **wrong**, which showed the break; narrower futures more than double it each time, right; $\Theta$ of a store like $E^2$ without thinning, right, and at most 5 with it, right. *Two faults of the test, not of the theory:* the first $K$ (13 for every shape) came from elements whose gradient does not vanish at the wall; the first check of one store (20 to 50 % off) had dropped the point masses of $S$ where a window begins to be cut.
+
+**Limits.** An open year, exact second step, linear costs without the kinks of losses. Prop. 59 does not apply to our system. Bochner's formula on convex sets without flux is standard; regularity at corners is used, not proved here. Not refereed.
