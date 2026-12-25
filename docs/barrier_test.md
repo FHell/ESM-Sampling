@@ -1328,3 +1328,5 @@ Tables `campaigns/H60/scores_n40_t24.txt`, `scores_n256_t24.txt` (states every 5
 - *Flat valleys* (the second goal): the seasonal patterns of pumped storage and hydrogen relax within about 50 to 130 rounds at both sizes; the starts agree within 2.3 errors.
 
 **Predictions for 1 730 nodes, before its first round** (theory session): 90 % quantile 25 to 40 rounds (60 %; earlier 50 to 80), 50 to 75 iterations (55 %). The seasonal patterns need the full 2 500 rounds.
+
+**Limits for 1 730 nodes, fixed before its first round** (theory session; replaces 51 and 82 as the deciding pair): with `tau=ends` and 19.1 rounds at 40 nodes, at most 48 rounds compatible, above 76 fails. `tau=lag` is reported beside it with 51 and 82; if the two verdicts differ, the result is open.
