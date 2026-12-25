@@ -2,6 +2,7 @@
 # near limits N: room below DELTA of its mean; J = inverse covariance of their rooms under the Gaussian with precision G; B = |J_ab| / sqrt(J_aa J_bb) (no diagonal). Largest eigenvalue of B below 1: Theorem 43 with single limits.
 # Else limits are joined to clusters (B_ab above a threshold, the largest one that works) until the matrix between clusters has its largest eigenvalue at most 0.9; printed: the largest cluster.
 #   julia --project=. -t 4 theory/scripts/check_near_limits.jl PROBLEM.jls STATES.f32 [W=8] [windows=6] [states=3]
+#   ... thin state=0.5 [delta=0.03]: the same with thinned levels (par. 31.10)
 #   ... year state=0.5 [delta=0.03]: the whole year in one Gaussian, one state (0: first kept, 1: last); lists what the groups are made of (40 nodes: 1 to 2 min, 6 GB)
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, Statistics, LinearAlgebra, Printf, SparseArrays; const BR = Barrier; BLAS.set_num_threads(3)
 opt(k, v) = (z = filter(startswith(k * "="), ARGS); isempty(z) ? v : parse(typeof(v), split(z[1], "=")[2]))
@@ -48,4 +49,18 @@ function year(fp, fx, frac, dmax)
         for c in sort(cl, by=c -> -length(c))[1:min(4, end)]; z = sort(N[I[c]]); slots = sort(unique((z .- 1) .% ms .+ 1)); st = unique((z .- 1) .÷ ms .+ 1); println("   group of $(length(c)): $(length(slots)) different limits of a step (places $(join(slots[1:min(12, end)], " ")) in the list of a step), $(length(st)) steps from $(minimum(st)) to $(maximum(st)): ", join(unique(kind[z]), ", ")); end
     end
 end
-"year" in ARGS ? year(ARGS[1], ARGS[2], opt("state", 0.5), opt("delta", 0.03)) : main(ARGS[1], ARGS[2], opt("W", 8), opt("windows", 6), opt("states", 3))
+# thinned levels (par. 31.10): a store keeps the variable of every q-th level only, q = size / full power / 4 in steps (no names). Limits without a variable still cut; near for them: room below delta * mean * max(1, sqrt(P)), P their variance under
+# the Gaussian of the limits with a variable. Counted: limits WITH a variable per group. Also the crowding number of each store's levels, all and thinned (one run, so a little too large).
+function thinned(fp, fx, frac, del)
+    d = deserialize(fp); R = BR.real_system(d; burn=false); P = R.sys.P; n, m = BR.ncoord(P), BR.nlimit(P); T = d.T; ms = m ÷ T; At = SparseMatrixCSC(P.A'); A = SparseMatrixCSC(P.A); cnt = diff(At.colptr); K = filesize(fx) ÷ 4n; k0 = ceil(Int, 0.2K) + 1; kind = String.(R.sys.kind)
+    ns = length(R.stores); Lev = zeros(Float32, ns, T, K - k0 + 1); io = open(fx); seek(io, 4n * (k0 - 1)); xm = zeros(n); x = zeros(n); v = Vector{Float32}(undef, n); pick = 1 + round(Int, frac * (K - k0)); for k in 1:K-k0+1; read!(io, v); xm .+= v; k == pick && (x .= v); for t in 1:T, i in 1:ns; Lev[i, t, k] = v[R.idx.lev[i, t]]; end; end; close(io); xm ./= K - k0 + 1
+    mu = P.a0 .+ At' * xm; u = max.(P.a0 .+ At' * x, 0.0); valid = (mu .> 0) .& (cnt .> 0); on = copy(valid); sp = [max(1, floor(Int, d.h[R.stores[i]] / d.dt / 4)) for i in 1:ns]; store = zeros(Int, m)
+    signed(i, ts) = (rows = [(permutedims(Float64.(Lev[i, t, :])) .* nonzeros(At)[first(nzrange(At, a))] ./ mu[a]) for t in ts for a in rowvals(A)[nzrange(A, R.idx.lev[i, t])] if cnt[a] == 1]; Y = reduce(vcat, rows); Y .-= mean(Y; dims=2); eigmax(Symmetric(Y' * Y)) / size(Y, 2))
+    for i in 1:ns, t in 1:T, a in rowvals(A)[nzrange(A, R.idx.lev[i, t])]; cnt[a] == 1 && (store[a] = i; mod(t, sp[i]) == 0 || (on[a] = false)); end
+    al = [signed(i, 1:T) for i in 1:ns]; th = [signed(i, filter(t -> mod(t, sp[i]) == 0, 1:T)) for i in 1:ns]; car = String.(d.scar[R.stores]); for c in unique(car); q = findall(==(c), car); @printf("%-8s keeps every %d to %d-th level: crowding number, largest store: all levels %.1f, thinned %.1f\n", c, minimum(sp[q]), maximum(sp[q]), maximum(al[q]), maximum(th[q])); end
+    o = findall(on); F = cholesky(Symmetric(At[:, o] * Diagonal(1 ./ mu[o] .^ 2) * At[:, o]', :L)); Ps = ones(ns); for i in 1:ns; sp[i] == 1 && continue; for t in (T ÷ 4, T ÷ 2, 3T ÷ 4); t2 = t - mod(t, sp[i]) + sp[i] ÷ 2; e = zeros(n); e[R.idx.lev[i, t2]] = 1; vr = dot(e, F \ e); a = [a for a in rowvals(A)[nzrange(A, R.idx.lev[i, t2])] if cnt[a] == 1]; Ps[i] = max(Ps[i], maximum(vr ./ mu[a] .^ 2)); end; end
+    N = [a for a in findall(valid) if u[a] < del * mu[a] * (on[a] ? 1.0 : sqrt(Ps[store[a]]))]; r = length(N); Q = zeros(r, r); AN = At[:, N] * Diagonal(1 ./ mu[N]); for p in Iterators.partition(1:r, 400); Q[:, p] .= AN' * (F \ Matrix(AN[:, p])); end; Q .= (Q .+ Q') ./ 2
+    D = 1 ./ sqrt.(diag(Q)); J = Matrix(Symmetric(inv(cholesky(Symmetric(D .* Q .* D' + 1e-9LinearAlgebra.I))))); g = 1 ./ sqrt.(diag(J)); J .= g .* J .* g'; B = abs.(J); B[diagind(B)] .= 0; p1 = perron(B); cl, q, joins = p1 > 0.9 ? greedy(J, clusters(B, 0.5), 0.9) : ([[i] for i in 1:r], p1, 0)
+    won = [count(i -> on[N[i]], c) for c in cl]; @printf("state %d, near below %.3f: %d limits near, %d of them with a variable; variance factor of levels without one at most %.2f; eigenvalue at most %.2f after %d joins; limits per group, largest %s; WITH a variable, largest %s\n", pick, del, r, count(a -> on[a], N), maximum(Ps), q, joins, join(sort(length.(cl); rev=true)[1:min(6, end)], " "), join(sort(won; rev=true)[1:min(6, end)], " "))
+end
+"thin" in ARGS ? thinned(ARGS[1], ARGS[2], opt("state", 0.5), opt("delta", 0.03)) : "year" in ARGS ? year(ARGS[1], ARGS[2], opt("state", 0.5), opt("delta", 0.03)) : main(ARGS[1], ARGS[2], opt("W", 8), opt("windows", 6), opt("states", 3))

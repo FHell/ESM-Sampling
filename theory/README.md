@@ -139,8 +139,8 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_typical_tilts.py T E PRICE SAMPLES s1 s2 ..` | 31 §31.6: norm of the crowding operator of one store at the tilts that occur, against the worst one | 2 to 10 s |
 | `scripts/check_mesh_step.py L F kvl\|transport SPREAD SWEEPS [SEED]` | 31 §31.7: crowding of one step on an L × L grid, exact line draws, against the formula | L = 16: 15 to 25 s, L = 24: 55 to 75 s |
 | `scripts/check_mesh_real.jl PROBLEM..` | 31 §31.7: the formula on the real grids | 1 min |
-| `scripts/check_local_walls.py one\|two\|soft` | 31 §31.8: exact constants near one and two walls, Theorem 41 on an interval and a triangle | 1 to 3 s |
-| `scripts/check_near_limits.jl PROBLEM STATES [W=8] [windows=6] [states=3]` | 31 §31.8: do the limits near in a saved state fall into small, weakly coupled groups; `year state=0.5`: the whole year at 40 nodes | 30 to 60 s |
+| `scripts/check_local_walls.py one\|two\|two_off\|soft` | 31 §31.8: exact constants near one and two walls, Theorem 41 on an interval and a triangle | 1 to 3 s |
+| `scripts/check_near_limits.jl PROBLEM STATES [W=8] [windows=6] [states=3]` | 31 §31.8: do the limits near in a saved state fall into small, weakly coupled groups; `year state=0.5`: the whole year at 40 nodes; `thin`: with thinned levels, counting limits with a variable (§31.10) | 30 to 60 s |
 | `scripts/check_crowding_bands.jl PROBLEM A B [skip=1]` | 31 §31.9: crowding number of the whole year and grid by time scale, neighbouring frequencies pooled | 40 nodes 25 s, 256 nodes 35 s |
 | `scripts/check_tilt_store.py` | 29 §29.11: why a push towards full or empty is no far start for the seasonal contrast | 1 s |
 | `scripts/check_regions.py DIR [CHOSEN_ON] [soft] [bound] [few]` | 18 §18.5: iterations with regions by hops and by coupling; what the slow directions are; how few steps the choice needs | 10 s to 10 min |
