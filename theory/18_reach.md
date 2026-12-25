@@ -161,4 +161,17 @@ That is how far each store gives way to a common price; stores at a limit do not
 - *Vectors that do not work:* the same amount or the same typical softness for a store in all steps. They push stores that stand at a limit, and the coarse matrix becomes nearly singular; the iterations go up.
 - *Cost.* Per iteration $S$ is applied once more, unless $F_tZ_t$ and $F_tZ_{t+1}$ are kept (at 1 730 × 365 and 16 zones 0.3 GB, for the hourly year 8 GB, or half in single precision). Once per round $2r$ more solves in every step, all at once. Counted for $N,T=10^4$ and fixed $r$ it is $O(NTr)$; if $r$ has to grow with $N$, a second level of zones is needed.
 - *GPU:* dense blocks of one size, a chain in time; the same kernels as the groups'.
-- *Open:* the whole year at 1 730 nodes; how $r$ has to grow; a bound. For the last: what is left after the zones are price differences inside a zone, and those are soft where lines are open.
+- *Open:* how $r$ has to grow; a bound. For the last: what is left after the zones are price differences inside a zone, and those are soft where lines are open.
+
+**The whole year at 1 730 nodes** (built by the other session, X32, 2026-12-25; one state, accuracy 0.03; 0 / 8 / 16 / 32 zones): groups of 64: 136 / 112 / **107** / 90; groups of 128: 68 / 49 / **45**. At 256 nodes 25 / 17 / 16 / 15. So the zones do their part, a factor of 1.3 to 1.5, and what is left at 1 730 nodes are *large stores that the groups separate*. The 48 steps had not shown it: there 64 and 128 differ by 15 against 9.
+
+**All large stores in one group.** The 1 730 nodes have 163 reservoirs and 59 pumped stores. That is the number of plants, not of nodes, and it stays when the grid gets finer. One joint chain of 222 stores costs some $10^{10}$ operations for 365 steps. No choice of steps is needed for it. Iterations at 0.1, without / with 16 zones (`check_coarse.py … large`):
+
+| | 1 730 nodes, 48 steps | 256 nodes, year |
+|---|---|---|
+| at most 64, from 24 steps | 22 / 15 | 25 / 14 |
+| at most 128, from 24 steps | 11 / 9 | 23 / 13 |
+| reservoirs and pumped stores together, the others single | 12 / 11 | 26 / 16 |
+| the same, the others in groups of at most 16 | 13 / 10 | 26 / 16 |
+
+A little worse at 256 nodes, where single batteries are large too. *Whether it holds for the year at 1 730 nodes is being tested* (H65).

@@ -1,8 +1,10 @@
 """Zones of the grid as a coarse space on top of the groups of stores in the preconditioner of the rounds (theory/18 par. 18.7), on level systems S = D'FD + lam of single states.
 Groups of stores by coupling (check_regions.py, here fast enough for 4 000 stores); per zone and step one vector: 1 / (F_ii(t) + F_ii(t-1) + lam_i(t)) on the stores of the zone, 0 elsewhere. The coarse matrix is a chain
 in time with r x r blocks, solved exactly, and used as deflation (P = (1 - QS) M^-1, start Q b). Iterations by the rule of the prototype (last three together below 0.1).
+  (add `large`: only the last lines)
   python -I theory/scripts/check_coarse.py year DIR                          DIR of extract_levels.jl (365 steps; 256 nodes: 3 minutes, 8 threads)
-  python -I theory/scripts/check_coarse.py window DIR SERIES.h5 [STEPS 250:298]   DIR of the other session's store_modes.jl (F_<t>.f32, 1 730 nodes: 1 minute, 8 GB), closed to a ring"""
+  python -I theory/scripts/check_coarse.py window DIR SERIES.h5 [STEPS 250:298]   DIR of the other session's store_modes.jl (F_<t>.f32, 1 730 nodes: 1 minute, 8 GB), closed to a ring
+Last lines: all reservoirs and pumped stores in one group, whatever their coupling, the others by coupling."""
 import sys, os, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -58,10 +60,13 @@ def run(S, M, K, nm, most=500):
     n = len(al); T = np.diag([1 / al[i] + (be[i] / al[i - 1] if i else 0) for i in range(n)]); o = [be[i + 1]**.5 / al[i] for i in range(n - 1)]; w = np.linalg.eigvalsh(T + np.diag(o, 1) + np.diag(o, -1)); w = w[w > 1e-7]
     print(f"  {nm:62s} iterations {n:3d}; Ritz {np.round(w[:2], 3)} ... {np.round(w[-2:], 1)}; below 1/3: {(w < 1/3).sum()}, above 3: {(w > 3).sum()} ({time.time() - t0:.0f} s)", flush=True)
 if __name__ == "__main__":
-    S = Year(sys.argv[2]) if sys.argv[1] == "year" else Window(sys.argv[2], sys.argv[3], range(*map(int, (sys.argv[4] if len(sys.argv) > 4 else "250:298").split(":")))); print(f"{S.n} stores, {S.T} steps", flush=True)
+    S = Year(sys.argv[2]) if sys.argv[1] == "year" else Window(sys.argv[2], sys.argv[3], range(*map(int, (sys.argv[4] if len(sys.argv) > 4 and ":" in sys.argv[4] else "250:298").split(":")))); print(f"{S.n} stores, {S.T} steps", flush=True)
     G = {"as built": S.built}; every = [m for m in (24, S.T) if m <= S.T]
     for m in every:
         g = cr.coupling(S, steps=np.unique(np.linspace(0, S.T - 1, m).astype(int)))
         for cap, le in ((16, .02), (32, .002), (64, .002)): G[f"at most {cap}, {le}, chosen on {m} steps"] = group(g, cap, le)
+    old = np.isin(S.car, ["hydro", "PHS"]); r = np.nonzero(~old)[0]; g = cr.coupling(S, steps=np.unique(np.linspace(0, S.T - 1, 24).astype(int)))
+    for cap in (1, 16, 64): G[f"all {old.sum()} hydro, PHS together, others {cap}, 24 steps"] = [np.nonzero(old)[0]] + [r[q] for q in group(g[np.ix_(r, r)], cap, .002)]
+    if "large" in sys.argv: G = {k: v for k, v in G.items() if "together" in k}
     Ks = [None] + [Coarse(S, zones(S, r)) for r in (8, 16, 32)]
     for nm, p in G.items(): M = Groups(S, p); [run(S, M, K, f"{nm} ({len(p)} blocks)" + (f" + {K.r} zones" if K else "")) for K in Ks]

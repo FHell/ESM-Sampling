@@ -630,6 +630,10 @@ As X25 with 8 760 steps, $k=41$, two starts, 1 500 rounds. By node-steps some 15
 
 **Rule.** *Use it* if a round at 1 730 nodes takes at most 0.6 of the time with (a) alone. *Not enough* if (b) stays above 80: then the vectors left over are looked at before anything else is built. The law does not change, since the exact test takes whatever residual is left; running chains need not be repeated.
 
+**Outcome** (2026-12-25, one saved state per size): *not enough by the rule.* 1 730 nodes, groups of 64: 136 iterations without zones, 107 with 16, 90 with 32; 0.89 of the time per round (allowed 0.6). *Predictions:* 256 nodes right (16); 1 730 nodes wrong (25 to 60; it is 107, and 45 only with groups of 128, which was not the setting); at most 1.3 times fewer with 32 zones right (1.19); half of the time of the run's setting wrong (17.7 against 22.6 s, 0.78). *What is left:* large stores that the groups separate (18 §18.7).
+
+*Added before its data* (H65): (d) all reservoirs and pumped stores in one group, the others at most 16, 16 zones; (e) the others at most 64. *Prediction:* (d) 25 to 50 iterations (60 %), within 1.3 times of the best with groups of 128 (65 %); groups of 128 chosen from all 365 steps below 45 (75 %). Start B at 1 730 nodes takes the setting with the fewest seconds per round.
+
 **When to doubt the whole ladder:** if X25 shows rounds growing with coldness, or X29 a growth above 4. Then the first thing is the slowest score and the place where it sits, as for the pumped stores, not a larger machine.
 
 ## 4. Order
