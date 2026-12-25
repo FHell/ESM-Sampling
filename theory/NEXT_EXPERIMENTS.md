@@ -651,6 +651,17 @@ As X25 with 8 760 steps, $k=41$, two starts, 1 500 rounds. By node-steps some 15
 
 *Before the run (H67 submitted 2026-12-25):* the overlap is **0.959, my prediction of 0.97 was wrong**; each run alone gives the learned direction to 0.995. Steepest frequency 4.16 against 5.04 by hand, so $\varepsilon=0.1$ (learned and judged on the same record). On synthetic pairs without a fault the thresholds of (2) to (4) passed together in only 58 to 84 %. *Loosened by the measuring session before any data, as agreed:* (2) 1.3 and 6; (3) 120 steps and 1.35; (4) 5 errors and 1.35; these pass in 96 to 100 %. (1) stays. The predictions above were made for the sharper thresholds and stay.
 
+**Outcome of H67, 2026-12-25: met in all four points. The capacities mix at a fixed weather year** (40 nodes, daily steps, two starts, 3 000 steps each). The evaluation was run again here on the stored runs, same numbers.
+
+| | found | rule | first, sharper thresholds |
+|---|---|---|---|
+| 1. mean squared velocity | 0.992, 1.007 | 1.00 ± 0.03 | the same |
+| 2. starts, 219 capacities: rms; largest, in errors | 1.08; 3.6 | 1.3; 6 | 1.25; 5 |
+| 3. gas, 90 % quantile, steps; growth of the median | 83, 64; 1.09, 1.22 | 120; 1.35 | 100; 1.25 |
+| 4. sums against H62, in errors; gas time in windows | 2.7; 0.97 | 5; 1.35 | 3; 1.3 |
+
+The sharper thresholds are met as well, so loosening them did not decide the result. *Predictions:* all four (45 %) came true; median gas time 25 to 50: right (34, 31); overlap wrong (above). *Closest calls:* the sum of the batteries is 2.7 errors below H62, whose runs were three times shorter; the growth of the median is 1.22 in one run. *Not shown:* other sizes, finer steps, other temperatures; the widths still hold one common value for all gas units, found by name (X33 tests that).
+
 **If it fails:** (1) smaller $\varepsilon$. (2) or (3) alone: the slowest direction of the positions says what is missing; no named cure. (4) alone: the direction needs more data or is not one direction; then widths from the curvature of the cost.
 
 ### X33. A new unit type, nothing else changed
