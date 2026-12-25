@@ -609,6 +609,8 @@ The reference is a lower bound (its reservoirs may burn energy), so the true exc
 
 *Before any round at 1 730 nodes* (H61 is in its set-up): the rule below means at most 51 rounds, and failure above 82. The prediction of 50 to 80 rounds below came from X25's numbers and stays on record; from the two sizes above I now expect **25 to 40** (60 %; a logarithm or a power give 28 to 29), 50 to 75 iterations (55 %).
 
+*Estimate repaired, 2026-12-25, still before any round at 1 730 nodes* (`scores_c.jl tau=ends`: a spike at the end of a run is normalised properly). 40 and 256 nodes: $19.1\pm1.6$ and $23.6\pm0.9$ rounds, ratio $1.24\pm0.11$, largest single score 42 and 62. **This estimate decides at 1 730 nodes:** 2.5 and 4 times 19.1, so compatible up to **48** rounds, failure above **76**. The old estimate is reported beside it (51 and 82); if the two verdicts differ, the result is open. The predictions stay as they are.
+
 **Prediction.** 90 % quantile 50 to 80 rounds (55 %); iterations 25 to 50 (50 %); 4 to 10 s per round on 16 threads (60 %). **Rule** (a factor 43 in $N$; a logarithm or $N^{0.17}$ through today's numbers gives 1.7 to 1.9): *compatible* if at most 2.5 times the quantile at 40 nodes, *fails* above 4.
 
 ### X30. The GPU form
