@@ -243,14 +243,15 @@ end
 """
 The cost of a real system (real.jl) tilted to one side, sg = 1 or -1 the other, for far-apart starts of the Gaussian rounds: every store towards full (empty), 20 per
 capacity and step; hydro towards full in the first and empty in the second half of the year, pumped storage the opposite, half as strong; gas dearer by 0.3 in
-the first half of the nodes (d.cuts[2], the top cut of the node tree) and cheaper in the other.
+the first half of the nodes (d.cuts[2], the top cut of the node tree) and cheaper in the other. store, gas: factors on these two parts. The part of the gas is a share of
+the price, so it grows with beta in units of the temperature; the part of the stores does not.
 """
-function tilted(R, sg)
+function tilted(R, sg; store=1.0, gas=1.0)
     d = R.d; c = copy(R.sys.P.c); T = d.T; first_ = Set(d.cuts[2][1])
     for (i, q) in enumerate(R.stores), t in 1:T
         half = (t <= T ÷ 2 ? 1 : -1) * (d.scar[q] == "hydro" ? 1 : d.scar[q] == "PHS" ? -1 : 0)
-        c[R.idx.lev[i, t]] -= sg * (20 + 10half) / (d.ks[q] * d.h[q] / d.dt) / R.sys.P.beta
+        c[R.idx.lev[i, t]] -= store * sg * (20 + 10half) / (d.ks[q] * d.h[q] / d.dt) / R.sys.P.beta
     end
-    for (i, g) in enumerate(R.units), t in 1:T; d.ucar[g] == "gas" && (c[R.idx.unit[i, t]] += sg * 0.3 * d.dt * d.mc[g] * (d.unode[g] in first_ ? 1 : -1)); end
+    for (i, g) in enumerate(R.units), t in 1:T; d.ucar[g] == "gas" && (c[R.idx.unit[i, t]] += gas * sg * 0.3 * d.dt * d.mc[g] * (d.unode[g] in first_ ? 1 : -1)); end
     return c
 end

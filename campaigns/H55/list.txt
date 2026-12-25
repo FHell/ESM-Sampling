@@ -1,0 +1,2 @@
+campaigns/H55/configs/n256_t3.toml script barrier/scripts/tilted_starts.jl /p/projects/coen/esm/campaigns/H51/data/n256_t24.jls 35 ((1.,0.),(1.,0.18))
+campaigns/H55/configs/n256_t3.toml script barrier/scripts/tilted_starts.jl /p/projects/coen/esm/campaigns/H51/data/n40_t3.jls 36 ((1.,0.),(1.,0.125))

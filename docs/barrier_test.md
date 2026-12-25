@@ -1156,3 +1156,17 @@ Arrived states of H51, 8 rounds from each of 2 starts, same random numbers, 4 th
 - Solves to 1e-3 repair the standstill seen in E68: no plateau at the end, the last three steps are taken in full or nearly so.
 - Capacities at 256 nodes: wind 176 against 174 GW of the reference, solar 473 against 475, gas 60 against 63, batteries 16 against 0, hydrogen 2 against 0. The 16 GW of batteries are the price of the temperature (3 GW at 100β), not a finding about the system.
 - The growth from 76 to 256 nodes (2.5 times the iterations) mixes size and coldness per limit; one run each, no exponent from it.
+
+### X25b: the far start is refused; starts from a tilted centre in the cold (E73, campaigns H53 and H55, 01:29)
+- **Start B of H53** (20 rounds of line draws from the far start) had none of its 50 settling and 40 recorded Gaussian rounds accepted. By the rule stated before the run it was stopped and will start from a tilted centre. Start A (centre) runs: 45 of its 50 settling rounds accepted.
+- **The tilt as it was fails too:** 40 nodes × 24 h at 4β, 7 % of 60 rounds accepted. Its gas part is a share of the price (30 %) and so grows with β in units of the temperature; its store part does not. One run each (`tilted_starts.jl`), share accepted, both sides:
+
+| factor of stores, gas | rounds 1–10 | 11–20 | 21–50 | 51–100 |
+|---|---|---|---|---|
+| 0, 0 (plain centre) | 1.00 | 1.00 | 0.93 | 1.00 |
+| 1, 0 | 1.00, 0.90 | 1.00, 0.80 | 0.90, 0.97 | 0.98, 0.98 |
+| 0, ¼ | 0.80, 0.70 | 0.60, 0.40 | 0.87, 0.80 | 0.98, 1.00 |
+| ¼, ¼ | 0.80, 0.70 | 0.60, 0.70 | 0.87, 0.80 | 0.98, 1.00 |
+
+  With the stores alone the two sides start at a hydro contrast of −6.6 and −4.6 against −10.1 at the plain centre and are back at −9.9 after 100 rounds.
+- **Trial at the middle sizes before B is started again** (H55): 256 × 24 h at 5.6β and 40 × 3 h at 8β with (1, 0) and with the gas part constant in units of the temperature (1, β₀/β). *Rule:* B takes the strongest tilt with at least half of rounds 1 to 50 accepted at both sizes; the pair (1, 0) if both pass alike within 0.1. If none passes, B stays out and the theory session decides.

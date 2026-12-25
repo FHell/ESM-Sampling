@@ -119,10 +119,12 @@ The start of a chain without line draws (X27, theory/29 §29.8): the centre of R
 else the weights with exponent e after `passes` passes. Kinks and walls do not enter. A system without burning: own = false:
 solved in the form with burning, the result brought over by `unburnt`; own = true: solved in its own polytope, the kinks left out of the cost (`straight`), so inside as it is.
 acc: accuracy of a solve relative to its solution (28 §28.3: 0.1 stalls in the cold). Every far start gives the same centre, up to the tolerance of the steps.
+side = 1 or -1: the centre of the cost tilted to that side (`tilted` in gauss.jl, tilt: its factors for stores and gas), for far-apart starts.
 """
-function centre_start(R, far; e=nothing, own=false, acc=1e-3, passes=8, region=4, ntask=Threads.nthreads())
+function centre_start(R, far; side=0, tilt=(1.0, 1.0), e=nothing, own=false, acc=1e-3, passes=8, region=4, ntask=Threads.nthreads())
     seconds = @elapsed begin
-        R0 = R.net && !own ? real_system(R.d) : R; sys = straight(R0.sys); C = Chain(LocalPlan(sys, weigh(sys, "zero")), from_device(R0, R0.d.states[1], far; inner=0.02); k=1, ntask); V = Centring(C, sys; region, rel=acc, lag=5)
+        R0 = R.net && !own ? real_system(R.d) : R; sys = straight(R0.sys); P = weigh(sys, "zero"); side == 0 || (P = Polytope(P.A, P.a0, tilted(R0, side; store=tilt[1], gas=tilt[2]), P.b, P.beta))
+        C = Chain(LocalPlan(sys, P), from_device(R0, R0.d.states[1], far; inner=0.02); k=1, ntask); V = Centring(C, sys; region, rel=acc, lag=5)
         r = volumetric(V, copy(C.x); e=something(e, 0.0), passes=e === nothing ? 0 : passes); x = r.x[invperm(V.C.pl.S.perm)]
     end
     return (; x=R0 !== R ? unburnt(R, R0, x) : x, steps=r.steps, solves=length(V.its), iterations=sum(V.its), gave=V.gave, lost=V.lost, seconds)
