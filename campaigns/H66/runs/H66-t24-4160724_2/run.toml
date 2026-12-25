@@ -1,0 +1,39 @@
+[[attempt]]
+run_id = "H66-t24-4160724_2"
+campaign = "H66"
+config = "campaigns/H66/configs/t24.toml"
+config_sha = "dfefc026c01cf411"
+commit = "b982dc2d91c1d8a5a2bce9262c98294bd3bc343b"
+julia = "1.12.2"
+data = "data/processed/model256.h5"
+data_sha = "d7f23a81cb785a4c"
+mode = "script"
+reactant = "cpu"
+command = "julia --project=. -t 38 barrier/scripts/store_modes.jl /p/tmp/hellmann/esm/runs/H66/H66-t24-4160724_2/config.toml /p/projects/coen/esm/campaigns/H61/data/fixed_all_t24.jls /p/tmp/hellmann/esm/runs/E76/modes/record_all_t24.jls /p/tmp/hellmann/esm/runs/E76/modes/x66b.jls steps=none groups=128,256 zones=0,16 from=run,all repeat=2"
+job_id = "4160724"
+array_task = "2"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c06"
+cpus = 38
+threads = "julia 38, blas 1, omp 1, lp 38"
+line_env = ""
+gpus = ""
+mem_mb = "204800"
+restart_count = 0
+start = "2026-12-25T09:05:19+01:00"
+end = "2026-12-25T09:15:33+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "00:10:14"
+max_rss = "85288268K"
+total_cpu = "01:57:57"
+energy_j = "360720"
+outputs = [
+    "config.toml 506",
+    "run.toml 1057",
+    "config.orig.toml 549",
+    "run.log 5059",
+]
+
