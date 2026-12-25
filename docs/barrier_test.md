@@ -1387,3 +1387,33 @@ Built in `barrier/src/cg.jl` (`Coarse`, `zones=` of `CG` and `Cheap`): the grid 
 | at most 128 | 68, 15.6 s | 49, 13.9 s | 45, 13.4 s | see `campaigns/H64` | |
 
 The run itself: 258. With groups of 64 the rule is missed (0.89 of the time instead of 0.6; above 80 iterations), so what is left is exported (H65) and nothing more built before the theory session has seen it. Groups of 128 with 16 zones do what was hoped for. The size of the groups decides at this size, the zones add a factor of 1.5.
+
+**Result of H65 (the same state; which steps choose the blocks, and what is left):** iterations, seconds of set-up and solve; blocks of 48 stores and more still factored on one thread.
+
+| groups at most | steps that choose | no zones | 16 zones | 32 zones |
+|---|---|---|---|---|
+| 64 | the run's 22 | 136, 19.2 s | 107, 17.5 s | 90, 16.3 s |
+| 64 | 41 (with those the solver points to) | 77, 20.8 s | 74, 21.0 s | 65, 19.6 s |
+| 64 | all 365 | 69, 18.1 s | 67, 18.4 s | 73, 19.8 s |
+| 128 | 22 | 68, 15.2 s | 45, 13.0 s | 45, 13.2 s |
+| 128 | 45 | 53, 26.0 s | 45, 25.1 s | 44, 25.1 s |
+| 128 | all | 48, 26.9 s | 42, 26.0 s | 43, 26.8 s |
+| 256 | 22 | 60, 33.5 s | 43, 31.2 s | 41, 31.1 s |
+| 256 | 45 | 41, 71.1 s | 34, 68.7 s | 33, 69.7 s |
+| 256 | all | 38, 70.6 s | 30, 70.2 s | 29, 67.5 s |
+
+- More steps in the choice help the groups of 64 most (136 → 69); for groups of 128 with 16 zones they hardly count (45 → 42), and the additional blocks cost more than they save.
+- What is left: at the low end a few large reservoirs and pumped stores in one or two steps (n1043, n1047, n1708, n1428, n950), which sit in different blocks; at the high end two or three steps (131, 238, 17) with one reservoir and up to some 100 stores, above 3 but few of them. Matrices and vectors: `runs/E76/modes/left64`, `left128`.
+- For the groups of 128 with 45 steps and the groups of 256 the set-up takes more than half of the time: one large chain in time on one thread.
+
+### X32: reservoirs and pumped storage in one block, a dense factor for large blocks (E76, 09:00)
+Proposal of the theory session after H64: all reservoirs and pumped stores (222 of 3 664 stores at 1 730 nodes) in one block, the others in groups (`large=hydro,PHS` of `store_modes.jl` and `stage_c.jl`, "H" in the file name). Blocks of 48 stores and more are now factored by cyclic reduction in time with dense blocks on all threads (`DenseRing` in `barrier/src/cg.jl`, about 6 b³T operations, one factor of 222 × 365 in 0.33 s and one solve in 0.017 s with 4 threads). P stays the same matrix: the iterations below are equal with the old factor. *Tests* (`runtests.jl`): the factor against dense algebra for 5 to 33 steps, the preconditioner equal to that of the trees with and without zones, the same bits with any number of threads.
+
+*One saved state* (4 threads, last states of H60; iterations, seconds of set-up and solve; with the old factor in brackets):
+
+| others in groups of at most | 40 nodes, no zones | 40, 16 zones | 256 nodes, no zones | 256, 16 zones |
+|---|---|---|---|---|
+| 16 | 29, 0.38 s (0.63) | 17, 0.33 s (0.53) | 28, 1.7 s (4.2) | 20, 1.4 s (3.9) |
+| 64 | 28, 0.44 s (1.02) | 14, 0.32 s (0.68) | 28, 1.9 s (4.3) | 20, 1.7 s (3.8) |
+
+**1 730 nodes: H66** (submitted; the same state as H63 to H65). *Candidates:* groups of 128 and 256 by coupling with the new factor, each with 0 and 16 zones, blocks from the run's steps and from all. *Yardstick only:* one block of all reservoirs and pumped stores and groups of 16 (d) or 64 (e). A block picked by the names of unit types is no setting for a run: nothing in the sampler may depend on a unit type's name (theory/30 §30.11, the user's words as passed on by the theory session: "if someone changes the model by adding another unit type. We don't want things to be fragile. So learned tuning is also okay."). *Predictions* (theory session, before the data): (d) with 16 zones 25 to 50 iterations (60 %), within 1.3 times those of the best groups of 128 (65 %); groups of 128 from all steps better than the 45 iterations from the run's (75 %; right, 42, seen in H65 after the prediction). *Rule for start B at 1 730 nodes:* groups of 128 or 256 by coupling with 16 zones, whichever takes the fewest seconds per round, set-up included; after that no further tuning of the solver.

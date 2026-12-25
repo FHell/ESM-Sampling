@@ -1,9 +1,10 @@
 # E76 (X29) (root environment): what is left of the coupling of the stores after the blocks of the preconditioner, on the last state of a stage_c.jl run by conjugate gradients.
-#   julia --project=. -t 16 barrier/scripts/store_modes.jl PROBLEM.jls RECORD.jls OUT.jls [steps=5,72,100:110,...] [most=300] [raw=DIR] [groups=16,32,64 least=0.002] [zones=0,16,32] [repeat=1] [from=run,picked,all] [left=N]
+#   julia --project=. -t 16 barrier/scripts/store_modes.jl PROBLEM.jls RECORD.jls OUT.jls [steps=5,72,100:110,...] [most=300] [raw=DIR] [groups=16,32,64 least=0.002] [zones=0,16,32] [repeat=1] [from=run,picked,all] [left=N] [large=hydro,PHS] [dense=48]
 # Through hpc/run.sh (script mode) the config.toml before the files is ignored. 1. The spectrum of the whole preconditioned system from one solve of `most` iterations (Lanczos): its ends, and how many lie outside.
 # 2. Per step t: F, the energy of all stores' level changes (walls included), against its diagonal blocks: all eigenvalues; for the outermost ones how many stores carry the vector (1 / sum of its squared shares).
 # raw=DIR: per step F_<t>.f32 (stores x stores, Float32, without the walls), and for all steps limits.f64, walls.f64 (stores x steps: energy of the own level limits, of the kinks' walls), stores.txt (node, kind, MW, MWh, block), README.txt.
 # groups, least: blocks chosen anew from the couplings in the run's own steps with this threshold, and the iterations of the same round with them; zones: each with so many parts of the grid as a coarse space (`Coarse`) as well. steps=none: only this.
+# large: the stores of these kinds in one block, `groups` for the others.
 # from: the steps whose couplings choose these blocks: the run's own; these and 24 more that the solver points to with the blocks before and the zones; all. left=N: what is left with the last of all these: the N lowest and N highest
 # approximate eigenvectors (Lanczos), where they sit (steps, stores), and, with raw=DIR, the matrices F_t of the 16 steps that carry most of them, and left.jls (values, vectors on the levels, blocks, steps).
 # OUT: (; lanczos, stores (node, carrier, MW), blocks, modes = [(; t, F, own, values, vectors: the 40 lowest and the 40 highest, l: energy of the own level limits)]).
@@ -38,10 +39,10 @@ function main(args)
     for g in parse.(Int, filter(!isempty, split(get(o, "groups", ""), ","))), from in split(get(o, "from", "run"), ",")
         least = parse(Float64, get(o, "least", "0.002")); BLAS.set_num_threads(1)
         which = from == "run" ? run : from == "all" ? collect(1:d.T) : from == "picked" ? sort(union(run, (S.P = P1; BR.setup!(P1, C, S.walls); S.fixed = 0; BR.soft_steps(G, 24; most=150)))) : error("from")
-        S.P = K; BR.setup!(K, C, S.walls); tc = @elapsed ls = BR.merge_blocks(BR.coupling(K, C, S.walls, which; half=true), g; least); b = length.(ls); println("groups of $g, threshold $least, chosen from $(length(which)) steps in $(round(tc; digits=1)) s", from == "picked" ? " ($(join(which, " ")))" : "", ": $(length(b)) blocks, largest $(maximum(b)), alone $(count(==(1), b)), sum b^3 $(sum(abs2.(b) .* b))"); flush(stdout)
+        S.P = K; BR.setup!(K, C, S.walls); tc = @elapsed ls = BR.merge_blocks(BR.coupling(K, C, S.walls, which; half=true), g, findall(z -> z.car in split(get(o, "large", ""), ","), info); least); b = length.(ls); println("groups of $g, threshold $least, chosen from $(length(which)) steps in $(round(tc; digits=1)) s", from == "picked" ? " ($(join(which, " ")))" : "", ": $(length(b)) blocks, largest $(maximum(b)), alone $(count(==(1), b)), sum b^3 $(sum(abs2.(b) .* b))"); flush(stdout)
         for r in parse.(Int, split(get(o, "zones", "0"), ",")), i in 1:parse(Int, get(o, "repeat", "1"))
-            S.P = P1 = BR.Cheap(C, sys, ls; like=K, zones=r); ts = @elapsed lost = BR.setup!(S.P, C, S.walls); S.fixed = 0; S.time .= 0; f0 = S.fails; tm = @elapsed BR.solve!(S, C, G.W, G.S.k, kap)
-            @printf("  %2d zones: %3d iterations%s; set-up %.2f s (coarse space %.2f), solve %.2f s (products %.2f, preconditioner %.2f), together %.2f s; pivots lost %d, coarse %d\n", r, S.its, S.fails > f0 ? ", GIVEN UP" : "", ts, r == 0 ? 0.0 : S.P.coarse.time[1], tm, S.time[2], S.time[3], ts + tm, lost, r == 0 ? 0 : S.P.coarse.lost[1]); flush(stdout)
+            S.P = P1 = BR.Cheap(C, sys, ls; like=K, zones=r, dense=parse(Int, get(o, "dense", "48"))); ts = @elapsed lost = BR.setup!(S.P, C, S.walls); S.fixed = 0; S.time .= 0; f0 = S.fails; tm = @elapsed BR.solve!(S, C, G.W, G.S.k, kap)
+            @printf("  %2d zones: %3d iterations%s; set-up %.2f s (steps %.2f, answers %.2f, chains %.2f, coarse space %.2f), solve %.2f s (products %.2f, preconditioner %.2f), together %.2f s; pivots lost %d, coarse %d; steps with twice the digits %d, chains' pivots again %d\n", r, S.its, S.fails > f0 ? ", GIVEN UP" : "", ts, S.P.time..., r == 0 ? 0.0 : S.P.coarse.time[1], tm, S.time[2], S.time[3], ts + tm, lost, r == 0 ? 0 : S.P.coarse.lost[1], S.P.again[1], S.P.again[2]); flush(stdout)
         end
     end
     N = parse(Int, get(o, "left", "0")); N == 0 && return

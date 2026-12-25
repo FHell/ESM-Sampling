@@ -234,6 +234,31 @@ def extract_network(n, countries, a):
     return net, gens, stores, n.snapshots
 
 
+KINDS = {"onwind": "onwind", "offwind-ac": "offwind", "offwind-dc": "offwind", "offwind-float": "offwind",
+         "solar": "solar", "solar-hsat": "solar", "solar rooftop": "solar",
+         "OCGT": "gas", "CCGT": "gas", "nuclear": "nuclear", "ror": "ror"}
+THERMAL = ["coal", "lignite", "oil", "biomass", "waste", "geothermal"]
+KNOWN = {"generators": [*KINDS, *THERMAL], "storage_units": ["PHS", "hydro"], "stores": ["battery", "H2"],
+         "links": ["DC", "battery charger", "battery discharger", "H2 Electrolysis", "H2 Fuel Cell"]}
+
+
+def check_carriers(n, nodes_set):
+    """Stop if the network has a unit type at these nodes that extract_network_elec does not read: it would be left out unseen."""
+    st = n.stores
+    near = set(n.links.bus1[n.links.bus0.isin(nodes_set)]) | set(n.links.bus0[n.links.bus1.isin(nodes_set)]) | nodes_set
+    at = {"generators": n.generators.bus.isin(nodes_set), "storage_units": n.storage_units.bus.isin(nodes_set),
+          "stores": st.bus.isin(near), "links": n.links.bus0.isin(nodes_set) | n.links.bus1.isin(nodes_set)}
+    bad = []
+    for name, known in KNOWN.items():
+        df = getattr(n, name)[at[name]]
+        cap = "e_nom" if name == "stores" else "p_nom"
+        for c, g in df[~df.carrier.str.lower().isin([k.lower() for k in known])].groupby("carrier"):
+            bad.append(f"  {name}: {c!r}, {len(g)} units, {g[cap].sum():.0f} {'MWh' if name == 'stores' else 'MW'}, {int(g[cap + '_extendable'].sum())} extendable")
+    if bad:
+        raise SystemExit("prepare_data.py: unit types of the network that are not read (KINDS, THERMAL, KNOWN and extract_network_elec say which are):\n"
+                         + "\n".join(bad))
+
+
 def extract_network_elec(n, countries, a):
     """Electricity layer of a composed (unsolved) PyPSA-Eur network: existing line and link
     capacities, renewable potentials and profiles, extendable gas, fixed nuclear/run-of-river,
@@ -241,6 +266,7 @@ def extract_network_elec(n, countries, a):
     ac = n.buses[(n.buses.carrier == "AC") & n.buses.country.isin(countries)]
     nodes = list(ac.index)
     nodes_set = set(nodes)
+    check_carriers(n, nodes_set)
     net = {"nodes": nodes, "x": ac.x.values, "y": ac.y.values, "country": ac.country.values}
 
     # a line from a bus to itself (left over from the simplification, one in esmall) carries nothing
@@ -270,10 +296,7 @@ def extract_network_elec(n, countries, a):
     w_snap = n.snapshot_weightings.objective
     gas_ef = 0.198
     g = n.generators[n.generators.bus.isin(nodes_set)].copy()
-    kindmap = {"onwind": "onwind", "offwind-ac": "offwind", "offwind-dc": "offwind", "offwind-float": "offwind",
-               "solar": "solar", "solar-hsat": "solar", "solar rooftop": "solar",
-               "OCGT": "gas", "CCGT": "gas", "nuclear": "nuclear", "ror": "ror"}
-    g["kind"] = g.carrier.map(kindmap)
+    g["kind"] = g.carrier.map(KINDS)
     gens = []
     for (nd, kind), df in g[g.kind.isin(["onwind", "offwind", "solar"])].groupby(["bus", "kind"]):
         kmax = df.p_nom_max.replace(np.inf, np.nan).sum()
@@ -312,7 +335,7 @@ def extract_network_elec(n, countries, a):
                          ef0=float((e.ef_el * w).sum()) if k0 > 0 else gas_ef / eff_gas))
     # fixed thermal fleets, used only with brownfield = true
     co2c = n.carriers.co2_emissions
-    for kind in ["coal", "lignite", "oil", "biomass", "waste", "geothermal"]:
+    for kind in THERMAL:
         for nd, df in g[g.carrier == kind].groupby("bus"):
             p = float(df.p_nom.sum())
             if p < 1.0:

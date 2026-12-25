@@ -17,6 +17,8 @@ The model is the electricity layer of a PyPSA-Eur network (`System`, read by `lo
 - **AC lines** with normalized susceptance $b_e$, rating $s_e$ and loss coefficient
   $\alpha_e$; parallel lines are merged; line ratings are fixed;
 - **DC links** with capacity and efficiency $\eta_l$; fixed;
+- With `--network` the preparation reads the carriers listed in `prepare_data.py` (`KNOWN`) and stops with a list
+  of the others if the network has generators, storage units, stores or links of another type at the model's nodes.
 - **generators**, one unit per (node, carrier): investable renewables (onwind, offwind,
   solar) with potential $\bar k$ and weather availability, investable gas, fixed nuclear and
   run-of-river with constant availability, and optional brownfield fleets (coal, lignite,

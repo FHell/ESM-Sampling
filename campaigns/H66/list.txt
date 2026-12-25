@@ -1,0 +1,2 @@
+campaigns/H66/configs/t24.toml script barrier/scripts/store_modes.jl /p/projects/coen/esm/campaigns/H61/data/fixed_all_t24.jls /p/tmp/hellmann/esm/runs/E76/modes/record_all_t24.jls /p/tmp/hellmann/esm/runs/E76/modes/x66a.jls steps=none groups=16,64 zones=0,16 from=run,all repeat=2 large=hydro,PHS
+campaigns/H66/configs/t24.toml script barrier/scripts/store_modes.jl /p/projects/coen/esm/campaigns/H61/data/fixed_all_t24.jls /p/tmp/hellmann/esm/runs/E76/modes/record_all_t24.jls /p/tmp/hellmann/esm/runs/E76/modes/x66b.jls steps=none groups=128,256 zones=0,16 from=run,all repeat=2

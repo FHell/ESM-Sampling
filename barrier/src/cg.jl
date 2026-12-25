@@ -111,10 +111,64 @@ function clusters(D, m)
     return sort.(cl)
 end
 
+"""
+Factor of a cyclic chain of T steps with full b x b blocks for large b: every other block of the ring is eliminated, side by side, until at most 4 are left, which are one dense matrix (cyclic reduction; about 6 b^3 T
+operations, by LAPACK on one thread per block). Scaled to unit diagonal. rounds: per round (p, l, r): block p goes, its neighbours in what is left of the ring are l and r.
+"""
+struct DenseRing
+    b::Int; T::Int; rounds::Vector{Vector{NTuple{3,Int}}}; keep::Vector{Vector{NTuple{3,Int}}}      # keep: per round (k, the block gone before it, the one gone after it), 0: none
+    rest::Vector{Int}
+    D::Array{Float64,3}; E::Array{Float64,3}              # D: diagonal blocks, then their factors U; E[:, :, p]: from p to the next block of the ring as it stands, for a block that is gone U'^-1 times it
+    F::Array{Float64,3}                                   # for a block that is gone: U'^-1 (block to the one before)
+    R::Matrix{Float64}; scale::Matrix{Float64}; v::Matrix{Float64}; low::Vector{Float64}      # R: factor of the rest; low: smallest pivot of every block
+end
+function DenseRing(b, T)
+    T >= 5 || error("a dense ring needs at least 5 steps"); ring = collect(1:T); rounds, keep = Vector{NTuple{3,Int}}[], Vector{NTuple{3,Int}}[]
+    while length(ring) > 4
+        n = length(ring); push!(rounds, [(ring[i], ring[i-1], ring[mod1(i + 1, n)]) for i in 2:2:n])
+        push!(keep, [(ring[i], i == 1 ? (iseven(n) ? ring[n] : 0) : ring[i-1], i == n ? 0 : ring[i+1]) for i in 1:2:n]); ring = ring[1:2:n]
+    end
+    m = length(ring) * b; z() = zeros(b, b, T); return DenseRing(b, T, rounds, keep, ring, z(), z(), z(), zeros(m, m), zeros(b, T), zeros(b, T), zeros(T))
+end
+"""
+D: diagonal blocks, E[:, :, t]: block (t, t+1), both set by the caller; both triangles of D. nt: tasks. Returns the number of blocks whose pivots fell below 1e-10 of the unit diagonal: digits are lost there, and a
+block that would not factor gets 1e-8 on its diagonal (P stays positive definite, the test of the round is exact whatever P is; many iterations would show it).
+"""
+function factor!(A::DenseRing, nt)
+    b, T = A.b, A.T; each(f, L) = run_chunks((i, _) -> f(L[i]), min(nt, length(L)), length(L)); bad = zeros(Bool, T)
+    each(1:T) do t; for i in 1:b; A.scale[i, t] = 1 / sqrt(A.D[i, i, t]); end; end
+    each(1:T) do t; u = t == T ? 1 : t + 1; @inbounds for j in 1:b, i in 1:b; A.D[i, j, t] *= A.scale[i, t] * A.scale[j, t]; A.E[i, j, t] *= A.scale[i, t] * A.scale[j, u]; end; end
+    function chol!(U, t)
+        d = copy(U); _, info = LAPACK.potrf!('U', U); if info != 0; U .= d; for i in axes(U, 1); U[i, i] += 1e-8; end; _, info = LAPACK.potrf!('U', U); info == 0 || error("a block of the ring is not positive definite"); bad[t] = true; end
+        A.low[t] = minimum(i -> U[i, i]^2, axes(U, 1)); A.low[t] < 1e-10 && (bad[t] = true)
+    end
+    for (gone, keep) in zip(A.rounds, A.keep)
+        each(gone) do (p, l, r)
+            U, X, Y = view(A.D, :, :, p), view(A.F, :, :, p), view(A.E, :, :, p); chol!(U, p); X .= view(A.E, :, :, l)'; BLAS.trsm!('L', 'U', 'T', 'N', 1.0, U, X); BLAS.trsm!('L', 'U', 'T', 'N', 1.0, U, Y); mul!(view(A.E, :, :, l), X', Y, -1.0, 0.0)
+        end
+        each(keep) do (k, before, after); D = view(A.D, :, :, k); before == 0 || (Y = view(A.E, :, :, before); mul!(D, Y', Y, -1.0, 1.0)); after == 0 || (X = view(A.F, :, :, after); mul!(D, X', X, -1.0, 1.0)); end
+    end
+    R = A.R; fill!(R, 0.0); n = length(A.rest); at(i) = (i-1)*b+1:i*b
+    for i in 1:n; j = mod1(i + 1, n); R[at(i), at(i)] .= view(A.D, :, :, A.rest[i]); i < j ? (R[at(i), at(j)] .+= view(A.E, :, :, A.rest[i])) : (R[at(j), at(i)] .+= view(A.E, :, :, A.rest[i])'); end
+    chol!(R, A.rest[1]); return count(bad)
+end
+"A.v (store, step) <- the solution"
+function solve!(A::DenseRing, nt)
+    b, v = A.b, A.v; v .*= A.scale; each(f, L) = run_chunks((i, _) -> f(L[i]), min(nt, length(L)), length(L)); c(t) = view(v, :, t)
+    for (gone, keep) in zip(A.rounds, A.keep)
+        each(gone) do (p, _, _); BLAS.trsv!('U', 'T', 'N', view(A.D, :, :, p), c(p)); end
+        each(keep) do (k, before, after); before == 0 || BLAS.gemv!('T', -1.0, view(A.E, :, :, before), c(before), 1.0, c(k)); after == 0 || BLAS.gemv!('T', -1.0, view(A.F, :, :, after), c(after), 1.0, c(k)); end
+    end
+    x = reduce(vcat, [v[:, t] for t in A.rest]); BLAS.trsv!('U', 'T', 'N', A.R, x); BLAS.trsv!('U', 'N', 'N', A.R, x); for (i, t) in enumerate(A.rest); c(t) .= view(x, (i-1)*b+1:i*b); end
+    for gone in Iterators.reverse(A.rounds); each(gone) do (p, l, r); BLAS.gemv!('N', -1.0, view(A.F, :, :, p), c(l), 1.0, c(p)); BLAS.gemv!('N', -1.0, view(A.E, :, :, p), c(r), 1.0, c(p)); BLAS.trsv!('U', 'N', 'N', view(A.D, :, :, p), c(p)); end; end
+    v .*= A.scale; return v
+end
+
 "The levels of the stores of one region: stores o+1 ... o+b of the order of `Cheap`, a cyclic chain with full blocks."
 struct RegionChain
     o::Int; tree::TimeTree; H::Array{Float64,3}           # (store, store, step): energy of a unit of e(t) - e(t+1) when the step answers
     M::Vector{Float64}; Lx::Vector{Float64}; dropped::Vector{Bool}; row::Vector{Float64}; v::Vector{Float64}; b::Matrix{Float64}      # b (store, step): work
+    ring::Union{Nothing,DenseRing}                        # large blocks: this factor; the tree then has the right b and T and nothing else
 end
 """
 The coarse space of `zones` in the solver. Z: per store and step 1 / (F_ii(t) + F_ii(t-1) + Lambda_i(t)), F_ii with the walls, largest entry of a zone and step 1; new in every round, from rho alone.
@@ -155,20 +209,21 @@ function parts_by_hops(H, w, r)
 end
 "region: about so many store nodes per block (1: one chain per store node, 0: one per store); or the blocks themselves, lists of stores in the order of sys.lines (`choose_blocks`)"
 # like: another `Cheap` of the same chain, whose work arrays are used. zones: parts of the grid in the coarse space, 0: none
-function Cheap(C::Chain, sys, region; like=nothing, zones=0)
+# dense: blocks of at least so many stores are factored by `DenseRing`
+function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int))
     lp = C.loc.lp; st = lp.step; m0 = length(st.a0); ns = length(sys.lines); nodes = sort(unique(S.node for S in sys.lines)); parts = [[i] for i in eachindex(nodes)]
     if region isa Int && region > 1 || zones > 0
         o = sortperm(lp.pl.lperm[1:m0]); A = permutedims(SparseMatrixCSC(lp.nx, m0, copy(st.Ap), copy(st.Ai), copy(st.Av))); _, _, hop = step_graph(A[o, :], sys.kind[lp.pl.lperm[o]]); region isa Int && region > 1 && (parts = region >= length(nodes) ? [eachindex(nodes)] : clusters(float(hop[nodes, nodes]), region))
     end
     lists = region isa Vector ? region : region == 0 ? [[q] for q in 1:ns] : [[q for i in p for q in 1:ns if sys.lines[q].node == nodes[i]] for p in parts]; stores = reduce(vcat, lists); sort(stores) == 1:ns || error("blocks: every store once"); g = Vector{Vector{Tuple{Int,Float64}}}(undef, ns)
     for G in lp.groups, (i, q) in enumerate(G.stores); g[q] = G.g[i]; end
-    trees = Dict(b => TimeTree(b, lp.T) for b in unique(length.(lists))); at = cumsum([0; length.(lists)])
-    regions = [(K = trees[length(l)]; nl = length(K.S.Li); n = length(K.t); RegionChain(at[i], K, zeros(length(l), length(l), lp.T), zeros(nl), zeros(nl), zeros(Bool, n), zeros(n), zeros(n), zeros(length(l), lp.T))) for (i, l) in enumerate(lists)]
+    full(b) = b >= dense && lp.T >= 5; small = TimeTree(1, lp.T); hollow(b) = TimeTree(b, lp.T, small.S, Int[], Int[], Int[], Int[], zeros(Int, 0, 0, 0), zeros(Int, 0, 0, 0)); trees = Dict(b => full(b) ? hollow(b) : TimeTree(b, lp.T) for b in unique(length.(lists))); at = cumsum([0; length.(lists)])
+    regions = [(K = trees[length(l)]; nl = full(length(l)) ? 0 : length(K.S.Li); n = length(K.t); RegionChain(at[i], K, zeros(length(l), length(l), lp.T), zeros(nl), zeros(nl), zeros(Bool, n), zeros(n), zeros(n), zeros(length(l), lp.T), full(length(l)) ? DenseRing(length(l), lp.T) : nothing)) for (i, l) in enumerate(lists)]
     shared = [(D = [Dict(g[stores[Q.o+i]]) for i in 1:Q.tree.b]; [(i, j, a, h * D[j][a]) for i in 1:Q.tree.b for (a, h) in g[stores[Q.o+i]] for j in 1:i if haskey(D[j], a)]) for Q in regions]
     rows = [reached(st, m0, g[stores[Q.o+1:Q.o+Q.tree.b]]) for Q in regions]
     coarse = nothing
     if zones > 0
-        lab = parts_by_hops(float(hop[nodes, nodes]), [count(S -> S.node == v, sys.lines) for v in nodes], zones); k = maximum(lab); 2k <= ns || error("zones: at least two stores per zone"); J = get!(() -> TimeTree(k, lp.T), trees, k); nl = length(J.S.Li); l = length(J.t); a(d...) = zeros(d..., lp.T)
+        lab = parts_by_hops(float(hop[nodes, nodes]), [count(S -> S.node == v, sys.lines) for v in nodes], zones); k = maximum(lab); 2k <= ns || error("zones: at least two stores per zone"); J = haskey(trees, k) && !full(k) ? trees[k] : TimeTree(k, lp.T); nl = length(J.S.Li); l = length(J.t); a(d...) = zeros(d..., lp.T)
         coarse = Coarse(k, [lab[searchsortedfirst(nodes, sys.lines[q].node)] for q in stores], J, a(ns), a(ns), a(ns, k), a(ns, k), a(k, 3k), zeros(nl), zeros(nl), zeros(Bool, l), zeros(l), zeros(l), a(k), a(ns), a(ns), a(k), [0], [0.0])
     end
     like === nothing || return Cheap(lp, stores, g[stores], regions, shared, rows, like.c, like.V, like.Z, like.twice, like.Y, zeros(Int, 4), zeros(3), coarse)
@@ -277,9 +332,20 @@ function setup!(K::Cheap, C::Chain, walls)
     K.time[2] += @elapsed run_chunks(nt, T) do t, z
         n3[t] = blocks!(K.Z[z], K.V[z], K, C, t); isempty(walls) || for R in K.regions, i in 1:R.tree.b; R.H[i, i, t] += walls[K.stores[R.o+i], t]; end
     end
-    K.time[3] += @elapsed run_chunks(min(C.ntask, length(K.regions)), length(K.regions)) do i, _; n2[i] .= region_factor!(K, C, K.regions[i]); end
+    K.time[3] += @elapsed begin
+        few = findall(R -> R.ring === nothing, K.regions); run_chunks(min(C.ntask, length(few)), length(few)) do j, _; i = few[j]; n2[i] .= region_factor!(K, C, K.regions[i]); end
+        for (i, R) in enumerate(K.regions); R.ring === nothing || (n2[i][2] = ring_factor!(K, C, R)); end      # one after the other, each on all threads
+    end
     K.coarse === nothing || (K.coarse.time[1] = @elapsed setup!(K.coarse, K, C, walls))
     K.again .= (sum(n1), sum(last, n2), count(!isempty, K.Y), sum(n3)); return sum(D.lost for D in L.steps) + sum(first, n2)
+end
+function ring_factor!(K::Cheap, C::Chain, R::RegionChain)
+    A = R.ring; H = R.H; T, b = A.T, A.b
+    run_chunks(min(C.ntask, T), T) do t, _
+        s = t == 1 ? T : t - 1; @inbounds for j in 1:b, i in 1:b; A.D[i, j, t] = H[i, j, t] + H[i, j, s]; A.E[i, j, t] = -H[i, j, t]; end
+        @inbounds for i in 1:b; a = limit_at(K.lp, K.stores[R.o+i], t); A.D[i, i, t] += C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]; end
+    end
+    return factor!(A, C.ntask)
 end
 function region_factor!(K::Cheap, C::Chain, R::RegionChain)
     J = R.tree; T, b, H, M = J.T, J.b, R.H, R.M; fill!(M, 0.0)
@@ -368,8 +434,13 @@ function precondition!(z, K::Cheap, C::Chain, R; start=false)
             c[q, t] = s
         end
     end
-    B = K.coarse; start ? fill!(B.y, 0.0) : run_chunks(min(C.ntask, length(K.regions)), length(K.regions)) do i, _
-        G = K.regions[i]; J = G.tree; v = G.v
+    B = K.coarse; start ? fill!(B.y, 0.0) : for G in K.regions
+        A = G.ring; A === nothing && continue
+        run_chunks(nt, T) do t, _; @inbounds for i in 1:A.b; q = G.o + i; A.v[i, t] = R[level_at(lp, K.stores[q], t)] - c[q, t] + c[q, t == 1 ? T : t - 1]; end; end
+        solve!(A, C.ntask); run_chunks(nt, T) do t, _; @inbounds for i in 1:A.b; z[level_at(lp, K.stores[G.o+i], t)] = A.v[i, t]; end; end
+    end
+    start || run_chunks(min(C.ntask, length(K.regions)), length(K.regions)) do i, _
+        G = K.regions[i]; G.ring === nothing || return; J = G.tree; v = G.v
         @inbounds for j in eachindex(v); q, t = G.o + J.q[j], J.t[j]; v[j] = R[level_at(lp, K.stores[q], t)] - c[q, t] + c[q, t == 1 ? T : t - 1]; end
         solve_columns!(v, J.S, G.Lx); @inbounds for j in eachindex(v); z[level_at(lp, K.stores[G.o+J.q[j]], J.t[j])] = v[j]; end
     end
@@ -451,6 +522,10 @@ function merge_blocks(A, most; least=0.02)
     end
     return sort!(sort!.(filter(!isempty, lists)); by=first)
 end
+"the stores `large` as one block, the others as `merge_blocks` has them (large empty: all of them)"
+function merge_blocks(A, most, large; least=0.02)
+    isempty(large) && return merge_blocks(A, most; least); rest = setdiff(axes(A, 1), large); return sort!(push!([rest[l] for l in merge_blocks(A[rest, rest], most; least)], sort(large)); by=first)
+end
 
 """
 K_t and p_t of Prop. 17 for the steps `which`: the largest of F^ / F and of F / F^, F the energy of all stores' level changes in the step, F^ its diagonal blocks per
@@ -472,13 +547,14 @@ block_line(lists) = (b = length.(lists); "$(length(b)) blocks, sizes $(join(sort
 Blocks of stores by coupling, from the state and the variables t of a Gaussian round about to be made (G with any blocks; its state does not move, its round number does): for a new `Gauss` with cg = (; region = blocks).
 Exactness: P may depend on rho and fixed data only, so the blocks are chosen ONCE, before the rounds that count, never again from the running state. every: only every so many steps are looked at.
 every = :pick (needs sys): the steps that the solver points to, whatever the length of the year: 12 by `soft_steps` with the blocks of G, blocks from the couplings there, 12 more with these, the choice from all of them; put into `steps`.
+large: stores that are one block whatever their couplings.
 """
-function choose_blocks(G, most; every=1, least=0.02, sys=nothing, steps=Int[], m=12)
+function choose_blocks(G, most; every=1, least=0.02, sys=nothing, steps=Int[], m=12, large=Int[])
     C = G.C; S = G.cg; C.round += 1; C.round > 1 && refresh!(C); auxiliaries!(G); wall_energies!(S, C, G.W, G.S.k); setup!(S.P, C, S.walls)
-    every === :pick || return merge_blocks(coupling(S.P, C, S.walls, 1:every:S.P.lp.T), most; least)
+    every === :pick || return merge_blocks(coupling(S.P, C, S.walls, 1:every:S.P.lp.T), most, large; least)
     sys === nothing && error("choose_blocks: every = :pick needs sys"); first_ = S.P; right_side!(G); lists = Vector{Int}[]
     for pass in 1:2
-        pass == 1 || (S.P = Cheap(C, sys, lists; like=first_); setup!(S.P, C, S.walls)); union!(steps, soft_steps(G, m)); lists = merge_blocks(coupling(S.P, C, S.walls, sort!(steps); half=true), most; least)
+        pass == 1 || (S.P = Cheap(C, sys, lists; like=first_, dense=48); setup!(S.P, C, S.walls)); union!(steps, soft_steps(G, m)); lists = merge_blocks(coupling(S.P, C, S.walls, sort!(steps); half=true), most, large; least)
     end
     S.P = first_; return lists
 end
@@ -493,9 +569,9 @@ mutable struct CG
     gains::Vector{Float64}; its::Int; fails::Int
     time::Vector{Float64}                                 # seconds: set-up, products, preconditioner, rest (noise, test)
 end
-function CG(C::Chain, W, sys; tol=1.0, region=1, most=400, lag=3, fixed=0, zones=0)
+function CG(C::Chain, W, sys; tol=1.0, region=1, most=400, lag=3, fixed=0, zones=0, dense=48)
     n, m = length(C.x), length(C.u); nw = length(W.a); z(k) = zeros(k)
-    C.loc isa Local || error("CG: a chain on a LocalPlan with followers anywhere"); return CG(Cheap(C, sys, region; zones), Matrix2(C.pl), tol, most, lag, fixed, copy(C.x), z(m + nw), z(m + nw), z(m + nw), z(m + nw), z(n), z(n), z(n), z(n), z(nw), z(nw),
+    C.loc isa Local || error("CG: a chain on a LocalPlan with followers anywhere"); return CG(Cheap(C, sys, region; zones, dense), Matrix2(C.pl), tol, most, lag, fixed, copy(C.x), z(m + nw), z(m + nw), z(m + nw), z(m + nw), z(n), z(n), z(n), z(n), z(nw), z(nw),
               zeros(nw == 0 ? 0 : length(sys.lines), nw == 0 ? 0 : C.loc.lp.T), Float64[], 0, 0, zeros(4))
 end
 

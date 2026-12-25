@@ -205,7 +205,7 @@ end
 function runs(dir)
     G = Dict{Any,Dict{Int,Dict{String,String}}}()
     for (p, _, fs) in walkdir(dir), f in fs
-        m = match(r"^C_([AB])_k([\d.]+)_np1_s(\d+)(net)?(?:L(\d+)|(G[\d.]+T?D?(?:W[\d.]+n?(?:[tsa][pm])?)?(?:Z[\d.]+)?(?:C\d+)?(?:K\d+)?(?:Q\d+)?(?:P0)?))_((?:n\d+|all)_t\d+)\.jls$", f); m === nothing && continue
+        m = match(r"^C_([AB])_k([\d.]+)_np1_s(\d+)(net)?(?:L(\d+)|(G[\d.]+T?D?(?:W[\d.]+n?(?:[tsa][pm])?)?(?:Z[\d.]+)?(?:C\d+)?(?:K\d+H?)?(?:Q\d+)?(?:P0)?))_((?:n\d+|all)_t\d+)\.jls$", f); m === nothing && continue
         form = (m[4] === nothing ? "burn" : "net") * something(m[6], "")    # Gaussian rounds: the form carries alpha and the start, as in table_r.jl; they have no reach
         get!(get!(get!(G, (String(m[7]), form, parse(Float64, m[2]), m[5] === nothing ? 99 : parse(Int, m[5])), Dict()), parse(Int, m[3]), Dict()), String(m[1]), joinpath(p, f))
     end

@@ -587,7 +587,15 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
                 append!(L[i], L[j]); deleteat!(L, j)
             end
         end
-        rng = Xoshiro(8); for n in (7, 20, 40), most in (3, 8, 16); B = abs.(randn(rng, n, n)) .* (rand(rng, n, n) .< 0.3); B = triu(B, 1); B += B'; @test BR.merge_blocks(B, most) == plain(B, most, 0.02); end
+        rng = Xoshiro(8); for n in (7, 20, 40), most in (3, 8, 16); B = abs.(randn(rng, n, n)) .* (rand(rng, n, n) .< 0.3); B = triu(B, 1); B += B'; @test BR.merge_blocks(B, most) == plain(B, most, 0.02); lg = [2, 5, n]; got = BR.merge_blocks(B, most, lg; least=0.02); @test lg in got && sort(reduce(vcat, got)) == 1:n && maximum(length, setdiff(got, [lg])) <= most; end
+        # the dense factor of a ring of steps against dense algebra, any number of steps and tasks
+        for T in (5, 6, 7, 8, 9, 11, 12, 33), b in (1, 3, 6)
+            A = BR.DenseRing(b, T); rng = Xoshiro(100T + b); n = b * T; M = zeros(n, n); at(t) = (t-1)*b+1:t*b
+            for t in 1:T; u = mod1(t + 1, T); q = randn(rng, b, b + 1); h = q * q'; M[at(t), at(t)] .+= h; M[at(u), at(u)] .+= h; M[at(t), at(u)] .-= h; M[at(u), at(t)] .-= h; end; M += Diagonal(0.01 .+ rand(rng, n)); x = randn(rng, n); y = Matrix{Float64}[]
+            for nt in (1, 3); for t in 1:T; u = mod1(t + 1, T); A.D[:, :, t] .= M[at(t), at(t)]; A.E[:, :, t] .= M[at(t), at(u)]; end; @test BR.factor!(A, nt) == 0; A.v .= reshape(M * x, b, T); BR.solve!(A, nt); push!(y, copy(A.v)); end
+            @test maximum(abs, vec(y[1]) .- x) < 1e-8 && y[1] == y[2]
+        end
+        @test_throws ErrorException BR.DenseRing(2, 4)
         d = merge(small_problem(), (; c_dump=300.0)); wo = zeros(4); hits = [0, 0]
         for burn in (true, false)
             R = BR.real_system(d; burn); sys = R.sys; P = BR.weigh(sys, "zero"); lp = BR.LocalPlan(sys, P); pl = lp.pl; PM = BR.PairMoves(pl, sys.lines); sh = BR.level_shifts(sys); ns = length(sys.lines)
@@ -614,6 +622,10 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
             for reg in (lists, mixed)
                 H = make(reg, 2); BR.step!(H); K = H.cg.P; n = length(H.C.x); V = reduce(hcat, [BR.precondition!(zeros(n), K, H.C, collect(1.0I[1:n, j])) for j in 1:n]); s = sqrt.(big.(vec(sum(abs2, Matrix(P.A)[pl.lperm, pl.S.perm] .* (H.C.r ./ sqrt.(H.C.q)); dims=1)))); V = Float64.(s .* V .* s')
                 wo[2] = max(wo[2], maximum(abs, V - V') / maximum(abs, V)); @test eigmin(Symmetric(V)) > 0
+            end
+            for reg in (lists, mixed, [collect(1:ns)])         # the same preconditioner from the trees and from the dense factor, alone and with zones; the same round with any number of threads
+                pre(dense, zones, nt) = (H = BR.Gauss(BR.Chain(lp, x0; k=20, seed=5, ntask=nt, shifts=sh); alpha=0.7, lines=reduce(vcat, PM.groups), sys, cg=(; tol=0.5, region=reg, dense, zones)); BR.step!(H); n = length(H.C.x); reduce(hcat, [BR.precondition!(zeros(n), H.cg.P, H.C, collect(1.0I[1:n, j])) for j in 1:n]))
+                for zones in (0, 2); V1, V2 = pre(99, zones, 2), pre(1, zones, 2); @test V1 ≈ V2 rtol = 1e-6; @test V2 == pre(1, zones, 1) == pre(1, zones, 3); end
             end
             run(reg, nt; kw...) = (H = make(reg, nt; kw...); for _ in 1:30; BR.step!(H); end; (BR.coordinates(H.C), H.accepted))
             @test run(lists, 1) == run(lists, 2) == run(lists, 3)
