@@ -1346,6 +1346,21 @@ The steepest frequency is 0.83 of that by hand (1.1 allowed), so ε stays 0.1. T
 
 *Predictions* (theory session, for its first thresholds): overlap at least 0.97 (75 %; it is 0.959: wrong); points 1 to 4: 85, 75, 70, 75 %; all four 45 %; median time of gas from all steps 25 to 50 (65 %). Evaluation: `campaigns/H67/judge.jl`.
 
+**Result of H67 (22:20): the rule is met in all four points; the capacities mix at a fixed weather year, 40 nodes, daily steps.** Two starts, 3 000 steps each, 11.8 and 11.3 h on 8 threads, `campaigns/H67/judge.jl`.
+
+| | found | rule |
+|---|---|---|
+| 1. mean squared velocity | 0.992, 1.007 | 1.00 ± 0.03 |
+| 2. difference of the starts in errors, 219 capacities: rms; largest | 1.08; 3.6 (offshore wind, node 21) | 1.3; 6 |
+| 3. gas, 90 % quantile of the times, steps; growth of the median from 1 500 to 3 000 steps | 83, 64; 1.09, 1.22 | 120; 1.35 |
+| 4. sums against H62, largest in errors; gas time in windows of 900 steps against H62's | 2.7 (battery); 0.97 | 5; 1.35 |
+
+- Median time of single capacities 19 to 35 steps in every kind, gas 34 and 31. So the gas units are no longer the slow ones; the slowest sum is that of the batteries (40 steps, some 2 000 rounds, in one run).
+- With the integrated times as errors 2 of 219 capacities are more than 3 errors apart (largest 3.1). Prices right in both side checks (at most 1 % of the capital cost).
+- A step takes 28 rounds of the drag and 23 rounds, 13 s together.
+- *Predictions:* all four points 45 %: came true; median gas time 25 to 50: right.
+- *What it does not show:* other sizes, finer steps, other temperatures. The thresholds are the loosened ones, set on synthetic chains before the run. The widths still hold one common value for all gas units, found by name (X33).
+
 ### 1 730 nodes: the capacities arrive (E76, campaigns H59 and H61, 05:40)
 H59 stopped at its 500 steps without arriving (73 min, 122 GB); from its last state 49 more suffice (1 744 s on 32 cores, 153 GB, 15 223 iterations in 98 solves).
 
@@ -1543,6 +1558,23 @@ The large arrays per thread are gone (per thread: answers of one step to all sto
 - Five steps have so few digits left that they need dense answers; in four of them the smallest room is that of a `dump_branch` limit (1.5e-5 to 3e-4 MW). *Guess, not shown:* these limits are the cause, and leaving out the implied ones (X35) would help here as well.
 - The solves that end after 1 to 5 iterations did not come up again and are not explained.
 - 1 730 nodes, daily steps, first 1 450 rounds of H61: 64 solves at the limit of 400; none in H60 at 40 and 256 nodes.
+
+### Result of X34 (H68, 22:20): skipping frees the hydrogen levels, but the capacity scores pay too much
+Kept states, every 2nd round; the first fifth (levels) or none (scores) left out as in the scripts; both starts together (`campaigns/H68/judge.sbatch`).
+
+| | without | with `thin=5 kw=50` | ratio |
+|---|---|---|---|
+| hydrogen levels, median relaxation, rounds | 181 | 50 | 3.6 times faster (3 needed) |
+| the same, 90 % | 416 | 74 | |
+| capacity scores, 90 % quantile, rounds (`ends`; `lag`) | 22.8 ± 1.3; 23.2 ± 2.6 | 34.3 ± 3.9; 38.9 ± 8.4 | 1.50; 1.68 |
+| seconds per round, start A; B | 4.58; 4.59 | 4.76; 6.11 | 1.04; 1.33 |
+| scores, 90 % quantile, in seconds (`ends`) | 105 | 163 to 210 | **1.56 to 2.0** (1.5 allowed) |
+| draws accepted, A; B | 0.892; 0.886 | 0.787; 0.779 | |
+
+- **Not taken** with 5 and 50: the first condition holds, the second is missed, narrowly with the time of start A. The ratio of the rounds has an error of about 0.2.
+- Both arms mix in the capacity scores: 1 of 209 beyond 3 errors, no contrast, from both starts. So 40 nodes at 3-hour steps and constant coldness mix with and without skipping.
+- *Predictions:* hydrogen without 200 to 500 rounds: just missed (181); with below 80: right (50); scores within 1.3 times: wrong; time per round at most 1.4 times: right.
+- *Guess:* much of the loss comes from the refusals, which turn the reflected motion back; with `thin=6 kw=72` they fall from 0.18 to 0.10 (below). Whether its scores stay within 1.5 times has not been measured.
 
 ### X36: tiny rooms as a correction in the step's factor (`cg=(; tiny=true)`; theory/31 §31.17, Lemma 55; 2026-12-25, 21:00)
 In a step with a pivot below 1e-9 of its diagonal the limits with several coordinates at the lost pivots, and at small pivots before them in the elimination tree, are capped until no pivot is below 1e-9; they come back exactly by Lemma 55, and the capped matrix is factored with twice the digits. **Rule missed by the letter, so the option is off by default** and `stage_c.jl` has no switch for it yet. Off, the states are those of before to the last bit (40 and 256 nodes).
