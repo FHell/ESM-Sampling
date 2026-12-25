@@ -166,3 +166,71 @@ So 0.085 gives $\mathbb P(Z<\frac12)\le0.085/0.43=0.20$, and in general nothing 
 1. **§31.12:** the missing term and $k\ge\ln2m$ in (2); take back "no warm start" and "no region"; put the assumptions into "In short".
 2. **$\lambda$:** "about 8 at the worst step", judged against judged for the stores, and no "no group stands out" before single steps, $M$ and $\ell$ are counted with the branch rule.
 3. **The unit of Lemma 48 in the two scripts.**
+
+---
+
+# Third pass
+
+2026-12-25, on 31 as of commit efc8e2d. Read: §§31.11 to 31.15, `gauss.jl`, `thin.jl`, `cg.jl`, `real.jl`, the scripts. One toy of my own (one limit, scratchpad); no Julia script was run.
+
+| item | verdict |
+|---|---|
+| Prop. 51, strict form | **correct**, constants included |
+| "With small errors" | **correct**, constants included ($4F$ is the bound stated) |
+| "Every round leaves the joint law invariant" | **true for the code at a fixed $\alpha$**, for one definition of the law (below); **false if $\alpha$ is set to 0 for single rounds** in the code as it is |
+| What Prop. 51 covers | reflections, shifts, pairs, CG in between: **yes**. The kinks: **no** |
+| Prop. 50 (1) | **correct**; as a bound on rounds one end of the spectrum is missing |
+| Prop. 50 (2), test of Prop. 19 | **correct** |
+| Rare pairs "taken out of the kernel" | **result right, argument wrong**; repair below |
+| §31.12 repaired | **says what I meant** |
+| §31.11, §31.13, "In short" | five sentences claim more than the numbers show |
+
+## 1. §31.15
+**The joint law.** Take as state $(x,z)$, $z$ the normal scores of *all* limits, named or not, with the law $\pi\otimes N(0,1)^m$: independent of each other. Not $(x,\rho)$ with $\rho$ kept.
+- *The reflection* acts on all $z$ and does not see $x$.
+- *The rule* reads the $\rho$ of a level limit only after naming it (`needed!`), so where it names $V$ depends on $\rho_V$ and the random start alone.
+- *The step* keeps $\rho_V$ and the $t$ of the others. `draw!` and `draw_cg!` do that (`tn[a] = G.t[a]`), and `take!` rewrites the scores of the named ones only. So $V$ may change every round.
+- *Refused:* the new scores stay. *Shifts and pairs* move $x$ and keep $z$. Both right.
+
+In the proof let $\rho$ stand for $R=(V,\rho_V,t_{V^c},\text{start of the order})$. $\mathbb E[h|R]=\mathbb E[h|V,\rho_V]$ for $h(x)$, so nothing changes. Write this definition into the proposition; "state and variables" can be read the wrong way.
+
+**A trap in the code.** `take!` rewrites $z$ only if `alpha > 0`. If a plain round is made by setting `G.alpha = 0` for one round, then after an accepted move $z$ is no longer independent of $x$, and the next reflected round uses it. Toy (one limit, cost $x$, $k=8$, exact mean 1):
+
+| share of plain rounds | 0.02 | 0.1 | 0.5 |
+|---|---|---|---|
+| mean, scores rewritten | 1.000 | 1.000 | 1.000 |
+| mean, scores left as `take!` leaves them | 1.001 | 1.005 ± 0.001 | **1.032** ± 0.002 |
+
+*Repair:* rewrite the scores after every accepted round. (`check_kink_rule.py` does; its table is not affected.)
+
+**The kinks are not covered.** §31.14 ("State of the proof") and §31.15 count the walls drawn at random among what the 49 other rounds may do. But the plain round has to leave the *same* $\pi$ invariant, and in the form without burning, the one of H60, $\pi$ has the factor $e^{a|d|}$, $a>0$: log-convex (22 §22.8). Theorems 41 and 47 assume linear costs, so they do not give the property of the *plain* round. Nor can Theorem 45 simply count the walls as further limits: $\mathbb E\,u^{-2}$ over the drawn wall is infinite. The effect is not small ($a\approx1.5\cdot10^{-3}$ per MW; walls held 9 to 18 % of a slow store's contrast in E65). *Repair:* state the result for linear costs, that is for the form with burning, and list the kink as open, also in "In short".
+
+**Price.** In the form that is used (small errors) the rate is $\frac p4\gamma Z_0$, so the factor is $\frac4p=200$ against $\frac1{\gamma Z_0}$, not 100.
+
+## 2. §31.14
+**The density: right.** For the image under $1+B$ the Hilbert–Schmidt norm is enough: the first-order traces in $-\ln\det(1+B)$ and in the quadratic form cancel, the rest is $O(\|B\|_{HS}^2)$, and Hanson and Wright need only $\|Q\|_{HS}=O(\varepsilon)$. That $e$ depends on $v=\xi+g$ only gives $\|B\|_{HS}^2=2\|E\|_{HS}^2$, exactly the $\varepsilon^2$ of the statement. $\varepsilon$ depends on $\rho$: put the $\rho$ with $\varepsilon(\rho)>c$ into $p_b$.
+
+**The test: right.** $x+y=(1+E)v+e_0$ in these units, so the Jacobian is a function of $x+y$ and cancels; what is left of Prop. 19 is $\pi_\rho(y)q(y,x)/\pi_\rho(x)q(x,y)$.
+
+**Missing in (1):** with an inexact solve the round need not be a positive operator, so $\langle f,(1-P)f\rangle$ alone does not bound the rounds. Prop. 51 with $p=1$ does, after the next repair.
+
+**The rare pairs.** Moving the exceptional set $S$ to the diagonal does not help: Prop. 51 uses $K_\rho\ge Z\pi_\rho$ from *every* $x$, and on $S$ this still fails. *Repair:* nothing is taken out. Let $S$ be symmetric, $s=\pi_\rho\otimes\pi_\rho(S)$, $M(x,dy)=\frac Z2\pi_\rho(dy)$ off $S$, $T$ the states with $\pi_\rho(S_x)>\frac12$, so $\pi_\rho(T)\le2s$; $\tilde g,\tilde f$ of mean 0 and at most 1 in size.
+- $|\langle\tilde g,M\tilde f\rangle|\le\frac Z2s$, since without $S$ it would vanish.
+- $K_\rho-M\ge0$ is symmetric with row sums at most $1-\frac Z4$ outside $T$; what touches $T$ gives at most $2\pi_\rho(T)$.
+
+So $|\mathrm{Cov}_\rho(g,K_\rho f)|\le(1-\frac Z4)\,\mathrm{sd}_\rho(g)\,\mathrm{sd}_\rho(f)+5s$. The claim holds with $\frac{Z_0}4$ for $Z_0$ and an error linear in $s\le CZ^{-2}e^{-c/\varepsilon}$.
+
+**"About one refusal in ten is the cheapest tolerance":** derived for iterations per *accepted* round. With $\alpha=0.85$ a refusal also turns the motion back; 22 §22.3 asks for refusals well below $1-\alpha=0.15$, all causes together. *Repair:* say "per accepted round, without reflections; with them less". The same in "In short".
+
+## 3. Sentences that claim more than the numbers
+- *"About 4 in every band, 8 at the worst single step"* ("In short"): judged values are lower bounds. One run alone gives 28 at the worst step and up to 8 in the bands. Write "at least".
+- *"The conditions of Theorem 47 still hold in the counts"* ("In short", branch rule): $M$ and the number of near branches per node were counted. The groups and $\eta$ were not: with $\bar p_a<1$ for branches $\bar G$ is smaller and the couplings change. `ruled_` still gives every branch a variable.
+- *"Occurs, rarely (99.9 % have at most 3)"*: per node and step. A state of a year has 14 600 of them at 40 nodes, so about 15 with more than 3. For $q$, which is per state, more than 3 is the rule.
+- *"Bands from about 4 to below 2":* with $\bar p$. With the weights for which $M$ is proved the seasonal band stays at 3.3.
+- *"With one plain round in 50 the bound holds for the whole sampler":* 200 times larger, for linear costs.
+
+## The most important corrections
+1. **Kinks:** the plain round has them too; the proof covers linear costs only.
+2. **`take!`** must rewrite the scores also at $\alpha=0$ before plain rounds are mixed in; define the state as $(x,z)$ with all scores.
+3. **The rare pairs of Prop. 50:** the estimate above in place of "fill up on the diagonal".
+4. **"In short":** lower bounds as "at least", $\eta$ not counted with the branch rule, the tolerance without reflections.
