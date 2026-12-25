@@ -1,0 +1,19 @@
+# Campaign H62 (docs/campaigns.md, row H62; docs/system/hpc.md)
+id = "H62"
+commit = "209a33edf2f8d2bab677fdb32d09f5c794509fc9"
+created = "2026-12-25T05:40:19+01:00"
+code = "/p/projects/coen/esm/campaigns/H62/code"
+runs = "/p/tmp/hellmann/esm/runs/H62"
+archive = "/p/projects/coen/esm/archive/H62"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do the capacities mix at a fixed weather year, single gas units included, when the sum of gas has a width of its own? (E74, X17)"
+design = "capacity_steps.jl, problem of H57; coordinate linear above w = 1/(r beta K), widths fixed from both records of H57 (steps 168-500 together), 1.1 GW for the sum of gas, eps 0.1, friction 0.5, 20 + 3 rounds, side check every 25 steps; both starts go on from H57's last states with new velocities, 1000 steps, seeds 2 and 3 (one seed would couple the two chains through common noise)."
+rules = "docs/barrier_test.md, last section on X17 (E74), before the data."
+list = "campaigns/H62/list.txt (of the clone: the seed of line 2 was changed after the checkout was pinned, before the submission)"
+inputs = "records of H57 under /p/tmp/hellmann/esm/runs/H57 (campaigns/H57), and its inputs"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H62"
+submit = """In the pinned code:
+  sbatch --array=1-2 -c 8 --time=10:00:00 hpc/jobs/cpu_array.sbatch H62 ../../../ESM-Sampling/campaigns/H62/list.txt     # 4160382"""
+estimates = "about 13 s per step at 8 cores: 3.6 h, with side checks 4 h; 2 GB."
+analysis = "capacity_table.jl RECORD RECORD; the same with to=550 for the first half of the counted steps"
+collect = "bash hpc/collect.sh H62"

@@ -1291,3 +1291,14 @@ A constant error of a price sum is the same as a lower capital cost, so neither 
 All three: X17 passes at 40 nodes. (1) fails: ε is halved first. (2) or (3) fails with (1) right: the full curvature of the prices is next.
 
 **Predictions** (theory session). Median correlation time of gas 25 to 60 steps (65 %); root mean square difference of the gas means between the starts at most 0.8 GW, from 1.93 (70 %); sums unchanged (90 %); (1) holds (75 %); all three (55 %).
+
+### 1 730 nodes: the capacities arrive (E76, campaigns H59 and H61, 05:40)
+H59 stopped at its 500 steps without arriving (73 min, 122 GB); from its last state 49 more suffice (1 744 s on 32 cores, 153 GB, 15 223 iterations in 98 solves).
+
+| | 40 nodes | 256 nodes | 1 730 nodes |
+|---|---|---|---|
+| n/β, share of the cost | 1.493 % | 1.440 % | 1.402 % |
+| cost above the lower bound of the prices, in n/β | 2.85 | 2.82 | 2.70 |
+| wind on land, solar, gas, batteries, hydrogen, GW | | 145, 540, 65, 16 | 138, 546, 71, 16, 2.0 |
+
+The fixed problem has 3 362 380 coordinates, 11 969 445 limits, β = 1.35e-3 (the coldness of the smaller sizes). Its smallest capacities are small: 1 020 of 1 721 gas units below 10 MW, 316 hydrogen stores below 1 MW. Start A runs (H61, line 2; k = 39, 2 500 rounds).
