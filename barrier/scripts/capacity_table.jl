@@ -1,7 +1,8 @@
 # E74 (X17): what the records of capacity_steps.jl say.   nice -n 19 julia --project=. barrier/scripts/capacity_table.jl RECORD.jls [RECORD.jls ...] [from=STEP] [csv=FILE]
 # from: first step counted (default: the step after the widths are fixed). tau = 1 + 2 sum of the autocorrelations up to the first window of 5 tau (integrated time, in steps; an independent value every tau steps); in rounds:
 # times the mean rounds of a step, the steps of the drag included. Median and 90 % quantile over the capacities. If a time is not well below a tenth of the steps, it is a lower bound only: such capacities are counted.
-# In y = log kappa, bounds a = log max(lo, 0.1 MW) and b = log hi: identity (theory/27 par. 27.4): E[(a + b - 2 y) + (y - a) (b - y) force] = 0, given as 1 - mean / spread of the first term: 1 if right. It tests that states and forces belong together, NOT the forces:
+# In y = log kappa, bounds a = log max(lo, 0.1 MW) and b = log hi: identity (theory/27 par. 27.4): E[(a + b - 2 y) + (y - a) (b - y) force] = 0, given as - mean of the second term / mean of the first: 1 if right. Units that came within 0.3 of a bound (in y) and the others apart; of these only where the first term
+# is above 2 on average, else the ratio is noise. It tests that states and forces belong together, NOT the forces:
 # a price that is wrong in the same way in every step passes. Two records or more: every pair, the difference of the means in errors, per capacity and for the sums of a kind.
 using Serialization, Statistics, Printf, LinearAlgebra
 function tau(x)
@@ -16,10 +17,11 @@ function table(path, from)
     @printf("per step: drag %.1f (90 %% %.0f, largest %d; halved %d), rounds in all %.1f; seconds: drag %.1f, rounds %.1f; accepted %.3f, solves of the drag %.0f iterations, of a round %.1f; log of the residual's factor, 99 %% %.2g\n", mean(s.drag[1, w]), quantile(s.drag[1, w], 0.9), maximum(s.drag[1, w]), sum(s.drag[3, w]), per,
         mean(s.seconds[1, w]), mean(s.seconds[2, w]), mean(s.ok[:, w]), mean(s.drag[2, w]), mean(s.its[:, w]), quantile(s.fix[w], 0.99))
     q(v) = @sprintf("%7.1f %7.1f", median(v), quantile(v, 0.9)); v2 = vec(mean(abs2, s.vel[:, w]; dims=2)); lo, hi = [log(max(c.lo, 0.1)) for c in s.caps], [log(c.hi) for c in s.caps]; y = log.(s.kap[:, w]); ref = s.beta .* [c.cost for c in s.caps]
-    a = lo .+ hi .- 2 .* y; b = a .+ (y .- lo) .* (hi .- y) .* s.force[:, w]; sa = vec(std(a; dims=2)); id = 1 .- vec(mean(b; dims=2)) ./ sa; ide = [stat(b[i, :]).e for i in eachindex(sa)] ./ sa
-    println("              tau, steps      tau, rounds     s per value  | v^2 mean, largest | identity        | clipped off, share of the kind's capital cost | noise of a round's price sum, median")
+    a = lo .+ hi .- 2 .* y; b = a .+ (y .- lo) .* (hi .- y) .* s.force[:, w]; sa = vec(mean(a; dims=2)); id = 1 .- vec(mean(b; dims=2)) ./ sa; wall = vec(minimum(min.(y .- lo, hi .- y); dims=2)) .< 0.3
+    idm(j) = isempty(j) ? "-" : @sprintf("%.2f +- %.2f (%.2f, %d)", mean(id[j]), length(j) > 1 ? std(id[j]) / sqrt(length(j)) : NaN, median(id[j]), length(j))
+    println("              tau, steps      tau, rounds     s per value  | v^2 mean, largest | identity: units at a bound, others (median, number) | clipped off, share of the kind's capital cost | noise of a round's price sum, median")
     for c in [kinds; "all"]; i = c == "all" ? eachindex(car) : findall(==(c), car)
-        @printf("  %-8s %s %s %s | %.3f %.2f | %.3f +- %.3f | %+.4f | %.3f\n", c, q(t[i]), q(per .* t[i]), q(mean(sec) .* t[i]), mean(v2[i]), maximum(v2[i]), mean(id[i]), sqrt(sum(abs2, ide[i])) / length(i), sum(s.kap[i, w] .* s.cut[i, w]) / sum(s.kap[i, w] .* ref[i]), median(vec(mean(s.noise[i, w]; dims=2)) ./ ref[i])); end
+        @printf("  %-8s %s %s %s | %.3f %.2f | %s, %s | %+.4f | %.3f\n", c, q(t[i]), q(per .* t[i]), q(mean(sec) .* t[i]), mean(v2[i]), maximum(v2[i]), idm(filter(j -> wall[j], i)), idm(filter(j -> !wall[j] && abs(sa[j]) > 2, i)), sum(s.kap[i, w] .* s.cut[i, w]) / sum(s.kap[i, w] .* ref[i]), median(vec(mean(s.noise[i, w]; dims=2)) ./ ref[i])); end
     println("  tau above a tenth of the steps: $(count(>(length(w) / 10), t)) of $(length(t)); squared velocity above 1.2: ", join(("$(car[i]) $(s.caps[i].node) ($(round(v2[i]; digits=2)))" for i in sortperm(-v2) if v2[i] > 1.2), ", "))
     big = findall(>(6), abs.(s.vel)); println("  velocities above 6, over all steps (any is an alarm): ", isempty(big) ? "none, largest $(round(maximum(abs, s.vel); digits=1))" : join(("$(car[j[1]]) $(s.caps[j[1]].node) step $(j[2] - 1) ($(round(s.vel[j]; digits=1)), $(round(s.kap[j]; sigdigits=2)) MW)" for j in big[1:min(20, end)]), ", ") * (length(big) > 20 ? " and $(length(big) - 20) more" : ""))
     near = s.set.r .* s.kap .* ref .< 0.3; m2(A, B) = (z = s.vel[:, A][B]; isempty(z) ? NaN : mean(abs2, z)); println("  squared velocity in steps, all; r beta K kappa below 0.3; above (theory/27: a start far out drifts, 1 only after it):")
