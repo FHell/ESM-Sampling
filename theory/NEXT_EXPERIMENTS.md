@@ -673,6 +673,8 @@ As X25 with 8 760 steps, $k=41$, two starts, 1 500 rounds. By node-steps some 15
 
 **Added after start A of H68, 2026-12-25 (the rule above stays as written).** With skipping 0.213 of the rounds were refused, without 0.108. Half of the excess is numerical (solves that broke off), the other half comes from limits left out that the draw misses, because $z=5$ is too small for 618 000 limits (31 §31.12). *For the hourly runs:* `thin=6 kw=72`. *Small check first,* on the merged code: 300 rounds from the last state of the arm with skipping, once with `thin=5 kw=50` and once with `thin=6 kw=72`. **Prediction.** Rounds with a finished solve and 1 to 5 missed limits: 0.10 to 0.17 with the first (70 %), 0.04 to 0.08 with the second (75 %). Refused in all at most 0.13 with the second (60 %). Iterations within 5 % of each other (65 %). *Taken* if the second is below 0.09.
 
+*Outcome, 2026-12-25 (job 4162316):* missed 0.143 and 0.060, refused in all 0.180 and 0.097, iterations 166 and 164. All four predictions hold; `thin=6 kw=72` is taken.
+
 ### X35. Implied limits of a node's kink skipped
 **Question.** Does the rule of X34 also help at the dump limits? (Added 2026-12-25, 31 §31.13.) A node with $s$ lossy stores has $2^s$ limits `dump_branch` per step that mostly say the same; since the levels are thinned they are the most crowded group left (40 nodes, H60 states, judged: about 4 in every band and 7.9 at the worst single step; with the rule below 2 and 2.6).
 
@@ -683,6 +685,19 @@ As X25 with 8 760 steps, $k=41$, two starts, 1 500 rounds. By node-steps some 15
 **Prediction.** Branches named 2.5 to 3.5 of 4 to 8 (75 %). Median $\tau$ of the dump per node and step 1.4 to 2.5 times shorter (70 %). Scores of wind and solar at least 1.2 times faster (50 %), gas within 15 % (65 %). Acceptance falls by at most 0.02 (75 %), iterations per solve within 15 % (60 %).
 
 **Rule.** *Taken* if the 90 % quantile over all capacity scores does not rise and the dump gains at least 1.3 times. **When:** after X34, small; not before a running campaign.
+
+*Added 2026-12-25:* X35 does not cure the solves that break off (31 §31.17: of 84 branch limits with a tiny room the rule leaves out none). It keeps its place and its reason.
+
+### X36. Tiny rooms as a correction in the step's matrix
+**Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
+
+**In the code.** `setup!` of `Cheap`: where a step's smallest pivot is below 1e-9 of its diagonal, lower a ceiling on the weights of limits with several coordinates by factors of 10 and factor again until it is above (mean 2.8 factorisations in such steps). Keep per capped limit $H_c^{-1}b'$ and $J$. Energies of blocks: $F_c+J'(D^{-1}+N)^{-1}J$. In `precondition!` every solve with the step's factor gets $-H_c^{-1}b'(D^{-1}+N)^{-1}bH_c^{-1}$; the products $G'H^{-1}$ and $H^{-1}G$ follow the second formula of the lemma, with the capped weights in $G_c$. The residual keeps the true weights. **Do not** cap in the preconditioner without the correction: that breaks off always. Reads the variables only, so the law stays.
+
+**Set-up.** (a) The kept state `broke_z6_235.jls`, one round. (b) 300 rounds from the last state of `Athin`, `thin=6 kw=72`. (c) 100 rounds at 1 730 nodes from the last state of H61 A, with and without.
+
+**Prediction.** (a) finished with 130 to 160 iterations, no step with dense answers (85 %). (b) No solve at 400 iterations (65 %); mean iterations within 3 % (75 %). (c) Solves at 400 iterations at most a quarter of those without (65 %); memory of the dense answers gone (85 %); time per round not longer (70 %).
+
+**Rule.** *Taken* if (a) finishes and in (c) neither time nor mean iterations rise by more than 5 %. **When:** before the hourly runs at 1 730 nodes, where the dense answers are estimated at 113 of 285 GB; not urgent for the runs under way.
 
 **When to doubt the whole ladder:** if X25 shows rounds growing with coldness, or X29 a growth above 4. Then the first thing is the slowest score and the place where it sits, as for the pumped stores, not a larger machine.
 

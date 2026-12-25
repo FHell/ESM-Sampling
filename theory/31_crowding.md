@@ -17,6 +17,7 @@
 - **Long spells and finer steps** (§31.10): in a group only limits with a variable count (**Lemma 44**), 6 and 8 instead of 24 and 125. If levels get variables at a fixed distance in hours, finer steps add nothing to the bound from the levels.
 - **The rule the sampler uses is inside the theorem** (§31.11, refereed twice): a limit counts by how often the rule names it (**Theorems 45, 47**, Lemmas 46, 48). Counted with the implemented rule at 40 nodes, judged on a second run: crowding number of the worst reservoir 234 → 0.9, of the worst hydrogen store 8.0 → 1.2; pumped storage and batteries as before, about 1. Year and grid together: at least about 4 in every band of time scales and 8 at the worst single step, there from the dump limits (judged values are lower bounds; one run alone gives up to 8 and 28). At most 8 limits really named in a group, 7 in the spell with 125.
 - **A store's levels never crowd** (§31.16, Theorem 53, Lemma 54, not refereed): with weights that follow the store's own random motion the crowding number of its levels is bounded by a constant, for any prices, size, length of the year, time step and number of units at its node (computed: at most 1.5 in 56 cases, 2.5 in a search for the worst), and with the same weights the far limits count at most logarithms. For one store only the near limits in long spells are left of the conditions of Theorem 47.
+- **Tiny rooms cost no digits** (§31.17, Lemma 55): the few limits that act as equations come into a step's matrix as an exact small correction, a sum of positive parts. It cures the solve that broke off in H68 (400 iterations without result → 147) and would replace the dense answers of such steps.
 - *Open:* the seasonal part at 256 nodes; how rare states without small groups are; what finer time steps do to the groups; free loops.
 - **Solves stopped early** (§31.14, Prop. 50): with fixed coefficients an *absolute* error of one over the logarithm of the rounds costs a factor 2, at any size. The refusals they cause follow a formula, $\mathrm{erfc}(\varepsilon/2\sqrt{1+\alpha})$; per accepted round about one refusal in ten is the cheapest tolerance; with reflections it should be less, since a refusal turns the motion back.
 - **Reflections, shifts and all other exact moves** (§31.15, Prop. 51): with one plain round in 50 the bound, 200 times larger, holds for the whole sampler, whatever the other rounds do; in a toy that costs a few per cent. For linear costs only: *kinks of the cost that are not convex (stores with losses, without burning) are open*, since the plain round has them too.
@@ -501,7 +502,7 @@ Added 2026-12-25. *Question:* everything above assumes an exact draw of the stat
 | rounds that end without a usable solve (counted in the log) | 43 | 158, about half of them in rounds 500 to 630 |
 | solve finished, but 1 to 5 limits missed by the draw | 0.062 | 0.134 |
 
-- *The first cause is numerical,* not a matter of this section: in the bad stretch many solves break off after 1 to 5 iterations, and 26 refusals in a row belong to it. The cause is open. It is *not* what commit 79cf01d repaired (that concerns blocks of 48 stores or more, here they have at most 16). In the record 51 solves end after 1 to 5 iterations, because the preconditioned residual came out not positive or a step not finite, and 96 at the limit of 400. The snapshots do not reproduce it: single precision and the pull back inside remove the very small rooms (implementing session, 2026-12-25; `barrier/scripts/thin_check.jl` now saves the exact state before every broken solve).
+- *The first cause is numerical,* not a matter of this section: in the bad stretch many solves break off after 1 to 5 iterations, and 26 refusals in a row belong to it. The cause is open. It is *not* what commit 79cf01d repaired (that concerns blocks of 48 stores or more, here they have at most 16). In the record 51 solves end after 1 to 5 iterations, because the preconditioned residual came out not positive or a step not finite, and 96 at the limit of 400. One of the second kind was later reproduced and explained: tiny rooms of dump limits cost the preconditioner its digits (§31.17); those that end after a few iterations are still open. The snapshots do not reproduce it: single precision and the pull back inside remove the very small rooms (implementing session, 2026-12-25; `barrier/scripts/thin_check.jl` now saves the exact state before every broken solve).
 - *The second is what Prop. 49 is about.* Counted on saved states (`scripts/check_unseen_walls.jl`: the rule as implemented, then the true room of every limit left out against the estimate $\hat u$ and the spread $\sigma$ of the limit that implied it):
 
 | | $z$, $k_w$ | limits left out | limits left out with room below $\sigma$, per state | rounds with a missed limit, drawn from each store's own Gaussian | level limits with a variable: batteries, hydrogen |
@@ -513,7 +514,7 @@ Added 2026-12-25. *Question:* everything above assumes an exact draw of the stat
 
 - **The count explains the excess:** 0.077 against $0.134-0.062=0.072$ in the run. Nearly all of it are batteries (0.071), the rest pumped storage; hydrogen adds nothing. Single states carry it (0.6 to 0.9 of the draws in two of 44), which fits the short rows with one or two missed limits.
 - *The estimates are right* (scores with mean $-0.2$ to 0 and spread 1.0). But the Gaussian of the step is in places wider than $\sigma$, as the review had said: with normal tails at $\sigma$ the count would be 0.003.
-- **So $z$ has to grow with the number of limits,** as the proposition says: $z^2$ by $2\ln$ of the factor. From 5.5 at 3 hours and 40 nodes that is about 6 at hourly steps with 256 nodes and 6.5 for the full grid, with $k_w=2z^2$. The price is small: a tenth more variables.
+- **So $z$ has to grow with the number of limits,** as the proposition says: $z^2$ by $2\ln$ of the factor. From 5.5 at 3 hours and 40 nodes that is about 6 at hourly steps with 256 nodes and 6.5 for the full grid, with $k_w=2z^2$. The price is small: a tenth more variables. *Tried on the merged code* (300 rounds each, implementing session): missed 0.143 with 5/50 and 0.060 with 6/72, refused in all 0.180 and 0.097, same iterations; `thin=6 kw=72` is taken for the hourly runs. All four predictions of X34's addition hold.
 - *Predictions (made before the counts, in the course of the work):* 0.05 to 0.2 limits per state within one $\sigma$ at 3 hours **wrong** (3.4); below 0.02 at daily steps **wrong** (0.1 to 0.25); batteries or pumped storage at 3 hours right; missed in 0.04 to 0.15 of the rounds at $z=5$ right, below 0.005 at $z=6$ right.
 
 **Still not in the proposition:** the reflection ($\alpha>0$: it changes the round to a non-reversible one; it helps in every test); see §31.15. *Inexact solves:* §31.14.
@@ -672,3 +673,43 @@ $$\varrho^2\ \le\ 1-c_0\min\Big(1,\frac{s^2}{\sigma^2}\Big),\qquad c_0>0\text{ a
 *Predictions:* at most 3 with $s^2/\bar u^2$: right. With cells at most 3 in the cases of the table and 5 in the search (made before that run): right. Above 10 with $1/\bar u$ at $E=100$: right (13). Above 1 000 with all weights 1: **wrong** (660; the year is shorter than the $E^2$ steps such a store needs to forget).
 
 **Limits.** One store at given prices; in the whole system the prices respond, and stores influence each other (measured in §31.11: with the weights of the real rule the worst single store has 1.2 to 1.3). A closed year is covered for a given start level only. Kinks without burning are not covered. Not refereed.
+
+## 31.17 Tiny rooms cost no digits if they come in as a correction
+Added 2026-12-25. *Question of the implementing session:* one solve of H68 broke off and could be repeated from its exact state (40 nodes, 3 hours). Five steps have limits `dump_branch` with rooms of $10^{-5}$ to $10^{-4}$ MW and lose their digits. Is that the cause, and would the skipping of X35 cure it?
+
+**Cause, tested on the kept state** (only the variables of single groups of limits changed, everything else the same):
+
+| changed | iterations | log of the residual's factor |
+|---|---|---|
+| nothing | 400, broke off | $-20.6$ |
+| `dump`, `dump_branch` at least 0.01 MW, only in the five steps | 136 | 0.02 |
+| the same, everywhere but in the five steps | 400, broke off | $-20.6$ |
+| all other limits at least 0.01 MW | 151 | $-0.03$ |
+| rule of X35, two seeds | 400 broke off; 335 finished | $-75$; 0.01 |
+
+The guess was right for the digits. For the break-off, tiny rooms elsewhere have a share too: without them the same five steps still lose their digits, and the solve just gets through. **X35 is no cure:** of the 84 branch limits with a room below 0.01 MW the rule leaves out none, and it cannot: hardly anything implies a limit with almost no room.
+
+**Why digits are lost.** A limit with several coordinates and a tiny room is a row $b_a$ of weight $W_a=k\rho_a^2$ far above all others. In the first of its coordinates that is harmless. In the others the pivot is $W_ab^2$ minus nearly the same, and what remains is round-off. The tiny room itself is well determined: the limit simply acts as an equation. Limits with one coordinate only (3 444 units of unserved load below 0.01 MW) cost nothing.
+
+**Lemma 55.** *Step with matrix $H=B'WB$, levels $G=B'Wg$, $E=g'Wg$; wanted are $H^{-1}$ and $F=E-G'H^{-1}G$. Cap the weights of a few limits, $W=W^c+D$ with $D>0$ on the rows $b$ (levels $g_b$) of these limits, and let $H_c,G_c,F_c$ belong to $W^c$, $H_c$ positive definite. With $V'=bH_c^{-1/2}$, $N=V'V$, $J=g_b-bH_c^{-1}G_c$:*
+$$F=F_c+J'(D^{-1}+N)^{-1}J,\qquad -H^{-1}Gc=y_c-H_c^{-1}b'(D^{-1}+N)^{-1}Jc,\quad y_c=-H_c^{-1}G_cc,\qquad H^{-1}=H_c^{-1}-H_c^{-1}b'(D^{-1}+N)^{-1}bH_c^{-1}.$$
+
+*Proof.* $c'Fc=\min_y\sum_aW_a(g_ac+B_ay)^2$. The part with $W^c$ is $c'F_cc+(y-y_c)'H_c(y-y_c)$. With $y=y_c+\delta$ the capped rows add $(Jc+b\delta)'D(Jc+b\delta)$, since $g_bc+by_c=Jc$. The minimum over $\delta$ is at $\delta=-H_c^{-1}b'(D^{-1}+N)^{-1}Jc$ with the value $c'J'(D^{-1}+N)^{-1}Jc$. The last formula is Woodbury's. $\square$
+
+- **Nothing large is subtracted.** $F$ is a sum of two positive parts. The tiny room enters only as $D^{-1}$, a small number beside $N$: the result converges as the room goes to 0, and the digits do not depend on how tiny it is. This is exact for *any* choice of capped limits; the choice only decides about digits, and that shows in the pivots.
+- **Choice without names or units:** in a step whose smallest pivot is below $10^{-9}$ of its diagonal, lower a common ceiling for the weights of limits with several coordinates by factors of 10 until it is above. (A ceiling from each coordinate's own box limits, with a proved bound for the pivots, was tried first and does not apply: some coordinates, flows of lines, have no limit of their own.)
+
+**Computed** (`scripts/check_tiny_rooms.jl`, the kept state, plain double precision against 256 bits; relative error of $F$ in its own norm, 8 worst of 2 920 steps):
+
+| smallest pivot aimed at | limits capped per step that needs it (47 of 2 920) | largest error of $F$ |
+|---|---|---|
+| no correction | | 180 |
+| $10^{-9}$ | 1.2, at most 4 | $6\cdot10^{-3}$ |
+| $10^{-7}$ | 3.1, at most 13 | $5\cdot10^{-5}$ |
+| $10^{-5}$ | 57, at most 210 | $4\cdot10^{-8}$ |
+
+With the capped weights a million times larger the errors are the same. *In the broken round itself,* with the correction added for the whole year instead of per step: rooms below 0.01 MW in the five steps (6 limits) **147 iterations, finished, 0.007**; in all steps (92 limits) 140; no step needs dense answers any more. With 0.1 MW in the five steps it broke off again, so cap as few as the pivots ask for.
+
+- *What did not work* (my first idea): cap the weights in the preconditioner only and let the conjugate gradients find the few large eigenvalues. In exact arithmetic that costs one iteration per capped limit; in double precision every such variant broke off, the worse the lower the ceiling.
+- **Cost.** Per capped limit one solve with the factor of the step and one vector over its coordinates and stores, in place of dense answers (coordinates times stores: 163 MB per step at 1 730 nodes). By proportion that is about 0.1 MB per limit, and no second factor in twice the digits.
+- *Limits.* One state of one run. The form per step has been checked on the matrices, not inside the sampler. The preconditioner may be anything that depends on the variables only (Prop. 19), so the law is not touched. Solves that end after 1 to 5 iterations are not explained by this.
