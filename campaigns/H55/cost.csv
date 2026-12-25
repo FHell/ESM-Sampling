@@ -1,0 +1,4 @@
+level,run_id,stage,attempts,wall_h,alloc_core_h,cpu_h,gpu_h,energy_kwh,status,note
+campaign,H55,,2,0.8394,13.4311,5.3103,0.0000,0.6287,,2 runs
+run,H55-n256_t3-4160031_1,,1,0.4867,7.7867,3.1036,0.0000,0.3712,finished,
+run,H55-n256_t3-4160031_2,,1,0.3528,5.6444,2.2067,0.0000,0.2575,finished,

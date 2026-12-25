@@ -1,0 +1,39 @@
+[[attempt]]
+run_id = "H55-n256_t3-4160031_2"
+campaign = "H55"
+config = "campaigns/H55/configs/n256_t3.toml"
+config_sha = "54b20048de7c200d"
+commit = "5639819ddf34a88491f1f786d6f3121319c43958"
+julia = "1.12.2"
+data = "data/processed/model256.h5"
+data_sha = "d7f23a81cb785a4c"
+mode = "script"
+reactant = "cpu"
+command = "julia --project=. -t 16 barrier/scripts/tilted_starts.jl /p/tmp/hellmann/esm/runs/H55/H55-n256_t3-4160031_2/config.toml /p/projects/coen/esm/campaigns/H51/data/n40_t3.jls 36 ((1.,0.),(1.,0.125))"
+job_id = "4160031"
+array_task = "2"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c04"
+cpus = 16
+threads = "julia 16, blas 1, omp 1, lp 16"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-12-25T01:31:25+01:00"
+end = "2026-12-25T01:52:35+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "00:21:10"
+max_rss = "14165028K"
+total_cpu = "02:12:24"
+energy_j = "927150"
+outputs = [
+    "config.toml 528",
+    "run.toml 925",
+    "config.orig.toml 521",
+    "run.log 682",
+]
+
