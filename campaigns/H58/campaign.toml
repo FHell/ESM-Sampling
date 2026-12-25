@@ -1,0 +1,20 @@
+# Campaign H58 (docs/campaigns.md, row H58; docs/system/hpc.md)
+id = "H58"
+commit = "e86d063d8fd8e8e3c78f797409a9d93cffc332e9"
+created = "2026-12-25T03:17:01+01:00"
+code = "/p/projects/coen/esm/campaigns/H58/code"
+runs = "/p/tmp/hellmann/esm/runs/H58"
+archive = "/p/projects/coen/esm/archive/H58"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Near-optimal capacities by one recipe at 40, 256 and 1 730 nodes: do they arrive, at what cost and in what time? (E76, X29)"
+design = "near_optimal.jl, 24 h, free capacities, solves to 1e-3, n/beta about 1.5 % of the cost (factors 3.97, 20.9, 127); 16 threads, 32 at 1 730 nodes."
+rules = "docs/barrier_test.md, section on E76 and H58, stated before the data."
+list = "campaigns/H58/list.txt"
+create = """ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H58; data files by hpc/prepare_data.sh series. Problem files, in the pinned code, for s in 40 256 all:
+  julia --project=. -t 2 barrier/scripts/extract_series.jl campaigns/H58/configs/t24.toml /p/projects/coen/esm/campaigns/H58/data/free_${s}_t24.jls data=/p/projects/coen/esm/ESM-Sampling/data/processed/model${s}_series.h5"""
+submit = """In the pinned code: mkdir -p /p/tmp/hellmann/esm/runs/E76/h58
+  sbatch --array=1-2 -c 16 --time=3:00:00 hpc/jobs/cpu_array.sbatch H58 campaigns/H58/list.txt     # 4160204
+  sbatch --array=3 -c 32 --mem=400G --time=16:00:00 hpc/jobs/cpu_array.sbatch H58 campaigns/H58/list.txt     # 4160205"""
+estimates = "minutes at 40 and 256 nodes; under 2 hours and some 120 GB at 1 730."
+analysis = "the end of each run.log; near_*.jls in /p/tmp/hellmann/esm/runs/E76/h58"
+collect = "bash hpc/collect.sh H58"
