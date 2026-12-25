@@ -662,7 +662,9 @@ end
         for e in (nothing, 0.35)
             q, q2, qn = BR.centre_start(Rb, 1; e, region=1, ntask=1), BR.centre_start(Rb, 1; e, region=1, ntask=2), BR.centre_start(Rn, 1; e, region=1, ntask=1); @test q.x == q2.x && qn.x == BR.unburnt(Rn, Rb, q.x); @test q.gave == 0; @test length(q.steps) == (e === nothing ? 1 : 9)
             @test minimum(BR.slacks(Pn, qn.x)) > 0
-            qo = BR.centre_start(Rn, 1; e, own=true, region=1); @test qo.gave == 0 && minimum(BR.slacks(Pn, qo.x)) > 0; e === nothing || continue
+            qo = BR.centre_start(Rn, 1; e, own=true, region=1); @test qo.gave == 0 && minimum(BR.slacks(Pn, qo.x)) > 0
+            names, G = BR.contrasts(Rn, 1:length(d.cuts)); @test all(G[:, j] == BR.dense(Rn.sys.obs[findfirst(z -> z.first == names[j], Rn.sys.obs)].second, size(G, 1)) for j in 1:2); at(side) = (z = BR.centre_start(Rn, 1; side, cost=BR.pushed(Rn, side, G[:, 3:3], [abs(G[:, 3]' * qo.x) / 100]; D=1.0), e, own=true, region=1); minimum(BR.slacks(Pn, z.x)) > 0 ? G[:, 3]' * z.x : NaN)
+            @test at(-1) < G[:, 3]' * qo.x < at(1); e === nothing || continue      # the contrast that is tilted moves to its side (the minimum of cost - theta g: g grows with theta)
             u = BR.slacks(Pb, q.x); A = Matrix(Pb.A) ./ u; g = Pb.beta .* Pb.c .- vec(sum(A; dims=1)); @test sqrt(dot(g, (A' * A) \ g)) < 0.3 * sqrt(length(u))      # Newton decrement: the products are within 0.3 of 1
         end
     end
@@ -694,6 +696,40 @@ end
         F2 = BR.free_system(d; factor=1e4); V = BR.Joint(F2; tol=1e-6, rel=0.0); pl = V.pl; u0 = (P.A*F.x0.+P.a0)[pl.lperm]; r = BR.weighted_centre(V, ones(m), F.x0[pl.S.perm], u0, 1 ./ u0; tol=0.01); cold = BR.total_cost(F2, r.x[invperm(pl.S.perm)]); @test r.ok && best < cold < best + 1.02m / F2.P.beta
         @printf("   dispatch and capacities (%d coordinates, %d capacities, %d limits): products %.1e, P^-1 symmetric to %.1e, one block P^-1 M = 1 to %.1e, blocks against the dense eliminated matrix %.1e, centre against BigFloat %.1e; cost above HiGHS / (coordinates / beta) %.2f, at 1e4 beta %.2f\n", n, k, m, w..., (cost - best) / (n / P.beta), (cold - best) / (n / F2.P.beta))
         @test all(w .< (1e-13, 1e-9, 1e-6, 1e-6, 1e-6))
+    end
+
+    @testset "moving capacities: constants, prices against finite differences, the jump, reflection, a step back, restart, threads" begin
+        d = merge(small_free(), (; c_dump=300.0)); caps = BR.free_caps(d); nk = length(caps); lo, hi = [q.lo for q in caps], [q.hi for q in caps]; c0, c1 = lo .+ 0.5 .* (hi .- lo), lo .+ 0.3 .* (hi .- lo); rng = Xoshiro(6); w = zeros(7)
+        for burn in (true, false)                          # the constants and the cost at other capacities: a system built there
+            F, G = BR.free_dispatch(d, c0; burn), BR.free_dispatch(d, c1; burn); @test BR.constants!(copy(F.a00), F, c1) ≈ G.R.sys.P.a0 rtol = 1e-12; x = 100 .* randn(rng, BR.ncoord(F.R.sys.P)); @test BR.total_cost(F, x, c1) ≈ BR.total_cost(G, x, c1) rtol = 1e-11
+            @test G.R.sys.P.A == F.R.sys.P.A && G.R.sys.P.c == F.R.sys.P.c && [s.kink for s in G.R.sys.lines] == [s.kink for s in F.R.sys.lines]      # nothing else knows them
+        end
+        B = BR.free_system(d); @test [q.carrier for q in B.caps] == [q.carrier for q in caps] && BR.capacities(B, B.x0) ≈ c0; @test BR.free_dispatch(d, c0).K ≈ B.P.c[end-nk+1:end]
+        F = BR.free_dispatch(d, c0); x0 = BR.unburnt(F.R, B.R, B.x0[1:end-nk]); make(; ntask=2, region=1, kw...) = BR.LongSteps(F, c0, x0; k=20, alpha=0.7, r=1e-2, learn=10, region, ntask, kw...)
+        # a round's prices: from the Gaussian's mean by dense algebra, and the noise by its formula; the mean's price sums: minus the slope of the smallest value of the exponent in the capacities
+        L = make(tol=1e-8); BR.force!(L, c0); G = L.G; C = G.C; pl = C.pl; m, n = length(C.u), length(C.x); L.calm, seen = 0, 0; k, kap = 20.0, 1.7 / 0.3
+        for i in 1:6
+            BR.price_round!(L); S = G.cg; W = G.W; on = findall(!=(0.0), W.h); seen += length(on); A = big.([Matrix(pl.P.A)[pl.lperm, pl.S.perm]; [q == W.j[a] ? 1.0 : q == W.i[a] ? -1.0 : 0.0 for a in on, q in 1:n]]); h = big.([C.r ./ sqrt(k); W.h[on] ./ sqrt(k)])      # walls: signed
+            a0 = big.([pl.a0; [-W.inflow[a] - sign(W.h[a]) * W.s[a] for a in on]]); one_ = sqrt(big(k)); bc = big.(pl.bc)      # a wall: h and the distance both signed; the exponent: bc.x + |one - h u|^2 / 2
+            low(a0) = (x = (A' * (h .^ 2 .* A)) \ (A' * (h .* (one_ .- h .* a0)) .- bc); (dot(bc, x) + sum(abs2, one_ .- h .* (A * x .+ a0)) / 2, h .* (one_ .- h .* (A * x .+ a0))))
+            _, lam = low(a0); z = zeros(m + length(W.h)); BR.normals!(z, C, C.round, (1 << 28) + 1); v = big.([z[1:m]; z[m .+ on]]); v .-= h .* (A * ((A' * (h .^ 2 .* A)) \ (A' * (h .* v)))); own = lam .+ h .* v ./ sqrt(big(kap)); e = [S.e[1:m]; S.e[m .+ on] .* sign.(W.h[on])] ./ 2
+            w[1] = max(w[1], Float64(maximum(abs.(e .- own) ./ (abs.(own) .+ h)))); lp(v) = (y = zeros(m); y[pl.lperm] .= Float64.(v[1:m]); y); s, = BR.price_sums(F, lp(lam)); sc = zeros(nk)
+            for j in 1:nk; e1 = zeros(nk); e1[j] = 1; H = [big.(BR.constants!(zeros(m), F, e1))[pl.lperm]; zeros(BigFloat, length(on))]; q = big(1e-6); s1 = -(low(a0 .+ q .* H)[1] - low(a0 .- q .* H)[1]) / 2q; w[2] = max(w[2], Float64(abs(s1 - s[j]) / dot(abs.(H), abs.(lam)))); end
+        end
+        @test seen > 0
+        a = zeros(m); a[F.parts[3][1][1][:, 2]] .= [5.0, -3.0]; s, cut, hit = BR.price_sums(F, a; big=1.0, top=0.5); @test size(F.parts[3][1][1], 1) == 2; @test s[3] ≈ 1.5 * d.free.gens[3].avail[2]; @test cut[3] ≈ 0.5 * d.free.gens[3].avail[2]; @test sum(hit) == 1      # the two branches of a dump as one price
+        # the centre after a jump: that of a solve from scratch at the new capacities; its prices against finite differences of its value
+        tight = (; stop=1e-9, acc=1e-12, relax=0); L = make(; tight...); BR.jump!(L, c1); F1 = BR.free_dispatch(d, c1); B1 = BR.free_system(d; start=0.3); L1 = BR.LongSteps(F1, c1, BR.unburnt(F1.R, B1.R, B1.x0[1:end-nk]); k=20, region=1, tight...); BR.jump!(L1, c1); w[3] = maximum(abs, L.u ./ L1.u .- 1)
+        val(L) = dot(big.(pl.bc), big.(L.x)) - sum(log.(big.(L.u))); BR.force!(L, c1); f = L.force ./ L.r .+ pl.P.beta .* F.K; for j in 1:nk; e1 = zeros(nk); e1[j] = 0.02; BR.jump!(L, c1 .+ e1); a = val(L); BR.jump!(L, c1 .- e1); b = val(L); w[4] = max(w[4], abs(Float64(-(a - b) / 0.04) / f[j] - 1)); end
+        # reflection, and steps back: without noise, the velocity turned round, forces from the centre's prices
+        c, v = [-1.0, 5.0, 12.0, 23.0], ones(4); BR.reflect!(c, v, zeros(4), fill(10.0, 4)); @test c == [1.0, 5.0, 8.0, 3.0] && v == [-1.0, 1.0, -1.0, 1.0]
+        L = make(; tight..., eps=0.5); BR.force!(L, c0); L.sig .= (hi .- lo) ./ 3; a = copy(L.kap); L.v .= [1.5, -1, 1.5, 1, -1, -1.5, 1]; b = copy(L.v); L.learn = 0; for _ in 1:6; BR.capacity_step!(L; noise=false); end; far = maximum(abs.(L.kap .- a) ./ (hi .- lo)); turned = any(sign.(L.v) .!= sign.(b)); L.v .*= -1
+        for _ in 1:6; BR.capacity_step!(L; noise=false); end; w[5] = maximum(abs.(L.kap .- a) ./ (hi .- lo)); w[6] = maximum(abs, L.v .+ b); @test far > 0.1 && turned
+        # threads and restart, bit by bit, widths learned on the way
+        pl_(L) = L.G.C.pl; L = make(along=true); BR.force!(L, c0); C = L.G.C; x, u, s, su = copy(L.x), copy(L.u), copy(C.x), copy(C.u); BR.jump!(L, c1); th = BR.move_along!(L, x, u); @test 0 < th <= 1 && C.x ≈ L.x .+ th .* (s .- x); @test minimum(C.u) > 0; @test C.u ≈ BR.slack!(similar(C.u), pl_(L), C.x) rtol = 1e-9
+        run(nt, cut, on=true) = (L = make(ntask=nt, along=on, calm=1); BR.force!(L, c0); for i in 1:12; i == cut && (s = deepcopy(BR.state(L)); L = make(ntask=nt, along=on, calm=1); BR.restore!(L, s)); BR.capacity_step!(L); end; BR.state(L)); s1 = run(1, 0); @test s1 == run(3, 0) == run(2, 6) == run(2, 12); @test run(1, 0, false) == run(2, 7, false); @test s1.sig != make().sig && all(lo .< s1.kap .< hi)
+        w[7] = maximum(abs, s1.v)
+        @printf("   moving capacities: a round's prices against the Gaussian's mean and the formula of their noise %.1e, slopes in the capacities %.1e; centre after a jump against one from scratch %.1e, its prices %.1e; six steps and back: capacities %.1e of the range, velocities %.1e\n", w[1:6]...); @test all(w .< (1e-5, 1e-6, 1e-5, 1e-3, 1e-5, 1e-4, 10))
     end
 
     @testset "threads" begin

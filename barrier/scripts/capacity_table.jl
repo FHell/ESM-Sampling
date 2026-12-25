@@ -1,0 +1,36 @@
+# E74 (X17): what the records of capacity_steps.jl say.   nice -n 19 julia --project=. barrier/scripts/capacity_table.jl RECORD.jls [RECORD.jls ...] [from=STEP] [csv=FILE]
+# from: first step counted (default: the step after the widths are fixed). tau = 1 + 2 sum of the autocorrelations up to the first window of 5 tau (integrated time, in steps; an independent value every tau steps); in rounds:
+# times the mean rounds of a step, the steps of the drag included. Median and 90 % quantile over the capacities. If a time is not well below a tenth of the steps, it is a lower bound only: such capacities are counted.
+# identity (theory/27 par. 27.4): E[(lo + hi - 2 kappa) + (kappa - lo) (hi - kappa) force] = 0, given as 1 - mean / spread of the first term: 1 if right. It tests that states and forces belong together, NOT the forces:
+# a price that is wrong in the same way in every step passes. Two records or more: every pair, the difference of the means in errors, per capacity and for the sums of a kind.
+using Serialization, Statistics, Printf
+function tau(x)
+    n = length(x); y = x .- mean(x); v = sum(abs2, y) / n; v > 0 || return 1.0; t = 1.0
+    for l in 1:n-1; t += 2 * sum(y[i] * y[i+l] for i in 1:n-l) / n / v; l >= 5t && break; end; return max(t, 1.0)
+end
+stat(x) = (t = tau(x); (; m=mean(x), sd=std(x), t, e=std(x) * sqrt(t / length(x))))
+function table(path, from)
+    s = deserialize(path); n = size(s.kap, 2) - 1; f = something(from, s.set.learn + 1); f < n - 3 || (f = 1; println("(too few steps after the learning: all counted)")); w = f+1:n+1; car = [q.carrier for q in s.caps]; kinds = unique(car)
+    per = mean(s.drag[1, w]) + size(s.its, 1); sec = vec(sum(s.seconds[:, w]; dims=1)); K = [stat(s.kap[i, w]) for i in eachindex(car)]; t = [q.t for q in K]
+    @printf("\n%s: %s, eps %g, r %g, %s + %d rounds, %d steps, counted from %d; %d threads\n", basename(path), s.start, s.set.eps, s.set.r, "$(s.set.along ? "moved, " : "")$(s.set.calm)", s.set.relax, n, f, s.threads)
+    @printf("per step: drag %.1f (90 %% %.0f, largest %d; halved %d), rounds in all %.1f; seconds: drag %.1f, rounds %.1f; accepted %.3f, solves of the drag %.0f iterations, of a round %.1f; log of the residual's factor, 99 %% %.2g\n", mean(s.drag[1, w]), quantile(s.drag[1, w], 0.9), maximum(s.drag[1, w]), sum(s.drag[3, w]), per,
+        mean(s.seconds[1, w]), mean(s.seconds[2, w]), mean(s.ok[:, w]), mean(s.drag[2, w]), mean(s.its[:, w]), quantile(s.fix[w], 0.99))
+    q(v) = @sprintf("%7.1f %7.1f", median(v), quantile(v, 0.9)); v2 = vec(mean(abs2, s.vel[:, w]; dims=2)); lo, hi = [c.lo for c in s.caps], [c.hi for c in s.caps]; ref = s.beta .* [c.cost for c in s.caps]
+    a = lo .+ hi .- 2 .* s.kap[:, w]; b = a .+ (s.kap[:, w] .- lo) .* (hi .- s.kap[:, w]) .* s.force[:, w]; sa = vec(std(a; dims=2)); id = 1 .- vec(mean(b; dims=2)) ./ sa; ide = [stat(b[i, :]).e for i in eachindex(sa)] ./ sa
+    println("              tau, steps      tau, rounds     s per value  | v^2 mean, largest | identity        | clipped off, of the capital cost, largest | noise of a round's price sum, median")
+    for c in [kinds; "all"]; i = c == "all" ? eachindex(car) : findall(==(c), car)
+        @printf("  %-8s %s %s %s | %.3f %.2f | %.3f +- %.3f | %.4f | %.3f\n", c, q(t[i]), q(per .* t[i]), q(mean(sec) .* t[i]), mean(v2[i]), maximum(v2[i]), mean(id[i]), sqrt(sum(abs2, ide[i])) / length(i), maximum(abs, vec(mean(s.cut[i, w]; dims=2)) ./ ref[i]), median(vec(mean(s.noise[i, w]; dims=2)) ./ ref[i])); end
+    println("  tau above a tenth of the steps: $(count(>(length(w) / 10), t)) of $(length(t)); squared velocity above 1.2: ", join(("$(car[i]) $(s.caps[i].node) ($(round(v2[i]; digits=2)))" for i in sortperm(-v2) if v2[i] > 1.2), ", "))
+    sums = [(c => vec(sum(s.kap[car.==c, w]; dims=1)) ./ 1e3 for c in kinds)...; "capital" => s.capital[w] ./ 1e9; "cost" => s.cost[w] ./ 1e9]; S = [k => stat(x) for (k, x) in sums]
+    for (k, z) in S; @printf("  %-8s %10.4g +- %.2g, spread %.3g, tau %.0f steps, %.0f rounds (%s)\n", k, z.m, z.e, z.sd, z.t, per * z.t, k in ("capital", "cost") ? "billion EUR/a" : "GW"); end
+    return (; path, s.caps, K, S, v2, id, t, per)
+end
+function main(args)
+    o = Dict(split(z, "="; limit=2) for z in args if occursin("=", z)); R = [table(p, haskey(o, "from") ? parse(Int, o["from"]) : nothing) for p in args if !occursin("=", p)]
+    for i in eachindex(R), j in i+1:length(R)
+        d(a, b) = (a.m - b.m) / hypot(a.e, b.e); z = abs.(d.(R[i].K, R[j].K)); println("\n$(basename(R[i].path)) against $(basename(R[j].path)): capacities more than 3 errors apart $(count(>(3), z)) of $(length(z)), rms $(round(sqrt(mean(abs2, z)); digits=2)), largest ", join(("$(R[i].caps[k].carrier) $(R[i].caps[k].node) ($(round(z[k]; digits=1)))" for k in sortperm(-z)[1:min(5, end)]), ", "))
+        println("   sums, in errors: ", join(("$k $(round(d(a, b); digits=1))" for ((k, a), (_, b)) in zip(R[i].S, R[j].S)), ", "))
+    end
+    haskey(o, "csv") && open(o["csv"], "w") do io; println(io, "record,carrier,node,lo,hi,mean_MW,error_MW,spread_MW,tau_steps,tau_rounds,squared_velocity,identity"); for q in R, (c, k, v, i) in zip(q.caps, q.K, q.v2, q.id); println(io, join((basename(q.path), c.carrier, c.node, c.lo, c.hi, k.m, k.e, k.sd, k.t, q.per * k.t, v, i), ",")); end; end
+end
+main(ARGS)

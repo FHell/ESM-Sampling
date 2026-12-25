@@ -1170,3 +1170,24 @@ Arrived states of H51, 8 rounds from each of 2 starts, same random numbers, 4 th
 
   With the stores alone the two sides start at a hydro contrast of −6.6 and −4.6 against −10.1 at the plain centre and are back at −9.9 after 100 rounds.
 - **Trial at the middle sizes before B is started again** (H55): 256 × 24 h at 5.6β and 40 × 3 h at 8β with (1, 0) and with the gas part constant in units of the temperature (1, β₀/β). *Rule:* B takes the strongest tilt with at least half of rounds 1 to 50 accepted at both sizes; the pair (1, 0) if both pass alike within 0.1. If none passes, B stays out and the theory session decides.
+
+**H55, result:** the old tilt with stores alone passes the rule for the acceptance: 256 nodes at 5.6β 0.90 and 0.87 of rounds 1 to 50, 40 nodes × 3 h at 8β 0.98 and 0.98. It is not used all the same: both sides lie on the same side of the plain centre in the hydro contrast (a store pushed towards full or empty all year has no season left), and prices and gas do not start apart (theory session).
+
+**Start B of X25b: settings and rule, stated before its data (01:59).** The tilt is now that of the slow contrasts themselves (theory session; `contrasts`, `pushed` in gauss.jl, `stage_c.jl push= cuts= D=`): cost minus Σ_j θ_j g_j in units of the temperature, g = hydro and pumped storage first against second half of the year, gas energy of one side of a cut minus the other for the cuts 2, 4, 14, 11, 12; θ_j = 10 / (spread of g_j in chain A), side +1. It moves a yearly sum far and a single step by little, whatever β is. Test at 40 nodes × 24 h, 4β, one run: start 8 to 16 spreads from the mean (gas of cut 3: 3.2, the contrasts are correlated), 47 of 50 settling and 91 of 100 recorded rounds accepted; after these 150 rounds all but pumped storage (2.3) within 1.3 spreads.
+- *Far enough apart* if hydro, pumped storage and the gas contrasts start at least 4 spreads of A from A's mean; recorded with the start. Price contrasts cannot be started apart by any tilt tried (theory session); for them the evidence is the correlation time inside the chains and the agreement of A and B.
+- *B's scores count* from where the total cost and all these contrasts are within 2 spreads of A (means over 10 rounds). Then the rule of E73 applies.
+- *Fewer than half* of the 50 settling rounds accepted: D is halved once, then the theory session is asked.
+- *Prediction* (theory session): at least half accepted 85 %, at least 0.8 accepted 60 %; pumped storage last, within 2 spreads after 80 to 200 rounds (55 %).
+
+### X17: twenty rounds discarded, and a check of the prices inside the run (E74, change of the rule before any data, 01:59)
+Three exact rounds straight out of a centre give prices that are too high (trial at 40 nodes, near E68, against 620 rounds at fixed capacities), as a share of the capital cost:
+
+| rounds used | onwind | solar | offwind | gas | battery | H2 |
+|---|---|---|---|---|---|---|
+| 1–3, as first prescribed | 0.026 | 0.046 | 0.025 | 0.127 | 0.068 | 0.067 |
+| 4–6 | 0.032 | 0.048 | 0.031 | 0.021 | 0.018 | 0.024 |
+| 10–12 | 0.020 | 0.030 | 0.019 | 0.005 | 0.010 | 0.019 |
+
+A constant error of a price sum is the same as a lower capital cost, so neither the squared velocity nor the identity nor the agreement of two starts can show it. Changes (theory session): 20 rounds are discarded after every drag, then 3 for the prices. Every 25th step after the learning a side check: 60 more rounds at the same capacities, b = price sum used minus the mean of side rounds 31 to 60, as a share of the capital cost; the run itself goes on as if nothing had happened.
+- *Added to the rule:* the prices count as right if |b| of every carrier is at most 0.02 and the shift it causes, sd(f·κ) with f = r × the error, at most 0.5 spreads. Otherwise the run is repeated with 40 discarded rounds. The discarded rounds count in the 1 000 rounds per independent value (about 46 rounds per step from E68).
+- *Predictions* (theory session): |b| at most 0.02 everywhere 75 %, at most 0.01 35 %; sd(f·κ) at most 0.3 70 %.

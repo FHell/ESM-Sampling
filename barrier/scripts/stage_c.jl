@@ -1,6 +1,6 @@
 # E51, stage C: the 40 nodes x 24 h of campaign H32 with the present density (b = 0, beta = 4e-5), one start per process.
 #   nice -n 19 julia --project=. -t 4 barrier/scripts/stage_c.jl START K ROUNDS [seed=1] [np=1] [limit=SECONDS] [burn=300] [dir=DIR] [data=FILE] [dirs=tree|local] [reach=99|r1|r0.5] [form=burn|net] [tag=TEXT]
-#       [round=line|gauss] [alpha=0] [warm=0|N|damped] [init=far|tilt|centre|lewis] [e=0.35] [acc=1e-3] [passes=8] [own=off|on] [side=0|1|-1] [tilt=1,0] [walls=1|0] [thin=0|Z] [kw=50] [solver=full|cg] [tol=0.1] [region=4] [blocks=hops|coupling] [most=16] [every=1] [settle=N] [pairs=on|off] [keep=10] [spread=FILE.states.f32,...]
+#       [round=line|gauss] [alpha=0] [warm=0|N|damped] [init=far|tilt|centre|lewis] [e=0.35] [acc=1e-3] [passes=8] [own=off|on] [side=0|1|-1] [tilt=1,0] [push=FILE.states.f32] [cuts=2,4,..] [D=10] [walls=1|0] [thin=0|Z] [kw=50] [solver=full|cg] [tol=0.1] [region=4] [blocks=hops|coupling] [most=16] [every=1] [settle=N] [pairs=on|off] [keep=10] [spread=FILE.states.f32,...]
 # dirs=local: directions of single steps and one chain over the year per store node, followers within `reach` hops (src/local.jl); L<reach> before the tag.
 # reach=r<a>: random reach (2, 4, 8 hops, anywhere; per node and pass, probability ~ (limits touched)^-a, src/local.jl); name Lr1, Lr0.5.
 # form=net: stores cannot charge and release at once (src/real.jl, burn = false); needs dirs=local or round=gauss; "net" before L<reach>.
@@ -12,7 +12,7 @@
 # init=tilt: from the centre of a tilted cost instead (A one side, B the other: `tilted`, `centre!` in src/gauss.jl), Gaussian rounds from round 1; "T" after alpha.
 # init=centre, init=lewis: no line draws, Gaussian rounds from round 1 out of the centre at the given capacities (`centre_start` in src/volumetric.jl, X27): all weights 1 ("W1" after alpha), or weights
 # with exponent e after `passes` passes ("W<e>"). Solved by conjugate gradients to the relative accuracy acc, whatever `solver` says. Kinks and walls do not enter: with form=net the centre is that of the form
-# that can burn, and the energy burnt then goes to the dump (`unburnt`), which stays strictly inside; own=on: the centre of the polytope without burning itself, its kinks left out of the cost ("n" after W<e>). side=1 or -1: the centre of the tilted cost instead (`tilted` in src/gauss.jl; "tp", "tm" after that), a far-apart start; tilt: factors of its parts for stores and gas (tilted_starts.jl: gas=1 is refused in the cold). With one side A and B lead to the SAME state: they differ in the random numbers of the rounds only, so the two
+# that can burn, and the energy burnt then goes to the dump (`unburnt`), which stays strictly inside; own=on: the centre of the polytope without burning itself, its kinks left out of the cost ("n" after W<e>). side=1 or -1: the centre of the tilted cost instead (`tilted` in src/gauss.jl; "tp", "tm" after that), a far-apart start; tilt: factors of its parts for stores and gas (tilted_starts.jl: gas=1 is refused in the cold). push=FILE (states of a run of the same system): the tilt along the slow contrasts themselves instead (`contrasts`, `pushed`), hydro, pumped storage and the gas of the cuts, D of their spreads in FILE; the contrasts are then recorded in every round, their mean and spread in FILE and their values at the start are in gauss.centre. With one side A and B lead to the SAME state: they differ in the random numbers of the rounds only, so the two
 # are no far-apart starts. gauss.centre: options, steps per centre, solves, iterations, seconds. Saved before round 1, so a restart does not solve again.
 # The record holds the rounds after the switch only (warm says how many came before) and, per round, the prices of the capacity limits at the mean of the
 # Gaussian, summed over the steps (lam: limits of a step x rounds, 1/MW, divide by beta for EUR/MW; lamkind, lamslot: kind and place of the limit in a step). walls=0: kinks in the test.
@@ -68,6 +68,11 @@ function spreads(files, n)
     end
     sd = sqrt.(max.(q ./ m .- (s ./ m) .^ 2, 0)); all(>(0), sd) || error("a coordinate without spread in $files"); println("spread of the coordinates from $m states"); return sd
 end
+"mean and standard deviation of the contrasts G'x over the states in `file` (whole ones: a run may still be writing), and their number"
+function moments(file, G)
+    n = size(G, 1); m = filesize(file) ÷ 4n; m >= 50 || error("$file: $m states"); y = zeros(Float32, n); V = zeros(size(G, 2), m)
+    open(io -> for i in 1:m; read!(io, y); V[:, i] .= G' * y; end, file); return (; mean=vec(mean(V; dims=2)), sd=vec(std(V; dims=2)), m)
+end
 function main(args)
     a = filter(z -> !occursin("=", z), args); rundir = endswith(a[1], ".toml") ? dirname(abspath(popfirst!(a))) : ""; stopfile = joinpath(rundir, "STOP")
     isempty(rundir) || ccall(:signal, Ptr{Cvoid}, (Cint, Ptr{Cvoid}), 15, Ptr{Cvoid}(1))      # SIGTERM ignored: run.sh makes the STOP file
@@ -75,7 +80,7 @@ function main(args)
     start, k, n = a[1], parse(Float64, a[2]), parse(Int, a[3]); seed, np, burn = parse.(Int, (opt("seed", "1"), opt("np", "1"), opt("burn", "300"))); keep = parse(Int, opt("keep", "10")); limit = parse(Float64, opt("limit", "Inf"))
     reach = BR.parse_reach(opt("reach", "99")); loc = opt("dirs", "tree") == "local"; opt("dirs", "tree") in ("tree", "local") || error("dirs"); net = opt("form", "burn") == "net"; opt("form", "burn") in ("burn", "net") && (loc || !net || opt("round", "line") == "gauss") || error("form")
     gauss = opt("round", "line") == "gauss"; damped = opt("warm", "0") == "damped"; alpha, warm = parse(Float64, opt("alpha", "0")), damped ? 0 : parse(Int, opt("warm", "0")); init = opt("init", "far"); tilt = init == "tilt"; init in ("far", "tilt", "centre", "lewis") || error("init"); centred = init in ("centre", "lewis"); acc, passes = parse(Float64, opt("acc", "1e-3")), parse(Int, opt("passes", "8")); own = opt("own", "off") == "on"; (opt("own", "off") in ("on", "off") && (!own || (centred && net))) || error("own: form=net, init=centre or lewis"); ew = init == "lewis" ? parse(Float64, opt("e", "0.35")) : nothing; side = parse(Int, opt("side", "0")); side in (0, 1, -1) && (side == 0 || centred) || error("side: 0, 1 or -1, with init=centre or lewis"); tilts = Tuple(parse.(Float64, split(opt("tilt", "1,0"), ","))); !centred || (gauss && opt("warm", "0") == "0") || error("init=$init: round=gauss, no warm-up"); thin, kw = parse.(Float64, (opt("thin", "0"), opt("kw", "50"))); (gauss || thin == 0) || error("thin needs round=gauss"); cgs = opt("solver", "full") == "cg"; opt("solver", "full") in ("full", "cg") && (!cgs || (gauss && !tilt && !damped)) || error("solver=cg: round=gauss, warm=N"); tol, region = parse(Float64, opt("tol", "0.1")), parse(Int, opt("region", "4")); coupled = opt("blocks", "hops") == "coupling"; opt("blocks", "hops") in ("hops", "coupling") && (!coupled || (cgs && (warm > 0 || centred))) || error("blocks=coupling: solver=cg, and warm=N or init=centre or lewis"); most, every, settle = parse.(Int, (opt("most", "16"), opt("every", "1"), opt("settle", centred ? "50" : "0"))); (!gauss && !tilt && !damped) || (gauss && np == 1 && !loc && !(tilt && warm > 0)) || error("round=gauss: full tree, np = 1")
-    pairs = opt("pairs", "on") == "on"; opt("pairs", "on") in ("on", "off") || error("pairs"); dir = opt("dir", isempty(rundir) ? "/p/tmp/hellmann/esm/runs/E51" : rundir); mkpath(dir); base = joinpath(dir, "C_$(start)_k$(a[2])_np$(np)_s$seed$(net ? "net" : "")$(loc ? "L$reach" : "")$(gauss ? "G$(opt("alpha", "0"))$(tilt ? "T" : "")$(damped ? "D" : "")$(centred ? "W$(init == "centre" ? "1" : opt("e", "0.35"))$(own ? "n" : "")$(side == 0 ? "" : side > 0 ? "tp" : "tm")" : "")$(thin > 0 ? "Z$(opt("thin", "0"))" : "")$(cgs ? "C$region" : "")$(coupled ? "K$most" : "")" : "")$(pairs ? "" : "P0")$(opt("tag", ""))"); out = base * ".jls"; states = joinpath(dir, "snapshot_" * basename(base) * ".states.f32")
+    pairs = opt("pairs", "on") == "on"; opt("pairs", "on") in ("on", "off") || error("pairs"); dir = opt("dir", isempty(rundir) ? "/p/tmp/hellmann/esm/runs/E51" : rundir); mkpath(dir); base = joinpath(dir, "C_$(start)_k$(a[2])_np$(np)_s$seed$(net ? "net" : "")$(loc ? "L$reach" : "")$(gauss ? "G$(opt("alpha", "0"))$(tilt ? "T" : "")$(damped ? "D" : "")$(centred ? "W$(init == "centre" ? "1" : opt("e", "0.35"))$(own ? "n" : "")$(side == 0 ? "" : (haskey(o, "push") ? "s" : "t") * (side > 0 ? "p" : "m"))" : "")$(thin > 0 ? "Z$(opt("thin", "0"))" : "")$(cgs ? "C$region" : "")$(coupled ? "K$most" : "")" : "")$(pairs ? "" : "P0")$(opt("tag", ""))"); out = base * ".jls"; states = joinpath(dir, "snapshot_" * basename(base) * ".states.f32")
     d = deserialize(opt("data", "results/barrier/n40_t24.jls")); R = BR.real_system(d; burn=!net); sys = R.sys; P = BR.weigh(sys, "zero"); dirs = loc || cgs ? BR.LocalPlan(sys, P; reach) : BR.Plan(P; order=sys.order); pl = loc || cgs ? dirs.pl : dirs; PM = BR.PairMoves(pl, sys.lines)
     isfile(joinpath(dir, "coordinates.h5")) || write_map(joinpath(dir, "coordinates.h5"), R)
     x0 = BR.from_device(R, d.states[1], start == "A" ? 1 : start == "B" ? 3 : error("start $start"); inner=0.02)
@@ -84,10 +89,15 @@ function main(args)
         t = @elapsed for _ in 1:warm; BR.pairs!(W0, PM0); BR.step!(W0, 1); end
         x0 = BR.coordinates(W0); @printf("%d rounds of line draws first: %.0f s\n", warm, t); flush(stdout)
     end
-    centre = nothing
+    centre = nothing; push = nothing; pushG = zeros(0, 0)
+    if haskey(o, "push")
+        side != 0 && own || error("push: side=1 or -1, own=on"); pn, pushG = BR.contrasts(R, parse.(Int, split(o["cuts"], ","))); push = (; names=pn, D=parse(Float64, opt("D", "10")), file=o["push"], moments(o["push"], pushG)...)
+    end
     if centred && !isfile(out)
-        q = BR.centre_start(R, start == "A" ? 1 : 3; side, tilt=tilts, e=ew, own, acc, passes, region); x0 = q.x; centre = (; init, side, tilt=tilts, e=ew, own, acc, passes, q.steps, q.solves, q.iterations, q.gave, q.lost, q.seconds); GC.gc()
+        cost = isempty(pushG) ? nothing : BR.pushed(R, side, pushG, push.sd; D=push.D)
+        q = BR.centre_start(R, start == "A" ? 1 : 3; side, cost, tilt=tilts, e=ew, own, acc, passes, region); x0 = q.x; centre = (; init, side, tilt=tilts, push=isempty(pushG) ? nothing : (; push..., start=pushG' * q.x), e=ew, own, acc, passes, q.steps, q.solves, q.iterations, q.gave, q.lost, q.seconds); GC.gc()
         @printf("start %s: %d steps (%s), %d solves, %d iterations, %d given up, pivots lost %d; %.1f s\n", init, sum(q.steps), join(q.steps, " "), q.solves, q.iterations, q.gave, q.lost, q.seconds); flush(stdout)
+        isempty(pushG) || println("start in spreads from the mean of $(push.m) states of $(push.file): ", join(("$n $(round((v - m) / z; digits=1))" for (n, v, m, z) in zip(push.names, centre.push.start, push.mean, push.sd)), " ")); flush(stdout)
     end
     chosen = nothing
     if coupled && isfile(out); chosen = get(deserialize(out).gauss.cg, :chosen, nothing); chosen !== nothing && (chosen.most, chosen.every, chosen.settle) == (most, every, settle) || error("$out: another run")
@@ -109,6 +119,7 @@ function main(args)
     nc = BR.ncoord(sys.P); rng = Xoshiro(77); names = vcat([q.first for q in sys.obs], ["random $q" for q in 1:20], collect(BR.EXTRA))
     F = permutedims(reduce(hcat, vcat([BR.dense(q.second, nc) for q in sys.obs], [randn(rng, nc) ./ sys.scale ./ sqrt(nc) for _ in 1:20]))); f0 = vcat([q.second.c for q in sys.obs], zeros(20))
     n0 = length(names); sd = !haskey(o, "spread") ? zeros(0) : isfile(out) ? Float64.(deserialize(out).spread) : spreads(split(opt("spread", ""), ","), nc); isempty(sd) || append!(names, ["scaled $q" for q in 1:20])
+    n1 = length(names); push === nothing || append!(names, ["push $q" for q in push.names])
     rng = Xoshiro(78); F2 = isempty(sd) ? zeros(0, nc) : permutedims(reduce(hcat, [randn(rng, nc) ./ Float32.(sd) ./ sqrt(nc) for _ in 1:20]))      # Float32 as saved
     X = zeros(length(names), n + 1); warmX = zeros(length(names), 0); warmlog = NamedTuple{(:ok, :theta, :calm, :at),Tuple{Bool,Float64,Bool,Int}}[]; warmed = true; done = 0; terms0 = 0; tm = zeros(6); tpass = Float64[]
     if isfile(out)
@@ -118,7 +129,7 @@ function main(args)
     end
     kept(i) = max(0, (i - burn) ÷ keep); open(f -> truncate(f, 4nc * kept(done)), states, isfile(states) ? "r+" : "w")      # states after rounds burn + keep, burn + 2keep, ...
     isfile(out) && filesize(states) != 4nc * kept(done) && error("$states does not fit $out")
-    rec(i) = (x = BR.coordinates(C); @views mul!(X[1:length(f0), i], F, x); @views X[1:length(f0), i] .+= f0; X[length(f0)+1:n0, i] .= BR.extras(R, x); isempty(sd) || @views mul!(X[n0+1:end, i], F2, x))
+    rec(i) = (x = BR.coordinates(C); @views mul!(X[1:length(f0), i], F, x); @views X[1:length(f0), i] .+= f0; X[length(f0)+1:n0, i] .= BR.extras(R, x); isempty(sd) || @views mul!(X[n0+1:n1, i], F2, x); push === nothing || (X[n1+1:end, i] .= pushG' * x))
     if damped && !isfile(out)
         ts0 = time(); rec(1); warmX = X[:, 1:1]; warmed = false
         while !warmed && length(warmlog) < 300

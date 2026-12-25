@@ -241,8 +241,8 @@ function centre!(C::Chain, c; tol=1e-3, most=200)
 end
 
 """
-The cost of a real system (real.jl) tilted to one side, sg = 1 or -1 the other, for far-apart starts of the Gaussian rounds: every store towards full (empty), 20 per
-capacity and step; hydro towards full in the first and empty in the second half of the year, pumped storage the opposite, half as strong; gas dearer by 0.3 in
+The cost of a real system (real.jl) tilted to one side, sg = 1 or -1 the other, for far-apart starts of the Gaussian rounds: every store towards full (empty), 20 / 3 per
+capacity and step in units of the temperature (P.beta of `weigh(sys, "zero")` is a third of sys.P.beta); hydro towards full in the first and empty in the second half of the year, pumped storage the opposite, half as strong; gas dearer by 0.3 in
 the first half of the nodes (d.cuts[2], the top cut of the node tree) and cheaper in the other. store, gas: factors on these two parts. The part of the gas is a share of
 the price, so it grows with beta in units of the temperature; the part of the stores does not.
 """
@@ -255,3 +255,23 @@ function tilted(R, sg; store=1.0, gas=1.0)
     for (i, g) in enumerate(R.units), t in 1:T; d.ucar[g] == "gas" && (c[R.idx.unit[i, t]] += gas * sg * 0.3 * d.dt * d.mc[g] * (d.unode[g] in first_ ? 1 : -1)); end
     return c
 end
+
+"""
+The slow contrasts of a real system as the columns of a matrix over the coordinates of the polytope, with their names: hydro and pumped storage first against second half of the year (as in sys.obs), gas
+energy (TWh) of one side of each cut minus the other (cuts: numbers in d.cuts).
+"""
+function contrasts(R, cuts)
+    d = R.d; n = ncoord(R.sys.P); G = zeros(n, 2 + length(cuts)); names = ["Khyd", "Kphs"]
+    for (j, q) in enumerate(names); G[:, j] .= dense(R.sys.obs[findfirst(z -> z.first == q, R.sys.obs)].second, n); end
+    for (j, c) in enumerate(cuts)
+        A, D = Set.(d.cuts[c]); push!(names, "gas$c")
+        for (i, g) in enumerate(R.units), t in 1:d.T; d.ucar[g] == "gas" && (G[R.idx.unit[i, t], 2+j] += ((d.unode[g] in A) - (d.unode[g] in D)) * d.dt / 1e6); end
+    end
+    return names, G
+end
+
+"""
+The cost tilted along the contrasts G themselves (theory session, X25b): side sum_j D / sd_j g_j in units of the temperature is taken off, which moves the mean of each contrast by about D of its spreads sd
+to that side (exactly so for a Gaussian with uncorrelated contrasts) and a single step by little, whatever beta is.
+"""
+pushed(R, side, G, sd; D=10.0) = R.sys.P.c .- (side * D / weigh(R.sys, "zero").beta) .* (G * (1 ./ sd))

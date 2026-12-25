@@ -1,0 +1,139 @@
+# Moving capacities at a fixed weather year (theory/27 §27.1, §27.5; experiment E74, X17): law of the capacities ~ exp(-U), U = r (beta K(kappa) - log Z(kappa)), beta the coldness of the dispatch,
+# r = beta_k / beta, Z the integral of the dispatch's density at these capacities (form without burning, kinks included). Few long steps with momentum; the dispatch is brought along from CENTRE to centre.
+#
+# What a capacity moves: only the constants a0 of the limits, linearly: a0 = a00 + H kappa. The upper limit of a unit; charge, release and upper level of a store without inflow; all branches of a
+# node's dump for a renewable (availability x capacity). So plans, blocks and symbolic parts stay. K: what a capacity costs apart from the dispatch coordinates, capital and, for a renewable,
+# its variable cost and the dump's price on all it could give (`cost` in `free_system`).
+# The force: -dU/dkappa = r (s - beta K'), s = d log Z / d kappa = mean over rho of sum h_a lam_a, lam_a = k rho_a (1 - rho_a u_a(xh)), xh the mean of the round's Gaussian (theory/23, Prop. 20).
+# The walls that stand for the kinks do not depend on a capacity (no inflow), so they are more limits of the Gaussian, with h = 0.
+#
+# The price without a solve of its own. A round by conjugate gradients solves (1 + 1/kap) M f = 2 (h + v / kap) with v = A'(W^1/2 s), s = W^1/2 u(x) + kap^1/2 n (cg.jl). Its forces per limit e give
+#       e / 2 = lam(xh) + kap^-1/2 W^1/2 (1 - Pi) n,     Pi the projection onto the range of W^1/2 A,
+# whatever the state x: x drops out. So given rho the mean over n is the price exactly, A'(e / 2) = beta c holds in every round as for lam (up to the residual), and the extra variance of a price sum is
+# min_y sum W_a (h_a + a_a y)^2 / kap: 1/kap = (1 - alpha) / (1 + alpha) of the bound of Prop. 20 (3) for the variance of the price sum itself. An error of the solve enters it directly.
+
+struct FreeDispatch
+    R::Dispatch; caps::Vector{NamedTuple}                 # R: built at some capacities, only its constants know them; caps: carrier, node, lo, hi, cost (EUR/MW/a), k (reference LP)
+    parts::Vector{Vector{Tuple{Matrix{Int},Vector{Float64}}}}      # per capacity: limits (branch, step), and by how much per MW in every step; the branches of a dump stand together
+    a00::Vector{Float64}; K::Vector{Float64}; const_::Float64      # constants of the limits at capacity 0; EUR/MW/a; the cost that nothing moves
+end
+"the problem's fields at capacities c (order of `free_caps`)"
+function at_capacities(d, c)
+    f = d.free; kg, Acap, ks, net = copy(d.kg), copy(d.Acap), copy(d.ks), copy(f.load); ng = length(f.gens)
+    for (j, g) in enumerate(f.gens); g.unit > 0 ? (all(==(1), g.avail) || error("a unit with availability"); kg[g.unit] = Acap[g.unit] = c[j]) : (net[g.node, :] .-= c[j] .* g.avail); end
+    for (j, s) in enumerate(f.stores); d.qt[s.store] == 0 && d.etain[s.store] > 0 || error("free capacity of a store with inflow"); ks[s.store] = c[ng+j]; end
+    return merge(d, (; kg, Acap, ks, dnet=reshape(permutedims(net), 1, d.T, d.N)))
+end
+free_caps(d) = NamedTuple[(; g.carrier, g.node, g.lo, g.hi, g.cost, g.k) for g in vcat(NamedTuple.(d.free.gens), NamedTuple.(d.free.stores))]
+"d: fields of extract_c.jl and `free` (extract_capacity.jl); c: any capacities above 1e-3 MW, where the system is built"
+function free_dispatch(d, c; burn=false)
+    minimum(c) > 1e-3 || error("free_dispatch: a capacity of $(minimum(c)) MW"); f = d.free; T = d.T; caps = free_caps(d); ng = length(f.gens); R = real_system(at_capacities(d, c); burn); sys = R.sys; ms = length(sys.kind) ÷ T; k1 = sys.kind[1:ms]
+    dump = Vector{Int}[]; for a in 1:ms; k1[a] == :dump ? push!(dump, [a]) : k1[a] == :dump_branch && push!(dump[end], a); end; all_t(A) = [a + (t - 1) * ms for a in A, t in 1:T]; At = sparse(sys.P.A')
+    parts = Vector{Tuple{Matrix{Int},Vector{Float64}}}[]; K = Float64[]
+    for (j, q) in enumerate(caps)
+        if j > ng; s = f.stores[j-ng].store; L = sys.lines[findfirst(==(s), R.stores)].lim; up = burn ? 4 : 5; push!(parts, [(L[up:up, :], ones(T)), (L[6:6, :], ones(T)), (L[2:2, :], fill(d.h[s] / d.dt, T))]); push!(K, q.cost)
+        elseif f.gens[j].unit > 0; i = R.idx.unit[findfirst(==(f.gens[j].unit), R.units), 1]; a = only(a for a in 1:ms if endswith(String(k1[a]), "_hi") && At.rowval[nzrange(At, a)] == [i]); push!(parts, [(all_t([a]), ones(T))]); push!(K, q.cost)
+        else; g = f.gens[j]; push!(parts, [(all_t(dump[q.node]), Float64.(g.avail))]); push!(K, q.cost + d.dt * (g.mc + d.c_dump) * sum(g.avail)); end
+    end
+    F0 = FreeDispatch(R, caps, parts, zeros(0), K, 0.0); a00 = copy(sys.P.a0); constants!(a00, F0, -c); x = zeros(ncoord(sys.P))      # the cost is a sum: any point tells its constant
+    w = extras(R, x)[4] - d.cren[1] + sum(q.cost * c[j] + (j <= ng && f.gens[j].unit == 0 ? d.dt * f.gens[j].mc * sum(f.gens[j].avail) * c[j] : 0.0) for (j, q) in enumerate(caps))
+    return FreeDispatch(R, caps, parts, a00, K, w - dispatch_cost(R, x) - dot(K, c))
+end
+"a <- a + H c"
+constants!(a, F::FreeDispatch, c) = (@inbounds for j in eachindex(c), (A, h) in F.parts[j], t in eachindex(h), b in axes(A, 1); a[A[b, t]] += h[t] * c[j]; end; a)
+"the part of the cost that the coordinates move, kinks included, EUR/a"
+dispatch_cost(R::Dispatch, x) = dot(R.sys.P.c, x) + sum(s.kink * abs(x[s.lev[mod1(t + 1, length(s.lev))]] - x[s.lev[t]] - s.inflow) for s in R.sys.lines for t in eachindex(s.lev); init=0.0)
+"operation and capital, EUR/a"
+total_cost(F::FreeDispatch, x, c) = dispatch_cost(F.R, x) + dot(F.K, c) + F.const_
+"""
+Sums s = H'lam of the prices lam (order of the polytope) over the limits of every capacity, each price clipped to [-big, top + big] (theory/27: big = 20 x 160 EUR/MWh, top the price of shed), the branches of one
+dump as one price: which of them holds is as noisy as sqrt(k) / u where they nearly meet, their sum is not. Returns s, the part cut off, and how many prices were clipped, per capacity.
+"""
+function price_sums(F::FreeDispatch, lam; big=Inf, top=0.0)
+    n = length(F.caps); s, cut, hit = zeros(n), zeros(n), zeros(Int, n)
+    @inbounds for j in 1:n, (A, h) in F.parts[j], t in eachindex(h); v = 0.0; for b in axes(A, 1); v += lam[A[b, t]]; end; w = clamp(v, -big, top + big); s[j] += h[t] * w; cut[j] += h[t] * (v - w); hit[j] += v != w; end
+    return s, cut, hit
+end
+
+"The chain of the capacities. The state is kappa, v, sigma, force and the last centre (x, u, prices), positions of the plan; a step draws its dispatch anew from the centre, or from the last state moved along with it."
+mutable struct LongSteps
+    F::FreeDispatch; G::Gauss; V::Centring
+    r::Float64; eps::Float64; gamma::Float64; relax::Int; calm::Int; learn::Int; seed::UInt64; stop::Float64; along::Bool      # calm: exact rounds thrown away before the `relax` whose prices count (relax = 0: the prices of the centre, no rounds); learn: widths renewed every ten steps up to this one; stop: products distance x price of a centre within this share of 1; along: `move_along!` before the rounds, not `to_centre!`
+    lo::Vector{Float64}; hi::Vector{Float64}; big::Float64; top::Float64
+    kap::Vector{Float64}; v::Vector{Float64}; sig::Vector{Float64}; force::Vector{Float64}
+    x::Vector{Float64}; u::Vector{Float64}; p::Vector{Float64}
+    step::Int; Ks::Vector{Vector{Float64}}; Fs::Vector{Vector{Float64}}; info::NamedTuple      # capacities and forces of all steps
+end
+"A Gaussian round and the solver of the centres on one set of factors. x0: a point strictly inside at capacities c (order of the polytope). region: as in `Cheap`, or blocks."
+function LongSteps(F::FreeDispatch, c, x0; k=32, alpha=0.85, tol=0.1, region=4, acc=1e-3, r=1e-3, eps=0.1, gamma=1.0, relax=3, calm=0, learn=166, seed=1, stop=0.3, along=false, ntask=Threads.nthreads())
+    sys = F.R.sys; P = weigh(sys, "zero"); P = Polytope(P.A, constants!(copy(F.a00), F, c), P.c, P.b, P.beta); lp = LocalPlan(sys, P); pl = lp.pl; C = Chain(lp, x0; k, seed, ntask, shifts=level_shifts(sys)); PM = PairMoves(pl, sys.lines)
+    G = Gauss(C; alpha, lines=reduce(vcat, PM.groups), sys, cg=(; tol, region)); n, m = length(C.x), length(C.u); V = Centring(C, G.cg.P, G.cg.B, ntask, 0.0, acc, 5, 2000, ones(Bool, m), zeros(n), zeros(n), zeros(n), zeros(m), zeros(m), Int[], 0, 0, 0, (NaN, NaN), zeros(2))
+    d = F.R.d; nk = length(F.caps); lo, hi, cost = (Float64[q[f] for q in F.caps] for f in (:lo, :hi, :cost)); beta = P.beta; sig = 0.3 .* min.(1 ./ (r * beta .* cost), (hi .- lo) ./ 4); v = randn(keyed(seed, 0, 1 << 25, 1), nk)
+    L = LongSteps(F, G, V, r, eps, gamma, relax, calm, learn, seed, stop, along, lo, hi, 20 * 160 * beta * d.dt, beta * d.dt * d.c_shed, inside(c, lo, hi), v, sig, zeros(nk), copy(C.x), copy(C.u), 1 ./ C.u, 0, Vector{Float64}[], Vector{Float64}[], (;))
+    return L
+end
+inside(c, lo, hi) = clamp.(c, lo .+ 1e-5 .* (hi .- lo), hi .- 1e-5 .* (hi .- lo))
+
+"""
+The capacities become c and the centre that of the new polytope: primal-dual steps from the last centre with its distances and prices, the new constants violated on the way (`weighted_centre`; weights 1, kinks left out).
+If they do not arrive, half the way first. Returns the steps, the solves' iterations, and how often the way was halved.
+"""
+function jump!(L::LongSteps, c; depth=4)
+    V, pl = L.V, L.G.C.pl; empty!(V.its); a = constants!(copy(L.F.a00), L.F, c); pl.P.a0 .= a; pl.a0 .= @view a[pl.lperm]
+    y = weighted_centre(V, ones(length(L.u)), L.x, L.u, L.p; tol=L.stop, dual=min(0.01, L.stop), most=80); its = sum(V.its)
+    if y.ok; L.x, L.u, L.p, L.kap = y.x, y.u, y.p, copy(c); return (; y.steps, its, halved=0); end
+    depth > 0 || error("jump!: no centre after $(y.steps) steps, capacities moved by at most $(maximum(abs, c .- L.kap)) MW"); q1 = jump!(L, (L.kap .+ c) ./ 2; depth=depth - 1); q2 = jump!(L, c; depth=depth - 1)
+    return (; steps=y.steps + q1.steps + q2.steps, its=its + q1.its + q2.its, halved=1 + q1.halved + q2.halved)
+end
+"the dispatch at the centre, with fresh variables; the start of the solves is the centre too: fixed for the rounds that follow, whatever they do"
+function to_centre!(L::LongSteps)
+    G = L.G; C = G.C; C.x .= L.x; C.u .= L.u; G.cg.ref .= L.x; normals!(G.z, C, C.round, (1 << 28) + 7); return L
+end
+"""
+The dispatch moved along with the centre instead: new centre + theta (state - old centre (x, u)), theta 0.95 of the largest that stays inside, at most 1. The distances are linear, so those of the new state
+are the same combination. A state that has arrived stays nearly one; from the centre the prices need 10 (gas, stores) to 30 rounds (renewables) to arrive. Returns theta.
+"""
+function move_along!(L::LongSteps, x, u)
+    C = L.G.C; dx, du = C.x .- x, C.u .- u; th = 1.0; for a in eachindex(du); du[a] < 0 && (th = min(th, -0.95 * L.u[a] / du[a])); end
+    to_centre!(L); C.x .+= th .* dx; C.u .+= th .* du; return th
+end
+"one exact round: its price sums (`price_sums`), from the forces of its solve"
+function price_round!(L::LongSteps)
+    G = L.G; S = G.cg; step!(G); lam = zeros(length(G.C.u)); lp = G.C.pl.lperm; @inbounds for a in eachindex(lam); lam[lp[a]] = S.e[a] / 2; end
+    return price_sums(L.F, lam; L.big, L.top)
+end
+"Centre at capacities c, exact rounds from there, the force: r (mean of the price sums - beta K'). Fills L.info."
+function force!(L::LongSteps, c)
+    G = L.G; x, u = L.x, L.u; t1 = @elapsed q = jump!(L, c); theta = 0.0; n = length(c); s2, s, cut, hit = zeros(n), zeros(n), zeros(n), zeros(Int, n); its = Int[]; ok = Bool[]; fix = 0.0; beta = G.C.pl.P.beta
+    t2 = @elapsed begin
+        L.along && L.step > 0 ? (theta = move_along!(L, x, u)) : to_centre!(L)
+        for i in 1:L.calm+L.relax
+            a, b, h = price_round!(L); push!(its, G.cg.its); push!(ok, G.last.ok); fix = max(fix, abs(G.last.fix)); i > L.calm || continue; s .+= a ./ L.relax; s2 .+= a .^ 2 ./ L.relax; cut .+= b ./ L.relax; hit .+= h
+        end
+    end
+    L.relax == 0 && (lam = zeros(length(L.p)); lam[G.C.pl.lperm] .= L.p; (s, cut, hit) = price_sums(L.F, lam; L.big, L.top))
+    L.force = L.r .* (s .- beta .* L.F.K); noise = L.relax > 1 ? sqrt.(max.(s2 .- s .^ 2, 0.0) .* (L.relax / (L.relax - 1))) : fill(NaN, n)      # of one round
+    L.info = (; theta, q.steps, drag=q.its, q.halved, its, ok, fix, s, noise, cut, hit, cost=total_cost(L.F, coordinates(G.C), c), seconds=(t1, t2)); return L.force
+end
+"kappa and its velocity turned round at the bounds"
+function reflect!(c, v, lo, hi)
+    @inbounds for i in eachindex(c); while !(lo[i] <= c[i] <= hi[i]); c[i] = 2(c[i] < lo[i] ? lo[i] : hi[i]) - c[i]; v[i] = -v[i]; end; end; return c
+end
+"One capacity step: half kick, half way, friction and noise, half way, reflection, centre and prices at the new capacities, half kick. noise = false: neither friction nor noise (tests)."
+function capacity_step!(L::LongSteps; noise=true)
+    h = L.eps / 2; L.step += 1; L.v .+= h .* L.sig .* L.force; c = L.kap .+ h .* L.sig .* L.v
+    noise && (o = exp(-L.gamma * L.eps); L.v .= o .* L.v .+ sqrt(1 - o^2) .* randn(keyed(L.seed, L.step, 1 << 25, 1), length(c)))
+    c .+= h .* L.sig .* L.v; reflect!(c, L.v, L.lo, L.hi); force!(L, inside(c, L.lo, L.hi)); L.v .+= h .* L.sig .* L.force
+    push!(L.Ks, copy(L.kap)); push!(L.Fs, copy(L.force)); L.step <= L.learn && L.step % 10 == 0 && widths!(L); return L
+end
+"sigma = min[(spread of kappa / spread of the force)^1/2, 2 / |mean force|, (hi - lo) / 3] over the later half of the steps so far"
+function widths!(L::LongSteps)
+    w = length(L.Ks)÷2+1:length(L.Ks)
+    for i in eachindex(L.sig); k, f = [L.Ks[t][i] for t in w], [L.Fs[t][i] for t in w]; L.sig[i] = min(sqrt(std(k) / std(f)), 2 / max(abs(mean(f)), 1e-300), (L.hi[i] - L.lo[i]) / 3); end
+end
+
+"What a run needs to go on bit by bit (`restore!` into one made with the same options and blocks)"
+state(L::LongSteps) = (; cx=copy(L.G.C.x), cu=copy(L.G.C.u), L.kap, L.v, L.sig, L.force, L.x, L.u, L.p, L.step, round=L.G.C.round, Ks=reduce(hcat, L.Ks; init=zeros(length(L.kap), 0)), Fs=reduce(hcat, L.Fs; init=zeros(length(L.kap), 0)))
+function restore!(L::LongSteps, s)
+    L.kap, L.v, L.sig, L.force, L.x, L.u, L.p = copy.((s.kap, s.v, s.sig, s.force, s.x, s.u, s.p)); L.step = s.step; L.G.C.round = s.round; L.G.C.x .= s.cx; L.G.C.u .= s.cu; L.Ks, L.Fs = collect.(eachcol(s.Ks)), collect.(eachcol(s.Fs)); return L
+end
