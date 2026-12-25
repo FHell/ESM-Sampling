@@ -11,7 +11,8 @@
 - **On the real system the number tells slow from fast.** It is computed from variances alone and orders the measured relaxation times: 0.7 → 14 to 36 rounds, around 5 → 80 to 140, 25 to 200 → 400 to 1 100. It finds by itself, without names, the one direction for which the sampler has a separate draw (the shift of a reservoir: 230).
 - **It found something the capacity scores do not show:** hydrogen levels slow down with finer time steps, at daily steps 120 rounds, at 3 hours 300 to 860. The cure exists, is exact and knows no names: skip implied level limits ([26](26_skipping_walls.md)), 860 → 44 rounds.
 - **Leaving out what practically never happens** (§31.6, refereed): for bounded functions, with idle limits cut, the norm at the actual law is bounded up to logarithms by the crowding number and by *how many limits bind together*, and an idle limit counts by its closeness only. For a full theorem one step is missing, a conjecture: that the norm hardly grows under the tilts that occur. For one store it falls. On the real runs no common binding is seen above the noise (3 at 40 nodes, 6 at 256), except that of reservoirs through their shift (307, 317), which has a draw of its own.
-- *Open:* that conjecture; bounds on the two numbers for meshed grids and several stores; kinks.
+- **On a grid with loops the crowding number can grow like $N$** (§31.7): with the voltage law, equal costs and lines far from their limits; there is a formula. Without the voltage law it stays below 1 up to 576 nodes (measured). On our grids of 40, 256 and 1 730 nodes the formula gives 0.2 to 1.6, no growth.
+- *Open:* that conjecture; a bound for free loops and for several stores; kinks.
 
 ## 31.1 Information that arrives gradually
 $\pi\propto e^{-V}1_P$, $V$ convex, $P=\{u_a(x)\ge0,\ a=1..m\}$ without lines. Given $x$, let $r_a(s)$, $s\ge0$, be independent Gamma processes: $r_a(s)\sim\mathrm{Gamma}(s,\text{rate }u_a(x))$, jumps of size $z$ at rate $e^{-zu_a}dz/z$. At $s=k$ this is the variable of a round (08 §8.3). The law of $x$ given $r(s)=r$ is
@@ -104,7 +105,7 @@ And at capacities of H39: daily, without pairs 117, with random pairs in time at
 ## 31.5 What follows
 1. **A way to find missing moves that knows no unit types** (30 §30.11). Compute $\lambda$ per store, per step, for any group of limits. Where it is far above the rest, the rounds are slow, and its eigenvector says in which direction. Then either draw that direction separately or let those limits speak less. The shift of reservoirs would have been found this way.
 2. **At hourly steps skip implied level limits.** The rule of 26 is exact, makes no use of names, and is the practical form of what Theorem 37 asks for. It was put aside because it gained only 1.9 on the slowest store and nothing on the capacity scores at 3 hours (30 rounds instead of 26), for 1.3 times the time per round (E65). For the levels of hydrogen it gains 20; those of pumped storage took 67 rounds instead of 44. The random pairs in time do as well but are balanced by gas, a name.
-3. **Next in theory:** (i) ~~a version of Theorem 35 for bounded functions that ignores rare tilts and rare states~~ done up to one conjecture, §31.6; (ii) with it, responses on a mesh, first lossless networks without voltage law; (iii) skipped limits as in 26 inside Theorem 37; (iv) the loop of the cyclic year.
+3. **Next in theory:** (i) ~~a version of Theorem 35 for bounded functions that ignores rare tilts and rare states~~ done up to one conjecture, §31.6; (ii) with it, responses on a mesh, first lossless networks without voltage law (computed in §31.7, no proof); (iii) skipped limits as in 26 inside Theorem 37; (iv) the loop of the cyclic year.
 
 ## 31.6 Leaving out what practically never happens
 Added 2026-12-25, after the review. Refereed the same day ([reviews/12](reviews/12_crowding_rare.md)): theorems correct, wording corrected here. Aim: a bound that uses the law as it is, not every tilt, and in which idle limits do not count.
@@ -165,3 +166,40 @@ $$q_1=s_0\sum_{a\ \rm idle}\mathbb E\int_{Z_a}^\infty e^{-zu_a}\frac{dz}z,\qquad
 - *Prediction before the data:* median at most 5, largest at most 15 at both sizes: right.
 - *Why several $\delta$:* one is not enough. Limits $u_a=x+v_a$, $v_a\sim\mathrm{Exp}(1)$ and a common $x$ with a tiny mean $s$ bind together only below $s$; $\lambda$ and the events at larger $\delta$ see nothing, the norm is as large as one likes (review). *Prediction before the smaller $\delta$:* no rise, median at most 1, largest at most 2.6: right. (Values below 1 mean that events are too rare to show up in both runs.)
 - *Limits of the measurement:* 352 states per run show a common direction only if its value is above about 3 (40 nodes) or 6 (256 nodes) per step. Events bound $\Gamma_\delta$ from below only, and per step or store, not for the whole year. And it is a statement about $\pi$, not about tilts.
+
+## 31.7 One step on a grid with loops
+Added 2026-12-25, not refereed. Question: how large can $\lambda$ become for one step on a mesh? Suspicion before the runs: where many equally dear units are marginal and no line is congested, power moves between far regions at no cost, and every line on the way reports it. A flat price in space.
+
+**Proposition 40 (lines far from their limits, voltage law).** *Units $p_v$ with independent log-concave laws of variance at most $\sigma^2$ under one balance, flows $f=Hp$ of equal lines, limits $|f_e|\le F$ that never bind, $\mu_2$ the smallest nonzero eigenvalue of the grid's Laplacian. Then the lines alone have*
+$$\lambda_{\rm lines}\ \le\ \frac{4\sigma^2}{F^2\mu_2},\qquad\text{and for equal units of variance }\sigma^2\text{ before the balance about}\quad\lambda_{\rm lines}\approx\frac{2\sigma^2}{F^2\mu_2}.$$
+*In the plane $1/\mu_2$ grows like $N$. So plain rounds with a variable at every line limit need at least $k\lambda/2\sim kN\sigma^2/F^2$ rounds on such a grid.*
+
+*Proof.* The rooms are $F\mp f_e$ with means $F\mp\bar f_e$; take $\bar f=0$. For weights $c$ on the lines the best sum over both limits of a line has the variance $\frac2{F^2}\mathrm{Var}(c^\top Hp)$, $|c|=1$. Theorem 36 (2): $\mathrm{Var}\sum_v(H^\top c)_vp_v\le2\sigma^2|H^\top c|^2$, and $H^\top H=L^+$, so $|H^\top c|^2\le1/\mu_2$, with equality for the longest wave. Given the sum, equal independent units have the covariance $\sigma^2(1-\frac1N11^\top)$ to leading order. The lower bound is that of §31.1. $\square$ *That no line binds is no contradiction:* the spread of a single flow grows only like $\sigma\sqrt{\ln N}$.
+
+**Computed** (`scripts/check_mesh_step.py`: $L\times L$ grids, one unit of 0 to 1 per node, demand half of the capacity, exact draws along lines; $\lambda$ of the longest waves):
+
+| case | $N=16$ | 64 | 256 | 576 | formula |
+|---|---|---|---|---|---|
+| voltage law, $F=1$, equal costs | 0.30 | 1.1 | **4.5** | | 0.28, 1.1, 4.3 |
+| the same, costs spread by 10 temperatures | | 0.54 | 1.8 | | 0.48, 1.8 |
+| voltage law, tight lines $F=0.4$ | | 2.9 | 5.0, 5.05 | 6.5 | 6.5, 26, 59 (does not apply) |
+| no voltage law (loops free), $F=1$ | 0.24 | 0.58 | 0.89, 0.84 | **0.97** | 0.27, 1.1, 4.2, 9.4 (does not apply) |
+| no voltage law, $F=0.4$ | | 0.81 | 0.85 | **0.85** | |
+
+- **So "bounded on every mesh" is false** with the voltage law, and there is a formula for when it fails. Cost differences lower it only through the number of units that are marginal.
+- **Tight lines slow the growth.** Fitted after the first runs: $1/\lambda=\mu_2F^2/(2\sigma^2)+\kappa$, the limits acting as a stiffness $\kappa$. *Prediction for $N=576$ from it, before the run:* voltage law 4.8 to 5.7, **missed** (6.5; $\kappa$ falls from 0.19 over 0.16 to 0.14, so an end of the growth is not shown); no voltage law 0.85 to 1.1, right (0.97, 0.85).
+- **Without the voltage law $\lambda$ stays below 1.** Free loops let every line wander through its whole range. *Measured, not proved.* The nearest theorems are about random surfaces with a potential of the slope, which are flows with free loops on the dual grid: variances bounded for potentials that are flat on an interval but grow outside it (Dario, [2302.00547](https://arxiv.org/abs/2302.00547), with Efron's theorem as in Theorem 36), and for potentials with curvature almost everywhere (Magazinov, Peled, [2006.05393](https://arxiv.org/abs/2006.05393)). Hard limits are in neither.
+- *Binding together* rises with the size in the raw value (2.2 to 3.4 at $N=256$, 3.5 to 5.0 at 576), but so does the noise (2 900 to 4 300 states, up to 3 360 limits). Nothing is concluded from it.
+
+**On our grids it does not happen** (`scripts/check_mesh_real.jl`; the formula with the true lines and limits, *all* gas plants marginal, uniform over their capacity):
+
+| | 40 nodes | 256 | 1 730 |
+|---|---|---|---|
+| near-optimal capacities | 0.18 | 0.28 | |
+| ample capacities | 1.55 | 1.64 | 1.02 |
+
+The lines together have 3 to 26 times the capacity of the gas plants, and a flow spreads over 2 to 11 % of its limit (median). *It is an estimate of the longest waves of gas only;* storage at a flat price moves more power and is not in it. The measured numbers per step in §31.4 (3.0 and 1.9 at 40 and 256 nodes, all limits) do not grow either. *It would matter* for many equal plants behind small lines, or for lines whose capacity is itself chosen small.
+
+**The cure, if needed, is the one for stores and knows no names:** a line limit that the others keep away from needs no variable (26, applied to lines). Without line variables one step has $\Lambda\le2h$ on *every* network whose line limits are implied (Theorem 36), voltage law or not.
+
+**One picture for §31.3 to §31.7.** Replace every limit by a soft one of the same width: a Gaussian law. Then the sum of all limits can never move by more than each alone, $\lambda\le1$, on any network and over any time. A crowding number above 1 comes only from the flat bottom of hard limits: a common motion meets no resistance until some limit is reached. It appears where many limits lie along one cheap motion: a store at a flat price, a region that exchanges power with another at equal cost.

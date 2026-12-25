@@ -548,6 +548,8 @@ In place of X24: 256 × 2 920 at $45\beta$, $k=39$, 20 to 50 passes of line draw
 *Added 02:05, B still in the queue (H56):* B is a far start if Khyd, Kphs and at least 3 of the 5 gas contrasts start at least 4 spreads out; one that does not is listed as not tested from far. Otherwise B counts for correlation times and agreement only. *Outcome of the start (04:20):* Khyd 9.2, Kphs 13.9, gas of cuts 2, 4, 14, 11, 12: 9.2, 5.8, 13.6, 6.5, 7.9 spreads out. **A far start.** For X29 the signs of the $\theta_j$ are chosen from A's correlations (29 §29.11), otherwise the same.
 *Prices do not start apart* under any tilt tried; for them the evidence is the correlation time and the agreement of the chains. The record has to say so.
 
+**Outcome** (H53 A, H56 B; reported 2026-12-25): *passes.* 90 % quantile $35.0\pm5.5$ rounds against $46.3\pm6.8$ at daily steps, ratio $0.76\pm0.16$ (1.5 allowed); with the repaired estimate $33.2\pm1.7$. One of 1 082 scores beyond 3 errors (3.5), none of 26 contrasts, from a far start. *Predictions:* at most 1.2 times right; iterations 22 to 45 wrong (62 and 73, with the solver before zones and larger groups). **At constant coldness per coordinate neither a finer step nor a larger grid costs rounds, up to 4.5 million variables.** The scores do not contain the levels of hydrogen, which do slow down (31 §31.4; X34).
+
 ### X26. A preconditioner for the cold (only if X25 asks for it)
 On X25's states: iterations with blocks of 4, 8, 16 store nodes, and with a second level for the sums over regions (28 §28.3). *Prediction from toys:* blocks of 16 halve the iterations of blocks of 4 (60 %).
 
@@ -647,12 +649,14 @@ As X25 with 8 760 steps, $k=41$, two starts, 1 500 rounds. By node-steps some 15
 
 **Prediction.** Overlap of the learned direction with the sum of gas at least 0.97 (75 %). (1) 85 %, (2) 75 %, (3) 70 %, (4) 75 %, all four 45 %. Median gas time from all 3 000 steps 25 to 50 (65 %).
 
+*Before the run (H67 submitted 2026-12-25):* the overlap is **0.959, my prediction of 0.97 was wrong**; each run alone gives the learned direction to 0.995. Steepest frequency 4.16 against 5.04 by hand, so $\varepsilon=0.1$ (learned and judged on the same record). On synthetic pairs without a fault the thresholds of (2) to (4) passed together in only 58 to 84 %. *Loosened by the measuring session before any data, as agreed:* (2) 1.3 and 6; (3) 120 steps and 1.35; (4) 5 errors and 1.35; these pass in 96 to 100 %. (1) stays. The predictions above were made for the sharper thresholds and stay.
+
 **If it fails:** (1) smaller $\varepsilon$. (2) or (3) alone: the slowest direction of the positions says what is missing; no named cure. (4) alone: the direction needs more data or is not one direction; then widths from the curvature of the cost.
 
 ### X33. A new unit type, nothing else changed
 **Question.** Does the sampler survive a unit type it was not made for? (Added 2026-12-25 on the project owner's request, 30 §30.11.)
 
-**Set-up.** 40 nodes × 365, two additions to the data only, no change in the code of moves, solver or widths: (a) a second peaking plant at every node with free capacity, half the capital cost and twice the fuel cost of gas; (b) a store of another kind (12 hours, 60 % efficiency) at every second node. First at fixed near-optimal capacities (solver of E68, two starts), then with moving capacities and *learned* directions: widths and the first stiff direction from the last two thirds of a first run, then fixed.
+**Set-up.** 40 nodes × 365, two additions to the data only, no change in the code of moves, solver or widths: (a) a second peaking plant at every node with free capacity, half the capital cost and twice the fuel cost of gas; (b) a store of another kind (12 hours, 60 % efficiency) at every second node. First at fixed near-optimal capacities (solver of E68, two starts), then with moving capacities and *learned* directions: widths and the first stiff direction from the last two thirds of a first run, then fixed. *Added 2026-12-25:* every unit with its own learned spread, no common value for gas (on the record of H57 and H62 the ratio of steepest to softest frequency rises from 14 to 17, a fair price); then no name is left in the capacity move.
 
 **Prediction.** Fixed capacities: 90 % quantile and iterations within 1.3 times of the present 40 nodes (80 %). Moving: the learned direction is the *common* sum of both peaking plants (overlap at least 0.85: 65 %); with the width for gas alone put in by hand the exchange between the two kinds stays slow or the squared velocity rises above 1.05 (70 %).
 
