@@ -68,7 +68,7 @@ function finish(B::Builder, name, T, obs, alt; beta=2e-4, dissection=false)
     adj = coordinate_graph(A)
     cands = [time_order(adj, B.step, B.couples)]
     dissection && push!(cands, time_order(adj, B.step, B.couples, [p[i] for i in 1:2, p in B.pos]))
-    order = cands[argmin([op_counts(analyse(adj, o)).directions for o in cands])]
+    order = length(cands) == 1 ? cands[1] : cands[argmin([op_counts(analyse(adj, o)).directions for o in cands])]
     return System(name, P, T, order, B.kind, B.width, B.scale, B.q, [k => compact(a, n) for (k, a) in obs], [dense(a, n) for a in alt], B.stores, B.lines)
 end
 "The shift of every store's whole level path, all other coordinates held (charge, release, units: unchanged)."

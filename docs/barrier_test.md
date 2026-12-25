@@ -1214,3 +1214,10 @@ A constant error of a price sum is the same as a lower capital cost, so neither 
 - So that the amendment can fail: if v² over steps 101 to 166 is above 1.15, the explanation is wrong or the start is not forgotten; the run then does not count and the theory session is asked.
 - v² is listed per ten steps, separately for r β K κ below and above 0.3.
 - *Predictions:* v² peaks between steps 15 and 40 at 1.3 to 2.2 (70 %); steps 101 to 166 at most 1.1 (80 %).
+
+### The same recipe at 40, 256 and 1 730 nodes: problems and capacities (E76, X29 of the theory session, campaign H58, 03:20)
+- **Problem files** come straight from the data files (`extract_series.jl`), without the reference LP and without the set-up of the device code, whose dense matrices do not fit the grid without clusters. At 40 and 256 nodes every field equals that of the old way on the same data, to 1.3e-15.
+- **Capacities** from `near_optimal.jl` with β such that n/β is 1.5 % of an assumed cost of 6.1e10 EUR a year: factors 3.97, 20.9 and 127 at 145 487, 764 559 and 4 648 933 variables (217, 1 344, 8 688 capacities). The true share is printed. There is no reference; the excess is taken from the lower bound of the prices.
+- **Then** `fix_capacities.jl`: β = 4e-5·n/99 645, n the coordinates at fixed capacities.
+- *Prediction* (theory session, stated under X28): less than 2 hours at 1 730 nodes. *Good* if all three arrive.
+- **Found on the way:** at 40 nodes the rounds at these capacities need 33 iterations with blocks by coupling, against 17 to 20 in X26; so do the rounds of X17 at the capacities of E68. The capacities are the likely reason. No growth run starts before the theory session has looked at it.

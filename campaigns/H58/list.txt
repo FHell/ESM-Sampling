@@ -1,0 +1,3 @@
+campaigns/H58/configs/t24.toml script barrier/scripts/near_optimal.jl data=/p/projects/coen/esm/campaigns/H58/data/free_40_t24.jls dir=/p/tmp/hellmann/esm/runs/E76/h58 factor=3.97 tol=1e-3 most=500 count=off
+campaigns/H58/configs/t24.toml script barrier/scripts/near_optimal.jl data=/p/projects/coen/esm/campaigns/H58/data/free_256_t24.jls dir=/p/tmp/hellmann/esm/runs/E76/h58 factor=20.9 tol=1e-3 most=500 count=off
+campaigns/H58/configs/t24.toml script barrier/scripts/near_optimal.jl data=/p/projects/coen/esm/campaigns/H58/data/free_all_t24.jls dir=/p/tmp/hellmann/esm/runs/E76/h58 factor=127 tol=1e-3 most=500 count=off

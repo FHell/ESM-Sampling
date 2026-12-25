@@ -82,10 +82,17 @@ function time_order(adj, step, couples, pos=nothing)
     T = maximum(step)
     inner = [Int[] for _ in 1:T]; level = [Int[] for _ in 1:T]
     for i in eachindex(step); push!(couples[i] ? level[step[i]] : inner[step[i]], i); end
-    out = Int[]
+    # a step whose graph is that of the step before, shifted, gets the same order: minimum degree looks at the numbers of a step only to break ties
+    here = zeros(Int, length(step)); count_ = zeros(Int, T); for i in eachindex(step); here[i] = (count_[step[i]] += 1); end
+    seen(i) = sort!([(mod(step[j] - step[i], T), here[j]) for j in adj[i]]); same(a, b) = length(a) == length(b) && all(here[i] == here[j] && seen(i) == seen(j) for (i, j) in zip(a, b))
+    out = Int[]; last_ = Int[]; from = 0
     for t in 1:T
         isempty(inner[t]) && continue
-        append!(out, pos === nothing ? min_degree(adj, inner[t]) : dissect(adj, pos, inner[t]))
+        if pos === nothing && from > 0 && same(inner[from], inner[t]); append!(out, inner[t][last_])
+        else
+            o = pos === nothing ? min_degree(adj, inner[t]) : dissect(adj, pos, inner[t]); append!(out, o)
+            from = t; at = Dict(i => k for (k, i) in enumerate(inner[t])); last_ = [at[i] for i in o]
+        end
     end
     for t in bisect_cycle(T); append!(out, level[t]); end
     return out

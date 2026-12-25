@@ -1,0 +1,13 @@
+# Campaign H58 (campaigns/H58/campaign.toml): weather year and 24 h of all three sizes; the data file is given by data= of extract_series.jl.
+# barrier/scripts/extract_c.jl, run by barrier/scripts/stage_c.jl, which uses the directory of `out` only.
+out = "results/h58_n256_t24.h5"
+data = "data/processed/model256.h5"
+basis = "haar"
+measure = "physical"
+levels = [[10, 24], [256, 24]]
+init = "heuristic"
+use_bias = false
+weather_year = 2013             # the historical year of every size
+nchains = 4
+device_backend = "cpu"
+checkpoint_minutes = 10.0
