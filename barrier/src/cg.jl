@@ -19,7 +19,7 @@
 # But a lost pivot is a soft direction that P takes for stiff: conjugate gradients then do not see its error, and nothing is accepted. So a step in which cancellation has
 # eaten digits (one limit at 1e-7 MW is enough) is factored again with twice the digits, and a pivot of a chain is computed again as a sum over the steps. In the worst of these
 # steps G = A_x'W A_levels loses the digits too; there the answers Y = -H^-1 G are kept, refined once, and used in place of G: P^-1 = H^-1 + (Y, 1) S^-1 (Y, 1)'.
-# tiny = true: no dense answers and no factor with twice the digits. In such a step the few limits that act as equations are capped in the factor and come back as an exact small correction (`Tiny`;
+# tiny = true: no dense answers. In a step that lost digits the few limits that act as equations are capped in the factor and come back as an exact small correction (`Tiny`;
 # theory/31 §31.17, Lemma 55).
 # zones = r > 0 (theory/18 §18.7, X32): r parts of the grid as a coarse space on top of the blocks (`Coarse`): thousands of small stores at one price are coupled weakly in pairs and strongly together.
 # On the levels S = D'FD + Lambda, Z one vector per zone and step, Q = Z (Z'SZ)^-1 Z': z = y + Q (b - S y) after the blocks' answer y (deflation; y + Q b would leave the large eigenvalues where they are),
@@ -198,9 +198,10 @@ end
 The tiny rooms of one step (theory/31, Lemma 55). A limit with several coordinates and a weight far above all others costs the later ones of its coordinates their digits. The factor of such a step has the weights of
 these limits capped, W = Wc + D on the rows b of the step's matrix; U = Hc^-1 b', M = D^-1 + b U, J = g_b - U'Gc give the rest exactly, and nothing large is subtracted: energies F = Fc + J'M^-1 J,
 H^-1 = E Hc^-1 E' + U M^-1 D^-1 M^-1 U' and H^-1 G = E Hc^-1 Gc + U M^-1 g_b with E = 1 - U M^-1 b. This form of the lemma's formulas is symmetric and positive whatever digits U and M have, and takes one solve.
-Which limits: the diagonal of a coordinate whose pivot is below AIM of it is made of limits with several coordinates (one with this coordinate alone goes into the pivot in full). At every such coordinate they get a ceiling,
-a tenth of the largest weight they have there, and the step is factored again, until no pivot is below AIM. One ceiling for the whole step takes far more on a large grid, where weights of all sizes stand side by side
-(1 730 nodes: 408 limits per such step instead of 6, up to 3 581), and then M loses its digits. Reads rho alone.
+Which limits: a pivot is lost at a coordinate whose diagonal is made of limits with several coordinates (one with this coordinate alone goes into the pivot in full), or by round-off that such a coordinate before it has
+passed on. So for every pivot below AIM of its diagonal the coordinates in its part of the elimination tree with pivots below AIM, then 2 AIM, 4 AIM, ... get a ceiling on these limits, a tenth of the largest weight there, and the
+step is factored again, until no pivot is below AIM. One ceiling for the whole step takes far more on a large grid, where weights of all sizes stand side by side (1 730 nodes: some 380 limits per such step, not 9).
+The capped matrix is then factored with twice the digits: on a large grid pivots of 1e-9 still pass on errors, up to the size of a pivot near the root of the tree. Reads rho alone.
 """
 struct Tiny
     a::Vector{Int}; g::Vector{Vector{Tuple{Int,Float64}}} # the capped limits (of the step), and the stores that change them
@@ -262,7 +263,7 @@ function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int),
         coarse = Coarse(k, [lab[searchsortedfirst(nodes, sys.lines[q].node)] for q in stores], J, a(ns), a(ns), a(ns, k), a(ns, k), a(k, 3k), zeros(nl), zeros(Bool, l), zeros(l), zeros(l), a(k), a(ns), a(ns), a(k), [0], [0.0])
     end
     like === nothing || return Cheap(lp, stores, g[stores], regions, shared, rows, packs, like.c, like.V, like.Z, like.twice, like.Y, like.spare, zeros(Int, 4), zeros(3), coarse, like.tiny)
-    return Cheap(lp, stores, g[stores], regions, shared, rows, packs, zeros(ns, lp.T), [zeros(NB, lp.nx) for _ in 1:C.ntask], [zeros(lp.mx, 0) for _ in 1:C.ntask], [(l = length(st.S.Li); Tuple(fill(Twice(0.0), tiny ? 0 : k) for k in (l, l, lp.nx))) for _ in 1:C.ntask], [NOTHING for _ in 1:lp.T], Matrix{Float64}[], zeros(Int, 4), zeros(3), coarse, Union{Nothing,Tiny}[nothing for _ in 1:(tiny ? lp.T : 0)])
+    return Cheap(lp, stores, g[stores], regions, shared, rows, packs, zeros(ns, lp.T), [zeros(NB, lp.nx) for _ in 1:C.ntask], [zeros(lp.mx, 0) for _ in 1:C.ntask], [(l = length(st.S.Li); Tuple(fill(Twice(0.0), k) for k in (l, l, lp.nx))) for _ in 1:C.ntask], [NOTHING for _ in 1:lp.T], Matrix{Float64}[], zeros(Int, 4), zeros(3), coarse, Union{Nothing,Tiny}[nothing for _ in 1:(tiny ? lp.T : 0)])
 end
 const NOTHING = zeros(0, 0)
 function pack_regions(regions, rows)
@@ -434,18 +435,21 @@ end
 add_answers!(v, U, y) = @inbounds for l in eachindex(y); e = y[l]; e == 0 && continue; @simd ivdep for i in eachindex(v); v[i] += U[i, l] * e; end; end
 low_pivot(S::Symbolic, D, j) = D.dropped[j] ? 0.0 : D.Lx[S.Lp[j]]^2 / D.Mx[S.Lp[j]]      # of its diagonal
 lowest_pivot(S::Symbolic, D) = minimum(j -> low_pivot(S, D, j), eachindex(D.dropped))
-"The factor of step t again, with capped weights, and what brings the capped limits back; D: the step, x: a row. `Tiny` says how."
-function cap_step!(K::Cheap, C::Chain, D::Chain, t, x)
+"The factor of step t again, with capped weights, and what brings the capped limits back; D: the step, x: a row, twice: memory of `factor_twice!`. `Tiny` says how."
+function cap_step!(K::Cheap, C::Chain, D::Chain, t, x, twice)
     lp = K.lp; st = lp.step; nx, m0, ns = lp.nx, length(st.a0), length(K.stores); ou = (t - 1) * lp.mx; true_ = D.r; r = C.r[ou+1:ou+lp.mx]; q = D.q; Ap = st.Ap; W(a) = @inbounds true_[a]^2 / q[a]; J = (lp.pl.year::Year).cols
     several(a) = Ap[a+1] - Ap[a] >= 2; part = r[1:m0]; D.r = part      # part: what `assemble!` reads
+    S = st.S; low = zeros(nx); mark = zeros(Bool, nx); aim = AIM
     for _ in 1:80
+        fill!(mark, false); for j in 1:nx; low[j] = low_pivot(S, D, j); end
+        for j in 1:nx; low[j] < AIM || continue; for i in S.first[j]:j; low[i] < aim && (mark[i] = true); end; end
         for j in 1:nx
-            low_pivot(st.S, D, j) < AIM || continue; here = Iterators.filter(several, view(J.i, J.p[j]:J.p[j+1]-1)); top = maximum(a -> part[a]^2 / q[a], here; init=0.0) / 10
+            mark[j] || continue; here = Iterators.filter(several, view(J.i, J.p[j]:J.p[j+1]-1)); top = maximum(a -> part[a]^2 / q[a], here; init=0.0) / 10
             for a in here; part[a]^2 / q[a] > top && (part[a] = sqrt(top * q[a])); end
         end
-        assemble!(D); D.lost = factor_rows!(st.S, D.Mx, D.Lx, D.dropped, 1:nx, x); lowest_pivot(st.S, D) < AIM || break
+        assemble!(D); factor_rows!(S, D.Mx, D.Lx, D.dropped, 1:nx, x); lowest_pivot(S, D) < AIM || break; aim *= 2
     end
-    D.r = true_; copyto!(r, part); on = [a for a in 1:m0 if several(a) && W(a) > r[a]^2 / q[a]]; n = length(on); at = Dict(a => l for (l, a) in enumerate(on)); g = [Tuple{Int,Float64}[] for _ in on]
+    D.lost = factor_twice!(st, part, q, D.Lx, D.dropped, twice...); D.r = true_; copyto!(r, part); on = [a for a in 1:m0 if several(a) && W(a) > r[a]^2 / q[a]]; n = length(on); at = Dict(a => l for (l, a) in enumerate(on)); g = [Tuple{Int,Float64}[] for _ in on]
     for s in 1:ns, (a, h) in K.g[s]; l = get(at, a, 0); l > 0 && push!(g[l], (s, h)); end
     U = zeros(nx, n); L = zeros(n, n); X = zeros(n, ns); Di = [1 / (W(a) - r[a]^2 / q[a]) for a in on]
     for (l, a) in enumerate(on); u = view(U, :, l); for z in Ap[a]:Ap[a+1]-1; u[st.Ai[z]] += st.Av[z]; end; solve_columns!(u, st.S, D.Lx); end
@@ -469,7 +473,7 @@ function setup!(K::Cheap, C::Chain, walls)
     for t in 1:T; isempty(K.Y[t]) || (push!(K.spare, K.Y[t]); K.Y[t] = NOTHING); end; most = maximum(P -> P.most, K.packs); fill!(K.tiny, nothing)
     K.time[1] += @elapsed run_free(nt, T) do t, z; D = L.steps[t]; B = L.pool[z]; D.Mx = B.Mx; assemble!(D)
         D.lost = factor_rows!(st.S, D.Mx, D.Lx, D.dropped, 1:lp.nx, B.rows[1])
-        small = lowest_pivot(st.S, D); isempty(K.tiny) || (small < AIM && (n1[t] = 1; K.tiny[t] = cap_step!(K, C, D, t, B.rows[1])); return)
+        small = lowest_pivot(st.S, D); isempty(K.tiny) || (small < AIM && (n1[t] = 1; K.tiny[t] = cap_step!(K, C, D, t, B.rows[1], K.twice[z])); return)
         small < 1e-9 && (n1[t] = 1; D.lost = factor_twice!(st, D.r, D.q, D.Lx, D.dropped, K.twice[z]...)); small < 1e-12 && (K.Y[t] = lock(() -> isempty(K.spare) ? zeros(lp.nx, length(K.stores)) : pop!(K.spare), one_))
     end
     K.time[2] += @elapsed begin
