@@ -582,7 +582,7 @@ function coupling(K::Cheap, C::Chain, walls, which=1:K.lp.T; half=false)
     D = zeros(ns, ns); for q in 1:ns, i in 1:q-1; D[K.stores[i], K.stores[q]] = D[K.stores[q], K.stores[i]] = M[i, q]; end; return D
 end
 largest!(M, F) = @inbounds for q in axes(M, 2), i in 1:q-1; M[i, q] = max(M[i, q], F[i, q]); end
-const SPARE = 16 * 10^9                                   # bytes that the tasks of `coupling` may take together: at thousands of stores fewer tasks, the same result
+const SPARE = 8 * 10^9                                    # bytes that the tasks of `coupling` may take together: at thousands of stores fewer tasks, the same result
 "per limit of a step that stores change: these stores and their changes"
 limit_users(K::Cheap) = (D = Dict{Int,Vector{Tuple{Int,Float64}}}(); for (q, g) in enumerate(K.g), (a, h) in g; push!(get!(D, a, Tuple{Int,Float64}[]), (q, h)); end; D)
 "energy of the level change of every store alone, walls included (store, step), from the blocks; order: K.stores"
