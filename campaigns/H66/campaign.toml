@@ -1,0 +1,18 @@
+# Campaign H66 (docs/campaigns.md, row H66; docs/system/hpc.md)
+id = "H66"
+commit = "b982dc2d91c1d8a5a2bce9262c98294bd3bc343b"
+created = "2026-12-25T09:05:13+01:00"
+code = "/p/projects/coen/esm/campaigns/H66/code"
+runs = "/p/tmp/hellmann/esm/runs/H66"
+archive = "/p/projects/coen/esm/archive/H66"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Which groups by coupling take the fewest seconds per round at 1 730 nodes, now that large blocks are factored on all threads? (E76, X32: the setting for start B)"
+design = "store_modes.jl steps=none on the copy of H61's record at round 100, each setting twice (the second is the time without compilation), 0 and 16 zones, blocks from the run's 22 steps and from all 365. Line 2: groups of 128 and 256 by coupling, the candidates. Line 1, yardstick only: reservoirs and pumped storage in one block, the others in groups of 16 or 64 (a block by the names of unit types is no setting for a run)."
+rules = "docs/barrier_test.md, X32, H66: groups of 128 or 256 with 16 zones, whichever takes the fewest seconds of set-up and solve."
+list = "campaigns/H66/list.txt"
+inputs = "as H63"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H66"
+submit = """In the pinned code: sbatch --array=1-2 -c 32 --mem=200G --time=4:00:00 hpc/jobs/cpu_array.sbatch H66 campaigns/H66/list.txt     # 4160724"""
+estimates = "A quarter of an hour each."
+analysis = "run.log"
+collect = "bash hpc/collect.sh H66"
