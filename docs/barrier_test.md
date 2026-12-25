@@ -1245,3 +1245,5 @@ A constant error of a price sum is the same as a lower capital cost, so neither 
 **Predictions** (theory session). Quantile at 256 over 40 nodes 1.2 to 1.7 (65 %); 33 to 50 iterations at 256 nodes (60 %).
 
 **Start B of X25b (H56)** begins 9.2 (hydro), 13.9 (pumped storage), 9.2, 5.8, 13.6, 6.5, 7.9 (gas of the five cuts) spreads from the mean of 143 states of A: a far start by its rule.
+
+**H57 on the way (04:25, 280 and 300 of 500 steps).** Squared velocity over steps 101 to 166: 0.97 (E68) and 1.04 (big), limit 1.15; the peak was 1.67 and 2.01 in steps 21 to 30; largest |v| 4.9. So the amended rule's test is passed. *The identity in y as the table prints it* (3 to 15 where it should be 1) says little at this length: many units sit at a bound or far above the lower one, so the first term is large and nearly constant and its spread is a bad unit. The step itself keeps the identity on known laws (wall with constant force, half Gaussian, Gaussian): 1.00 to 1.01 at ε = 0.1, up to 1.05 at ε = 0.2 against a wall with σ = 2/|force|. Judged at the end as the ratio of the two means, kinds at and away from the bound apart.
