@@ -1,0 +1,10 @@
+time 25                        rms: 95 % 1.18, passes 100 % | largest: 95 % 4.8, passes 5: 98 % | gas 90 % quantile: 95 % 42, passes 100 % | growth: 95 % 1.16, passes 100 % | sums, largest of six: 95 % 3.4, passes 3: 91 % | windows of 900, one run on another: 95 % 1.18, passes 100 % | 2 to 4 together 88 %
+                               loosened (1.3, 6, 120, 1.35, 5, 1.35): 100 % 100 % 100 % 100 % 100 % 100 %, together 100 %
+time 40                        rms: 95 % 1.20, passes 99 % | largest: 95 % 4.8, passes 5: 97 % | gas 90 % quantile: 95 % 69, passes 100 % | growth: 95 % 1.21, passes 100 % | sums, largest of six: 95 % 3.7, passes 3: 88 % | windows of 900, one run on another: 95 % 1.21, passes 99 % | 2 to 4 together 83 %
+                               loosened (1.3, 6, 120, 1.35, 5, 1.35): 100 % 100 % 100 % 100 % 99 % 100 %, together 99 %
+time 60                        rms: 95 % 1.22, passes 98 % | largest: 95 % 4.8, passes 5: 96 % | gas 90 % quantile: 95 % 107, passes 88 % | growth: 95 % 1.28, passes 88 % | sums, largest of six: 95 % 3.9, passes 3: 82 % | windows of 900, one run on another: 95 % 1.21, passes 98 % | 2 to 4 together 60 %
+                               loosened (1.3, 6, 120, 1.35, 5, 1.35): 100 % 100 % 98 % 100 % 99 % 99 %, together 96 %
+times 10 to 60, spread evenly  rms: 95 % 1.19, passes 100 % | largest: 95 % 4.9, passes 5: 96 % | gas 90 % quantile: 95 % 62, passes 100 % | growth: 95 % 1.17, passes 100 % | sums, largest of six: 95 % 3.4, passes 3: 89 % | windows of 900, one run on another: 95 % 1.20, passes 99 % | 2 to 4 together 84 %
+                               loosened (1.3, 6, 120, 1.35, 5, 1.35): 100 % 100 % 100 % 100 % 100 % 100 %, together 100 %
+half on 10, half on 80         rms: 95 % 1.23, passes 97 % | largest: 95 % 4.7, passes 5: 96 % | gas 90 % quantile: 95 % 77, passes 100 % | growth: 95 % 1.25, passes 95 % | sums, largest of six: 95 % 3.6, passes 3: 86 % | windows of 900, one run on another: 95 % 1.20, passes 99 % | 2 to 4 together 74 %
+                               loosened (1.3, 6, 120, 1.35, 5, 1.35): 100 % 100 % 100 % 100 % 99 % 100 %, together 98 %

@@ -100,6 +100,20 @@ pull(L::LongSteps, f) = (u = L.sig .* f; isempty(L.q) ? u : u .- (1 - L.rho) * d
 function set_widths!(L::LongSteps, D, kind="gas", own=0.0)
     L.sig .= D; a = [Float64(q.carrier == kind) for q in L.F.caps]; u = D .* a; L.q = own > 0 ? u ./ norm(u) : Float64[]; L.rho = own > 0 ? own / norm(u) : 1.0; return L
 end
+"The same with a direction of its own given as such: q a unit vector in the scaled coordinates (z / D), rho its width there."
+function set_widths!(L::LongSteps, D, q::AbstractVector, rho::Real)
+    length(q) == length(D) == length(L.sig) && abs(norm(q) - 1) < 1e-8 && 0 < rho <= 1 || error("set_widths!: a unit vector and 0 < rho <= 1"); L.sig .= D; L.q = collect(Float64, q); L.rho = rho; return L
+end
+"""
+The direction along which the prices are steepest, learned from runs, without the name of any unit type (theory/30 §30.11). runs: (; Z, F, N) with the coordinates z, the forces on them and the variance of
+the forces' own noise (capacities x steps), each run taken about its own mean. The energy of the forces H = cov(F) - diag(mean N) in units of the widths, D H D, has q as first eigenvector and freq^2 as
+first eigenvalue; spread: that of z / D along q; rho = sqrt(spread / freq), the width that balances the two, at most 1.
+"""
+function stiff_direction(runs, D)
+    n = sum(size(r.F, 2) for r in runs); o(X) = X .- mean(X; dims=2); H = sum(o(r.F) * o(r.F)' for r in runs) ./ n; H -= Diagonal(sum(vec(sum(r.N; dims=2)) for r in runs) ./ n)
+    e = eigen(Symmetric(D .* H .* D'); sortby=v -> -v); e.values[1] > 0 || error("stiff_direction: only noise"); q = e.vectors[:, 1]; q .*= sign(sum(q)); freq = sqrt(e.values[1])
+    spread = sqrt(sum(sum(abs2, q' * (o(r.Z) ./ D)) for r in runs) / n); return (; q, rho=min(sqrt(spread / freq), 1.0), freq, spread, values=e.values, H)
+end
 "a start: at least 1 MW, within the bounds"
 inside(c, lo, hi) = clamp.(max.(c, 1.0), max.(lo, 0.1), hi)
 

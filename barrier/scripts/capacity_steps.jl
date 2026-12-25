@@ -12,7 +12,8 @@
 # go=RECORD: the start is the last state of that record of the same problem (capacities, dispatch, centre, blocks) with new velocities; START then only names it. coordinate=mixed: z = w log(exp(kappa / w) - 1), w = 1 / (r beta capital cost)
 # (log kappa near zero, kappa above w) in place of log kappa. widths=RECORD,RECORD widthsfrom=168: widths for the whole run (learn=0): the spread of the coordinate over the columns from there on of these records taken together, for the
 # capacities of kind own_kind=gas their common root mean square. own=MW: width of their own for the sum of the capacities of this kind (`set_widths!`), whose exchange costs next to nothing while the sum is held tightly.
-# In the record: law (; coordinate, own, own_kind, widths, w, q, rho).
+# direction=FILE (of capacity_direction.jl), in place of widths= and own=: the widths and a direction with a width of its own, learned from earlier runs, no kind named.
+# In the record: law (; coordinate, own, own_kind, widths, direction, w, q, rho).
 # Before step 1: the centre, `settle` rounds with blocks of neighbouring nodes, then blocks of at most `most` stores by coupling (`choose_blocks`), kept for the whole run and in the record.
 # Record DIR/K_<start>_e<eps>_s<seed><tag>.jls, every 5 minutes and at the end; a restart continues from it bit by bit. Per step (columns, column 1: the start): kap (MW), vel and force (of log kap; sigma too), s (price sums), noise (of one round),
 # cut (part of s clipped off), hit (prices clipped), cost and capital (EUR/a, state after the last round), drag (steps of the jump, iterations of its solves, halvings), its, ok (per round), fix, seconds (drag, rounds), theta (from=moved),
@@ -27,19 +28,22 @@ function main(args)
     a = filter(z -> !occursin("=", z), args); rundir = endswith(a[1], ".toml") ? dirname(abspath(popfirst!(a))) : ""; stopfile = joinpath(rundir, "STOP")
     isempty(rundir) || ccall(:signal, Ptr{Cvoid}, (Cint, Ptr{Cvoid}), 15, Ptr{Cvoid}(1))      # SIGTERM ignored: run.sh makes the STOP file
     o = Dict(split(z, "="; limit=2) for z in args if occursin("=", z)); opt(k, v) = String(get(o, k, v)); num(k, v) = parse(Float64, opt(k, v)); int(k, v) = parse(Int, opt(k, v)); start, n = a[1], parse(Int, a[2]); start in ("E68", "big") || error("start $start"); opt("from", "centre") in ("centre", "moved") || error("from")
-    bad = setdiff(keys(o), split("check checkfrom checkrounds from stop data near eps r gamma learn relax calm k alpha tol acc most every settle seed limit dir tag go coordinate widths widthsfrom own own_kind")); isempty(bad) || error("options $bad")
+    bad = setdiff(keys(o), split("check checkfrom checkrounds from stop data near eps r gamma learn relax calm k alpha tol acc most every settle seed limit dir tag go coordinate widths widthsfrom own own_kind direction")); isempty(bad) || error("options $bad")
     seed = int("seed", "1"); set = (; k=num("k", "32"), alpha=num("alpha", "0.85"), tol=num("tol", "0.1"), acc=num("acc", "1e-3"), r=num("r", "1e-3"), eps=num("eps", "0.1"), gamma=num("gamma", "1"), relax=int("relax", "3"), calm=int("calm", "20"), learn=int("learn", string(n ÷ 3)), stop=num("stop", "0.3"), along=opt("from", "centre") == "moved", seed=100seed + (start == "E68" ? 1 : 2))
     pick = (; most=int("most", "16"), every=int("every", "1"), settle=int("settle", "50")); every_ = int("check", "25"); every_ >= 0 || error("check"); side = (; check=every_, from=int("checkfrom", string(every_ * (set.learn ÷ max(every_, 1) + 1))), rounds=int("checkrounds", "60")); limit = num("limit", "Inf"); dir = opt("dir", isempty(rundir) ? "/p/tmp/hellmann/esm/runs/E74" : rundir); mkpath(dir)
     out = joinpath(dir, "K_$(start)_e$(opt("eps", "0.1"))_s$seed$(opt("tag", "")).jls"); t0 = time(); d = deserialize(opt("data", "/p/tmp/hellmann/esm/runs/E68/free_n40_t24.jls")); q = deserialize(opt("near", "/p/tmp/hellmann/esm/runs/E68/near_n40_T365_b1.jls"))
     caps = BR.free_caps(d); [(z.carrier, z.node, z.hi) for z in q.caps] == [(z.carrier, z.node, z.hi) for z in caps] || error("near= has other capacities than data="); lo, hi = [z.lo for z in caps], [z.hi for z in caps]
     base = max.(q.c, 2e-3); F = BR.free_dispatch(d, base); c = BR.inside(start == "big" ? min.(1.5 .* q.c, hi) : q.c, lo, hi)
     x0 = BR.unburnt(F.R, BR.real_system(BR.at_capacities(d, base)), q.x[1:end-length(caps)])      # inside at the capacities of near=, not at smaller ones: the first chain is made there, then jumps
-    opt("coordinate", "log") in ("log", "mixed") || error("coordinate"); beta0 = BR.weigh(F.R.sys, "zero").beta; w = opt("coordinate", "log") == "mixed" ? [1 / (set.r * beta0 * z.cost) for z in caps] : Float64[]; law = (; coordinate=opt("coordinate", "log"), own=num("own", "0"), own_kind=opt("own_kind", "gas"), widths=opt("widths", ""), from=int("widthsfrom", "168")); D = Float64[]
-    if !isempty(law.widths)
+    opt("coordinate", "log") in ("log", "mixed") || error("coordinate"); beta0 = BR.weigh(F.R.sys, "zero").beta; w = opt("coordinate", "log") == "mixed" ? [1 / (set.r * beta0 * z.cost) for z in caps] : Float64[]; law = (; coordinate=opt("coordinate", "log"), own=num("own", "0"), own_kind=opt("own_kind", "gas"), widths=opt("widths", ""), from=int("widthsfrom", "168"), direction=opt("direction", "")); D = Float64[]; dir_ = nothing
+    if !isempty(law.direction)
+        set.learn == 0 && isempty(law.widths) && law.own == 0 && !isempty(w) || error("direction=: learn=0, coordinate=mixed, no widths=, own="); dir_ = deserialize(law.direction)
+        [(z.carrier, z.node) for z in dir_.caps] == [(z.carrier, z.node) for z in caps] && dir_.w ≈ w || error("direction: other capacities or another r beta"); D = dir_.D; println("widths and direction from $(law.direction), rho $(round(dir_.rho; sigdigits=3))")
+    elseif !isempty(law.widths)
         set.learn == 0 || error("widths=: learn=0"); Q = deserialize.(split(law.widths, ",")); all(q -> [(z.carrier, z.node) for z in q.caps] == [(z.carrier, z.node) for z in caps], Q) || error("widths: other capacities")
         Z = reduce(hcat, [BR.place(w, q.kap[:, i]) for q in Q for i in law.from:size(q.kap, 2)]); D = vec(std(Z; dims=2)); g = findall(z -> z.carrier == law.own_kind, caps); D[g] .= sqrt(mean(abs2, D[g])); println("widths from $(size(Z, 2)) states; those of $(law.own_kind): $(round(D[g[1]]; sigdigits=4))")
     else; law.own == 0 || error("own= needs widths="); end
-    ready!(L) = isempty(D) ? L : BR.set_widths!(L, D, law.own_kind, law.own)
+    ready!(L) = isempty(D) ? L : dir_ === nothing ? BR.set_widths!(L, D, law.own_kind, law.own) : BR.set_widths!(L, D, dir_.q, dir_.rho)
     old = isfile(out) ? deserialize(out) : nothing; old === nothing || (old.set, old.pick, old.side, old.start, get(old, :law0, law)) == (set, pick, side, start, law) || error("$out: another run")
     if old === nothing && haskey(o, "go")
         q0 = deserialize(o["go"]); [(z.carrier, z.node, z.lo, z.hi) for z in q0.caps] == [(z.carrier, z.node, z.lo, z.hi) for z in caps] || error("go: other capacities"); blocks = q0.blocks; L = BR.LongSteps(F, base, x0; set..., w, region=blocks); v = copy(L.v); c = copy(q0.state.kap)

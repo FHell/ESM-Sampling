@@ -1,0 +1,2 @@
+campaigns/H67/configs/n40_t24.toml script barrier/scripts/capacity_steps.jl E68 3000 go=/p/tmp/hellmann/esm/runs/H62/H62-n40_t24-4160382_1/K_E68_e0.1_s2.jls coordinate=mixed direction=/p/tmp/hellmann/esm/runs/E74/direction_h67.jls learn=0 gamma=0.5 eps=0.1 seed=4
+campaigns/H67/configs/n40_t24.toml script barrier/scripts/capacity_steps.jl big 3000 go=/p/tmp/hellmann/esm/runs/H62/H62-n40_t24-4160382_2/K_big_e0.1_s3.jls coordinate=mixed direction=/p/tmp/hellmann/esm/runs/E74/direction_h67.jls learn=0 gamma=0.5 eps=0.1 seed=5

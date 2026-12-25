@@ -1316,6 +1316,27 @@ The six are of four kinds: onshore wind (nodes 2, 30), H2 (24, 25), solar (40), 
 
 So 6 capacities and a growth of 1.26 are what mixing chains with a time of some 40 steps would show; 1.60 is at the edge. With errors from means over batches, which need no correlation time, the differences are as large as chance makes them: rms 1.16 with 6 batches (Student: 1.12), 1.15 with 9 (1.07). The means of the two starts differ by 0.24 to 0.34 spreads per kind, less than the two halves of one run (0.3 to 0.5); the starts began 1.4 spreads apart. *Reading:* no sign that the starts stay apart, and no proof either: 900 steps are too short for a rule of this kind. More steps with a rule tested on synthetic chains beforehand would decide it.
 
+**Third run (H67): 3 000 more steps with the learned direction.** Agreed with the theory session (theory/NEXT_EXPERIMENTS.md, "X17, third run"), rule and predictions before the data. Both starts go on from H62's last states. In place of the sum of gas the direction with a width of its own is the first principal direction of the force in units of the widths (`stiff_direction` in `barrier/src/longstep.jl`, `capacity_direction.jl`), learned from H57 (steps 167 to 500) and H62 (101 to 1 000), all four runs together, each about its own mean, the noise of the prices taken off; its width ρ = √(spread / frequency). No unit type is named in it. The widths D stay those of H62 (they still have one common value for gas).
+
+What the 2 468 steps say: first frequency 13.4, the next 4.2; ρ = 0.115 (by hand 0.090); overlap with the sum of gas 0.959, share of gas 0.924; every single run gives the direction to 0.995 or better.
+
+| direction | steepest frequency | softest spread | product |
+|---|---|---|---|
+| none | 13.4 | 3.3 | 44 |
+| sum of gas by hand | 5.0 | 3.9 | 20 |
+| learned | 4.2 | 3.3 | 14 |
+| learned, every gas unit with its own width | 4.2 | 4.0 | 17 |
+
+The steepest frequency is 0.83 of that by hand (1.1 allowed), so ε stays 0.1. The learned direction beats the one by hand on the record it was learned from. *Tests* (`runtests.jl`, "moving capacities"): a planted direction is found from noisy forces; the step with a given direction is that of the named one.
+
+*Rule*, errors from 10 batches of 300 steps. Tested before the run on faultless synthetic pairs (`campaigns/H67/rule_check.jl`, 400 pairs each, times 25, 40, 60 and mixed): the first thresholds, in brackets, passed points 2 to 4 together in only 58 to 84 % of cases, those here in 96 to 100 %.
+1. squared velocity 1.00 ± 0.03 in both runs;
+2. over the 219 capacities the rms of difference / error at most 1.3 (1.25), none beyond 6 (5);
+3. 90 % quantile of the times of gas at most 120 steps (100); median time over all capacities from 3 000 steps at most 1.35 times that from 1 500 (1.25);
+4. the sums of all kinds within 5 errors of H62 (3); median time of gas in windows of 900 steps at most 1.35 times H62's (1.3).
+
+*Predictions* (theory session, for its first thresholds): overlap at least 0.97 (75 %; it is 0.959: wrong); points 1 to 4: 85, 75, 70, 75 %; all four 45 %; median time of gas from all steps 25 to 50 (65 %). Evaluation: `campaigns/H67/judge.jl`.
+
 ### 1 730 nodes: the capacities arrive (E76, campaigns H59 and H61, 05:40)
 H59 stopped at its 500 steps without arriving (73 min, 122 GB); from its last state 49 more suffice (1 744 s on 32 cores, 153 GB, 15 223 iterations in 98 solves).
 
