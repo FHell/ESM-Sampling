@@ -175,3 +175,5 @@ That is how far each store gives way to a common price; stores at a limit do not
 | the same, the others in groups of at most 16 | 13 / 10 | 26 / 16 |
 
 A little worse at 256 nodes, where single batteries are large too. *Whether it holds for the year at 1 730 nodes is being tested* (H65).
+
+*Not to be used as a rule* (added the same day, 30 §30.11): it names unit types. Groups by coupling with at most 128 or 256 stores do as well and know no names: 9 and 8 iterations on the 48 steps with 16 zones, 13 and 14 for the year at 256 nodes from 24 steps, 11 and 10 from all steps. The test of the named group stays useful as a yardstick.

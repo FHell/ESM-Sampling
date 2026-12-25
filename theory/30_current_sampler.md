@@ -147,3 +147,21 @@ At fixed capacities a weather year enters through availability, load and inflow:
 5. The reference used so far for "optimal" capacities lets reservoirs burn energy (E68), 0.23 % below the optimum of our polytope.
 
 The steps towards the full grid, with predictions: [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md) §3b.
+
+## 30.11 If someone adds a unit type
+Added 2026-12-25. The project owner: *"what if someone changes the model by adding another unit type. We don't want things to be fragile. So learned tuning is also okay."* **Rule: nothing in a move, a solver or a width may depend on the name of a unit type. It is derived from the matrices of the model, or learned from the run.** Reports and tables may use names. State of the code, from a search for names in `barrier/src` and its scripts:
+
+| part | names a type? | what happens with a new type |
+|---|---|---|
+| the round (Gaussian step, exact test), Theorem 30 | no | nothing to do: it sees limits, costs and links |
+| elimination of a step, chains over the year | no | nothing; a new store is one more level |
+| groups of stores by coupling, zones (18 §18.5, §18.7) | no: matrix and grid | nothing |
+| "reservoirs and pumped stores in one group" (my proposal for H65) | **yes** | withdrawn as a rule; groups of up to 128 or 256 by coupling do the same |
+| width for the sum of gas (27 §27.10, H62) | **yes** | a peaking plant beside gas breaks it; learned instead, see below |
+| widths of single capacities | no, learned | nothing |
+| random pairs in time | yes, gas at the store's node | off in all present runs |
+| far starts, seasonal and gas contrasts | yes | a test tool; a new store type needs its contrast, or the slowest directions of a run |
+| capacity scores (`scores_c.jl`) | yes, for gas | a report; new free units have no score there yet |
+| data (`prepare_data.py`) | yes, a table of carriers | a generator it does not know **is left out without a message**; it should stop instead |
+
+**The stiff direction can be learned** (`scripts/check_learned_direction.py`, records of H57). The principal direction of the force, in units of the spreads, from steps 168 to 501 of one run: it is the sum of gas to 0.94 and 0.95 without being told, and agrees between the two runs to 0.87. Softest spread times steepest frequency on both runs together: 68 without it, 40 and 42 with the learned one, 31 with the sum put in by hand. *It needs a run that has arrived:* from steps 50 to 167 it is something else (0.44 and 0.12) and helps nothing; from steps 168 to 334 it is half as good. Second and third directions add nothing.

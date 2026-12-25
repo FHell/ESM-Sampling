@@ -632,7 +632,16 @@ As X25 with 8 760 steps, $k=41$, two starts, 1 500 rounds. By node-steps some 15
 
 **Outcome** (2026-12-25, one saved state per size): *not enough by the rule.* 1 730 nodes, groups of 64: 136 iterations without zones, 107 with 16, 90 with 32; 0.89 of the time per round (allowed 0.6). *Predictions:* 256 nodes right (16); 1 730 nodes wrong (25 to 60; it is 107, and 45 only with groups of 128, which was not the setting); at most 1.3 times fewer with 32 zones right (1.19); half of the time of the run's setting wrong (17.7 against 22.6 s, 0.78). *What is left:* large stores that the groups separate (18 §18.7).
 
-*Added before its data* (H65): (d) all reservoirs and pumped stores in one group, the others at most 16, 16 zones; (e) the others at most 64. *Prediction:* (d) 25 to 50 iterations (60 %), within 1.3 times of the best with groups of 128 (65 %); groups of 128 chosen from all 365 steps below 45 (75 %). Start B at 1 730 nodes takes the setting with the fewest seconds per round.
+*Added before its data* (H65): (d) all reservoirs and pumped stores in one group, the others at most 16, 16 zones; (e) the others at most 64. *As a yardstick only: it names unit types (30 §30.11). The setting to use is one of the groups by coupling.* *Prediction:* (d) 25 to 50 iterations (60 %), within 1.3 times of the best with groups of 128 (65 %); groups of 128 chosen from all 365 steps below 45 (75 %). Start B at 1 730 nodes takes the setting with the fewest seconds per round.
+
+### X33. A new unit type, nothing else changed
+**Question.** Does the sampler survive a unit type it was not made for? (Added 2026-12-25 on the project owner's request, 30 §30.11.)
+
+**Set-up.** 40 nodes × 365, two additions to the data only, no change in the code of moves, solver or widths: (a) a second peaking plant at every node with free capacity, half the capital cost and twice the fuel cost of gas; (b) a store of another kind (12 hours, 60 % efficiency) at every second node. First at fixed near-optimal capacities (solver of E68, two starts), then with moving capacities and *learned* directions: widths and the first stiff direction from the last two thirds of a first run, then fixed.
+
+**Prediction.** Fixed capacities: 90 % quantile and iterations within 1.3 times of the present 40 nodes (80 %). Moving: the learned direction is the *common* sum of both peaking plants (overlap at least 0.85: 65 %); with the width for gas alone put in by hand the exchange between the two kinds stays slow or the squared velocity rises above 1.05 (70 %).
+
+**Rule.** *Robust* if no line of the sampler had to be changed and both parts stay within 1.5 times of the present system. Every line that had to be changed is a defect to be removed. **When:** after H62 and the choice of the solver's groups; before moving capacities on larger grids.
 
 **When to doubt the whole ladder:** if X25 shows rounds growing with coldness, or X29 a growth above 4. Then the first thing is the slowest score and the place where it sits, as for the pumped stores, not a larger machine.
 
