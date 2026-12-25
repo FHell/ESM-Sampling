@@ -211,6 +211,14 @@ function run_chunks(f, nt, n)
     end
 end
 
+"The same, every i for the task that is free next: for work of very different size. What f does must not depend on the task."
+function run_free(f, nt, n)
+    nt <= 1 && (for i in 1:n; f(i, 1); end; return); next = Threads.Atomic{Int}(1)
+    @sync for t in 1:nt
+        Threads.@spawn while (i = Threads.atomic_add!(next, 1)) <= n; f(i, t); end
+    end
+end
+
 "M = A' diag(r^2 / (b+k)) A  in the pattern of L"
 function assemble!(C::Chain)
     pl = C.pl; Mx = C.Mx
