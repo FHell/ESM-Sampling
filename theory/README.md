@@ -126,6 +126,8 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_path.jl DATA FACTOR Q` | 28 §28.3: near-optimal capacities of the real 40 nodes with the temperature lowered in stages (does not help) | 2–8 min, 4 threads |
 | `scripts/score_window.jl SIZE` | 22 §22.12: relaxation of the recorded capacity scores with a window that is long enough | 0.5–1.5 min |
 | `scripts/extract_levels.jl RUN DATA OUTDIR` | 18 §18.5: what the preconditioner has to solve, taken from the end state of a run | 1–2.5 min, 4 threads, up to 17 GB |
+| `scripts/check_far_start.jl "((D, eps, side), …)"` | 29 §29.11: far-apart starts by a mild tilt on the real 40 nodes; reads the states of H51 | 2 min per start, 4 threads |
+| `scripts/check_tilt_store.py` | 29 §29.11: why a push towards full or empty is no far start for the seasonal contrast | 1 s |
 | `scripts/check_regions.py DIR [CHOSEN_ON] [soft] [bound] [few]` | 18 §18.5: iterations with regions by hops and by coupling; what the slow directions are; how few steps the choice needs | 10 s to 10 min |
 | `scripts/check_kink_draws.py T CHAINS CV CG EM E ROUNDS [own \| own1 \| sharedN]` | 29 §29.10: draws for a store that cannot charge and release at once, against a transfer matrix | 0.5–2 min |
 | `scripts/check_langevin.py` | 14: variance with a lagging dispatch, noise, one gas unit | 3 s |

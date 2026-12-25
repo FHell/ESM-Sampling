@@ -9,7 +9,7 @@
 - **It works for capacities and dispatch together** at one temperature: independent joint draws, cost right to 1 to 2 % of its excess over the optimum.
 - **Better weights (§29.8, use these):** leverages taken in the metric $w^e/u^2$ instead of $1/u^2$, $e=0.35$ for the centre, $e=0.5$ for the draws. Same cost, one more factor in the code; the error of the total cost falls from up to 1.05 to at most 0.24 spreads, everything else stays or improves.
 - **On the real 40 nodes (§29.9)** the centre is computed in 23 s, but its slow contrasts are off by 0.1 to 1.6 spreads and its total cost by 1 to 4. A small local error adds up coherently in sums over the year. So the convex problem gives *starts* near the law; exact rounds have to remove the rest. Draws have the slow store contrasts and all spreads right there, but their total cost needs about 50 rounds (X22): starts, not a replacement of mixing.
-- **What is left of the idea:** a slow direction that the draws get right costs no rounds; the length of a start is set by the quantities the draws get wrong. The form without burning: §29.10.
+- **What is left of the idea:** a slow direction that the draws get right costs no rounds; the length of a start is set by the quantities the draws get wrong. The form without burning: §29.10. Two starts far apart in the cold: §29.11.
 - *Limits:* no theorem says how close the draws are to the flat law. The joint density of a draw and its prices is known exactly, that of the draw alone only as an integral; the error of a large system can only be measured. Total cost is the worst quantity (up to 1 spread off with the plain leverages, 0.2 with the better weights). *Capacities much hotter than the dispatch:* the centre gives single capacities to 0.1–0.3 spreads, but random weights make sums over many capacities too narrow (§29.8).
 
 ## 29.1 The price function
@@ -266,3 +266,29 @@ Spreads 0.90 to 1.10 of the exact ones after the alternations, 8 to 9 steps per 
 - **From projected draws the exact rounds need longer:** total cost and gas are repaired in 10 to 30 rounds, but the contrast is still 0.4 to 0.7 off after 30 and 0.1 to 0.3 after 100.
 - **Price of the weights.** They must fit the walls. Exact ones per chain need many solves. One set for all chains, from a single random solve per chain and alternation, does nearly as well for the contrast (0.2 to 0.6 off after 4) and worse for the total cost (−0.5 to −1.2), which the first rounds repair: about 20 steps per alternation. In iterations of the cheap solver two to four alternations then cost what 40 to 80 rounds cost (estimate). *So it pays only where a store needs clearly more than that*, as the large pumped stores do at the optimal capacities (133 rounds).
 - *Limits:* one store without a grid. That errors of one sign add up over a large system (§29.9) holds here as well.
+
+## 29.11 Two starts far apart, in the cold
+Added 2026-12-25. Checks: `scripts/check_tilt_store.py` (one store, toy), `scripts/check_far_start.jl` (real 40 nodes × 24 h at $4\beta$, one run per start).
+
+**The need.** Two chains from one centre say nothing about the start (X27), and states far out from line draws are refused in the cold (X25b: 0 of 90 rounds). So the second chain starts at the centre of a *tilted* cost, $\beta c\cdot x-\theta\,g\cdot x$ with $g$ a slow quantity.
+
+**Three facts that fix the tilt.**
+1. *Tilt the quantity itself.* Let $x_\theta$ minimise $\beta c\cdot x-\theta g\cdot x-\sum_a w_a\log u_a(x)$. Then $\frac{d}{d\theta}\,g\cdot x_\theta=g^\top H^{-1}g>0$ with $H$ the Hessian there; for the mean under the tilted law it is $\mathrm{Var}_\theta(g\cdot x)\ge0$. So $\pm\theta$ put $g$ on opposite sides of the untilted value, always. For any other quantity nothing of the kind holds. *Example:* pushing a store towards full, or towards empty, all year shrinks its seasonal swing both times. One store: contrast −0.33 without tilt, +0.01 and −0.11 with the two signs; tilting the contrast itself: +0.24 and −0.59.
+2. *Strength.* To first order the mean of $g$ moves by $\theta\,\mathrm{Var}(g)$. For $D$ spreads: $\theta=D/\mathrm{sd}(g)$, for several $g_j$ $\theta=C^{-1}(D\,\mathrm{sd})$.
+3. *Why it is mild.* If $g$ is a sum over $T$ steps that are nearly independent, each step moves only $D/\sqrt T$ of its own spread: 0.26 for $D=5$, $T=365$. Such a state looks typical to every step, although the sum is far out.
+
+**On the real grid** (distances from the long-run mean in its spreads; Khyd, Kphs: seasonal contrasts of reservoirs and pumped stores; gas of one part of the grid minus the other, cuts 2, 3, 4, 12):
+
+| start | round 0 | round 50 | accepted, 1–50 |
+|---|---|---|---|
+| plain centre | 0.8, 0.0 / 0.2, −0.2, 0.0, −0.2 | 0.6, −0.1 / 0.6, −1.3, 0.7, −0.1 | 0.96 |
+| $D=5$, + | 6.2, 6.4 / 4.6, 4.2, 4.4, 3.6 | 1.4, 2.4 / 0.7, −1.2, 0.7, −0.1 | 0.96 |
+| $D=5$, − | −3.0, −5.9 / −4.1, −4.6, −4.3, −4.2 | −0.7, −2.3 / −0.2, −1.1, 1.0, −0.7 | 0.88 |
+| $D=10$, + | 12.8, 13.1 / 9.1, 8.6, 8.9, 7.4 | 1.8, 4.9 / 0.9, −1.1, 0.8, 0.0 | 0.96 |
+| $D=10$, − | −6.0, −11.0 / −8.1, −8.8, −8.4, −8.3 | −1.5, −5.3 / −0.4, −1.1, 0.8, −0.8 | 0.88 |
+
+- **All contrasts on opposite sides, rounds accepted as from the plain centre.** *Predictions, written before the run:* 3 to 8 spreads out on opposite sides for $D=5$ (70 %), at least 0.85 accepted (80 %), prices moved by less than 1 spread against the plain centre (75 %): right. A surcharge of 3 % moves the price contrast of the top cut by 5 spreads (50 %): wrong, below 1.
+- **The return from far away is as fast as the relaxation near the mean:** Kphs comes back with a time of 51 to 68 rounds ($D=10$, rounds 50 and 100, both sides); its correlation inside the long chains gives 56 to 64.
+- *The strength is not critical at this size.* 1 % and 3 % of the gas price on the top cut move the gas by 105 to 113 spreads, and 0.84 to 0.96 of rounds 1–50 are accepted. The tilt refused before had 30 %.
+- **Prices cannot be started apart this way.** Every tilt, also with the gas 110 spreads out, left the price contrasts within 1.2 spreads of their mean. They are nearly uncorrelated with all six contrasts (at most 0.12 in size). Their variance comes from steps in which the price switches between the gas price and near zero: half of it from 17 or 18 of 365 steps at 40 nodes, 29 to 40 at 76, 41 to 55 at 256; no step with shedding matters. What decides there is local to the step. For prices the evidence is the correlation time inside the chains and the agreement of two chains.
+- *Limits:* one size, one coldness, one run per start and side, the same random numbers in all runs (so the rows are not independent).
