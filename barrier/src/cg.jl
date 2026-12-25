@@ -166,8 +166,9 @@ end
 
 "The levels of the stores of one region: stores o+1 ... o+b of the order of `Cheap`, a cyclic chain with full blocks."
 struct RegionChain
-    o::Int; tree::TimeTree; H::Array{Float64,3}           # (store, store, step): energy of a unit of e(t) - e(t+1) when the step answers
-    M::Vector{Float64}; Lx::Vector{Float64}; dropped::Vector{Bool}; row::Vector{Float64}; v::Vector{Float64}; b::Matrix{Float64}      # b (store, step): work
+    o::Int; tree::TimeTree; H::Array{Float64,3}           # (store, store, step): energy of a unit of e(t) - e(t+1) when the step answers; with a ring its E, which `ring_factor!` makes of it in place
+    own::Matrix{Float64}                                  # (store, step): the diagonal of H, kept
+    Lx::Vector{Float64}; dropped::Vector{Bool}; row::Vector{Float64}; v::Vector{Float64}; b::Matrix{Float64}      # b (store, step): work
     ring::Union{Nothing,DenseRing}                        # large blocks: this factor; the tree then has the right b and T and nothing else
 end
 """
@@ -179,20 +180,24 @@ struct Coarse
     Z::Matrix{Float64}; lam::Matrix{Float64}              # (store, step): weights; energy of the own level limits
     G0::Array{Float64,3}; G1::Array{Float64,3}            # (store, zone, step): F_t Z_t, F_t Z_(t+1)
     E::Array{Float64,3}                                   # (zone, 3 zones, step): Z_t'F_t Z_t, Z_(t+1)'F_t Z_(t+1), Z_t'F_t Z_(t+1)
-    M::Vector{Float64}; Lx::Vector{Float64}; dropped::Vector{Bool}; row::Vector{Float64}; v::Vector{Float64}; scale::Matrix{Float64}      # scale (zone, step)
+    Lx::Vector{Float64}; dropped::Vector{Bool}; row::Vector{Float64}; v::Vector{Float64}; scale::Matrix{Float64}      # Lx: first the matrix, then its factor, in place; scale (zone, step)
     b::Matrix{Float64}; y::Matrix{Float64}; c::Matrix{Float64}      # work: right-hand side and answer (store, step), coefficients (zone, step)
     lost::Vector{Int}; time::Vector{Float64}
 end
+"Regions one after the other with at most NB stores together, or one larger one. rows: the coordinates that the half solves of them reach; most: numbers of `blocks!` for one step."
+struct Pack; regions::UnitRange{Int}; stores::UnitRange{Int}; rows::Vector{Int}; most::Int; end
 struct Cheap
     lp::LocalPlan; stores::Vector{Int}                    # order: region by region
     g::Vector{Vector{Tuple{Int,Float64}}}                 # per store: the change of the step's limits by one unit of e(t) - e(t+1)
     regions::Vector{RegionChain}
     shared::Vector{Vector{Tuple{Int,Int,Int,Float64}}}    # per region: stores i >= j, a limit that both change, the product of their changes
     rows::Vector{Vector{Int}}                             # per region: the coordinates its half solves reach (from the stores' nodes to the root of the elimination tree)
+    packs::Vector{Pack}                                   # regions that are solved together
     c::Matrix{Float64}                                    # (store, step)
-    V::Vector{Matrix{Float64}}; Z::Vector{Matrix{Float64}}      # per task: right-hand sides (NB, coordinates), answers (limits, stores)
+    V::Vector{Matrix{Float64}}; Z::Vector{Matrix{Float64}}      # per task: right-hand sides (NB, coordinates); answers (limits, stores), as many columns as were needed so far (`columns_of!`)
     twice::Vector{NTuple{3,Vector{Twice}}}                # per task: M, L and a row of a step (factor_twice!)
     Y::Vector{Matrix{Float64}}                            # per step: the answers (coordinates, stores) if it is one of the worst, else empty
+    spare::Vector{Matrix{Float64}}                        # of earlier rounds, for the next ones
     again::Vector{Int}                                    # this round: steps factored again, pivots of chains computed again, steps with Y, blocks from full answers
     time::Vector{Float64}                                 # seconds: factors of the steps, answers, factors of the chains
     coarse::Union{Nothing,Coarse}
@@ -218,17 +223,28 @@ function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int))
     lists = region isa Vector ? region : region == 0 ? [[q] for q in 1:ns] : [[q for i in p for q in 1:ns if sys.lines[q].node == nodes[i]] for p in parts]; stores = reduce(vcat, lists); sort(stores) == 1:ns || error("blocks: every store once"); g = Vector{Vector{Tuple{Int,Float64}}}(undef, ns)
     for G in lp.groups, (i, q) in enumerate(G.stores); g[q] = G.g[i]; end
     full(b) = b >= dense && lp.T >= 5; small = TimeTree(1, lp.T); hollow(b) = TimeTree(b, lp.T, small.S, Int[], Int[], Int[], Int[], zeros(Int, 0, 0, 0), zeros(Int, 0, 0, 0)); trees = Dict(b => full(b) ? hollow(b) : TimeTree(b, lp.T) for b in unique(length.(lists))); at = cumsum([0; length.(lists)])
-    regions = [(K = trees[length(l)]; nl = full(length(l)) ? 0 : length(K.S.Li); n = length(K.t); RegionChain(at[i], K, zeros(length(l), length(l), lp.T), zeros(nl), zeros(nl), zeros(Bool, n), zeros(n), zeros(n), zeros(length(l), lp.T), full(length(l)) ? DenseRing(length(l), lp.T) : nothing)) for (i, l) in enumerate(lists)]
+    regions = [(K = trees[length(l)]; nl = full(length(l)) ? 0 : length(K.S.Li); n = length(K.t); A = full(length(l)) ? DenseRing(length(l), lp.T) : nothing; RegionChain(at[i], K, A === nothing ? zeros(length(l), length(l), lp.T) : A.E, zeros(length(l), lp.T), zeros(nl), zeros(Bool, n), zeros(n), zeros(n), zeros(length(l), lp.T), A)) for (i, l) in enumerate(lists)]
     shared = [(D = [Dict(g[stores[Q.o+i]]) for i in 1:Q.tree.b]; [(i, j, a, h * D[j][a]) for i in 1:Q.tree.b for (a, h) in g[stores[Q.o+i]] for j in 1:i if haskey(D[j], a)]) for Q in regions]
     rows = [reached(st, m0, g[stores[Q.o+1:Q.o+Q.tree.b]]) for Q in regions]
-    coarse = nothing
+    packs = pack_regions(regions, rows); coarse = nothing
     if zones > 0
         lab = parts_by_hops(float(hop[nodes, nodes]), [count(S -> S.node == v, sys.lines) for v in nodes], zones); k = maximum(lab); 2k <= ns || error("zones: at least two stores per zone"); J = haskey(trees, k) && !full(k) ? trees[k] : TimeTree(k, lp.T); nl = length(J.S.Li); l = length(J.t); a(d...) = zeros(d..., lp.T)
-        coarse = Coarse(k, [lab[searchsortedfirst(nodes, sys.lines[q].node)] for q in stores], J, a(ns), a(ns), a(ns, k), a(ns, k), a(k, 3k), zeros(nl), zeros(nl), zeros(Bool, l), zeros(l), zeros(l), a(k), a(ns), a(ns), a(k), [0], [0.0])
+        coarse = Coarse(k, [lab[searchsortedfirst(nodes, sys.lines[q].node)] for q in stores], J, a(ns), a(ns), a(ns, k), a(ns, k), a(k, 3k), zeros(nl), zeros(Bool, l), zeros(l), zeros(l), a(k), a(ns), a(ns), a(k), [0], [0.0])
     end
-    like === nothing || return Cheap(lp, stores, g[stores], regions, shared, rows, like.c, like.V, like.Z, like.twice, like.Y, zeros(Int, 4), zeros(3), coarse)
-    return Cheap(lp, stores, g[stores], regions, shared, rows, zeros(ns, lp.T), [zeros(NB, lp.nx) for _ in 1:C.ntask], [zeros(lp.mx, ns) for _ in 1:C.ntask], [(l = length(st.S.Li); Tuple(fill(Twice(0.0), k) for k in (l, l, lp.nx))) for _ in 1:C.ntask], [zeros(0, 0) for _ in 1:lp.T], zeros(Int, 4), zeros(3), coarse)
+    like === nothing || return Cheap(lp, stores, g[stores], regions, shared, rows, packs, like.c, like.V, like.Z, like.twice, like.Y, like.spare, zeros(Int, 4), zeros(3), coarse)
+    return Cheap(lp, stores, g[stores], regions, shared, rows, packs, zeros(ns, lp.T), [zeros(NB, lp.nx) for _ in 1:C.ntask], [zeros(lp.mx, 0) for _ in 1:C.ntask], [(l = length(st.S.Li); Tuple(fill(Twice(0.0), k) for k in (l, l, lp.nx))) for _ in 1:C.ntask], [NOTHING for _ in 1:lp.T], Matrix{Float64}[], zeros(Int, 4), zeros(3), coarse)
 end
+const NOTHING = zeros(0, 0)
+function pack_regions(regions, rows)
+    packs = Pack[]; i = 1; b(j) = regions[j].tree.b
+    while i <= length(regions)
+        j = i; n = b(i); while j < length(regions) && n + b(j + 1) <= NB; j += 1; n += b(j); end
+        push!(packs, Pack(i:j, regions[i].o+1:regions[i].o+n, i == j ? rows[i] : sort!(unique(reduce(vcat, rows[i:j]))), sum(length(rows[q]) * b(q) for q in i:j))); i = j + 1
+    end
+    return packs
+end
+"the task's answers with room for n columns; memory grows to what is used, not to all stores"
+columns_of!(K::Cheap, z, n) = (size(K.Z[z], 2) < n && (K.Z[z] = zeros(K.lp.mx, n)); K.Z[z])
 
 "coordinates of the step that L^-1 A'Wg can be nonzero at, for the stores with changes gs"
 function reached(st, m0, gs)
@@ -236,6 +252,14 @@ function reached(st, m0, gs)
     for j in eachindex(on); on[j] && for p in st.S.Lp[j]+1:st.S.Lp[j+1]-1; on[st.S.Li[p]] = true; end; end; return findall(on)
 end
 
+"The forward half for NB right-hand sides, V <- V L^-T, that is zero but at the coordinates `rows` (with all that L^-1 reaches from there)"
+function half_block!(V, S::Symbolic, Lx, rows)
+    @inbounds for j in rows
+        o = NB * (j - 1); d = 1 / Lx[S.Lp[j]]; Base.Cartesian.@nexprs 8 q -> (s_q = V[o+q] * d; V[o+q] = s_q)
+        for p in S.Lp[j]+1:S.Lp[j+1]-1; l = -Lx[p]; i = NB * (S.Li[p] - 1); Base.Cartesian.@nexprs 8 q -> (V[i+q] = muladd(l, s_q, V[i+q])); end
+    end
+    return V
+end
 "NB right-hand sides at once, columns with zeros only left out: V <- V (L L')^-1; half: V <- V L^-T, the forward half"
 function solve_block!(V, S::Symbolic, Lx; half=false)
     @inbounds begin
@@ -253,21 +277,21 @@ function solve_block!(V, S::Symbolic, Lx; half=false)
     return V
 end
 
-"Answers of step t to the stores `who`, times sqrt(W), into Z (limits, stores); L: the factor of the step. A step with Y: all stores."
+"Answers of step t to the stores `who`, times sqrt(W): (limits, stores who), in the memory of Z if that is large enough. A step with Y: these stores' part of Y is made too."
 function answers!(Z, V, K::Cheap, C::Chain, t, who=1:length(K.stores))
-    st = K.lp.step; S = st.S; Lx = (C.loc::Local).steps[t].Lx; nx, m0 = K.lp.nx, length(st.a0); ou = (t - 1) * K.lp.mx; ns = last(who); fill!(view(Z, :, who), 0.0); Y = K.Y[t]; worst = !isempty(Y)
-    @inbounds for q0 in first(who)-1:NB:ns-1
+    st = K.lp.step; S = st.S; Lx = (C.loc::Local).steps[t].Lx; nx, m0 = K.lp.nx, length(st.a0); ou = (t - 1) * K.lp.mx; from = first(who) - 1; ns = length(who); size(Z, 2) >= ns || (Z = zeros(K.lp.mx, ns)); Z = view(Z, :, 1:ns); fill!(Z, 0.0); Y = K.Y[t]; worst = !isempty(Y)      # from + q0 + q: the store
+    @inbounds for q0 in 0:NB:ns-1
         nq = min(NB, ns - q0); fill!(V, 0.0)
-        for q in 1:nq, (a, g) in K.g[q0+q]; a <= m0 || continue; h = C.r[ou+a]^2 / C.q[ou+a] * g; for z in st.Ap[a]:st.Ap[a+1]-1; V[q, st.Ai[z]] -= h * st.Av[z]; end; end
+        for q in 1:nq, (a, g) in K.g[from+q0+q]; a <= m0 || continue; h = C.r[ou+a]^2 / C.q[ou+a] * g; for z in st.Ap[a]:st.Ap[a+1]-1; V[q, st.Ai[z]] -= h * st.Av[z]; end; end
         solve_block!(V, S, Lx)
         if worst                                          # once more with the forces that are left: small numbers, no digits lost
-            for q in 1:nq, i in 1:nx; Y[i, q0+q] = V[q, i]; end; fill!(V, 0.0)
+            for q in 1:nq, i in 1:nx; Y[i, from+q0+q] = V[q, i]; end; fill!(V, 0.0)
             for q in 1:nq
-                for a in 1:m0; e = 0.0; for z in st.Ap[a]:st.Ap[a+1]-1; e += st.Av[z] * Y[st.Ai[z], q0+q]; end; Z[a, q0+q] = e; end; for (a, g) in K.g[q0+q]; Z[a, q0+q] += g; end
+                for a in 1:m0; e = 0.0; for z in st.Ap[a]:st.Ap[a+1]-1; e += st.Av[z] * Y[st.Ai[z], from+q0+q]; end; Z[a, q0+q] = e; end; for (a, g) in K.g[from+q0+q]; Z[a, q0+q] += g; end
                 for a in 1:m0; h = C.r[ou+a]^2 / C.q[ou+a] * Z[a, q0+q]; Z[a, q0+q] = 0.0; for z in st.Ap[a]:st.Ap[a+1]-1; V[q, st.Ai[z]] -= h * st.Av[z]; end; end
                 for a in m0+1:size(Z, 1); Z[a, q0+q] = 0.0; end
             end
-            solve_block!(V, S, Lx); for q in 1:nq, i in 1:nx; V[q, i] = Y[i, q0+q] += V[q, i]; end
+            solve_block!(V, S, Lx); for q in 1:nq, i in 1:nx; V[q, i] = Y[i, from+q0+q] += V[q, i]; end
         end
         for a in 1:m0
             Base.Cartesian.@nexprs 8 q -> (s_q = 0.0)
@@ -275,7 +299,7 @@ function answers!(Z, V, K::Cheap, C::Chain, t, who=1:length(K.stores))
             Base.Cartesian.@nexprs 8 q -> (q <= nq && (Z[a, q0+q] = s_q))
         end
         for q in 1:nq
-            for (a, g) in K.g[q0+q]; Z[a, q0+q] += g; end
+            for (a, g) in K.g[from+q0+q]; Z[a, q0+q] += g; end
             @simd for a in axes(Z, 1); Z[a, q0+q] *= C.r[ou+a] / sqrt(C.q[ou+a]); end
         end
     end
@@ -285,27 +309,38 @@ end
 """
 The blocks of step t by the forward half of the solve only: energy of a level change = g'Wg - |L^-1 A'Wg|^2 (g: change of the limits, coordinates held), without the answers
 on all limits, which cost ten times as much. Digits are lost where the step answers with nearly all of g'Wg: a block with a Cholesky pivot below LOSS g'Wg comes from the
-full answers instead, as a sum of squares; a step with Y as a whole. B: (coordinates reached, stores), kept in the memory of Z. Returns the number of blocks from full answers.
+full answers instead, as a sum of squares; a step with Y as a whole. Z, V: any memory (V: (NB, coordinates)); room(n): memory for n full answers, seldom needed. Returns the number of blocks from full answers.
 """
-function blocks!(Z, V, K::Cheap, C::Chain, t)
-    st = K.lp.step; Lx = (C.loc::Local).steps[t].Lx; nx, m0 = K.lp.nx, length(st.a0); ou = (t - 1) * K.lp.mx; ns = length(K.stores); worst = !isempty(K.Y[t]); again = 0
-    if !worst
-        B = reshape(view(Z, 1:nx*ns), nx, ns)
-        @inbounds for (Q, rows) in zip(K.regions, K.rows), q0 in Q.o:NB:Q.o+Q.tree.b-1
-            nq = min(NB, Q.o + Q.tree.b - q0); fill!(V, 0.0)
+function blocks!(Z, V, K::Cheap, C::Chain, t; room=n -> zeros(K.lp.mx, n))
+    st = K.lp.step; Lx = (C.loc::Local).steps[t].Lx; m0 = length(st.a0); ou = (t - 1) * K.lp.mx; worst = !isempty(K.Y[t]); again = 0
+    if worst
+        for P in K.packs; Y = answers!(room(length(P.stores)), V, K, C, t, P.stores); for Q in view(K.regions, P.regions); y = view(Y, :, Q.o+2-first(P.stores):Q.o+Q.tree.b+1-first(P.stores)); mul!(view(Q.H, :, :, t), y', y); again += 1; end; end
+        return again
+    end
+    fill!(V, 0.0); most = maximum(P -> P.most, K.packs); length(Z) >= most || (Z = zeros(most, 1)); B = vec(Z)      # per region (coordinates reached, stores), one after the other
+    for P in K.packs
+        o1 = first(P.stores) - 1
+        @inbounds for q0 in o1:NB:last(P.stores)-1
+            nq = min(NB, last(P.stores) - q0)
             for q in 1:nq, (a, g) in K.g[q0+q]; a <= m0 || continue; h = C.r[ou+a]^2 / C.q[ou+a] * g; for z in st.Ap[a]:st.Ap[a+1]-1; V[q, st.Ai[z]] += h * st.Av[z]; end; end
-            solve_block!(V, st.S, Lx; half=true); for q in 1:nq, (i, j) in enumerate(rows); B[i, q0+q] = V[q, j]; end
+            half_block!(V, st.S, Lx, P.rows); at = 0
+            for i in P.regions                            # the stores of the pack that are in this batch: column c of region i
+                Q = K.regions[i]; rows = K.rows[i]; n = length(rows)
+                for c in max(1, q0 + 1 - Q.o):min(Q.tree.b, q0 + nq - Q.o); q = Q.o + c - q0; e = at + (c - 1) * n; for z in 1:n; B[e+z] = V[q, rows[z]]; end; end; at += n * Q.tree.b
+            end
+            for j in P.rows; o = NB * (j - 1); Base.Cartesian.@nexprs 8 q -> (V[o+q] = 0.0); end
         end
-        for (Q, S, rows) in zip(K.regions, K.shared, K.rows)
-            b = Q.tree.b; H = view(Q.H, :, :, t); Y = view(B, 1:length(rows), Q.o+1:Q.o+b); mul!(H, Y', Y); gg = zeros(b); H .*= -1
-            @inbounds for (i, j, a, g) in S; e = C.r[ou+a]^2 / C.q[ou+a] * g; H[i, j] += e; i == j ? (gg[i] += e) : (H[j, i] += e); end
-            sound(H, gg) || (H[1, 1] = NaN)               # marked; its answers would overwrite B
+        at = 0
+        for i in P.regions
+            Q = K.regions[i]; S = K.shared[i]; b = Q.tree.b; n = length(K.rows[i]); H = view(Q.H, :, :, t); Y = reshape(view(B, at+1:at+n*b), n, b); mul!(H, Y', Y); at += n * b; H .*= -1
+            if b == 1; gg = 0.0; @inbounds for (_, _, a, g) in S; e = C.r[ou+a]^2 / C.q[ou+a] * g; H[1, 1] += e; gg += e; end; H[1, 1] > LOSS * gg || (H[1, 1] = NaN)
+            else
+                gg = zeros(b); @inbounds for (i, j, a, g) in S; e = C.r[ou+a]^2 / C.q[ou+a] * g; H[i, j] += e; i == j ? (gg[i] += e) : (H[j, i] += e); end
+                sound(H, gg) || (H[1, 1] = NaN)           # marked; its answers would overwrite B
+            end
         end
     end
-    for Q in K.regions
-        H = view(Q.H, :, :, t); worst && Q.o == 0 && answers!(Z, V, K, C, t); (worst || isnan(H[1, 1])) || continue
-        who = Q.o+1:Q.o+Q.tree.b; worst || answers!(Z, V, K, C, t, who); Y = view(Z, :, who); mul!(H, Y', Y); again += 1
-    end
+    for Q in K.regions; H = view(Q.H, :, :, t); isnan(H[1, 1]) || continue; Y = answers!(room(Q.tree.b), V, K, C, t, Q.o+1:Q.o+Q.tree.b); mul!(H, Y', Y); again += 1; end
     return again
 end
 # 1e-9: about seven digits are left in the smallest pivot, plenty for a preconditioner. With 1e-6 most blocks of a cold system with free capacities came from the full answers (capacity.jl, 256 nodes at
@@ -323,14 +358,16 @@ end
 
 "The preconditioner of this round, from rho alone. walls: k rho^2 of the kinks' walls (store of the polytope, step). Returns the pivots lost."
 function setup!(K::Cheap, C::Chain, walls)
-    L = C.loc::Local; lp = K.lp; T = lp.T; st = lp.step; n1, n3 = zeros(Int, T), zeros(Int, T); nt = min(C.ntask, T); fill!(K.time, 0.0); n2 = [zeros(Int, 2) for _ in K.regions]
+    L = C.loc::Local; lp = K.lp; T = lp.T; st = lp.step; n1, n3 = zeros(Int, T), zeros(Int, T); nt = min(C.ntask, T); fill!(K.time, 0.0); n2 = [zeros(Int, 2) for _ in K.regions]; one_ = ReentrantLock()
+    for t in 1:T; isempty(K.Y[t]) || (push!(K.spare, K.Y[t]); K.Y[t] = NOTHING); end; most = maximum(P -> P.most, K.packs)
     K.time[1] += @elapsed run_chunks(nt, T) do t, z; D = L.steps[t]; B = L.pool[z]; D.Mx = B.Mx; assemble!(D)
         D.lost = factor_rows!(st.S, D.Mx, D.Lx, D.dropped, 1:lp.nx, B.rows[1])
         small = minimum(j -> D.dropped[j] ? 0.0 : D.Lx[st.S.Lp[j]]^2 / D.Mx[st.S.Lp[j]], 1:lp.nx)
-        small < 1e-9 && (n1[t] = 1; D.lost = factor_twice!(st, D.r, D.q, D.Lx, D.dropped, K.twice[z]...)); K.Y[t] = small < 1e-12 ? zeros(lp.nx, length(K.stores)) : zeros(0, 0)
+        small < 1e-9 && (n1[t] = 1; D.lost = factor_twice!(st, D.r, D.q, D.Lx, D.dropped, K.twice[z]...)); small < 1e-12 && (K.Y[t] = lock(() -> isempty(K.spare) ? zeros(lp.nx, length(K.stores)) : pop!(K.spare), one_))
     end
     K.time[2] += @elapsed run_chunks(nt, T) do t, z
-        n3[t] = blocks!(K.Z[z], K.V[z], K, C, t); isempty(walls) || for R in K.regions, i in 1:R.tree.b; R.H[i, i, t] += walls[K.stores[R.o+i], t]; end
+        n3[t] = blocks!(columns_of!(K, z, cld(most, lp.mx)), K.V[z], K, C, t; room=n -> columns_of!(K, z, n)); isempty(walls) || for R in K.regions, i in 1:R.tree.b; R.H[i, i, t] += walls[K.stores[R.o+i], t]; end
+        for R in K.regions, i in 1:R.tree.b; R.own[i, t] = R.H[i, i, t]; end
     end
     K.time[3] += @elapsed begin
         few = findall(R -> R.ring === nothing, K.regions); run_chunks(min(C.ntask, length(few)), length(few)) do j, _; i = few[j]; n2[i] .= region_factor!(K, C, K.regions[i]); end
@@ -342,13 +379,14 @@ end
 function ring_factor!(K::Cheap, C::Chain, R::RegionChain)
     A = R.ring; H = R.H; T, b = A.T, A.b
     run_chunks(min(C.ntask, T), T) do t, _
-        s = t == 1 ? T : t - 1; @inbounds for j in 1:b, i in 1:b; A.D[i, j, t] = H[i, j, t] + H[i, j, s]; A.E[i, j, t] = -H[i, j, t]; end
+        s = t == 1 ? T : t - 1; @inbounds for j in 1:b, i in 1:b; A.D[i, j, t] = H[i, j, t] + H[i, j, s]; end
         @inbounds for i in 1:b; a = limit_at(K.lp, K.stores[R.o+i], t); A.D[i, i, t] += C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]; end
     end
+    run_chunks(min(C.ntask, T), T) do t, _; @inbounds for j in 1:b, i in 1:b; A.E[i, j, t] = -H[i, j, t]; end; end      # H is E
     return factor!(A, C.ntask)
 end
 function region_factor!(K::Cheap, C::Chain, R::RegionChain)
-    J = R.tree; T, b, H, M = J.T, J.b, R.H, R.M; fill!(M, 0.0)
+    J = R.tree; T, b, H, M = J.T, J.b, R.H, R.Lx; fill!(M, 0.0)      # factored in place: a row reads its part of M before it writes, and entries of finished columns only where `dropped` says to
     @inbounds for t in 1:T
         s = t == 1 ? T : t - 1
         for i in 1:b
@@ -374,11 +412,11 @@ function setup!(B::Coarse, K::Cheap, C::Chain, walls)
     lp = K.lp; st = lp.step; T, r, J = lp.T, B.r, B.tree; ns = length(K.stores); m0 = length(st.a0); nt = min(C.ntask, T); before(t) = t == 1 ? T : t - 1; wall(q, t) = isempty(walls) ? 0.0 : walls[K.stores[q], t]
     @inbounds for t in 1:T, q in 1:ns; a = limit_at(lp, K.stores[q], t); B.lam[q, t] = C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]; end
     run_chunks(nt, T) do t, _
-        for R in K.regions, i in 1:R.tree.b; q = R.o + i; B.Z[q, t] = 1 / (R.H[i, i, t] + R.H[i, i, before(t)] + B.lam[q, t]); end
+        for R in K.regions, i in 1:R.tree.b; q = R.o + i; B.Z[q, t] = 1 / (R.own[i, t] + R.own[i, before(t)] + B.lam[q, t]); end
         top = zeros(r); for q in 1:ns; top[B.zone[q]] = max(top[B.zone[q]], B.Z[q, t]); end; for q in 1:ns; B.Z[q, t] /= top[B.zone[q]]; end
     end
     run_chunks(nt, T) do t, z
-        u = t == T ? 1 : t + 1; ou = (t - 1) * lp.mx; V = K.V[z]; U = view(K.Z[z], :, 1:2r); fill!(U, 0.0); Lx = (C.loc::Local).steps[t].Lx; Y = K.Y[t]
+        u = t == T ? 1 : t + 1; ou = (t - 1) * lp.mx; V = K.V[z]; U = view(columns_of!(K, z, 2r), :, 1:2r); fill!(U, 0.0); Lx = (C.loc::Local).steps[t].Lx; Y = K.Y[t]
         @inbounds for q in 1:ns, (a, g) in K.g[q]; U[a, B.zone[q]] += g * B.Z[q, t]; U[a, r+B.zone[q]] += g * B.Z[q, u]; end
         @inbounds for j0 in 0:NB:2r-1
             nj = min(NB, 2r - j0); fill!(V, 0.0)
@@ -397,13 +435,13 @@ function setup!(B::Coarse, K::Cheap, C::Chain, walls)
         end
     end
     @inbounds for t in 1:T, j in 1:r; B.scale[j, t] = B.E[j, j, t] + B.E[j, r+j, before(t)]; end
-    @inbounds for t in 1:T, q in 1:ns; B.scale[B.zone[q], t] += B.lam[q, t] * B.Z[q, t]^2; end; B.scale .= 1 ./ sqrt.(B.scale); fill!(B.M, 0.0)
+    @inbounds for t in 1:T, q in 1:ns; B.scale[B.zone[q], t] += B.lam[q, t] * B.Z[q, t]^2; end; B.scale .= 1 ./ sqrt.(B.scale); M = B.Lx; fill!(M, 0.0)
     @inbounds for t in 1:T
         u = t == T ? 1 : t + 1
-        for i in 1:r; for p in 1:i-1; B.M[J.own[i, p, t]] = (B.E[i, p, t] + B.E[i, r+p, before(t)]) * B.scale[i, t] * B.scale[p, t]; end; B.M[J.own[i, i, t]] = 1 + 1e-10; end
-        for p in 1:r, i in 1:r; B.M[J.next[i, p, t]] = -B.E[i, 2r+p, t] * B.scale[i, t] * B.scale[p, u]; end
+        for i in 1:r; for p in 1:i-1; M[J.own[i, p, t]] = (B.E[i, p, t] + B.E[i, r+p, before(t)]) * B.scale[i, t] * B.scale[p, t]; end; M[J.own[i, i, t]] = 1 + 1e-10; end
+        for p in 1:r, i in 1:r; M[J.next[i, p, t]] = -B.E[i, 2r+p, t] * B.scale[i, t] * B.scale[p, u]; end
     end
-    B.lost[1] = factor_rows!(J.S, B.M, B.Lx, B.dropped, eachindex(J.t), B.row); return B
+    B.lost[1] = factor_rows!(J.S, M, M, B.dropped, eachindex(J.t), B.row); return B
 end
 "y <- y + Q (b - S y) on the levels, b and y in B.b and B.y"
 function correct!(B::Coarse, nt)
@@ -462,31 +500,33 @@ end
 """
 How strongly the stores hang together in the steps `which`, with the present factors (after `setup!`): the largest over the steps of -log(1 - c^2) / 2, c = F_ij / sqrt((F_ii + l_i) (F_jj + l_j)),
 F the energy of all stores' level changes in the step (walls on the diagonal), l_i the energy of store i's own two level limits at the start of the step. The worst step decides, not the mean: the slow
-directions are exchanges of water in one to three steps of the year (X26). Order: sys.lines. Kept: one matrix (store, store) per task. Work: (limits of a step) x stores^2 per step, N^3 T in all.
-half: off the diagonal F = g'Wg - |L^-1 A'Wg|^2 by half solves (`half_energies`), the diagonal from the blocks of this round, which are safe: a fraction of the work; the digits it loses do not matter for a choice.
+directions are exchanges of water in one to three steps of the year (X26). Order: sys.lines. Kept: one matrix (store, store), and two for each of the tasks at work. Work: (limits of a step) x stores^2 per step, N^3 T in all.
+half: off the diagonal F = g'Wg - |L^-1 A'Wg|^2 by half solves (`half_energies!`), the diagonal from the blocks of this round, which are safe: a fraction of the work; the digits it loses do not matter for a choice.
 """
 function coupling(K::Cheap, C::Chain, walls, which=1:K.lp.T; half=false)
-    ns = length(K.stores); nt = min(C.ntask, length(which)); A = [zeros(ns, ns) for _ in 1:nt]
-    touch = half ? limit_users(K) : nothing; own = half ? own_energies(K) : zeros(0, 0)
+    ns = length(K.stores); nt = clamp(fld(SPARE, 8ns * (ns + (half ? K.lp.nx : K.lp.mx + ns))), 1, min(C.ntask, length(which))); M = zeros(ns, ns); one_ = ReentrantLock()
+    touch = half ? limit_users(K) : nothing; own = half ? own_energies(K) : zeros(0, 0); Fs = [zeros(ns, ns) for _ in 1:nt]; Bs = [zeros(half ? K.lp.nx : K.lp.mx, ns) for _ in 1:nt]
     run_chunks(nt, length(which)) do j, z
-        t = which[j]; F = half ? half_energies(K, C, t, z, touch) : (Z = answers!(K.Z[z], K.V[z], K, C, t); Z'Z); half && for i in 1:ns; F[i, i] = own[i, t] - (isempty(walls) ? 0.0 : walls[K.stores[i], t]); end; d = [(a = limit_at(K.lp, q, t); w = isempty(walls) ? 0.0 : walls[q, t]; F[i, i] + w + C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]) for (i, q) in enumerate(K.stores)]
-        B = A[z]; @inbounds for q in 1:ns, i in 1:q-1; B[i, q] = max(B[i, q], -log(max(1 - F[i, q]^2 / (d[i] * d[q]), 1e-8)) / 2); end
+        t = which[j]; F = half ? half_energies!(Fs[z], Bs[z], K, C, t, z, touch) : (Z = answers!(Bs[z], K.V[z], K, C, t); mul!(Fs[z], Z', Z)); half && for i in 1:ns; F[i, i] = own[i, t] - (isempty(walls) ? 0.0 : walls[K.stores[i], t]); end; d = [(a = limit_at(K.lp, q, t); w = isempty(walls) ? 0.0 : walls[q, t]; F[i, i] + w + C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]) for (i, q) in enumerate(K.stores)]
+        @inbounds for q in 1:ns, i in 1:q-1; F[i, q] = -log(max(1 - F[i, q]^2 / (d[i] * d[q]), 1e-8)) / 2; end; lock(() -> largest!(M, F), one_)
     end
-    M = zeros(ns, ns); for B in A; M .= max.(M, B); end; D = zeros(ns, ns); D[K.stores, K.stores] .= M .+ M'; return D
+    D = zeros(ns, ns); for q in 1:ns, i in 1:q-1; D[K.stores[i], K.stores[q]] = D[K.stores[q], K.stores[i]] = M[i, q]; end; return D
 end
+largest!(M, F) = @inbounds for q in axes(M, 2), i in 1:q-1; M[i, q] = max(M[i, q], F[i, q]); end
+const SPARE = 8 * 10^9                                    # bytes that the tasks of `coupling` may take together: at thousands of stores fewer tasks, the same result
 "per limit of a step that stores change: these stores and their changes"
 limit_users(K::Cheap) = (D = Dict{Int,Vector{Tuple{Int,Float64}}}(); for (q, g) in enumerate(K.g), (a, h) in g; push!(get!(D, a, Tuple{Int,Float64}[]), (q, h)); end; D)
 "energy of the level change of every store alone, walls included (store, step), from the blocks; order: K.stores"
-own_energies(K::Cheap) = (E = zeros(length(K.stores), K.lp.T); for R in K.regions, t in axes(E, 2), i in 1:R.tree.b; E[R.o+i, t] = R.H[i, i, t]; end; E)
+own_energies(K::Cheap) = (E = zeros(length(K.stores), K.lp.T); for R in K.regions, t in axes(E, 2), i in 1:R.tree.b; E[R.o+i, t] = R.own[i, t]; end; E)
 "energies of all stores' level changes in step t, upper triangle only, by the forward half of the solves (as in `blocks!`); z: the task"
-function half_energies(K::Cheap, C::Chain, t, z, touch)
-    st = K.lp.step; Lx = (C.loc::Local).steps[t].Lx; nx, m0 = K.lp.nx, length(st.a0); ou = (t - 1) * K.lp.mx; ns = length(K.stores); V = K.V[z]; B = reshape(view(K.Z[z], 1:nx*ns), nx, ns)
+function half_energies!(F, B, K::Cheap, C::Chain, t, z, touch)
+    st = K.lp.step; Lx = (C.loc::Local).steps[t].Lx; nx, m0 = K.lp.nx, length(st.a0); ou = (t - 1) * K.lp.mx; ns = length(K.stores); V = K.V[z]
     @inbounds for q0 in 0:NB:ns-1
         nq = min(NB, ns - q0); fill!(V, 0.0)
         for q in 1:nq, (a, g) in K.g[q0+q]; a <= m0 || continue; h = C.r[ou+a]^2 / C.q[ou+a] * g; for y in st.Ap[a]:st.Ap[a+1]-1; V[q, st.Ai[y]] += h * st.Av[y]; end; end
         solve_block!(V, st.S, Lx; half=true); for i in 1:nx, q in 1:nq; B[i, q0+q] = V[q, i]; end
     end
-    F = zeros(ns, ns); BLAS.syrk!('U', 'T', -1.0, B, 0.0, F)
+    fill!(F, 0.0); BLAS.syrk!('U', 'T', -1.0, B, 0.0, F)
     @inbounds for (a, users) in touch, (i, g) in users, (j, h) in users; i <= j && (F[i, j] += C.r[ou+a]^2 / C.q[ou+a] * g * h); end
     return F
 end
@@ -534,7 +574,7 @@ region (only with the present factors). In the metric of the blocks.
 function step_numbers(K::Cheap, C::Chain, walls, which)
     out = zeros(2, length(which))
     run_chunks(min(C.ntask, length(which)), length(which)) do j, z
-        t = which[j]; Z = answers!(K.Z[z], K.V[z], K, C, t); F = Symmetric(Z'Z + Diagonal(isempty(walls) ? zeros(length(K.stores)) : walls[K.stores, t])); B = zeros(size(F))
+        t = which[j]; Z = answers!(columns_of!(K, z, length(K.stores)), K.V[z], K, C, t); F = Symmetric(Z'Z + Diagonal(isempty(walls) ? zeros(length(K.stores)) : walls[K.stores, t])); B = zeros(size(F))
         for R in K.regions; i = R.o+1:R.o+R.tree.b; B[i, i] .= F[i, i]; end
         s = Diagonal(1 ./ sqrt.(diag(F))); e = eigvals(Symmetric(s * F * s), Symmetric(s * B * s)); out[:, j] .= (1 / max(e[1], 1e-300), e[end])
     end

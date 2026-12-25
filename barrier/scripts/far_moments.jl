@@ -297,7 +297,7 @@ function check()
     println("1. Directions. One region of all 40 nodes with all coordinates as followers against `answer!` of the sampler, largest difference over the largest entry, 5 steps")
     S = setup("n40"; regionsize=1000, reach=99); C = state(S, 1); L = C.loc; e = zeros(2); G = S.regions[1]; wh = whereN(S, G); nR = S.lp.mx; m0 = length(S.lp.step.a0)
     for t in (1, 80, 170, 260, 350), g in S.lp.groups
-        BR.answer!(C, L, g, t, L.scratch[1]); (A,), w, r = respond(S, C, G, t, (2,)); ng = length(g.stores)
+        BR.room!(L); BR.answer!(C, L, g, t, L.scratch[1]); (A,), w, r = respond(S, C, G, t, (2,)); ng = length(g.stores)
         for n in g.nodes; i = findfirst(==(n.node), S.nodes[G.v]); _, Z, _, H, _ = store_part(S, G, wh, A, w, r, i); o = n.o+1:n.o+n.tree.b
             for (p, q) in enumerate(o); z = L.Z[nR*(ng*(t-1)+q-1).+G.N]; e[1] = max(e[1], maximum(abs, z .- Z[:, p]) / maximum(abs, z)); end
             h = L.H[o, o, t]; d = sqrt.(diag(h)); e[2] = max(e[2], maximum(abs, (h .- H) ./ d ./ d')); end

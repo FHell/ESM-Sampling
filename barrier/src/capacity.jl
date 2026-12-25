@@ -99,10 +99,10 @@ at(prof, t) = isempty(prof) ? 1.0 : prof[t]
 function joint_block!(V::Joint, B::CapBlock, t, X)
     C, lp = V.C, V.K.lp; st = lp.step; m0, nx = length(st.a0), lp.nx; ou = (t - 1) * lp.mx; Lx = (C.loc::Local).steps[t].Lx; F = view(B.F, :, :, t); nc = length(B.g); b = nc - length(B.who); worst = !isempty(V.K.Y[t]); h(a) = @inbounds C.r[ou+a]^2 / C.q[ou+a]
     if !worst
-        Z = zeros(length(B.rows), nc); gg = zeros(nc)
+        Z = zeros(length(B.rows), nc); gg = zeros(nc); fill!(X, 0.0)
         @inbounds for q0 in 0:NB:nc-1
-            nq = min(NB, nc - q0); fill!(X, 0.0); for q in 1:nq, (a, g) in B.g[q0+q]; a <= m0 || continue; e = h(a) * g; for z in st.Ap[a]:st.Ap[a+1]-1; X[q, st.Ai[z]] += e * st.Av[z]; end; end
-            solve_block!(X, st.S, Lx; half=true); for q in 1:nq, (i, j) in enumerate(B.rows); Z[i, q0+q] = X[q, j]; end
+            nq = min(NB, nc - q0); for q in 1:nq, (a, g) in B.g[q0+q]; a <= m0 || continue; e = h(a) * g; for z in st.Ap[a]:st.Ap[a+1]-1; X[q, st.Ai[z]] += e * st.Av[z]; end; end
+            half_block!(X, st.S, Lx, B.rows); for (i, j) in enumerate(B.rows); for q in 1:nq; Z[i, q0+q] = X[q, j]; end; for q in 1:NB; X[q, j] = 0.0; end; end
         end
         mul!(F, Z', Z); F .*= -1; for (i, j, a, g) in B.shared; e = h(a) * g; F[i, j] += e; i == j ? (gg[i] += e) : (F[j, i] += e); end
         sound(F, gg) && return false

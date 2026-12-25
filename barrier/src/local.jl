@@ -195,14 +195,15 @@ mutable struct Local <: Directions
     moved::Matrix{Float64}                                # (store, step): sum of the draws in units of d, for the followers' coordinates
     roots::Vector{Int}                                    # chain!: the subtrees
     time::Vector{Float64}                                 # seconds: factors of the steps, their draws, answers, factors of the chains, their draws, coordinates
+    sizes::NTuple{4,Int}                                  # of Y, Z, and per task of directions and of lines (`room!`)
 end
 
 function Chain(lp::LocalPlan, x0; k=8, seed=1, ntask=Threads.nthreads(), shifts=Vector{Float64}[])
     pl, T, st = lp.pl, lp.T, lp.step; n, m = length(pl.bc), length(pl.a0); x = x0[pl.S.perm]; k isa Number || error("one k for all limits"); nx, m0 = lp.nx, length(st.a0)
     all(==(0.0), pl.b) || error("local directions: b = 0 only"); ks = fill(float(k), m); q = pl.b .+ ks; e = Int[]
-    wk(nr) = [Work(zeros(nr), Float64[], zeros(nr), 0, 0, 0, Envelope(), 0.0) for _ in 1:ntask]
-    C = Chain(pl, ks, q, float(k), seed, 0, 0, x, zeros(m), zeros(m), Float64[], Float64[], Bool[], Float64[], Float64[], false, ntask, wk(m), Vector{UnitRange{Int}}[],
-              Shifts(pl, shifts), 0, 0, e, e, zeros(0, 0), zeros(0, 0), e, e, Vector{Float64}[], 0.0, zeros(3), nothing)
+    sh = Shifts(pl, shifts); wk = [Work(Float64[], Float64[], zeros(z == 1 ? maximum(s -> length(s.a), sh; init=0) : 0), 0, 0, 0, Envelope(), 0.0) for z in 1:ntask]      # for the shifts, made by the first task
+    C = Chain(pl, ks, q, float(k), seed, 0, 0, x, zeros(m), zeros(m), Float64[], Float64[], Bool[], Float64[], Float64[], false, ntask, wk, Vector{UnitRange{Int}}[],
+              sh, 0, 0, e, e, zeros(0, 0), zeros(0, 0), e, e, Vector{Float64}[], 0.0, zeros(3), nothing)
     slack!(C.u, pl, x); minimum(C.u) > 0 || error("the start is not interior: smallest distance $(minimum(C.u))")
     part(v, o, len) = unsafe_wrap(Array, pointer(v, o + 1), len)                  # a window of the state; C keeps the state alive
     one_ = stepchain(st, k)                                                        # symbolic parts, shared by all steps
@@ -212,13 +213,17 @@ function Chain(lp::LocalPlan, x0; k=8, seed=1, ntask=Threads.nthreads(), shifts=
     big = [G.pl for G in lp.groups if !G.full]; nl = maximum(length(p.S.Li) for p in big; init=0); nb = maximum(length(p.bc) for p in big; init=0)
     ne = maximum(length(v.tree.t) for G in lp.groups for v in G.nodes; init=1); nr = maximum(length(G.R) for G in lp.groups; init=0); nf = maximum(length(G.F) for G in lp.groups; init=0)
     scr = [Scratch(zeros(NB, nx), zeros(NB, T + 1), zeros(nl), zeros(nl), zeros(Bool, nb), zeros(max(nb, ne)), zeros(10, T + 1), zeros(Int, T + 1), zeros(Int, T + 1), zeros(T + 1), zeros(Int, 2, NBIN)) for _ in 1:ntask]; ng = maximum(length(G.stores) for G in lp.groups; init=0)
-    env() = (e = Envelope(); resize!(e.big, T * nr + 2ne); e)
     mn = maximum(length(G.nodes) for G in lp.groups; init=0)
     if lp.random !== nothing; q = min(NB, length(unique(q for G in lp.groups for q in G.stores))); ng = max(ng, q); mn = max(mn, min(q, length(lp.random.node))); end      # a merged group
     nc = maximum(length(v.tree.S.Li) for G in lp.groups for v in G.nodes; init=0)
-    C.loc = Local(lp, steps, pool, scr, [Work(zeros(ne), Float64[], zeros(T * nr + 2ne), 0, 0, 0, env(), 0.0) for _ in 1:ntask], zeros(nf * ng * T), zeros(nr * ng * T), zeros(ng, T), zeros(ng, ng, T),
-                  [zeros(nc) for _ in 1:mn], [zeros(nc) for _ in 1:mn], [zeros(Bool, ne) for _ in 1:mn], zeros(ng, T), Int[], zeros(6))
+    C.loc = Local(lp, steps, pool, scr, [Work(Float64[], Float64[], Float64[], 0, 0, 0, Envelope(), 0.0) for _ in 1:ntask], Float64[], Float64[], zeros(ng, T), zeros(ng, ng, T),
+                  [zeros(nc) for _ in 1:mn], [zeros(nc) for _ in 1:mn], [zeros(Bool, ne) for _ in 1:mn], zeros(ng, T), Int[], zeros(6), (nf * ng * T, nr * ng * T, ne, T * nr + 2ne))
     return C
+end
+"The large arrays of the line draws, made at the first pass: the Gaussian rounds (cg.jl) use the steps' factors only, and per task these take several times the state."
+function room!(L::Local)
+    y, z, ne, n = L.sizes; (length(L.Y), length(L.Z)) == (y, z) && all(W -> length(W.w) == ne && length(W.rho) == n, L.work) && return
+    L.Y, L.Z = zeros(y), zeros(z); for W in L.work; W.w = zeros(ne); W.rho = zeros(n); resize!(W.env.big, n); end
 end
 "A chain on the step's own polytope moved to an interior point of its own: only for the symbolic parts and the work arrays."
 stepchain(st::Plan, k) = Chain(Plan(st.P, st.S, st.lperm, st.Ap, st.Ai, st.Av, ones(length(st.a0)), st.b, st.bc, st.la, st.lb, st.asm_ptr, st.asm, st.offw, st.offd), zeros(length(st.bc)); k, ntask=1)
@@ -243,7 +248,7 @@ end
 
 "The answers of a group and the factors of its chains: functions of r only."
 function prepare!(C::Chain, L::Local, G::Group)
-    T = L.lp.T; L.moved .= 0
+    T = L.lp.T; room!(L); L.moved .= 0
     L.time[3] += @elapsed run_chunks(min(C.ntask, T), T) do t, z; answer!(C, L, G, t, L.scratch[z]); end
     L.time[4] += @elapsed run_chunks(min(C.ntask, length(G.nodes)), length(G.nodes)) do i, z; chain_factor!(C, L, G, G.nodes[i], L.cM[i], L.cL[i], L.cdrop[i], L.scratch[z].row); end
     for (i, v) in enumerate(G.nodes); C.lost += count(view(L.cdrop[i], eachindex(v.tree.t))); end
