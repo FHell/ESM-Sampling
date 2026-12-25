@@ -1,0 +1,18 @@
+# Campaign H61 (docs/campaigns.md, row H61; docs/system/hpc.md)
+id = "H61"
+commit = "0dfb024e9f2a37a1b428df3f5432b2aa67d4842f"
+created = "2026-12-25T05:07:41+01:00"
+code = "/p/projects/coen/esm/campaigns/H61/code"
+runs = "/p/tmp/hellmann/esm/runs/H61"
+archive = "/p/projects/coen/esm/archive/H61"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "1 730 nodes: do the capacities arrive when the solver goes on, and what do the rounds cost and accept there? (E76, X29)"
+design = "Line 1: near_optimal.jl goes on from the state of H59 (from=). Line 2: start A of X29, stage_c.jl with the settings of H60, k 39; first 100 rounds judged (seconds, iterations, memory, accepted, residual's factor)."
+rules = "docs/barrier_test.md, sections on E76."
+list = "campaigns/H61/list.txt"
+create = """ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H61. After line 1:
+  julia --project=. barrier/scripts/fix_capacities.jl /p/projects/coen/esm/campaigns/H58/data/free_all_t24.jls /p/tmp/hellmann/esm/runs/E76/h58/near_n1730_T365_b127_on.jls /p/projects/coen/esm/campaigns/H61/data/fixed_all_t24.jls"""
+submit = """In the pinned code: sbatch --array=1 -c 32 --mem=400G --time=10:00:00 hpc/jobs/cpu_array.sbatch H61 campaigns/H61/list.txt     # 4160315"""
+estimates = "Line 1 one to two hours, 122 GB. Line 2 unknown; about 60 GB."
+analysis = "run.log"
+collect = "bash hpc/collect.sh H61"
