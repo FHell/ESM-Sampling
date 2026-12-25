@@ -22,6 +22,8 @@ concrete next steps. Update it at the end of every work session.
 - H62 (moving capacities, a width for the sum of gas): its rule is missed, but chains that mix would often miss it at 900 steps. H67 (465fc22): 3 000 more steps with the stiff direction learned from earlier runs (`capacity_direction.jl`), rule tested on synthetic chains first; running.
 - Nothing in a move, a solver or a width may depend on the name of a unit type (theory/30 §30.11). `prepare_data.py --network` stops on unit types it does not read. Left: the common width of the gas units in `capacity_direction.jl` and `capacity_steps.jl`.
 - Correlation times: `scores_c.jl tau=ends` (an estimate from both ends that does not react to single spikes) beside `tau=lag`.
+- **To do:** `refusals.jl` on H61 A and start B when both are complete; if the rate after a refusal stays near 0.2 (0.115 at the smaller sizes, theory/31 §31.12), try k larger by 2 to 3 at 1 730 nodes, not before.
+- **To do:** X35 (implied `dump_branch` limits skipped, theory/NEXT_EXPERIMENTS.md) after X34 (H68).
 - **To do:** `free_system` (`barrier/src/capacity.jl`) starts with 1 000 MW unserved at every node whatever its size; a share of the node's load would save steps at 1 730 nodes (about a factor of 2 in a test of the theory session, theory/28 §28.5). Only when another large problem is prepared anyway.
 - **To do:** the reference LP (`src/lp.jl`) lets reservoirs absorb power, so its optimum is a lower bound only.
 
