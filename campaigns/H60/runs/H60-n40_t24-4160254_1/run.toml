@@ -1,0 +1,41 @@
+[[attempt]]
+run_id = "H60-n40_t24-4160254_1"
+campaign = "H60"
+config = "campaigns/H60/configs/n40_t24.toml"
+config_sha = "232ea7e1a870ff8e"
+commit = "89ca26cf7b7f4906f394b4f9c1be76be83a12c0e"
+julia = "1.12.2"
+data = "data/processed/model256.h5"
+data_sha = "d7f23a81cb785a4c"
+mode = "script"
+reactant = "cpu"
+command = "julia --project=. -t 8 barrier/scripts/stage_c.jl /p/tmp/hellmann/esm/runs/H60/H60-n40_t24-4160254_1/config.toml A 32 2500 seed=1 form=net round=gauss alpha=0.85 init=lewis e=0.35 own=on burn=300 solver=cg tol=0.03 region=4 blocks=coupling most=16 every=pick settle=50 pairs=off keep=5 data=/p/projects/coen/esm/campaigns/H58/data/fixed_40_t24.jls tag=_n40_t24"
+job_id = "4160254"
+array_task = "1"
+partition = "priority"
+qos = "standby"
+nodes = "csp14c02"
+cpus = 8
+threads = "julia 8, blas 1, omp 1, lp 8"
+line_env = ""
+gpus = ""
+mem_mb = ""
+restart_count = 0
+start = "2026-12-25T04:18:18+01:00"
+end = "2026-12-25T04:33:40+01:00"
+exit = 0
+status = "finished"
+signal = ""
+elapsed = "00:15:21"
+max_rss = "2251620K"
+total_cpu = "01:07:31"
+energy_j = "678310"
+outputs = [
+    "C_A_k32_np1_s1netG0.85W0.35nC4K16P0_n40_t24.jls 11530880",
+    "config.toml 518",
+    "run.toml 1087",
+    "coordinates.h5 86624",
+    "config.orig.toml 548",
+    "run.log 1979914",
+]
+
