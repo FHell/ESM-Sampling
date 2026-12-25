@@ -1,8 +1,10 @@
 # E54 (docs/barrier_test.md, "The capacity scores"): scores of the single capacities and their contrasts in space, on the states that the runs keep.
-#   nice -n 19 julia --project=. -t 2 barrier/scripts/scores_c.jl [DIR] [size ...] [reach=99,4] [data=DIR] [every=10] [thin=1] [window=0] [list=0]      (default DIR: /p/tmp/hellmann/esm/runs/H36; data: the problems, default H35's)
+#   nice -n 19 julia --project=. -t 2 barrier/scripts/scores_c.jl [DIR] [size ...] [reach=99,4] [data=DIR] [every=10] [thin=1] [window=0] [tau=lag] [list=0]      (default DIR: /p/tmp/hellmann/esm/runs/H36; data: the problems, default H35's)
 #   nice -n 19 julia --project=. -t 2 barrier/scripts/scores_c.jl check [DIR]    (line densities against quadrature; counts near limits, n40_t24, reach 99)
 # every: rounds between kept states (keep= of stage_c.jl), the smallest tau that can be seen; thin=N: only every Nth of them.
 # window=0: correlations summed up to lag 50 rounds, the measure of E54 to E66 (cuts off slow scores: too small, the more so the slower). window=5: up to the first lag of at least 5 tau, per score.
+# tau=lag: correlations 1 - (mean square lag difference) / (2 variance): a spike in the first or last states enters the difference once instead of twice and keeps them near 1/2 at every lag. tau=ends: products about the pooled mean,
+# over the mean square of the two stretches that enter; a difference between the starts still counts, an end spike does not.
 # Per kept state and unit: gas score and node price from the unit's own line, store scores from the lines of the levels (form without burning
 # only). All in units of CAPEX per MW. A rating limit (charge or release of one step) ends two level lines, which estimate the same density:
 # the rating part is the mean of the two. The inflow is held. Per-state values are cached in results/barrier/e54/; a second call reads new states only.
@@ -152,6 +154,7 @@ const EVERY = Ref(10)                  # rounds between the states used
 const THIN = Ref(1)
 const LIST = Ref(false)                # list=1: every contrast by itself (cut numbers: d.cuts of the problem)
 const WINDOW = Ref(0)                  # 0: up to lag 50 rounds; w: up to the first lag of at least w tau
+const ENDS = Ref(false)                # tau=ends
 lags() = 50 ÷ EVERY[]
 """
 One quantity: the states of start A and of start B as lists of unbroken pieces. Variance pooled over both starts, correlations from lag
@@ -160,7 +163,8 @@ differences (mean over the starts), tau in rounds (floor EVERY), difference of t
 function stat(A, B)
     all_ = vcat(A..., B...); v = var(all_); v > 0 || return (sd=0.0, ρ=zeros(lags()), τ=float(EVERY[]), gap=0.0)
     msd(S, j) = (s = 0.0; n = 0; for x in S, t in 1:length(x)-j; s += abs2(x[t+j] - x[t]); n += 1; end; s / n)
-    rho(j) = 1 - (msd(A, j) + msd(B, j)) / 2 / (2v); ρ = [rho(j) for j in 1:lags()]; s = 1 + 2sum(ρ)
+    m = mean(all_); function ends(j); c = e = 0.0; for S in (A, B), x in S, t in 1:length(x)-j; p, q = x[t] - m, x[t+j] - m; c += p * q; e += (p^2 + q^2) / 2; end; return e > 0 ? c / e : 0.0; end
+    rho(j) = ENDS[] ? ends(j) : 1 - (msd(A, j) + msd(B, j)) / 2 / (2v); ρ = [rho(j) for j in 1:lags()]; s = 1 + 2sum(ρ)
     if WINDOW[] > 0
         s = 1.0; top = minimum(sum(length, S) for S in (A, B)) ÷ 4
         for j in 1:top; s += 2 * (j <= lags() ? ρ[j] : rho(j)); j >= WINDOW[] * max(s, 1.0) && break; end
@@ -201,13 +205,13 @@ end
 function runs(dir)
     G = Dict{Any,Dict{Int,Dict{String,String}}}()
     for (p, _, fs) in walkdir(dir), f in fs
-        m = match(r"^C_([AB])_k([\d.]+)_np1_s(\d+)(net)?(?:L(\d+)|(G[\d.]+T?D?(?:W[\d.]+n?(?:[tsa][pm])?)?(?:Z[\d.]+)?(?:C\d+)?(?:K\d+)?(?:P0)?))_(n\d+_t\d+)\.jls$", f); m === nothing && continue
+        m = match(r"^C_([AB])_k([\d.]+)_np1_s(\d+)(net)?(?:L(\d+)|(G[\d.]+T?D?(?:W[\d.]+n?(?:[tsa][pm])?)?(?:Z[\d.]+)?(?:C\d+)?(?:K\d+)?(?:P0)?))_((?:n\d+|all)_t\d+)\.jls$", f); m === nothing && continue
         form = (m[4] === nothing ? "burn" : "net") * something(m[6], "")    # Gaussian rounds: the form carries alpha and the start, as in table_r.jl; they have no reach
         get!(get!(get!(G, (String(m[7]), form, parse(Float64, m[2]), m[5] === nothing ? 99 : parse(Int, m[5])), Dict()), parse(Int, m[3]), Dict()), String(m[1]), joinpath(p, f))
     end
     return G
 end
-const ORDER = ["n40_t24", "n76_t24", "n256_t24", "n40_t3", "n256_t3"]
+const ORDER = ["n40_t24", "n76_t24", "n256_t24", "n40_t3", "n256_t3", "all_t24"]
 function main(dir, sizes, reaches)
     G = runs(dir); S = Dict(); P = Dict{Any,Problem}()
     keys_ = [k for k in keys(G) if (isempty(sizes) || k[1] in sizes) && (isempty(reaches) || k[4] in reaches)]
@@ -319,6 +323,7 @@ end
 
 let a = copy(ARGS)
     for z in filter(startswith("data="), a); DATA[] = z[6:end]; end; filter!(!startswith("data="), a)
+    z = filter(startswith("tau="), a); filter!(!startswith("tau="), a); all(in(("tau=lag", "tau=ends")), z) || error("tau=lag or ends"); ENDS[] = "tau=ends" in z
     num(k, v) = (z = filter(startswith(k), a); filter!(!startswith(k), a); isempty(z) ? v : parse(Int, split(z[end], "=")[2])); THIN[] = num("thin=", 1); WINDOW[] = num("window=", 0); LIST[] = num("list=", 0) == 1; EVERY[] = num("every=", 10) * THIN[]; 50 % EVERY[] == 0 && 10 % EVERY[] == 0 || error("every x thin: 1, 2, 5 or 10")
     reaches = Int[]; for z in filter(startswith("reach="), a); append!(reaches, parse.(Int, split(z[7:end], ","))); end; filter!(!startswith("reach="), a)
     chk = !isempty(a) && a[1] == "check"; chk && popfirst!(a)
