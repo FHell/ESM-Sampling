@@ -35,7 +35,7 @@ class Chains:
     def __init__(s, S, parts, F=None, lam=None):
         F = S.F if F is None else F; lam = S.lam if lam is None else lam; b = max(map(len, parts)); R = len(parts); T = S.T if hasattr(S, 'T') else len(F); s.idx = np.full((R, b), -1)
         for r, p in enumerate(parts): s.idx[r, :len(p)] = p
-        s.ok = s.idx >= 0; i = np.where(s.ok, s.idx, 0); m = (s.ok[:, :, None] & s.ok[:, None, :]); B = F[:, i[:, :, None], i[:, None, :]] * m
+        s.ok = s.idx >= 0; i = np.where(s.ok, s.idx, 0); m = (s.ok[:, :, None] & s.ok[:, None, :]); B = (F[:, i[:, :, None], i[:, None, :]] * m).astype(float)
         dg = B + np.roll(B, 1, 0); e = np.arange(b); dg[:, :, e, e] += np.where(s.ok, lam[:, i], 1.); s.i = i; s.C = CycTri(dg, -B); s.n = lam.shape[1]
     def __call__(s, r):
         y = s.C.solve((r[:, s.i] * s.ok)[..., None])[..., 0]; z = np.zeros((len(r), s.n)); z[:, s.idx[s.ok]] = y[:, s.ok]; return z

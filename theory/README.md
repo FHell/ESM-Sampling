@@ -135,6 +135,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_tilt_store.py` | 29 §29.11: why a push towards full or empty is no far start for the seasonal contrast | 1 s |
 | `scripts/check_regions.py DIR [CHOSEN_ON] [soft] [bound] [few]` | 18 §18.5: iterations with regions by hops and by coupling; what the slow directions are; how few steps the choice needs | 10 s to 10 min |
 | `scripts/check_hard_steps.py DIR [CHOSEN_ON]` | 18 §18.6: groups of stores plus an exact solve for all stores in the few hard steps | 1 to 6 min |
+| `scripts/check_coarse.py year DIR`, `window DIR SERIES.h5` | 18 §18.7: zones as a coarse space on top of the groups of stores, 40 and 256 nodes for a year, 1 730 nodes for 48 steps | 1–4 min, 8 threads |
 | `scripts/check_kink_draws.py T CHAINS CV CG EM E ROUNDS [own \| own1 \| sharedN]` | 29 §29.10: draws for a store that cannot charge and release at once, against a transfer matrix | 0.5–2 min |
 | `scripts/check_langevin.py` | 14: variance with a lagging dispatch, noise, one gas unit | 3 s |
 | `scripts/check_lag_theorem.py` | 15, Theorem 13: both sides of all inequalities on a grid, 34 cases | 35 s on 8 cores |

@@ -138,3 +138,27 @@ Added 2026-12-25. Check: `scripts/check_hard_steps.py`, on level systems taken b
 So 1.3 times harder, and of the same kind: exchanges in 1 to 2 steps between neighbouring groups; batteries now take part. *Reading, not shown:* where generation is scarce, stores set the balance of single steps, and so they couple more strongly.
 
 **Tried: in the 12 to 48 steps where the soft directions sit, one exact solve for the levels of all stores, before and after the groups.** With groups up to 16: new series 25 → 20, X25's systems 19 → 18 and 24 → 23. 12 steps do as much as 48. In all steps 25 → 13 and 19 → 11, but such an iteration costs an estimated two to three times as much. *Not worth a new part:* groups up to 32 reach the same 20, and whether they pay is a question of seconds, not of iterations.
+
+## 18.7 Many small stores and one price: zones as a coarse space
+Added 2026-12-25, after the first rounds at 1 730 nodes needed 274 iterations instead of the 50 to 75 I had predicted. Check: `scripts/check_coarse.py`. Tests on single states; no proposition.
+
+**What was missed.** Seen from the stores a step is $F_t=D_t+W^\top K_tW$: $D_t$ the stiffness of each store by itself, $K_t$ that of the node prices. Where the lines are open a whole region has one price, $K_t\approx g\,11^\top$ there. Two stores then couple by $g/(d+g)$, which for a store of a few MW is below any threshold, but all together they have the value $1+\sum_ig/d_i$. *The more stores share a price, the larger it gets, and no group of 16 or 64 can hold it.* Measured by the other session on 48 steps (campaign H63): per step 4 values above 3 (at most 10, up to 43), each carried by some 160 stores; and 7 below $\tfrac13$, each on about 5 large stores. The second kind is the exchange of §18.5 and wants larger groups. The first wants something else.
+
+**The coarse space.** The grid is cut into $r$ zones by hops. Per zone $z$ and step $t$ one vector on the levels:
+$$Z_{i,(t,z)}=\frac{1}{F_{t,ii}+F_{t-1,ii}+\Lambda_{t,ii}}\ \text{ for the stores }i\text{ of }z,\qquad 0\text{ else.}$$
+That is how far each store gives way to a common price; stores at a limit do not move. With $E=Z^\top SZ$, $Q=ZE^{-1}Z^\top$ and the groups' chains $M$: preconditioner $(1-QS)M^{-1}$, start $Qb$ (deflation). Adding $Q$ to $M^{-1}$ instead would leave large values where they are. $E$ is a chain in time with $r\times r$ blocks, so $O(Tr^3)$.
+
+**Iterations at accuracy 0.1** (0 / 8 / 16 / 32 zones):
+
+| groups | 40 nodes, year | 256 nodes, year | 1 730 nodes, 48 steps |
+|---|---|---|---|
+| at most 16, threshold 0.02, from 24 steps | 42 / 23 / 20 / 18 | 41 / 29 / 25 / 25 | 51 / 38 / 37 / 31 |
+| at most 64, 0.002, from 24 steps | 31 / 16 / 15 / 12 | 25 / 16 / 14 / 14 | 22 / 17 / **15** / 15 |
+| at most 64, 0.002, from all steps | 18 / 13 / 12 / 11 | 20 / 14 / **13** / 13 | 21 / 18 / 15 / 15 |
+
+- **Both parts are needed, and 16 zones are enough at every size.** With them no value above 3 is left anywhere. 12, 13, 15 iterations at 40, 256 and 1 730 nodes: *hardly any growth.*
+- *The 48 steps are easier than the year:* with the blocks of the run they take 40 iterations, the year 258. So the last column shows that it works, not what the year will need.
+- *Vectors that do not work:* the same amount or the same typical softness for a store in all steps. They push stores that stand at a limit, and the coarse matrix becomes nearly singular; the iterations go up.
+- *Cost.* Per iteration $S$ is applied once more, unless $F_tZ_t$ and $F_tZ_{t+1}$ are kept (at 1 730 × 365 and 16 zones 0.3 GB, for the hourly year 8 GB, or half in single precision). Once per round $2r$ more solves in every step, all at once. Counted for $N,T=10^4$ and fixed $r$ it is $O(NTr)$; if $r$ has to grow with $N$, a second level of zones is needed.
+- *GPU:* dense blocks of one size, a chain in time; the same kernels as the groups'.
+- *Open:* the whole year at 1 730 nodes; how $r$ has to grow; a bound. For the last: what is left after the zones are price differences inside a zone, and those are soft where lines are open.

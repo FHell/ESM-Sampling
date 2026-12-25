@@ -611,6 +611,8 @@ The reference is a lower bound (its reservoirs may burn energy), so the true exc
 
 *Estimate repaired, 2026-12-25, still before any round at 1 730 nodes* (`scores_c.jl tau=ends`: a spike at the end of a run is normalised properly). 40 and 256 nodes: $19.1\pm1.6$ and $23.6\pm0.9$ rounds, ratio $1.24\pm0.11$, largest single score 42 and 62. **This estimate decides at 1 730 nodes:** 2.5 and 4 times 19.1, so compatible up to **48** rounds, failure above **76**. The old estimate is reported beside it (51 and 82); if the two verdicts differ, the result is open. The predictions stay as they are.
 
+*First 100 rounds at 1 730 nodes* (H61, 2026-12-25): 88 accepted, 42 of 50 settling rounds; 25 s per round on 57 threads, 137 GB, so the 2 500 rounds fit. **274 iterations: my 50 to 75 were wrong.** Cause and cure: 18 §18.7, X32. The run goes on; the number of rounds, which X29 asks for, does not depend on the solver.
+
 **Prediction.** 90 % quantile 50 to 80 rounds (55 %); iterations 25 to 50 (50 %); 4 to 10 s per round on 16 threads (60 %). **Rule** (a factor 43 in $N$; a logarithm or $N^{0.17}$ through today's numbers gives 1.7 to 1.9): *compatible* if at most 2.5 times the quantile at 40 nodes, *fails* above 4.
 
 ### X30. The GPU form
@@ -618,6 +620,15 @@ Not an experiment of the theory; what the theory asks of it. (1) Memory near the
 
 ### X31. Hourly steps at 256 nodes (rung B)
 As X25 with 8 760 steps, $k=41$, two starts, 1 500 rounds. By node-steps some 15 to 25 s per round on 16 threads, 6 to 10 h. **Prediction.** 90 % quantile 40 to 65 rounds, not more than 1.2 times that of 256 × 365 at constant coldness (60 %). **Rule.** *Compatible* up to 1.5 times.
+
+### X32. Zones as a coarse space in the solver
+**Question.** Does the coarse space of 18 §18.7 bring the iterations at 1 730 nodes back to those of the small grids, for the whole year? (Added 2026-12-25, after 274 iterations in the first 100 rounds of X29, where I had predicted 50 to 75: **wrong by a factor of 4.** Nothing but the time per round depends on it.)
+
+**Set-up.** The prototype's solver with (a) groups of at most 64, threshold 0.002; (b) 16 zones on top, as deflation; (c) 32 zones. One saved state each at 40, 256 and 1 730 nodes, `tol=0.03` as in the runs, 5 rounds. First check: the exported 48 steps, closed to a ring, give the iterations of `check_coarse.py window`.
+
+**Prediction** for 1 730 nodes: (a) 120 to 160 (measured before: 136), (b) 25 to 60 (60 %), (c) at most 1.3 times fewer than (b) (70 %). At 256 nodes (b) 14 to 22 (75 %). Seconds per round at 1 730 nodes at most half of today's (70 %).
+
+**Rule.** *Use it* if a round at 1 730 nodes takes at most 0.6 of the time with (a) alone. *Not enough* if (b) stays above 80: then the vectors left over are looked at before anything else is built. The law does not change, since the exact test takes whatever residual is left; running chains need not be repeated.
 
 **When to doubt the whole ladder:** if X25 shows rounds growing with coldness, or X29 a growth above 4. Then the first thing is the slowest score and the place where it sits, as for the pumped stores, not a larger machine.
 
