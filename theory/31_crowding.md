@@ -494,6 +494,28 @@ Added 2026-12-25. *Question:* everything above assumes an exact draw of the stat
 - *Against Prop. 49:* it asks how often given *variables* are bad, $Z(\rho)<\frac12$; that needs two draws with the same variables and is not measured. The mean rate alone gives little. The test refuses less than $1-Z$ (at $Z=\frac12$ it refuses 0.43 if the limits act independently), so 0.085 means $\mathbb P(Z<\frac12)\le0.20$ for independent limits and nothing in general. That is too much for the bound (an error of 0.20 against $\mathbb E\mathrm{Var}(f|\rho)$ of the order $\frac1{\text{rounds}}$). So on the real system part (1) holds in the form $\mathbb E[Z\,\mathrm{Var}(f|\rho)]$, and the loss is about the factor 0.9 for a function that does not single out the bad variables; for *every* function $k$ would have to be larger, by about $2\ln$ of the factor wanted.
 - At 1 730 nodes (738 rounds, still running): 0.099 refused, 0.192 ± 0.035 after a refusal, longest row 8. Higher than at the smaller sizes by two standard errors; to be looked at when the run is complete.
 
+**At 3-hour steps the margin $z=5$ is too small** (H68, start A, 40 nodes × 2 920 steps, 2 500 rounds per arm; added 2026-12-25). Refused: 0.108 without skipping, 0.213 with it. Two causes:
+
+| | without | with `thin=5 kw=50` |
+|---|---|---|
+| rounds that end without a usable solve (counted in the log) | 43 | 158, most of them in rounds 500 to 630 |
+| solve finished, but 1 to 5 limits missed by the draw | 0.062 | 0.134 |
+
+- *The first cause is numerical,* not a matter of this section: in the bad stretch many solves break off after 1 to 5 iterations, and 26 refusals in a row belong to it. The implementing session has since changed how blocks that do not factor are treated.
+- *The second is what Prop. 49 is about.* Counted on saved states (`scripts/check_unseen_walls.jl`: the rule as implemented, then the true room of every limit left out against the estimate $\hat u$ and the spread $\sigma$ of the limit that implied it):
+
+| | $z$, $k_w$ | limits left out | limits left out with room below $\sigma$, per state | rounds with a missed limit, drawn from each store's own Gaussian | level limits with a variable: batteries, hydrogen |
+|---|---|---|---|---|---|
+| daily | 5, 50 | 58 000 | 0.1 to 0.25 | 0 of 1 600 | 0.72, 0.10 |
+| 3 hours | 5, 50 | 618 000 | 3.4 | **0.077** | 0.344, 0.0107 |
+| 3 hours | 5.5, 60 | 611 000 | 0.4 | 0.003 | 0.362, 0.0118 |
+| 3 hours | 6, 72 | 605 000 | 0 | 0 of 352 | 0.380, 0.0128 |
+
+- **The count explains the excess:** 0.077 against $0.134-0.062=0.072$ in the run. Nearly all of it are batteries (0.071), the rest pumped storage; hydrogen adds nothing. Single states carry it (0.6 to 0.9 of the draws in two of 44), which fits the short rows with one or two missed limits.
+- *The estimates are right* (scores with mean $-0.2$ to 0 and spread 1.0). But the Gaussian of the step is in places wider than $\sigma$, as the review had said: with normal tails at $\sigma$ the count would be 0.003.
+- **So $z$ has to grow with the number of limits,** as the proposition says: $z^2$ by $2\ln$ of the factor. From 5.5 at 3 hours and 40 nodes that is about 6 at hourly steps with 256 nodes and 6.5 for the full grid, with $k_w=2z^2$. The price is small: a tenth more variables.
+- *Predictions (made before the counts, in the course of the work):* 0.05 to 0.2 limits per state within one $\sigma$ at 3 hours **wrong** (3.4); below 0.02 at daily steps **wrong** (0.1 to 0.25); batteries or pumped storage at 3 hours right; missed in 0.04 to 0.15 of the rounds at $z=5$ right, below 0.005 at $z=6$ right.
+
 **Still not in the proposition:** the reflection ($\alpha>0$: it changes the round to a non-reversible one; it helps in every test); see §31.15. *Inexact solves:* §31.14.
 
 ## 31.13 What is crowded now: the limits of one kink

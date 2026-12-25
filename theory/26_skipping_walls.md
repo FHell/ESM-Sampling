@@ -114,6 +114,6 @@ Here no limit implies another, so leaving out variables does not help: a fixed l
 - $O(TN_\text{links}N_\text{lines})$ operations per round: with 10 000 steps, 2 000 links and 15 000 lines $3\cdot10^{11}$, below a second on a GPU; less if the table is cut off where the flows are negligible.
 
 ## 26.7 Open
-*2026-12-25:* a bound on the rounds with this rule for the whole system, counting every limit by how often the rule names it: [31](31_crowding.md) §31.11 (exact second step; refereed). *How often a round is refused:* bounded in 31 §31.12, Prop. 49, in the order $\ln m$ only and if the corrected estimates have Gaussian tails.
+*2026-12-25:* a bound on the rounds with this rule for the whole system, counting every limit by how often the rule names it: [31](31_crowding.md) §31.11 (exact second step; refereed). *How often a round is refused:* bounded in 31 §31.12, Prop. 49, in the order $\ln m$ only and if the corrected estimates have Gaussian tails. *At 3-hour steps $z=5$ is too small* (H68: a limit left out is missed in 7 % of the rounds, nearly always a battery's): take $z=6$, $k_w=72$ there, and add $2\ln$ of the factor to $z^2$ for more limits (31 §31.12).
 
 How often a round is refused when walls are skipped has no bound (Theorem 16 (3) covers rounds with all variables only); on toys 1 to 2 %. A bound for a store whose path is not fixed: the heuristic of §26.2 says $c_*$ is bounded independently of $E$ and $T$. Together with Theorem 21 (24) only a window would have to be treated.

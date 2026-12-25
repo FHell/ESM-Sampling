@@ -146,6 +146,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_refusal_rows.jl RECORD.jls …` | 31 §31.12: rows of refused rounds in finished runs: does the state or the last variables carry them | 10 s |
 | `scripts/check_kink_rule.py [R=3] [z=5] [alpha=0.85] …` | 31 §31.13: one node with three stores, the skipping rule applied to the $2^s$ dump limits; relaxation times and exactness against independent draws | 20 to 30 s |
 | `scripts/check_rule_theorem.jl PROBLEM A B save=FILE` | 31 §31.11: the hypotheses of Theorem 47 with one set of weights from the other run; then `check_crowding_bands.jl … pbar=FILE` (year and grid) and `check_near_limits.jl PROBLEM STATES rule=FILE g=1 state=0` (limits really named per group) | 40 nodes: 45 s, 40 s, 55 s |
+| `scripts/check_unseen_walls.jl PROBLEM STATES [draws=0] [z=5] [kw=50]` | 31 §31.12: how far away the limits without a variable really are, and how often a store's own Gaussian misses one | daily 25 s, 3 hours 40 s (`draws=8 states=44`: 85 s) |
 | `scripts/check_clock.jl [search]` | 31 §31.16: one store exactly: crowding number of its levels with the clock's weights, $1/\bar u$ and 1; `search`: the worst prices | 40 s |
 | `scripts/check_clock_step.py [seconds=35] [seed=1]` | 31 §31.16: Lemma 52, maximal correlation of one step for random and searched log-concave pairs | 35 s |
 | `scripts/check_plain_rounds.py [cases=300]` | 31 §31.15: Prop. 51 and its form with small errors, exactly on small random chains | 1 s |

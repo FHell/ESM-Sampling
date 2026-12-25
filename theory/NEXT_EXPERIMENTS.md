@@ -671,6 +671,8 @@ As X25 with 8 760 steps, $k=41$, two starts, 1 500 rounds. By node-steps some 15
 
 **Rule.** *Taken for hourly runs* if the hydrogen median falls at least 3 times and the 90 % quantile of the capacity scores, in seconds, rises at most 1.5 times. **When:** before the hourly runs X31; not needed for the running 1 730 nodes at daily steps.
 
+**Added after start A of H68, 2026-12-25 (the rule above stays as written).** With skipping 0.213 of the rounds were refused, without 0.108. Half of the excess is numerical (solves that broke off), the other half comes from limits left out that the draw misses, because $z=5$ is too small for 618 000 limits (31 §31.12). *For the hourly runs:* `thin=6 kw=72`. *Small check first,* on the merged code: 300 rounds from the last state of the arm with skipping, once with `thin=5 kw=50` and once with `thin=6 kw=72`. **Prediction.** Rounds with a finished solve and 1 to 5 missed limits: 0.10 to 0.17 with the first (70 %), 0.04 to 0.08 with the second (75 %). Refused in all at most 0.13 with the second (60 %). Iterations within 5 % of each other (65 %). *Taken* if the second is below 0.09.
+
 ### X35. Implied limits of a node's kink skipped
 **Question.** Does the rule of X34 also help at the dump limits? (Added 2026-12-25, 31 §31.13.) A node with $s$ lossy stores has $2^s$ limits `dump_branch` per step that mostly say the same; since the levels are thinned they are the most crowded group left (40 nodes, H60 states, judged: about 4 in every band and 7.9 at the worst single step; with the rule below 2 and 2.6).
 
