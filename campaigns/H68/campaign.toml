@@ -15,8 +15,8 @@ create = """ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H68. D=/p/tmp/hell
 after line 1: julia --project=. barrier/scripts/fix_capacities.jl $D/free_40_t3.jls $D/near_*.jls $D/fixed_40_t3.jls"""
 submit = """In the pinned code, J=hpc/jobs/cpu_array.sbatch L=campaigns/H68/list.txt:
   sbatch --array=1 -c 16 --time=3:00:00 $J H68 $L     # 4160949
-  sbatch --array=2-3 -c 8 --mem=32G --time=8:00:00 $J H68 $L     # 4161032; then links runs/H68/A, runs/H68/Athin to their run directories
-  sbatch --dependency=afterok:<2,3> --array=4-5 -c 8 --mem=32G --time=8:00:00 $J H68 $L     # 4161033"""
-estimates = "Line 1 a quarter of an hour; the others 1 to 2 h each."
+  sbatch --array=2-3 -c 32 --mem=64G --time=16:00:00 $J H68 $L     # 4161176 (first 4161032 with 8 cores and 8 h: 12 s per round, too slow for its limit, cancelled after 1.5 h); then links runs/H68/A, runs/H68/Athin to their run directories
+  sbatch --dependency=afterok:<2,3> --array=4-5 -c 32 --mem=64G --time=16:00:00 $J H68 $L     # 4161177"""
+estimates = "Line 1 a quarter of an hour; the others: the centre 0.5 to 1 h, then 2500 rounds of some 4 s, 4 h each."
 analysis = "theory/scripts/check_crowding.jl stores; scores_c.jl every=2"
 collect = "bash hpc/collect.sh H68"
