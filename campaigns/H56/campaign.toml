@@ -1,0 +1,18 @@
+# Campaign H56 (docs/campaigns.md, row H56; docs/system/hpc.md)
+id = "H56"
+commit = "0de5db6cd4d1e8f8847872d0b1a503060e2019dd"
+created = "2026-12-25T02:01:32+01:00"
+code = "/p/projects/coen/esm/campaigns/H56/code"
+runs = "/p/tmp/hellmann/esm/runs/H56"
+archive = "/p/projects/coen/esm/archive/H56"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Start B of X25b (E73): does a chain from far away meet chain A of H53, and do the scores agree?"
+design = "stage_c.jl, 256 nodes x 3 h at 45 beta, settings of H53; start: centre of the cost tilted along the slow contrasts by 10 spreads of chain A (its states of H53 at the time of the start, their number is printed)."
+rules = "docs/barrier_test.md, start B of X25b, stated before the data."
+list = "campaigns/H56/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H56"
+submit = """In the pinned code, when chain A (H53, 4159868_1) has some 500 recorded rounds:
+  sbatch --begin=03:20 --array=1 --mem=300G --time=16:00:00 hpc/jobs/cpu_array.sbatch H56 campaigns/H56/list.txt     # 4160111"""
+estimates = "Start about an hour, 8 s per round: 6 to 7 h; about 135 GB; states 8 GB."
+analysis = "arms.sh OUT; scores_c.jl OUT n256_t3 data=/p/projects/coen/esm/campaigns/H53/data every=5 window=5 list=1"
+collect = "bash hpc/collect.sh H56"
