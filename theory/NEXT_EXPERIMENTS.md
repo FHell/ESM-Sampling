@@ -671,6 +671,17 @@ As X25 with 8 760 steps, $k=41$, two starts, 1 500 rounds. By node-steps some 15
 
 **Rule.** *Taken for hourly runs* if the hydrogen median falls at least 3 times and the 90 % quantile of the capacity scores, in seconds, rises at most 1.5 times. **When:** before the hourly runs X31; not needed for the running 1 730 nodes at daily steps.
 
+### X35. Implied limits of a node's kink skipped
+**Question.** Does the rule of X34 also help at the dump limits? (Added 2026-12-25, 31 §31.13.) A node with $s$ lossy stores has $2^s$ limits `dump_branch` per step that mostly say the same; since the levels are thinned they are the most crowded group left (about 4; with the rule below 2 at 40 and 256 nodes, counted on H60 states).
+
+**Rule in the code.** As for levels in `thin.jl`, per node and step: branches in random order; branch $j$ gets no variable if one named before, $j_0$, implies it: $\hat u_j=\hat u_{j_0}+\sum_i(b_{ij}-b_{ij_0})\hat d_i>z\,\big(\text{var}\,\hat u_{j_0}+\sum_i(b_{ij}-b_{ij_0})^2v_i\big)^{1/2}$, $\hat d_i,v_i$ from `estimate`, $k_w=50$ on these limits. Reads only variables already drawn, so exact (Prop. 22). No names needed: limits of one step that differ only by changes of stores. A version for counting is in `theory/scripts/check_crowding_bands.jl` (`kinks_`), a complete toy in `check_kink_rule.py`.
+
+**Set-up.** 40 nodes, daily steps, near-optimal capacities, the settings of the best current arm, with and without the rule; two starts, 1 500 rounds.
+
+**Prediction.** Branches named 2.5 to 3.5 of 4 to 8 (75 %). Median $\tau$ of the dump per node and step 1.4 to 2.5 times shorter (70 %). Scores of wind and solar at least 1.2 times faster (50 %), gas within 15 % (65 %). Acceptance falls by at most 0.02 (75 %), iterations per solve within 15 % (60 %).
+
+**Rule.** *Taken* if the 90 % quantile over all capacity scores does not rise and the dump gains at least 1.3 times. **When:** after X34, small; not before a running campaign.
+
 **When to doubt the whole ladder:** if X25 shows rounds growing with coldness, or X29 a growth above 4. Then the first thing is the slowest score and the place where it sits, as for the pumped stores, not a larger machine.
 
 ## 4. Order

@@ -17,6 +17,7 @@
 - **Long spells and finer steps** (§31.10): in a group only limits with a variable count (**Lemma 44**), 6 and 8 instead of 24 and 125. If levels get variables at a fixed distance in hours, finer steps add nothing to the bound from the levels.
 - **The rule the sampler uses is inside the theorem** (§31.11): a limit counts by how often the rule names it (**Theorems 45, 47**, Lemmas 46, 48). Counted with the implemented rule: the crowding number of the worst reservoir falls from about 250 to 2.6, of the worst hydrogen store from 17 to 2.8; year and grid together are then at 2 to 4 at every time scale, at 40 and at 256 nodes; the spell of 117 near levels carries 2 variables.
 - *Open:* the seasonal part at 256 nodes; how rare states without small groups are; what finer time steps do to the groups; free loops; reflections and inexact solves.
+- **Next place for the same rule** (§31.13): the $2^s$ dump limits of a node, now the most crowded group. Skipping the implied ones brings every resolved crowding number below 2, and in a toy the dump relaxes twice as fast (X35).
 - **Refusals do not spoil it** (§31.12, Prop. 49): with $k$, $k_w$ and $z^2$ of the order $\ln m$ the real Gaussian step with its test needs at most twice the rounds of an exact draw, up to a small error.
 
 ## 31.1 Information that arrives gradually
@@ -451,3 +452,33 @@ Added 2026-12-25. *Question:* everything above assumes an exact draw of the stat
   *Predictions:* right at $z=5$ and 4, **wrong** at $z=2$ (more than 5 % expected, none seen). A smaller $z$ also mixes faster, since fewer walls get a variable. For one store $z=3$ would do; but the refusals of all stores add up, and at $10^4$ stores and 80 times the steps the $z=5$ to 6 in use is right.
 
 **Still not in the theorem:** the reflection ($\alpha>0$: it changes the round to a non-reversible one; it helps in every test) and *inexact solves*. Those stay exact in law (Prop. 19), but given the noise the step is then a fixed map and not a draw, so the comparison in (1) does not apply.
+
+## 31.13 What is crowded now: the limits of one kink
+Added 2026-12-25. With the levels out of the way the largest crowding number, about 4 at every time scale and size, belongs to the limits `dump_branch`: a node with $s$ stores that lose energy has $2^s$ of them, all of the form dump $+$ something from the stores' changes. If the dump is large they all say the same. The rule of 26 does not care what a limit is: *name the branches of a node and step in random order, leave out those that the ones named and the stores' power limits imply.* Exact by Prop. 22.
+
+*Predictions, before the count* (H60 states, $z=5$, branches with $k_w=50$ like the levels): at most 2 of the up to 8 branches named on average (70 %); year and grid together, all bands judged: at most 2.5 at 40 nodes (65 %) and at 256 (60 %).
+
+*Prediction, before the toy* (one node and step: renewable output free of cost, gas at a cost, three stores with losses, so 8 branches; the sampler's round with $\alpha=0.85$, $k=32$, all branches against the rule): relaxation of the dump faster by a factor of at least 1.5 (65 %), gas within 20 % (60 %), acceptance unchanged.
+
+**Counted** (`check_crowding_bands.jl … weights=2`: levels as in §31.11, branches by the share of draws in which the rule names them; judged, in brackets one run alone):
+
+| nodes | branches named (of 4 to 8) | seasonal | 3 to 8 half waves | 9 to 26 | 27 to 78 | 81 to 357 |
+|---|---|---|---|---|---|---|
+| 40 | 3.1 | 1.6 (6.2) | 1.4 (3.8) | 1.7 (2.5) | 1.9 (2.5) | 1.8 (2.4) |
+| 256 | 2.4 | 1.2 (24) | 1.1 (13) | 1.0 (4.2) | 1.1 (3.7) | 1.3 (3.2) |
+
+**The toy** (`scripts/check_kink_rule.py`, one node and step, 400 chains started from exact draws, 3 500 rounds, $\alpha=0.85$; $\tau$ in rounds, all branches → rule):
+
+| renewable output up to | branches named of 8 | dump | renewable | gas | store |
+|---|---|---|---|---|---|
+| 1.6 (short) | 1.8 | 64 → 34 | 16 → 14 | 12 → 10 | 17 → 14 |
+| 3 | 1.3 | 77 → 38 | 48 → 27 | 8.5 → 8.0 | 14 → 12 |
+| 8 (plenty) | 1.1 | 108 → 47 | 105 → 46 | 7.0 → 6.9 | 10 → 10 |
+| 3, with $z=3$ | 1.1 | 72 → 33 | 47 → 23 | 8.6 → 7.7 | 14 → 11 |
+| 1.6, with $z=2$ | 1.1 | 63 → 25 | 17 → 12 | 12 → 10 | 17 → 13 |
+
+- **The dump and what is thrown away relax twice as fast, nothing gets slower, no extra solve.** Accepted 1.000 throughout. Exact: 20 means of dump and gas agree with independent draws within 2.2 standard errors. With $\alpha=0$ the same (313 → 134 rounds, 420 → 155).
+- *Predictions:* at most 2 branches named **wrong** (3.1, 2.4); crowding right at both sizes (1.9, 1.3); dump at least 1.5 times faster right (1.9 to 2.5); gas within 20 % right.
+- *A first version of the toy was wrong* (it named nearly all branches: the spread of $1/t$ was taken with its far tail, which `thin.jl` cuts at $t=0.15$).
+- **After this no group of limits stands out any more:** the largest number is below 2 at every time scale where it is resolved. By Theorem 47 what is left are $\ell$, $\eta$ and $\delta$, the limits near at the same moment.
+- *Whether the real scores gain* depends on how much they share with the dump: here gas hardly does. The place to look are the scores of wind and solar. Test: X35 in [NEXT_EXPERIMENTS](NEXT_EXPERIMENTS.md).
