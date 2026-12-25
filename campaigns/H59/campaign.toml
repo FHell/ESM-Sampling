@@ -1,0 +1,17 @@
+# Campaign H59 (docs/campaigns.md, row H59; docs/system/hpc.md)
+id = "H59"
+commit = "0b9422d4ed5b486e4b4b2630f429f4001dc6bac2"
+created = "2026-12-25T03:50:50+01:00"
+code = "/p/projects/coen/esm/campaigns/H59/code"
+runs = "/p/tmp/hellmann/esm/runs/H59"
+archive = "/p/projects/coen/esm/archive/H59"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Near-optimal capacities of the grid without clusters (1 730 nodes; E76, X29): line 3 of H58 again, after the repair for nodes without stores"
+design = "near_optimal.jl, 24 h, solves to 1e-3, factor 127, 32 threads; problem file of H58."
+rules = "docs/barrier_test.md, section on E76 and H58."
+list = "campaigns/H59/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H59 (after the create step of H58)"
+submit = "In the pinned code: sbatch --array=1 -c 32 --mem=400G --time=16:00:00 hpc/jobs/cpu_array.sbatch H59 campaigns/H59/list.txt     # 4160227"
+estimates = "2 to 5 hours, some 100 GB."
+analysis = "the end of run.log; near_*.jls in /p/tmp/hellmann/esm/runs/E76/h58"
+collect = "bash hpc/collect.sh H59"
