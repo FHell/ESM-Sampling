@@ -1,0 +1,18 @@
+# Campaign H64 (docs/campaigns.md, row H64; docs/system/hpc.md)
+id = "H64"
+commit = "12a63b9504b5a2ebf5a5ae861c9026385eed692e"
+created = "2026-12-25T08:18:23+01:00"
+code = "/p/projects/coen/esm/campaigns/H64/code"
+runs = "/p/tmp/hellmann/esm/runs/H64"
+archive = "/p/projects/coen/esm/archive/H64"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do zones of the grid as a coarse space bring the solver's iterations at 1 730 nodes down? (E76, X32)"
+design = "store_modes.jl steps=none on the copy of H61's record at round 100: one round with groups of 16, 64, 128 (threshold 0.002) and 0, 8, 16, 32, 64 zones, each twice (the second is the time without compilation)."
+rules = "docs/barrier_test.md, section X32, before the data."
+list = "campaigns/H64/list.txt"
+inputs = "as H63"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H64"
+submit = """In the pinned code: sbatch --array=1 -c 32 --mem=200G --time=4:00:00 hpc/jobs/cpu_array.sbatch H64 campaigns/H64/list.txt     # 4160630"""
+estimates = "Half an hour."
+analysis = "run.log"
+collect = "bash hpc/collect.sh H64"
