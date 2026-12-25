@@ -1247,3 +1247,25 @@ A constant error of a price sum is the same as a lower capital cost, so neither 
 **Start B of X25b (H56)** begins 9.2 (hydro), 13.9 (pumped storage), 9.2, 5.8, 13.6, 6.5, 7.9 (gas of the five cuts) spreads from the mean of 143 states of A: a far start by its rule.
 
 **H57 on the way (04:25, 280 and 300 of 500 steps).** Squared velocity over steps 101 to 166: 0.97 (E68) and 1.04 (big), limit 1.15; the peak was 1.67 and 2.01 in steps 21 to 30; largest |v| 4.9. So the amended rule's test is passed. *The identity in y as the table prints it* (3 to 15 where it should be 1) says little at this length: many units sit at a bound or far above the lower one, so the first term is large and nearly constant and its spread is a bad unit. The step itself keeps the identity on known laws (wall with constant force, half Gaussian, Gaussian): 1.00 to 1.01 at ε = 0.1, up to 1.05 at ε = 0.2 against a wall with σ = 2/|force|. Judged at the end as the ratio of the two means, kinds at and away from the bound apart.
+
+**H57, result at ε = 0.1 (500 steps from each start, counted from 167; tables `campaigns/H57/table.txt`): the step is right, the starts do not agree in single gas units.**
+
+| | from E68 | from 1.5 times E68 |
+|---|---|---|
+| squared velocity, steps 101–166; after 166 | 0.97; 1.00 | 1.04; 1.00 |
+| largest velocity | 4.6 | 4.9 |
+| rounds per step, drag included | 50.4 | 50.4 |
+| correlation time, median capacity, steps (rounds) | 15.7 (792) | 14.5 (731) |
+| the same, 90 % quantile | 35.8 (1 806) | 34.7 (1 748) |
+| gas, median | 27.4 (1 382) | 26.2 (1 322) |
+| prices too high, largest kind, share of the capital cost | 1.05 % (solar) | 1.27 ± 0.47 % (H2) |
+| sd(f·κ) | 0.25 | 0.29 |
+| identity: units at a bound; others | 0.86 ± 0.07; 0.95 ± 0.18 | 0.78 ± 0.10; 0.75 ± 0.15 |
+| seconds per step on 8 threads | 12.4 | 13.0 |
+
+- **Right by their rules:** squared velocity, velocities, prices, prices cut off (below 0.0015 of the capital cost). The identity lies at or a little below 1; its errors take the units as independent.
+- **Sums agree:** wind on land 276 and 279, solar 618 and 620, offshore 95 and 93, gas 118.0 and 117.5, batteries 41 and 42, hydrogen 7.0 and 7.1 GW, capital 83.5 and 83.7 billion EUR a year; all within 1.7 errors.
+- **Single capacities do not:** 25 of 219 are more than 3 errors apart, nearly all gas (gas 7 by 12.5: 8 against 3 GW). *The second half of the rule (both starts within three errors) fails,* and the correlation times above are lower bounds for these units.
+- **Why:** gas capacity can move between nodes at almost no cost. The sum of gas has a spread of 3.4 GW, the single spreads added in squares give 9.8 GW. In units of the learned widths the joint record has directions with spreads of 13.5, 9.7, 7.9, 7.8, ..., all mostly gas against gas; friction 1 makes the chain diffuse along them, some 100 steps for the first even at the best friction and over 1 000 at the present one (estimate for a Gaussian). One width per capacity cannot see this.
+- *Predictions* (theory session): 200 to 700 rounds for the median (55 %) just wrong, 730 and 790; at least one capacity above 1.2 in v² (60 %) right; both starts agree (65 %) wrong for single units, right for the sums.
+- *Next:* widths for directions in place of single capacities, asked of the theory session. No larger grid with moving capacities before that. The runs at ε = 0.2 wait for it.
