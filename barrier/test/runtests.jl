@@ -659,6 +659,41 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
         @printf("   blocks by coupling: couplings against dense algebra %.1e, P^-1 symmetric to %.1e; one round with other blocks, tight solve: %.1e, log of the residual factor %.1e; slow steps as from dense eigenvectors in %d of %d\n", wo..., hits[2], hits[1]); @test hits[1] > 0 && hits[2] == hits[1]; @test all(wo .< (1e-6, 1e-6, 1e-6, 1e-3))
     end
 
+    @testset "tiny rooms as a correction in the step's matrix: solve and energies against BigFloat, positive, threads" begin
+        d = merge(small_problem(), (; c_dump=300.0)); w = zeros(6); caps = floored = 0; T = d.T
+        for burn in (true, false), (weight, seed) in ((1e8, 1), (1e13, 2), (1e20, 3))
+            R = BR.real_system(d; burn); sys = R.sys; P = BR.weigh(sys, "zero"); lp = BR.LocalPlan(sys, P); pl = lp.pl; st = lp.step; PM = BR.PairMoves(pl, sys.lines); sh = BR.level_shifts(sys); ns = length(sys.lines); m0 = length(st.a0)
+            W0 = BR.Chain(lp, BR.from_device(R, d.states[1], 1; inner=0.05); k=4, seed=3, ntask=2, shifts=sh); for _ in 1:50; BR.step!(W0, 1); end; x0 = BR.coordinates(W0); shared = [a for a in 1:m0 if st.Ap[a+1] - st.Ap[a] >= 2]
+            function make(region, nt; tiny=true, zones=0, dense=48)      # rho of a round, then in steps 2, 3 and 5 one to three limits with several coordinates of weights `weight` times the largest and more
+                local G, C, rng; G = BR.Gauss(BR.Chain(lp, x0; k=20, seed=5, ntask=nt, shifts=sh); alpha=0.7, lines=reduce(vcat, PM.groups), sys, cg=(; tol=0.5, region, zones, tiny, dense)); C = G.C; C.round += 1; BR.auxiliaries!(G); rng = Xoshiro(seed)
+                for (n, t) in enumerate((2, 3, 5)); o = (t - 1) * lp.mx; top = maximum(view(C.r, o+1:o+m0)); for (i, a) in enumerate(shuffle(rng, shared)[1:min(n, end)]); C.r[o+a] = top * sqrt(weight * 10.0^(i - 1)); end; end
+                BR.wall_energies!(G.cg, C, G.W, G.S.k); BR.setup!(G.cg.P, C, G.cg.walls); return G
+            end
+            inverse(G) = (n = length(G.C.x); reduce(hcat, [BR.precondition!(zeros(n), G.cg.P, G.C, collect(1.0I[1:n, j])) for j in 1:n]))
+            G = make([collect(1:ns)], 2); K = G.cg.P; C = G.C; W = G.W; n = length(C.x); D = big.(Matrix(P.A)[pl.lperm, pl.S.perm]); Q = D .* (big.(C.r) ./ sqrt.(big.(C.q))); M = Q'Q
+            for q in eachindex(W.h); y = zeros(n); y[W.j[q]] += G.cg.hw[q] = W.h[q] / sqrt(20); y[W.i[q]] -= G.cg.hw[q]; M .+= big.(y) * y'; end
+            caps += BR.capped(K); @test BR.capped(K) >= 3 && K.again[1] >= 3 && all(isempty, K.Y); low = [X !== nothing && X.lost > 0 for X in K.tiny]; whole = !any(low); floored += count(low); @test weight > 1e13 || whole      # low: limits with the same coordinates and rooms so small that the pivot between them is raised
+            # the inverse in the metric of its own diagonal: one block over all stores is the exact matrix
+            Mi = inv(M); s = 1 ./ sqrt.(diag(Mi)); V = inverse(G); whole && (w[1] = max(w[1], Float64(maximum(abs, s .* (V .- Mi) .* s'))))
+            fine(F, f) = (e = 1 ./ sqrt.(diag(f)); Float64(maximum(abs, e .* (F .- f) .* e')))
+            touch = BR.limit_users(K)
+            for t in 1:T                                   # energies of the levels: the blocks, the full answers, the half solves of `coupling`
+                a = (t-1)*lp.mx+1:t*lp.mx; x = (t-1)*lp.nx+1:t*lp.nx; h = big.(C.r[a]) .^ 2 ./ big.(C.q[a]); Bx, Be = D[a, x], D[a, [BR.level_at(lp, q, t) for q in K.stores]]; f = Be' * (h .* Be) - Be' * (h .* Bx) * ((Bx' * (h .* Bx)) \ (Bx' * (h .* Be)))
+                wall = Diagonal(isempty(G.cg.walls) ? zeros(ns) : G.cg.walls[K.stores, t]); BR.blocks!(K.Z[1], K.V[1], K, C, t); H = copy(K.regions[1].H[:, :, t]); @test isposdef(Symmetric(H)); low[t] && continue; w[2] = max(w[2], fine(H, f))
+                Z = BR.answers!(zeros(lp.mx, ns), K.V[1], K, C, t); F = Matrix(Symmetric(BR.squares!(Z'Z, K, t))); w[3] = max(w[3], fine(F, f)); F = Matrix(Symmetric(BR.half_energies!(zeros(ns, ns), zeros(lp.nx, ns), K, C, t, 1, touch))); w[3] = max(w[3], fine(F, f))
+            end
+            for region in (0, 1, [collect(1:ns)]), zones in (0, 2), dense in (1, 48)      # symmetric (with zones only on what the start leaves) and positive, the same bits on any number of threads; the products x.z themselves have digits at the lowest weight only
+                G = make(region, 1; zones, dense); H = make(region, 3; zones, dense); rng = Xoshiro(4); E = [Float64.(Q' * randn(rng, size(Q, 1))) for _ in 1:3]; go(G, b; start=false) = BR.precondition!(zeros(n), G.cg.P, G.C, b; start)
+                whole || (E = [randn(rng, n) for _ in 1:3]); whole && zones > 0 && (E = [Float64.(b .- M * go(G, b; start=true)) for b in E]); A = [go(G, b) for b in E]; @test A == [go(H, b) for b in E]; S = [dot(x, z) for x in E, z in A]; zones == 0 && weight < 1e10 && (w[4] = max(w[4], maximum(abs, S .- S') / maximum(abs, S))); (zones == 0 || whole) && @test eigmin(Symmetric((S .+ S') ./ 2)) > 0
+                zones == 0 || continue; V = inverse(G); q = sqrt.(diag(V)); V = V ./ q ./ q'; w[5] = max(w[5], maximum(abs, V .- V')); w[6] = max(w[6], -eigmin(Symmetric((V .+ V') ./ 2)))      # the stored matrix has the digits of its entries only; the forms above test the small end
+            end
+            # off: the same preconditioner as with the correction where no step is short of digits
+            G = BR.Gauss(BR.Chain(lp, x0; k=20, seed=5, ntask=2, shifts=sh); alpha=0.7, lines=reduce(vcat, PM.groups), sys, cg=(; tol=0.5, region=1, tiny=true)); H = BR.Gauss(BR.Chain(lp, x0; k=20, seed=5, ntask=2, shifts=sh); alpha=0.7, lines=reduce(vcat, PM.groups), sys, cg=(; tol=0.5, region=1))
+            some = false; for _ in 1:20; BR.step!(G); BR.step!(H); some |= BR.capped(G.cg.P) > 0; some || @test G.C.x == H.C.x; end
+        end
+        @printf("   tiny rooms: %d limits capped, %d steps with a raised pivot; inverse against BigFloat %.1e, blocks %.1e, other energies %.1e; asymmetry on random residuals %.1e, of P^-1 %.1e, its smallest eigenvalue not below -%.1e\n", caps, floored, w...); @test all(w .< (1e-3, 1e-3, 1e-3, 1e-6, 1e-6, 1e-6))
+    end
+
     @testset "volumetric centre: closed forms, leverages, prices, a real small system" begin
         rng = Xoshiro(3); c = [2.0, 0.5, 7.0]; corner = BR.Polytope(sparse(1.0I, 3, 3), zeros(3), c, zeros(3), 1.0); no = (; lines=BR.StoreLines[])
         at(P; kw...) = (x = fill(0.4, BR.ncoord(P)); V = BR.Centring(BR.Chain(BR.Plan(P), x; k=1, ntask=1), no; rel=0.0); (V, BR.volumetric(V, x[V.C.pl.S.perm]; kw...)))
