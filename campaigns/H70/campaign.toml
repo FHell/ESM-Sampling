@@ -1,0 +1,17 @@
+# Campaign H70 (docs/campaigns.md, row H70; docs/system/hpc.md)
+id = "H70"
+commit = "e1b06c091f07ce2b0257e9ee9ab19cdd53ff77f6"
+created = "2026-12-25T23:17:25+01:00"
+code = "/p/projects/coen/esm/campaigns/H70/code"
+runs = "/p/tmp/hellmann/esm/runs/H70"
+archive = "/p/projects/coen/esm/archive/H70"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do the capacity scores of the grid without clusters mix from two starts, and how do their times grow from 40 nodes? (E76, X29: start B; start A is H61, line 2)"
+design = "1 730 nodes x 365 days, fixed near-optimal capacities, k 39, 2500 rounds, start B from the centre of a cost tilted along the slow contrasts (10 spreads, from the states of start A). Same law as A; solver with blocks of 256 from all steps, 16 zones, tiny=on."
+rules = "docs/barrier_test.md, limits for 1 730 nodes: 90 % quantile with tau=ends at most 48 rounds compatible, above 76 fails; tau=lag beside it with 51 and 82."
+list = "campaigns/H70/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H70; the problem file and start A are those of H61."
+submit = "In the pinned code: sbatch --dependency=afterok:4160385_2 --array=1 -c 32 --mem=200G --time=24:00:00 hpc/jobs/cpu_array.sbatch H70 campaigns/H70/list.txt     # 4163899"
+estimates = "Centre about 1 h, settling and blocks half an hour, then some 5 s per round: 5 to 6 h."
+analysis = "scores_c.jl all_t24 data=/p/projects/coen/esm/campaigns/H60/data every=5 window=5 list=1, tau=ends and lag, both starts together and singly; refusals.jl; campaigns/H60/slow.py"
+collect = "bash hpc/collect.sh H70"
