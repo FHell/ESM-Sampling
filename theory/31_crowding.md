@@ -13,7 +13,8 @@
 - **Leaving out what practically never happens** (§31.6, refereed): for bounded functions, with idle limits cut, the norm at the actual law is bounded up to logarithms by the crowding number and by *how many limits bind together*, and an idle limit counts by its closeness only. For a full theorem one step is missing, a conjecture: that the norm hardly grows under the tilts that occur. For one store it falls. On the real runs no common binding is seen above the noise (3 at 40 nodes, 6 at 256), except that of reservoirs through their shift (307, 317), which has a draw of its own.
 - **On a grid with loops the crowding number can grow like $N$** (§31.7): with the voltage law, equal costs and lines far from their limits; there is a formula. Without the voltage law that of the longest waves stays below 1 up to 576 nodes (measured). On our grids of 40, 256 and 1 730 nodes the formula gives 0.2 to 1.6, no growth.
 - **Without tilts and without the conjecture** (§31.8, refereed): with linear costs and the theorem of Kannan, Lovász and Simonovits the law splits in *one* step into Gaussians cut by the limits, at the price of the factor $\lambda\delta^{-2}$; there only the limits near at the same moment matter (room below $\delta$ of its mean), and it suffices that they fall into small, weakly coupled groups (**Theorems 41, 43**). The bound is $k\lambda\ell/(\eta\delta^2)$ up to logarithms; it is small *if* these numbers are, which is shown for no large system. In seven states of a whole year at 40 nodes the groups are the kink of one node (at most 8 limits) and, in two of them, one reservoir that stays near empty for weeks (24, 125).
-- *Open:* the crowding number of the whole year and grid together; how rare states without small groups are; what finer time steps do to the groups; the separate draws inside Theorem 43; free loops.
+- **The whole year and grid together are no more crowded than their worst step or store** (§31.9): 4 to 6 at 40 nodes, 4 to 9 at 256, except for seasonal motions (reservoirs 194; the rest at most about 17 at 40 nodes, not settled at 256). Only limits *with a variable* count, so thinning the levels of reservoirs removes the 194.
+- *Open:* the seasonal part at 256 nodes; how rare states without small groups are; what finer time steps do to the groups; free loops; a set of variables chosen anew in each round (26).
 
 ## 31.1 Information that arrives gradually
 $\pi\propto e^{-V}1_P$, $V$ convex, $P=\{u_a(x)\ge0,\ a=1..m\}$ without lines. Given $x$, let $r_a(s)$, $s\ge0$, be independent Gamma processes: $r_a(s)\sim\mathrm{Gamma}(s,\text{rate }u_a(x))$, jumps of size $z$ at rate $e^{-zu_a}dz/z$. At $s=k$ this is the variable of a round (08 §8.3). The law of $x$ given $r(s)=r$ is
@@ -258,8 +259,8 @@ $$\mathrm{Var}f\ \le\ C\Big(1+C_K\lambda\frac{\ln m}{\delta^2}\Big)\Big(\frac{C_
 
 **Honest limits.**
 - *The constants are absurd* ($25\cdot\lambda\cdot C\ln m/\delta^2$ is about $10^6$ and more at $\delta=0.03$). The theorem is about growth. Real rounds are some 20 to 50. *But $1/\eta$ is no artefact:* $N$ walls with a small common part have $c_*\ge3.2,\ 23,\ 186$ at $\frac1\eta=10^2,10^3,10^4$ (review). One single strong pair costs nothing (two walls, exact: 2.9 to 3.4 for couplings up to 0.9).
-- *$\lambda$ is that of all limits of the year together.* Measured are only parts (per store, per step). The bound in time of §31.6 has an analogue here: not worked out.
-- *Reservoirs* have $\lambda=234$ through their shift, which the sampler draws separately. That draw is not in Theorem 43.
+- *$\lambda$ is that of all limits of the year together:* measured in §31.9.
+- *Reservoirs* have $\lambda=234$ through their shift, which the sampler draws separately. That draw is not in Theorem 43; §31.9 has a way around it.
 - **Finer time steps** (review): in a flat valley consecutive levels are near together, for about $(\delta E/P)^2$ steps ($E$ size, $P$ power per step). Then $\ell$ grows, or $\delta$ must fall like $P/E$: the bound grows like a power when steps are refined, not when the year gets longer. The same phenomenon as in §31.4, with the same cure: implied level limits without a variable (X34).
 - Limits that get no variable (26), an inexact second step and reflections are not in it either. Charging losses are: the dump makes the set convex, at the price of the parallel limits.
 - It stands on the theorem of Kannan, Lovász and Simonovits, whose proofs are two months old; with Klartag's $C\ln n$ in its place nothing changes but a logarithm.
@@ -285,3 +286,33 @@ $$\mathrm{Var}f\ \le\ C\Big(1+C_K\lambda\frac{\ln m}{\delta^2}\Big)\Big(\frac{C_
 - *Predictions:* middle state 5 to 15 right (8); at most 20 in all states **wrong** (24, 125); at most 6 at $\delta=0.01$ right; 90 % of the strong pairs from dumps: right in 5 of 7 states, 73 and 82 % in the two with the reservoirs.
 - So for (2) $q$ is not small at $\delta=0.03$ with $\ell\approx10$, and one has to pay $\ell\approx100$ or take $\delta=0.01$. The theorem pays linearly in $\ell$, which is a bound, not a measurement. It is again the reservoir's own slow direction. Whether the rule of 26 would drop most of these limits (they imply each other if the reservoir changes slowly) is not checked.
 - *Not covered:* 256 nodes for a whole year (too large here), 3-hour steps, and $q$ below some 10 %.
+
+## 31.9 The crowding number of the whole year and grid
+Added 2026-12-25. *Question:* Theorem 43 needs $\lambda$ of all limits together; §31.4 has it per store and per step only. With 440 states per run and 418 000 limits the largest eigenvalue drowns in noise. *Way out:* cosines in time are an orthonormal basis; if the law changes slowly over the year, different time scales hardly mix, and $\lambda$ is about the largest value of one band. Per band (9 frequencies, all limits of a step: about 10 000 directions) it can be found on one run and judged on the other.
+
+*Predictions, before the run:* all limits: 200 to 300, in the slowest band, i.e. the stores do not add up (70 %). Without the levels of reservoirs at most 15 (65 %). Without any levels at most 8 (60 %). 256 nodes within 1.5 times of 40 nodes (65 %).
+
+**Measured** (`scripts/check_crowding_bands.jl`; H60, two runs per size). First by single bands of 9 frequencies: all limits, slowest band **194** (reservoirs), every other band 2 to 4; but with 10 000 directions and few independent samples these are lower bounds only. Then *pooled*: within a band the covariance between the limits of a step is taken as equal for all frequencies (exact for a law that does not change over the year, else a mean over the year). That leaves 1 146 or 5 728 directions. "Judged" is a lower bound for the number, "one run" contains its noise and is too large:
+
+| limits | nodes | seasonal (0 to 2 half waves a year) | 3 to 8 | 9 to 26 | 27 to 78 | 81 to 357 |
+|---|---|---|---|---|---|---|
+| all, judged (one run) | 40 | 70 (88) | 3.3 (9.8) | 3.7 (5.5) | 4.2 (5.5) | 3.9 (5.2) |
+| | 256 | 58 (127) | 3.4 (35) | 2.3 (8.9) | 3.4 (7.0) | 3.6 (6.7) |
+| without the levels of reservoirs | 40 | 5.0 (17) | 3.3 (9.8) | 3.7 (5.5) | 4.2 (5.5) | 3.9 (5.2) |
+| | 256 | 3.8 (63) | 3.4 (35) | 2.3 (8.9) | 3.5 (7.0) | 3.6 (6.7) |
+| without any levels | 40 | 3.6 (7.5) | 4.1 (6.6) | 3.9 (5.3) | 4.2 (5.5) | 4.0 (5.2) |
+| | 256 | 2.3 (15) | 2.4 (11) | 3.7 (7.2) | 3.6 (6.7) | 3.7 (6.6) |
+
+(In the pooled form the 194 of the reservoirs are spread over the three frequencies of the first band.)
+- **The year and the grid together are no more crowded than their worst step or store.** From 9 half waves a year on the number lies between 4 and 6 at 40 nodes and between 4 and 9 at 256: no growth seen. It comes from the branches of the dumps.
+- *Seasonal:* without reservoirs at least 8 (one hydrogen store, §31.4) and at most about 17 at 40 nodes. At 256 nodes between 8 and 63: not settled, because hydrogen levels change slowly and a run holds only some 10 to 20 independent samples of them.
+- *Predictions:* reservoirs do not add up, right (194; I had said 200 to 300). Without them at most 15: right as far as resolved. Without any levels at most 8: right. 256 nodes within 1.5 times of 40: right where it is resolved.
+- *Weak point:* a crowding that is confined to a few weeks is averaged down. §31.4 has the single steps (largest 7.8 and 3.8).
+
+**Limits without a variable** (not refereed). *Theorems 41 and 43 hold for any fixed set "on" of limits that get a variable, with $\bar G$, $G$ and $\lambda$ formed from these limits alone, as long as $\bar G_{\rm on}$ is regular; all limits still cut.* "Near" means for a limit without a variable: room below $\delta\bar u_a\max(1,\sqrt{P_a})$, $P_a=a_a^\top\bar G_{\rm on}^{-1}a_a/\bar u_a^2$.
+*Proof.* Theorem 41 observes only rooms of "on"; given them the law is a Gaussian of precision $\tau\bar G_{\rm on}$ cut by all limits, and $\mathrm{Cov}(\pi)\le\lambda_{\rm on}\bar G_{\rm on}^{-1}$. In Theorem 43 rooms without a variable fluctuate by $\sqrt{P_a/\tau}\,\bar u_a$ in $\pi_z$, hence the new meaning of near. Step 4 gives the walls of a group with *all* its limits, which only helps: $(\tau J_\beta+D_\beta)^{-1}\le(\tau J_\beta+D_\beta^{\rm on})^{-1}$. Step 5 needs only limits of "on". $\square$
+- **So the reservoirs need no theorem of their own.** Give variables to one level in thirty: their part of $\lambda$ falls from 194 to about $194/30\approx6$ (their levels move together), the size of everything else. The same for hydrogen at finer time steps: $\lambda$ counts the limits with a variable, not the steps. One level per store must keep its variable, otherwise $\bar G_{\rm on}$ does not hold the shift.
+- *Price:* the second step must respect the walls without a variable. An exact step does; our Gaussian step is refused there. Rule 26 takes the variable only from limits that others imply, which is the practical form; it chooses them anew in each round, and that is *not* covered by a fixed set.
+- What is *not* cured: spells of an empty reservoir still form one group (§31.8), now with $\ell$ limits of which few have a variable. The factor $\ell$ there comes from the crude bound $16\cdot3\ell$. For one store alone Theorem 37 has no such factor.
+
+**State of the bound** $k\,\lambda\,\ell/(\eta\,\delta^2)$ for the system at 40 nodes, near-optimal capacities, daily steps: $\lambda$ at most about 17 with thinned reservoir levels, $\eta\ge0.1$ at $\delta=0.03$ with $\ell\le8$, or $\ell\approx100$ in spells of an empty reservoir. From 40 to 256 nodes no factor is seen to grow where it can be resolved. *Not known:* $q$ below 10 %, the seasonal part at 256 nodes, finer steps.
