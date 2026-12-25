@@ -1,0 +1,12 @@
+# Campaign H62 (campaigns/H62/campaign.toml): 40 nodes x 365 days; names the run only, the problem comes from data= and near= of the script.
+out = "results/h62_n40_t24.h5"
+data = "data/processed/model.h5"
+basis = "haar"
+measure = "physical"
+levels = [[10, 24], [40, 24]]
+init = "heuristic"
+use_bias = false
+weather_year = 2013             # the historical year of every size
+nchains = 4
+device_backend = "cpu"
+checkpoint_minutes = 10.0
