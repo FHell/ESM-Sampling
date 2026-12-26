@@ -10,6 +10,8 @@ concrete next steps. Update it at the end of every work session.
 - Three causes of refused rounds in a row found on kept states, each with a cure that passed its paired test and is now the default of `stage_c.jl`: `anew` (X41, H76), `soft` (X40, H75), `sums` (X42, H77); barrier_test.md, "Solves that end at a wrong answer" (0adacfd, a16595e, bce0e67). H71 and H72 run on in their pinned code without them.
 - H74 (near-optimal capacities, 256 nodes at 3-hour steps) done in 3.2 h; H79: a first state and the scan of the zones, then X39.
 - X43 (H78): row sums in the chain of the coarse vectors (`zsums`), default wherever `split` is on; no lost round known that the four cures leave.
+- X39: start A with 16 zones needed a median of 168 iterations (120 allowed) and was stopped at round 100 by its rule. X39b (`zones_time.jl`, 11 settings on two states): 64 zones, blocks of at most 16; larger blocks save iterations but cost more time per iteration. `stage_c.jl from=` goes on from a record in its burn-in with other blocks and zones. H80 running with that.
+- **To do:** why a block of 64 to 256 stores costs twice the preconditioner time per iteration at 2 920 steps (chains with full blocks, `DenseRing`); 1 730 nodes use blocks of 256.
 - Code checkouts (`campaigns/<id>/code`) of the 41 finished campaigns H31 to H70 and H74 removed for the quota of the project; data, run indices and archives stay. The commit is in each `campaign.toml`; back with `git worktree add --detach <dir> <commit>` and `hpc/prepare_env.sh <dir>`. H26 (never marked done), H71, H72 and H79 are still there.
 
 ## 2026-12-25 (login01, night): towards the full grid

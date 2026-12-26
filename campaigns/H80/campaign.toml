@@ -1,0 +1,19 @@
+# Campaign H80 (docs/campaigns.md, row H80; docs/system/hpc.md)
+id = "H80"
+commit = "60cc7b42e54698b24b428e442c4f03762e2916df"
+created = "2026-12-26T18:42:52+01:00"
+code = "/p/projects/coen/esm/campaigns/H80/code"
+runs = "/p/tmp/hellmann/esm/runs/H80"
+archive = "/p/projects/coen/esm/archive/H80"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do rounds and iterations stay bounded when both sizes are large and the capacities near-optimal? (X39, restarted with 64 zones)"
+design = "256 nodes x 2920 steps, capacities of H74, k 39, no skipping, 64 zones, blocks of at most 16, split and all cures of the solver on; starts A and B, 2500 rounds, every 5th state after round 300."
+rules = "theory/NEXT_EXPERIMENTS.md, X39 and X39b. Start A: rounds 1 to 119 are those of H79 (16 zones); THE SOLVER CHANGES AFTER ROUND 119, zones 16 -> 64 and blocks chosen anew from that state (blocks_late.jls), decided from iterations and seconds alone. The burn-in ends at round 300 as before: nothing before it is kept or scored."
+list = "campaigns/H80/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H80; runs/H80/input: copies of runs/H79/zones/A_round100.jls and blocks_late.jls (campaigns/H79/zones.sbatch)."
+submit = """In the pinned code, J=hpc/jobs/cpu_array.sbatch L=campaigns/H80/list.txt:
+  sbatch --array=1 -c 32 --mem=200G --time=48:00:00 $J H80 $L     # 4168044; link runs/H80/A1 to its run directory
+  sbatch --dependency=afterok:<1> --array=2 -c 32 --mem=200G --time=48:00:00 $J H80 $L     # 4168045"""
+estimates = "12 to 13 s per round (measured on 20 rounds): 8 to 9 h for A; B 4 h more for its centre and settling."
+analysis = "as campaigns/H72/judge.sbatch, every=5 window=5; the 90 % quantile over all scores and without the batteries"
+collect = "bash hpc/collect.sh H80"
