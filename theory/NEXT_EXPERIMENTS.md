@@ -773,6 +773,27 @@ So one law, $1.2\,m\,e^{-k/2}$, over a factor of 29 in $m$; and the formula in u
 
 *Added 2026-12-25:* X35 does not cure the solves that break off (31 §31.17: of 84 branch limits with a tiny room the rule leaves out none). It keeps its place and its reason.
 
+### X40. The threshold for tiny rooms by weight
+**Question.** Does the threshold of 31 §31.20 end the rounds that no solve gets right, in running chains and not only on kept rounds? (Added 2026-12-26.)
+
+**In the code.** `cap_step!`: in place of `AIM`, per pivot, `max(AIM, eps g sqrt(d / tau))` with the current diagonal `d`; the search down the elimination tree uses the same, times the growing factor; in `setup!` the question whether a step is capped as well. `g`, `tau` once per round from $\rho$ and fixed data. `theory/scripts/check_weight_threshold.jl` has it as a patch in memory.
+
+**Set-up.** Paired as X36 and X38, order alternating, two runs each, the first going on with the new threshold, the second with the old. (a) 40 nodes, hourly, 50 rounds each, from a state *inside* the stretch of H71 A (rounds 187 to 225). (b) 1 730 nodes, daily, 150 rounds each from the end of H70. `split` as by default.
+
+**Predictions.** (a) Rounds with $|\log\text{factor}|>1$: old at least 10 of 100, new at most 2 (60 %); seconds per accepted round at most 0.9 times (60 %). (b) old 1 to 8 of 300, new none (65 %); seconds within 5 % (70 %).
+
+**Rule.** *Default wherever `tiny` is on* if in both (1) rounds with $|\log\text{factor}|>1$ are fewer, or none both ways, and (2) seconds per accepted round are at most 1.05 times. **When:** before any long run at 1 730 nodes with steps finer than a day. H71 and H72 run on as they are: the law is the same, but their refusal rates and seconds contain the stretches, so compare them by rounds *and* by accepted rounds.
+
+### X39. 256 nodes at 3-hour steps, near-optimal capacities, with the present solver
+**Question.** Do the rounds and the iterations stay bounded when *both* sizes are large and the capacities near-optimal? X25b had ample capacities (0.76 ± 0.16 times the rounds of daily steps); at 40 nodes with near-optimal ones 3-hour steps took 22.8 rounds against 19.1. (Added 2026-12-26, before the capacities existed.)
+
+**Set-up.** Capacities at 3-hour steps from the solver, $n/\beta=1.5\,\%$ of the cost, constant coldness; $k$ by the formula of docs/barrier_test.md; `tiny=on`, coarse vectors per group and zone (X38), 16 zones; two starts, 2 500 rounds. Level limits: *without* skipping, so that the comparison with 23.6 rounds (256 nodes, daily) is like for like; with `thin=6 kw=72` only as a second pair of runs.
+First, on one early state: `check_group_coarse.jl … z:1:16 sz:1:16:16 sz:1:64:16`.
+
+**Predictions.** 90 % quantile of the capacity scores 24 to 32 rounds (65 %). Hydrogen levels, median, 100 to 400 rounds (65 %). Iterations 45 to 85 with 16 zones (60 %), 64 zones at most 0.8 times that (60 %), zones alone 130 to 300 (65 %). Refused 0.08 to 0.14 (65 %).
+
+**Rule.** *Compatible* with rounds that do not grow with $T$: at most 1.5 times 23.6, that is **35** rounds, and the starts agree; *fails* above 2.5 times, **59**. Iterations: if the median is above 120 with 16 zones, the number of zones is settled at this size before anything runs at 1 730 nodes and 3 hours.
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
@@ -811,7 +832,7 @@ So one law, $1.2\,m\,e^{-k/2}$, over a factor of 29 in $m$; and the formula in u
 
 *The threshold of 1 000 nodes* is what the rule said and has no reason in the mathematics: the option acts only in steps that lose digits, whatever the size, and in the first test's 300 rounds at 40 nodes and 3 hours it did no harm. After H69, drop it if 100 paired rounds at 40 nodes and 3 hours show the same iterations within 2 % where nothing breaks. H69 itself stays as submitted.
 
-*The solves at 400 that break off both ways* (kept: `broke_on_30.jls`, `broke_on_33.jls`): cause open. *Guess, not tested:* the residual itself has no digits left. The largest weight there is $7\cdot10^{17}$; flows of $10^4$ MW are stored to about $10^{-12}$ MW, so the residual along such a limit is uncertain by up to about $10^{5\ldots6}$, and residuals of $10^4$ are what one sees. *Test:* at the last $f$ of that solve evaluate the rooms and the residual once with twice the digits and compare. If they differ by as much as the residual, the cure is to carry the rooms of these few limits with twice the digits, not a better preconditioner. If not, the groups of limits one by one, as in `scripts/check_broken_solve.jl`.
+*Found 2026-12-26: the threshold for capping is too low where weights are large (31 §31.20, X40). The guess that follows is refuted.* *The solves at 400 that break off both ways* (kept: `broke_on_30.jls`, `broke_on_33.jls`): cause open. *Guess, not tested:* the residual itself has no digits left. The largest weight there is $7\cdot10^{17}$; flows of $10^4$ MW are stored to about $10^{-12}$ MW, so the residual along such a limit is uncertain by up to about $10^{5\ldots6}$, and residuals of $10^4$ are what one sees. *Test:* at the last $f$ of that solve evaluate the rooms and the residual once with twice the digits and compare. If they differ by as much as the residual, the cure is to carry the rooms of these few limits with twice the digits, not a better preconditioner. If not, the groups of limits one by one, as in `scripts/check_broken_solve.jl`.
 
 **When to doubt the whole ladder:** if X25 shows rounds growing with coldness, or X29 a growth above 4. Then the first thing is the slowest score and the place where it sits, as for the pumped stores, not a larger machine.
 

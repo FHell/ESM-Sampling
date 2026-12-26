@@ -833,3 +833,33 @@ The angles that Prop. 59 forbids do the harm: at $P=1$ "full power at $t$" and "
 *Predictions, before the runs:* the balance, right (three times); no obtuse angle, below $4\Theta$, right; obtuse angles below $4\Theta$ (55 %), right; angles of 170 and 178°, right; costs make $K$ three times larger, **wrong** (it falls); bent strips let $K$ grow, **wrong** on these meshes; $K$ at most doubled by future weights, **wrong**, which showed the break; narrower futures more than double it each time, right; $\Theta$ of a store like $E^2$ without thinning, right, and at most 5 with it, right. *Two faults of the test, not of the theory:* the first $K$ (13 for every shape) came from elements whose gradient does not vanish at the wall; the first check of one store (20 to 50 % off) had dropped the point masses of $S$ where a window begins to be cut.
 
 **Limits.** An open year, exact second step, linear costs without the kinks of losses. Prop. 59 does not apply to our system. Bochner's formula on convex sets without flux is standard; regularity at corners is used, not proved here. Not refereed.
+
+## 31.20 When a room is too tiny: a threshold that knows the weight
+Added 2026-12-26. Scripts: `check_bad_round.jl` (what goes wrong), `check_weight_threshold.jl` (the cure). An estimate and tests on kept rounds, no theorem.
+
+**The fault.** Some rounds could not be solved with any version of the solver: it stops at 400 iterations, or after a few with a residual that is not positive, or, worse, it *finishes* and the accept test then finds a log factor of $-10^2$ to $-10^3$ and refuses. The law is safe, the round is lost, and such rounds come in stretches, because a refused draw leaves the chain where it was. Looked at closely (1 730 nodes, daily, round 79 of X38's test):
+- Not round-off in the solution: with twice the digits the residual is the same, and the running residual drifts by an energy of $10^{-7}$. *My guess in X36 (positions with too few digits) is refuted.*
+- What is left sits in the levels of the reservoirs around *one* step, in the direction in which all dispatch of a node cluster moves together. From iteration 5 on the log factor stays at −1 963, while the solver's own measure falls to $10^{-4}$.
+- That step has a dump limit with weight $10^{13}$. Its lowest pivot is $2.6\cdot10^{-9}$ of the diagonal, just above the threshold $10^{-9}$ of 31.17, so the correction of Lemma 55 is not used there.
+
+**Why a small pivot does harm long before it is lost.** Let $d$ be the diagonal, $p$ the pivot, $\varepsilon=1.1\cdot10^{-16}$. The pivot carries a relative error of $\varepsilon d/p$, and so does the step's answer to a level that moves by one unit and with it the limit by $g$. The answer should keep the limit; it misses by about $g\,\varepsilon d/p$, which costs, with the weight $\approx d$, the energy
+$$\delta\approx g^2\varepsilon^2\,\frac{d^3}{p^2}.$$
+The solver compares that with the energy a level has by itself, $\Lambda_s$ (its own two limits), which for large reservoirs is as low as $10^{-6}$. Where $\delta\gg\Lambda_s$, every step along this reservoir looks stiff in the product with the true matrix and soft in the preconditioner: tiny steps, no progress, and a measure that says "done". So the threshold has to grow with the weight:
+$$\frac pd\ \ge\ \max\Big(10^{-9},\ g\,\varepsilon\sqrt{d/\tau}\Big),\qquad \tau=\tfrac1{100}\min_s\overline{\Lambda_s}\ \text{(mean over the year)},\quad g=\max|\text{change of a limit per unit of level}|.$$
+Below it, weights of limits with several coordinates are capped as in 31.17 and brought back exactly, so the energies stay right. No unit types; reads $\rho$ and fixed data only, so the law stays.
+
+**Six kept rounds** (1 730 nodes, daily; the same state, variables and noise both ways):
+
+| round | $10^{-9}$: iterations, log factor | by weight: iterations, log factor |
+|---|---|---|
+| X38, 79 | 18, −1 993 | 26, −0.02 |
+| X36, 7 | 164, −2.3 | 28, −0.003 |
+| X36, 8 | breaks off after 6, −2 748 | 27, −0.003 |
+| X36, 38 | breaks off at 400, −1.2 | 26, 0.002 |
+| X36, 30 and 33 of the first look (other noise than then) | 29, 0.002; 26, 0.005 | 25, 0.002; 25, 0.012 |
+
+Steps with capped limits 202 to 223 of 365 before, 287 to 307 after; time of the set-up the same (3.2 and 3.3 s), because fewer steps are factored again and again. A tenth of the threshold solves all six as well. A fixed $10^{-7}$ solves round 79 but caps nearly every step.
+
+**What to count.** Not unfinished solves but rounds with $|\log\text{factor}|>1$. Finished solves can be as wrong as unfinished ones. *Consequence for earlier numbers:* laws and correlation times stand (the test is exact); refusal rates and iterations of X36, X38, H61, H70 and H71 contain such stretches. *Growth:* the number of heavy limits per round grows with steps times nodes, so without the cure such rounds would become common on the full grid at hourly steps.
+
+*Predictions, before the runs:* the residual real, right; the harm in one step, half right (in the levels at its border); a room below $10^{-7}$ there, wrong ($1.4\cdot10^{-6}$); more solving does not help, right; own energies off by a factor of 10, wrong (1.6); all six solved by weight, right.
