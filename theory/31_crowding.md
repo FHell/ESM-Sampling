@@ -20,6 +20,7 @@
 - **Tiny rooms cost no digits** (§31.17, Lemma 55): the few limits that act as equations come into a step's matrix as an exact small correction, a sum of positive parts. It cures the solve that broke off in H68 (400 iterations without result → 147) and would replace the dense answers of such steps.
 - **One store without groups and rare states** (§31.18, Props. 56, 57, not refereed): followed along the year, the bound for one store is $k$ times one number per scale, whatever the near limits in long spells do. The number can be computed for any price series in seconds; it was at most 9.3 in all cases tried (on a grid of 20 cells per step's power; it grows slowly with the grid), at every size and length, but that it is bounded for *all* prices is not proved. It also gives the first numbers for stores with losses, up to moderate strength.
 - **Several stores on a grid** (§31.19, Props. 58, 59, Lemma 60, not refereed): along the year there is an exact balance for any number of stores and any grid, in which nothing multiplies up from step to step. The second half, that the limits are paid out of this balance, holds for the flat law without obtuse angles and fails step by step when the future fixes a level sharply. A conjecture for the whole year at once, with a free metric, was refuted the next day by one store; the form with the covariance of the law is open.
+- **The missing half in a better metric** (§31.23, Props. 63, 64, not refereed): in a metric that fades at the walls there are no wall terms, at any angle, and linear costs drop out. The bound becomes a constant of about 8 times a crowding number in the *local* metric, if an inequality in one variable holds. Computed: at most 1.24 times the true constant in the plane, also where the old route failed; for one store at most 4 with thinned levels at every size tried, growing without. Missing: that inequality for our systems, and the rare states.
 - *Open:* the seasonal part at 256 nodes; how rare states without small groups are; what finer time steps do to the groups; free loops.
 - **Solves stopped early** (§31.14, Prop. 50): with fixed coefficients an *absolute* error of one over the logarithm of the rounds costs a factor 2, at any size. The refusals they cause follow a formula, $\mathrm{erfc}(\varepsilon/2\sqrt{1+\alpha})$; per accepted round about one refusal in ten is the cheapest tolerance; with reflections it should be less, since a refusal turns the motion back.
 - **Reflections, shifts and all other exact moves** (§31.15, Prop. 51): with one plain round in 50 the bound, 200 times larger, holds for the whole sampler, whatever the other rounds do; in a toy that costs a few per cent. For linear costs only: *kinks of the cost that are not convex (stores with losses, without burning) are open*, since the plain round has them too.
@@ -809,7 +810,7 @@ $$\mathrm{Var}h\le4\,\Theta_P\,\mathbb E\nabla h^\top G^{-1}\nabla h,\qquad\Thet
 - **Where the route breaks:** if the future fixes the level sharply, the field need not vanish where the law sits, $\nabla q$ is tiny and the limits still cost. Then $K$ is not bounded, although $c_p$ is small. For one store the recursion of §31.18 copes by also keeping $e^{(2)}(1-\tau)^2$ in $W$; $W=K\,S$ alone is not enough.
 - For the flat law, with and without costs, $K\le4\Theta$ in every case here, obtuse angles or not. *In two dimensions only: in many dimensions it is false, see the correction below.*
 
-**Two ways on.** (i) *Whole year at once:* one polytope, no future weights. *Conjecture as first written:* $K\le C\,\Theta_P$ for every polytope and every $P$. **False** (correction below). *What is left of it:* $c_p\le C\,\Theta_{\rm Cov}$, perhaps with logarithms, $P$ being the covariance of the law itself. Missing in either form: the wall terms with $n_a\cdot n_b>0$. (ii) *Step by step:* $W_t=K S_t+R_t$ with a remainder that takes the resets. (i) comes first. *What the conjecture would give for one store over the year* ($P$ from a random walk held in the store, $T=200$ and 1 000; with weights $p_a$ on the levels $\Theta$ is that of the matrix times $\sqrt{p_ap_b}$):
+*(2026-12-26: §31.23 removes the wall terms by another metric.)* **Two ways on.** (i) *Whole year at once:* one polytope, no future weights. *Conjecture as first written:* $K\le C\,\Theta_P$ for every polytope and every $P$. **False** (correction below). *What is left of it:* $c_p\le C\,\Theta_{\rm Cov}$, perhaps with logarithms, $P$ being the covariance of the law itself. Missing in either form: the wall terms with $n_a\cdot n_b>0$. (ii) *Step by step:* $W_t=K S_t+R_t$ with a remainder that takes the resets. (i) comes first. *What the conjecture would give for one store over the year* ($P$ from a random walk held in the store, $T=200$ and 1 000; with weights $p_a$ on the levels $\Theta$ is that of the matrix times $\sqrt{p_ap_b}$):
 
 | $E$ | every level gets a variable | weight $\min(1,4/E^2)$, about one per cell |
 |---|---|---|
@@ -958,3 +959,63 @@ Weights that never change need no such rule, but cost half as many iterations ag
 | $D$ large | the running product has drifted | go on from $f$ (31.21, X41) |
 | $D$ small, own measure large | a step's answer has lost digits | threshold by weight (31.20, X40) |
 | many iterations or unfinished | a chain of levels, of a group or the coarse one, has lost the own energies | row sums (31.22, X42, X43) |
+
+## 31.23 A metric that fades at the walls: the wall terms are gone
+Added 2026-12-26. *Question:* §31.19 lacks one half, the terms of walls that meet at obtuse angles. *Answer:* they come from the *constant* metric. In a metric that vanishes in the direction of each wall there are none, at any angle, and linear costs drop out as well. What remains is one inequality in one variable, plus a crowding number in the *local* metric. Its worst case over all states is not bounded here.
+
+**Setting.** Law $\mu\propto e^{-c\cdot x}$ on a polytope with rooms $u_a=b_a-n_a\cdot x$, $G=\sum n_an_a^\top/u_a^2$ over the limits with a variable (the law may have more limits). $\varphi$ strictly convex inside, $\tau=(\nabla^2\varphi)^{-1}$ with $\tau n_a=0$ on wall $a$; $Lu=e^{c\cdot x}\,\mathrm{div}(e^{-c\cdot x}\tau\nabla u)$, $q=\tau\nabla u$.
+
+**Proposition 63 (criterion).** *For every $u$ smooth up to the walls*
+$$\mathbb E(Lu)^2=\mathbb E\big[|\mathrm{Hess}\,u|^2+R(q,q)\big],\qquad R_{ij}=-\tfrac14\varphi_{iab}\varphi_j{}^{ab}+\tfrac12\varphi_{ijab}\tau^{ab}-\tfrac12\varphi_{ijk}\tau^{kl}\big(\varphi_{lab}\tau^{ab}+c_l\big).$$
+*If $\mathbb E\,q^\top Gq\le K\,\mathbb E(Lu)^2$ for these $u$, then $c_p\le K$. It suffices that $G\le K\,R$ at every point.*
+
+*Proof.* Bochner's formula for the metric $\nabla^2\varphi$; every flux through a wall contains $\tau n_a=0$. The formula for $R$: Kolesnikov 2012, Cor. 4.2, with the law's image under $\nabla\varphi$; derived again here and checked against third and fourth derivatives. With $-Lu=h-\mathbb Eh$: $\mathrm{Var}\,h=\mathbb E\,q\cdot\nabla h$, Cauchy and Schwarz. $\square$
+
+*A metric to write down:* $\varphi=\sum w_au_a\ln u_a$, so $\nabla^2\varphi=\sum w_an_an_a^\top/u_a$, the matrix of a round with $1/u$ in place of $1/u^2$, equally sparse. For one interval, cubes and simplices with $w=1$ (computed up to dimension 20) the largest $G/R$ is **4**, which is the sharp constant. Prop. 59 gives 8 and 6 for the square and the triangle.
+
+**Proposition 64 (the metric that suits the law).** *Let $\psi$ be convex on $\mathbb R^n$ with $\nabla\psi$ carrying $e^{-\psi}$ to $\mu$ (barycentre at 0; Klartag's moment map), and $\tau(x)=\nabla^2\psi$ at $\nabla\psi=x$. Then*
+$$R=\tfrac12\tau^{-1}+\tfrac14Q,\qquad Q(q,q)=\big\|\tau^{-1/2}(\partial_q\tau)\tau^{-1/2}\big\|^2,\qquad\mathbb E\,\tau=\mathrm{Cov},$$
+*for every linear cost. With $\tau_{aa}=n_a^\top\tau n_a$ and $C(x)$ the matrix of the correlations of the walls in $\tau(x)$,*
+$$\sum_a(\partial_q\ln\tau_{aa})^2\le\lambda_{\max}(C\circ C)\,Q(q,q).$$
+*If in addition (H) holds with a constant $C_H$ along the lines below, then* $\;c_p\le C_H\,\sup_x\lambda_{\max}\big(C(x)\big).$
+
+*Proof.* The equation of $\psi$ is $\ln\det\nabla^2\psi=-\psi+c\cdot\nabla\psi+$ const. Put into $R$, all terms with $c$ and with $\nabla\psi$ cancel. $\mathbb E\tau=\mathrm{Cov}$: integrate $\nabla\psi\otimes\nabla\psi\,e^{-\psi}$ by parts. With unit vectors $\tilde n_a=\tau^{1/2}n_a/\sqrt{\tau_{aa}}$ and $S=\tau^{-1/2}(\partial_q\tau)\tau^{-1/2}$: $\partial_q\ln\tau_{aa}=\tilde n_a^\top S\tilde n_a$, and the matrices $\tilde n_a\tilde n_a^\top$ have the products $C_{ab}^2$. *Last part:* in $y$ with $x=\nabla\psi(y)$ one has $q=\nabla_yu$. On a line in direction $n_a$ let $f=n_a\cdot q$, $z=u_a$, $r=-\partial_q\ln\tau_{aa}$. Then $\mathrm{Hess}\,u(\tilde n_a,\tilde n_a)=-f_z+\tfrac12r$, and $(-f_z+\frac12r)^2+\frac14r^2\ge\frac12f_z^2$ for every $r$. The inequality needed is
+$$\textbf{(H)}\qquad\int\frac{f^2}{z^2}\,m\,dz\le C_H\int\Big[\tfrac12f_z^2+\tfrac{f^2}{2\tau_{aa}}\Big]m\,dz,\qquad m=\frac{e^{-\psi}}{\tau_{aa}} .$$
+Sum over $a$: the squares of $\mathrm{Hess}\,u$ and $S$ cost $\lambda_{\max}(C\circ C)$, the last term $\lambda_{\max}(C)$, and $\lambda_{\max}(C\circ C)\le\lambda_{\max}(C)$ (Schur). $\square$
+
+- **It is the old number again, in the right metric.** §31.19 had $\Theta_P$, the same matrix with one constant $P$, and the open conjecture put $P=\mathrm{Cov}$. Here the metric is local, and its mean *is* the covariance. That explains why this $P$ was the right one, and why $P=1$ failed.
+- **(H) is no universal inequality.** Computed: flat 7.2 (8 in the limit), costs of 6 to 36 over the length, near and far wall, 6.9 to 7.2. *Critical:* a density that grows like $z$, as for a wall that barely cuts off an edge: 7.2, 7.6, 10, 15 for a cut of $10^{-1}$ to $10^{-4}$, so like a logarithm at most here. For arbitrary $m$ it is false (a law that keeps a distance from the wall). *Whether it holds along the lines of our systems has to be shown.*
+
+**Computed** (`scripts/check_curvature.py`, five parts, each under a minute; exploratory, no predictions written before).
+
+*In the plane, average over the law, $w=1$.* The point-by-point criterion fails where two walls are almost parallel. The average does not:
+
+| | $c_p$ | $K$ averaged | $G/R$, worst point | constant metric (31.19) |
+|---|---|---|---|---|
+| square; triangle | 2.2; 2.0 | 2.6; 2.5 | 4.0; 4.0 | $4\Theta=8$; 6 |
+| cut square; hexagon | 2.4; 2.8 | 2.9; 3.2 | 14.6; 6.6 | 10.5; 12 |
+| 12 sides | 4.5 | 4.8 | none | 24 |
+| a corner of 178°; 170° | 3.4; 3.0 | 4.0; 3.4 | none; not computed | 12; – |
+
+(Values grow slowly with the mesh, as in 31.19; compare at equal mesh. $K/c_p$ is at most 1.24.)
+
+*One store, flat law, exact draws.* Crowding number $\lambda_{\max}(C\circ C)$ in the local metric of $\varphi$ with weight 0.3 on the levels, not in that of $\psi$, which is not known; then the averaged ratio over 81 to 309 trial functions, chosen on one half of the draws and tested on the other. The latter is a lower bound of $K$.
+
+| store / largest change | variable on every level: number; ratio | one per $E^2/4$ steps: number; ratio |
+|---|---|---|
+| 1.5 | 4.9; 3.4 | the same |
+| 3 | 6.1; 3.6 | 3.7; 3.0 |
+| 6 | 8.5; 6.0 | 2.7; 2.6 |
+| 10 | 10.9; 7.6 | **2.5; 1.9** |
+| 20 (480 steps) | 15.1; – | **2.4; –** |
+
+So the number does what it should: it grows where the rounds grow and stays bounded with the cure. In 31.19 the constant metric $P=1$ gave 18 for every size and was wrong.
+
+**What this gives and what not.**
+1. *Gone:* obtuse angles, linear costs, the factor per step of the year. Several stores and a grid need nothing new in Props. 63 and 64.
+2. *Missing (i):* (H) along the lines of the moment map, or directly the averaged inequality for $\varphi$, where everything is explicit.
+3. *Missing (ii):* the supremum over $x$. At rare states (all changes pinned for a long time) the levels of a whole year can move as one, and $\lambda_{\max}(C(x))$ grows with $T$. The average should not see them. *A handle:* with $\varphi$ every set of limits whose leverage $\sigma_a=w_a\tau_{aa}/u_a$ is at least $s$ has $\lambda_{\max}\le1/s$, at every state and in every dimension, because $\sum_a\sigma_a\tilde n_a\tilde n_a^\top=1$. So crowding sits only in limits of small leverage; and a limit far away in its own clock ($u_a^2\ge\tau_{aa}$) is paid point by point, since there $f^2/u_a^2\le f^2/\tau_{aa}$.
+4. *Missing (iii):* smoothness of $u$ up to the walls. For $\varphi$ on polytopes with simple corners $L$ is of the type treated by Epstein and Mazzeo (diffusions of Wright and Fisher on manifolds with corners); for $\psi$ an approximation as in Klartag's proof. Not carried out.
+5. Kinks of losses, refusals and inexact solves are outside, as before. *Not refereed.*
+
+*Next:* (ii) with the handle, for one store first; then the number in the local metric on states of the real runs. It needs one factorisation per state, with the solver's own matrix and $1/u$ in place of $1/u^2$.

@@ -47,3 +47,7 @@ hep-lat/9207003 grabenstein_pinn_1992_kinematics_mgmc
 1708.08800 stoltz_vandeneijnden_2018_tamd
 2406.04187 multiscale_maximum_marginal_likelihood_2024
 2304.04724 chen_gatmiry_2023_hmc_warm_start
+1104.2791 klartag_2011_poincare_moment_maps
+1201.2342 kolesnikov_2012_hessian_metrics
+1402.2636 klartag_kolesnikov_2014_eigenvalue_distribution
+2608.28566 chen_2026_weighted_dikin_d2
