@@ -1382,3 +1382,22 @@ $$E\Big[\sum_{b\ne a}\big(\zeta_b\sigma_b(1-C_{ab}^2)-\lambda_bu_b\big)\,r_b\Big
 *What weakens the rest:* a price part of 0.3 to 1.0 with battery levels 10 to 100 times farther than $a$ (256 nodes, all of the first seven but one), and a *much* nearer branch of the same dump (0.1 to 0.3 times the room of $a$, rate 5 to 8) that the greedy rule did not use well.
 
 *Fourth rule, fixed now:* the condition only needs *some* good $N$ to exist. For every limit with strength below 0.9: all sets of at most 4 out of the up to 7 limits the greedy rule meets, all of $N$ held, any part of it split off, explained share at most 1; for $C$ the smallest value over all these multipliers, "none" ($C_a\le\hat f_a$) included. *Seen so far:* only A, 40 nodes, daily, 20 worst: weakest 0.60 instead of 0.59. *Prediction for the four larger states:* (22) weakest strength at least 0.5 and $C\le5$ at $1/\eta=12$ in all four (55 %).
+
+*Result of (22):*
+
+| last state of | worst limits | weakest strength: greedy → best set | below 0.58 | $C$ at $1/\eta=12$: greedy → best set | $C$ at 5.5 / 8 / 20 |
+|---|---|---|---|---|---|
+| A, 256 nodes, daily | 300 | 0.30 → 0.63 | 4 → 0 | 8.3 → **0.0** | 4.8 / 2.2 / 0 |
+| B, 256 nodes, daily | 300 | 0.01 → 0.53 | 7 → 1 | 10.2 → **1.2** | 4.3 / 3.0 / 0 |
+| A, 40 nodes, 3-hourly | 100 | 0.20 → 0.47 | 5 → 1 | 7.0 → **2.4** | 4.2 / 3.2 / 0 |
+| B, 40 nodes, 3-hourly | 100 | 0.35 → 0.59 | 4 → 0 | 7.7 → **0.0** | 14.2 / 5.6 / 0 |
+
+**(22) is wrong by its first half** (0.47 at one state, at least 0.5 was predicted) **and right in the second** ($C\le5$ at all four). At $1/\eta=20$ nothing is left at any of them. *So the bad cases above came from the greedy choice of $N$, not from the states:* for each of the listed limits there is a set of at most 4 neighbours that, held fixed, leaves a good multiplier. Typical are 1 to 4 limits: other branches of the same dump, and with prices one or two levels of batteries. *Gap:* the list was ordered at $1/\eta=5.5$; a limit outside it could be worse at 12.
+
+**Proposition 80 (one neighbour).** *Let only one other limit $b$ matter for $a$; $C=C_{ab}$, $R=\sqrt{f_b/f_a}$. The best of the three multipliers (nothing held; $b$ held; $b$ held and split off, explained share at most 1) has strength 1 if $|C|\le R$; at least $1-\zeta_b/4$ if $C>R$; and if $C<-R$ at least $\max\big(\sqrt{1-C^2},\,1-\lambda_bu_b|C|R\big)$.*
+
+*Proof.* By Lemma 79 the explained share is $|C|/R$: if it is at most 1, splitting off gives gain 1 at price 1. Else $X_a=\big(\zeta_b\sigma_b(1-C^2)-\lambda_bu_b\big)CR$ with nothing held. For $C>R>0$: $X_a\le\zeta_b(1-C^2)C^2\le\zeta_b/4$. For $C<-R$: $X_a\le\lambda_bu_b|C|R$; holding $b$ costs $1/(1-C^2)$. $\square$
+
+*So with one neighbour the only bad case is a price on a limit $b$ that is farther (in the sense of $f$) and moves the opposite way,* with $|C|$ near 1 and $\lambda_bu_b\ge1$: then $f_a\le\lambda_bu_b/\kappa(\lambda_bu_b|C|R)^2$ by Prop. 77 (a), and by Lemma 76 that is rare. *Open:* the same for several neighbours, where the explained shares add up; the search above says that at most four are needed.
+
+*Prediction* (the list ordered by the value at $1/\eta=12$, 400 to 1 200 limits, everything outside bounded by the simple multiplier or none; the six states and the hourly one): (23) the largest value over **all** limits is at most 5 at every state (70 %).
