@@ -1,0 +1,4 @@
+# Campaign H33 (campaigns/H33/campaign.toml): synthetic systems of barrier/scripts/systems.jl, named in list.txt; no model data is read.
+# barrier/scripts/gridtime_b.jl through hpc/run.sh in script mode uses `out` (its directory) and `stop_file`, which the wrapper sets.
+out = "results/h33.h5"
+data = "data/processed/model.h5"
