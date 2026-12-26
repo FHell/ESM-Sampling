@@ -646,7 +646,7 @@ function correct!(B::Coarse, K::Cheap, C::Chain; start=false)
 end
 "h <- F_t (y_t - y_(t+1)) without the walls: the limits' changes, the step's answer to their forces, what is left of the changes, its forces on the stores. z: the task"
 function stiffness!(h, B::Coarse, K::Cheap, C::Chain, t, z)
-    lp = K.lp; st = lp.step; m0 = length(st.a0); ou = (t - 1) * lp.mx; v = t == lp.T ? 1 : t + 1; Ap, Ai, Av = st.Ap, st.Ai, st.Av; r = weights(K, C, t); u = view(columns_of!(K, z, 1), :, 1); fill!(u, 0.0); b = view(K.V[z], 1:lp.nx); Y = K.Y[t]; y = B.y
+    lp = K.lp; st = lp.step; ou = (t - 1) * lp.mx; v = t == lp.T ? 1 : t + 1; Ap, Ai, Av = st.Ap, st.Ai, st.Av; r = weights(K, C, t); u = view(columns_of!(K, z, 1), :, 1); fill!(u, 0.0); b = view(K.V[z], 1:lp.nx); Y = K.Y[t]; y = B.y
     @inbounds for q in eachindex(h); d = y[q, t] - y[q, v]; for (a, g) in K.g[q]; u[a] += g * d; end; end; fill!(b, 0.0)
     if isempty(Y); @inbounds for a in B.on; w = r[a]^2 / C.q[ou+a] * u[a]; for i in Ap[a]:Ap[a+1]-1; b[Ai[i]] -= w * Av[i]; end; end; solve_columns!(b, st.S, (C.loc::Local).steps[t].Lx)
     else; for q in eachindex(h); @views axpy!(y[q, t] - y[q, v], Y[:, q], b); end; end
