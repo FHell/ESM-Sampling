@@ -808,6 +808,8 @@ So one law, $1.2\,m\,e^{-k/2}$, over a factor of 29 in $m$; and the formula in u
 
 **Predictions.** (a) Lost: without at least 5 of 100 (50 %), with at most 1 (70 %). (b) without at least 10 of 100 (55 %), with none (70 %). Iterations in rounds where neither way needs more than 120: the same within 3 % (80 %). Seconds per accepted round at most 1.03 times in both (65 %). Known before: rounds 45, 1, 17 of X41.
 
+*Built and running, 2026-12-26 (22d2168, option `zsums`; H78, started after the rule was committed).* Read against 31 §31.22: right. It forms the differences of the weights before any energy. Kept rounds in the real solver, known before the runs: 45, 1, 17, 18, 19 in 60, 64, 107, 86, 88 iterations; 45 without it 400, unfinished.
+
 **When.** Before X39: it is the solver of all runs at finer steps.
 
 ### X41. On from f when the solver's running product has drifted
