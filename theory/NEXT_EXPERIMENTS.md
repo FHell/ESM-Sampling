@@ -887,6 +887,22 @@ Offshore wind is out in both, so it does not disturb the comparison. The batteri
 
 *Start A stopped at round 100, 2026-12-26 17:24* (by the implementing session, as the rule says; counted again here from the record). Iterations of rounds 1 to 100: median **168**, smallest 122, largest 220, all 100 above 120, no drift (medians of ten rounds each between 149 and 193). 7 of the 100 draws refused, 15.2 s per round. No scores were looked at. So (b) applies: the new A goes on from this state with the setting that X39b takes, and B follows it.
 
+*Decision, 2026-12-26 18:50 (jobs 4167862, 4167927; computed here from the per-round lines, both states, 20 rounds each): **64 zones, vectors from groups of 16, groups of at most 16.*** No setting lost a round, peak memory 103 and 111 GB. The second state was there within the two hours.
+
+| zones : few : most | iterations, state 1 / 2 (median) | s per round, 1 / 2 | slower than the best, per round (error) |
+|---|---|---|---|
+| **64 : 16 : 16** | 97 / 92 | 12.95 / 11.62 | taken |
+| 16 : 2 : 16 | 164 / 152.5 | 14.07 / 12.13 | 0.81 s (0.29), 6.6 % |
+| 16 : 16 : 16 (present) | 169 / 157.5 | 14.16 / 12.31 | 0.95 s (0.27), 7.7 % |
+| 128 : 16 : 16 | 49 / 54 | 13.28 / 13.53 | 1.12 s (0.22), 9.1 % |
+| 32 : 16 : 16 | 132 / 130.5 | 14.47 / 13.76 | 1.83 s (0.22), 15 % |
+| 64 : 16 : 256 | 72.5 / 54 | 15.41 / 12.93 | 1.88 s (0.27), 15 % |
+| 64 : 16 : 128, 64 | 95 / 83, 101.5 / 110 | 20.75 / 17.77, 20.57 / 24.05 | 57 %, 82 % |
+| 16 : 16 : 256, 128, 64 | 125 / 130, 136.5 / 176.5, 170.5 / 192 | 20.35 / 20.92, 23.48 / 30.16, 27.38 / 36.54 | 68 %, 118 %, 160 % |
+
+None of the others is within 5 % or twice its error, so (3) does not apply. *The first state alone would have given 128 zones* (2.5 % behind there, half the iterations).
+*Predictions:* size 128 at most half the iterations: **wrong** (0.81 and 1.12 times); groups of 64 or more taken: **wrong**; vectors for groups of 2 save less than 15 %: right (3 %); 64 zones at size 16 at 0.75 to 1.1 times the seconds: right (0.91, 0.94); 256 not faster than 128: **wrong**. So larger groups do not buy iterations here, and their factors cost two to four times the rest of a round; more zones do buy iterations, but the set-up of their matrix eats the gain (6.3 of 13.5 s at 128). *The gain in time is small, 7 %.* What would pay: a cheaper set-up of the zones, since 128 of them bring the iterations down to a third.
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
