@@ -773,6 +773,30 @@ So one law, $1.2\,m\,e^{-k/2}$, over a factor of 29 in $m$; and the formula in u
 
 *Added 2026-12-25:* X35 does not cure the solves that break off (31 §31.17: of 84 branch limits with a tiny room the rule leaves out none). It keeps its place and its reason.
 
+### X42. The levels' ring with row sums
+**Question.** Does the elimination of 31 §31.22 (Prop. 62) end the stretches at 1 730 nodes, and what does it do to ordinary rounds? (Added 2026-12-26, before any code of the implementing session.)
+
+**In the code.** `DenseRing`: per block also its row sum $g$; `factor!` by the formulas of Prop. 62 until one block is left; `solve!` with plus signs. Input: $F_t$ with the walls and $\Lambda_t$ apart, not their sum. Option, off by default until judged. Code to copy from: `sumring`, `solve_sum!` in `theory/scripts/check_row_sums.jl` (not tuned). Reads $\rho$ and fixed data only, so the law stays. *Test:* the force of a level that is constant all year gives back that level, for every store, on a round with a stiff step.
+
+**Set-up.** Paired as X40 and X41: both ways with the threshold by weight, and with `anew` if X41 is taken. 1 730 nodes, daily. (a) 50 rounds each from kept state `pair_on_113` of X40, other seeds. (b) 150 rounds each from the end of H70, other seeds than X40 and X41. First run goes on with row sums, second without.
+
+**Rule.** *Default for all groups that use `DenseRing`* if (1) in (a) rounds with $|\log\text{factor}|>1$ or unfinished are at most a quarter of those without, (2) in (b) they are not more, and (3) seconds per accepted round are at most 1.05 times in (b).
+
+**Predictions.** (a) Rounds unfinished or with $|\log\text{factor}|>1$: without at least 15 of 100, with at most 2 (65 %). (b) with none (70 %); iterations in rounds where neither way needs more than 60 the same within 3 % (80 %); seconds per accepted round 0.85 to 1.04 times (60 %). Known before: kept rounds 113, 114, 116, 129 solved in 23 to 50 iterations in place of 400 or more, three ordinary rounds unchanged (28, 29, 28 both ways). Only the three groups of 256 stores need it.
+
+**When.** After X41 is in; before X39 and before any run at 1 730 nodes with steps finer than a day.
+
+### X41. On from f when the solver's running product has drifted
+**Question.** Does the cure of 31 §31.21 end stretches of refused rounds in running chains? (Added 2026-12-26. The cure is the implementing session's.)
+
+**In the code.** `solve!`, option `anew=5`: at the stop the limits' values and the residual are made of $f$ itself; if $c\sum_a g_a^2(\Delta U_a)^2>10\,\text{tol}^2$, $\Delta U$ the difference to what was carried along, the iterations start again from $f$, at most five times.
+
+**Set-up.** Every round solved both ways from the same state and variables (`pair_split.jl way=anew`), both with the fixed threshold $10^{-9}$, order alternating, two runs each, the first going on with the cure, the second without. (a) 40 nodes, hourly, `split` on, 50 rounds each, from a kept state of H71's stretch that was *not* used while the cure was made. (b) 1 730 nodes, daily, 150 rounds each from the end of H70, other seeds than X40.
+
+**Predictions.** (a) Rounds with $|\log\text{factor}|>1$: without at least 10 of 100, with at most 2 (60 %); seconds per accepted round at most 0.9 times (60 %). (b) the two counts equal within 1 (60 %); seconds within 3 % (75 %).
+
+**Rule.** *Default wherever `tiny` is on* if (1) such rounds are at most half as many in (a) and not more in (b), and (2) seconds per accepted round are at most 1.05 times in both. *Report also* how often a solve begins again, and in how many rounds the smallest room is below $2\cdot10^{-9}$ MW: there the cure cannot reach the tolerance.
+
 ### X40. The threshold for tiny rooms by weight
 **Question.** Does the threshold of 31 §31.20 end the rounds that no solve gets right, in running chains and not only on kept rounds? (Added 2026-12-26.)
 
@@ -783,6 +807,10 @@ So one law, $1.2\,m\,e^{-k/2}$, over a factor of 29 in $m$; and the formula in u
 **Predictions.** (a) Rounds with $|\log\text{factor}|>1$: old at least 10 of 100, new at most 2 (60 %); seconds per accepted round at most 0.9 times (60 %). (b) old 1 to 8 of 300, new none (65 %); seconds within 5 % (70 %).
 
 **Rule.** *Default wherever `tiny` is on* if in both (1) rounds with $|\log\text{factor}|>1$ are fewer, or none both ways, and (2) seconds per accepted round are at most 1.05 times. **When:** before any long run at 1 730 nodes with steps finer than a day. H71 and H72 run on as they are: the law is the same, but their refusal rates and seconds contain the stretches, so compare them by rounds *and* by accepted rounds.
+
+*Outcome of (b), 2026-12-26 (job 4165890, sums computed from its two files): holds.* 300 rounds: $|\log\text{factor}|>1$ in 13 without, 8 with; iterations per accepted round 0.86, seconds 0.92 times. *Predictions:* new none, wrong (8); seconds within 5 %, wrong (better). All of these rounds lie in one stretch of the first run, rounds 113 to 149, which has a third cause: the levels' ring loses the stores' own energies (31 §31.22, X42). The second run has none either way.
+
+*(a) not started, and changed before any data.* Of 8 kept states of H71's stretch the old threshold solves 4 and the new one 3 (`split` on), where I had expected at least 6 for the new: **wrong**. The cause there is another one, drift (31 §31.21), and it hides what the threshold does. So (a) waits for X41; if X41 is taken, both ways run with `anew`. Rule unchanged.
 
 ### X39. 256 nodes at 3-hour steps, near-optimal capacities, with the present solver
 **Question.** Do the rounds and the iterations stay bounded when *both* sizes are large and the capacities near-optimal? X25b had ample capacities (0.76 ± 0.16 times the rounds of daily steps); at 40 nodes with near-optimal ones 3-hour steps took 22.8 rounds against 19.1. (Added 2026-12-26, before the capacities existed.)
@@ -832,7 +860,7 @@ First, on one early state: `check_group_coarse.jl … z:1:16 sz:1:16:16 sz:1:64:
 
 *The threshold of 1 000 nodes* is what the rule said and has no reason in the mathematics: the option acts only in steps that lose digits, whatever the size, and in the first test's 300 rounds at 40 nodes and 3 hours it did no harm. After H69, drop it if 100 paired rounds at 40 nodes and 3 hours show the same iterations within 2 % where nothing breaks. H69 itself stays as submitted.
 
-*Found 2026-12-26: the threshold for capping is too low where weights are large (31 §31.20, X40). The guess that follows is refuted.* *The solves at 400 that break off both ways* (kept: `broke_on_30.jls`, `broke_on_33.jls`): cause open. *Guess, not tested:* the residual itself has no digits left. The largest weight there is $7\cdot10^{17}$; flows of $10^4$ MW are stored to about $10^{-12}$ MW, so the residual along such a limit is uncertain by up to about $10^{5\ldots6}$, and residuals of $10^4$ are what one sees. *Test:* at the last $f$ of that solve evaluate the rooms and the residual once with twice the digits and compare. If they differ by as much as the residual, the cure is to carry the rooms of these few limits with twice the digits, not a better preconditioner. If not, the groups of limits one by one, as in `scripts/check_broken_solve.jl`.
+*Found 2026-12-26:* for round 79 of X38 the threshold for capping is too low where weights are large (31 §31.20, X40), and the guess that follows is wrong there. *In the hourly stretch of H71 it is right in substance:* what the solver carries along drifts from $f$ by round-off (31 §31.21, X41). *The solves at 400 that break off both ways* (kept: `broke_on_30.jls`, `broke_on_33.jls`): cause open. *Guess, not tested:* the residual itself has no digits left. The largest weight there is $7\cdot10^{17}$; flows of $10^4$ MW are stored to about $10^{-12}$ MW, so the residual along such a limit is uncertain by up to about $10^{5\ldots6}$, and residuals of $10^4$ are what one sees. *Test:* at the last $f$ of that solve evaluate the rooms and the residual once with twice the digits and compare. If they differ by as much as the residual, the cure is to carry the rooms of these few limits with twice the digits, not a better preconditioner. If not, the groups of limits one by one, as in `scripts/check_broken_solve.jl`.
 
 **When to doubt the whole ladder:** if X25 shows rounds growing with coldness, or X29 a growth above 4. Then the first thing is the slowest score and the place where it sits, as for the pumped stores, not a larger machine.
 

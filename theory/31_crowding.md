@@ -838,7 +838,7 @@ The angles that Prop. 59 forbids do the harm: at $P=1$ "full power at $t$" and "
 Added 2026-12-26. Scripts: `check_bad_round.jl` (what goes wrong), `check_weight_threshold.jl` (the cure). An estimate and tests on kept rounds, no theorem.
 
 **The fault.** Some rounds could not be solved with any version of the solver: it stops at 400 iterations, or after a few with a residual that is not positive, or, worse, it *finishes* and the accept test then finds a log factor of $-10^2$ to $-10^3$ and refuses. The law is safe, the round is lost, and such rounds come in stretches, because a refused draw leaves the chain where it was. Looked at closely (1 730 nodes, daily, round 79 of X38's test):
-- Not round-off in the solution: with twice the digits the residual is the same, and the running residual drifts by an energy of $10^{-7}$. *My guess in X36 (positions with too few digits) is refuted.*
+- Not round-off in the solution: with twice the digits the residual is the same, and the running residual drifts by an energy of $10^{-7}$. *My guess in X36 (too few digits) is wrong for this round.* It is right in substance for another stretch, 31.21.
 - What is left sits in the levels of the reservoirs around *one* step, in the direction in which all dispatch of a node cluster moves together. From iteration 5 on the log factor stays at −1 963, while the solver's own measure falls to $10^{-4}$.
 - That step has a dump limit with weight $10^{13}$. Its lowest pivot is $2.6\cdot10^{-9}$ of the diagonal, just above the threshold $10^{-9}$ of 31.17, so the correction of Lemma 55 is not used there.
 
@@ -871,3 +871,76 @@ Steps with capped limits 202 to 223 of 365 before, 287 to 307 after; time of the
 | smallest, largest | 1.000, 1.000 | 1.000, 1.000 | 0.9998, 1.008 | 0.991, 1.003 | 0.04, 1.03 |
 
 So below $10^{14}$ nothing is distorted, cheap swaps included. Beyond it the floor under the second pivot (`small_factor!`) makes *one* direction per such pair too soft. The threshold does not come near: it stops capping once $p/d\ge g\varepsilon\sqrt{d/\tau}$, that is at $d\approx(p\sqrt\tau/g\varepsilon)^{2/3}$, some $10^9$ for $p=100$, $\tau=10^{-8}$; the heaviest limit seen had about $10^{17}$, a ratio of $10^8$.
+
+## 31.21 When the solver drifts from its own answer
+Added 2026-12-26. Fault and cure found by the implementing session; checked here with `check_drift.py`. An estimate and a small model, no theorem.
+
+**The fault.** H71 (40 nodes, hourly) lost most rounds from 186 to 225. The solver says "done", the accept test finds a log factor of $-10$ to $-10^3$. The threshold of 31.20 does not help there: of 8 kept rounds 4 solved with the fixed one, 3 by weight. *I had expected at least 6: wrong.*
+
+**The cause.** The iterations carry the limits' values $U=Af+2a_0$ along by adding small changes; the accept test makes them from $f$. The two part by round-off, about $10^{-10}$ MW where flows of $3\cdot10^5$ MW meet. A room of $1.6\cdot10^{-8}$ MW notices that: one limit, weight $3\cdot10^{17}$.
+
+**The bound.** With $g_a$ the root of the weight and $\Delta U$ the difference of the two, the solver has solved for a right side that is off by $cA'g^2\Delta U$. The error it leaves in $f$ is, in the norm of the round's matrix $M\succeq A'g^2A$,
+$$\|\Delta f\|_M^2\ \le\ D=\sum_a g_a^2\,\Delta U_a^2,$$
+because $\|M^{-1}A'g\,(g\Delta U)\|_M\le\|g\Delta U\|$ (a projection). The walls enter the sum in the same way. $D$ costs one product. In the small model it equals the true error to two digits.
+
+**The cure.** At the stop make $U$ from $f$; if $D$ is above the tolerance, begin again from $f$. $f$ stays a function of $(\rho,q,s)$, so the law stays. Small model, one heavy limit, $k=38$, tol 0.03:
+
+| room, MW | $|\log\text{factor}|$ without: median, 90 % | with | iterations |
+|---|---|---|---|
+| $10^{-6}$ | 0.003, 0.008 | the same | 41, 41 |
+| $10^{-8}$ | 0.13, 1.3 | 0.04, 0.15 | 85, 92 |
+| $10^{-9}$ | 3.8, 67 | 0.5, 3 | 142, 160 |
+
+On four kept rounds (their test): 0.14, 0.75, 5.9, 59 become 0.03, 0.02, 0.07, 0.10, for 4 to 16 more iterations. A tolerance ten times tighter than theirs only costs iterations in the model (104 against 92). *I had thought theirs too generous: wrong.*
+
+**What stays.** $f$ itself is stored to about $6\cdot10^{-11}$ MW at $3\cdot10^5$ MW, so $D$ cannot fall below about $k\,(3\varepsilon|x|/\text{room})^2$: rooms below some $2\cdot10^{-9}$ MW stay hard. The smallest room of a round shrinks like one over the number of limits, so these rounds become more frequent on larger grids and finer steps. The cure would be more digits for the few coordinates at such a limit. Not needed now; counted in X41.
+
+**Telling the faults apart.** At the stop, with everything made from $f$: $D$ large means drift; $D$ small and the solver's own measure large means a wrong preconditioner (31.20); 400 iterations with neither means directions the preconditioner does not hold.
+
+## 31.22 A stiff step hides what a constant level costs: carry the row sums
+Added 2026-12-26. Scripts: `check_row_sums.jl` (whole rounds), `check_row_sums.py` (small model). Prop. 62 not refereed.
+
+**The fault.** 1 730 nodes, daily, rounds 113 to 149 of X40's first run: solves end unfinished at 400 iterations or need 440 to 480, some "finish" with a log factor of $-10^3$. No threshold, no coarse vectors and no dense answers change that. The spectrum of such a round has nothing large (3.6) but some 40 values below 0.05, down to $10^{-6}$. Each belongs to *one* reservoir whose level stays constant over many days. Such a direction costs only the store's own two level limits, $\Lambda\approx10^{-6}$, and the preconditioner takes it for up to a million times stiffer.
+
+**The cause.** The levels of a group form a ring over the year with the energy
+$$\sum_t|l_t-l_{t+1}|^2_{F_t}+|l_t|^2_{\Lambda_t}.$$
+The usual elimination writes $F_t+F_{t-1}+\Lambda_t$ on the diagonal and subtracts from it. In round 113 one step (357) has a direction with $F=5\cdot10^{13}$. Of a sum of $10^{13}$ and $10^{-6}$ with 16 digits nothing of the second is left. *Check:* given exactly the force of a constant level of 1, the factor should answer 1; for the softest stores it answers 0.0008, 0.01, 0.006, 0.009. Scaling the diagonal does not help. One stiff direction that many stores share is enough to spoil all of them; that is why the large group (256 stores) suffers and the 40-node grid does not.
+
+**Prop. 62 (row sums).** Write the ring by its couplings $K_t$ (at the start $F_t$) and its block row sums $g_t$ (at the start $\Lambda_t$); the diagonal is then $g_t+K_t+K_{t-1}'$. Eliminate step $p$ between $l$ and $r$:
+$$H=g_p+K_p+K_l',\quad g_l\mathrel{+}=K_lH^{-1}g_p,\quad g_r\mathrel{+}=K_p'H^{-1}g_p,\quad K_l\leftarrow K_lH^{-1}K_p,$$
+until one step is left, whose matrix is its $g$. (a) This is the usual elimination, exactly. (b) Column $i$ of every $g$ is a linear function of store $i$'s own energies $\Lambda_\cdot(i)$ alone. (c) Nothing is subtracted; $H$ is made anew and never updated.
+
+*Proof.* The Schur complement is $S'_{kk}=S_{kk}-S_{kp}H^{-1}S_{pk}$. Its row sum is $\big(S_{kk}+\sum_{j\ne k,p}S_{kj}\big)-S_{kp}H^{-1}\sum_{j\neq p}S_{pj}$. The row sum of $p$ is $g_p$, so $\sum_{j\ne p}S_{pj}=g_p-H$, and the row sum of $k$ was $g_k$, so the bracket is $g_k-S_{kp}$. Together $g_k-S_{kp}H^{-1}g_p$, with $S_{lp}=-K_l$ and $S_{rp}=-K_p'$: the two updates. The coupling $S'_{lr}=-K_lH^{-1}K_p$ in the same way. A ring of one step has no neighbour, so its matrix is its row sum. (b) The updates multiply $g_p$ from the left only, and at the start $g_t e_i=\Lambda_t(i)e_i$. (c) By inspection. $\square$
+
+*What it means for round-off.* By (b) the relative error of a store's column is of the size $\varepsilon$ times the error growth of the solves with $H$, whatever the other stores' energies and whatever $F$. For one store per step this is the elimination of Grassmann, Taksar and Heyman for Markov chains, which is known to be accurate entry by entry. For blocks I have no such theorem: a dense stiff direction still costs digits *inside* $H$ (small model: 0.008 at a stiffness of $10^{14}$ over 1, against 1.5 the usual way).
+
+*Cost.* One more triangular solve per block and two products with $g_p$ in place of the two updates of the diagonal: about 12 % more operations. Same pattern as cyclic reduction, so as good or bad for a GPU.
+
+**Whole rounds** (1 730 nodes, daily, same state, variables and noise; threshold by weight unless said):
+
+| round | as built: iterations, log factor | row sums |
+|---|---|---|
+| 113, 16 zones | 441 (400 are allowed) | **23** |
+| 113, no zones | 579, 0.04 | **41**, −0.002 |
+| 114, no zones | 594, 0.03 | **42**, 0.01 |
+| 116, no zones | 615, 0.002 | **38**, −0.004 |
+| 129, fixed threshold | 142, −1 038 | **50** (no zones), 0.02 |
+
+*Only the three groups of 256 stores* with row sums, all others as built, 16 zones: 113, 116, 129 in 23, 22, 25 iterations, log factors −0.005, 0.003, 0.002. So the small groups can stay as they are here. On 8 threads such a solve takes 5 s; round 113 as built took 69 s.
+
+*Ordinary rounds* (three, from the end of H70) do not change: 28, 29, 28 iterations both ways with zones, 46, 49, 47 without. So the growth of iterations with the grid measured so far is not this fault, only the stretches are.
+
+**What it does not cure.**
+- *Round 79 of X38 with the fixed threshold:* breaks off with row sums too; with the threshold by weight 26 iterations either way. 31.20 stays. *I had hoped that one cure would do for both: wrong.*
+- *Finer steps at 40 nodes:* 3 h, 166 and 166 iterations. The swaps between groups (18 §18.8) are real and need the pairs of X38. *I had expected part of it to be round-off: wrong.*
+- *H71's hourly stretch:* two kept rounds, 68 and 69 iterations, still refused (−22, −4). That is drift, 31.21.
+
+**Open.** (1) The coarse chain of the zones is built the usual way and has the same weakness on paper; no harm seen. Its vectors change with the weights from step to step, so they do not hold a constant level and Prop. 62 does not apply as it stands. (2) The free capacities use such chains too (`capacity.jl`): not looked at. (3) How often stiff steps come on larger grids: the largest $F$ of a round grows like the inverse square of its smallest room, so like the square of the number of limits (an estimate). Without the cure the stretches would become the rule.
+
+**Three faults, three cures.**
+
+| at the stop, made from $f$ | fault | cure |
+|---|---|---|
+| $D$ large | the running product has drifted | go on from $f$ (31.21, X41) |
+| $D$ small, own measure large | a step's answer has lost digits | threshold by weight (31.20, X40) |
+| many iterations; or $D$ small, measure large (129) | the levels' ring has lost the own energies | row sums (31.22, X42) |

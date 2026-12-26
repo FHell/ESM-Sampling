@@ -162,6 +162,9 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_bad_round.jl PROBLEM RECORD STATE` | 31 §31.20: a round no solve gets right: which limits, round-off or not | 3 min, 25 GB at 1 730 nodes |
 | `scripts/check_weight_threshold.jl PROBLEM RECORD STATE...` | 31 §31.20, X40: kept rounds solved with the old and the new threshold | 3 min and 15 s per state |
 | `scripts/check_correction_digits.py` | 31 §31.20: how deep a cap may go before the correction loses digits, against exact fractions | 1 s |
+| `scripts/check_drift.py` | 31 §31.21, X41: how far the solver's running product may drift from its own answer, and going on from the answer | 5 s |
+| `scripts/check_row_sums.jl PROBLEM RECORD [STATE...]` | 31 §31.22, X42: a round solved with the levels' ring as built and with row sums carried along | 2 min at 40 nodes, 3 min and up to 2 per round at 1 730 |
+| `scripts/check_row_sums.py` | 31 Prop. 62: the same on small rings with one stiff step | 2 s |
 | `scripts/check_x29.jl` | X29: correlation times at 40, 256, 1 730 nodes with other estimators, from the cached scores | 20 s |
 | `scripts/check_group_vectors.py` | 18 Prop. 61 on 24 stores, 12 steps | 2 s |
 | `scripts/check_kink_draws.py T CHAINS CV CG EM E ROUNDS [own \| own1 \| sharedN]` | 29 §29.10: draws for a store that cannot charge and release at once, against a transfer matrix | 0.5–2 min |
