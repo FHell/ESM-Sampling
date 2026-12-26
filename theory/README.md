@@ -164,6 +164,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_correction_digits.py` | 31 §31.20: how deep a cap may go before the correction loses digits, against exact fractions | 1 s |
 | `scripts/check_drift.py` | 31 §31.21, X41: how far the solver's running product may drift from its own answer, and going on from the answer | 5 s |
 | `scripts/check_row_sums.jl PROBLEM RECORD [STATE...]` | 31 §31.22, X42: a round solved with the levels' ring as built and with row sums carried along | 2 min at 40 nodes, 3 min and up to 2 per round at 1 730 |
+| `scripts/check_coarse_sums.jl PROBLEM RECORD STATE...` | 31 §31.22, X43: the chain of the coarse vectors with row sums, on kept hourly rounds | 1 min and 30 s per case |
 | `scripts/check_row_sums.py` | 31 Prop. 62: the same on small rings with one stiff step | 2 s |
 | `scripts/check_x29.jl` | X29: correlation times at 40, 256, 1 730 nodes with other estimators, from the cached scores | 20 s |
 | `scripts/check_group_vectors.py` | 18 Prop. 61 on 24 stores, 12 steps | 2 s |

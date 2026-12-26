@@ -926,7 +926,7 @@ until one step is left, whose matrix is its $g$. (a) This is the usual eliminati
 | 116, no zones | 615, 0.002 | **38**, −0.004 |
 | 129, fixed threshold | 142, −1 038 | **50** (no zones), 0.02 |
 
-*Only the three groups of 256 stores* with row sums, all others as built, 16 zones: 113, 116, 129 in 23, 22, 25 iterations, log factors −0.005, 0.003, 0.002. So the small groups can stay as they are here. On 8 threads such a solve takes 5 s; round 113 as built took 69 s.
+*Only the three groups of 256 stores* with row sums, all others as built, 16 zones: 113, 116, 129 in 23, 22, 25 iterations, log factors −0.005, 0.003, 0.002. So the small groups can stay as they are here. (129 needs the threshold by weight; with the fixed one it stays at 142 and −1 038 unless all groups have row sums.) On 8 threads such a solve takes 5 s; round 113 as built took 69 s.
 
 *Ordinary rounds* (three, from the end of H70) do not change: 28, 29, 28 iterations both ways with zones, 46, 49, 47 without. So the growth of iterations with the grid measured so far is not this fault, only the stretches are.
 
@@ -935,7 +935,21 @@ until one step is left, whose matrix is its $g$. (a) This is the usual eliminati
 - *Finer steps at 40 nodes:* 3 h, 166 and 166 iterations. The swaps between groups (18 §18.8) are real and need the pairs of X38. *I had expected part of it to be round-off: wrong.*
 - *H71's hourly stretch:* two kept rounds, 68 and 69 iterations, still refused (−22, −4). That is drift, 31.21.
 
-**Open.** (1) The coarse chain of the zones is built the usual way and has the same weakness on paper; no harm seen. Its vectors change with the weights from step to step, so they do not hold a constant level and Prop. 62 does not apply as it stands. (2) The free capacities use such chains too (`capacity.jl`): not looked at. (3) How often stiff steps come on larger grids: the largest $F$ of a round grows like the inverse square of its smallest room, so like the square of the number of limits (an estimate). Without the cure the stretches would become the rule.
+**In running chains (X42, 2026-12-26): holds.** From inside the stretch 32 of 100 rounds lost without, none with; seconds per accepted round 16.4 and 3.35. Ordinary rounds the same (0.993 times).
+
+**The coarse chain has the same fault** (script `check_coarse_sums.jl`). At hourly steps one round of X41 (45) was lost whatever the groups did; 60 coarse vectors, one per group and zone. Its energy is $\sum|Z_tc_t-Z_{t+1}c_{t+1}|^2_{F_t}+|Z_tc_t|^2_{\Lambda_t}$ with weights $Z_t$ that change from step to step. Prop. 62 holds for any couplings and row sums (its proof uses nothing else):
+$$K_t=Z_t'F_tZ_{t+1},\qquad g_t=Z_t'\Lambda_tZ_t+Z_t'F_t(Z_t-Z_{t+1})+Z_t'F_{t-1}(Z_t-Z_{t-1}).$$
+But $g_t$ is small beside a stiff $F_t$ only if $Z_t=Z_{t+1}$ there. So: *equal weights at both ends of a stiff step*, the smallest of the solver's weights over a run of such steps, each label scaled to 1 again. Stiff: some label $j$ with $1.1\cdot10^{-16}\,(Z'F_tZ)_{jj}>0.01$ times the yearly mean of its own energy $(Z'\Lambda Z)_{jj}$, at either end. Repeat until no new step turns stiff (two passes). In these rounds 10 or 11 of 8 760 steps are stiff.
+
+| hourly, 40 nodes; groups as built | coarse chain as built | row sums, equal weights at stiff steps | row sums, constant weights |
+|---|---|---|---|
+| round 45 | 400, unfinished, −4 730 | **60**, 0.003 | 102, −0.03 |
+| round 1 | 65 | 64 | 106 |
+| round 17 | 107 | 107 | 165 |
+
+Weights that never change need no such rule, but cost half as many iterations again. *The groups with fewer than 48 stores need no row sums here:* round 45 is solved with them as built. (With row sums in all groups and plain zones it needs 260, because plain zones do not hold the swaps.) *A fault of my test on the way:* a matrix shared between threads made the version with equal weights look broken; the table is from after the repair.
+
+**Open.** (1) Whether the coarse chain needs this at 1 730 nodes: X43. (2) The free capacities use such chains too (`capacity.jl`): not looked at. (3) How often stiff steps come on larger grids: the largest $F$ of a round grows like the inverse square of its smallest room, so like the square of the number of limits (an estimate). Without the cure the stretches would become the rule.
 
 **Three faults, three cures.**
 
@@ -943,4 +957,4 @@ until one step is left, whose matrix is its $g$. (a) This is the usual eliminati
 |---|---|---|
 | $D$ large | the running product has drifted | go on from $f$ (31.21, X41) |
 | $D$ small, own measure large | a step's answer has lost digits | threshold by weight (31.20, X40) |
-| many iterations; or $D$ small, measure large (129) | the levels' ring has lost the own energies | row sums (31.22, X42) |
+| many iterations or unfinished | a chain of levels, of a group or the coarse one, has lost the own energies | row sums (31.22, X42, X43) |

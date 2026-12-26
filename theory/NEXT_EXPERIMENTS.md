@@ -786,6 +786,30 @@ So one law, $1.2\,m\,e^{-k/2}$, over a factor of 29 in $m$; and the formula in u
 
 **When.** After X41 is in; before X39 and before any run at 1 730 nodes with steps finer than a day.
 
+**Outcome, 2026-12-26 (H77; sums computed here from its four files): holds, taken for all groups with `DenseRing`.** *Order of events:* the rule above stood when the runs started (10:34); the predictions were written at about 10:42, while they ran, without having seen any output.
+
+| | (a) from inside the stretch, 100 rounds: without; with | (b) 300 rounds: without; with |
+|---|---|---|
+| lost (unfinished or beyond 1) | 32; **0** | 1; **0** |
+| accepted | 65; 95 | 279; 280 |
+| iterations per accepted round | 190.7; 26.4 | 28.7; 27.3 |
+| seconds per accepted round | 16.4; 3.35 | 3.38; 3.36 (0.993 times) |
+
+*Predictions:* all right (ordinary rounds: iterations the same within 0.1 %).
+
+### X43. The coarse chain with row sums
+**Question.** Does the same cure in the chain of the coarse vectors end the rest of the lost rounds when there is one vector per group and zone? (Added 2026-12-26, 31 §31.22, second half.)
+
+**In the code.** `Coarse` with a `DenseRing` (option `split`): (1) after the weights $Z$: find the stiff steps and make the weights equal across them, as in `coarse_sums!`, kind `'e'`, of `theory/scripts/check_coarse_sums.jl`, two passes or until nothing changes; (2) hand the ring $K_t=Z_t'F_tZ_{t+1}$ and the full matrix $g_t$ of 31 §31.22 in place of diagonals, with the differences of the weights formed first; `factor_sums!` as it is, but $g$ is a full matrix and $K$ not symmetric. The groups below 48 stores stay as they are. Everything is read from $\rho$ and fixed data, so the law stays. *Test:* a chain with one stiff step and equal weights there against a dense solve in BigFloat.
+
+**Set-up.** Paired as X42, all three earlier cures on in both ways, `split=on`, 16 zones. (a) 40 nodes, hourly, 50 rounds each from the kept state `pair_off_45` of X41. (b) 1 730 nodes, daily, 50 rounds each from `pair_on_113` of X40. New seeds; first run goes on with the option, second without.
+
+**Rule.** *Default wherever `split` is on* if (1) lost rounds (unfinished or $|\log\text{factor}|>1$) are not more in (a) and not more in (b), and fewer in the two together or none at all, and (2) seconds per accepted round are at most 1.05 times in both.
+
+**Predictions.** (a) Lost: without at least 5 of 100 (50 %), with at most 1 (70 %). (b) without at least 10 of 100 (55 %), with none (70 %). Iterations in rounds where neither way needs more than 120: the same within 3 % (80 %). Seconds per accepted round at most 1.03 times in both (65 %). Known before: rounds 45, 1, 17 of X41.
+
+**When.** Before X39: it is the solver of all runs at finer steps.
+
 ### X41. On from f when the solver's running product has drifted
 **Question.** Does the cure of 31 §31.21 end stretches of refused rounds in running chains? (Added 2026-12-26. The cure is the implementing session's.)
 
@@ -796,6 +820,8 @@ So one law, $1.2\,m\,e^{-k/2}$, over a factor of 29 in $m$; and the formula in u
 **Predictions.** (a) Rounds with $|\log\text{factor}|>1$: without at least 10 of 100, with at most 2 (60 %); seconds per accepted round at most 0.9 times (60 %). (b) the two counts equal within 1 (60 %); seconds within 3 % (75 %).
 
 **Rule.** *Default wherever `tiny` is on* if (1) such rounds are at most half as many in (a) and not more in (b), and (2) seconds per accepted round are at most 1.05 times in both. *Report also* how often a solve begins again, and in how many rounds the smallest room is below $2\cdot10^{-9}$ MW: there the cure cannot reach the tolerance.
+
+**Outcome, 2026-12-26 (H76, judged by the implementing session, sums checked here): holds, taken wherever `tiny` is on.** (a) rounds beyond 1: 7 without, 1 with (round 45, another cause: X43); seconds per accepted round 0.932 times. (b) none and none, 1.006 times. *Predictions:* (a) at least 10 without, wrong (7); at most 2 with, right; seconds at most 0.9, wrong; (b) right.
 
 ### X40. The threshold for tiny rooms by weight
 **Question.** Does the threshold of 31 §31.20 end the rounds that no solve gets right, in running chains and not only on kept rounds? (Added 2026-12-26.)
@@ -811,6 +837,8 @@ So one law, $1.2\,m\,e^{-k/2}$, over a factor of 29 in $m$; and the formula in u
 *Outcome of (b), 2026-12-26 (job 4165890, sums computed from its two files): holds.* 300 rounds: $|\log\text{factor}|>1$ in 13 without, 8 with; iterations per accepted round 0.86, seconds 0.92 times. *Predictions:* new none, wrong (8); seconds within 5 %, wrong (better). All of these rounds lie in one stretch of the first run, rounds 113 to 149, which has a third cause: the levels' ring loses the stores' own energies (31 §31.22, X42). The second run has none either way.
 
 *(a) not started, and changed before any data.* Of 8 kept states of H71's stretch the old threshold solves 4 and the new one 3 (`split` on), where I had expected at least 6 for the new: **wrong**. The cause there is another one, drift (31 §31.21), and it hides what the threshold does. So (a) waits for X41; if X41 is taken, both ways run with `anew`. Rule unchanged.
+
+*Outcome of (a), 2026-12-26 (job 4166391, both ways with `anew`):* none and none beyond 1 in 100 rounds, 93 accepted both ways, seconds 0.995 times. **Both parts hold: taken wherever `tiny` is on.** (a) shows only that it does no harm there; that it helps rests on (b) and on the kept rounds.
 
 ### X39. 256 nodes at 3-hour steps, near-optimal capacities, with the present solver
 **Question.** Do the rounds and the iterations stay bounded when *both* sizes are large and the capacities near-optimal? X25b had ample capacities (0.76 ± 0.16 times the rounds of daily steps); at 40 nodes with near-optimal ones 3-hour steps took 22.8 rounds against 19.1. (Added 2026-12-26, before the capacities existed.)
