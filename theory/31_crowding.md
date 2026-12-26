@@ -1258,3 +1258,5 @@ $$\mathbb E\,(p_a^{\rm v})^2(1-X_a^N)=-2\,\mathbb E\,p_a^{\rm v}\Big(\hat h^{\rm
 *Result:* (15) right in all four: own part at most 8.2, 9.1, 9.5, 18.1; explained share at most 0.65; coupling at most 0.10; never more than one limit in $N$; $\Theta_{\rm near}$ 7.6 to 7.9, $\Theta_{\rm far}$ 1.6 to 2.1.
 
 *Does it grow with the system? Prediction, before the run:* one state (½) from each of the runs A and B at 256 nodes, daily, and at 40 nodes, 3-hourly. (16) In all four: share of $C_a>30$ below 0.01 %; for the 50 worst own part below 30 and explained share at most 1; $\Theta_{\rm near}<12$, $\Theta_{\rm far}<5$ (60 %).
+
+*The first attempt at the larger systems broke off in all four:* the shift of a reservoir far from its limits costs $10^{-18}$ of its other motions in $M$, below the precision of a double. $M$ is ours to choose, so the levels now have $\theta''=\frac1{r\,u(1+(u/r)^3)}+\frac{10^{-10}}{r^2}$, with $\zeta$ to match. At 40 nodes no number changes (states A 0, B ¾; $\Theta$ by power iteration, good to about 5 %).
