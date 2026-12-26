@@ -1338,3 +1338,30 @@ So the prices are not a new unknown: each is at most one over the mean room, and
 *Measured by one number per state:* $Q=\max_a\hat f_a\,(\text{price part of }X_a)_+^2$ over **all** limits, $\hat f_a=\min\big(f_a,\frac{\pi_a}{u_a^2\theta_a''}\big)$ the factor in $C_a$; the price can then spoil a limit only if $\hat f_a\le Q/\varepsilon^2$. *Known before:* the two worst limits of run A at 3-hourly steps have price parts 1.2 and 1.7 with factors of about 10, so there $Q\ge15$. *Prediction, before the computation:* (19) $Q\le60$ at all last states, and less than twice as large at 256 as at 40 nodes at daily steps (65 %).
 
 *Result of (19), A and B at 40 nodes and daily steps:* $Q=160$ and $175$, **wrong**. The number was badly chosen: it sits at levels of large reservoirs far from their limits, whose factor $\hat f_a$ is below 0.001. Such a limit needs no multiplier ($C_a\le\hat f_a$ with none), whatever its price part. What matters is the price part where the factor is large: at most 0.31 (A) and 0.16 (B) where $\hat f_a>20$, at most 0.09 and 0.07 where $\hat f_a>50$. *New number, fixed after seeing this:* $Q_5$, the same maximum over the limits with $\hat f_a>5$. *Prediction for the five larger states, not computed yet:* (20) $Q_5\le60$ in all, and at 256 nodes less than twice that at 40 nodes (daily) (65 %).
+
+*Result of (18)* (the hourly run follows). In brackets the values without holding:
+
+| last state of | worst limits | weakest strength | below 0.58 | $C$ at $1/\eta$ = 5.5 / 8 / 12 / 20 |
+|---|---|---|---|---|
+| A, 256 nodes, daily | 300 | 0.30 (0.30) | 4 (4) | 27 / 18 / 8.3 / 6.3 (the same) |
+| B, 256 nodes, daily | 300 | 0.01 (0.01) | 7 (8) | 14 / 13 / 10.2 / 7.4 (the same) |
+| A, 40 nodes, 3-hourly | 100 | 0.20 (−0.45) | 5 (10) | 18 / 13 / 7.0 / 6.4 (20 / 17 / 14 / 14) |
+| B, 40 nodes, 3-hourly | 100 | 0.35 (0.11) | 4 (8) | 17 / 9 / 7.7 / 4.9 (35 / 29 / 20 / 12) |
+
+**(18) is wrong in both halves:** strengths 0.20 and 0.35 at 3-hourly steps (at least 0.5 was predicted), and $C=10.2$ at 256 nodes, B (at most 10). Holding does help where prices were the trouble: at 3-hourly steps $C$ at $1/\eta=12$ falls to less than half. At daily steps and 256 nodes it changes nothing.
+
+*Result of (20) so far:* $Q_5=3.8$ and $2.0$ at 40 nodes, $51$ and $34$ at 256 nodes (all daily). At most 60 is right so far; **"less than twice as large at 256 nodes" is wrong.** There are seven times as many limits, and $Q_5$ is a maximum. The price part is at most 0.13 wherever the factor is above 50, in all four.
+
+**Proposition 78 (pushes minus prices is centred).** *Flat law with cost $c=\sum\lambda_bn_b$ on $\{u\ge0\}$, $M=\sum_b\theta_b''(u_b)n_bn_b^\top$ with $\theta_b''\to\infty$ at the wall, $\zeta_b=-u_b\theta_b'''/\theta_b''$, $r_b=\tau_{ab}/(\tau_{aa}u_b)$, so $\rho_b=u_ar_b$. For every limit $a$*
+$$E\Big[\sum_{b\ne a}\big(\zeta_b\sigma_b(1-C_{ab}^2)-\lambda_bu_b\big)\,r_b\Big]=0 .$$
+*Up to its own price, which only helps, $X_a/u_a$ has mean zero, whatever the number of terms. Its mean square is, wherever it is finite and up to wall terms,* $E\sum_{b,b'}\zeta_b\zeta_{b'}r_br_{b'}\theta_b''\theta_{b'}''(\tau^a_{bb'})^2$, *at most* $\bar\zeta\,E\sum_b\zeta_b\sigma_b(1-C_{ab}^2)r_b^2$ *with $\bar\zeta=\max\zeta_b$: a sum of squares, not the square of a sum.*
+
+*Proof.* $\xi=\tau n_a/\tau_{aa}$. $D\xi\,v=-\sum_b\theta_b'''(n_b\cdot v)w_b$ with $n_{b'}\cdot w_b=\frac{\tau_{ab}}{\tau_{aa}}\tau^a_{bb'}$, so $\operatorname{div}\xi=\sum_b\zeta_b\theta_b''\tau^a_{bb}r_b$, and $\theta_b''\tau^a_{bb}=\sigma_b(1-C_{ab}^2)$. At a wall $b\ne a$ the flux $\xi\cdot n_b=\tau_{ab}/\tau_{aa}$ vanishes; at wall $a$ it is 1, which gives $E[\operatorname{div}\xi-c\cdot\xi]=-\lambda_a$: the first claim. Second: $E(\operatorname{div}_\pi\xi)^2=E\operatorname{tr}(D\xi)^2$ plus wall terms (linear cost), the trace is the double sum, and since $\sum_{b'}\theta_{b'}''(\tau^a_{bb'})^2=\tau^a_{bb}$ its matrix has row sums at most $\bar\zeta\zeta_b\theta_b''\tau^a_{bb}$. $\square$ (`scripts/check_score.py`, 141 limits: mean zero to 1e-4 and falling with the resolution; trace formula to round-off on a law on which it is finite; trace at most its bound.)
+
+*When it is infinite:* near a corner of two other limits $r_b$ grows like one over the distance, and the square diverges like a logarithm. These are limits nearer than $a$: the same ones that nearest first takes out.
+
+**Lemma 79 (who can trouble whom).** *With $f_b=\tau_{bb}/u_b^2$: $\rho_b=C_{ab}\sqrt{f_b/f_a}$, and the explained share of $a$ if $b$ alone is split off is $|C_{ab}|\sqrt{f_a/f_b}$. Hence $\sum_b\sigma_b\rho_b^2\le\max_bf_b/f_a$.*
+
+*Proof.* Insert $\tau_{ab}=C_{ab}\sqrt{\tau_{aa}\tau_{bb}}$. Last: $\sigma_b\rho_b^2=(\theta_b''u_b^2\rho_b^2)f_b$ and $\sum\theta_b''u_b^2\rho_b^2=1/f_a$. $\square$
+
+*What the two say together.* Let $z_a=X_a/S_a$ with $S_a^2=\sum_b\zeta_b^2\sigma_b(1-C_{ab}^2)\rho_b^2$: a centred variable over its natural size. If $|z_a|\le L$, limit $a$ can be bad ($X_a\ge\varepsilon$) only if some limit outside $N$ has $f_b\ge(\varepsilon/L\bar\zeta)^2f_a$, so only limits with a comparable or larger factor matter. One with $f_b\ge C_{ab}^2f_a$ can be split off at an explained share of at most 1; the others can only be held. **So the right order is by the factor $f$, not by the room,** and the expected loss is a power of $L$, with $L$ logarithmic in the number of limits, if $z_a$ has exponential tails. *Open:* those tails; and several limits in $N$ at once. At 40 nodes (A, daily) the four weakest limits have $z=0.9$, $1.8$, $1.1$, $0.3$. *Prediction for the 15 weakest limits at each of the four larger states, not looked at yet:* (21) all $|z_a|\le5$, median below 2 (75 %).
