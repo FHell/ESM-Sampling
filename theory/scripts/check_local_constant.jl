@@ -1,7 +1,7 @@
 # theory/31 par. 31.28: the local constant of Prop. 67 at saved states of the real system, every limit, no names. Metric M = sum theta''(u_a) n_a n_a', theta'' = 1/(mean u_a x u_a); for a limit on one coordinate that couples steps
 # theta'' = 1/(r u (1 + (u/r)^3)), r^2 = 3 Var(change of that coordinate per step). c_a = g (2 th d/u - l) + ..., d = n' M^-1 n, l = L u_a; C_a = (1 - 3 c + 9/5.5 price) min(d / u^2, pi / (u^2 theta'')), pi = 1 / (1 + (u/r)^2) for the limits with an r, else 1. Diagonal of the inverse: blocks of two steps (k, T + 1 - k), so the closed year is a chain.
 #   julia --project=. -t 4 theory/scripts/check_local_constant.jl PROBLEM.jls STATES.f32 [states=4 | at=0.5: one state] [worst=50] [rule=all] [weights=0: weight 1 for every limit] [test=1: against plain solves]        40 nodes: 1 min per state
-include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, Statistics, LinearAlgebra, Printf, SparseArrays; const BR = Barrier; BLAS.set_num_threads(4)
+include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, Statistics, LinearAlgebra, Printf, SparseArrays; const BR = Barrier; BLAS.set_num_threads(Threads.nthreads())
 opt(k, v) = (z = filter(startswith(k * "="), ARGS); isempty(z) ? v : parse(typeof(v), split(z[1], "=")[2]))
 haskey_(k) = any(startswith(k * "="), ARGS)
 "Prop. 73 for limit a. rule=all: N(a) = every b that the motion changes by more than half of u_b, until none is left; rule=one: only the one changed most, and none once the own part's value is at most 10. Returns own part's value, explained share, coupling, N, X, factor"

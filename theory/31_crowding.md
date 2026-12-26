@@ -1254,3 +1254,7 @@ $$\mathbb E\,(p_a^{\rm v})^2(1-X_a^N)=-2\,\mathbb E\,p_a^{\rm v}\Big(\hat h^{\rm
 *First result* (states A 0 and B 1): (11) and (14) right, own part at most 2.8 and 8.9, $\Theta_{\rm near}=7.7$, $\Theta_{\rm far}=1.8$ instead of 81 and 96. **(12) and (13) wrong:** the rule for $N(a)$ runs away. Once the nearer branch is in $N$, the levels of the battery come in, then more, up to 60 limits, until nothing of the limit's own is left; explained share up to 45, coupling up to 2 400. *A sparing rule, found on the states A 0, A ½, B 1:* only the limit pushed most goes into $N$, and none any more once the own part is at most 10. There: own part at most 13.3, explained share at most 0.58, coupling ($\sum_c\zeta_c\sigma_c^N(C^N_{ac})^2\sum_b|\gamma_b^{(c)}|u_b/u_c$) at most 0.14, never more than one limit in $N$.
 
 *Prediction for four states not used so far* (A ¼, A ¾, B ¼, B ¾), this rule: (15) for the 50 worst of each: own part below 20, explained share at most 1, coupling at most 0.5, at most 2 limits in $N$ (75 %).
+
+*Result:* (15) right in all four: own part at most 8.2, 9.1, 9.5, 18.1; explained share at most 0.65; coupling at most 0.10; never more than one limit in $N$; $\Theta_{\rm near}$ 7.6 to 7.9, $\Theta_{\rm far}$ 1.6 to 2.1.
+
+*Does it grow with the system? Prediction, before the run:* one state (½) from each of the runs A and B at 256 nodes, daily, and at 40 nodes, 3-hourly. (16) In all four: share of $C_a>30$ below 0.01 %; for the 50 worst own part below 30 and explained share at most 1; $\Theta_{\rm near}<12$, $\Theta_{\rm far}<5$ (60 %).
