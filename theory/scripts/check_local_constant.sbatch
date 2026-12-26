@@ -1,10 +1,10 @@
 #!/bin/bash
-# theory/31 par. 31.28, prediction (16): the local constant at one state each of four larger runs. sbatch theory/scripts/check_local_constant.sbatch (from the repository root)
+# theory/31 par. 31.28, predictions (16), (17): the local constant at the last state of seven runs. sbatch theory/scripts/check_local_constant.sbatch (from the repository root)
 #SBATCH --job-name=esm-theory
 #SBATCH --partition=priority
 #SBATCH --qos=standby
 #SBATCH --requeue
-#SBATCH --array=1-6
+#SBATCH --array=1-7
 #SBATCH --cpus-per-task=32
 #SBATCH --mem=180G
 #SBATCH --time=02:00:00
@@ -18,6 +18,7 @@ case $SLURM_ARRAY_TASK_ID in
   4) P=$R/E76/x34/fixed_40_t3.jls; X=$(ls $R/H69/H69-t3-*/snapshot_C_B_k36*napZ6*n40_t3.states.f32 | head -1);;
   5) P=$D/n40_t24.jls; X=$(ls $R/H60/*/snapshot_C_A_k32*n40_t24.states.f32 | head -1);;
   6) P=$D/n40_t24.jls; X=$(ls $R/H60/*/snapshot_C_B_k32*n40_t24.states.f32 | head -1);;
+  7) P=$R/H69/input/fixed_40_t1.jls; X=$(ls $R/H71/H71-t1-4165167_1/snapshot_C_A_k38*n40_t1.states.f32 | head -1);;
 esac
 G=${X/snapshot_/}; G=${G/.states.f32/.jls}; echo "$P $X $G"; git log --oneline -1; ls -la $G
-julia --startup-file=no --project=. -t 32 theory/scripts/check_local_constant.jl $P $X final=$G its=120 worst=${WORST:-300}
+julia --startup-file=no --project=. -t 32 theory/scripts/check_local_constant.jl $P $X final=$G its=120 worst=${WORST:-300} rule=best

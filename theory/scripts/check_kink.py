@@ -1,24 +1,40 @@
-"""A log-convex kink exp(a|d|) inside the Gaussian rounds (theory/22 par. 22.8): exp(a|d| - b0 d) = 1 + int_0^inf r e^{rs} [d beyond s] ds, r = a -+ b0. One coordinate d in [-1, 1].
-
-Given d: v = U exp(a|d| - b0 d); v < 1: no wall; else the wall |d| >= s = log(v) / r on the side of d, one more limit with its own rho. Compared with quadrature.
-  python -I theory/scripts/check_kink.py A B0 K [ALPHA]
-"""
-import sys
-import numpy as np
-from scipy.special import ndtr, ndtri
-a, b0, k = map(float, sys.argv[1:4]); al = float(sys.argv[4]) if len(sys.argv) > 4 else 0.; rng = np.random.default_rng(1); n = 4000
-y = np.linspace(np.log(1e-9), np.log(1 + 9 / k**.5), 40001); t = np.exp(y); d = np.exp(-k * (1 - t)**2 / 2) * -np.expm1(-2 * k * t); c = np.r_[0, np.cumsum((d[1:] + d[:-1]) / 2)]; c /= c[-1]; keep = np.r_[True, np.diff(c) > 1e-17]
-draw = lambda z: np.exp(np.interp(ndtr(z), c[keep], y[keep])); lw = lambda t: np.log(-np.expm1(-2 * k * np.maximum(t, 1e-300)))
-z1, z2 = rng.normal(size=(2, n)); x = rng.uniform(-1, 1, n); out = []; free = []; acc = []
-for it in range(3000):
-    sg = np.where(x > 0, 1., -1.); r = a - b0 * sg; v = np.log(rng.random(n)) + r * np.abs(x); wall = v > 0; s = np.where(wall, v / np.maximum(r, 1e-12), 0.)
-    # reflections keep the normal scores of the two fixed limits; after a move of x the scores belong to t = rho u
-    r1, r2, r3 = draw(z1) / (1 + x), draw(z2) / (1 - x), np.where(wall, draw(rng.normal(size=n)) / np.maximum(np.abs(x) - s, 1e-300), 0.)
-    # u1 = 1 + x, u2 = 1 - x, u3 = sg x - s; tilt: density exp(b0 x) times walls
-    M = k * (r1**2 + r2**2 + r3**2); m = (b0 + k * (r1 * (1 - r1) - r2 * (1 - r2) + sg * r3 * (1 + r3 * s))) / M; q = m - al * (x - m) + (1 - al**2)**.5 * rng.normal(size=n) / M**.5
-    ok = (np.abs(q) < 1) & (~wall | (sg * q > s)); lr = lw(r1 * (1 + q)) + lw(r2 * (1 - q)) - lw(r1 * (1 + x)) - lw(r2 * (1 - x)) + np.where(wall, lw(r3 * (sg * q - s)) - lw(r3 * (sg * x - s)), 0.); ok &= np.log(rng.random(n)) < np.where(ok, lr, 0)
-    x = np.where(ok, q, x); sc = lambda t: ndtri(np.clip(np.interp(np.log(t), y[keep], c[keep]), 1e-15, 1 - 1e-15)); z1 = -al * sc(r1 * (1 + x)) + (1 - al**2)**.5 * rng.normal(size=n); z2 = -al * sc(r2 * (1 - x)) + (1 - al**2)**.5 * rng.normal(size=n)
-    if it >= 300: out.append(x.copy()); free.append(~wall); acc.append(ok)
-X = np.array(out); g = np.linspace(-1, 1, 400001); p = np.exp(a * np.abs(g)); p /= p.sum(); fs = {"d^2": lambda v: v**2, "|d|<0.1": lambda v: np.abs(v) < .1, "|d|>0.9": lambda v: np.abs(v) > .9, "d": lambda v: v}; q = len(X) // 16
-tau = lambda f: q * f[:16 * q].reshape(16, q, -1).mean(1).var(0).mean() / f.var()
-print(f"a {a:g}, b0 {b0:g}, k {k:g}, alpha {al:g}: accepted {np.mean(acc):.3f}, no extra wall {np.mean(free):.2f}; " + "; ".join(f"{nm} {f(X).mean():.4f} +- {f(X).mean(0).std() / n**.5:.4f} (exact {(f(g) * p).sum():.4f}), tau {tau(f(X).astype(float)):.0f}" for nm, f in fs.items()))
+"""31 §31.28: one node with m stores that lose energy: 2^m limits u_S = y + sum_{b in S} v_b, a stiffness K_b on every v_b. How weak can the best multiplier get, over all rooms and stiffnesses?
+Strength = gain / sqrt(price) with the factor alpha free: c_a / sigma_a for the simple multiplier, 1 - X_a^N for nearest first (Prop. 73), N by adding the limit changed most, explained share at most 1.5. Needed: 2 sqrt(eta), 0.85 at 1/eta = 5.5, 0.58 at 12.
+Usage: check_kink.py M SECONDS      (three searches of that length; a search gives upper bounds of the weakest strength)"""
+import numpy as np, itertools, sys, time
+def rules(u, n, K, a, path=False):
+    th = 1 / u; M = (n.T * th) @ n + np.diag(np.r_[0, K]); tau = np.linalg.inv(M); B = n @ tau @ n.T; N = []; out = []; m = len(u)
+    d = np.diag(B); c = 2 * d[a] / u[a] - (B[a] * th * d / u).sum(); out.append((c / (d[a] / u[a]), 'simple', 0.0, 0))     # with alpha free
+    BN = B.copy()
+    for it in range(5):
+        s = BN[a, a]
+        if s < 1e-10 * B[a, a]: break
+        dn = np.maximum(np.diag(BN), 0); o = [c for c in range(m) if c != a and c not in N]
+        C2 = np.array([min(1, BN[a, c]**2 / (s * dn[c])) if dn[c] > 0 else 0 for c in o]); ch = np.array([BN[a, c] * u[a] / (s * u[c]) for c in o]); X = (th[o] * dn[o] * (1 - C2) * ch).sum()
+        g = np.linalg.solve(B[np.ix_(N, N)], B[N, a]) if N else np.zeros(0); e = (abs(g) * u[N]).sum() / u[a] if N else 0.0; out.append((1 - X, 'own', e, len(N)))
+        if len(o) == 0: break
+        b = o[int(np.argmax(abs(ch)))]; N = N + [b]; BN = B - B[:, N] @ np.linalg.solve(B[np.ix_(N, N)], B[N])
+    return out
+def score(r, sets):                      # best strength among allowed rules, explained share at most 1.5
+    return max(x[0] for x in r if (x[1] in sets) and x[2] <= 1.5)
+def search(m, sets, T, rng):
+    n = np.array([(1,) + s for s in itertools.product((0, 1), repeat=m)], float); best = (9,)
+    def ev(z):
+        if abs(z[m:]).max() > 9 or abs(z[:m]).max() > 9: return (9.,)
+        try: return ev_(z)
+        except np.linalg.LinAlgError: return (9.,)
+    def ev_(z):
+        v = np.sign(z[:m]) * np.exp(z[m:2 * m]); base = n[:, 1:] @ v; y = np.exp(z[2 * m]) - base.min(); u = y + base; K = np.exp(z[2 * m + 1:]); r = [score(rules(u, n, K, a), sets) for a in range(len(u))]; a = int(np.argmin(r)); return r[a], a, u, K
+    t0 = time.time()
+    while time.time() - t0 < T:
+        z = np.r_[rng.normal(size=m), rng.uniform(-3, 3, m), rng.uniform(-3, 1), rng.uniform(-5, 6, m)]; f = ev(z); q = .7
+        for _ in range(250):
+            w = z + q * rng.normal(size=len(z)) * (rng.random(len(z)) < .4); g = ev(w)
+            if g[0] < f[0]: z, f = w, g; q = min(1, 1.4 * q)
+            else: q = max(.01, .97 * q)
+        if f[0] < best[0]: best = f
+    return best
+if __name__ == '__main__':
+    m = int(sys.argv[1]); T = float(sys.argv[2]); rng = np.random.default_rng(m)
+    for sets in (('simple',), ('own',), ('simple', 'own')):
+        b = search(m, sets, T, rng); print('m %d rules %-16s weakest strength %.3f, limit with room %.3g, rooms %s, K %s' % (m, '+'.join(sets), b[0], b[2][b[1]], np.sort(b[2]).round(3)[:8], b[3].round(3)), flush=True)

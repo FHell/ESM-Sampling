@@ -1266,6 +1266,32 @@ $$\mathbb E\,(p_a^{\rm v})^2(1-X_a^N)=-2\,\mathbb E\,p_a^{\rm v}\Big(\hat h^{\rm
 
 *Does it grow with the system? Prediction, before the run:* one state (½) from each of the runs A and B at 256 nodes, daily, and at 40 nodes, 3-hourly. (16) In all four: share of $C_a>30$ below 0.01 %; for the 50 worst own part below 30 and explained share at most 1; $\Theta_{\rm near}<12$, $\Theta_{\rm far}<5$ (60 %).
 
-*The first attempt at the larger systems broke off in all four:* the shift of a reservoir far from its limits costs $10^{-18}$ of its other motions in $M$, below the precision of a double. $M$ is ours to choose, so the levels now have $\theta''=\frac1{r\,u(1+(u/r)^3)}+\frac{10^{-10}}{r^2}$, with $\zeta$ to match. At 40 nodes no number changes (states A 0, B ¾; $\Theta$ by power iteration, good to about 5 %).
+*The first attempt at the larger systems broke off in all four.* My first explanation: the shift of a reservoir far from its limits costs $10^{-18}$ of its other motions in $M$, below the precision of a double (true, but not the main cause, see below). $M$ is ours to choose, so the levels now have $\theta''=\frac1{r\,u(1+(u/r)^3)}+\frac{10^{-10}}{r^2}$, with $\zeta$ to match. At 40 nodes no number changes (states A 0, B ¾; $\Theta$ by power iteration, good to about 5 %).
 
 *Second attempt: again no factorisation in three of four, so the floor was not the (whole) cause.* The saved states are in single precision. The level of a large reservoir is then good to 0.06 MWh at 256 nodes and 0.24 at 3-hourly steps, and so is every change; 10 to 25 rooms per state come out *negative* (counted). At 40 nodes, daily, it is none or one of 418 290, and at most 6 rooms are smaller than their rounding error, so the eight states above stand. For the larger systems the last state of each run is used instead, which was kept in double precision, with the 300 worst limits instead of 50; the same for both runs at 40 nodes as a check. The predictions of (16) are applied to these.
+
+*Result* (last states, 300 worst limits each; "better" = the smaller of the simple multiplier and the own part):
+
+| | 40 nodes, daily, A / B | 256 nodes, daily, A / B | 40 nodes, 3-hourly, A / B |
+|---|---|---|---|
+| limits | 418 290 | 2 090 720 | 3 346 320 |
+| largest $C_a$; share above 30 | 185, 262; 0.004, 0.002 % | 256, 220; 0.005, 0.005 % | 104, 59; below 0.001 % |
+| crowding, weight 1 | 70, 96 | 355, 349 | 81, 78 |
+| $\Theta_{\rm near}$; $\Theta_{\rm far}$ | 7.9, 7.8; 1.8, 1.8 | 7.9, 7.8; 2.3, 2.4 | 7.9, 7.8; 2.0, 2.2 |
+| own part, largest: 50 worst / all 300 | 26 / 26 and 15 | 8.6, 9.7 / 20, 51 | – / 77, 93 |
+| better, largest of 300 | 26, 15 | 19, 24 | at most 47, 49 |
+| explained share, largest | 1.2, 0.6 | 0.7, 0.7 | 2.9, 3.2 |
+
+(16) right at 256 nodes, in all parts. **At 3-hourly steps wrong for the own part;** the share and the two $\Theta$ are right. *With the grid nothing grows*, although weight 1 gave a crowding that follows the number of lines. *With the time step a second kind of limit appears:* close to its limit (leverage 0.6 to 0.8), no single neighbour changed by more than half, so the rule left $N$ empty, but the many small pushes add up to $X=1.4$. The fault is in the rule (stop at one half; $\alpha=3$ for every limit), not in Prop. 73.
+
+**One node by itself** (`scripts/check_kink.py`). All $2^m$ limits of a dump with $m$ lossy stores, any rooms, any constant stiffness on each store. With the factor $\alpha$ left free a multiplier is as good as its *strength*, gain over the root of its price: $c_a/\sigma_a$ for the simple one, $1-X_a^N$ for nearest first; needed is $2\sqrt\eta$ (0.85 at $1/\eta=5.5$, 0.58 at 12, 0.45 at 20). The weakest found in a search of 18 s each, explained share at most 1.5:
+
+| stores | simple alone | nearest first | the better of the two |
+|---|---|---|---|
+| 1 | no bound | 0.93 | 1.00 |
+| 2 | no bound | 0.35 | 0.73 |
+| 3 | no bound | 0.34 | 0.58 |
+
+*So a kink seems harmless at every state, not only at the ones the runs visit,* with $1/\eta$ about 12 (a search: the true values may be lower). For one store it is Lemma 74.
+
+*Third rule, fixed now:* for each limit the stronger of the simple multiplier and nearest first with 0 to 6 limits in $N$ (always the one changed most), explained share at most 1; value $\max\big(0,1-\frac{\text{strength}^2}{4\eta}\big)$ times the factor. *Seen so far with it:* only A, 40 nodes, daily: weakest 0.55, value at $1/\eta=12$: 0.5. *Prediction* for the last states of the four larger runs and of a run not looked at before, H71 A (40 nodes, **hourly**), 100 to 300 worst limits each: (17) weakest strength at least 0.4 and value at $1/\eta=12$ below 30 in all five (70 %).
