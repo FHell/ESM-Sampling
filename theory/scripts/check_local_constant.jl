@@ -12,7 +12,8 @@ function nearest(a::Int, z::Vector{Float64}, F, At, u, th, ze, dd, c, Fc, all_, 
         c2 = min.(tN .^ 2 ./ (s .* dN), 1.0); sq = ze .* th .* dN; sq[N] .= 0; k = dot(sq .* c2, ex); sq[a] = 0; X = -u[a] * cost / s + sum(sq .* (1 .- c2) .* tN .* u[a] ./ (s .* u))
         out = ((1 - 3 * (1 - X) + 9 / 5.5) * s / u[a]^2, ex[a], k, copy(N), X, s / u[a]^2); if path !== nothing
             # Prop. 75: all of N is held, only N1 is split off: all of it (Prop. 73), or, with hold, also nobody and the members nearer than a
-            for N1 in unique(hold ? [N, Int[], N[u[N].<u[a]]] : [N])
+            bad = false; if hold && !isempty(N); @inbounds for b in eachindex(u); c2[b] > 1 - 1e-7 && b != a && tN[b] > 0 && dN[b] > 1e-8 * dd[b] && t[b]^2 < (1 - 1e-9) * dd[a] * dd[b] && !(b in N) && (bad = true; break); end; end      # a wall that V runs into from inside: then only all of N split off is allowed
+            for N1 in unique(hold && !bad ? [N, Int[], N[u[N].<u[a]]] : [N])
                 s1 = dd[a]; t1 = t; ex1 = zero(u)
                 if N1 == N; s1 = s; t1 = tN; ex1 = ex
                 elseif !isempty(N1)
@@ -43,8 +44,9 @@ function subsets(a::Int, z::Vector{Float64}, cand, F, At, u, th, ze, dd, c, Fc, 
         tN = t; dN = dd; if !isempty(j); tN = t .- Bc[:, j] * g; H = Bc[:, j] / cholesky(Symmetric(Kc[j, j])).U; dN = max.(dd .- vec(sum(abs2, H, dims=2)), 1e-14 .* dd); end
         X = -u[a] * (c0 - (isempty(j) ? 0.0 : dot(g, pc[j]))) / s; inN = falses(k); inN[j] .= true
         @inbounds for b in eachindex(u); b == a && continue; X += ze[b] * th[b] * (dN[b] - min(tN[b]^2 / s, dN[b])) * tN[b] * u[a] / (s * u[b]); end
+        bad = false; if !isempty(j); @inbounds for b in eachindex(u); tN[b] > 0 && b != a && tN[b]^2 > (1 - 1e-7) * s * dN[b] && dN[b] > 1e-8 * dd[b] && t[b]^2 < (1 - 1e-9) * dd[a] * dd[b] && !(b in N) && (bad = true; break); end; end      # as in `nearest`
         for i in j; b = cand[i]; X -= ze[b] * th[b] * (dN[b] - min(tN[b]^2 / s, dN[b])) * tN[b] * u[a] / (s * u[b]); end                      # the held ones do not count
-        for b1 in 0:(2^length(j)-1)
+        for b1 in (bad ? (2^length(j)-1) : 0):(2^length(j)-1)
             q = [j[i] for i in eachindex(j) if b1 >> (i - 1) & 1 == 1]; g1 = isempty(q) ? zeros(0) : cholesky(Symmetric(Kc[q, q])) \ tc[q]; ex = isempty(q) ? 0.0 : dot(abs.(g1), u[cand[q]]) / u[a]; ex <= 1 || continue
             s1 = max(dd[a] - (isempty(q) ? 0.0 : dot(g1, tc[q])), s); v = (1 - X) / sqrt(s1 / s); for (y, e) in enumerate(ETA); val[y] = min(val[y], max(0, 1 - max(v, 0)^2 * e / 4) * s1 / u[a]^2); end; v > best[1] && (best = (v, ex, length(j), s1 / u[a]^2, 0.0, length(q), N)); end
     end

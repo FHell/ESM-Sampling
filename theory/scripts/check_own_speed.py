@@ -1,7 +1,8 @@
 """31 §31.24: multipliers from a limit's own speed and from the cluster of near limits; weights that follow a store's scale.
-Usage: check_own_speed.py identity | nearest | typical 0 (weights w/u) or 1 (falling) | worst T E level|change SECONDS [alpha beta kappa eta].
+Usage: check_own_speed.py identity | nearest | held | typical 0 (weights w/u) or 1 (falling) | worst T E level|change SECONDS [alpha beta kappa eta].
 identity: both identities on polygons with a cost, unequal weights and theta'' = w/(u (1+(u/r)^3)).   typical: one store, exact draws: the constant C, the crowding, the slowest wave of L.
 nearest: the identity of Prop. 73 (31 §31.28), limit a with limit b treated first, all pairs, on the same polygons.
+held: the identity of Prop. 75 on a tetrahedron, all a: two limits held, both, one or none of them split off; one held, none split off. With two held the field crosses the fourth wall d; there the term F = density at the wall x p^2 x (rate at which V moves u_d) is added.
 worst: hill climbing for the state with the largest (1 - c_a) tau_aa/u_a^2; level limits implied by the start get no variable."""
 import sys, os, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -47,6 +48,37 @@ def nearest():
                             X = (ze * th * dN * (1 - C2) * BN[k] * u[k] / (s0 * u))[o].sum() + u[k] * cN[k] / s0; pv = nv[k] @ q(x) / u[k]
                             L[k, f] += m * pv**2 * (1 - X); hv = nv[k] @ D @ nv[k] / s0; R0[k, f] -= 2 * m * pv * hv; R[k, f] -= 2 * m * pv * (hv + (ze * th * dN * C2 * ex)[o].sum())
         L /= Z; R /= Z; R0 /= Z; print(name, 'left:', L[L != 0].round(4), '\n   right:', R[L != 0].round(4), '\n   largest difference %.1e of %.2f; without the coupling to the first limit %.1e' % (abs(L - R).max(), abs(L).max(), abs(L - R0).max()), flush=True)
+def held(k=20):
+    gx, gw = np.polynomial.legendre.leggauss(k); gx = (gx + 1) / 2; gw = gw / 2; gw = gw * 6 * gx * (1 - gx); gx = gx * gx * (3 - 2 * gx); c = np.array([.9, -.6, .4]); w = np.linspace(.6, 1.5, 4); r = np.linspace(.5, .2, 4)
+    v = np.array([[0, 0, 0], [1.3, .1, 0], [.2, 1., .3], [.4, .3, 1.1]]); n = []; b = []
+    for i in range(4):                                 # the face opposite to corner i, outward normal, u = b - n x
+        a = [j for j in range(4) if j != i]; e = np.cross(v[a[1]] - v[a[0]], v[a[2]] - v[a[0]]); e = e / np.linalg.norm(e) * -np.sign(e @ (v[i] - v[a[0]])); n.append(e); b.append(e @ v[a[0]])
+    n = np.array(n) * np.array([1, .7, 1.4, 1.1])[:, None]; b = np.array(b) * np.array([1, .7, 1.4, 1.1])
+    gu = lambda x: np.array([np.cos(x[0] + 2 * x[1]) + x[1]**2 + x[2], 2 * np.cos(x[0] + 2 * x[1]) + 2 * x[0] * x[1], x[0] + 3 * x[2]**2]); q = lambda x: state(n, b, x, w, r)[4] @ gu(x); L = {}; R = {}; Z = 0
+    for x1, w1 in zip(gx, gw):
+        for x2, w2 in zip(gx, gw):
+            for x3, w3 in zip(gx, gw):
+                x = v[0] * (1 - x1) + x1 * (v[1] * (1 - x2) + x2 * (v[2] * (1 - x3) + x3 * v[3])); m = x1**2 * x2 * w1 * w2 * w3 * np.exp(-c @ x); Z += m
+                u, dd, sg, ze, tau, B = state(n, b, x, w, r); h = 1e-4 * min(1, u.min()); J = np.array([(q(x + h * e) - q(x - h * e)) / (2 * h) for e in np.eye(3)]).T; q0 = n @ q(x); D = J @ tau; cost = n @ (tau @ c); th = sg / dd
+                for a in range(4):
+                    for N, N1 in [(N, N1) for i in range(4) for j in range(i) if a not in (i, j) for N, N1 in (((i, j), (i, j)), ((i, j), (i,)), ((i, j), (j,)), ((i, j), ()))] + [((i,), ()) for i in range(4) if i != a]:
+                        N, N1 = list(N), list(N1); G = np.linalg.solve(B[np.ix_(N, N)], B[N]).T; BN = B - G @ B[N]; cN = cost - G @ cost[N]; nv = n[a] - G[a] @ n[N]; s0 = BN[a, a]; o = np.array([j not in N for j in range(4)])
+                        G1 = np.linalg.solve(B[np.ix_(N1, N1)], B[N1]).T if N1 else np.zeros((4, 0)); B1 = B - G1 @ B[N1]; n1 = n[a] - G1[a] @ n[N1]; ex = G1 @ q0[N1] / u; dN = np.maximum(np.diag(BN), 1e-300)
+                        X = (ze * th * (dN - BN[a]**2 / s0) * BN[a] * u[a] / (s0 * u))[o].sum() + u[a] * cN[a] / s0; pv = n1 @ q(x) / u[a]; key = (a, *N, 'split', *N1)
+                        L[key] = L.get(key, 0) + m * pv**2 * (1 - X); R[key] = R.get(key, 0) - 2 * m * pv * (n1 @ D @ nv / s0 + (ze * th * BN[a] * B1[a] / s0 * ex)[o].sum())
+    F = dict.fromkeys(L, 0.)
+    for d in range(4):                                 # wall d: the triangle of the other three corners
+        z0, z1, z2 = v[[j for j in range(4) if j != d]]; ar = np.linalg.norm(np.cross(z1 - z0, z2 - z0)) / np.linalg.norm(n[d]) / abs(np.linalg.det(v[1:] - v[0]))
+        for x1, w1 in zip(gx, gw):
+            for x2, w2 in zip(gx, gw):
+                x = z0 * (1 - x1) + x1 * (z1 * (1 - x2) + x2 * z2); m = ar * x1 * w1 * w2 * np.exp(-c @ x); x = x - 1e-7 * n[d] / (n[d] @ n[d]); u, dd, sg, ze, tau, B = state(n, b, x, w, r); qx = q(x)
+                for key in L:
+                    a = key[0]; k = key.index('split'); N, N1 = list(key[1:k]), list(key[k + 1:])
+                    if d in N or d == a: continue
+                    G = np.linalg.solve(B[np.ix_(N, N)], B[N]).T; BN = B - G @ B[N]; n1 = n[a] - (np.linalg.solve(B[np.ix_(N1, N1)], B[N1, a]) @ n[N1] if N1 else 0); f = m * (n1 @ qx / u[a])**2 * -u[a] * BN[a, d] / BN[a, a]; F[key] += f
+    l, t, f = (np.array([y[z] for z in L]) / Z for y in (L, R, F))
+    for name, g in (('two held, both split off', lambda z: len(z) == 6), ('two held, one split off', lambda z: len(z) == 5), ('two held, none split off', lambda z: len(z) == 4), ('one held, none split off', lambda z: len(z) == 3)):
+        i = [j for j, z in enumerate(L) if g(z)]; print(f'{name}: {len(i)} cases, left {np.abs(l[i]).min():.3f} to {np.abs(l[i]).max():.3f}, wall term {f[i].min():.3f} to {f[i].max():.3f}, largest difference without it {np.abs(l - t)[i].max():.1e}, with it {np.abs(l + f - t)[i].max():.1e}', flush=True)
 def typical(which):
     for m, r0 in (((0, 1e9), (3, 1.))[which],):
         for T, E in ((24, 3.), (40, 6.), (100, 10.), (400, 20.)):
@@ -87,4 +119,4 @@ def worst(T, E, kind, tmax, al=4., be=.4, kap=3., eta=.02):
         res.append(f)
     f = max(res); print(f'T {T} E {E} {kind}: typical {max(v):.1f}, worst found {f[0]:.3g} (three starts {["%.3g" % z[0] for z in res]}); there c {f[1]:.2f}, X {f[2]:.2f}, tau/u^2 {f[3]:.3g}, near limits {f[4]:.1f}', flush=True)
 if __name__ == '__main__':
-    a = sys.argv[1:]; worst(int(a[1]), float(a[2]), a[3], float(a[4]), *map(float, a[5:])) if a[0] == 'worst' else typical(int(a[1])) if a[0] == 'typical' else nearest() if a[0] == 'nearest' else identity()
+    a = sys.argv[1:]; worst(int(a[1]), float(a[2]), a[3], float(a[4]), *map(float, a[5:])) if a[0] == 'worst' else typical(int(a[1])) if a[0] == 'typical' else nearest() if a[0] == 'nearest' else held(*map(int, a[1:])) if a[0] == 'held' else identity()
