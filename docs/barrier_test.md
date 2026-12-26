@@ -1663,7 +1663,7 @@ Fixed by the theory session (theory/NEXT_EXPERIMENTS.md, X34, "Next, fixed befor
 |---|---|---|---|---|
 | `tau=ends` (decides) | 19.1 ± 1.6 | 23.6 ± 0.9 | **26.4 ± 0.5** | at most 48 compatible, above 76 fails |
 | `tau=lag` (beside it) | 20.4 ± 2.6 | 24.2 ± 2.3 | **27.8 ± 2.1** | 51; 82 |
-| k | 32 | 35 or 36 | 39 | |
+| k | 32 | 35 | 39 | |
 
 - **Mixing shown:** 0.1 % of 7 106 scores more than 3 errors apart, none of 26 contrasts, none beyond 5 (largest 3.6).
 - **Growth compatible with logarithmic growth**, both estimates: 1.38 ± 0.12 times the rounds at 43 times the nodes and 31 times the coordinates. As a power of the coordinates about 0.09.
