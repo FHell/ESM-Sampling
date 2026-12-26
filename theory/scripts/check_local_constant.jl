@@ -1,9 +1,23 @@
 # theory/31 par. 31.28: the local constant of Prop. 67 at saved states of the real system, every limit, no names. Metric M = sum theta''(u_a) n_a n_a', theta'' = 1/(mean u_a x u_a); for a limit on one coordinate that couples steps
 # theta'' = 1/(r u (1 + (u/r)^3)), r^2 = 3 Var(change of that coordinate per step). c_a = g (2 th d/u - l) + ..., d = n' M^-1 n, l = L u_a; C_a = (1 - 3 c + 9/5.5 price) min(d / u^2, pi / (u^2 theta'')), pi = 1 / (1 + (u/r)^2) for the limits with an r, else 1. Diagonal of the inverse: blocks of two steps (k, T + 1 - k), so the closed year is a chain.
-#   julia --project=. -t 4 theory/scripts/check_local_constant.jl PROBLEM.jls STATES.f32 [states=4 | at=0.5: one state] [worst=50] [weights=0: weight 1 for every limit] [test=1: against plain solves]        40 nodes: 1 min and 15 s per state
+#   julia --project=. -t 4 theory/scripts/check_local_constant.jl PROBLEM.jls STATES.f32 [states=4 | at=0.5: one state] [worst=50] [rule=all] [weights=0: weight 1 for every limit] [test=1: against plain solves]        40 nodes: 1 min per state
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, Statistics, LinearAlgebra, Printf, SparseArrays; const BR = Barrier; BLAS.set_num_threads(4)
 opt(k, v) = (z = filter(startswith(k * "="), ARGS); isempty(z) ? v : parse(typeof(v), split(z[1], "=")[2]))
 haskey_(k) = any(startswith(k * "="), ARGS)
+"Prop. 73 for limit a. rule=all: N(a) = every b that the motion changes by more than half of u_b, until none is left; rule=one: only the one changed most, and none once the own part's value is at most 10. Returns own part's value, explained share, coupling, N, X, factor"
+function nearest(a::Int, z::Vector{Float64}, F, At, u, th, ze, dd, c, Fc, all_)
+    N = Int[]; t::Vector{Float64} = At' * z; B = zeros(length(u), 0); G = zeros(length(u), 0); s = dd[a]; tN = t; dN = dd; out = (0.0, 0.0, 0.0, N, 0.0, 0.0)
+    for it in 0:(all_ ? 6 : 12)
+        cost = dot(z, c) - (isempty(N) ? 0.0 : dot(G[a, :], At[:, N]' * Fc)); ex = isempty(N) ? zero(u) : abs.(G) * u[N] ./ u
+        c2 = min.(tN .^ 2 ./ (s .* dN), 1.0); sq = ze .* th .* dN; sq[N] .= 0; k = dot(sq .* c2, ex); sq[a] = 0; X = -u[a] * cost / s + sum(sq .* (1 .- c2) .* tN .* u[a] ./ (s .* u))
+        out = ((1 - 3 * (1 - X) + 9 / 5.5) * s / u[a]^2, ex[a], k, copy(N), X, s / u[a]^2); (it == (all_ ? 6 : 12) || (!all_ && out[1] <= 10)) && break
+        push = u[a] .* abs.(tN) ./ (s .* u); push[a] = 0; push[N] .= 0; new = all_ ? findall(>(0.5), push) : [argmax(push)]; push[new[1:min(1, end)]] == [] && break; !all_ && push[new[1]] <= 0.5 && break
+        length(N) + length(new) > 60 && (new = new[partialsortperm(-push[new], 1:60-length(N))]); isempty(new) && break
+        B = hcat(B, At' * (F \ Matrix(At[:, new]))); append!(N, new); K = B[N, :]; G = Matrix(B / cholesky(Symmetric((K .+ K') ./ 2 .+ 1e-12 .* Diagonal(diag(K)))))      # G[c, b]: regression of n_c on N
+        tN = t .- G * t[N]; dN = max.(dd .- vec(sum(G .* B, dims=2)), 1e-14 .* dd); s = dN[a]
+    end
+    return out
+end
 "diagonal of A M^-1 A' for the rows of A' = At: M block tridiagonal in the blocks `of` (block of each coordinate)"
 function leverages(M, At, of)
     K = maximum(of); I = [findall(==(k), of) for k in 1:K]; at = zeros(Int, length(of)); for i in I; at[i] = 1:length(i); end
@@ -23,6 +37,8 @@ function main(fp, fx, ns, nw)
     mu = P.a0 .+ At' * xm; cnt = diff(At.colptr); use = findall((mu .> 1e-9) .& (cnt .> 0)); At = At[:, use]; mu = mu[use]; kd = kind[use]; st = (use .- 1) .÷ ms .+ 1; a0 = P.a0[use]; mm = length(use); c = P.beta / 3 .* P.c
     lev = [cnt[use[a]] == 1 && cp[rowvals(At)[first(nzrange(At, a))]] for a in 1:mm]; r = fill(Inf, mm); for a in findall(lev); p = first(nzrange(At, a)); r[a] = max(abs(nonzeros(At)[p]) * sqrt(3 * vr[rowvals(At)[p]]), 1e-3 * mu[a]); end
     @printf("%d nodes, %d steps, %d coordinates, %d limits (%d on quantities that couple steps), %d kept states\n", d.N, T, n, mm, count(lev), nk); tot = Dict{String,Vector{Float64}}()
+    ro = copy(r)                                              # own scale of every limit: of the limits with an r that r, of the others tau at the mean rooms
+    let q = ifelse.(lev, (mu ./ r) .^ 3, 0.0), w = ifelse.(lev, 1 ./ r, 1 ./ mu); t0 = leverages(At * Diagonal(w ./ (mu .* (1 .+ q))) * At', At, of); ro = ifelse.(lev, r, sqrt.(t0)); end
     for k in ks
         seek(io, 4n * (k - 1)); read!(io, v); u = max.(a0 .+ At' * Float64.(v), 1e-7 .* mu); q = ifelse.(lev, (u ./ r) .^ 3, 0.0); w = ifelse.(lev, 1 ./ r, 1 ./ mu); th = w ./ (u .* (1 .+ q)); ze = 1 .+ 3 .* q ./ (1 .+ q)
         M = At * Diagonal(th) * At'; dd = leverages(M, At, of); F = cholesky(Symmetric(M)); sg = th .* dd; g = 1 ./ (1 .+ q); l = At' * (F \ (At * (ze .* th .* dd ./ u) .- c))       # u = a0 + A x, so n = -A: l = A tau (A' s - c)
@@ -30,11 +46,12 @@ function main(fp, fx, ns, nw)
         cc = w .* g .* (2 .* dd ./ u .- l) .+ ifelse.(lev, 3 .* w .* g .^ 2 .* q ./ u, 0.0) .* dd; pr = (w .* g .* dd ./ u) .^ 2; pi_ = ifelse.(lev .& wt, 1 ./ (1 .+ (u ./ r) .^ 2), 1.0); cc .+= 2 .* (1 .- pi_) .* w .* g .* dd ./ u; pay = min.(dd ./ u .^ 2, pi_ ./ (u .^ 2 .* th)); C = (1 .- 3 .* cc .+ 9 / 5.5 .* pr) .* pay
         o = sortperm(C; rev=true); y = normalize!(randn(n)); Lm = 0.0; S = At * Diagonal(pi_ ./ dd) * At'; for _ in 1:60; z = F \ (S * y); Lm = sqrt(dot(z, M * z) / dot(y, M * y)); y = z ./ norm(z); end; f = pi_ .* (At' * y) .^ 2 ./ dd; f ./= sum(f); sh = Dict{String,Float64}(); for a in 1:mm; sh[kd[a]] = get(sh, kd[a], 0.0) + f[a]; end; bk = argmax(sh)
         @printf("state %d: smallest room / mean %.1e | C_a: share above 3, 30, 300: %.4f %.5f %.6f, largest %.1f | crowding: %.1f (%s %.2f, step %d)\n", k, minimum(u ./ mu), mean(C .> 3), mean(C .> 30), mean(C .> 300), C[o[1]], Lm, bk, sh[bk], st[argmax(f)])
-        W = o[1:nw]; Xa = zeros(nw); near = zeros(nw); who = fill(0, nw)
-        for p in Iterators.partition(1:nw, 25); Z = F \ Matrix(At[:, W[p]]); B = At' * Z; for (j, i) in enumerate(p); a = W[i]; X = -u[a] * dot(@view(Z[:, j]), c) / dd[a]; best = 0.0; for b in 1:mm; b == a && continue; tb = B[b, j]; c2 = min(tb^2 / (dd[a] * dd[b]), 1.0); X += ze[b] * sg[b] * (1 - c2) * tb * u[a] / (dd[a] * u[b]); if u[b] < u[a] && c2 > best; best = c2; who[i] = b; end; end; Xa[i] = X; near[i] = best; end; end
-        own = (1 .- 3 .* (1 .- Xa .+ 2 .* (1 .- pi_[W])) .+ 9 / 5.5) .* pay[W]; bestof = min.(own, C[W]); kc = Dict{String,Int}(); for a in W; kc[kd[a]] = get(kc, kd[a], 0) + 1; end
-        @printf("   %d worst (down to C = %.1f): %s | nearly parallel (squared correlation above 0.9) to a nearer one: %d | with the own speed instead: largest %.1f; better of the two: largest %.1f\n", nw, C[W[end]], join(["$a $b" for (a, b) in sort(collect(kc), by=x -> -x[2])[1:min(5, end)]], ", "), count(>(0.9), near), maximum(own), maximum(bestof))
-        for i in sortperm(bestof; rev=true)[1:3]; a = W[i]; b = who[i]; @printf("     %-22s step %3d: room / mean %.1e, leverage %.2f, C %.1f, own speed %.1f (X %.2f); nearest parallel: %s step %d, squared correlation %.3f, room / mean %.1e\n", kd[a], st[a], u[a] / mu[a], sg[a], C[a], own[i], Xa[i], b == 0 ? "none" : kd[b], b == 0 ? 0 : st[b], near[i], b == 0 ? NaN : u[b] / mu[b]); end
+        ph = 1 ./ (1 .+ (u ./ ro) .^ 2); top(S) = (y = normalize!(randn(n)); L = 0.0; for _ in 1:60; z = F \ (S * y); L = sqrt(dot(z, M * z) / dot(y, M * y)); y = z ./ norm(z); end; f = vec(At' * y) .^ 2; (L, f))
+        lead(f) = (h = Dict{String,Float64}(); f = f ./ sum(f); for a in 1:mm; h[kd[a]] = get(h, kd[a], 0.0) + f[a]; end; b = argmax(h); @sprintf("%s %.2f", b, h[b]))
+        wn = ph ./ dd; wf = ifelse.(lev, 0.0, (1 .- ph) ./ u .^ 2); L1, f1 = top(At * Diagonal(wn) * At'); L2, f2 = top(At * Diagonal(wf) * At'); @printf("   with own scales: near %.1f (%s), far %.1f (%s)\n", L1, lead(wn .* f1), L2, lead(wf .* f2))
+        W = o[1:nw]; ZW = F \ Matrix(At[:, W]); Fc = F \ c; Q = [nearest(a, ZW[:, i], F, At, u, th, ze, dd, c, Fc, any(==("rule=all"), ARGS)) for (i, a) in enumerate(W)]; kc = Dict{String,Int}(); for a in W; kc[kd[a]] = get(kc, kd[a], 0) + 1; end; val = first.(Q); nn = [length(q[4]) for q in Q]
+        @printf("   %d worst (down to C = %.1f): %s | nearest first: largest value of the own part %.1f, above 10: %d, above 30: %d | explained share: largest %.2f, median %.2f | coupling: largest %.2f | limits in N: largest %d, median %.0f\n", nw, C[W[end]], join(["$a $b" for (a, b) in sort(collect(kc), by=x -> -x[2])[1:min(5, end)]], ", "), maximum(val), count(>(10), val), count(>(30), val), maximum(q[2] for q in Q), median([q[2] for q in Q]), maximum(q[3] for q in Q), maximum(nn), median(nn))
+        for i in sortperm(val; rev=true)[1:3]; a = W[i]; q = Q[i]; @printf("     %-18s step %3d: room / mean %.1e, leverage %.2f, C %.1f, own part %.1f (X %.2f, factor %.1f), explained %.2f, N: %s\n", kd[a], st[a], u[a] / mu[a], sg[a], C[a], q[1], q[5], q[6], q[2], join(["$(kd[b]) $(st[b]) ($(round(u[b] / u[a], sigdigits=2)))" for b in q[4][1:min(6, end)]], ", ")); end
     end; close(io)
 end
 main(ARGS[1], ARGS[2], opt("states", 4), opt("worst", 50))
