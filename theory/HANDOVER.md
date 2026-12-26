@@ -49,6 +49,7 @@ The list from before that check:
 | Prop. 33, 34 (27 §27.8, §27.9) | a few lines each; not refereed. 34 checked by exact integration for one store |
 | **Prop. 29 (29 §29.9)**: the mean of a flat law is the centre with weights price × mean distance, in [0, 1], sum $n$ | refereed ([reviews/10](reviews/10_weights.md)); checked on random polytopes and toy grids |
 | **Prop. 28 (29 §29.8)**: weights with an exponent, convexity, curvature, upper bound, exact response on cubes, simplices, balls | refereed, repairs taken in ([reviews/10](reviews/10_weights.md)); the recipes built on it are measured on toys |
+| Prop. 61 (18 §18.8) | half a page, not refereed; checked on 24 stores, (c) on random steps; its use at 40 and 1 730 nodes measured on one state each |
 | Theorem 1 (01) | the regularity step is only sketched |
 | Theorems 9, 10, Prop. 7 (08 §8.5, 10 §10.1–10.2) | the counterexample and why it does not fit on a grid |
 | Prop. 8 (10 §10.4) | leading order in $1/k$ only, not a proof |

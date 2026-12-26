@@ -727,6 +727,23 @@ So one law, $1.2\,m\,e^{-k/2}$, over a factor of 29 in $m$; and the formula in u
 
 **First look** (theory session, one saved state each at 24 and 3 hours): the slowest directions left by the solver, which stores and which steps they live on.
 
+**Result, 2026-12-26** (18 §18.8, Prop. 61; scripts there): the slow directions are swaps between two stores of *different groups* at one price, over 1 to 4 steps. The zones cannot hold them, because a zone has one vector for all groups. With one vector per pair (group, zone) iterations fall from 17, 166, 244 to 12, 47, 71 at 24, 3, 1 hours (40 nodes, 16 zones), to 11, 36, 41 with one zone per node, and from 28 to 21 at 1 730 nodes daily.
+
+*Predictions, all written before the runs:* growth at the small end of the spectrum right; slow directions swaps between groups right; short in time right; 15 or more values below 0.05 at 3 hours wrong (8). Groups that never split a node: 60 to 95 iterations predicted, 263 found, wrong. Two-step windows: 40 to 75 predicted, 281 found (without zones), wrong; a first run with capped weights was a fault of the test. Pairs with better weights 35 to 70 at 3 hours: 42, right. Groups without zones 60 to 110: 197, wrong. Better weights at least 1.3 times fewer iterations: wrong (47 and 42). Hourly 60 to 100: 71, right; one zone per node 45 to 65: 41, better. 1 730 nodes 18 to 24: 21, right; groups up to 64: 22 to 32 predicted, 56 found, wrong; with 64 zones 25 to 42 and 15 to 19: 37 and 19, right.
+
+### X38. Coarse vectors per group and zone in the prototype
+**Question.** How much of the saving in iterations (X37) is left in seconds? (Added 2026-12-26.)
+
+**In the code.** (1) `Coarse`: label = pair (group with at least 16 stores, zone); all other stores one label per zone, as now. Weights as now. The labels come from the groups and are fixed with them, so the law stays. (2) The coarse chain by the dense ring that the large groups have (`DenseRing`), on all threads; the sparse factor on one thread is too slow from some 50 vectors on and does not fit at several hundred. (3) `G0`, `G1` (stores × vectors × steps) not in full: at 3 664 stores, 53 vectors and 8 760 steps 27 GB. One more pass through the steps' factors, or a zone's own entries only, whichever is faster.
+
+**Set-up.** As the second test of X36: every round solved both ways from the same state and variables, order alternating, two seeds of which the first goes on with the option, the second without. (a) 40 nodes, hourly, from the last state of H71 or H69, 50 rounds each. (b) 1 730 nodes, daily, from the last state of H70, 100 rounds each. 16 zones in both.
+
+**Predictions.** (a) Iterations per accepted round 0.25 to 0.38 (65 %), seconds 0.45 to 0.75 (55 %). (b) Iterations 0.68 to 0.85 (60 %), seconds 0.85 to 1.05 (55 %). Unfinished solves not more with the option in either (85 %).
+
+**Rule.** *Default* if seconds per accepted round are at most 0.8 in (a) and 1.05 in (b), and unfinished solves are not more. If (a) holds and (b) does not: default at steps of 3 hours and finer. If (a) fails with iterations below 0.4: report where the time goes, then one more version.
+
+**Then, at the first state of 1 730 nodes with finer steps:** `theory/scripts/check_group_coarse.jl PROBLEM RECORD z:1:16 sz:1:16:16 sz:1:64:16` once, before any long run there: it says how many zones that grid needs. *Expected* for the full grid at hourly steps, if the growth of 40 nodes holds and an iteration costs the same: 17 minutes per round with zones as now, some 5 with pairs, some 3 with finer zones, on the nodes of H70. **When:** next in line for the solver; H71 and H72 run on as they are.
+
 ### X35. Implied limits of a node's kink skipped
 **Question.** Does the rule of X34 also help at the dump limits? (Added 2026-12-25, 31 §31.13.) A node with $s$ lossy stores has $2^s$ limits `dump_branch` per step that mostly say the same; since the levels are thinned they are the most crowded group left (40 nodes, H60 states, judged: about 4 in every band and 7.9 at the worst single step; with the rule below 2 and 2.6).
 

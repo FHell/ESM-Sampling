@@ -9,6 +9,8 @@
 - *Limits:* the states at 256 nodes have not arrived; everything is at $\beta=4\cdot10^{-5}$ and with given capacities.
 - **In the cold (§18.5, added later the same day):** choose the regions by coupling instead of by hops. 256 nodes at $5.6\beta$: 24 instead of 68 iterations, with smaller blocks; 19, 17, 24 at 40, 76, 256 nodes, no growth like $N$.
 
+- **Finer steps (§18.8, 2026-12-26):** one coarse vector per *group and zone* instead of per zone: 41 instead of 244 iterations at hourly steps and 40 nodes, 21 instead of 28 at 1 730 nodes daily. Why: Prop. 61.
+
 ## 18.1 The solver
 Let $x_t$ be the inside coordinates of step $t$ (units, angles, links), $e$ the store levels, $d_t=e_{t+1}-e_t$. $F_t$ is the energy of a level change $d_t$ when everything inside the step follows optimally (the Schur complement of step $t$). After elimination of all $x_t$ the matrix of the year is
 $$S=D^\top\mathrm{diag}(F_t)\,D+\Lambda,$$
@@ -103,7 +105,7 @@ With Prop. 17 the year's eigenvalues lie in $[1-\max_t\varrho_t,\,1+\max_t\varrh
 - **No growth like $N$ is left:** 19, 17, 24 at constant coldness. And it is cheaper: at 256 nodes 521 groups, most of them single stores, $\sum b^2=1\,518$ instead of 7 536 entries per step, $\sum b^3$ an eighth.
 - The groups carry over to an independent chain.
 - *Larger regions by hops:* 68, 64, 56, 52 at 4, 8, 16, 32 nodes. My prediction (16 halves the iterations of 4), taken from toys, was wrong: toy grids have no such group.
-- *A second level* with one unknown per region and step, added to the chains: 71 (all stores), 69 (reservoirs and pumped stores), 60 (the two apart). Useless, as in 28 §28.3 on toys: the slow directions are exchanges *between* regions, not sums over them.
+- *A second level* with one unknown per region and step, added to the chains: 71 (all stores), 69 (reservoirs and pumped stores), 60 (the two apart). Useless, as in 28 §28.3 on toys: the slow directions are exchanges *between* regions, not sums over them. *(Overtaken by 18.8.)*
 - *Whole nodes* by the same rule, at most 8 nodes (needed when capacities sit in the blocks): 26 and 29.
 - **Exact as before:** any symmetric positive definite matrix made from $\rho$ and fixed data will do. Choose the groups in the warm-up, then keep them.
 - *Open:* does a largest size of 16 stores suffice at 1 730 nodes, where one reservoir region has many more nodes? If a group must grow with the grid, groups may overlap or be split by a second pass of the same rule.
@@ -177,3 +179,44 @@ That is how far each store gives way to a common price; stores at a limit do not
 A little worse at 256 nodes, where single batteries are large too. *Whether it holds for the year at 1 730 nodes is being tested* (H65).
 
 *Not to be used as a rule* (added the same day, 30 §30.11): it names unit types. Groups by coupling with at most 128 or 256 stores do as well and know no names: 9 and 8 iterations on the 48 steps with 16 zones, 13 and 14 for the year at 256 nodes from 24 steps, 11 and 10 from all steps. The test of the named group stays useful as a yardstick.
+
+## 18.8 Finer steps: one coarse vector per group and zone
+Added 2026-12-26 (X37). Scripts: `check_slow_solve.jl` (what is left), `check_time_windows.jl` and `check_group_coarse.jl` (two cures), `check_group_vectors.py` (Prop. 61). One saved state per case, near-optimal capacities. **Not refereed.**
+
+**What was wrong.** At finer steps the solver of the prototype (groups by coupling, 16 zones) needs 17, 166, 244 iterations at 40 nodes with 24, 3, 1 hours per step. The large end of the spectrum stays (1.8 to 3); the small end falls from 0.19 to 0.002 and 0.0008. The slow directions are *swaps of energy between two stores in different groups*, at one node or at neighbouring nodes, for 1 to 4 steps: one store empties, the other fills, the price does not notice. The groups' solver sees each half alone and thinks it expensive.
+
+**Why.** Let stores $i$ share one price in a step: $F=D+g\,11^\top$, $D$ their own stiffness, $g$ that of the price. Group $k$ has the softness $s_k=1^\top D_k^{-1}1$.
+
+> **Proposition 61.** Let $S$ be symmetric positive definite, $M$ its block diagonal over groups, $E=S-M$, $Z$ a matrix of coarse vectors, $P=1-Z(Z^\top SZ)^{-1}Z^\top S$.
+> (a) If the span of $Z$ contains the range of $M^{-1}E$, then $PM^{-1}S$ has only the eigenvalues 0 and 1: deflated conjugate gradients end after one iteration.
+> (b) If this holds for $E_1$ in place of $E$, $S_1=M+E_1$ is positive definite and $(1-\epsilon)S_1\preceq S\preceq(1+\epsilon)S_1$, all other eigenvalues lie in $[1-\epsilon,1+\epsilon]$.
+> (c) In a step with one common price, with two groups $k,l$ and *one* vector $D^{-1}1$ for all stores, an eigenvalue is at most $1/(1+g\min(s_k,s_l))$, as without any coarse vector.
+
+*Proof.* The nonzero eigenvalues of $PM^{-1}S$ are the stationary values of $r^\top M^{-1}r/r^\top S^{-1}r$ over residuals $r$ with $Z^\top r=0$. (b) For such $r$: $E_1M^{-1}r=(M^{-1}E_1)^\top r=0$, since the columns of $M^{-1}E_1$ are in the span of $Z$. So $S_1M^{-1}r=r$, that is $r^\top M^{-1}r=r^\top S_1^{-1}r$, and $r^\top S^{-1}r$ lies between $r^\top S_1^{-1}r/(1+\epsilon)$ and $/(1-\epsilon)$. (a) is $\epsilon=0$. (c) Take $x=D_k^{-1}1/s_k$ on group $k$, $-D_l^{-1}1/s_l$ on $l$, 0 else, and $r=Sx$. As $1^\top x=0$, $r=Dx$: $1/s_k$ on $k$, $-1/s_l$ on $l$; and $r^\top D^{-1}1=1^\top x=0$, so $r$ is allowed. $r^\top S^{-1}r=r^\top x=1/s_k+1/s_l$. In a group $(D_k+g11^\top)^{-1}1=D_k^{-1}1/(1+gs_k)$, so $r^\top M^{-1}r=\frac{1/s_k}{1+gs_k}+\frac{1/s_l}{1+gs_l}$. The quotient is a weighted mean of $1/(1+gs_k)$ and $1/(1+gs_l)$, and the smallest eigenvalue is at most that. $\square$
+
+*For the stores.* If groups meet in every step only through the prices of the nodes they touch, $E$ asks of group $k$ one pattern per such price and step, and (a) wants the group's own answer to each. So the number of coarse vectors per step is the number of pairs (group, price), **not** the number of prices (the zones of 18.7) and not the number of groups alone. Checked: 24 stores, 12 steps, 4 groups, 2 prices: smallest eigenvalue 0.0003 for the groups alone and with one vector per price, **1.0000** with the answers; with a disturbance $\epsilon=0.1$ values in $[0.95,1.05]$.
+*Why finer steps make it worse:* in (c) the value is set by $g\,s_k$, the ratio of the price's stiffness to that of the stores. Finer steps have more moments where every plant of a node stands at a limit ($g$ large) while two stores are in the middle of their range ($D$ small).
+
+**In the code nothing new is needed but another label.** The answers are long in time; the local stand-in is what the coarse space has now, $1/(F_{t,ii}+F_{t-1,ii}+\Lambda_{t,ii})$. Labels: every pair (group with several stores, zone) one label; all other stores one label per zone.
+
+**Iterations at accuracy 0.03** (vectors per step in brackets; 129 stores at 40 nodes, 3 664 at 1 730; "1 730" with labels only for groups of at least 16 stores):
+
+| state | 16 zones, as now | pairs, 16 zones | pairs, finer zones | smallest eigenvalue |
+|---|---|---|---|---|
+| 40 nodes, daily | 17 (16) | 12 (50) | 11 (79; one zone per node) | 0.19 → 0.32 → 0.32 |
+| 40 nodes, 3 hours | 166 (16) | 47 (64) | 36 (108; per node) | 0.0017 → 0.017 → 0.017 |
+| 40 nodes, hourly | 244 (16) | 71 (62) | **41** (105; per node) | 0.0008 → 0.0044 → 0.020 |
+| 1 730 nodes, daily, groups up to 256 | 28 (16) | 21 (53) | 19 (157; 64 zones) | 0.046 → 0.24 → 0.24 |
+| 1 730 nodes, daily, groups up to 64 | 73 (16) | 56 (45) | 37 (141; 64 zones) | 0.019 → 0.023 → 0.045 |
+
+- **The growth with finer steps nearly stops** when the zones are fine enough: 11, 36, 41 iterations instead of 17, 166, 244.
+- *Both cuts are needed:* one vector per group without zones 191 at 3 hours; 64 zones without the groups 25 and 57 at 1 730 nodes.
+- *The weights matter little:* with the group's own answer to what the others ask ($S_{kk,tt}^{-1}$) 42 instead of 47 at 3 hours.
+- *The size of the groups no longer matters at 3 hours, 40 nodes:* at most 16, 32, 64 stores need 47, 48, 53 with pairs, 166, 150, 96 with zones alone. At 1 730 nodes large groups still pay. Small groups with many labels need less memory: the groups' chains take $\sum b^2$ numbers per step.
+- *Fewer zones at 3 hours:* 100 with 8 (44 vectors), 151 with 4 (26). So the zones must be so small that a zone has one price.
+- *Windows* (the whole grid over two neighbouring steps, added to the groups; without zones): 36 → 31 daily, more than 400 → 281 at 3 hours. They hold one level per store, that is the one-step solve of 18.6, and miss swaps of 2 to 3 steps. **Not to be pursued.**
+- 18.5 calls a second level with one unknown per region useless. That was with other vectors (not recorded which) and regions by hops, and no longer holds.
+
+**Cost.** Iterations are not seconds. In this test nothing is gained in time at 40 nodes yet (hourly: 35 s with 16 zones, 30 s and 8 s of set-up with pairs): the prototype factors the coarse chain on one thread as a sparse matrix and keeps $F_tZ_t$ in full, stores × vectors × steps. Counted, with $r$ vectors: chain $r^2$ per step and iteration, $r^3$ per step and round, both dense blocks like the groups'; $F_tZ_t$ by one more pass through the steps' factors instead of the full matrices. At 1 730 nodes and $r=150$ that is some $8760\cdot4r^3\approx10^{11}$ operations per round for the hourly year: nothing.
+
+**Open.** *How $r$ grows with the grid.* If every price needs its own labels, $r$ grows like $N$, and one exact coarse chain costs $TN^3$. But $E=Z^\top SZ$ is again a chain in time whose blocks couple through prices, so groups of labels and coarser zones can solve it in turn (a hierarchy; cost $O(NT)$ up to logarithms if every level shrinks by a fixed factor). Not tried. (a) of the proposition is for exact prices; a bound for zones of *nearly* one price needs $\epsilon$ in (b) relative to $S_1$, which is a strong demand: disturbances must be small also along the softest swaps. *One state per case.*
