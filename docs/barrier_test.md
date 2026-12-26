@@ -1681,3 +1681,17 @@ Fixed by the theory session (theory/NEXT_EXPERIMENTS.md, X34, "Next, fixed befor
 - One coarse vector per pair (block with at least `few` = 16 stores, zone) and step, one per zone for the stores of smaller blocks. Labels come from blocks and zones only, so the law stays. From 24 vectors on their chain is factored by `DenseRing`; the products with the steps' energies are not kept, one more solve per step and iteration replaces them.
 - *First look* on the login node (8 threads, 4 to 8 rounds each, not a judgement): iterations 141 → 45 at 40 nodes and 3 hours, 241 → 70 hourly, 32 → 23 at 1 730 nodes daily; seconds per accepted round 6.4 → 3.5, 32.6 → 15.9, 8.5 → 8.2. On another state of 1 730 nodes 151 → 135 and slightly slower.
 - *Test* (campaign H73, `x38.sbatch`; predictions and rule in theory/NEXT_EXPERIMENTS.md, X38): two runs each at 40 nodes hourly (50 rounds, from start A of H71) and 1 730 nodes daily (100 rounds, from the end of H70), `tiny=on` both ways. **Default** if seconds per accepted round are at most 0.8 times in the first and 1.05 in the second, with no more unfinished solves; if only the first holds, default at steps of 3 hours and finer.
+
+**Result** (H73, 08:10; two runs together, every round solved both ways, 32 threads):
+
+| | 40 nodes, hourly (100 rounds): without; with; ratio | 1 730 nodes, daily (200 rounds): without; with; ratio |
+|---|---|---|
+| iterations per accepted round | 273.9; 86.6; 0.32 | 30.9; 23.7; 0.77 |
+| seconds per accepted round | 16.2; 9.76; **0.60** (0.8 allowed) | 3.42; 3.28; **0.96** (1.05 allowed) |
+| solves not finished | 0; 0 | 0; **1** (not more allowed) |
+| accepted | 94; 95 | 189; 189 |
+
+- **Hourly: holds. Daily at 1 730 nodes: holds in time, missed by the letter because of one solve.** So by the rule the option is the default at steps of 3 hours and finer: `stage_c.jl split=auto`. Whether it also becomes the default at daily steps is for the theory session to judge.
+- *The one solve* (run 0, round 79, 6 iterations; `runs/X38/replay.txt`): the same with the sparse factor instead of the ring, so the ring is not the cause. The solve without the option ends after 18 iterations and counts as finished, but the log of its residual's factor is −1 990 and its draw is refused too. Neither way solves that round.
+- *Where the time goes, hourly with the option:* 6.8 of 9.3 s per round in the preconditioner, 4.5 of these in the coarse space.
+- *Predictions* (theory session): (a) iterations 0.25 to 0.38 and seconds 0.45 to 0.75: right; (b) iterations 0.68 to 0.85 and seconds 0.85 to 1.05: right; unfinished not more: right in (a), wrong in (b).
