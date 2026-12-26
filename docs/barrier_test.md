@@ -1700,3 +1700,24 @@ Fixed by the theory session (theory/NEXT_EXPERIMENTS.md, X34, "Next, fixed befor
 The 122 to 153 GB of H59 and H61 are not dense answers, as we had assumed, but temporary arrays that were not yet collected: at the arrived state of 1 730 nodes daily the living data are 8.6 GB, and 83 GB were allocated and dropped per matrix, some 65 GB of them the full answers of 12 337 joint blocks (`runs/cap_tiny/count_1730.log`). No step had dense answers there. The arrays now belong to the task; results are bit-identical (40 nodes to the end, 1 730 nodes two steps). *For 3-hour steps at 1 730 nodes, by proportion, not measured:* about 70 GB living, instead of the 1 TB we had extrapolated.
 
 `near_optimal.jl tiny=on`: the correction of X36 with columns for the capacities too, exact to 1e-6 against BigFloat in the tests. Tried on real problems: 40 nodes at factor 100, 41 265 iterations against 41 494, no solve given up against 2 (one run each); 1 730 nodes, two steps: 374 against 358; at 256 nodes daily no limit needed it. It saves no memory where no step has dense answers, so it stays off by default.
+
+### Solves that end at a wrong answer: X40, X41 and the ring (2026-12-26)
+The count of solves that break off at 400 iterations misses solves that end by their own measure at a wrong f. They show in the log factor of the accept test, which is then far from 0, and the draw is refused. The law is not touched. Start A of H71 (hourly) had 26 refusals in rounds 176 to 225 for this reason. Three causes, told apart on kept states:
+
+| cause | seen in | cure | state |
+|---|---|---|---|
+| what the solver carries along (A f) parts from f by round-off; one limit with a room of 1.5e-8 MW and flows of 3e5 MW was enough | H71 A, rounds 186 to 215; replayed exactly (`runs/H71/stretch`) | at the stop make it of f again, go on if it matters (`anew`) | taken (X41) |
+| the threshold for `tiny` too low for large weights: the preconditioner does not see a direction | 1 730 nodes daily: `pair_on_79`, `pair_on_129` | threshold by weight (`soft`) | X40: daily holds, hourly running |
+| the ring of a block adds the stores' own energies (1e-6) to those of a stiff step (5e13) and loses them; ends at 400 iterations | 1 730 nodes daily, rounds 113 to 120 of X40 | elimination with row sums (`sums` in `DenseRing`, theory/31 par. 31.22) | kept rounds: 23 and 26 iterations instead of more than 400; X42 |
+
+**X41** (rule and predictions of the theory session, fixed before the data; H76): every round solved both ways.
+
+| | 40 nodes hourly, 100 rounds: without; with | 1 730 nodes daily, 300 rounds: without; with |
+|---|---|---|
+| log factor beyond 1 | 7; **1** (at most half allowed) | 0; **0** (not more allowed) |
+| seconds per accepted round | 10.06; 9.38; **0.93** (1.05 allowed) | 3.58; 3.60; **1.006** (1.05 allowed) |
+| accepted | 84; 91 | 281; 281 |
+
+The rule holds: `stage_c.jl` has it on wherever `tiny` is on. *Predictions:* without at least 10 of 100: wrong (7); with at most 2: right; seconds at most 0.9: wrong; daily counts within 1 and seconds within 3 %: right. The one round left (`X41/dump_3/pair_off_45.jls`) breaks off with every option above alike: cause open.
+
+**X40 (b)**, 1 730 nodes daily, 300 rounds, without; with the threshold by weight: log factor beyond 1 in 13; 8, iterations per accepted round 0.86 times, seconds 0.92 times: holds.

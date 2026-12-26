@@ -122,6 +122,9 @@ end
 """
 Factor of a cyclic chain of T steps with full b x b blocks for large b: every other block of the ring is eliminated, side by side, until at most 4 are left, which are one dense matrix (cyclic reduction; about 6 b^3 T
 operations, by LAPACK on one thread per block). Scaled to unit diagonal. rounds: per round (p, l, r): block p goes, its neighbours in what is left of the ring are l and r.
+sums: for a chain whose diagonal blocks are g_t + K_t + K_(t-1)', K_t = -(block (t, t+1)) >= 0 and g_t small (levels: K_t the energy of a step, g_t the stores' own level limits). Added up, g_t is lost beside
+a stiff step (5e13 against 1e-6), and with it what a level costs that stays for many days. So the block row sums g and the couplings K are carried, and nothing is ever subtracted: a block that goes has the matrix
+H = g_p + K_p + K_l', made anew, and g_l += K_l H^-1 g_p, g_r += K_p' H^-1 g_p, K_l <- K_l H^-1 K_p, until one block is left, whose matrix is its g (theory/31 par. 31.22; after Grassmann, Taksar and Heyman). Not scaled.
 """
 struct DenseRing
     b::Int; T::Int; rounds::Vector{Vector{NTuple{3,Int}}}; keep::Vector{Vector{NTuple{3,Int}}}      # keep: per round (k, the block gone before it, the one gone after it), 0: none
@@ -129,21 +132,22 @@ struct DenseRing
     D::Array{Float64,3}; E::Array{Float64,3}              # D: diagonal blocks, then their factors U; E[:, :, p]: from p to the next block of the ring as it stands, for a block that is gone U'^-1 times it
     F::Array{Float64,3}                                   # for a block that is gone: U'^-1 (block to the one before)
     R::Matrix{Float64}; scale::Matrix{Float64}; v::Matrix{Float64}; low::Vector{Float64}      # R: factor of the rest; low: smallest pivot of every block
+    sums::Bool; W::Array{Float64,3}                       # W: U'^-1 g_p of the blocks that go in a round (sums only)
 end
-function DenseRing(b, T)
+function DenseRing(b, T; sums=false)
     T >= 5 || error("a dense ring needs at least 5 steps"); ring = collect(1:T); rounds, keep = Vector{NTuple{3,Int}}[], Vector{NTuple{3,Int}}[]
-    while length(ring) > 4
+    while length(ring) > (sums ? 1 : 4)
         n = length(ring); push!(rounds, [(ring[i], ring[i-1], ring[mod1(i + 1, n)]) for i in 2:2:n])
         push!(keep, [(ring[i], i == 1 ? (iseven(n) ? ring[n] : 0) : ring[i-1], i == n ? 0 : ring[i+1]) for i in 1:2:n]); ring = ring[1:2:n]
     end
-    m = length(ring) * b; z() = zeros(b, b, T); return DenseRing(b, T, rounds, keep, ring, z(), z(), z(), zeros(m, m), zeros(b, T), zeros(b, T), zeros(T))
+    m = sums ? 0 : length(ring) * b; z() = zeros(b, b, T); return DenseRing(b, T, rounds, keep, ring, z(), z(), z(), zeros(m, m), zeros(b, T), zeros(b, T), zeros(T), sums, zeros(b, b, sums ? T ÷ 2 : 0))
 end
 """
 D: diagonal blocks, E[:, :, t]: block (t, t+1), both set by the caller; both triangles of D. nt: tasks. Returns the number of blocks whose pivots fell below 1e-10 of the unit diagonal: digits are lost there, and a
-block that would not factor gets 1e-8 on its diagonal, or 100 times as much as often as it takes (P stays positive definite, the test of the round is exact whatever P is; many iterations would show it).
+sums: D: the g_t, E: the K_t instead. A block that would not factor gets 1e-8 (sums: 1e-14) on its diagonal, or 100 times as much as often as it takes (P stays positive definite, the test of the round is exact whatever P is; many iterations would show it).
 """
 function factor!(A::DenseRing, nt)
-    b, T = A.b, A.T; each(f, L) = run_chunks((i, _) -> f(L[i]), min(nt, length(L)), length(L)); bad = zeros(Bool, T)
+    A.sums && return factor_sums!(A, nt); b, T = A.b, A.T; each(f, L) = run_chunks((i, _) -> f(L[i]), min(nt, length(L)), length(L)); bad = zeros(Bool, T)
     each(1:T) do t; for i in 1:b; A.scale[i, t] = 1 / sqrt(A.D[i, i, t]); end; end
     each(1:T) do t; u = t == T ? 1 : t + 1; @inbounds for j in 1:b, i in 1:b; A.D[i, j, t] *= A.scale[i, t] * A.scale[j, t]; A.E[i, j, t] *= A.scale[i, t] * A.scale[j, u]; end; end
     function chol!(U, t)
@@ -161,17 +165,37 @@ function factor!(A::DenseRing, nt)
     for i in 1:n; j = mod1(i + 1, n); R[at(i), at(i)] .= view(A.D, :, :, A.rest[i]); i < j ? (R[at(i), at(j)] .+= view(A.E, :, :, A.rest[i])) : (R[at(j), at(i)] .+= view(A.E, :, :, A.rest[i])'); end
     chol!(R, A.rest[1]); return count(bad)
 end
+function factor_sums!(A::DenseRing, nt)
+    b, T = A.b, A.T; each(f, L) = run_chunks((i, _) -> f(i, L[i]), min(nt, length(L)), length(L)); bad = zeros(Bool, T)
+    function chol!(U, t)                                   # both triangles of U; then upper with U'U = U, from the matrix scaled to unit diagonal
+        s = [sqrt(U[i, i]) for i in 1:b]; @inbounds for j in 1:b, i in 1:j; U[i, j] /= s[i] * s[j]; end; d = copy(U); _, info = LAPACK.potrf!('U', U); more = 1e-14
+        while info != 0; more < 1e9 || error("a block of the ring is not positive definite"); U .= d; for i in 1:b; U[i, i] += more; end; _, info = LAPACK.potrf!('U', U); bad[t] = true; more *= 100; end
+        A.low[t] = minimum(i -> U[i, i]^2, 1:b); @inbounds for j in 1:b, i in 1:j; U[i, j] *= s[j]; end
+    end
+    fill!(A.scale, 1.0)
+    for (gone, keep) in zip(A.rounds, A.keep)
+        each(gone) do i, (p, l, r)
+            U, X, Y, W, Kl = view(A.D, :, :, p), view(A.F, :, :, p), view(A.E, :, :, p), view(A.W, :, :, i), view(A.E, :, :, l); W .= U; X .= Kl'      # W: g_p
+            @inbounds for j in 1:b, q in 1:j; U[q, j] = (W[q, j] + W[j, q] + Y[q, j] + Y[j, q] + X[q, j] + X[j, q]) / 2; end; chol!(U, p)
+            for Q in (X, Y, W); BLAS.trsm!('L', 'U', 'T', 'N', 1.0, U, Q); end; mul!(Kl, X', Y)
+        end
+        at = Dict(q[1] => i for (i, q) in enumerate(gone)); each(keep) do _, (k, before, after); g = view(A.D, :, :, k)
+            before == 0 || mul!(g, view(A.E, :, :, before)', view(A.W, :, :, at[before]), 1.0, 1.0); after == 0 || mul!(g, view(A.F, :, :, after)', view(A.W, :, :, at[after]), 1.0, 1.0); end
+    end
+    z = A.rest[1]; Z = view(A.D, :, :, z); dz = diag(Z); for j in 1:b, i in 1:j-1; Z[i, j] = dz[i] < dz[j] ? Z[j, i] : Z[i, j]; end      # symmetric but for round-off, which is smaller in the column of the softer store. Names of their own: those of the closures would be shared by all tasks
+    chol!(Z, z); return count(bad)
+end
 "A.v (store, step) <- the solution, for all rings As side by side (the blocks that go in one round do not depend on b)"
 function solve!(As::Vector{DenseRing}, nt)
-    isempty(As) && return; all(A -> A.T == As[1].T, As) || error("rings of different length"); c(A, t) = view(A.v, :, t)
+    isempty(As) && return; all(A -> A.T == As[1].T && A.sums == As[1].sums, As) || error("rings of different length or kind"); sums = As[1].sums; e = sums ? 1.0 : -1.0; c(A, t) = view(A.v, :, t)
     each(f, L) = (n = length(L) * length(As); run_free((i, _) -> ((q, k) = fldmod1(i, length(L)); f(As[q], L[k])), min(nt, n), n)); steps = 1:As[1].T
     each(steps) do A, t; @inbounds for i in 1:A.b; A.v[i, t] *= A.scale[i, t]; end; end
     for (gone, keep) in zip(As[1].rounds, As[1].keep)
         each(gone) do A, (p, _, _); BLAS.trsv!('U', 'T', 'N', view(A.D, :, :, p), c(A, p)); end
-        each(keep) do A, (k, before, after); before == 0 || BLAS.gemv!('T', -1.0, view(A.E, :, :, before), c(A, before), 1.0, c(A, k)); after == 0 || BLAS.gemv!('T', -1.0, view(A.F, :, :, after), c(A, after), 1.0, c(A, k)); end
+        each(keep) do A, (k, before, after); before == 0 || BLAS.gemv!('T', e, view(A.E, :, :, before), c(A, before), 1.0, c(A, k)); after == 0 || BLAS.gemv!('T', e, view(A.F, :, :, after), c(A, after), 1.0, c(A, k)); end
     end
-    each(1:1) do A, _; b = A.b; x = reduce(vcat, [A.v[:, t] for t in A.rest]); BLAS.trsv!('U', 'T', 'N', A.R, x); BLAS.trsv!('U', 'N', 'N', A.R, x); for (i, t) in enumerate(A.rest); c(A, t) .= view(x, (i-1)*b+1:i*b); end; end
-    for gone in Iterators.reverse(As[1].rounds); each(gone) do A, (p, l, r); BLAS.gemv!('N', -1.0, view(A.F, :, :, p), c(A, l), 1.0, c(A, p)); BLAS.gemv!('N', -1.0, view(A.E, :, :, p), c(A, r), 1.0, c(A, p)); BLAS.trsv!('U', 'N', 'N', view(A.D, :, :, p), c(A, p)); end; end
+    each(1:1) do A, _; sums && (U = view(A.D, :, :, A.rest[1]); x = c(A, A.rest[1]); BLAS.trsv!('U', 'T', 'N', U, x); BLAS.trsv!('U', 'N', 'N', U, x); return); b = A.b; x = reduce(vcat, [A.v[:, t] for t in A.rest]); BLAS.trsv!('U', 'T', 'N', A.R, x); BLAS.trsv!('U', 'N', 'N', A.R, x); for (i, t) in enumerate(A.rest); c(A, t) .= view(x, (i-1)*b+1:i*b); end; end
+    for gone in Iterators.reverse(As[1].rounds); each(gone) do A, (p, l, r); BLAS.gemv!('N', e, view(A.F, :, :, p), c(A, l), 1.0, c(A, p)); BLAS.gemv!('N', e, view(A.E, :, :, p), c(A, r), 1.0, c(A, p)); BLAS.trsv!('U', 'N', 'N', view(A.D, :, :, p), c(A, p)); end; end
     each(steps) do A, t; @inbounds for i in 1:A.b; A.v[i, t] *= A.scale[i, t]; end; end
 end
 solve!(A::DenseRing, nt) = (solve!([A], nt); A.v)
@@ -271,8 +295,9 @@ end
 # like: another `Cheap` of the same chain, whose work arrays are used. zones: parts of the grid in the coarse space, 0: none
 # dense: blocks of at least so many stores are factored by `DenseRing`
 # tiny: see `Tiny`; with `like` as there. soft: its threshold by weight (`need`). more: see the struct
+# sums: the blocks' `DenseRing`s carry row sums, see there; the coarse chain's does not
 # split, few, wide: labels of the coarse space per block and zone (`split_labels`); the chain of so many labels or more is a `DenseRing`
-function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int), tiny=false, soft=false, split=false, few=16, wide=WIDE, more=Vector{Tuple{Int,Float64}}[])
+function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int), tiny=false, soft=false, split=false, few=16, wide=WIDE, sums=false, more=Vector{Tuple{Int,Float64}}[])
     split && zones == 0 && error("split: zones > 0"); lp = C.loc.lp; st = lp.step; m0 = length(st.a0); ns = length(sys.lines); nodes = sort(unique(S.node for S in sys.lines)); parts = [[i] for i in eachindex(nodes)]
     if region isa Int && region > 1 || zones > 0
         o = sortperm(lp.pl.lperm[1:m0]); A = permutedims(SparseMatrixCSC(lp.nx, m0, copy(st.Ap), copy(st.Ai), copy(st.Av))); _, _, hop = step_graph(A[o, :], sys.kind[lp.pl.lperm[o]]); region isa Int && region > 1 && (parts = region >= length(nodes) ? [eachindex(nodes)] : clusters(float(hop[nodes, nodes]), region))
@@ -280,7 +305,7 @@ function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int),
     lists = region isa Vector ? region : region == 0 ? [[q] for q in 1:ns] : [[q for i in p for q in 1:ns if sys.lines[q].node == nodes[i]] for p in parts]; stores = reduce(vcat, lists); sort(stores) == 1:ns || error("blocks: every store once"); g = Vector{Vector{Tuple{Int,Float64}}}(undef, ns)
     for G in lp.groups, (i, q) in enumerate(G.stores); g[q] = G.g[i]; end
     full(b) = b >= dense && lp.T >= 5; small = TimeTree(1, lp.T); hollow(b) = TimeTree(b, lp.T, small.S, Int[], Int[], Int[], Int[], zeros(Int, 0, 0, 0), zeros(Int, 0, 0, 0)); trees = Dict(b => full(b) ? hollow(b) : TimeTree(b, lp.T) for b in unique(length.(lists))); at = cumsum([0; length.(lists)])
-    regions = [(K = trees[length(l)]; nl = full(length(l)) ? 0 : length(K.S.Li); n = length(K.t); A = full(length(l)) ? DenseRing(length(l), lp.T) : nothing; RegionChain(at[i], K, A === nothing ? zeros(length(l), length(l), lp.T) : A.E, zeros(length(l), lp.T), zeros(nl), zeros(Bool, n), zeros(n), zeros(n), zeros(length(l), lp.T), A)) for (i, l) in enumerate(lists)]
+    regions = [(K = trees[length(l)]; nl = full(length(l)) ? 0 : length(K.S.Li); n = length(K.t); A = full(length(l)) ? DenseRing(length(l), lp.T; sums) : nothing; RegionChain(at[i], K, A === nothing ? zeros(length(l), length(l), lp.T) : A.E, zeros(length(l), lp.T), zeros(nl), zeros(Bool, n), zeros(n), zeros(n), zeros(length(l), lp.T), A)) for (i, l) in enumerate(lists)]
     shared = [(D = [Dict(g[stores[Q.o+i]]) for i in 1:Q.tree.b]; [(i, j, a, h * D[j][a]) for i in 1:Q.tree.b for (a, h) in g[stores[Q.o+i]] for j in 1:i if haskey(D[j], a)]) for Q in regions]
     rows = [reached(st, m0, g[stores[Q.o+1:Q.o+Q.tree.b]]) for Q in regions]
     packs = pack_regions(regions, rows); coarse = nothing
@@ -521,6 +546,9 @@ function setup!(K::Cheap, C::Chain, walls)
 end
 function ring_factor!(K::Cheap, C::Chain, R::RegionChain)
     A = R.ring; H = R.H; T, b = A.T, A.b
+    if A.sums                                              # H is E already: the couplings; D: the levels' own energies
+        for t in 1:T; D = view(A.D, :, :, t); fill!(D, 0.0); for i in 1:b; a = limit_at(K.lp, K.stores[R.o+i], t); D[i, i] = C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]; end; end; return factor!(A, C.ntask)
+    end
     run_chunks(min(C.ntask, T), T) do t, _
         s = t == 1 ? T : t - 1; @inbounds for j in 1:b, i in 1:b; A.D[i, j, t] = H[i, j, t] + H[i, j, s]; end
         @inbounds for i in 1:b; a = limit_at(K.lp, K.stores[R.o+i], t); A.D[i, i, t] += C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]; end
@@ -847,9 +875,9 @@ mutable struct CG
     time::Vector{Float64}                                 # seconds: set-up, products, preconditioner, rest (noise, test)
     anew::Int; turns::Int                                 # at the stop at most so often on from U made of f, see `solve!`; how often in all
 end
-function CG(C::Chain, W, sys; tol=1.0, region=1, most=400, lag=3, fixed=0, zones=0, dense=48, tiny=false, soft=false, split=false, few=16, wide=WIDE, anew=0)
+function CG(C::Chain, W, sys; tol=1.0, region=1, most=400, lag=3, fixed=0, zones=0, dense=48, tiny=false, soft=false, split=false, few=16, wide=WIDE, anew=0, sums=false)
     n, m = length(C.x), length(C.u); nw = length(W.a); z(k) = zeros(k)
-    C.loc isa Local || error("CG: a chain on a LocalPlan with followers anywhere"); return CG(Cheap(C, sys, region; zones, dense, tiny, soft, split, few, wide), C.pl, C.pl.year, tol, most, lag, fixed, copy(C.x), z(m + nw), z(m + nw), z(m + nw), z(m + nw), z(n), z(n), z(n), z(n), z(nw), z(nw),
+    C.loc isa Local || error("CG: a chain on a LocalPlan with followers anywhere"); return CG(Cheap(C, sys, region; zones, dense, tiny, soft, split, few, wide, sums), C.pl, C.pl.year, tol, most, lag, fixed, copy(C.x), z(m + nw), z(m + nw), z(m + nw), z(m + nw), z(n), z(n), z(n), z(n), z(nw), z(nw),
               zeros(nw == 0 ? 0 : length(sys.lines), nw == 0 ? 0 : C.loc.lp.T), Float64[], 0, 0, zeros(4), anew, 0)
 end
 

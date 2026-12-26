@@ -594,12 +594,23 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
         end
         rng = Xoshiro(8); for n in (7, 20, 40), most in (3, 8, 16); B = abs.(randn(rng, n, n)) .* (rand(rng, n, n) .< 0.3); B = triu(B, 1); B += B'; @test BR.merge_blocks(B, most) == plain(B, most, 0.02); lg = [2, 5, n]; got = BR.merge_blocks(B, most, lg; least=0.02); @test lg in got && sort(reduce(vcat, got)) == 1:n && maximum(length, setdiff(got, [lg])) <= most; end
         # the dense factor of a ring of steps against dense algebra, any number of steps and tasks
+        wr = zeros(3)
         for T in (5, 6, 7, 8, 9, 11, 12, 33), b in (1, 3, 6)
             A = BR.DenseRing(b, T); rng = Xoshiro(100T + b); n = b * T; M = zeros(n, n); at(t) = (t-1)*b+1:t*b
             for t in 1:T; u = mod1(t + 1, T); q = randn(rng, b, b + 1); h = q * q'; M[at(t), at(t)] .+= h; M[at(u), at(u)] .+= h; M[at(t), at(u)] .-= h; M[at(u), at(t)] .-= h; end; M += Diagonal(0.01 .+ rand(rng, n)); x = randn(rng, n); y = Matrix{Float64}[]
             for nt in (1, 3); for t in 1:T; u = mod1(t + 1, T); A.D[:, :, t] .= M[at(t), at(t)]; A.E[:, :, t] .= M[at(t), at(u)]; end; @test BR.factor!(A, nt) == 0; A.v .= reshape(M * x, b, T); BR.solve!(A, nt); push!(y, copy(A.v)); end
             @test maximum(abs, vec(y[1]) .- x) < 1e-8 && y[1] == y[2]
         end
+        for T in (5, 6, 7, 8, 9, 11, 12, 33), b in (1, 3, 6), stiff in (1.0, 1e12)      # with row sums; stiff: one step whose energy is 1e12 in a direction across all stores, own energies from 1e-6 on, against BigFloat
+            rng = Xoshiro(100T + b); n = b * T; M = zeros(BigFloat, n, n); at(t) = (t-1)*b+1:t*b; g = stiff == 1 ? 0.01 .+ rand(rng, b, T) : 10.0 .^ (-6 .+ 3 .* rand(rng, b, T)); K = [(q = randn(rng, b, b + 1); q * q') for _ in 1:T]; stiff > 1 && (q = randn(rng, b); K[3] = Matrix(Symmetric(K[3] .+ stiff .* q * q')))
+            for t in 1:T; u = mod1(t + 1, T); h = big.(K[t]); M[at(t), at(t)] .+= h; M[at(u), at(u)] .+= h; M[at(t), at(u)] .-= h; M[at(u), at(t)] .-= h; end; M += Diagonal(big.(vec(g))); y = Matrix{Float64}[]
+            f = Float64.(M * repeat(ones(b), T)); A = BR.DenseRing(b, T; sums=true); s = vec(repeat(sqrt.(minimum(g; dims=2)), 1, T))      # the force of levels that stay constant: the own energies alone
+            for nt in (1, 3); for t in 1:T; A.D[:, :, t] .= Diagonal(g[:, t]); A.E[:, :, t] .= K[t]; end; @test BR.factor!(A, nt) == 0; A.v .= reshape(f, b, T); BR.solve!(A, nt); push!(y, copy(A.v)); end
+            wr[stiff == 1 ? 1 : 2] = max(wr[stiff == 1 ? 1 : 2], maximum(abs, y[1] .- 1)); @test y[1] == y[2]
+            if stiff > 1; B = BR.DenseRing(b, T); for t in 1:T; B.D[:, :, t] .= K[t] .+ K[mod1(t - 1, T)] .+ Diagonal(g[:, t]); B.E[:, :, t] .= .-K[t]; end; BR.factor!(B, 1); B.v .= reshape(f, b, T); BR.solve!(B, 1); wr[3] = max(wr[3], maximum(abs, B.v .- 1)); end
+            V = reduce(hcat, [(A.v .= 0; A.v[i] = 1; BR.solve!(A, 1); vec(copy(A.v))) for i in 1:n]); q = sqrt.(diag(V)); V = V ./ q ./ q'; @test maximum(abs, V .- V') < 1e-9 && minimum(eigvals(Symmetric(V))) > -1e-12
+        end
+        @printf("   ring with row sums: constant levels to %.1e, beside a step of 1e12 to %.1e (without row sums %.1e)\n", wr...); @test wr[1] < 1e-10 && wr[2] < 1e-2 && wr[3] > 1e-3
         @test_throws ErrorException BR.DenseRing(2, 4)
         # blocks that do not factor: 1e-8 on the diagonal is not enough here; the factor still stands for a symmetric positive matrix, the same on any number of tasks
         for bump in (1e-3, 0.5)
