@@ -845,11 +845,12 @@ mutable struct CG
     walls::Matrix{Float64}                                # k rho^2 (store, step) for the preconditioner
     gains::Vector{Float64}; its::Int; fails::Int
     time::Vector{Float64}                                 # seconds: set-up, products, preconditioner, rest (noise, test)
+    anew::Int; turns::Int                                 # at the stop at most so often on from U made of f, see `solve!`; how often in all
 end
-function CG(C::Chain, W, sys; tol=1.0, region=1, most=400, lag=3, fixed=0, zones=0, dense=48, tiny=false, soft=false, split=false, few=16, wide=WIDE)
+function CG(C::Chain, W, sys; tol=1.0, region=1, most=400, lag=3, fixed=0, zones=0, dense=48, tiny=false, soft=false, split=false, few=16, wide=WIDE, anew=0)
     n, m = length(C.x), length(C.u); nw = length(W.a); z(k) = zeros(k)
     C.loc isa Local || error("CG: a chain on a LocalPlan with followers anywhere"); return CG(Cheap(C, sys, region; zones, dense, tiny, soft, split, few, wide), C.pl, C.pl.year, tol, most, lag, fixed, copy(C.x), z(m + nw), z(m + nw), z(m + nw), z(m + nw), z(n), z(n), z(n), z(n), z(nw), z(nw),
-              zeros(nw == 0 ? 0 : length(sys.lines), nw == 0 ? 0 : C.loc.lp.T), Float64[], 0, 0, zeros(4))
+              zeros(nw == 0 ? 0 : length(sys.lines), nw == 0 ? 0 : C.loc.lp.T), Float64[], 0, 0, zeros(4), anew, 0)
 end
 
 "k rho^2 of the walls by store and step"
@@ -879,13 +880,17 @@ end
 """
 f from (rho, s): conjugate gradients from 2 ref. It reads r = k rho, q = k, s, the walls (a0w, hw) and fixed data; NOT C.x, C.u. Ends when the last `lag` iterations
 together moved f by less than tol in the norm of M, which estimates the error before them (lag = 0: when R.P^-1 R, the squared error if P = M, is below tol^2), or after `most`
-(counted in fails; the test is exact there too). watch: called in every iteration with z, z.R / c, and the two numbers of the recursion. Then U and R are computed from f itself. false: no number came out (refuse).
+(counted in fails; the test is exact there too). anew > 0: U and R, carried along, part from f by round-off: at a room of 1.5e-8 MW and flows of 3e5 MW by more than the error allowed, while the log factor
+of the accept test is made from f. So at the stop U is made of f, and if the difference D may cost more than 10 tol^2 (at most c D'WD in the norm of M) the iterations start again from f, at most `anew` times. watch: called in every iteration with z, z.R / c, and the two numbers of the recursion. Then U and R are computed from f itself. false: no number came out (refuse).
 """
 function solve!(S::CG, C::Chain, W, k, kap; watch=nothing)
-    nt = C.ntask; r, q = C.r, C.q; pl = C.pl; m, n = length(r), length(S.f); c = 1 + 1 / kap; f, R, p, z, U, d, a0 = S.f, S.R, S.p, S.z, S.U, S.d, pl.a0; gains = empty!(S.gains); rz = 0.0; t = S.time
+    nt = C.ntask; r, q = C.r, C.q; pl = C.pl; m, n = length(r), length(S.f); c = 1 + 1 / kap; f, R, p, z, U, d, a0 = S.f, S.R, S.p, S.z, S.U, S.d, pl.a0; gains = empty!(S.gains); rz = 0.0; t = S.time; base = turns = 0; made = false      # base: iterations before the last start; made: U and R are those of f
     function fresh()
         rowsw!(U, S, W, f, nt); pieces(nt) do i; @inbounds for a in piece(m, i); U[a] += 2a0[a]; end; end; for w in eachindex(S.hw); S.hw[w] == 0 || (U[m+w] += 2S.a0w[w]); end
         residual!(S, r, q, kap, nt); wall_residual!(S, W, k, kap)
+    end
+    function near()                                        # U and R of f, and whether the carried ones were near enough
+        copyto!(d, U); fresh(); made = true; return c * (psum(a -> r[a]^2 / q[a] * (d[a] - U[a])^2, nt, m) + sum(w -> S.hw[w]^2 * (d[m+w] - U[m+w])^2, eachindex(S.hw); init=0.0)) <= 10 * S.tol^2
     end
     f .= 2 .* S.ref; t[2] += @elapsed fresh(); done = false; tries = 0
     S.P.coarse === nothing || (t[3] += @elapsed (precondition!(z, S.P, C, R; start=true); f .+= z ./ c); t[2] += @elapsed fresh())
@@ -896,15 +901,17 @@ function solve!(S::CG, C::Chain, W, k, kap; watch=nothing)
         t[2] += @elapsed begin
             b = rz == 0 ? 0.0 : new / rz; rz = new; pieces(nt) do i; @inbounds @simd for j in piece(n, i); p[j] = z[j] + b * p[j]; end; end
             rowsw!(d, S, W, p, nt); pq = psum(a -> r[a]^2 / q[a] * d[a]^2, nt, m) + sum(w -> S.hw[w]^2 * d[m+w]^2, eachindex(S.hw); init=0.0)
-            al = rz / pq; push!(gains, al * rz); watch === nothing || watch(z, rz, b, al)
+            al = rz / pq; push!(gains, al * rz); made = false; watch === nothing || watch(z, rz, b, al)
             pieces(nt) do i; @inbounds @simd for j in piece(n, i); f[j] += al * p[j]; end; @inbounds @simd for a in piece(m + length(S.hw), i); U[a] += al * d[a]; end; end
             residual!(S, r, q, kap, nt); wall_residual!(S, W, k, kap)
         end
-        l = length(gains); isfinite(al) || break
-        S.fixed > 0 ? (l >= S.fixed && (done = true; break)) : S.lag > 0 && l > S.lag && sum(@view gains[l-S.lag+1:l]) < S.tol^2 && (done = true; break)
-        l >= S.most && break
+        l = length(gains) - base; isfinite(al) || break
+        S.fixed > 0 ? (l >= S.fixed && (done = true; break)) : S.lag > 0 && l > S.lag && sum(@view gains[end-S.lag+1:end]) < S.tol^2 && begin
+            ok = true; turns < S.anew && (t[2] += @elapsed (ok = near())); ok && (done = true; break); turns += 1; S.turns += 1; rz = 0.0; base = length(gains)
+        end
+        length(gains) >= S.most && break
     end
-    t[2] += @elapsed fresh(); S.its = length(gains); S.fails += !done
+    made || (t[2] += @elapsed fresh()); S.its = length(gains); S.fails += !done
     return isfinite(sum(R)) && isfinite(sum(f))
 end
 

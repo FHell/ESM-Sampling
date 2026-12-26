@@ -526,7 +526,7 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
     end
 
     @testset "Gaussian rounds by conjugate gradients: preconditioner, solve, the move back, mean cost of two stores" begin
-        d = merge(small_problem(), (; c_dump=300.0)); w1 = zeros(6); w2 = [0.0, 0.0, 0.0]; its = Int[]
+        d = merge(small_problem(), (; c_dump=300.0)); w1 = zeros(6); w2 = [0.0, 0.0, 0.0]; its = Int[]; parted = 0
         s = BR.real_system(d).sys; L = BR.LocalPlan(s, BR.weigh(s, "zero")).step; rng = Xoshiro(5); m = length(L.a0); A = Matrix(sparse(L.Ai, reduce(vcat, [fill(a, L.Ap[a+1] - L.Ap[a]) for a in 1:m]), L.Av, length(L.bc), m)); r = exp.(randn(rng, m)); r[[3, 20, m]] .= (1e8, 1e7, 1e9); q = fill(20.0, m)
         l = length(L.S.Li); Lx = zeros(l); @test BR.factor_twice!(L, r, q, Lx, zeros(Bool, length(L.bc)), (fill(BR.Twice(0.0), i) for i in (l, l, length(L.bc)))...) == 0      # weights 1e18 apart, against BigFloat
         F = cholesky(Symmetric(big.(A) * Diagonal(big.(r .^ 2 ./ q)) * big.(A'))).L; @test maximum(abs(Lx[p] / F[L.S.Li[p], j] - 1) for j in eachindex(L.bc) for p in L.S.Lp[j]:L.S.Lp[j+1]-1 if abs(F[L.S.Li[p], j]) > 1e-12) < 1e-8
@@ -557,10 +557,15 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
                 tol == 1e-6 ? (w1[3] = max(w1[3], er); w1[4] = max(w1[4], abs(G.last.fix))) : @test er < 2tol
                 w1[5] = max(w1[5], abs(lr - G.last.fix)); C.x .= Float64.(y); C.u .= Float64.(A[1:m, :] * y .+ a0[1:m]); fill!(S.U, NaN); BR.solve!(S, C, W, 20.0, kap)      # from y: the same f, so back to x
                 @test all(S.f .== f); w1[6] = max(w1[6], maximum(abs, S.f .- C.x .- x))
+                if tol == 0.5                          # anew: nothing where U stays with f; a U that parts from it (here by hand, in the third iteration, at the heaviest limit) gives a wrong f without, the right one with it
+                    S.anew = 5; S.most = 3000; t0 = S.turns; BR.solve!(S, C, W, 20.0, kap); @test S.f == f && S.turns == t0; h = argmax(C.r ./ sqrt.(C.q)); miss(f) = Float64(sqrt((f - fx)' * M * (f - fx)))
+                    off = map((0, 5)) do k; i = Ref(0); S.anew = k; S.turns = 0; BR.solve!(S, C, W, 20.0, kap; watch=(_...) -> (i[] += 1) == 3 && (S.U[h] += 30tol * sqrt(C.q[h]) / C.r[h])); (miss(S.f), S.turns); end
+                    parted += off[1][1] > 5tol; @test off[1][2] == 0 && off[2][1] < 5tol && (off[1][1] <= 5tol || off[2][2] >= 1); S.anew = 0; S.most = 400
+                end
             end
             end
         end
-        @printf("   blocks by the forward half: relative error %.1e, %d of %d from full answers\n", w2...); @test w2[1] < 1e-6 && 0 < w2[2] < w2[3]
+        @printf("   blocks by the forward half: relative error %.1e, %d of %d from full answers\n", w2...); @test w2[1] < 1e-6 && 0 < w2[2] < w2[3]; @test parted >= 10      # solves that a parted U spoils without `anew`
         @printf("   P^-1 symmetric to %.1e, joint block over all stores: P^-1 M = 1 to %.1e; tight solve: error %.1e (norm of M), log of the residual factor %.1e; that factor against the formula in BigFloat %.1e; there and back %.1e MW; iterations %s\n", w1..., join(its, " ")); @test all(w1 .< (1e-6, 1e-4, 1e-3, 1e-3, 1e-4, 1e-6))
         d = tiny_problem([5.0, 40.0, -15.0], [27.0, 24.0], [72.0, 80.0], [2 / 3, 5 / 6], [0.5, 0.4], [0.0, 0.0]; c_dump=300.0, smc=0.01); R = BR.real_system(d; burn=false); sys = R.sys; P = BR.weigh(sys, "zero"); lp = BR.LocalPlan(sys, P); PM = BR.PairMoves(lp.pl, sys.lines)
         ex, coarse = exact_net(d, 54), exact_net(d, 18); ks = sort!(collect(keys(ex))); for k in ks; ex[k] += (ex[k] - coarse[k]) / 8; end; x0 = BR.coordinates((w = BR.Chain(lp, BR.from_device(R, d.states[1], 1; inner=0.05); k=4, seed=9, ntask=1); for _ in 1:200; BR.step!(w, 1); end; w))

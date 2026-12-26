@@ -1593,7 +1593,7 @@ In a step with a pivot below 1e-9 of its diagonal the limits with several coordi
 - Seven of the nine end after one iteration, all in rounds 69 to 80, and finish in 28 to 32 with the option. So at 1 730 nodes the class "ends after 1 to 5 iterations" comes from the old preconditioner; for H68 not checked.
 - The two at 400 iterations break off with both preconditioners at the same factor: another cause, open (states `broke_on_30.jls`, `broke_on_33.jls` in the folder of X36). *Guess:* round-off in the residual; the smallest rooms there are 6e-7 MW.
 - Not Lemma 55 as first planned: one ceiling for the whole step caps some 390 limits per bad step at 1 730 nodes and takes 20 s per round. Capped now: about 9 per bad step.
-- Not on this path: free capacities (`capacity.jl`) and the centres (`volumetric.jl`).
+- Not on this path: the centres (`volumetric.jl`). Free capacities (`capacity.jl`): option `tiny` since 2026-12-26, off by default (below).
 - The step with twice the digits rests on one run each (1 broken solve with it, 6 without).
 
 **Second and last test** (rule in theory/NEXT_EXPERIMENTS.md, X36, before the data; `x36_test2.sbatch`, job 4163413): 1 730 nodes, every one of 150 rounds solved both ways from the same state; run 0 goes on with the option, run 1 without.
@@ -1695,3 +1695,8 @@ Fixed by the theory session (theory/NEXT_EXPERIMENTS.md, X34, "Next, fixed befor
 - *The one solve* (run 0, round 79, 6 iterations; `runs/X38/replay.txt`): the same with the sparse factor instead of the ring, so the ring is not the cause. The solve without the option ends after 18 iterations and counts as finished, but the log of its residual's factor is −1 990 and its draw is refused too. Neither way solves that round.
 - *Where the time goes, hourly with the option:* 6.8 of 9.3 s per round in the preconditioner, 4.5 of these in the coarse space.
 - *Predictions* (theory session): (a) iterations 0.25 to 0.38 and seconds 0.45 to 0.75: right; (b) iterations 0.68 to 0.85 and seconds 0.85 to 1.05: right; unfinished not more: right in (a), wrong in (b).
+
+### Memory of the capacity solver (2026-12-26)
+The 122 to 153 GB of H59 and H61 are not dense answers, as we had assumed, but temporary arrays that were not yet collected: at the arrived state of 1 730 nodes daily the living data are 8.6 GB, and 83 GB were allocated and dropped per matrix, some 65 GB of them the full answers of 12 337 joint blocks (`runs/cap_tiny/count_1730.log`). No step had dense answers there. The arrays now belong to the task; results are bit-identical (40 nodes to the end, 1 730 nodes two steps). *For 3-hour steps at 1 730 nodes, by proportion, not measured:* about 70 GB living, instead of the 1 TB we had extrapolated.
+
+`near_optimal.jl tiny=on`: the correction of X36 with columns for the capacities too, exact to 1e-6 against BigFloat in the tests. Tried on real problems: 40 nodes at factor 100, 41 265 iterations against 41 494, no solve given up against 2 (one run each); 1 730 nodes, two steps: 374 against 358; at 256 nodes daily no limit needed it. It saves no memory where no step has dense answers, so it stays off by default.
