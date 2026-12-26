@@ -1655,3 +1655,22 @@ Fixed by the theory session (theory/NEXT_EXPERIMENTS.md, X34, "Next, fixed befor
 - So H71 goes on. The iterations stay high, 292 to 355 per accepted round.
 
 **Next, by the plan fixed before the data:** the hourly run again with `thin=6 kw=72` (campaign H72): as H71 with k = 38 and `tiny=on`, two starts, 2 500 rounds; rule of X34 against H71.
+
+### Result of X29: the grid without clusters mixes, and the rounds hardly grow (E76, H61 and H70, 2026-12-26, 06:30)
+1 730 nodes × 365 days, fixed weather year, fixed near-optimal capacities, 3.36 million coordinates, constant coldness, 2 500 rounds from each of two starts: A the centre, B the centre of a cost tilted along the slow contrasts, 12 to 28 spreads from A's mean in the seven tilted directions. One seed per start. `campaigns/H70/judge.sbatch`.
+
+| capacity scores, 90 % quantile of the correlation time, rounds | 40 nodes | 256 nodes | 1 730 nodes | limits at 1 730 |
+|---|---|---|---|---|
+| `tau=ends` (decides) | 19.1 ± 1.6 | 23.6 ± 0.9 | **26.4 ± 0.5** | at most 48 compatible, above 76 fails |
+| `tau=lag` (beside it) | 20.4 ± 2.6 | 24.2 ± 2.3 | **27.8 ± 2.1** | 51; 82 |
+| k | 32 | 35 or 36 | 39 | |
+
+- **Mixing shown:** 0.1 % of 7 106 scores more than 3 errors apart, none of 26 contrasts, none beyond 5 (largest 3.6).
+- **Growth compatible with logarithmic growth**, both estimates: 1.38 ± 0.12 times the rounds at 43 times the nodes and 31 times the coordinates. As a power of the coordinates about 0.09.
+- *Each start singly* (another solver setting, the same law): `ends` 28.3 ± 0.6 and 26.2 ± 0.6, `lag` 30.1 ± 2.5 and 28.0 ± 3.2 rounds.
+- *Slowest:* the largest single time is 97 rounds with `ends` (a node price). With `lag` one hydrogen score reaches 441, the known effect of single spikes at an end of a run.
+- *Flat valleys* (second goal): the slow storage patterns take 48 to 227 rounds after round 300; at 256 nodes 47 to 132. The starts agree within 1.7 errors, but B holds only some ten independent values of the two slowest.
+- *Rounds:* refused 0.096 (A) and 0.079 (B); after a refusal 0.142 ± 0.019 and 0.107 ± 0.019, so k stays.
+- *Time per round:* A 28.8 s with 276 iterations and 155 GB; B 3.14 s with 29 iterations and 31 GB (groups of 256, 16 zones, `tiny=on`). B: 44 minutes for the start, 2.2 hours for the rounds, on 32 cores.
+- *Predictions* (theory session): 90 % quantile 25 to 40 rounds: right (26.4). Iterations 50 to 75: wrong for A (276), better for B (29).
+- **Not shown by this:** steps finer than a day at this size, moving capacities at this size, other weather years.
