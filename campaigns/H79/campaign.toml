@@ -1,0 +1,19 @@
+# Campaign H79 (docs/campaigns.md, row H79; docs/system/hpc.md)
+id = "H79"
+commit = "e866f2ddfd4177e7d5ce4e0a90bb085501f7fd0c"
+created = "2026-12-26T13:02:32+01:00"
+code = "/p/projects/coen/esm/campaigns/H79/code"
+runs = "/p/tmp/hellmann/esm/runs/H79"
+archive = "/p/projects/coen/esm/archive/H79"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do rounds and iterations stay bounded when both sizes are large and the capacities near-optimal? (X39)"
+design = "256 nodes x 2920 steps, capacities of H74, k 39, no skipping, 16 zones, split and all cures of the solver on; starts A and B, 2500 rounds, every 5th state."
+rules = "theory/NEXT_EXPERIMENTS.md, X39, fixed before the data; if the scan of the zones on the first state (first.sbatch) or the first rounds of A give a median above 120 iterations, A is stopped and the zones are settled first."
+list = "campaigns/H79/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H79; the problem file: fix_capacities.jl on the files of H74."
+submit = """first.sbatch (4166725) from a checkout at 22d2168. In the pinned code, J=hpc/jobs/cpu_array.sbatch L=campaigns/H79/list.txt:
+  sbatch --array=1 -c 32 --mem=200G --time=60:00:00 $J H79 $L     # 4166980; link runs/H79/A1 to its run directory
+  sbatch --dependency=afterok:<1> --array=2 -c 32 --mem=200G --time=60:00:00 $J H79 $L     # 4166981"""
+estimates = "Not measured: the centre some hours (2.7 h at 40 nodes hourly), then perhaps 20 s per round: about 20 h per start."
+analysis = "as campaigns/H72/judge.sbatch, every=5 window=5; the 90 % quantile over all scores and without the batteries"
+collect = "bash hpc/collect.sh H79"
