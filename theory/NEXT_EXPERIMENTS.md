@@ -916,6 +916,8 @@ None of the others is within 5 % or twice its error, so (3) does not apply. *The
 
 **Predictions.** (1) The rule is met (70 %). (2) Iterations with and without within 1 % in all tasks (75 %): the errors met in practice are small, the bound is only no proof of it. (3) At 256 nodes × 3 h, 128 zones become faster than 64 (65 %). (4) 256 zones are not faster than 128 (60 %).
 
+*Built in the same evening* (implementing session, commit 0278689, read here, no fault found): $e_j$ for all $2r$ columns, threshold $\min(0.01,\frac1{2r})$ of the median own energy, the old bound only as an early exit. The first job was cancelled before any result; the test runs again on this code (4168209), rule and predictions unchanged. The largest error it had seen on real steps, $3.6\cdot10^{-4}$ of the mean own energy at 342 labels, was the actual difference to the full products; $\frac1{2r}$ is $1.5\cdot10^{-3}$ there. Small problem (40 nodes, daily, 82 labels): set-up 0.159 → 0.116 s with the check, 0.101 without it; at most 1 of 365 steps falls back.
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
