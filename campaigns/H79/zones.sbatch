@@ -1,0 +1,6 @@
+#!/bin/bash
+# X39b (theory/NEXT_EXPERIMENTS.md, rule fixed before the data): zones, vectors per block and size of the blocks at 256 nodes and 3-hour steps, by the time of the same 20 rounds on one node. Setting 16:16:16 is that of start A (its blocks chosen anew from the state, as for the others).
+#   sbatch campaigns/H79/zones.sbatch RECORD NAME SEED        from a checkout that stays as it is. RECORD: runs/H79/first/C_A_*_first.jls (NAME first), then a record of start A at round 100 or later (NAME late). The blocks chosen are kept in runs/H79/zones/blocks_NAME.jls
+#SBATCH --partition=priority --qos=standby --account=icone --requeue --job-name=esm-x39b --ntasks=1 --cpus-per-task=32 --mem=250G --time=4:00:00 --output=/p/tmp/hellmann/esm/runs/H79/zones/%j.txt
+source hpc/env.sh; esm_load_julia; export OPENBLAS_NUM_THREADS=1; lscpu | grep "Model name"; git log --oneline -1 | cat; echo "$1 $2 $3"
+exec julia --startup-file=no --project=. -t 32 barrier/scripts/zones_time.jl /p/tmp/hellmann/esm/runs/H74/input/fixed_256_t3.jls $1 20 seed=$3 blocks=/p/tmp/hellmann/esm/runs/H79/zones/blocks_$2.jls 16:16:16 32:16:16 64:16:16 128:16:16 16:2:16 16:16:64 64:16:64 16:16:128 64:16:128 16:16:256 64:16:256
