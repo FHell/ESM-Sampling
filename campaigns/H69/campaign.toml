@@ -21,6 +21,7 @@ submit = """In the pinned code, J=hpc/jobs/cpu_array.sbatch L=campaigns/H69/list
   sbatch --dependency=afterok:<3> --array=4 -c 32 --mem=64G --time=16:00:00 $J H69 $L     # 4163454
   sbatch --dependency=afterok:<3> campaigns/H69/time.sbatch     # 4163455
   sbatch --dependency=afterok:<5> --array=6 -c 32 --mem=120G --time=60:00:00 $J H69 $L     # 4164026 (first 4163456, cancelled unstarted)"""
+judge = "sbatch --dependency=afterok:<4> --array=6 campaigns/H69/judge.sbatch from the repository root     # 4164480; --array=1 after line 6"
 estimates = "Line 1 about an hour or two; 3 hours: 4 h per start; hourly: some hours for the centre, then about 21 s per round, 15 h per start."
 analysis = "check_crowding.jl stores; scores_c.jl every=2 window=5, tau=ends and lag (as campaigns/H68/judge.sbatch)"
 collect = "bash hpc/collect.sh H69"
