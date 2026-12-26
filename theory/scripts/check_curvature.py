@@ -1,4 +1,5 @@
-"""31 §31.23: a metric that fades at the walls. Usage: check_curvature.py [formula | plane | line | store | trial]; each up to a minute.
+"""31 §31.23: a metric that fades at the walls. Usage: check_curvature.py [identity | explicit | formula | plane | line | store | trial]; each up to a minute.
+identity: E (div q)^2 = E tr (grad q)^2 and the identity with multipliers, on polygons with costs and unequal weights.   explicit: the bound of Prop. 65 on polygons.
 formula: the curvature R of Hess(sum w u ln u) against its definition; K = sup G/R on simple bodies.
 plane:   sup_u E q'Gq / E (Lu)^2 with q = tau grad u by finite elements, beside the constant c_p itself.
 line:    the inequality (H) in one variable.   store: crowding number in the local metric.   trial: the averaged inequality for one store, trial functions."""
@@ -11,10 +12,35 @@ def rg(n, u, w, sel=None, c=0.):                     # R, G, tau at rooms u = b 
     m = n.T * (w / u**2); R = -.25 * m @ (B**2) @ m.T + (n.T * (w / u**3 * np.diag(B))) @ n - .5 * (n.T * (w / u**2 * (n @ (tau @ f)))) @ n
     p = (n / u[:, None]) if sel is None else (n[sel] / u[sel, None]); return R, p.T @ p, tau
 def ratio(R, G): s = 1 / np.sqrt(np.diag(G)); s = np.outer(s, s); e = sl.eigh(R * s, G * s, eigvals_only=True); return 1 / e[0] if e[0] > 0 else np.inf
+def parts(n, b, x, w, c=0.):                          # rooms, tau, B_ab = n_a tau n_b, s_a = B_aa/u_a, drift l_a of the room
+    u = b - n @ x; tau = np.linalg.inv((n.T * (w / u)) @ n); B = n @ tau @ n.T; return u, tau, B, np.diag(B) / u, n @ (tau @ ((w / u**2 * np.diag(B)) @ n + c))
 def poly(verts): v = np.array(verts, float); e = np.roll(v, -1, 0) - v; n = np.c_[e[:, 1], -e[:, 0]]; n /= np.linalg.norm(n, axis=1)[:, None]; return n, np.sum(n * v, 1), v
 def reg(k): return [(np.cos(2 * np.pi * i / k), np.sin(2 * np.pi * i / k)) for i in range(k)]
 def corner(deg): return [(0, 0), (1, 0), (1, 1), (.5, 1 + .5 * np.tan(np.radians((180 - deg) / 2))), (0, 1)]
 SHAPES = dict(square=reg(4), triangle=reg(3), cut=[(0, 0), (1, 0), (1, .5), (.5, 1), (0, 1)], hexagon=reg(6), twelve=reg(12), corner178=corner(178), corner170=corner(170))
+def identity():
+    gx, gw = np.polynomial.legendre.leggauss(24); gx = (gx + 1) / 2; gw = gw / 2; c = np.array([1.3, -.8])
+    for name in ('cut', 'corner178', 'twelve'):
+        n, b, v = poly(SHAPES[name]); w = np.linspace(.6, 1.5, len(b)); c0 = v.mean(0); I = np.zeros(6); Z = 0
+        gu = lambda x: np.array([np.cos(x[0] + 2 * x[1]) + x[1]**2, 2 * np.cos(x[0] + 2 * x[1]) + 2 * x[0] * x[1]]); q = lambda x: np.linalg.solve((n.T * (w / (b - n @ x))) @ n, gu(x))
+        for i in range(len(v)):
+            a, d = v[i], v[(i + 1) % len(v)]; ar = abs(np.linalg.det(np.array([a - c0, d - c0])))
+            for y, wy in zip(gx, gw):
+                for z, wz in zip(gx, gw):
+                    r = 1 - (1 - y)**3; t = z * z * (3 - 2 * z); x = c0 + r * (a * (1 - t) + d * t - c0); m = ar * r * 3 * (1 - y)**2 * 6 * z * (1 - z) * wy * wz * np.exp(-c @ x); Z += m
+                    u, tau, B, s, l = parts(n, b, x, w, c); h = 1e-4 * min(1, u.min()); J = np.array([(q(x + h * e) - q(x - h * e)) / (2 * h) for e in np.eye(2)]).T; qq = q(x); p = n @ qq / u; ha = np.einsum('ai,ij,aj->a', n, J @ tau, n) / u
+                    I += m * np.array([(np.trace(J) - c @ qq)**2, np.trace(J @ J), (p**2 * (l - 2 * s)).sum(), 2 * (p * ha).sum(), (w**2 * ha**2).sum(), (p**2).sum()])
+        I /= Z; print(f'{name:10s} E(div q)^2 {I[0]:.5f} = E tr(grad q)^2 {I[1]:.5f} | sum E p^2(l-2s) {I[2]:.5f} = 2 sum E p h {I[3]:.5f} | sum (w h)^2 {I[4]:.4f} | sum p^2 {I[5]:.4f}', flush=True)
+def explicit():                                       # 2 s_a - l_a >= delta - C u_a, K = ((1 + sqrt(1 + delta C / gap)) / delta)^2; gap of L from 'plane'
+    gap = dict(square=1.414, triangle=2.0, cut=1.787, hexagon=.934, twelve=.467, corner178=1.329, corner170=1.354)
+    for name, verts in SHAPES.items():
+        n, b, v = poly(verts); c0 = v.mean(0); A = []
+        for i in range(len(v)):
+            for r in 1 - np.logspace(-6, 0, 40) * .999999:
+                for t in np.r_[np.logspace(-5, -1, 12), np.linspace(.12, .88, 16), 1 - np.logspace(-1, -5, 12)]: u, _, _, s, l = parts(n, b, c0 + r * (v[i] * (1 - t) + v[(i + 1) % len(v)] * t - c0), np.ones(len(b))); A.append(np.c_[2 * s - l, u])
+        A = np.concatenate(A); r = []
+        for d in np.linspace(.05, 1, 20): C = max(0, ((d - A[:, 0]) / A[:, 1]).max()); r.append((((1 + np.sqrt(1 + d * C / gap[name])) / d)**2, d, C))
+        print(f'{name:10s} least 2s-l {A[:, 0].min():6.3f}; bound {min(r)[0]:7.1f} with delta {min(r)[1]:.2f}, C {min(r)[2]:.1f}', flush=True)
 def formula():
     n = rng.normal(size=(7, 3)); b = np.ones(7); w = rng.uniform(.5, 2, 7); x = np.array([.05, -.03, .02]); c = np.array([.7, -.4, .2]); u = b - n @ x
     T3 = np.einsum('a,ai,aj,ak->ijk', w / u**2, n, n, n); T4 = 2 * np.einsum('a,ai,aj,ak,al->ijkl', w / u**3, n, n, n, n); t = np.linalg.inv((n.T * (w / u)) @ n)
@@ -44,7 +70,7 @@ def plane(h):
             x = np.einsum('q,eqd->ed', lam, p[t]); u = b - x @ n.T; m = ar / 3; tau = np.linalg.inv(np.einsum('ea,ai,aj->eij', 1 / u, n, n)); G = np.einsum('ea,ai,aj->eij', 1 / u**2, n, n); tg = tau @ g; L = np.array(lam)
             for X, Y in ((A, np.einsum('e,eki,ekj->eij', m, g, tg)), (Q, np.einsum('e,eki,ekl,elj->eij', m, tg, G, tg)), (M, np.einsum('e,i,j->eij', m, L, L)), (D, np.einsum('e,eki,ekj->eij', m, g, np.linalg.solve(G, g)))): np.add.at(X, (t[:, :, None], t[:, None, :]), Y)
         cp = 1 / sl.eigh(D, M, eigvals_only=True, subset_by_index=[1, 1])[0]; e, V = sl.eigh(A, M); V, e = V[:, 1:], e[1:]; K = np.linalg.eigvalsh((V.T @ Q @ V) / np.outer(e, e))[-1]
-        print(f'{name:10s} nodes {N:5d}  c_p {cp:5.2f}  K averaged {K:5.2f}', flush=True)
+        print(f'{name:10s} nodes {N:5d}  c_p {cp:5.2f}  K averaged {K:5.2f}  gap of L {e[0]:.3f}', flush=True)
 def line():
     def C(m, Z=2., n=2400):
         a = np.r_[0, np.geomspace(1e-7, Z / 2, n // 2)]; x = np.r_[a, Z - a[::-1][1:]]; c = (x[1:] + x[:-1]) / 2; d = np.diff(x); mc = m(c); mc = mc / np.sum(mc * d); h = np.sum(mc * c * d)
@@ -89,4 +115,4 @@ def trial():
             for i in (0, 1): A1, B1 = half[i][0][k], half[i][1]; d = np.sqrt(np.diag(B1)); y = sl.eigh(A1 / np.outer(d, d), B1 / np.outer(d, d) + 1e-6 * np.eye(len(d)))[1][:, -1] / d; r.append((y @ half[1 - i][0][k] @ y) / (y @ half[1 - i][1] @ y))
             print(f'T {T} E {E} {k} ({every}): averaged ratio, best of {len(g)} trial functions, chosen on one half and tested on the other: {r[0]:.2f} {r[1]:.2f}', flush=True)
 if __name__ == '__main__':
-    k = sys.argv[1] if len(sys.argv) > 1 else 'formula'; dict(formula=formula, plane=lambda: plane(float(sys.argv[2]) if len(sys.argv) > 2 else .05), line=line, store=store, trial=trial)[k]()
+    k = sys.argv[1] if len(sys.argv) > 1 else 'formula'; dict(identity=identity, explicit=explicit, formula=formula, plane=lambda: plane(float(sys.argv[2]) if len(sys.argv) > 2 else .05), line=line, store=store, trial=trial)[k]()

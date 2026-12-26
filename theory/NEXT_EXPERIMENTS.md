@@ -871,6 +871,8 @@ First, on one early state: `check_group_coarse.jl … z:1:16 sz:1:16:16 sz:1:64:
 
 Offshore wind is out in both, so it does not disturb the comparison. The batteries do: with daily steps they have almost nothing to do (3 of 256 above 100 MW, now 186). *So report the 90 % quantile twice:* over all scores, which the rule judges, and without the batteries. If the first is above 35 and the second is not, the growth comes from units that the daily run hardly had, and not from the number of steps.
 
+*Start A was submitted before the scan of the zones was in* (2026-12-26, e866f2d; both compute the same centre). If the scan or A's first rounds give a median above 120 iterations, A is stopped and its rounds do not count. That is decided from the iterations alone, before its scores are looked at.
+
 **Rule.** *Compatible* with rounds that do not grow with $T$: at most 1.5 times 23.6, that is **35** rounds, and the starts agree; *fails* above 2.5 times, **59**. Iterations: if the median is above 120 with 16 zones, the number of zones is settled at this size before anything runs at 1 730 nodes and 3 hours.
 
 ### X36. Tiny rooms as a correction in the step's matrix
