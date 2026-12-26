@@ -812,6 +812,18 @@ So one law, $1.2\,m\,e^{-k/2}$, over a factor of 29 in $m$; and the formula in u
 
 **When.** Before X39: it is the solver of all runs at finer steps.
 
+**Outcome, 2026-12-26 (H78, judged by the implementing session, sums computed again here from the four output files): the rule holds, default wherever `split` is on.**
+
+| without; with | (a) 40 nodes, hourly | (b) 1 730 nodes, daily |
+|---|---|---|
+| lost rounds of 100 | 3; **0** | 0; **0** |
+| accepted | 91; 93 | 94; 94 |
+| iterations | 8 478; 7 439 | 1 950; 1 950 |
+| seconds per accepted round | 10.76; 9.49 (**0.88**) | 3.20; 3.23 (**1.01**) |
+
+*Predictions.* Without at least 5 lost in (a): wrong (3). Without at least 10 in (b): wrong (0). With at most 1 and none: right. Iterations of ordinary rounds within 3 %: right (0.7 % fewer in 96 rounds). Seconds: right.
+*What (b) says and what not.* From the state where 32 of 100 rounds were lost before X42, none is lost now either way: the earlier cures had already ended that stretch. So (b) shows that the option does no harm at 1 730 nodes, not that it is needed there. The three lost rounds in (a) (1, 4, 19 of the second run, all 400 iterations) lie close together, so they are one event, not three.
+
 ### X41. On from f when the solver's running product has drifted
 **Question.** Does the cure of 31 §31.21 end stretches of refused rounds in running chains? (Added 2026-12-26. The cure is the implementing session's.)
 
@@ -849,6 +861,15 @@ So one law, $1.2\,m\,e^{-k/2}$, over a factor of 29 in $m$; and the formula in u
 First, on one early state: `check_group_coarse.jl … z:1:16 sz:1:16:16 sz:1:64:16`.
 
 **Predictions.** 90 % quantile of the capacity scores 24 to 32 rounds (65 %). Hydrogen levels, median, 100 to 400 rounds (65 %). Iterations 45 to 85 with 16 zones (60 %), 64 zones at most 0.8 times that (60 %), zones alone 130 to 300 (65 %). Refused 0.08 to 0.14 (65 %).
+
+*Settled on 2026-12-26, before any round of X39 was seen* (predictions and rule unchanged). Capacities of H74: variables$/\beta$ is 1.316 % of the cost, not 1.5 %; $k=39$; 4 482 200 coordinates, 16.7 million limits; all cures of the solver on (X38, X40 to X43). The mix against the daily problem at 256 nodes (sums in GW):
+
+| | battery | gas | hydrogen | onshore wind | solar | offshore wind |
+|---|---|---|---|---|---|---|
+| daily | 15.6 | 65.3 | 1.86 | 145 | 540 | 0 |
+| 3-hour | **67.7** | 66.0 | 1.89 | 176 | 433 | 0 |
+
+Offshore wind is out in both, so it does not disturb the comparison. The batteries do: with daily steps they have almost nothing to do (3 of 256 above 100 MW, now 186). *So report the 90 % quantile twice:* over all scores, which the rule judges, and without the batteries. If the first is above 35 and the second is not, the growth comes from units that the daily run hardly had, and not from the number of steps.
 
 **Rule.** *Compatible* with rounds that do not grow with $T$: at most 1.5 times 23.6, that is **35** rounds, and the starts agree; *fails* above 2.5 times, **59**. Iterations: if the median is above 120 with 16 zones, the number of zones is settled at this size before anything runs at 1 730 nodes and 3 hours.
 

@@ -949,7 +949,7 @@ But $g_t$ is small beside a stiff $F_t$ only if $Z_t=Z_{t+1}$ there. So: *equal 
 
 Weights that never change need no such rule, but cost half as many iterations again. *The groups with fewer than 48 stores need no row sums here:* round 45 is solved with them as built. (With row sums in all groups and plain zones it needs 260, because plain zones do not hold the swaps.) *A fault of my test on the way:* a matrix shared between threads made the version with equal weights look broken; the table is from after the repair.
 
-**Open.** (1) Whether the coarse chain needs this at 1 730 nodes: X43. (2) The free capacities use such chains too (`capacity.jl`): not looked at. (3) How often stiff steps come on larger grids: the largest $F$ of a round grows like the inverse square of its smallest room, so like the square of the number of limits (an estimate). Without the cure the stretches would become the rule.
+**Open.** (1) Whether the coarse chain needs this at 1 730 nodes: X43 found no harm there and no lost round either way; hourly at 40 nodes it ends the last ones (3 of 100, then 0). (2) The free capacities use such chains too (`capacity.jl`): not looked at. (3) How often stiff steps come on larger grids: the largest $F$ of a round grows like the inverse square of its smallest room, so like the square of the number of limits (an estimate). Without the cure the stretches would become the rule.
 
 **Three faults, three cures.**
 
