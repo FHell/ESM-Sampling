@@ -1295,3 +1295,15 @@ $$\mathbb E\,(p_a^{\rm v})^2(1-X_a^N)=-2\,\mathbb E\,p_a^{\rm v}\Big(\hat h^{\rm
 *So a kink seems harmless at every state, not only at the ones the runs visit,* with $1/\eta$ about 12 (a search: the true values may be lower). For one store it is Lemma 74.
 
 *Third rule, fixed now:* for each limit the stronger of the simple multiplier and nearest first with 0 to 6 limits in $N$ (always the one changed most), explained share at most 1; value $\max\big(0,1-\frac{\text{strength}^2}{4\eta}\big)$ times the factor. *Seen so far with it:* only A, 40 nodes, daily: weakest 0.55, value at $1/\eta=12$: 0.5. *Prediction* for the last states of the four larger runs and of a run not looked at before, H71 A (40 nodes, **hourly**), 100 to 300 worst limits each: (17) weakest strength at least 0.4 and value at $1/\eta=12$ below 30 in all five (70 %).
+
+*Result of (17), first three runs* (the 3-hourly run A and the hourly run follow):
+
+| last state of | worst limits | weakest strength | below 0.58 | $C$ at $1/\eta$ = 5.5 / 8 / 12 / 20 | explained, coupling at most |
+|---|---|---|---|---|---|
+| A, 40 nodes, daily | 50 | 0.55 | 1 | 16 / 9 / 0.5 / 0 | 0.62, 0.13 |
+| A, 256 nodes, daily | 300 | 0.30 | 4 | 27 / 18 / 8 / 6 | 0.71, 0.20 |
+| B, 256 nodes, daily | 300 | 0.01 | 8 | 14 / 13 / 10 / 7 | 0.97, 0.61 |
+| B, 40 nodes, 3-hourly | 100 | 0.11 | 8 | 35 / 29 / 20 / 12 | 0.96, 0.63 |
+
+**(17) is wrong in its first half** (three strengths below 0.4) and right in the second ($C$ below 30). The limits without a good multiplier are those whose factor $\tau_{aa}/u_a^2$ is moderate (7 to 13), so they cost little. *What weakens them* (split of $X$ for the worst at 3-hourly steps, run B): the kink itself hardly any more, but (a) **prices**: the cost part of $X$ is 0.2 to 0.6 in seven of eight; (b) **many small pushes**: up to 370 limits, mostly levels of batteries, each changed by 1 to 5 %, together up to 1.5. Both are absent in the toy of one node.
+
