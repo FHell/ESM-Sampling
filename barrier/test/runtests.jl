@@ -694,6 +694,40 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
         @printf("   tiny rooms: %d limits capped, %d steps with a raised pivot; inverse against BigFloat %.1e, blocks %.1e, other energies %.1e; asymmetry on random residuals %.1e, of P^-1 %.1e, its smallest eigenvalue not below -%.1e\n", caps, floored, w...); @test all(w .< (1e-3, 1e-3, 1e-3, 1e-6, 1e-6, 1e-6))
     end
 
+    @testset "coarse vectors per block and zone: labels, against dense algebra, symmetric and positive, tiny rooms, threads, the same draw" begin
+        bl, zo = [1, 1, 1, 2, 3, 3], [1, 1, 2, 2, 1, 2]; @test BR.split_labels(bl, zo, 2) == [2, 2, 3, 1, 4, 5]; @test BR.split_labels(bl, zo, 3) == [3, 3, 4, 2, 1, 2]; @test BR.split_labels(bl, zo, 4) == zo; @test BR.split_labels(bl, zo, 1) == [1, 1, 2, 3, 4, 5]
+        d = merge(small_problem(), (; c_dump=300.0)); T = d.T; w = zeros(6); blocks = [[2, 5], [1, 4], [3]]; most = 0; caps = 0
+        for burn in (true, false), (few, zones) in ((2, 1), (2, 2), (1, 2), (1, 3), (3, 2)), tiny in (false, true)
+            R = BR.real_system(d; burn); sys = R.sys; P = BR.weigh(sys, "zero"); lp = BR.LocalPlan(sys, P); pl = lp.pl; st = lp.step; PM = BR.PairMoves(pl, sys.lines); sh = BR.level_shifts(sys); ns = length(sys.lines); m0 = length(st.a0); shared = [a for a in 1:m0 if st.Ap[a+1] - st.Ap[a] >= 2]
+            W0 = BR.Chain(lp, BR.from_device(R, d.states[1], 1; inner=0.05); k=4, seed=3, ntask=2, shifts=sh); for _ in 1:50; BR.step!(W0, 1); end; x0 = BR.coordinates(W0)
+            make(nt; region=blocks, tol=0.5, kw...) = BR.Gauss(BR.Chain(lp, x0; k=20, seed=5, ntask=nt, shifts=sh); alpha=0.7, lines=reduce(vcat, PM.groups), sys, cg=(; tol, region, tiny, kw...))
+            function ready(nt, wide)                       # rho of a round; tiny: in steps 2 and 5 a limit with several coordinates and 1e8 times the largest weight
+                local G, C; G = make(nt; zones, split=true, few, wide); C = G.C; C.round += 1; BR.auxiliaries!(G); rng = Xoshiro(3)
+                tiny && for t in (2, 5); o = (t - 1) * lp.mx; C.r[o+rand(rng, shared)] = 1e4 * maximum(view(C.r, o+1:o+m0)); end
+                BR.wall_energies!(G.cg, C, G.W, G.S.k); BR.setup!(G.cg.P, C, G.cg.walls); return G
+            end
+            for wide in (1, 99)                            # the chain as a ring and as a tree (which has 1e-10 more on its diagonal: seen in the start, along shifts of whole years)
+                G = ready(2, wide); H = ready(3, wide); C = G.C; K = G.cg.P; B = K.coarse; W = G.W; n = length(C.x); most = max(most, B.r); caps += BR.capped(K); @test (B.ring !== nothing) == (wide == 1) && isempty(B.G0) && isempty(B.G1) && B.lost[1] == 0
+                node(q) = sys.lines[q].node; whole = BR.Cheap(C, sys, blocks; zones, split=true, few=99).coarse.zone; own = [findfirst(l -> q in l, blocks) for q in K.stores]      # labels: in the same block, or both in small ones, and in the same zone
+                same(i, j) = whole[i] == whole[j] && (own[i] == own[j] || max(length(blocks[own[i]]), length(blocks[own[j]])) < few); @test all((B.zone[i] == B.zone[j]) == same(i, j) for i in 1:ns, j in 1:ns) && sort(unique(B.zone)) == 1:B.r
+                # the formula z = y + Q (b - S y) by dense algebra in big numbers, S the exact matrix on the levels
+                Q = big.(Matrix(P.A)[pl.lperm, pl.S.perm]) .* (big.(C.r) ./ sqrt.(big.(C.q))); M = Q'Q; for v in eachindex(W.h); y = zeros(BigFloat, n); h = W.h[v] / sqrt(20); y[W.j[v]] += h; y[W.i[v]] -= h; M .+= y * y'; end
+                lev = vec([BR.level_at(lp, q, t) for q in K.stores, t in 1:T]); x = setdiff(1:n, lev); X = M[x, x] \ M[x, lev]; S = M[lev, lev] - M[lev, x] * X; S = (S + S') / 2; m = ns * T; at = reduce(vcat, [own for _ in 1:T]); Bi = zeros(BigFloat, m, m); for b in eachindex(blocks); I = findall(==(b), at); Bi[I, I] .= inv(S[I, I]); end
+                Z = zeros(BigFloat, m, B.r * T); for t in 1:T, q in 1:ns; Z[(t-1)*ns+q, (t-1)*B.r+B.zone[q]] = B.Z[q, t]; end; Qc = Z * ((Z' * S * Z) \ Z'); E = zeros(BigFloat, n, m); E[x, :] .= -X; for (i, l) in enumerate(lev); E[l, i] = 1; end; V1 = zeros(BigFloat, n, n); V1[x, x] .= inv(M[x, x]); sc = 1 ./ sqrt.(diag(inv(M)))      # E: the steps' answer to the levels
+                inverse(G; start=false) = reduce(hcat, [BR.precondition!(zeros(n), G.cg.P, G.C, collect(1.0I[1:n, j]); start) for j in 1:n]); V, V0 = inverse(G), inverse(G; start=true); near(U, Y) = Float64(maximum(abs, sc .* (U .- V1 .- E * Y * E') .* sc'))
+                w[1] = max(w[1], near(V, Bi + Qc * (I - S * Bi))); wide == 1 && (w[2] = max(w[2], near(V0, Qc))); B.r == ns && (w[3] = max(w[3], near(V, inv(S)))); @test V == inverse(H)
+                # on residuals without a part in the coarse space, all that the solve ever shows it: symmetric and positive definite
+                q = Float64.(sc); N = nullspace(Float64.((E * Z)') .* q'); size(N, 2) == n - B.r * T || error("coarse vectors not independent"); A = N' * (Float64.(V) .* q .* q') * N; w[4] = max(w[4], maximum(abs, A - A') / maximum(abs, A)); low = eigmin(Symmetric((A + A') / 2)) / maximum(abs, A); @test tiny ? low > -1e-9 : low > 0
+                rng = Xoshiro(4); rs = [(b = Float64.(Q' * randn(rng, size(Q, 1))); Float64.(b .- M * BR.precondition!(zeros(n), K, C, b; start=true))) for _ in 1:3]; A = [dot(y, BR.precondition!(zeros(n), K, C, z)) for y in rs, z in rs]; @test eigmin(Symmetric((A + A') / 2)) > 0      # tiny: these forms have the digits that the entries of P^-1 have not
+            end
+            # the rounds: the same draw as without a coarse space when the solve is tight, so the accept test and the law are the same; the same rounds on any number of threads
+            draw(nt; kw...) = (H = make(nt; tol=1e-7, kw...); BR.step!(H); (copy(H.cg.f), H.last.fix, H.cg.fails)); G = make(2); BR.step!(G); s = sqrt.(vec(sum(abs2, Matrix(P.A)[pl.lperm, pl.S.perm] .* (G.C.r ./ sqrt.(G.C.q)); dims=1))); f = draw(2)
+            for wide in (1, 99); g = draw(2; zones, split=true, few, wide); w[5] = max(w[5], maximum(abs, (f[1] .- g[1]) .* s)); w[6] = max(w[6], abs(g[2])); @test g[3] == 0; run(nt) = (H = make(nt; zones, split=true, few, wide); for _ in 1:20; BR.step!(H); end; (BR.coordinates(H.C), H.accepted)); @test run(1) == run(2) == run(3); end
+        end
+        @test most == 5 && caps > 0; @test_throws ErrorException (R = BR.real_system(d); P = BR.weigh(R.sys, "zero"); BR.Cheap(BR.Chain(BR.LocalPlan(R.sys, P), BR.from_device(R, d.states[1], 1; inner=0.05); k=1), R.sys, blocks; split=true))
+        @printf("   coarse vectors per block and zone: against dense algebra %.1e, the start %.1e, a vector per store against the exact inverse %.1e, asymmetry %.1e; draw against that without %.1e, log of the residual factor %.1e; %d limits capped\n", w..., caps); @test all(w .< (1e-4, 1e-4, 1e-4, 1e-4, 1e-6, 1e-6))
+    end
+
     @testset "volumetric centre: closed forms, leverages, prices, a real small system" begin
         rng = Xoshiro(3); c = [2.0, 0.5, 7.0]; corner = BR.Polytope(sparse(1.0I, 3, 3), zeros(3), c, zeros(3), 1.0); no = (; lines=BR.StoreLines[])
         at(P; kw...) = (x = fill(0.4, BR.ncoord(P)); V = BR.Centring(BR.Chain(BR.Plan(P), x; k=1, ntask=1), no; rel=0.0); (V, BR.volumetric(V, x[V.C.pl.S.perm]; kw...)))
