@@ -1702,13 +1702,14 @@ The 122 to 153 GB of H59 and H61 are not dense answers, as we had assumed, but t
 `near_optimal.jl tiny=on`: the correction of X36 with columns for the capacities too, exact to 1e-6 against BigFloat in the tests. Tried on real problems: 40 nodes at factor 100, 41 265 iterations against 41 494, no solve given up against 2 (one run each); 1 730 nodes, two steps: 374 against 358; at 256 nodes daily no limit needed it. It saves no memory where no step has dense answers, so it stays off by default.
 
 ### Solves that end at a wrong answer: X40, X41 and the ring (2026-12-26)
-The count of solves that break off at 400 iterations misses solves that end by their own measure at a wrong f. They show in the log factor of the accept test, which is then far from 0, and the draw is refused. The law is not touched. Start A of H71 (hourly) had 26 refusals in rounds 176 to 225 for this reason. Three causes, told apart on kept states:
+The count of solves that break off at 400 iterations misses solves that end by their own measure at a wrong f. They show in the log factor of the accept test, which is then far from 0, and the draw is refused. The law is not touched. Start A of H71 (hourly) had 26 refusals in rounds 176 to 225 for this reason. The causes, told apart on kept states:
 
 | cause | seen in | cure | state |
 |---|---|---|---|
 | what the solver carries along (A f) parts from f by round-off; one limit with a room of 1.5e-8 MW and flows of 3e5 MW was enough | H71 A, rounds 186 to 215; replayed exactly (`runs/H71/stretch`) | at the stop make it of f again, go on if it matters (`anew`) | taken (X41) |
 | the threshold for `tiny` too low for large weights: the preconditioner does not see a direction | 1 730 nodes daily: `pair_on_79`, `pair_on_129` | threshold by weight (`soft`) | taken (X40) |
 | the ring of a block adds the stores' own energies (1e-6) to those of a stiff step (5e13) and loses them; ends at 400 iterations | 1 730 nodes daily, rounds 113 to 120 of X40 | elimination with row sums (`sums` in `DenseRing`, theory/31 par. 31.22) | taken (X42); kept rounds: 21 to 26 iterations instead of 400 |
+| the same in the chain of the coarse vectors | 40 nodes hourly: `pair_off_45` | row sums there, equal weights across stiff steps (`zsums`) | taken (X43) |
 
 **X41** (rule and predictions of the theory session, fixed before the data; H76): every round solved both ways.
 
@@ -1734,4 +1735,13 @@ The rule holds: `stage_c.jl` has it on wherever `tiny` is on. *Predictions:* wit
 
 The rule holds: `sums` is always on in `stage_c.jl` (it concerns blocks of 48 stores and more). The predictions on both counts and on the seconds were right.
 
-**What is left** is `pair_off_45` (40 nodes, hourly): a hydrogen store with 1.1e-6 MW of room at one step (weight 4e13), in a block below 48 stores, which has no ring. With row sums in all blocks (`theory/scripts/check_row_sums.jl`) it finishes in 260 iterations, right, but only with zones and without `split`; with `split`, the setting of the hourly runs, not in 600, log factor -4 710, and without zones not either (-4.2). So the elimination in the small blocks is one cause and the coarse vectors of `split` another.
+**X43**, the chain of the coarse vectors (`split`). `pair_off_45` (40 nodes, hourly: a hydrogen store with 1.1e-6 MW of room at one step, weight 4e13) broke off with every cure above. The chain of the coarse vectors lost the stores' own energies as the ring had. Row sums help there only if the weights of the coarse vectors are equal at both ends of a stiff step; so they are made equal there (`even!`, 10 to 14 of 8 760 steps), and the energies are made from the differences of the weights (`zsums`; theory/31 par. 31.22). That round: 60 iterations instead of 400 and a wrong answer. The small blocks stay as they are. Paired test (H78), `split` and all cures on both ways, without; with:
+
+| | 40 nodes hourly, 100 rounds from `pair_off_45` | 1 730 nodes daily, 100 rounds from `pair_on_113` |
+|---|---|---|
+| unfinished or log factor beyond 1 | 3 (rounds 1, 4, 19 of the second run); **0** | 0; **0** |
+| accepted | 91; 93 | 94; 94 |
+| iterations | 8 478; 7 439 | 1 950; 1 950 |
+| seconds per accepted round | 10.76; 9.49 (**0.88**, 1.05 allowed) | 3.20; 3.23 (**1.01**) |
+
+The rule holds: `zsums` is on in `stage_c.jl` wherever `split` is. *Predictions:* without at least 5 hourly and at least 10 daily: wrong (3 and 0); with at most 1 and none: right; the same iterations in ordinary rounds and the seconds: right.

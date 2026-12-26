@@ -8,8 +8,8 @@ concrete next steps. Update it at the end of every work session.
 ## 2026-12-26 (login01): solves that end at a wrong answer
 - Capacity solver at 1 730 nodes: 12 instead of 122 to 153 GB; the temporary arrays belong to the task, results the same to the last bit (524226c).
 - Three causes of refused rounds in a row found on kept states, each with a cure that passed its paired test and is now the default of `stage_c.jl`: `anew` (X41, H76), `soft` (X40, H75), `sums` (X42, H77); barrier_test.md, "Solves that end at a wrong answer" (0adacfd, a16595e, bce0e67). H71 and H72 run on in their pinned code without them.
-- H74 (near-optimal capacities, 256 nodes at 3-hour steps) running; X39 follows.
-- **To do:** row sums in the small blocks and in the coarse vectors of `split` (`pair_off_45`): one round of 100 at hourly steps. The theory session is working on the coarse chain (X43 to come).
+- H74 (near-optimal capacities, 256 nodes at 3-hour steps) done in 3.2 h; H79: a first state and the scan of the zones, then X39.
+- X43 (H78): row sums in the chain of the coarse vectors (`zsums`), default wherever `split` is on; no lost round known that the four cures leave.
 
 ## 2026-12-25 (login01, night): towards the full grid
 - E71 (X26) adopted: blocks of at most 16 stores by coupling, 57 → 22 iterations at 256 nodes (c6a7c88). E73 (X25b, H53: 256 nodes × 3 h at 45β, both starts) running.

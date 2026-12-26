@@ -4,7 +4,7 @@
 include(joinpath(@__DIR__, "..", "src", "Barrier.jl")); using Serialization, LinearAlgebra, Printf, Statistics; const BR = Barrier; BLAS.set_num_threads(1)
 function arm(lp, sys, PM, s, seed, zones)
     g = s.gauss; x0 = similar(s.x); x0[lp.pl.S.perm] .= s.x; C = BR.Chain(lp, x0; k=s.k, seed, ntask=Threads.nthreads(), shifts=BR.level_shifts(sys))
-    G = BR.Gauss(C; alpha=g.alpha, lines=reduce(vcat, PM.groups), sys, g.thin, g.kw, cg=(; g.cg.tol, region=g.cg.chosen.blocks, zones, tiny=get(g.cg, :tiny, false), anew=get(g.cg, :anew, 0), soft=get(g.cg, :soft, false), sums=get(g.cg, :sums, false), split=get(g.cg, :split, false), few=get(g.cg, :few, 16))); G.z .= g.z; G.cg.ref .= g.cg.ref; G
+    G = BR.Gauss(C; alpha=g.alpha, lines=reduce(vcat, PM.groups), sys, g.thin, g.kw, cg=(; g.cg.tol, region=g.cg.chosen.blocks, zones, tiny=get(g.cg, :tiny, false), anew=get(g.cg, :anew, 0), soft=get(g.cg, :soft, false), sums=get(g.cg, :sums, false), zsums=get(g.cg, :zsums, false), split=get(g.cg, :split, false), few=get(g.cg, :few, 16))); G.z .= g.z; G.cg.ref .= g.cg.ref; G
 end
 function main(a)
     o = Dict(split(z, "="; limit=2) for z in a[4:end]); num(k, v) = parse(Int, get(o, k, v)); N, turn, zones = num("rounds", "50"), num("turn", "10"), num("zones", "16"); d = deserialize(a[1])
