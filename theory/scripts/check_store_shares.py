@@ -1,11 +1,12 @@
 """31 §31.26: the multiplier that moves shares, for one whole store between its corners (flat law, free start level, weights that follow the store's scale).
-Usage: check_store_shares.py derivative | family E NAMES SECONDS [m] | free E level|change SECONDS SEED [pad].
+Usage: check_store_shares.py derivative | family E NAMES SECONDS [m] | free E level|change SECONDS SEED [pad], each with w=own or w=lev for weighted level limits (31.27).
 derivative: the condition against the numerical divergence of the field.   family: largest C near corners (run, cycle, mixed, long) at all scales, minimiser in few coordinates; without and with shares.
 free: hill climbing in all steps of the year, from a state of a family and from a random walk.   C = largest (1 - al c + eta al^2 price) tau_aa/u_a^2 (Prop. 67 b), al = 3, 1/eta = 5.5."""
 import sys, time, numpy as np
 from scipy.optimize import minimize
 AL, ETA, TH, R0 = 3., 1 / 5.5, 3., .5
 class Store:                                              # rooms: a_t = 1-x_t, b_t = 1+x_t (t = 1..T), f_t = E-l_t, e_t = l_t (t = 0..T); coordinates l_0, x_1..x_T
+    W = None
     def __init__(s, T, E, m=2):
         s.T, s.E, s.m, s.k, s.M = T, E, m, int(np.ceil(E - 1e-9)), 4 * T + 2; L = np.tril(np.ones((T + 1, T + 1))); X = np.eye(T + 1)[1:]; s.n = np.vstack([X, -X, L, -L]); s.b = np.r_[np.ones(2 * T), np.full(T + 1, E), np.zeros(T + 1)]; s.ia = np.arange(T); s.ib = T + s.ia; s.jf = 2 * T + np.arange(T + 1); s.je = s.jf + T + 1; s.lev = np.arange(s.M) >= 2 * T
     def cond(s, x, on=True, field=False):                 # returns c, price, tau_aa/u^2, u, C per limit
@@ -31,6 +32,16 @@ class Store:                                              # rooms: a_t = 1-x_t, 
                 for gg in (0, 1):
                     o = Eg == gg; K = np.zeros((M, len(r))); K[Ea[o], Ef[o]] = 1; act = K.any(1); Sa = 1 / R0 + K @ (h / r); w = K @ V / Sa[:, None]; wB = w @ B; wy = y[wi[gg]]
                     c = c + np.where(act, TH * (-wy * (K @ LG / Sa - (wB * w).sum(1)) - (J[wi[gg]] @ B * w).sum(1) + 2 * wy * np.diag(wB) / u), 0); nu = nu + TH * np.where(act, wy, 0)[:, None] * w
+        if s.W:                                           # level limits count with a weight pi (31.27): own = r^2/(r^2+u^2), r = ab/2 of the change into the level; lev = leverage. c gets -V.grad ln pi
+            V_ = -nu @ n @ tau; pi = np.ones(M); dl = np.zeros((M, n.shape[1]))
+            if s.W == 'own':
+                a, b = u[s.ia], u[s.ib]; r = np.r_[1., a * b / 2]; dr = np.vstack([np.zeros(n.shape[1]), -n[s.ia] / a[:, None] - n[s.ib] / b[:, None]])
+                for q in (s.je, s.jf): pi[q] = r**2 / (r**2 + u[q]**2); dl[q] = 2 * (1 - pi[q])[:, None] * (dr + n[q] / u[q][:, None])
+            else:
+                f3 = -ze * t2 / u; dtau = -np.einsum('ab,b,bi->ai', B**2, f3, -n) / d[:, None]; q = s.lev; pi[q] = (t2 * d)[q]; dl[q] = ((f3 / t2)[:, None] * -n + dtau)[q]
+            c = c - (V_ * dl).sum(1)
+            if field: return c, V_, pi
+            pr = d / u**2 * ((nu @ B) * nu).sum(1); return c, pr, d / u**2, u, (1 - AL * c + ETA * AL**2 * pr) * np.minimum(d / u**2, pi / (u**2 * t2))
         if field: return c, -nu @ n @ tau
         pr = d / u**2 * ((nu @ B) * nu).sum(1); return c, pr, d / u**2, u, (1 - AL * c + ETA * AL**2 * pr) * d / u**2
 def chains(k): zz = lambda s, n, j=1: [(s, s, j)] * n; return {'run': [(1, 0, k)], 'cycle': [(1, 0, k), (0, 1, k)], 'mixed': zz(0, 2) + [(0, 1, k)] + zz(1, 2), 'long': zz(1, 1, 2) + [(1, 0, k)] + zz(0, 3)}
@@ -82,6 +93,8 @@ def free(E, kind, tmax, seed, pad=6):
     print(f'E {E:5} T {T:3d} {kind:6s} seed {seed}: worst found {res[0]:.3g} (from a corner), {res[1]:.3g} (from a random walk), {n} states', flush=True)
 def derivative():
     for E, x in ((4.3, np.r_[.3, .97, .9, .95, .93, .2, -.3, .25, -.2, -.92, -.95, -.9, -.97, .5, -.45]), (3., np.r_[.05, .98, .97, .93, -.96, .95, -.93, .99, -.98, -.97, -.99, .9, -.92, .95])):
-        s = Store(len(x) - 1, E); c, V = s.cond(x, field=True); h = 1e-6; dv = sum((s.cond(x + h * e, field=True)[1] - s.cond(x - h * e, field=True)[1])[:, i] / (2 * h) for i, e in enumerate(np.eye(len(x)))); print('E', E, 'largest difference', abs(-dv - 2 * (V * s.n).sum(1) / (s.b - s.n @ x) - c).max(), 'effect of the shares', abs(c - s.cond(x, False)[0]).max())
+        s = Store(len(x) - 1, E); c, V = s.cond(x, field=True)[:2]; h = 1e-6; F = [(s.cond(x + h * e, field=True), s.cond(x - h * e, field=True)) for e in np.eye(len(x))]; dv = sum((p[1] - q[1])[:, i] / (2 * h) for i, (p, q) in enumerate(F))
+        lp = sum(V[:, i] * np.log(p[2] / q[2]) / (2 * h) for i, (p, q) in enumerate(F)) if s.W else 0; W, Store.W = Store.W, None; c0 = s.cond(x, False)[0]; Store.W = W
+        print('E', E, 'weight', s.W, 'largest difference', abs(-dv - lp - 2 * (V * s.n).sum(1) / (s.b - s.n @ x) - c).max(), 'effect of shares and weight', abs(c - c0).max())
 if __name__ == '__main__':
-    a = sys.argv[1:]; family(float(a[1]), a[2], float(a[3]), *map(int, a[4:])) if a[0] == 'family' else free(float(a[1]), a[2], float(a[3]), *map(int, a[4:])) if a[0] == 'free' else derivative()
+    a = sys.argv[1:]; Store.W = next((q[2:] for q in a if q.startswith('w=')), None); a = [q for q in a if not q.startswith('w=')]; family(float(a[1]), a[2], float(a[3]), *map(int, a[4:])) if a[0] == 'family' else free(float(a[1]), a[2], float(a[3]), *map(int, a[4:])) if a[0] == 'free' else derivative()
