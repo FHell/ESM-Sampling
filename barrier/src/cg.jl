@@ -217,10 +217,10 @@ step is factored again, until no pivot is below AIM. One ceiling for the whole s
 The capped matrix is then factored with twice the digits: on a large grid pivots of 1e-9 still pass on errors, up to the size of a pivot near the root of the tree. Reads rho alone.
 """
 struct Tiny
-    a::Vector{Int}; g::Vector{Vector{Tuple{Int,Float64}}} # the capped limits (of the step), and the stores that change them
+    a::Vector{Int}; g::Vector{Vector{Tuple{Int,Float64}}} # the capped limits (of the step), and the stores that change them (numbers beyond the stores: `Cheap.more`)
     r::Vector{Float64}                                    # r of all limits of the step, as the factor has them
     Di::Vector{Float64}; U::Matrix{Float64}               # D^-1; (coordinates, limits)
-    L::Matrix{Float64}; X::Matrix{Float64}                # M = L L'; X = L^-1 J (limits, stores): F = Fc + X'X
+    L::Matrix{Float64}; X::Matrix{Float64}                # M = L L'; X = L^-1 J (limits, stores, then `Cheap.more`): F = Fc + X'X
     y::Vector{Float64}; s::Vector{Float64}; lost::Int     # work; pivots of M raised to what has digits (`small_factor!`)
 end
 const AIM = 1e-9
@@ -242,6 +242,7 @@ struct Cheap
     time::Vector{Float64}                                 # seconds: factors of the steps, answers, factors of the chains
     coarse::Union{Nothing,Coarse}
     tiny::Vector{Union{Nothing,Tiny}}                     # per step; empty: steps without digits get twice the digits and Y
+    more::Vector{Vector{Tuple{Int,Float64}}}              # further changes of a step's limits that a `Tiny` gives X for (capacity.jl: by capacities); empty for the rounds
 end
 "r of the limits of step t as its factor has them"
 weights(K::Cheap, C::Chain, t) = (X = isempty(K.tiny) ? nothing : K.tiny[t]; X === nothing ? view(C.r, (t-1)*K.lp.mx+1:t*K.lp.mx) : view(X.r, 1:K.lp.mx))
@@ -258,9 +259,9 @@ end
 "region: about so many store nodes per block (1: one chain per store node, 0: one per store); or the blocks themselves, lists of stores in the order of sys.lines (`choose_blocks`)"
 # like: another `Cheap` of the same chain, whose work arrays are used. zones: parts of the grid in the coarse space, 0: none
 # dense: blocks of at least so many stores are factored by `DenseRing`
-# tiny: see `Tiny`; with `like` as there
+# tiny: see `Tiny`; with `like` as there. more: see the struct
 # split, few, wide: labels of the coarse space per block and zone (`split_labels`); the chain of so many labels or more is a `DenseRing`
-function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int), tiny=false, split=false, few=16, wide=WIDE)
+function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int), tiny=false, split=false, few=16, wide=WIDE, more=Vector{Tuple{Int,Float64}}[])
     split && zones == 0 && error("split: zones > 0"); lp = C.loc.lp; st = lp.step; m0 = length(st.a0); ns = length(sys.lines); nodes = sort(unique(S.node for S in sys.lines)); parts = [[i] for i in eachindex(nodes)]
     if region isa Int && region > 1 || zones > 0
         o = sortperm(lp.pl.lperm[1:m0]); A = permutedims(SparseMatrixCSC(lp.nx, m0, copy(st.Ap), copy(st.Ai), copy(st.Av))); _, _, hop = step_graph(A[o, :], sys.kind[lp.pl.lperm[o]]); region isa Int && region > 1 && (parts = region >= length(nodes) ? [eachindex(nodes)] : clusters(float(hop[nodes, nodes]), region))
@@ -279,8 +280,8 @@ function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int),
         coarse = Coarse(k, zone, J, a(ns), a(ns), b(ns, k), b(ns, k), wheel ? zeros(0, 0, 0) : a(k, 3k), zeros(nl), zeros(Bool, l), zeros(l), zeros(l), wheel ? NOTHING : a(k), a(ns), a(ns), a(k), [0], zeros(2),
                         wheel ? DenseRing(k, lp.T) : nothing, split ? a(ns) : NOTHING, split ? sort!(unique(x for G in g for (x, _) in G if x <= m0)) : Int[], Ref(NOTHING))
     end
-    like === nothing || return Cheap(lp, stores, g[stores], regions, shared, rows, packs, like.c, like.V, like.Z, like.twice, like.Y, like.spare, zeros(Int, 4), zeros(3), coarse, like.tiny)
-    return Cheap(lp, stores, g[stores], regions, shared, rows, packs, zeros(ns, lp.T), [zeros(NB, lp.nx) for _ in 1:C.ntask], [zeros(lp.mx, 0) for _ in 1:C.ntask], [(l = length(st.S.Li); Tuple(fill(Twice(0.0), k) for k in (l, l, lp.nx))) for _ in 1:C.ntask], [NOTHING for _ in 1:lp.T], Matrix{Float64}[], zeros(Int, 4), zeros(3), coarse, Union{Nothing,Tiny}[nothing for _ in 1:(tiny ? lp.T : 0)])
+    like === nothing || return Cheap(lp, stores, g[stores], regions, shared, rows, packs, like.c, like.V, like.Z, like.twice, like.Y, like.spare, zeros(Int, 4), zeros(3), coarse, like.tiny, more)
+    return Cheap(lp, stores, g[stores], regions, shared, rows, packs, zeros(ns, lp.T), [zeros(NB, lp.nx) for _ in 1:C.ntask], [zeros(lp.mx, 0) for _ in 1:C.ntask], [(l = length(st.S.Li); Tuple(fill(Twice(0.0), k) for k in (l, l, lp.nx))) for _ in 1:C.ntask], [NOTHING for _ in 1:lp.T], Matrix{Float64}[], zeros(Int, 4), zeros(3), coarse, Union{Nothing,Tiny}[nothing for _ in 1:(tiny ? lp.T : 0)], more)
 end
 const NOTHING = zeros(0, 0)
 const WIDE = 24                                           # from here on the ring solves faster than the tree, on 4 threads at 2 920 steps (it factors faster from 16 on)
@@ -455,7 +456,7 @@ low_pivot(S::Symbolic, D, j) = D.dropped[j] ? 0.0 : D.Lx[S.Lp[j]]^2 / D.Mx[S.Lp[
 lowest_pivot(S::Symbolic, D) = minimum(j -> low_pivot(S, D, j), eachindex(D.dropped))
 "The factor of step t again, with capped weights, and what brings the capped limits back; D: the step, x: a row, twice: memory of `factor_twice!`. `Tiny` says how."
 function cap_step!(K::Cheap, C::Chain, D::Chain, t, x, twice)
-    lp = K.lp; st = lp.step; nx, m0, ns = lp.nx, length(st.a0), length(K.stores); ou = (t - 1) * lp.mx; true_ = D.r; r = C.r[ou+1:ou+lp.mx]; q = D.q; Ap = st.Ap; W(a) = @inbounds true_[a]^2 / q[a]; J = (lp.pl.year::Year).cols
+    lp = K.lp; st = lp.step; nx, m0 = lp.nx, length(st.a0); gs = isempty(K.more) ? K.g : [K.g; K.more]; ns = length(gs); ou = (t - 1) * lp.mx; true_ = D.r; r = C.r[ou+1:ou+lp.mx]; q = D.q; Ap = st.Ap; W(a) = @inbounds true_[a]^2 / q[a]; J = (lp.pl.year::Year).cols
     several(a) = Ap[a+1] - Ap[a] >= 2; part = r[1:m0]; D.r = part      # part: what `assemble!` reads
     S = st.S; low = zeros(nx); mark = zeros(Bool, nx); aim = AIM
     for _ in 1:80
@@ -468,12 +469,12 @@ function cap_step!(K::Cheap, C::Chain, D::Chain, t, x, twice)
         assemble!(D); factor_rows!(S, D.Mx, D.Lx, D.dropped, 1:nx, x); lowest_pivot(S, D) < AIM || break; aim *= 2
     end
     D.lost = factor_twice!(st, part, q, D.Lx, D.dropped, twice...); D.r = true_; copyto!(r, part); on = [a for a in 1:m0 if several(a) && W(a) > r[a]^2 / q[a]]; n = length(on); at = Dict(a => l for (l, a) in enumerate(on)); g = [Tuple{Int,Float64}[] for _ in on]
-    for s in 1:ns, (a, h) in K.g[s]; l = get(at, a, 0); l > 0 && push!(g[l], (s, h)); end
+    for s in 1:ns, (a, h) in gs[s]; l = get(at, a, 0); l > 0 && push!(g[l], (s, h)); end
     U = zeros(nx, n); L = zeros(n, n); X = zeros(n, ns); Di = [1 / (W(a) - r[a]^2 / q[a]) for a in on]
     for (l, a) in enumerate(on); u = view(U, :, l); for z in Ap[a]:Ap[a+1]-1; u[st.Ai[z]] += st.Av[z]; end; solve_columns!(u, st.S, D.Lx); end
     for l in 1:n, i in l:n; L[i, l] = (row_dot(st, on[i], view(U, :, l)) + row_dot(st, on[l], view(U, :, i))) / 2 + (i == l ? Di[l] : 0.0); end; lost = small_factor!(L)
     for l in 1:n
-        u = view(U, :, l); @inbounds for s in 1:ns, (a, h) in K.g[s]; a <= m0 && (X[l, s] -= r[a]^2 / q[a] * h * row_dot(st, a, u)); end; for (s, h) in g[l]; X[l, s] += h; end
+        u = view(U, :, l); @inbounds for s in 1:ns, (a, h) in gs[s]; a <= m0 && (X[l, s] -= r[a]^2 / q[a] * h * row_dot(st, a, u)); end; for (s, h) in g[l]; X[l, s] += h; end
     end
     for s in 1:ns; small_solve!(view(X, :, s), L, false); end; return Tiny(on, g, r, Di, U, L, X, zeros(n), zeros(n), lost)
 end
