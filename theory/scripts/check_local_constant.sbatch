@@ -4,7 +4,7 @@
 #SBATCH --partition=priority
 #SBATCH --qos=standby
 #SBATCH --requeue
-#SBATCH --array=1-4
+#SBATCH --array=1-6
 #SBATCH --cpus-per-task=32
 #SBATCH --mem=180G
 #SBATCH --time=02:00:00
@@ -16,6 +16,8 @@ case $SLURM_ARRAY_TASK_ID in
   2) P=$D/n256_t24.jls; X=$(ls $R/H60/*/snapshot_C_B_k35*n256_t24.states.f32 | head -1);;
   3) P=$R/E76/x34/fixed_40_t3.jls; X=$(ls $R/H69/H69-t3-*/snapshot_C_A_k36*nZ6*n40_t3.states.f32 | head -1);;
   4) P=$R/E76/x34/fixed_40_t3.jls; X=$(ls $R/H69/H69-t3-*/snapshot_C_B_k36*napZ6*n40_t3.states.f32 | head -1);;
+  5) P=$D/n40_t24.jls; X=$(ls $R/H60/*/snapshot_C_A_k32*n40_t24.states.f32 | head -1);;
+  6) P=$D/n40_t24.jls; X=$(ls $R/H60/*/snapshot_C_B_k32*n40_t24.states.f32 | head -1);;
 esac
-echo "$P $X"; git log --oneline -1
-julia --startup-file=no --project=. -t 32 theory/scripts/check_local_constant.jl $P $X at=0.5 its=120
+G=${X/snapshot_/}; G=${G/.states.f32/.jls}; echo "$P $X $G"; git log --oneline -1; ls -la $G
+julia --startup-file=no --project=. -t 32 theory/scripts/check_local_constant.jl $P $X final=$G its=120 worst=${WORST:-300}
