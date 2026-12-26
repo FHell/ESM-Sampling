@@ -617,6 +617,22 @@ The reference is a lower bound (its reservoirs may burn energy), so the true exc
 
 **Prediction.** 90 % quantile 50 to 80 rounds (55 %); iterations 25 to 50 (50 %); 4 to 10 s per round on 16 threads (60 %). **Rule** (a factor 43 in $N$; a logarithm or $N^{0.17}$ through today's numbers gives 1.7 to 1.9): *compatible* if at most 2.5 times the quantile at 40 nodes, *fails* above 4.
 
+**Outcome, 2026-12-26** (E76, H61 and H70; judged by the measuring session, docs/barrier_test.md, last section): **the grid without clusters mixes at daily steps, and the growth is compatible by the rule.** 90 % quantile 19.1, 23.6, **26.4 ± 0.5** rounds at 40, 256, 1 730 nodes (limits 48 and 76), with the old estimate 20.4, 24.2, 27.8 ± 2.1 (51 and 82). 0.1 % of 7 106 scores more than 3 errors apart, none of 26 contrasts.
+
+*Checked again here* from the cached scores with estimators that share nothing with theirs (`scripts/check_x29.jl`; Geyer's windowing, and batch means over 200 rounds; also either half of the runs):
+
+| | 40 | 256 | 1 730 nodes | 1 730 over 40 (first half; second half) |
+|---|---|---|---|---|
+| Geyer, 90 % quantile | 20.3 | 24.5 | 27.3 | 1.34 (1.32; 1.52) |
+| batches, mean over the scores | 13.6 | 16.0 | 17.2 | 1.27 (1.22; 1.33) |
+| distance of the starts, root mean square, in errors (1.05 expected) | 1.02 | 1.12 | 1.10 | |
+
+Same verdict. The step from 256 to 1 730 nodes (1.11) is smaller than the one from 40 to 256 (1.21), both over a factor of 6 to 7 in nodes.
+
+*What it says and what not.* A logarithm and a power of about 0.09 in the number of coordinates fit equally well and cannot be told apart from three sizes; up to $N=T=10^4$ the power gives a factor of 1.6 more, so the difference does not matter there. *Not covered:* finer steps at this size (at 256 nodes no growth with $T$, X25b), moving capacities, other weather years, a second seed. The slow storage patterns (second goal) take 48 to 227 rounds, the two slowest rest on some ten independent values: no statement on growth.
+
+*Predictions:* 50 to 80 rounds (the first, from X25's numbers) wrong; 25 to 40 (after the two small sizes) right. Iterations 25 to 50 and later 50 to 75: wrong for the solver as it was (276), the first right for the present one (29). 4 to 10 s per round on 16 threads: 28.8 s (A) and 3.1 s on 32 cores (B), not comparable.
+
 ### X30. The GPU form
 Not an experiment of the theory; what the theory asks of it. (1) Memory near the count of 30 §30.6: the pattern of one step once, not of the year. (2) No branch that depends on the data: factor *all* steps with twice the digits, or show that single precision with one refinement is enough. The preconditioner may be anything symmetric and positive definite that is made from $\rho$ alone; limits, $U$ and the residual in double. (3) The test of exactness is the residual's factor, not the solver. (4) Weather as a batch index of the constants $a_{a0}$ only. **Prediction.** 256 × 1 h fits on one card (85 %); below 1 s per round (50 %).
 
