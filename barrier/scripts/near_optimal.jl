@@ -6,8 +6,8 @@
 # The objective of the reference LP in the data is a lower bound only: that LP also lets hydro stores, which cannot charge, take in and lose power up to their rating instead of paying for the
 # dump (0.23 % at 40 nodes). lp=on: the optimum of this very polytope by HiGHS too (10 minutes at 40 nodes); ref: that number, if it is known, as the reference of the table.
 # Data of extract_series.jl has no reference LP (NaN): then the columns above the reference are the cost less the lower bound from the prices, and variables / beta is given as a share of the cost (X28: 1.5 %).
-# tiny=on: in steps that lost digits the few limits that act as equations are capped in the factor and come back as an exact small correction, in place of dense answers of coordinates x stores
-# (`Tiny` in src/cg.jl): less memory. The name then ends in _tiny, and the column of the steps factored again has the number of capped limits behind a slash.
+# tiny=on: in steps that lost digits the few limits that act as equations are capped in the factor and come back as an exact small correction, in place of dense answers of coordinates x stores and capacity columns
+# (`Tiny` in src/cg.jl). The name then ends in _tiny, and the column of the steps factored again has the number of capped limits behind a slash.
 # from=near_<name>.jls: goes on from the state and the prices of a run of the same problem and beta that ended at `most` steps (arrived or not); steps and seconds then count from there.
 # Written: DIR/near_<name>.jls (capacities, dispatch, prices, steps), DIR/capacities_<name>.csv.
 include(joinpath(@__DIR__, "..", "src", "Barrier.jl"))
