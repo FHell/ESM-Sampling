@@ -694,6 +694,26 @@ The sharper thresholds are met as well, so loosening them did not decide the res
 
 **Predictions** (theory session). (i) Refused 0.10 to 0.20 (60 %); scores, 90 % quantile 20 to 40 rounds (60 %); hydrogen median 250 to 600 rounds (60 %). (ii) Refused 0.09 to 0.13 (75 %); hydrogen median 45 to 80 (70 %); scores at most 1.3 times those without, in rounds (60 %); rule met (60 %).
 
+**First attempt of (i), hourly start A, 2026-12-26 (297 rounds, $k=36$): stopped short, two separate causes.** Refused 0.39; my 0.10 to 0.20 was wrong, and 0.22 without the broken solves is still outside.
+
+*Cause 1, the base rate: $k$ was too small.* In 0.163 of the rounds with a finished solve exactly one limit (rarely two) falls below 0. At 3 hours, with a third of the limits and the same $k$, it is 0.064. Over all runs with this solver (finished solves only):
+
+| run | $k$ | limits $m$ | rate of a limit below 0 | rate$/(m\,e^{-k/2})$ | inside, but refused | $k$ by the formula |
+|---|---|---|---|---|---|---|
+| 40 nodes, daily, A; B | 32 | 0.42 million | 0.045; 0.048 | 0.95; 1.01 | 0.019 | 32 |
+| 256 nodes, daily, A; B | 35 | 2.09 | 0.067; 0.070 | 1.27; 1.34 | 0.024 | 35 |
+| 40 nodes, 3 hours, A | 36 | 3.35 | 0.066 | 1.29 | 0.031 | 36 |
+| 1 730 nodes, daily, A | 39 | 11.97 | 0.051 | 1.26 | 0.038 | 39 |
+| **40 nodes, hourly, A** | **36** | 10.04 | **0.178** | 1.16 | 0.060 | **38** |
+
+So one law, $1.2\,m\,e^{-k/2}$, over a factor of 29 in $m$; and the formula in use, $0.25\,m\sqrt k\,e^{-k/2}\le0.1$ (docs/barrier_test.md), gives the $k$ of every run but this one. *$k$ grows like $2\ln m$, as Prop. 49 asks:* 45 for the full grid at hourly steps, 49 at $N=T=10\,000$; that costs a factor $k/36$ in rounds, no more. **Decision: $k=38$; tol stays 0.03** (the refusals inside are few and the part of the solve, median 0.05, is as at 3 hours, 0.03).
+
+*Cause 2, a stretch of broken solves* from round 200 on, 75 in 97 rounds. **Rule for the option `tiny` here, fixed before the paired run (job 4165126) has given anything:** used for the hourly runs if in both runs together (1) the solves not finished are at most a quarter of those without it, (2) seconds per accepted round at most 1.05 times. This replaces the threshold of 1 000 nodes for this problem; the law is the same either way. If (1) fails, no restart: first the check with twice the digits (end of X36) on two of the kept states.
+
+**Restart from the beginning** with $k=38$ and, by the rule, `tiny`; nothing else changed. The first attempt stays in the record and is not joined with the new runs.
+
+**Predictions** (theory session, 2026-12-26). Paired run: (1) at most a quarter left (75 %), (2) met (85 %). New start A: a limit below 0 in 0.05 to 0.09 of the rounds (80 %); refused in all 0.09 to 0.15 (65 %); broken in at most 2 % of the rounds (55 %). Scores and hydrogen as in (i) above, unchanged.
+
 ### X35. Implied limits of a node's kink skipped
 **Question.** Does the rule of X34 also help at the dump limits? (Added 2026-12-25, 31 §31.13.) A node with $s$ lossy stores has $2^s$ limits `dump_branch` per step that mostly say the same; since the levels are thinned they are the most crowded group left (40 nodes, H60 states, judged: about 4 in every band and 7.9 at the worst single step; with the rule below 2 and 2.6).
 
