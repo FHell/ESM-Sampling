@@ -6,5 +6,12 @@ code = "/p/projects/coen/esm/campaigns/H74/code"
 runs = "/p/tmp/hellmann/esm/runs/H74"
 archive = "/p/projects/coen/esm/archive/H74"
 reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
-question = ""        # fill in: the question of the row in docs/campaigns.md
-design = ""          # fill in: configurations, sizes, seeds, resources
+question = "Near-optimal capacities at 256 nodes and 3-hour steps, for the first rounds where both sizes are large."
+design = "256 nodes x 2920 steps of model256_series.h5, factor 167 on beta (8 times that of daily steps: constant coldness)."
+list = "campaigns/H74/list.txt"
+create = """ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H74. Before line 1, I=/p/tmp/hellmann/esm/runs/H74/input:
+  julia --project=. -t 2 barrier/scripts/extract_series.jl campaigns/H74/configs/t3.toml $I/free_256_t3.jls data=data/processed/model256_series.h5 dt=3
+after line 1, by hand (not as a list line): barrier/scripts/fix_capacities.jl FREE NEAR OUT"""
+submit = "In the pinned code: sbatch --array=1 -c 32 --mem=160G --time=24:00:00 hpc/jobs/cpu_array.sbatch H74 campaigns/H74/list.txt     # 4165795"
+estimates = "11 minutes at daily steps on 16 threads; some 28 times that at 40 nodes from daily to 3 hours: up to 5 h."
+collect = "bash hpc/collect.sh H74"
