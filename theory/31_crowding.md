@@ -1219,3 +1219,34 @@ Added 2026-12-26. *Question:* Prop. 69 leaves one unknown for the whole system: 
 *First run (two states of run A), with weight 1 for every limit as announced.* Largest $C_a$ 433 and 493; share above 30: 0.5 and 0.7 %; the 100 worst are all levels of reservoirs, 99 of them parallel to a nearer one; with the own speed none is above 0; $\Theta=726$. By the letter (1) to (4) are right and (5) is wrong. *But it is not what I meant to measure:* these reservoirs are at 0.8 to 0.9 of their usual room, nowhere near a limit. They stand out because I gave far levels the weight 1, against §31.27, where Lemma 71 asks for weights.
 
 *Second definition, fixed before its first run.* A limit on a quantity that couples steps gets the weight $\pi_a=1/(1+(u_a/r_a)^2)$, all others 1; as in §31.27, $c_a$ gets $-V_a\cdot\nabla\ln\pi_a$ and $C_a$ the factor $\min\big(\frac{\tau_{aa}}{u_a^2},\frac{\pi_a}{u_a^2\theta_a''}\big)$; $\Theta$ with the weights. *Predictions:* (6) largest $C_a$ over all states between 30 and 1 000 (60 %); (7) share above 30 below 0.01 % in every state (60 %); (8) more than half of the 50 worst are limits of a node's dump (60 %); (9) the own speed brings the largest below 30 (50 %); (10) $\Theta$ between 5 and 30, led by the dump (60 %).
+
+*Result of the second definition* (states 0 and ½ of run A, 0 and 1 of run B):
+
+| | A, 0 | A, ½ | B, 0 | B, 1 |
+|---|---|---|---|---|
+| largest $C_a$ | 173 | 132 | 304 | 265 |
+| share above 3 / above 30 | 0.14 % / 0.004 % | 0.12 % / 0.002 % | 0.13 % / 0.002 % | 0.13 % / 0.002 % |
+| of the 50 worst, limits of a dump | 50 | 50 | 49 | 49 |
+| largest with the own speed / the better of the two | 233 / 76 | 504 / 68 | 615 / 221 | 387 / 40 |
+| $\Theta$ (led by) | 81 (lines) | 86 (lines) | 74 (lines) | 96 (lines) |
+
+(6), (7), (8) right; (9) wrong; (10) wrong in both parts.
+
+**What the worst ones are.** Always the same picture: two limits of *one* dump, almost parallel, the farther one in trouble and only the nearer one pushing it. (A node with $m$ stores has $2^m$ limits for its dump, one for each choice of charging or releasing.) If two limits with the rooms $a>b$ move together and nothing else is near, then
+$$c_a=\frac{b^2+2ab-a^2}{(a+b)^2},\qquad\frac{\tau_{aa}}{a^2}=\frac{\bar u\,b}{a(a+b)},$$
+negative from $a>2.4\,b$ on, with a factor that is not bounded. At the first, third and worst limit: $-0.27$, 0.15, 0.23 by the formula, $-0.22$, 0.18, 0.26 computed. The own speed cures it only if the two are *really* parallel; at correlations of 0.2 to 0.7 it drives the nearer room by many times its size.
+
+**The cure: the nearest limit first.** The farther limit needs no variable of its own for the part of its motion that the nearer one explains. Let $N$ be a set of limits without $a$; $\tau^N$ the inverse of $M$ on motions that leave all rooms in $N$ unchanged, $\sigma_c^N$, $C_{ac}^N$ with $\tau^N$; $\gamma^{(c)}_b$ the coefficients of the regression of $n_c$ on $N$ in $\tau$; $p_c^{\rm e}=\sum_{b\in N}\gamma_b^{(c)}\frac{u_b}{u_c}p_b$ the explained part, $p_a^{\rm v}=p_a-p_a^{\rm e}$ the own part, $\hat h^{\rm v}=n_{\rm v}^\top Hn_{\rm v}/|n_{\rm v}|^2_\tau$, $n_{\rm v}=n_a-\sum\gamma_b^{(a)}n_b$ ($H$ as in Lemma 65).
+
+**Proposition 73.** *For every limit $a$, every fixed set $N$ and every linear cost*
+$$\mathbb E\,(p_a^{\rm v})^2(1-X_a^N)=-2\,\mathbb E\,p_a^{\rm v}\Big(\hat h^{\rm v}+\sum_{c\notin N}\zeta_c\,\sigma_c^N\,(C_{ac}^N)^2\,p_c^{\rm e}\Big),\qquad X_a^N=\sum_{c\ne a,\,c\notin N}\zeta_c\sigma_c^N\big(1-(C_{ac}^N)^2\big)\frac{\tau^N_{ac}u_a}{\tau^N_{aa}u_c}+\frac{u_a\,n_a^\top\tau^Nc}{\tau^N_{aa}} .$$
+
+*Proof.* $V=u_a\tau^Nn_a/\tau^N_{aa}$ changes $u_a$ at the rate $-u_a$ and no room in $N$. $\mathbb E\,\mathrm{div}_\mu\big(V(p^{\rm v}_a)^2\big)=0$, $p^{\rm v}_a=n_{\rm v}\cdot q/u_a$. The divergence is that of Prop. 67 (a) with $\tau^N$, since the space of motions that keep $N$ is fixed: $\mathrm{div}_\mu V+2=1-X_a^N$. In $V(p_a^{\rm v})$ the coefficients move as well: $V(\gamma_b^{(a)})=-\sum_c\zeta_c\theta_c''\frac{u_a(\tau^N_{ac})^2}{u_c\,\tau^N_{aa}}\gamma_b^{(c)}$, which is the second term. At a wall $c$ where $V$ is not tangential, $n_{\rm v}\cdot q=\tau^N_{aa}\,(\text{bounded})\to0$. $\square$ Checked by quadrature, all pairs $(a,N=\{b\})$ on two polygons, with a cost and unequal falling weights (`check_own_speed.py nearest`): equal to $6\cdot10^{-5}$; without the second term off by up to 0.8.
+
+- *Why it should help:* what is in $N$ is not pushed. In the pair above $X^N=0$. The explained part costs nothing new if $\sum_b|\gamma_b|u_b/u_a$ is at most of order 1: it is then a mean of the $p_b$ of nearer limits.
+- *Which limits are "near" needs no names and no units:* $b$ goes into $N(a)$ if the motion $V$ would change $u_b$ by more than half of $u_b$; repeat until no such $b$ is left.
+- *Open:* $N(a)$ changes from state to state, so the final multiplier needs smooth transitions; near a transition the rooms are of similar size.
+
+**And the crowding of the lines:** 80 lines far from their limits move together, each a little. Such a limit needs no multiplier: $p_a^2=\varphi_ap_a^2+(1-\varphi_a)p_a^2$, $\varphi_a=1/(1+(u_a/r_a)^2)$, the second part paid by $\Gamma$. So two numbers in place of $\Theta$: $\Theta_{\rm near}=\lambda_{\max}(\sum\varphi_a\tilde n_a\tilde n_a^\top)$, $\Theta_{\rm far}=\lambda_{\max}$ of $\sum(1-\varphi_a)n_an_a^\top/u_a^2$ against $M$ (for the limits that couple steps as before, weight $\pi_a=\varphi_a$ and no second part). $r_a^2$ for these limits: $\tau_{aa}$ of the metric at the mean rooms.
+
+*Predictions, before the run* (eight states, four of them new; the 50 limits with the largest $C_a$ in each): (11) the value of the own part, $(1-3(1-X_a^N)+\frac9{5.5})\,\tau^N_{aa}/u_a^2$, is below 10 for all of them (70 %); (12) $\sum_b|\gamma_b|u_b/u_a\le1$ for all of them (75 %); (13) $N(a)$ never has more than 3 limits (65 %); (14) $\Theta_{\rm near}$ between 2 and 10 and $\Theta_{\rm far}$ between 1 and 20 in every state (55 %).
