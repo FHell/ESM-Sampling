@@ -1,0 +1,19 @@
+# Campaign H72 (docs/campaigns.md, row H72; docs/system/hpc.md)
+id = "H72"
+commit = "77404cb38f6abbd01b1c935fafc5f1c7ceab75a4"
+created = "2026-12-26T05:08:00+01:00"
+code = "/p/projects/coen/esm/campaigns/H72/code"
+runs = "/p/tmp/hellmann/esm/runs/H72"
+archive = "/p/projects/coen/esm/archive/H72"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do the levels of the hydrogen stores stay fast at hourly steps with thin=6 kw=72, at no more than 1.5 times the time per independent capacity score? (E78, X34)"
+design = "As H71 (40 nodes x 8760 steps, k 38, tiny=on, starts A and B, 2500 rounds, every 2nd state) with thin=6 kw=72."
+rules = "docs/barrier_test.md, X34 and the last two sections."
+list = "campaigns/H72/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H72; the problem file is that of H69."
+submit = """In the pinned code, J=hpc/jobs/cpu_array.sbatch L=campaigns/H72/list.txt:
+  sbatch --array=1 -c 32 --mem=120G --time=48:00:00 $J H72 $L     # 4165274; link runs/H72/A1 to its run directory
+  sbatch --dependency=afterok:<1> --array=2 -c 32 --mem=120G --time=48:00:00 $J H72 $L     # 4165275"""
+estimates = "Centre 2.7 h, then some 16 s per round: about 14 h per start."
+analysis = "campaigns/H72/judge.sbatch --array=71,72; seconds per round of both arms on one node with barrier/scripts/thin_time.jl"
+collect = "bash hpc/collect.sh H72"

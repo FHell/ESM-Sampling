@@ -15,5 +15,5 @@ submit = """In the pinned code, J=hpc/jobs/cpu_array.sbatch L=campaigns/H71/list
   sbatch --array=1 -c 32 --mem=120G --time=48:00:00 $J H71 $L     # 4165167; link runs/H71/A1 to its run directory
   sbatch --dependency=afterok:<1> --array=2 -c 32 --mem=120G --time=48:00:00 $J H71 $L     # 4165168"""
 estimates = "Centre 2.7 h, then some 15 s per round: about 14 h per start."
-analysis = "campaigns/H69/judge.sbatch --array=1 (its paths point to runs/H69: adapt first)"
+analysis = "campaigns/H72/judge.sbatch --array=71"
 collect = "bash hpc/collect.sh H71"
