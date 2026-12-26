@@ -30,7 +30,8 @@ concrete next steps. Update it at the end of every work session.
 - H67: the capacities mix at a fixed weather year (40 nodes, daily steps), all points of the rule met. H68 (X34): levels of hydrogen 3.6 times faster (181 → 50 rounds), capacity scores 1.56 to 2 times slower in seconds (1.5 allowed): not taken with 5 and 50; both arms mix from two starts.
 - H70: start B at 1 730 nodes, waits for start A of H61. Same law as A, another solver setting, so the times of A and B are also reported singly.
 - H69 (E78) set up: 40 nodes at hourly steps without skipping, and `thin=6 kw=72` at 3 hours; rules and predictions in barrier_test.md, last section, before the data.
-- **To do:** `refusals.jl` on H61 A and start B when both are complete; if the rate after a refusal stays near 0.2 (0.115 at the smaller sizes, theory/31 §31.12), try k larger by 2 to 3 at 1 730 nodes, not before.
+- H61 start A complete: refused after a refusal 0.142 ± 0.019, far enough from 0.2 that k stays.
+- **To do:** `refusals.jl` on start B (H70) when complete; if the rate after a refusal stays near 0.2 (0.115 at the smaller sizes, theory/31 §31.12), try k larger by 2 to 3 at 1 730 nodes, not before.
 - **To do:** `take!` (`barrier/src/cg.jl`) rewrites the scores z only for alpha > 0. Right as long as alpha is fixed for a run (it is everywhere, checked); before anyone mixes plain rounds (alpha = 0) into a run with reflections, z has to be rewritten after every accepted round, else the next reflected round is biased (theory/31 §31.15). Do it when the file is touched for X35.
 - **To do:** X35 (implied `dump_branch` limits skipped, theory/NEXT_EXPERIMENTS.md) after X34 (H68).
 - **To do:** `free_system` (`barrier/src/capacity.jl`) starts with 1 000 MW unserved at every node whatever its size; a share of the node's load would save steps at 1 730 nodes (about a factor of 2 in a test of the theory session, theory/28 §28.5). Only when another large problem is prepared anyway.
