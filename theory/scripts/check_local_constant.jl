@@ -10,9 +10,15 @@ function nearest(a::Int, z::Vector{Float64}, F, At, u, th, ze, dd, c, Fc, all_, 
     for it in 0:(all_ ? 6 : 12)
         cost = dot(z, c) - (isempty(N) ? 0.0 : dot(G[a, :], At[:, N]' * Fc)); ex = isempty(N) ? zero(u) : abs.(G) * u[N] ./ u
         c2 = min.(tN .^ 2 ./ (s .* dN), 1.0); sq = ze .* th .* dN; sq[N] .= 0; k = dot(sq .* c2, ex); sq[a] = 0; X = -u[a] * cost / s + sum(sq .* (1 .- c2) .* tN .* u[a] ./ (s .* u))
-        out = ((1 - 3 * (1 - X) + 9 / 5.5) * s / u[a]^2, ex[a], k, copy(N), X, s / u[a]^2); if path !== nothing                                      # Prop. 75: all of N is held, only N1 is split off: nobody, or the members nearer than a
-            for N1 in (isempty(N) ? (Int[],) : (Int[], N[u[N].<u[a]])); isempty(N1) && !isempty(N) && !hold && continue; hold || length(N1) == length(N) || continue
-                j = [findfirst(==(b), N) for b in N1]; g1 = isempty(j) ? zeros(0) : Symmetric((B[N1, j] .+ B[N1, j]') ./ 2) \ t[N1]; s1 = max(dd[a] - (isempty(j) ? 0.0 : dot(g1, t[N1])), s); push!(path, ((1 - X) / sqrt(s1 / s), isempty(j) ? 0.0 : dot(abs.(g1), u[N1]) / u[a], length(N), s1 / u[a]^2, isempty(j) ? 0.0 : k)); end
+        out = ((1 - 3 * (1 - X) + 9 / 5.5) * s / u[a]^2, ex[a], k, copy(N), X, s / u[a]^2); if path !== nothing
+            # Prop. 75: all of N is held, only N1 is split off: all of it (Prop. 73), or, with hold, also nobody and the members nearer than a
+            for N1 in unique(hold ? [N, Int[], N[u[N].<u[a]]] : [N])
+                s1 = dd[a]; t1 = t; ex1 = zero(u)
+                if N1 == N; s1 = s; t1 = tN; ex1 = ex
+                elseif !isempty(N1)
+                    B1 = B[:, [findfirst(==(b), N) for b in N1]]; K1 = B1[N1, :]; G1 = Matrix(B1 / cholesky(Symmetric((K1 .+ K1') ./ 2 .+ 1e-12 .* Diagonal(diag(K1)))))
+                    t1 = t .- G1 * t[N1]; s1 = max(t1[a], s); ex1 = abs.(G1) * u[N1] ./ u; end
+                w = ze .* th .* abs.(tN) .* abs.(t1) ./ s; w[N] .= 0; push!(path, ((1 - X) / sqrt(s1 / s), ex1[a], length(N), s1 / u[a]^2, dot(w, ex1), length(N1))); end
         end; (it == (all_ ? 6 : 12) || (path === nothing ? !all_ && out[1] <= 10 : it == 6 || maximum(q -> q[2] <= 1 ? q[1] : -9.0, path) >= 0.9)) && break
         push = u[a] .* abs.(tN) ./ (s .* u); push[a] = 0; push[N] .= 0; new = all_ ? findall(>(0.5), push) : [argmax(push)]; push[new[1:min(1, end)]] == [] && break; !all_ && push[new[1]] <= (path === nothing ? 0.5 : 0.02) && break
         length(N) + length(new) > 60 && (new = new[partialsortperm(-push[new], 1:60-length(N))]); isempty(new) && break
@@ -58,10 +64,10 @@ function main(fp, fx, ns, nw)
         h = 1:min(50, nw); bt = min.(val, C[W]); @printf("   the first 50 alone: own part %.1f, explained %.2f, coupling %.2f, in N %d | all %d, the better of simple multiplier and own part: largest %.1f, above 10: %d, above 20: %d; explained share where the own part is used: %.2f\n", maximum(val[h]), maximum(q[2] for q in Q[h]), maximum(q[3] for q in Q[h]), maximum(nn[h]), nw, maximum(bt), count(>(10), bt), count(>(20), bt), maximum([Q[i][2] for i in 1:nw if val[i] < C[W[i]]]; init=0.0))
         # rule=best: strength = gain / sqrt(price) of the best multiplier, the factor alpha free: the simple one (c / sigma), or nearest first with 0 to 6 limits in N and an explained share of at most 1. Value at 1/eta: (1 - strength^2 / 4 eta) x factor, at least 0
         if any(==("rule=best"), ARGS)
-            st_ = zeros(nw); wh = Vector{Tuple{Int,Float64,Float64}}(undef, nw); fa = zeros(nw)
-            for (i, a) in enumerate(W); path = []; nearest(a, ZW[:, i], F, At, u, th, ze, dd, c, Fc, false, path, any(==("hold=1"), ARGS)); st_[i] = cc[a] / sqrt(pr[a]); wh[i] = (-1, 0.0, 0.0); fa[i] = pay[a]; for q in path; q[2] <= 1 && q[1] > st_[i] && (st_[i] = q[1]; wh[i] = (q[3], q[2], q[5]); fa[i] = q[4]); end; end
-            v_(e) = maximum(max.(0, 1 .- max.(st_, 0) .^ 2 .* e ./ 4) .* fa); @printf("   best multiplier for each of the %d: weakest strength %.2f, below 0.58: %d, below 0.85: %d | C at 1/eta = 5.5: %.1f, 8: %.1f, 12: %.1f, 20: %.1f | taken: simple %d, N of 0: %d, 1: %d, 2: %d, more: %d | explained at most %.2f, coupling at most %.2f\n", nw, minimum(st_), count(<(0.58), st_), count(<(0.85), st_), v_(5.5), v_(8), v_(12), v_(20), [count(q -> q[1] == j, wh) for j in -1:2]..., count(q -> q[1] > 2, wh), maximum(q[2] for q in wh), maximum(q[3] for q in wh))
-            for i in sortperm(st_)[1:3]; a = W[i]; @printf("     weakest: %-18s step %4d: room / mean %.1e, leverage %.2f, C %.1f, strength %.2f with %s, factor %.1f\n", kd[a], st[a], u[a] / mu[a], sg[a], C[a], st_[i], wh[i][1] < 0 ? "the simple one" : "$(wh[i][1]) in N", fa[i]); end
+            st_ = zeros(nw); wh = Vector{Tuple{Int,Float64,Float64,Int}}(undef, nw); fa = zeros(nw)
+            for (i, a) in enumerate(W); path = []; nearest(a, ZW[:, i], F, At, u, th, ze, dd, c, Fc, false, path, any(==("hold=1"), ARGS)); st_[i] = cc[a] / sqrt(pr[a]); wh[i] = (-1, 0.0, 0.0, 0); fa[i] = pay[a]; for q in path; q[2] <= 1 && q[1] > st_[i] && (st_[i] = q[1]; wh[i] = (q[3], q[2], q[5], q[6]); fa[i] = q[4]); end; end
+            v_(e) = maximum(max.(0, 1 .- max.(st_, 0) .^ 2 .* e ./ 4) .* fa); @printf("   best multiplier for each of the %d: weakest strength %.2f, below 0.58: %d, below 0.85: %d | C at 1/eta = 5.5: %.1f, 8: %.1f, 12: %.1f, 20: %.1f | taken: simple %d, N of 0: %d, 1: %d, 2: %d, more: %d | held but not all split off: %d | explained at most %.2f, coupling at most %.2f\n", nw, minimum(st_), count(<(0.58), st_), count(<(0.85), st_), v_(5.5), v_(8), v_(12), v_(20), [count(q -> q[1] == j, wh) for j in -1:2]..., count(q -> q[1] > 2, wh), count(q -> q[1] > q[4], wh), maximum(q[2] for q in wh), maximum(q[3] for q in wh))
+            for i in sortperm(st_)[1:3]; a = W[i]; @printf("     weakest: %-18s step %4d: room / mean %.1e, leverage %.2f, C %.1f, strength %.2f with %s, factor %.1f\n", kd[a], st[a], u[a] / mu[a], sg[a], C[a], st_[i], wh[i][1] < 0 ? "the simple one" : "$(wh[i][1]) held, $(wh[i][4]) of them split off", fa[i]); end
         end
         for i in sortperm(bt; rev=true)[1:3]; a = W[i]; q = Q[i]; @printf("     %-18s step %3d: room / mean %.1e, leverage %.2f, C %.1f, own part %.1f (X %.2f, factor %.1f), explained %.2f, N: %s\n", kd[a], st[a], u[a] / mu[a], sg[a], C[a], q[1], q[5], q[6], q[2], join(["$(kd[b]) $(st[b]) ($(round(u[b] / u[a], sigdigits=2)))" for b in q[4][1:min(6, end)]], ", ")); end
     end; close(io)
