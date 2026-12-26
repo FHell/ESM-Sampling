@@ -72,6 +72,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 
 ## Scripts
 `PY=/p/projects/coen/esm/env/venv/bin/python`, `OPENBLAS_NUM_THREADS=1 nice -n 19`; outputs in `results/theory/` (not versioned).
+Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hellmann/esm/runs/` (H69, H71, X36, X38, X40, X41), PROBLEM files also in `/p/projects/coen/esm/campaigns/H60/data/`. `/p/tmp` has no backup and drops files not accessed for 180 days; what was measured on them is in the text, and the campaigns of docs/campaigns.md make them again. Scratch of new checks goes there too, not into the project folder.
 
 | script | what | time |
 |---|---|---|
