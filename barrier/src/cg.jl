@@ -242,6 +242,17 @@ struct Cheap
     time::Vector{Float64}                                 # seconds: factors of the steps, answers, factors of the chains
     coarse::Union{Nothing,Coarse}
     tiny::Vector{Union{Nothing,Tiny}}                     # per step; empty: steps without digits get twice the digits and Y
+    soft::Bool; need::Base.RefValue{Float64}              # the threshold of `tiny` by weight (`need`); eps g / sqrt(tau) of this round, 0: AIM alone
+end
+"""
+The share of its diagonal d below which pivot j has too few digits: AIM, or eps g sqrt(d / tau) if that is more. The answer to a unit of level is wrong by eps / pivot; what that costs at a limit of
+weight d must stay below tau, 1 % of the energy of the softest store's own level limits (mean over the year), or the solver ends by its own measure at a wrong answer. g: the largest change of a limit per unit of level.
+"""
+need(K::Cheap, D, j) = @inbounds max(AIM, K.need[] * sqrt(D.Mx[K.lp.step.S.Lp[j]]))
+short(K::Cheap, D) = K.need[] == 0 ? lowest_pivot(K.lp.step.S, D) < AIM : any(j -> low_pivot(K.lp.step.S, D, j) < need(K, D, j), eachindex(D.dropped))
+function threshold(K::Cheap, C::Chain)
+    e(q, t) = (a = limit_at(K.lp, q, t); C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]); T = K.lp.T; tau = minimum(filter(>(0), [sum(t -> e(q, t), 1:T) / T for q in K.stores])) / 100
+    return eps() / 2 * maximum(abs(h) for G in K.g for (_, h) in G) / sqrt(tau)
 end
 "r of the limits of step t as its factor has them"
 weights(K::Cheap, C::Chain, t) = (X = isempty(K.tiny) ? nothing : K.tiny[t]; X === nothing ? view(C.r, (t-1)*K.lp.mx+1:t*K.lp.mx) : view(X.r, 1:K.lp.mx))
@@ -258,9 +269,9 @@ end
 "region: about so many store nodes per block (1: one chain per store node, 0: one per store); or the blocks themselves, lists of stores in the order of sys.lines (`choose_blocks`)"
 # like: another `Cheap` of the same chain, whose work arrays are used. zones: parts of the grid in the coarse space, 0: none
 # dense: blocks of at least so many stores are factored by `DenseRing`
-# tiny: see `Tiny`; with `like` as there
+# tiny: see `Tiny`; with `like` as there. soft: its threshold by weight (`need`)
 # split, few, wide: labels of the coarse space per block and zone (`split_labels`); the chain of so many labels or more is a `DenseRing`
-function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int), tiny=false, split=false, few=16, wide=WIDE)
+function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int), tiny=false, soft=false, split=false, few=16, wide=WIDE)
     split && zones == 0 && error("split: zones > 0"); lp = C.loc.lp; st = lp.step; m0 = length(st.a0); ns = length(sys.lines); nodes = sort(unique(S.node for S in sys.lines)); parts = [[i] for i in eachindex(nodes)]
     if region isa Int && region > 1 || zones > 0
         o = sortperm(lp.pl.lperm[1:m0]); A = permutedims(SparseMatrixCSC(lp.nx, m0, copy(st.Ap), copy(st.Ai), copy(st.Av))); _, _, hop = step_graph(A[o, :], sys.kind[lp.pl.lperm[o]]); region isa Int && region > 1 && (parts = region >= length(nodes) ? [eachindex(nodes)] : clusters(float(hop[nodes, nodes]), region))
@@ -279,8 +290,8 @@ function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int),
         coarse = Coarse(k, zone, J, a(ns), a(ns), b(ns, k), b(ns, k), wheel ? zeros(0, 0, 0) : a(k, 3k), zeros(nl), zeros(Bool, l), zeros(l), zeros(l), wheel ? NOTHING : a(k), a(ns), a(ns), a(k), [0], zeros(2),
                         wheel ? DenseRing(k, lp.T) : nothing, split ? a(ns) : NOTHING, split ? sort!(unique(x for G in g for (x, _) in G if x <= m0)) : Int[], Ref(NOTHING))
     end
-    like === nothing || return Cheap(lp, stores, g[stores], regions, shared, rows, packs, like.c, like.V, like.Z, like.twice, like.Y, like.spare, zeros(Int, 4), zeros(3), coarse, like.tiny)
-    return Cheap(lp, stores, g[stores], regions, shared, rows, packs, zeros(ns, lp.T), [zeros(NB, lp.nx) for _ in 1:C.ntask], [zeros(lp.mx, 0) for _ in 1:C.ntask], [(l = length(st.S.Li); Tuple(fill(Twice(0.0), k) for k in (l, l, lp.nx))) for _ in 1:C.ntask], [NOTHING for _ in 1:lp.T], Matrix{Float64}[], zeros(Int, 4), zeros(3), coarse, Union{Nothing,Tiny}[nothing for _ in 1:(tiny ? lp.T : 0)])
+    like === nothing || return Cheap(lp, stores, g[stores], regions, shared, rows, packs, like.c, like.V, like.Z, like.twice, like.Y, like.spare, zeros(Int, 4), zeros(3), coarse, like.tiny, like.soft, Ref(0.0))
+    return Cheap(lp, stores, g[stores], regions, shared, rows, packs, zeros(ns, lp.T), [zeros(NB, lp.nx) for _ in 1:C.ntask], [zeros(lp.mx, 0) for _ in 1:C.ntask], [(l = length(st.S.Li); Tuple(fill(Twice(0.0), k) for k in (l, l, lp.nx))) for _ in 1:C.ntask], [NOTHING for _ in 1:lp.T], Matrix{Float64}[], zeros(Int, 4), zeros(3), coarse, Union{Nothing,Tiny}[nothing for _ in 1:(tiny ? lp.T : 0)], soft, Ref(0.0))
 end
 const NOTHING = zeros(0, 0)
 const WIDE = 24                                           # from here on the ring solves faster than the tree, on 4 threads at 2 920 steps (it factors faster from 16 on)
@@ -460,12 +471,12 @@ function cap_step!(K::Cheap, C::Chain, D::Chain, t, x, twice)
     S = st.S; low = zeros(nx); mark = zeros(Bool, nx); aim = AIM
     for _ in 1:80
         fill!(mark, false); for j in 1:nx; low[j] = low_pivot(S, D, j); end
-        for j in 1:nx; low[j] < AIM || continue; for i in S.first[j]:j; low[i] < aim && (mark[i] = true); end; end
+        for j in 1:nx; low[j] < need(K, D, j) || continue; for i in S.first[j]:j; low[i] < aim / AIM * need(K, D, i) && (mark[i] = true); end; end
         for j in 1:nx
             mark[j] || continue; here = Iterators.filter(several, view(J.i, J.p[j]:J.p[j+1]-1)); top = maximum(a -> part[a]^2 / q[a], here; init=0.0) / 10
             for a in here; part[a]^2 / q[a] > top && (part[a] = sqrt(top * q[a])); end
         end
-        assemble!(D); factor_rows!(S, D.Mx, D.Lx, D.dropped, 1:nx, x); lowest_pivot(S, D) < AIM || break; aim *= 2
+        assemble!(D); factor_rows!(S, D.Mx, D.Lx, D.dropped, 1:nx, x); short(K, D) || break; aim *= 2
     end
     D.lost = factor_twice!(st, part, q, D.Lx, D.dropped, twice...); D.r = true_; copyto!(r, part); on = [a for a in 1:m0 if several(a) && W(a) > r[a]^2 / q[a]]; n = length(on); at = Dict(a => l for (l, a) in enumerate(on)); g = [Tuple{Int,Float64}[] for _ in on]
     for s in 1:ns, (a, h) in K.g[s]; l = get(at, a, 0); l > 0 && push!(g[l], (s, h)); end
@@ -488,10 +499,10 @@ capped(K::Cheap) = sum(X -> X === nothing ? 0 : length(X.a), K.tiny; init=0)
 "The preconditioner of this round, from rho alone. walls: k rho^2 of the kinks' walls (store of the polytope, step). Returns the pivots lost."
 function setup!(K::Cheap, C::Chain, walls)
     L = C.loc::Local; lp = K.lp; T = lp.T; st = lp.step; n1, n3 = zeros(Int, T), zeros(Int, T); nt = min(C.ntask, T); fill!(K.time, 0.0); n2 = [zeros(Int, 2) for _ in K.regions]; one_ = ReentrantLock()
-    for t in 1:T; isempty(K.Y[t]) || (push!(K.spare, K.Y[t]); K.Y[t] = NOTHING); end; most = maximum(P -> P.most, K.packs); fill!(K.tiny, nothing)
+    for t in 1:T; isempty(K.Y[t]) || (push!(K.spare, K.Y[t]); K.Y[t] = NOTHING); end; most = maximum(P -> P.most, K.packs); fill!(K.tiny, nothing); K.need[] = K.soft ? threshold(K, C) : 0.0
     K.time[1] += @elapsed run_free(nt, T) do t, z; D = L.steps[t]; B = L.pool[z]; D.Mx = B.Mx; assemble!(D)
         D.lost = factor_rows!(st.S, D.Mx, D.Lx, D.dropped, 1:lp.nx, B.rows[1])
-        small = lowest_pivot(st.S, D); isempty(K.tiny) || (small < AIM && (n1[t] = 1; K.tiny[t] = cap_step!(K, C, D, t, B.rows[1], K.twice[z])); return)
+        isempty(K.tiny) || (short(K, D) && (n1[t] = 1; K.tiny[t] = cap_step!(K, C, D, t, B.rows[1], K.twice[z])); return); small = lowest_pivot(st.S, D)
         small < 1e-9 && (n1[t] = 1; D.lost = factor_twice!(st, D.r, D.q, D.Lx, D.dropped, K.twice[z]...)); small < 1e-12 && (K.Y[t] = lock(() -> isempty(K.spare) ? zeros(lp.nx, length(K.stores)) : pop!(K.spare), one_))
     end
     K.time[2] += @elapsed begin
@@ -834,9 +845,9 @@ mutable struct CG
     gains::Vector{Float64}; its::Int; fails::Int
     time::Vector{Float64}                                 # seconds: set-up, products, preconditioner, rest (noise, test)
 end
-function CG(C::Chain, W, sys; tol=1.0, region=1, most=400, lag=3, fixed=0, zones=0, dense=48, tiny=false, split=false, few=16, wide=WIDE)
+function CG(C::Chain, W, sys; tol=1.0, region=1, most=400, lag=3, fixed=0, zones=0, dense=48, tiny=false, soft=false, split=false, few=16, wide=WIDE)
     n, m = length(C.x), length(C.u); nw = length(W.a); z(k) = zeros(k)
-    C.loc isa Local || error("CG: a chain on a LocalPlan with followers anywhere"); return CG(Cheap(C, sys, region; zones, dense, tiny, split, few, wide), C.pl, C.pl.year, tol, most, lag, fixed, copy(C.x), z(m + nw), z(m + nw), z(m + nw), z(m + nw), z(n), z(n), z(n), z(n), z(nw), z(nw),
+    C.loc isa Local || error("CG: a chain on a LocalPlan with followers anywhere"); return CG(Cheap(C, sys, region; zones, dense, tiny, soft, split, few, wide), C.pl, C.pl.year, tol, most, lag, fixed, copy(C.x), z(m + nw), z(m + nw), z(m + nw), z(m + nw), z(n), z(n), z(n), z(n), z(nw), z(nw),
               zeros(nw == 0 ? 0 : length(sys.lines), nw == 0 ? 0 : C.loc.lp.T), Float64[], 0, 0, zeros(4))
 end
 
