@@ -714,6 +714,19 @@ So one law, $1.2\,m\,e^{-k/2}$, over a factor of 29 in $m$; and the formula in u
 
 **Predictions** (theory session, 2026-12-26). Paired run: (1) at most a quarter left (75 %), (2) met (85 %). New start A: a limit below 0 in 0.05 to 0.09 of the rounds (80 %); refused in all 0.09 to 0.15 (65 %); broken in at most 2 % of the rounds (55 %). Scores and hydrogen as in (i) above, unchanged.
 
+**Outcomes, 2026-12-26, 05:10** (sums of the paired run computed again here from its output).
+- *`tiny` at hourly steps* (120 rounds solved both ways): not finished 46 → 0, seconds per accepted round 0.60 times, accepted 63 → 93. Both conditions met, both predictions right. The hourly run goes on as H71 ($k=38$, `tiny=on`).
+- *(ii), 3 hours with 6/72:* hydrogen median 181 → 58 rounds, 3.1 times (3 asked); scores in seconds 1.26 (`ends`) and 1.28 (`lag`), 1.5 allowed; refused 0.10 and 0.11. **Rule met, `thin=6 kw=72` is taken for the hourly runs.** All four predictions right. *How sure:* the 3.1 cannot be told from 3. One relaxation time without skipping is 90 kept states of 1 760, so a single store's time is uncertain by about its own size and the median over 40 stores by some 20 %. The rule asked for the number, not for its error; the 90 % quantile gives 3.3.
+
+**H72: the hourly run with 6/72 beside H71** ($k=38$, `tiny=on`; rule of X34 against H71). **Predictions** (theory session, before its first round): refused 0.09 to 0.16 (65 %); hydrogen median 50 to 130 rounds (65 %) and at least 3 times faster than H71 (75 %); scores in seconds at most 1.5 times H71 (75 %); rule met (60 %). *Limit of the comparison:* if hydrogen in H71 takes 400 rounds, a run of 2 500 holds five such times, and its time comes out too short. Then the ratio is a lower bound.
+
+### X37. Why the solver needs more iterations at finer time steps
+**Question.** At near-optimal capacities the iterations per solve at 40 nodes are 34 at daily steps, 158 to 169 at 3 hours, about 265 at hourly steps (medians of finished solves; the last two with 16 zones). With ample capacities it was 10 at 3 hours. The number of rounds hardly changes, so this is now what the full grid at hourly steps hangs on: 1 730 nodes take 3.1 s per round at daily steps with 29 iterations (H70); 24 times the steps and eight times the iterations would be some ten minutes per round. *That factor of eight is taken over from 40 nodes, not measured.*
+
+**What theory says.** Take the dispatch out of every step: what is left couples the stores of one step by a matrix $H_t$, and each store with itself along the year. The groups solve the year of their stores exactly. So the iterations are bounded by the worst step's coupling *between* groups, whatever the length of the year: $\lambda_{\min}(M^{-1}F)\ge\min_t\lambda_{\min}(\mathrm{blockdiag}(H_t)^{-1}H_t)$, and the same from above. Finer steps can raise the number only until the worst steps are reached. The exponents 0.75 (daily to 3 hours) and 0.47 (3 hours to hourly) would fit such a levelling off; they do not prove it.
+
+**First look** (theory session, one saved state each at 24 and 3 hours): the slowest directions left by the solver, which stores and which steps they live on.
+
 ### X35. Implied limits of a node's kink skipped
 **Question.** Does the rule of X34 also help at the dump limits? (Added 2026-12-25, 31 §31.13.) A node with $s$ lossy stores has $2^s$ limits `dump_branch` per step that mostly say the same; since the levels are thinned they are the most crowded group left (40 nodes, H60 states, judged: about 4 in every band and 7.9 at the worst single step; with the rule below 2 and 2.6).
 
