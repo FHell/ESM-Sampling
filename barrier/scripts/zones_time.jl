@@ -6,11 +6,12 @@ function main(a)
     seed = parse(Int, split(only(filter(startswith("seed="), a)), "=")[2]); N = parse(Int, a[3]); cases = [(z = parse.(Int, split(c, ":")); (z[1], get(z, 2, 16), get(z, 3, 0))) for c in a[4:end] if !occursin("=", c)]; keepb = filter(startswith("blocks="), a)
     d, s = deserialize(a[1]), deserialize(a[2]); g = s.gauss; c = g.cg; R = BR.real_system(d; burn=false); sys = R.sys; lp = BR.LocalPlan(sys, BR.weigh(sys, "zero")); PM = BR.PairMoves(lp.pl, sys.lines); x = similar(s.x); x[lp.pl.S.perm] .= s.x
     C = BR.Chain(lp, x; k=s.k, seed, ntask=Threads.nthreads(), shifts=BR.level_shifts(sys)); lists = Dict{Int,Any}(0 => (; c.chosen.blocks, c.chosen.steps)); kw(z, few, most) = (; c.tol, region=lists[most].blocks, c.tiny, c.anew, c.soft, c.sums, zsums=c.split, c.split, zones=z, few)
-    G = BR.Gauss(C; alpha=g.alpha, lines=reduce(vcat, PM.groups), sys, g.thin, g.kw, cg=kw(cases[1]...)); G.z .= g.z; G.cg.ref .= c.ref
+    G = BR.Gauss(C; alpha=g.alpha, lines=reduce(vcat, PM.groups), sys, g.thin, g.kw, cg=kw(cases[1][1], cases[1][2], 0));      # the blocks of the record first, to choose the others with
+    G.z .= g.z; G.cg.ref .= c.ref
     keep() = (; x=copy(C.x), u=copy(C.u), z=copy(G.z), C.round, r=copy(C.r), t=copy(G.t), G.done); back!(b) = (C.x .= b.x; C.u .= b.u; G.z .= b.z; C.round = b.round; C.r .= b.r; G.t .= b.t; G.done = b.done)
     b = keep(); for most in sort(unique(last.(cases))); most == 0 && continue; steps = Int[]; t = @elapsed (q = BR.choose_blocks(G, most; every=:pick, c.chosen.least, sys, steps)); back!(b); lists[most] = (; blocks=q, steps); @printf("most %d (%.0f s): %d blocks, the largest %s\n", most, t, length(q), join(first(sort(length.(q); rev=true), 12), " ")); flush(stdout); end
     isempty(keepb) || serialize(split(keepb[1], "="; limit=2)[2], lists)
-    S = [i == 1 ? G.cg : BR.CG(C, G.W, sys; kw(q...)...) for (i, q) in enumerate(cases)]; foreach(q -> q.ref .= c.ref, S); n = length(S)
+    S = [i == 1 && q[3] == 0 ? G.cg : BR.CG(C, G.W, sys; kw(q...)...) for (i, q) in enumerate(cases)]; foreach(q -> q.ref .= c.ref, S); n = length(S)
     b = keep(); for q in S; G.cg = q; BR.step!(G); back!(b); end; foreach(q -> (q.time .= 0; q.P.coarse.time .= 0), S); its, ts, ok, lost, coarse = zeros(Int, N, n), zeros(N, n), falses(N, n), falses(N, n), zeros(2, n)
     println("$(basename(a[2])): $(length(C.x)) coordinates, $(C.ntask) threads, $N rounds"); flush(stdout)
     for i in 1:N
