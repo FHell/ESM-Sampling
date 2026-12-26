@@ -1,0 +1,19 @@
+# Campaign H71 (docs/campaigns.md, row H71; docs/system/hpc.md)
+id = "H71"
+commit = "e9a3af299c928ad684f017b9c3aceb1af3cf0494"
+created = "2026-12-26T04:23:01+01:00"
+code = "/p/projects/coen/esm/campaigns/H71/code"
+runs = "/p/tmp/hellmann/esm/runs/H71"
+archive = "/p/projects/coen/esm/archive/H71"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Does the sampler mix at hourly steps? (E78, X34 (i), second attempt)"
+design = "As the hourly part of H69 (40 nodes x 8760 steps, no skipping, starts A and B, 2500 rounds, every 2nd state), with k 38 instead of 36 and tiny=on."
+rules = "docs/barrier_test.md, last two sections, before the data."
+list = "campaigns/H71/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H71; the problem file is that of H69."
+submit = """In the pinned code, J=hpc/jobs/cpu_array.sbatch L=campaigns/H71/list.txt:
+  sbatch --array=1 -c 32 --mem=120G --time=48:00:00 $J H71 $L     # 4165167; link runs/H71/A1 to its run directory
+  sbatch --dependency=afterok:<1> --array=2 -c 32 --mem=120G --time=48:00:00 $J H71 $L     # 4165168"""
+estimates = "Centre 2.7 h, then some 15 s per round: about 14 h per start."
+analysis = "campaigns/H69/judge.sbatch --array=1 (its paths point to runs/H69: adapt first)"
+collect = "bash hpc/collect.sh H71"
