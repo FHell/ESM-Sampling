@@ -1707,8 +1707,8 @@ The count of solves that break off at 400 iterations misses solves that end by t
 | cause | seen in | cure | state |
 |---|---|---|---|
 | what the solver carries along (A f) parts from f by round-off; one limit with a room of 1.5e-8 MW and flows of 3e5 MW was enough | H71 A, rounds 186 to 215; replayed exactly (`runs/H71/stretch`) | at the stop make it of f again, go on if it matters (`anew`) | taken (X41) |
-| the threshold for `tiny` too low for large weights: the preconditioner does not see a direction | 1 730 nodes daily: `pair_on_79`, `pair_on_129` | threshold by weight (`soft`) | X40: daily holds, hourly running |
-| the ring of a block adds the stores' own energies (1e-6) to those of a stiff step (5e13) and loses them; ends at 400 iterations | 1 730 nodes daily, rounds 113 to 120 of X40 | elimination with row sums (`sums` in `DenseRing`, theory/31 par. 31.22) | kept rounds: 23 and 26 iterations instead of more than 400; X42 |
+| the threshold for `tiny` too low for large weights: the preconditioner does not see a direction | 1 730 nodes daily: `pair_on_79`, `pair_on_129` | threshold by weight (`soft`) | taken (X40) |
+| the ring of a block adds the stores' own energies (1e-6) to those of a stiff step (5e13) and loses them; ends at 400 iterations | 1 730 nodes daily, rounds 113 to 120 of X40 | elimination with row sums (`sums` in `DenseRing`, theory/31 par. 31.22) | taken (X42); kept rounds: 21 to 26 iterations instead of 400 |
 
 **X41** (rule and predictions of the theory session, fixed before the data; H76): every round solved both ways.
 
@@ -1720,4 +1720,18 @@ The count of solves that break off at 400 iterations misses solves that end by t
 
 The rule holds: `stage_c.jl` has it on wherever `tiny` is on. *Predictions:* without at least 10 of 100: wrong (7); with at most 2: right; seconds at most 0.9: wrong; daily counts within 1 and seconds within 3 %: right. The one round left (`X41/dump_3/pair_off_45.jls`) breaks off with every option above alike: cause open.
 
-**X40 (b)**, 1 730 nodes daily, 300 rounds, without; with the threshold by weight: log factor beyond 1 in 13; 8, iterations per accepted round 0.86 times, seconds 0.92 times: holds.
+**X40 (b)**, 1 730 nodes daily, 300 rounds, without; with the threshold by weight: log factor beyond 1 in 13; 8, iterations per accepted round 0.86 times, seconds 0.92 times: holds. **X40 (a)**, 40 nodes hourly, 100 rounds from round 191 of H71 A, both ways with `anew`: none; none, accepted 93; 93, seconds per accepted round 10.77; 10.72 (0.995). The rule holds in both parts: `soft` is on wherever `tiny` is. In (a) it shows only that the threshold does no harm: nothing was left to cure.
+
+**X42** (H77), 1 730 nodes daily, both ways with `anew` and `soft`, without; with row sums:
+
+| | 100 rounds from `pair_on_113`, inside the stretch | 300 rounds from the end of H70 |
+|---|---|---|
+| log factor beyond 1 | 31; **0** | 1; **0** |
+| unfinished at 400 iterations | 26; **0** | 1; **0** |
+| accepted | 65; 95 | 279; 280 |
+| iterations | 12 397; 2 506 | 8 013; 7 631 |
+| seconds per accepted round | 16.43; 3.35 | 3.38; 3.36 (**0.99**, 1.05 allowed) |
+
+The rule holds: `sums` is always on in `stage_c.jl` (it concerns blocks of 48 stores and more). The predictions on both counts and on the seconds were right.
+
+**What is left** is `pair_off_45` (40 nodes, hourly): a hydrogen store with 1.1e-6 MW of room at one step (weight 4e13), in a block below 48 stores, which has no ring. With row sums in all blocks (`theory/scripts/check_row_sums.jl`) it finishes in 260 iterations, right, but only with zones and without `split`; with `split`, the setting of the hourly runs, not in 600, log factor -4 710, and without zones not either (-4.2). So the elimination in the small blocks is one cause and the coarse vectors of `split` another.
