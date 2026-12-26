@@ -29,6 +29,7 @@ concrete next steps. Update it at the end of every work session.
 - **To do:** solves that break off after 1 to 5 iterations at 3-hour steps (51 of 2 500 in H68 Athin): not reproduced, cause unknown; `thin_check.jl dump=DIR` keeps the state before the next one.
 - H67: the capacities mix at a fixed weather year (40 nodes, daily steps), all points of the rule met. H68 (X34): levels of hydrogen 3.6 times faster (181 → 50 rounds), capacity scores 1.56 to 2 times slower in seconds (1.5 allowed): not taken with 5 and 50; both arms mix from two starts.
 - Hourly run (H69) stopped after 297 rounds: k = 36 below the formula (38), and solves breaking off from round 200 on. Again as H71 with k = 38 and `tiny=on`; `stage_c.jl` warns when k is too small (barrier_test.md, last section).
+- H69 at 3 hours: `thin=6 kw=72` meets the rule of X34 and is taken for hourly runs (H72). `tiny=on` for the hourly runs: 46 broken solves without, none with.
 - H70: start B at 1 730 nodes, waits for start A of H61. Same law as A, another solver setting, so the times of A and B are also reported singly.
 - H69 (E78) set up: 40 nodes at hourly steps without skipping, and `thin=6 kw=72` at 3 hours; rules and predictions in barrier_test.md, last section, before the data.
 - H61 start A complete: refused after a refusal 0.142 ± 0.019, far enough from 0.2 that k stays.

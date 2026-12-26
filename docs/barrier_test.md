@@ -1627,3 +1627,31 @@ Fixed by the theory session (theory/NEXT_EXPERIMENTS.md, X34, "Next, fixed befor
 **Second attempt:** both starts from the beginning with k = 38 and `tiny=on`; nothing else changed (tol 0.03, no skipping).
 - *Rule for `tiny=on`* (theory/NEXT_EXPERIMENTS.md, X34, commit 8ab561f, before the pair job had printed anything): 60 rounds from round 297 solved both ways, both runs together (`campaigns/H69/pair.sbatch`): solves not finished at most a quarter of those without, and seconds per accepted round at most 1.05 times. If the first fails, H71 is stopped and the check with twice the digits comes first. H71 is submitted before this is known, because its starting point takes 2.7 hours.
 - *Predictions* (theory session): refused 0.09 to 0.15 (65 %); broken in at most 2 % of the rounds (55 %); scores and hydrogen as for the first attempt.
+
+### Results of 2026-12-26, 05:10: the margin 6/72 passes at 3 hours, and `tiny=on` holds for the hourly runs
+**(ii) 3 hours, `thin=6 kw=72`** (H69 lines 3 and 4, `campaigns/H69/judge.sbatch`) against the runs of H68 without skipping:
+
+| | without | `thin=6 kw=72` | ratio | rule |
+|---|---|---|---|---|
+| hydrogen levels, median relaxation, rounds | 181 | 58 | 3.1 times faster | at least 3: holds, narrowly |
+| the same, 90 % | 416 | 126 | 3.3 times faster | |
+| capacity scores, 90 % quantile, rounds (`ends`; `lag`) | 22.8 ± 1.3; 23.2 ± 2.6 | 26.3 ± 3.4; 27.2 ± 5.1 | 1.15; 1.17 | |
+| seconds per round, one node, in turn, 50 rounds each | 3.20 | 3.48 | 1.09 | |
+| scores in seconds (`ends`; `lag`) | | | **1.26; 1.28** | at most 1.5: holds |
+| refused, A; B | 0.108; 0.114 | 0.102; 0.107 | | |
+
+- **Taken for hourly runs**, by the rule of X34. It mixes: 2 of 209 scores beyond 3 errors (1.0 %), none beyond 5, no contrast.
+- The hydrogen ratio of 3.1 carries no error estimate; with 40 stores and two starts it could as well lie a little below 3. The seconds scattered by a third from turn to turn.
+- *Predictions:* refused 0.09 to 0.13, hydrogen median 45 to 80 rounds, scores at most 1.3 times in rounds, rule met: all four right.
+
+**`tiny=on` for the hourly runs** (`campaigns/H69/pair.sbatch`, job 4165126; two runs of 60 rounds from round 297 of the stopped run, k = 36, every round solved both ways):
+
+| both runs together | without | with | rule |
+|---|---|---|---|
+| solves not finished | 46 | 0 | at most a quarter: holds |
+| seconds per accepted round | 33.7 | 20.2 | ratio 0.60, at most 1.05: holds |
+| accepted, of 120 | 63 | 93 | |
+
+- So H71 goes on. The iterations stay high, 292 to 355 per accepted round.
+
+**Next, by the plan fixed before the data:** the hourly run again with `thin=6 kw=72` (campaign H72): as H71 with k = 38 and `tiny=on`, two starts, 2 500 rounds; rule of X34 against H71.
