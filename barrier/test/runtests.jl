@@ -810,16 +810,35 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
             b = reduce(vcat, sets); @test length(sets) == (region == 99 ? 1 : 3) * (separate ? 2 : 1); i = setdiff(1:n, b); E = zeros(n, n); E[b, b] .= M[b, b] .- M[b, i] * (Symmetric(M[i, i]) \ M[i, b])
             I0 = zeros(n, n); for q in sets; I0[q, q] .= inv(Symmetric(E[q, q])); end; w[4] = max(w[4], maximum(abs, s[b] .* (Q[b, b] .- I0[b, b]) .* s[b]') / maximum(abs, Qs))
         end
+        # tiny rooms: in steps 2, 3 and 5 one or three limits with several coordinates at `weight` times the largest weight of the step and more. The whole P^-1 against its formula in BigFloat, in the metric of its own diagonal;
+        # and U P^-1 U', M = U'U: 1 for one block, symmetric and positive. (The products M y and the diagonal of M have no digits left at these weights.)
+        tw = zeros(4); caps = full = 0; levels = Set{Int}()
+        for weight in (1e8, 1e10, 1e14), several in (1, 3), region in (99, 1), separate in (false, true)
+            V = BR.Joint(F; region, separate, tiny=true, ntask=2); lp = V.K.lp; st = lp.step; m0 = length(st.a0); A = D[V.pl.lperm, V.pl.S.perm]; rng = Xoshiro(2); h = exp.(3 .* randn(rng, m)); shared = [a for a in 1:m0 if st.Ap[a+1] - st.Ap[a] >= 2]
+            for t in (2, 3, 5); o = (t - 1) * lp.mx; top = maximum(view(h, o+1:o+m0)); for a in shuffle(rng, shared)[1:several]; h[o+a] = weight * top * exp(randn(rng)); end; end
+            BR.matrix!(V, h); X = filter(!isnothing, V.K.tiny); caps += BR.capped(V.K); full += V.again; @test BR.capped(V.K) >= 2 && all(z -> all(<=(m0), z.a), X) && all(isempty, V.K.Y) && all(isempty, V.Y) && V.lost == 0 && all(z -> z.lost == 0, X)
+            @test all(z -> size(z.X, 2) == length(V.K.stores) + length(V.g), X); union!(levels, q for z in X for G in z.g for (q, _) in G if q > length(V.K.stores))      # capped limits that a capacity moves
+            Q = zeros(n, n); z = zeros(n); for j in 1:n; BR.approx!(z, V, collect(1.0I[1:n, j])); Q[:, j] .= z; end; B = big.(A); M = B' * (h .* B); U = cholesky(Symmetric(M)).U
+            lev(q) = [BR.level_at(lp, q, t) for t in 1:lp.T]; sets = Vector{Int}[]; for (G, r) in zip(V.blocks, V.K.regions); l = reduce(vcat, lev.(V.K.stores[r.o+1:r.o+r.tree.b])); append!(sets, separate ? [l, n - k .+ G.caps] : [[l; n - k .+ G.caps]]); end
+            b = reduce(vcat, sets); i = setdiff(1:n, b); R = M[i, i] \ M[i, b]; E = M[b, b] .- M[b, i] * R; ref = zeros(BigFloat, n, n); for q in sets; J = indexin(q, b); ref[q, q] .= inv(E[J, J]); end      # levels and capacities: the inverse of whole principal blocks
+            I0 = ref[b, b]; ref[i, b] .= -R * I0; ref[b, i] .= ref[i, b]'; ref[i, i] .= inv(M[i, i]) .+ R * I0 * R'; e = 1 ./ sqrt.(diag(ref)); d_ = abs.(e .* (Q .- ref) .* e'); tw[1] = max(tw[1], maximum(d_[b, b])); tw[2] = max(tw[2], maximum(d_))
+            Z = zeros(BigFloat, n, n); for j in 1:n; BR.approx!(z, V, Float64.(U[j, :])); Z[:, j] .= z; end; S = Float64.(U * Z); tw[3] = max(tw[3], maximum(abs, S .- S')); @test eigmin(Symmetric((S .+ S') ./ 2)) > 0.1; region == 99 && !separate && (tw[4] = max(tw[4], opnorm(S - I)))
+        end
+        @test full > 0 && !isempty(levels)                     # some joint blocks came from the full answers with capped weights, and some capped limits are moved by capacities
+        @printf("   with capped limits (%d, %d joint blocks from full answers): blocks against BigFloat %.1e, the whole P^-1 %.1e, P^-1 symmetric to %.1e, one block P^-1 M = 1 to %.1e, in the metric of the matrix\n", caps, full, tw...); @test all(tw .< 1e-6)
         # the centre: against Newton steps with dense algebra in BigFloat; threads change nothing; bounds of the cost, and the optimum by HiGHS
-        out = map(((99, false, 1), (1, false, 1), (1, false, 2), (1, true, 2))) do (region, separate, ntask)
-            V = BR.Joint(F; region, separate, ntask, tol=1e-9, rel=0.0, lag=2); pl = V.pl; r = BR.weighted_centre(V, ones(m), F.x0[pl.S.perm], (P.A*F.x0.+P.a0)[pl.lperm], 1 ./ (P.A*F.x0.+P.a0)[pl.lperm]; tol=1e-8, dual=1e-9); @test r.ok && V.gave == 0
+        out = map(((99, false, 1, false), (1, false, 1, false), (1, false, 2, false), (1, true, 2, false), (1, false, 1, true), (1, false, 2, true))) do (region, separate, ntask, tiny)
+            V = BR.Joint(F; region, separate, ntask, tiny, tol=1e-9, rel=0.0, lag=2); pl = V.pl; r = BR.weighted_centre(V, ones(m), F.x0[pl.S.perm], (P.A*F.x0.+P.a0)[pl.lperm], 1 ./ (P.A*F.x0.+P.a0)[pl.lperm]; tol=1e-8, dual=1e-9); @test r.ok && V.gave == 0
             (x=r.x[invperm(pl.S.perm)], p=r.p[invperm(pl.lperm)], u=r.u[invperm(pl.lperm)])
         end
-        @test out[2] == out[3]; Db, bc = big.(D), big(P.beta) .* big.(P.c); x = big.(out[1].x); step = big(1.0)
+        @test out[2] == out[3] && out[5] == out[6]; Db, bc = big.(D), big(P.beta) .* big.(P.c); x = big.(out[1].x); step = big(1.0)
         for _ in 1:6; u = Db * x .+ big.(P.a0); g = bc .- Db' * (1 ./ u); y = (Db' * (Db ./ u .^ 2)) \ g; step = sqrt(dot(g, y)); x .-= y; end; @test step < 1e-30
         u = Db * x .+ big.(P.a0); for r in out; w[5] = max(w[5], Float64(maximum(abs, r.u ./ u .- 1))); end
         z, _ = BR.solve_lp(P, P.c; scale=F.scale, rows=F.width); best = BR.total_cost(F, z); cost = BR.total_cost(F, Float64.(x)); low = cost - m / P.beta; @test low < best < cost
-        F2 = BR.free_system(d; factor=1e4); V = BR.Joint(F2; tol=1e-6, rel=0.0); pl = V.pl; u0 = (P.A*F.x0.+P.a0)[pl.lperm]; r = BR.weighted_centre(V, ones(m), F.x0[pl.S.perm], u0, 1 ./ u0; tol=0.01); cold = BR.total_cost(F2, r.x[invperm(pl.S.perm)]); @test r.ok && best < cold < best + 1.02m / F2.P.beta
+        F2 = BR.free_system(d; factor=1e4); cold, warm = map((false, true)) do tiny
+            V = BR.Joint(F2; tiny, tol=1e-6, rel=0.0); pl = V.pl; u0 = (P.A*F.x0.+P.a0)[pl.lperm]; r = BR.weighted_centre(V, ones(m), F.x0[pl.S.perm], u0, 1 ./ u0; tol=0.01); c = BR.total_cost(F2, r.x[invperm(pl.S.perm)]); @test r.ok && best < c < best + 1.02m / F2.P.beta; c
+        end
+        @test abs(cold - warm) < 0.02n / F2.P.beta
         @printf("   dispatch and capacities (%d coordinates, %d capacities, %d limits): products %.1e, P^-1 symmetric to %.1e, one block P^-1 M = 1 to %.1e, blocks against the dense eliminated matrix %.1e, centre against BigFloat %.1e; cost above HiGHS / (coordinates / beta) %.2f, at 1e4 beta %.2f\n", n, k, m, w..., (cost - best) / (n / P.beta), (cold - best) / (n / F2.P.beta))
         @test all(w .< (1e-13, 1e-9, 1e-6, 1e-6, 1e-6))
     end
