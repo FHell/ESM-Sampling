@@ -1,0 +1,1 @@
+campaigns/H74/configs/t3.toml script barrier/scripts/near_optimal.jl data=/p/tmp/hellmann/esm/runs/H74/input/free_256_t3.jls dir=/p/tmp/hellmann/esm/runs/H74/input factor=167 tol=1e-3 most=600 count=off
