@@ -75,6 +75,8 @@ function moments(file, G)
     n = size(G, 1); m = filesize(file) ÷ 4n; m >= 50 || error("$file: $m states"); y = zeros(Float32, n); V = zeros(size(G, 2), m)
     open(io -> for i in 1:m; read!(io, y); V[:, i] .= G' * y; end, file); return (; mean=vec(mean(V; dims=2)), sd=vec(std(V; dims=2)), K=cor(V; dims=2), m)
 end
+"the smallest whole k with 0.25 m sqrt(k) exp(-k/2) <= 0.1, m limits: rounds refused because a limit falls below 0 (docs/barrier_test.md)"
+k_for(m) = (k = 1; while 0.25m * sqrt(k) * exp(-k / 2) > 0.1; k += 1; end; k)
 function main(args)
     a = filter(z -> !occursin("=", z), args); rundir = endswith(a[1], ".toml") ? dirname(abspath(popfirst!(a))) : ""; stopfile = joinpath(rundir, "STOP")
     isempty(rundir) || ccall(:signal, Ptr{Cvoid}, (Cint, Ptr{Cvoid}), 15, Ptr{Cvoid}(1))      # SIGTERM ignored: run.sh makes the STOP file
@@ -148,6 +150,7 @@ function main(args)
     line(i) = (@printf("round %5d | %s\n", i, join((@sprintf("%s %.6g", names[j], X[j, i+1]) for j in show_), " ")); flush(stdout))
     mem = 8e-9 * (length(C.Mx) + length(C.Lx) + length(pl.asm) + 2length(pl.S.Rj) + length(pl.S.Li) + 6length(C.u) + 4nc + C.ntask * (nc + 2length(C.u)) + BR.NB * (nc + length(C.u)))
     @printf("start %s k %g seed %d threads %d: n %d, m %d; arrays of the sampler %.2f GB, process %.2f GB\n", start, k, seed, C.ntask, nc, length(C.u), mem, Sys.maxrss() / 2^30)
+    kneed = k_for(length(C.u)); gauss && k < kneed && println("WARNING: k $k is below $kneed, the smallest with 0.25 m sqrt(k) exp(-k/2) <= 0.1 for these $(length(C.u)) limits: more rounds will be refused"); flush(stdout)
     if loc && dirs.random !== nothing; q = dirs.random
         @printf("random reach %s: reach %s, limits per node and step %s, probability %s; symbolic parts of all classes %.0f MB\n", reach, join(q.reach, " "), join(round.(Int, q.b), " "),
                 join(round.(q.prob; digits=3), " "), (Base.summarysize((q.group, dirs.step, P)) - Base.summarysize((dirs.step, P))) / 2^20)

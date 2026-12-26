@@ -1617,3 +1617,13 @@ Fixed by the theory session (theory/NEXT_EXPERIMENTS.md, X34, "Next, fixed befor
 - **(ii) 3 hours with `thin=6 kw=72`:** two starts, 2 500 rounds, against the runs of H68 without skipping. Rule of X34 unchanged: median relaxation of the hydrogen levels at least 3 times faster in rounds, 90 % quantile of the capacity scores at most 1.5 times slower in seconds. Seconds per round from one job on one node that runs both arms in turn, 50 rounds each (`thin_time.jl`). Second margin tried; no third at 3 hours. If the rule is met, (i) is repeated with it.
 - **Mixing:** as before: at most 2 % of the scores beyond 3 errors, no contrast beyond 3, none beyond 5.
 - **Predictions** (theory session): (i) refused 0.10 to 0.20 (60 %), scores 90 % quantile 20 to 40 rounds (60 %), hydrogen median 250 to 600 rounds (60 %). (ii) Refused 0.09 to 0.13 (75 %), hydrogen median 45 to 80 (70 %), scores at most 1.3 times in rounds (60 %), rule met (60 %).
+
+### The hourly run, first attempt stopped; second attempt (campaign H71, 2026-12-26, 04:35; written before its data)
+**First attempt** (H69, line 5; start A, 297 rounds, 14.5 s each; stopped, not joined with later runs):
+- 0.394 of the rounds refused: 0.24 in rounds 1 to 200, 0.72 after that. No solve broke off in rounds 1 to 125, 6 in 126 to 200, 75 of 97 after that.
+- *Two causes.* **k = 36 was a mistake:** taken over from 3 hours, while the formula $0.25\,m\sqrt k\,e^{-k/2}\le 0.1$, which gave every earlier k, asks for 38 at the 10.04 million limits here (0.14 at 37, 0.087 at 38). In finished solves 0.163 of the rounds had a limit below 0 (theory session). And the solves that break off: a stretch like that of run 1 of X36.
+- `stage_c.jl` now warns if k is below the formula.
+
+**Second attempt:** both starts from the beginning with k = 38 and `tiny=on`; nothing else changed (tol 0.03, no skipping).
+- *Rule for `tiny=on`* (theory/NEXT_EXPERIMENTS.md, X34, commit 8ab561f, before the pair job had printed anything): 60 rounds from round 297 solved both ways, both runs together (`campaigns/H69/pair.sbatch`): solves not finished at most a quarter of those without, and seconds per accepted round at most 1.05 times. If the first fails, H71 is stopped and the check with twice the digits comes first. H71 is submitted before this is known, because its starting point takes 2.7 hours.
+- *Predictions* (theory session): refused 0.09 to 0.15 (65 %); broken in at most 2 % of the rounds (55 %); scores and hydrogen as for the first attempt.
