@@ -918,6 +918,10 @@ None of the others is within 5 % or twice its error, so (3) does not apply. *The
 
 *Built in the same evening* (implementing session, commit 0278689, read here, no fault found): $e_j$ for all $2r$ columns, threshold $\min(0.01,\frac1{2r})$ of the median own energy, the old bound only as an early exit. The first job was cancelled before any result; the test runs again on this code (4168209), rule and predictions unchanged. The largest error it had seen on real steps, $3.6\cdot10^{-4}$ of the mean own energy at 342 labels, was the actual difference to the full products; $\frac1{2r}$ is $1.5\cdot10^{-3}$ there. Small problem (40 nodes, daily, 82 labels): set-up 0.159 → 0.116 s with the check, 0.101 without it; at most 1 of 365 steps falls back.
 
+**Outcome, 2026-12-26 (job 4168209; counted again here from the four output files): the rule is met, `forces` is the default wherever `split` is on.** No lost round either way; iterations 109.9 and 109.8, 86.8 and 86.8, 73.9 and 74.0, 18.9 and 18.9; seconds per round 0.93, 0.91, 0.99 and 0.99 of those without. Zones at 256 nodes × 3 h, both states together: 23.4 s with 64, 27.7 with 128, 49.7 with 256. **64 stays.**
+
+*Predictions:* (1) right; (2) right; **(3) wrong,** 128 zones stay slower than 64; (4) right. *Why (3) failed:* I had counted the products as gone, but 47 to 48 % of the steps fall back to them at 128 zones (24 to 40 % at 64, last round each). The measured check and the threshold $\frac1{2r}$ are mine. The threshold holds in the worst case, where all errors in a block add up; if their signs are independent, $0.25/\sqrt r$ would do (0.016 at 230 labels). *Not pursued:* at 64 zones it could save at most part of 2.2 of 10.7 s.
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
