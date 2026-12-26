@@ -863,3 +863,11 @@ Steps with capped limits 202 to 223 of 365 before, 287 to 307 after; time of the
 **What to count.** Not unfinished solves but rounds with $|\log\text{factor}|>1$. Finished solves can be as wrong as unfinished ones. *Consequence for earlier numbers:* laws and correlation times stand (the test is exact); refusal rates and iterations of X36, X38, H61, H70 and H71 contain such stretches. *Growth:* the number of heavy limits per round grows with steps times nodes, so without the cure such rounds would become common on the full grid at hourly steps.
 
 *Predictions, before the runs:* the residual real, right; the harm in one step, half right (in the levels at its border); a room below $10^{-7}$ there, wrong ($1.4\cdot10^{-6}$); more solving does not help, right; own energies off by a factor of 10, wrong (1.6); all six solved by weight, right.
+
+**How deep may a cap go?** (Added the same day, after the measuring session found in a small test that lower caps cost digits in the correction: an energy of $8\cdot10^{16}$ wrong by 2 %.) The question is whether such an error is even in all directions; two stores with different errors would make a cheap swap between them look dear. Check with exact fractions (`check_correction_digits.py`): two capped limits with the same dispatch coordinates (two branches of a dump), three stores, own energies from $10^{-5}$ to $0.1$. Values of the computed energies against the exact ones, all directions:
+
+| weight over cap | $10^8$ | $10^{10}$ | $10^{12}$ | $10^{14}$ | $10^{16}$ |
+|---|---|---|---|---|---|
+| smallest, largest | 1.000, 1.000 | 1.000, 1.000 | 0.9998, 1.008 | 0.991, 1.003 | 0.04, 1.03 |
+
+So below $10^{14}$ nothing is distorted, cheap swaps included. Beyond it the floor under the second pivot (`small_factor!`) makes *one* direction per such pair too soft. The threshold does not come near: it stops capping once $p/d\ge g\varepsilon\sqrt{d/\tau}$, that is at $d\approx(p\sqrt\tau/g\varepsilon)^{2/3}$, some $10^9$ for $p=100$, $\tau=10^{-8}$; the heaviest limit seen had about $10^{17}$, a ratio of $10^8$.

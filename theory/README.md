@@ -161,6 +161,7 @@ target). Staying inside the scaling rule therefore needs collective, response-sh
 | `scripts/check_time_windows.jl PROBLEM RECORD` | 18 §18.8: two-step windows over the whole grid as a second set of blocks (not pursued) | 1 min |
 | `scripts/check_bad_round.jl PROBLEM RECORD STATE` | 31 §31.20: a round no solve gets right: which limits, round-off or not | 3 min, 25 GB at 1 730 nodes |
 | `scripts/check_weight_threshold.jl PROBLEM RECORD STATE...` | 31 §31.20, X40: kept rounds solved with the old and the new threshold | 3 min and 15 s per state |
+| `scripts/check_correction_digits.py` | 31 §31.20: how deep a cap may go before the correction loses digits, against exact fractions | 1 s |
 | `scripts/check_x29.jl` | X29: correlation times at 40, 256, 1 730 nodes with other estimators, from the cached scores | 20 s |
 | `scripts/check_group_vectors.py` | 18 Prop. 61 on 24 stores, 12 steps | 2 s |
 | `scripts/check_kink_draws.py T CHAINS CV CG EM E ROUNDS [own \| own1 \| sharedN]` | 29 §29.10: draws for a store that cannot charge and release at once, against a transfer matrix | 0.5–2 min |
