@@ -12,7 +12,7 @@ function nearest(a::Int, z::Vector{Float64}, F, At, u, th, ze, dd, c, Fc, all_, 
         c2 = min.(tN .^ 2 ./ (s .* dN), 1.0); sq = ze .* th .* dN; sq[N] .= 0; k = dot(sq .* c2, ex); sq[a] = 0; X = -u[a] * cost / s + sum(sq .* (1 .- c2) .* tN .* u[a] ./ (s .* u))
         out = ((1 - 3 * (1 - X) + 9 / 5.5) * s / u[a]^2, ex[a], k, copy(N), X, s / u[a]^2); if path !== nothing
             # Prop. 75: all of N is held, only N1 is split off: all of it (Prop. 73), or, with hold, also nobody and the members nearer than a
-            bad = false; if hold && !isempty(N); @inbounds for b in eachindex(u); c2[b] > 1 - 1e-7 && b != a && tN[b] > 0 && dN[b] > 1e-8 * dd[b] && t[b]^2 < (1 - 1e-9) * dd[a] * dd[b] && !(b in N) && (bad = true; break); end; end      # a wall that V runs into from inside: then only all of N split off is allowed
+            bad = hold && !isempty(N) && wall(a, N, tN, dN, s, t, dd, u) < Inf
             for N1 in unique(hold && !bad ? [N, Int[], N[u[N].<u[a]]] : [N])
                 s1 = dd[a]; t1 = t; ex1 = zero(u)
                 if N1 == N; s1 = s; t1 = tN; ex1 = ex
@@ -20,7 +20,7 @@ function nearest(a::Int, z::Vector{Float64}, F, At, u, th, ze, dd, c, Fc, all_, 
                     B1 = B[:, [findfirst(==(b), N) for b in N1]]; K1 = B1[N1, :]; G1 = Matrix(B1 / cholesky(Symmetric((K1 .+ K1') ./ 2 .+ 1e-12 .* Diagonal(diag(K1)))))
                     t1 = t .- G1 * t[N1]; s1 = max(t1[a], s); ex1 = abs.(G1) * u[N1] ./ u; end
                 w = ze .* th .* abs.(tN) .* abs.(t1) ./ s; w[N] .= 0; push!(path, ((1 - X) / sqrt(s1 / s), ex1[a], length(N), s1 / u[a]^2, dot(w, ex1), length(N1), copy(N))); end
-        end; (it == (all_ ? 6 : 12) || (path === nothing ? !all_ && out[1] <= 10 : it == 7 || !long && (it == 6 || maximum(q -> q[2] <= 1 ? q[1] : -9.0, path) >= 0.9))) && break
+        end; (it == (all_ ? 6 : 12) || (path === nothing ? !all_ && out[1] <= 10 : it == 7 || !long && (it == 6 || maximum(q -> q[2] <= 1 && q[5] <= 1 ? q[1] : -9.0, path) >= 0.9))) && break
         push = u[a] .* abs.(tN) ./ (s .* u); push[a] = 0; push[N] .= 0; new = all_ ? findall(>(0.5), push) : [argmax(push)]; push[new[1:min(1, end)]] == [] && break; !all_ && push[new[1]] <= (path === nothing ? 0.5 : 0.02) && break
         length(N) + length(new) > 60 && (new = new[partialsortperm(-push[new], 1:60-length(N))]); isempty(new) && break
         B = hcat(B, At' * (F \ Matrix(At[:, new]))); append!(N, new); K = B[N, :]; G = Matrix(B / cholesky(Symmetric((K .+ K') ./ 2 .+ 1e-12 .* Diagonal(diag(K)))))      # G[c, b]: regression of n_c on N
@@ -35,20 +35,32 @@ function parts(a::Int, z::Vector{Float64}, N, F, At, u, th, ze, dd, c, Fc)
     s = dN[a]; c2 = min.(tN .^ 2 ./ (s .* dN), 1.0); r = tN .* u[a] ./ (s .* u); w = ze .* th .* dN .* (1 .- c2); w[N] .= 0; w[a] = 0
     return -u[a] * cost / s, w .* r, r, sqrt(sum(ze .* w .* r .^ 2))
 end
-const ETA = (5.5, 8, 12, 20)
-"The best of all sets N of at most `most` limits out of the candidates `cand`, all of N held, any part N1 of it split off (Prop. 75), explained share at most 1. Returns (strength, explained share, number held, factor, 0, number split off, N) and lowers `val`, the smallest value at each 1/eta over all multipliers"
+const ETA = (5.5, 8, 12, 20); const FAR = 20.0
+"the room, over u_a, of the nearest limit c outside N that V = tau^N n_a runs into from inside: n_a in span(N, n_c) with a positive coefficient (true copies of a excepted); Inf if there is none"
+function wall(a, N, tN, dN, s, t, dd, u)
+    r = Inf; @inbounds for b in eachindex(u); tN[b] > 0 && b != a && tN[b]^2 > (1 - 1e-7) * s * dN[b] && dN[b] > 1e-8 * dd[b] && t[b]^2 < (1 - 1e-9) * dd[a] * dd[b] && !(b in N) && (r = min(r, u[b] / u[a])); end
+    return r
+end
+"""The best of all sets N of at most `most` limits out of `cand`, all of N held, any part N1 split off (Prop. 75), explained share and coupling at most 1. Twice: [1] with the condition at the walls for a fixed N (no c outside N with n_a in
+span(N, n_c), positive coefficient, unless N1 = N), [2] only against such c with room below FAR u_a (N may change with the state). Each: (strength, explained share, number held, factor, coupling, number split off, N); val[1:2, e]: smallest value at ETA[e]"""
 function subsets(a::Int, z::Vector{Float64}, cand, F, At, u, th, ze, dd, c, Fc, val; most=4)
-    k = length(cand); t::Vector{Float64} = At' * z; Bc = At' * (F \ Matrix(At[:, cand])); Kc = Bc[cand, :]; Kc = (Kc .+ Kc') ./ 2 .+ 1e-12 .* Diagonal(diag(Kc)); tc = t[cand]; pc = At[:, cand]' * Fc; c0 = dot(z, c); best = (-9.0, 0.0, 0, 0.0, 0.0, 0, Int[])
+    k = length(cand); t::Vector{Float64} = At' * z; Bc = At' * (F \ Matrix(At[:, cand])); Kc = Bc[cand, :]; Kc = (Kc .+ Kc') ./ 2 .+ 1e-12 .* Diagonal(diag(Kc)); tc = t[cand]; pc = At[:, cand]' * Fc; c0 = dot(z, c); best = fill((-9.0, 0.0, 0, 0.0, 0.0, 0, Int[]), 2)
     for bits in 0:(2^k-1); count_ones(bits) <= most || continue
         j = [i for i in 1:k if bits >> (i - 1) & 1 == 1]; N = cand[j]; g = isempty(j) ? zeros(0) : cholesky(Symmetric(Kc[j, j])) \ tc[j]; s = dd[a] - (isempty(j) ? 0.0 : dot(g, tc[j])); s > 1e-10 * dd[a] || continue
         tN = t; dN = dd; if !isempty(j); tN = t .- Bc[:, j] * g; H = Bc[:, j] / cholesky(Symmetric(Kc[j, j])).U; dN = max.(dd .- vec(sum(abs2, H, dims=2)), 1e-14 .* dd); end
-        X = -u[a] * (c0 - (isempty(j) ? 0.0 : dot(g, pc[j]))) / s; inN = falses(k); inN[j] .= true
+        X = -u[a] * (c0 - (isempty(j) ? 0.0 : dot(g, pc[j]))) / s
         @inbounds for b in eachindex(u); b == a && continue; X += ze[b] * th[b] * (dN[b] - min(tN[b]^2 / s, dN[b])) * tN[b] * u[a] / (s * u[b]); end
-        bad = false; if !isempty(j); @inbounds for b in eachindex(u); tN[b] > 0 && b != a && tN[b]^2 > (1 - 1e-7) * s * dN[b] && dN[b] > 1e-8 * dd[b] && t[b]^2 < (1 - 1e-9) * dd[a] * dd[b] && !(b in N) && (bad = true; break); end; end      # as in `nearest`
-        for i in j; b = cand[i]; X -= ze[b] * th[b] * (dN[b] - min(tN[b]^2 / s, dN[b])) * tN[b] * u[a] / (s * u[b]); end                      # the held ones do not count
-        for b1 in (bad ? (2^length(j)-1) : 0):(2^length(j)-1)
-            q = [j[i] for i in eachindex(j) if b1 >> (i - 1) & 1 == 1]; g1 = isempty(q) ? zeros(0) : cholesky(Symmetric(Kc[q, q])) \ tc[q]; ex = isempty(q) ? 0.0 : dot(abs.(g1), u[cand[q]]) / u[a]; ex <= 1 || continue
-            s1 = max(dd[a] - (isempty(q) ? 0.0 : dot(g1, tc[q])), s); v = (1 - X) / sqrt(s1 / s); for (y, e) in enumerate(ETA); val[y] = min(val[y], max(0, 1 - max(v, 0)^2 * e / 4) * s1 / u[a]^2); end; v > best[1] && (best = (v, ex, length(j), s1 / u[a]^2, 0.0, length(q), N)); end
+        for b in N; X -= ze[b] * th[b] * (dN[b] - min(tN[b]^2 / s, dN[b])) * tN[b] * u[a] / (s * u[b]); end                      # the held ones do not count
+        near = isempty(j) ? Inf : wall(a, N, tN, dN, s, t, dd, u)
+        for b1 in 0:(2^length(j)-1)
+            q = [j[i] for i in eachindex(j) if b1 >> (i - 1) & 1 == 1]; ok = length(q) == length(j) ? (true, true) : (near == Inf, near >= FAR); any(ok) || continue
+            g1 = isempty(q) ? zeros(0) : cholesky(Symmetric(Kc[q, q])) \ tc[q]; ex = isempty(q) ? 0.0 : dot(abs.(g1), u[cand[q]]) / u[a]; ex <= 1 || continue
+            s1 = max(dd[a] - (isempty(q) ? 0.0 : dot(g1, tc[q])), s); v = (1 - X) / sqrt(s1 / s); vals = [max(0, 1 - max(v, 0)^2 * e / 4) * s1 / u[a]^2 for e in ETA]
+            any(o -> ok[o] && (v > best[o][1] || any(vals .< @view(val[o, :]))), 1:2) || continue
+            cp = 0.0; if !isempty(q); G1 = Bc[:, q] / cholesky(Symmetric(Kc[q, q])); uq = u[cand[q]]; @inbounds for b in eachindex(u); x = 0.0; t1 = t[b]; for y in eachindex(q); x += abs(G1[b, y]) * uq[y]; t1 -= G1[b, y] * tc[q[y]]; end; cp += ze[b] * th[b] * abs(tN[b] * t1) / s * x / u[b]; end
+                for b in N; x = 0.0; t1 = t[b]; for y in eachindex(q); x += abs(G1[b, y]) * uq[y]; t1 -= G1[b, y] * tc[q[y]]; end; cp -= ze[b] * th[b] * abs(tN[b] * t1) / s * x / u[b]; end; end
+            cp <= 1 || continue
+            for o in 1:2; ok[o] || continue; val[o, :] .= min.(@view(val[o, :]), vals); v > best[o][1] && (best[o] = (v, ex, length(j), s1 / u[a]^2, cp, length(q), N)); end; end
     end
     return best
 end
@@ -99,13 +111,16 @@ function main(fp, fx, ns, nw)
         if any(==("rule=best"), ARGS)
             st_ = zeros(nw); wh = Vector{Tuple{Int,Float64,Float64,Int}}(undef, nw); fa = zeros(nw); Nb = fill(Int[], nw)
             b_ = BLAS.get_num_threads(); BLAS.set_num_threads(1)
-            Threads.@threads for i in 1:nw; a = W[i]; path = []; nearest(a, ZW[:, i], F, At, u, th, ze, dd, c, Fc, false, path, any(==("hold=1"), ARGS)); st_[i] = cc[a] / sqrt(pr[a]); wh[i] = (-1, 0.0, 0.0, 0); fa[i] = pay[a]; for q in path; q[2] <= 1 && q[1] > st_[i] && (st_[i] = q[1]; wh[i] = (q[3], q[2], q[5], q[6]); fa[i] = q[4]; Nb[i] = q[7]); end; end; BLAS.set_num_threads(b_)
+            Threads.@threads for i in 1:nw; a = W[i]; path = []; nearest(a, ZW[:, i], F, At, u, th, ze, dd, c, Fc, false, path, any(==("hold=1"), ARGS)); st_[i] = cc[a] / sqrt(pr[a]); wh[i] = (-1, 0.0, 0.0, 0); fa[i] = pay[a]; for q in path; q[2] <= 1 && q[5] <= 1 && q[1] > st_[i] && (st_[i] = q[1]; wh[i] = (q[3], q[2], q[5], q[6]); fa[i] = q[4]; Nb[i] = q[7]); end; end; BLAS.set_num_threads(b_)
             if opt("subsets", 0) == 1                              # the weak ones again: every set of at most 4 of the (up to 7) limits the greedy rule came across
                 show_(l) = @printf("   %s: weakest strength %.2f, below 0.58: %d, below 0.85: %d | C at 1/eta = 5.5: %.1f, 8: %.1f, 12: %.1f, 20: %.1f\n", l, minimum(st_), count(<(0.58), st_), count(<(0.85), st_), [maximum(max.(0, 1 .- max.(st_, 0) .^ 2 .* e ./ 4) .* fa) for e in (5.5, 8, 12, 20)]...); show_("greedy choice of N")
-                wk = findall(<(0.9), st_); new_ = Vector{Any}(undef, length(wk)); vb = [min(pay[W[i]], max(0, 1 - max(st_[i], 0)^2 * e / 4) * fa[i]) for i in 1:nw, e in ETA]; b0 = BLAS.get_num_threads(); BLAS.set_num_threads(1)
-                Threads.@threads for q in eachindex(wk); i = wk[q]; a = W[i]; path = []; nearest(a, ZW[:, i], F, At, u, th, ze, dd, c, Fc, false, path, true, true); new_[q] = subsets(a, ZW[:, i], path[end][7], F, At, u, th, ze, dd, c, Fc, @view(vb[i, :])); end; BLAS.set_num_threads(b0)
-                for (q, i) in enumerate(wk); v = new_[q]; v[1] > st_[i] && (st_[i] = v[1]; wh[i] = (v[3], v[2], v[5], v[6]); fa[i] = v[4]; Nb[i] = v[7]); end; show_("best subset")
-                @printf("   smallest value over all multipliers, none included: C at 1/eta = 5.5: %.1f, 8: %.1f, 12: %.1f, 20: %.1f\n", maximum(vb, dims=1)...)
+                wk = findall(<(0.9), st_); new_ = Vector{Any}(undef, length(wk)); vb = [min(pay[W[i]], max(0, 1 - max(st_[i], 0)^2 * e / 4) * fa[i]) for i in 1:nw, o in 1:2, e in ETA]; b0 = BLAS.get_num_threads(); BLAS.set_num_threads(1)
+                Threads.@threads for q in eachindex(wk); i = wk[q]; a = W[i]; path = []; nearest(a, ZW[:, i], F, At, u, th, ze, dd, c, Fc, false, path, true, true); new_[q] = subsets(a, ZW[:, i], path[end][7], F, At, u, th, ze, dd, c, Fc, @view(vb[i, :, :])); end; BLAS.set_num_threads(b0)
+                keep = (copy(st_), copy(fa), copy(wh), copy(Nb))
+                for (o, name) in ((2, "sets that may change with the state (walls nearer than $FAR u_a count)"), (1, "fixed sets"))
+                    st_ .= keep[1]; fa .= keep[2]; wh .= keep[3]; Nb .= keep[4]; for (q, i) in enumerate(wk); v = new_[q][o]; v[1] > st_[i] && (st_[i] = v[1]; wh[i] = (v[3], v[2], v[5], v[6]); fa[i] = v[4]; Nb[i] = v[7]); end; show_("best of the " * name)
+                    @printf("      smallest value over all multipliers, none included: C at 1/eta = 5.5: %.1f, 8: %.1f, 12: %.1f, 20: %.1f | held but not all split off: %d\n", maximum(vb[:, o, :], dims=1)..., count(q -> q[1] > q[4], wh)); j = argmax(vb[:, o, 3]); @printf("      the largest at 12: %s step %d, room / mean %.1e, leverage %.2f, factor of C_a %.1f, strength %.2f\n", kd[W[j]], st[W[j]], u[W[j]] / mu[W[j]], sg[W[j]], pay[W[j]], st_[j])
+                end
             end
             v_(e) = maximum(max.(0, 1 .- max.(st_, 0) .^ 2 .* e ./ 4) .* fa); @printf("   best multiplier for each of the %d: weakest strength %.2f, below 0.58: %d, below 0.85: %d | C at 1/eta = 5.5: %.1f, 8: %.1f, 12: %.1f, 20: %.1f | taken: simple %d, N of 0: %d, 1: %d, 2: %d, more: %d | held but not all split off: %d | explained at most %.2f, coupling at most %.2f\n", nw, minimum(st_), count(<(0.58), st_), count(<(0.85), st_), v_(5.5), v_(8), v_(12), v_(20), [count(q -> q[1] == j, wh) for j in -1:2]..., count(q -> q[1] > 2, wh), count(q -> q[1] > q[4], wh), maximum(q[2] for q in wh), maximum(q[3] for q in wh))
             for i in sortperm(st_)[1:min(opt("why", 3), nw)]; a = W[i]; @printf("     weakest: %-18s step %4d: room / mean %.1e, leverage %.2f, C %.1f, strength %.2f with %s, factor %.1f\n", kd[a], st[a], u[a] / mu[a], sg[a], C[a], st_[i], wh[i][1] < 0 ? "the simple one" : "$(wh[i][1]) held, $(wh[i][4]) of them split off", fa[i])
