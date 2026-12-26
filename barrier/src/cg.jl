@@ -24,6 +24,8 @@
 # zones = r > 0 (theory/18 §18.7, X32): r parts of the grid as a coarse space on top of the blocks (`Coarse`): thousands of small stores at one price are coupled weakly in pairs and strongly together.
 # On the levels S = D'FD + Lambda, Z one vector per zone and step, Q = Z (Z'SZ)^-1 Z': z = y + Q (b - S y) after the blocks' answer y (deflation; y + Q b would leave the large eigenvalues where they are),
 # and the solve starts from f0 + (the steps' exact answer and Q) of its residual, so that Z'b = 0 all along and P is symmetric on what is left. Work: 2r answers per step and round, 4 r stores numbers per step and iteration.
+# split = true (theory/18 §18.8, X38): one vector per pair (block with at least `few` stores, zone) and step, one per zone for all stores of smaller blocks. Exchanges between two stores of different blocks
+# at one price are slow for the blocks and invisible to a vector that holds both. Then F Z is not kept: S y takes one more solve per step and iteration, and from `wide` vectors on the chain of E is a `DenseRing`.
 # region >= the number of store nodes: one block, P = M: the exact factor of the year in another order (refinement only).
 
 "A by rows (Plan) and by columns, for products on several threads; `Year` in core.jl does the same for a LocalPlan. Sums over fixed pieces: they do not depend on the threads."
@@ -192,7 +194,18 @@ struct Coarse
     E::Array{Float64,3}                                   # (zone, 3 zones, step): Z_t'F_t Z_t, Z_(t+1)'F_t Z_(t+1), Z_t'F_t Z_(t+1)
     Lx::Vector{Float64}; dropped::Vector{Bool}; row::Vector{Float64}; v::Vector{Float64}; scale::Matrix{Float64}      # Lx: first the matrix, then its factor, in place; scale (zone, step)
     b::Matrix{Float64}; y::Matrix{Float64}; c::Matrix{Float64}      # work: right-hand side and answer (store, step), coefficients (zone, step)
-    lost::Vector{Int}; time::Vector{Float64}
+    lost::Vector{Int}; time::Vector{Float64}              # time: seconds of this round, set-up and `correct!`
+    ring::Union{Nothing,DenseRing}                        # many vectors: the factor of E, whose blocks are made in its arrays; E, Lx and scale are then empty
+    h::Matrix{Float64}; on::Vector{Int}                   # split: (store, step) F_t (y_t - y_(t+1)), work, and the limits of a step that stores and coordinates share; G0 and G1 are then empty
+    walls::Base.RefValue{Matrix{Float64}}                 # split: the walls that `setup!` was given
+end
+Coarse(a::Vararg{Any,18}) = Coarse(a[1:17]..., zeros(2), nothing, zeros(0, 0), Int[], Ref(zeros(0, 0)))
+"""
+The labels of the stores in the coarse space from their blocks and zones: one per pair (block with at least `few` stores, zone) that occurs, one per zone for all other stores. The numbers have no gaps.
+"""
+function split_labels(block, zone, few)
+    size_ = zeros(Int, maximum(block)); for b in block; size_[b] += 1; end; key = [(size_[b] >= few ? b : 0, z) for (b, z) in zip(block, zone)]
+    u = sort(unique(key)); return [searchsortedfirst(u, q) for q in key]
 end
 """
 The tiny rooms of one step (theory/31, Lemma 55). A limit with several coordinates and a weight far above all others costs the later ones of its coordinates their digits. The factor of such a step has the weights of
@@ -246,8 +259,9 @@ end
 # like: another `Cheap` of the same chain, whose work arrays are used. zones: parts of the grid in the coarse space, 0: none
 # dense: blocks of at least so many stores are factored by `DenseRing`
 # tiny: see `Tiny`; with `like` as there
-function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int), tiny=false)
-    lp = C.loc.lp; st = lp.step; m0 = length(st.a0); ns = length(sys.lines); nodes = sort(unique(S.node for S in sys.lines)); parts = [[i] for i in eachindex(nodes)]
+# split, few, wide: labels of the coarse space per block and zone (`split_labels`); the chain of so many labels or more is a `DenseRing`
+function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int), tiny=false, split=false, few=16, wide=WIDE)
+    split && zones == 0 && error("split: zones > 0"); lp = C.loc.lp; st = lp.step; m0 = length(st.a0); ns = length(sys.lines); nodes = sort(unique(S.node for S in sys.lines)); parts = [[i] for i in eachindex(nodes)]
     if region isa Int && region > 1 || zones > 0
         o = sortperm(lp.pl.lperm[1:m0]); A = permutedims(SparseMatrixCSC(lp.nx, m0, copy(st.Ap), copy(st.Ai), copy(st.Av))); _, _, hop = step_graph(A[o, :], sys.kind[lp.pl.lperm[o]]); region isa Int && region > 1 && (parts = region >= length(nodes) ? [eachindex(nodes)] : clusters(float(hop[nodes, nodes]), region))
     end
@@ -259,13 +273,17 @@ function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int),
     rows = [reached(st, m0, g[stores[Q.o+1:Q.o+Q.tree.b]]) for Q in regions]
     packs = pack_regions(regions, rows); coarse = nothing
     if zones > 0
-        lab = parts_by_hops(float(hop[nodes, nodes]), [count(S -> S.node == v, sys.lines) for v in nodes], zones); k = maximum(lab); 2k <= ns || error("zones: at least two stores per zone"); J = haskey(trees, k) && !full(k) ? trees[k] : TimeTree(k, lp.T); nl = length(J.S.Li); l = length(J.t); a(d...) = zeros(d..., lp.T)
-        coarse = Coarse(k, [lab[searchsortedfirst(nodes, sys.lines[q].node)] for q in stores], J, a(ns), a(ns), a(ns, k), a(ns, k), a(k, 3k), zeros(nl), zeros(Bool, l), zeros(l), zeros(l), a(k), a(ns), a(ns), a(k), [0], [0.0])
+        lab = parts_by_hops(float(hop[nodes, nodes]), [count(S -> S.node == v, sys.lines) for v in nodes], zones); zone = [lab[searchsortedfirst(nodes, sys.lines[q].node)] for q in stores]
+        split ? (zone = split_labels([i for (i, l) in enumerate(lists) for _ in l], zone, few)) : 2maximum(zone) <= ns || error("zones: at least two stores per zone"); k = maximum(zone); wheel = split && k >= wide && lp.T >= 5
+        J = wheel ? hollow(k) : haskey(trees, k) && !full(k) ? trees[k] : TimeTree(k, lp.T); nl = wheel ? 0 : length(J.S.Li); l = length(J.t); a(d...) = zeros(d..., lp.T); b(d...) = split ? zeros(0, 0, 0) : a(d...)
+        coarse = Coarse(k, zone, J, a(ns), a(ns), b(ns, k), b(ns, k), wheel ? zeros(0, 0, 0) : a(k, 3k), zeros(nl), zeros(Bool, l), zeros(l), zeros(l), wheel ? NOTHING : a(k), a(ns), a(ns), a(k), [0], zeros(2),
+                        wheel ? DenseRing(k, lp.T) : nothing, split ? a(ns) : NOTHING, split ? sort!(unique(x for G in g for (x, _) in G if x <= m0)) : Int[], Ref(NOTHING))
     end
     like === nothing || return Cheap(lp, stores, g[stores], regions, shared, rows, packs, like.c, like.V, like.Z, like.twice, like.Y, like.spare, zeros(Int, 4), zeros(3), coarse, like.tiny)
     return Cheap(lp, stores, g[stores], regions, shared, rows, packs, zeros(ns, lp.T), [zeros(NB, lp.nx) for _ in 1:C.ntask], [zeros(lp.mx, 0) for _ in 1:C.ntask], [(l = length(st.S.Li); Tuple(fill(Twice(0.0), k) for k in (l, l, lp.nx))) for _ in 1:C.ntask], [NOTHING for _ in 1:lp.T], Matrix{Float64}[], zeros(Int, 4), zeros(3), coarse, Union{Nothing,Tiny}[nothing for _ in 1:(tiny ? lp.T : 0)])
 end
 const NOTHING = zeros(0, 0)
+const WIDE = 24                                           # from here on the ring solves faster than the tree, on 4 threads at 2 920 steps (it factors faster from 16 on)
 function pack_regions(regions, rows)
     packs = Pack[]; i = 1; b(j) = regions[j].tree.b
     while i <= length(regions)
@@ -486,7 +504,7 @@ function setup!(K::Cheap, C::Chain, walls)
         few = findall(R -> R.ring === nothing, K.regions); run_free(min(C.ntask, length(few)), length(few)) do j, _; i = few[j]; n2[i] .= region_factor!(K, C, K.regions[i]); end
         for (i, R) in enumerate(K.regions); R.ring === nothing || (n2[i][2] = ring_factor!(K, C, R)); end      # one after the other, each on all threads
     end
-    K.coarse === nothing || (K.coarse.time[1] = @elapsed setup!(K.coarse, K, C, walls))
+    K.coarse === nothing || (K.coarse.time[2] = 0.0; K.coarse.time[1] = @elapsed setup!(K.coarse, K, C, walls))
     K.again .= (sum(n1), sum(last, n2), count(!isempty, K.Y), sum(n3)); return sum(D.lost for D in L.steps) + sum(first, n2)
 end
 function ring_factor!(K::Cheap, C::Chain, R::RegionChain)
@@ -540,7 +558,7 @@ const ROWS = 384
 "The coarse space of this round, after the blocks (their diagonals are the F_ii). The energies are sums of squares over the limits of a step, so no digits are lost where a step answers with nearly everything."
 function setup!(B::Coarse, K::Cheap, C::Chain, walls)
     lp = K.lp; st = lp.step; T, r, J = lp.T, B.r, B.tree; ns = length(K.stores); m0 = length(st.a0); nt = min(C.ntask, T); before(t) = t == 1 ? T : t - 1; wall(q, t) = isempty(walls) ? 0.0 : walls[K.stores[q], t]
-    Ap, Ai, Av = st.Ap, st.Ai, st.Av
+    Ap, Ai, Av = st.Ap, st.Ai, st.Av; B.walls[] = walls
     run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; a = limit_at(lp, K.stores[q], t); B.lam[q, t] = C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]; end; end
     run_chunks(nt, T) do t, _
         for R in K.regions, i in 1:R.tree.b; q = R.o + i; B.Z[q, t] = 1 / (R.own[i, t] + R.own[i, before(t)] + B.lam[q, t]); end
@@ -568,13 +586,17 @@ function setup!(B::Coarse, K::Cheap, C::Chain, walls)
         end
         sw = length(V) >= lp.mx ? V : zeros(lp.mx); rr, qq = cr, C.q; @inbounds @simd for a in 1:lp.mx; sw[a] = rr[a] / sqrt(qq[ou+a]); end      # V is free here
         @inbounds for j in 1:2r; @simd ivdep for a in 1:lp.mx; U[a, j] *= sw[a]; end; end
-        U0, U1 = view(U, :, 1:r), view(U, :, r+1:2r); E = view(B.E, :, :, t); mul!(view(E, :, 1:r), U0', U0); mul!(view(E, :, r+1:2r), U1', U1); mul!(view(E, :, 2r+1:3r), U0', U1); G0, G1 = view(B.G0, :, :, t), view(B.G1, :, :, t); fill!(G0, 0.0); fill!(G1, 0.0)
-        X === nothing || add_tiny!(E, G0, G1, X, B, t, u)
+        U0, U1 = view(U, :, 1:r), view(U, :, r+1:2r); E00, E11, E01 = energies(B, t); mul!(E00, U0', U0); mul!(E11, U1', U1); mul!(E01, U0', U1)
+        if !isempty(B.h)
+            X === nothing || add_tiny!(E00, E11, E01, NOTHING, NOTHING, X, B, t, u); @inbounds for q in 1:ns; j = B.zone[q]; h = wall(q, t); x, y = B.Z[q, t], B.Z[q, u]; E00[j, j] += h * x^2; E11[j, j] += h * y^2; E01[j, j] += h * x * y; end; return
+        end
+        G0, G1 = view(B.G0, :, :, t), view(B.G1, :, :, t); fill!(G0, 0.0); fill!(G1, 0.0); X === nothing || add_tiny!(E00, E11, E01, G0, G1, X, B, t, u)
         @inbounds for q in 1:ns
             for (a, g) in K.g[q]; h = g * cr[a] / sqrt(C.q[ou+a]); for j in 1:r; G0[q, j] += h * U0[a, j]; G1[q, j] += h * U1[a, j]; end; end
-            j = B.zone[q]; h = wall(q, t); x, y = B.Z[q, t], B.Z[q, u]; G0[q, j] += h * x; G1[q, j] += h * y; E[j, j] += h * x^2; E[j, r+j] += h * y^2; E[j, 2r+j] += h * x * y
+            j = B.zone[q]; h = wall(q, t); x, y = B.Z[q, t], B.Z[q, u]; G0[q, j] += h * x; G1[q, j] += h * y; E00[j, j] += h * x^2; E11[j, j] += h * y^2; E01[j, j] += h * x * y
         end
     end
+    B.ring === nothing || return ring_factor!(B, nt, C.ntask)
     @inbounds for t in 1:T, j in 1:r; B.scale[j, t] = B.E[j, j, t] + B.E[j, r+j, before(t)]; end
     @inbounds for t in 1:T, q in 1:ns; B.scale[B.zone[q], t] += B.lam[q, t] * B.Z[q, t]^2; end; B.scale .= 1 ./ sqrt.(B.scale); M = B.Lx; fill!(M, 0.0)
     @inbounds for t in 1:T
@@ -584,11 +606,21 @@ function setup!(B::Coarse, K::Cheap, C::Chain, walls)
     end
     B.lost[1] = factor_rows!(J.S, M, M, B.dropped, eachindex(J.t), B.row); return B
 end
-"what the capped limits of step t add to the energies of the zones and to F Z: X'X for the columns Z_t and Z_(t+1)"
-function add_tiny!(E, G0, G1, X::Tiny, B::Coarse, t, u)
-    n, ns = size(X.X); r = B.r; A = zeros(n, 2r)
+"where the energies Z_t'F_t Z_t, Z_(t+1)'F_t Z_(t+1), Z_t'F_t Z_(t+1) of step t are made; with a ring in its own arrays, of which F is free until it factors"
+energies(B::Coarse, t) = (A = B.ring; r = B.r; A === nothing ? (E = view(B.E, :, :, t); (view(E, :, 1:r), view(E, :, r+1:2r), view(E, :, 2r+1:3r))) : (view(A.D, :, :, t), view(A.F, :, :, t), view(A.E, :, :, t)))
+"the factor of E as a ring, from what `setup!` left there"
+function ring_factor!(B::Coarse, nt, ntask)
+    A = B.ring::DenseRing; T = A.T; ns = size(B.Z, 1)
+    run_chunks(nt, T) do t, _
+        D = view(A.D, :, :, t); D .+= view(A.F, :, :, t == 1 ? T : t - 1); @inbounds for q in 1:ns; j = B.zone[q]; D[j, j] += B.lam[q, t] * B.Z[q, t]^2; end; view(A.E, :, :, t) .*= -1
+    end
+    B.lost[1] = factor!(A, ntask); return B
+end
+"what the capped limits of step t add to the energies of the zones and to F Z (if kept): X'X for the columns Z_t and Z_(t+1)"
+function add_tiny!(E00, E11, E01, G0, G1, X::Tiny, B::Coarse, t, u)
+    n = size(X.X, 1); ns = size(X.X, 2); r = B.r; A = zeros(n, 2r)
     @inbounds for q in 1:ns, l in 1:n; A[l, B.zone[q]] += X.X[l, q] * B.Z[q, t]; A[l, r+B.zone[q]] += X.X[l, q] * B.Z[q, u]; end
-    @inbounds for j in 1:r, l in 1:n; a, b = A[l, j], A[l, r+j]; for i in 1:r; E[i, j] += A[l, i] * a; E[i, r+j] += A[l, r+i] * b; E[i, 2r+j] += A[l, i] * b; end; for q in 1:ns; G0[q, j] += X.X[l, q] * a; G1[q, j] += X.X[l, q] * b; end; end
+    @inbounds for j in 1:r, l in 1:n; a, b = A[l, j], A[l, r+j]; for i in 1:r; E00[i, j] += A[l, i] * a; E11[i, j] += A[l, r+i] * b; E01[i, j] += A[l, i] * b; end; isempty(G0) || for q in 1:ns; G0[q, j] += X.X[l, q] * a; G1[q, j] += X.X[l, q] * b; end; end
 end
 "y <- y + Q (b - S y) on the levels, b and y in B.b and B.y"
 function correct!(B::Coarse, nt)
@@ -600,6 +632,28 @@ function correct!(B::Coarse, nt)
     end
     v = B.v; @inbounds for i in eachindex(v); v[i] = B.c[J.q[i], J.t[i]]; end; solve_columns!(v, J.S, B.Lx); @inbounds for i in eachindex(v); B.c[J.q[i], J.t[i]] = v[i] * B.scale[J.q[i], J.t[i]]; end
     run_chunks(nt, T) do t, _; @inbounds @simd for q in 1:ns; B.y[q, t] += B.Z[q, t] * B.c[B.zone[q], t]; end; end; return B
+end
+"The same with split labels: F_t (y_t - y_(t+1)) by a solve with the step's factor, on the limits that stores share with coordinates only. start: y = 0"
+function correct!(B::Coarse, K::Cheap, C::Chain; start=false)
+    lp = K.lp; walls = B.walls[]; T, r, J, A = lp.T, B.r, B.tree, B.ring; ns = length(K.stores); nt = min(C.ntask, T); start && fill!(B.h, 0.0); c_ = A === nothing ? B.c : A.v
+    start || run_free(nt, T) do t, z; stiffness!(view(B.h, :, t), B, K, C, t, z); isempty(walls) || @inbounds for q in 1:ns; B.h[q, t] += walls[K.stores[q], t] * (B.y[q, t] - B.y[q, t == T ? 1 : t + 1]); end; end
+    run_chunks(nt, T) do t, _
+        s = t == 1 ? T : t - 1; c = view(c_, :, t); fill!(c, 0.0); @inbounds for q in 1:ns; c[B.zone[q]] += B.Z[q, t] * (B.b[q, t] - B.lam[q, t] * B.y[q, t] - B.h[q, t] + B.h[q, s]); end
+        A === nothing && for j in 1:r; c[j] *= B.scale[j, t]; end
+    end
+    if A === nothing; v = B.v; @inbounds for i in eachindex(v); v[i] = B.c[J.q[i], J.t[i]]; end; solve_columns!(v, J.S, B.Lx); @inbounds for i in eachindex(v); B.c[J.q[i], J.t[i]] = v[i] * B.scale[J.q[i], J.t[i]]; end; else; solve!(A, C.ntask); end
+    run_chunks(nt, T) do t, _; @inbounds @simd for q in 1:ns; B.y[q, t] += B.Z[q, t] * c_[B.zone[q], t]; end; end; return B
+end
+"h <- F_t (y_t - y_(t+1)) without the walls: the limits' changes, the step's answer to their forces, what is left of the changes, its forces on the stores. z: the task"
+function stiffness!(h, B::Coarse, K::Cheap, C::Chain, t, z)
+    lp = K.lp; st = lp.step; ou = (t - 1) * lp.mx; v = t == lp.T ? 1 : t + 1; Ap, Ai, Av = st.Ap, st.Ai, st.Av; r = weights(K, C, t); u = view(columns_of!(K, z, 1), :, 1); fill!(u, 0.0); b = view(K.V[z], 1:lp.nx); Y = K.Y[t]; y = B.y
+    @inbounds for q in eachindex(h); d = y[q, t] - y[q, v]; for (a, g) in K.g[q]; u[a] += g * d; end; end; fill!(b, 0.0)
+    if isempty(Y); @inbounds for a in B.on; w = r[a]^2 / C.q[ou+a] * u[a]; for i in Ap[a]:Ap[a+1]-1; b[Ai[i]] -= w * Av[i]; end; end; solve_columns!(b, st.S, (C.loc::Local).steps[t].Lx)
+    else; for q in eachindex(h); @views axpy!(y[q, t] - y[q, v], Y[:, q], b); end; end
+    @inbounds for a in B.on; u[a] += row_dot(st, a, b); end; @inbounds for a in eachindex(u); u[a] *= r[a]^2 / C.q[ou+a]; end
+    @inbounds for q in eachindex(h); e = 0.0; for (a, g) in K.g[q]; e += g * u[a]; end; h[q] = e; end; X = isempty(K.tiny) ? nothing : K.tiny[t]; X === nothing && return h
+    @inbounds for l in eachindex(X.s); X.s[l] = 0.0; end; @inbounds for q in eachindex(h); d = y[q, t] - y[q, v]; @simd for l in eachindex(X.s); X.s[l] += X.X[l, q] * d; end; end      # the capped limits: F = Fc + X'X
+    @inbounds for q in eachindex(h); e = 0.0; @simd for l in eachindex(X.s); e += X.X[l, q] * X.s[l]; end; h[q] += e; end; return h
 end
 
 "v <- (L L')^-1 v, by columns"
@@ -647,7 +701,7 @@ function precondition!(z, K::Cheap, C::Chain, R; start=false)
     end
     if B !== nothing
         lv(q, t) = level_at(lp, K.stores[q], t); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; l = lv(q, t); start || (B.y[q, t] = z[l]); B.b[q, t] = R[l] - c[q, t] + c[q, t == 1 ? T : t - 1]; end; end
-        correct!(B, nt); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; z[lv(q, t)] = B.y[q, t]; end; end
+        B.time[2] += @elapsed (isempty(B.h) ? correct!(B, nt) : correct!(B, K, C; start)); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; z[lv(q, t)] = B.y[q, t]; end; end
     end
     for t in worst, q in 1:ns; c[q, t] = z[level_at(lp, K.stores[q], t)] - z[level_at(lp, K.stores[q], t == T ? 1 : t + 1)]; end
     run_free(C.ntask, nw * n2 + T) do i, task
@@ -780,9 +834,9 @@ mutable struct CG
     gains::Vector{Float64}; its::Int; fails::Int
     time::Vector{Float64}                                 # seconds: set-up, products, preconditioner, rest (noise, test)
 end
-function CG(C::Chain, W, sys; tol=1.0, region=1, most=400, lag=3, fixed=0, zones=0, dense=48, tiny=false)
+function CG(C::Chain, W, sys; tol=1.0, region=1, most=400, lag=3, fixed=0, zones=0, dense=48, tiny=false, split=false, few=16, wide=WIDE)
     n, m = length(C.x), length(C.u); nw = length(W.a); z(k) = zeros(k)
-    C.loc isa Local || error("CG: a chain on a LocalPlan with followers anywhere"); return CG(Cheap(C, sys, region; zones, dense, tiny), C.pl, C.pl.year, tol, most, lag, fixed, copy(C.x), z(m + nw), z(m + nw), z(m + nw), z(m + nw), z(n), z(n), z(n), z(n), z(nw), z(nw),
+    C.loc isa Local || error("CG: a chain on a LocalPlan with followers anywhere"); return CG(Cheap(C, sys, region; zones, dense, tiny, split, few, wide), C.pl, C.pl.year, tol, most, lag, fixed, copy(C.x), z(m + nw), z(m + nw), z(m + nw), z(m + nw), z(n), z(n), z(n), z(n), z(nw), z(nw),
               zeros(nw == 0 ? 0 : length(sys.lines), nw == 0 ? 0 : C.loc.lp.T), Float64[], 0, 0, zeros(4))
 end
 
