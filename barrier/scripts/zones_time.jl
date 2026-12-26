@@ -19,6 +19,6 @@ function main(a)
         for j in circshift(1:n, i); back!(b); G.cg = S[j]; f = S[j].fails; GC.gc(false); ts[i, j] = @elapsed BR.step!(G); its[i, j] = S[j].its; ok[i, j] = G.last.ok; lost[i, j] = S[j].fails > f || abs(G.last.fix) > 1; coarse[:, j] .+= S[j].P.coarse.time; j == 1 && (after = keep()); end; back!(after)
     end
     for j in 1:n; p = S[j].time ./ N; q = coarse[:, j] ./ N; @printf("zones %3d few %2d most %3d forces %d: %3d vectors | iterations median %5.1f mean %5.1f largest %3d | %.2f s per round (error of the mean %.2f): set-up %.2f (coarse %.2f), products %.2f, preconditioner %.2f (coarse %.2f) | lost %d, accepted %d | %.2f GB\n", cases[j]..., S[j].P.coarse.r, median(its[:, j]), mean(its[:, j]), maximum(its[:, j]), mean(ts[:, j]), std(ts[:, j]) / sqrt(N), p[1], q[1], p[2], p[3], q[2], count(lost[:, j]), count(ok[:, j]), (Base.summarysize(S[j].P.coarse) + Base.summarysize(S[j].P.regions)) / 1e9); end; @printf("peak memory of the process %.1f GB\n", Sys.maxrss() / 1e9)
-    for j in 1:n; println("zones:few:most ", join(cases[j], ":"), " iterations: ", join(its[:, j], " "), " | seconds: ", join(round.(ts[:, j]; digits=2), " "), " | lost: ", join(findall(lost[:, j]), " ")); end
+    for j in 1:n; println("zones:few:most ", join(cases[j], ":"), " iterations: ", join(its[:, j], " "), " | seconds: ", join(round.(ts[:, j]; digits=2), " "), " | lost: ", join(findall(lost[:, j]), " "), " | steps with the full products in the last round: ", S[j].P.coarse.lost[3], " of ", lp.T); end
 end
 main(ARGS)

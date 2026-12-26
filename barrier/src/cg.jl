@@ -297,7 +297,7 @@ end
 # dense: blocks of at least so many stores are factored by `DenseRing`
 # tiny: see `Tiny`; with `like` as there. soft: its threshold by weight (`need`). more: see the struct
 # sums: the blocks' `DenseRing`s carry row sums, see there. zsums: the coarse chain is a `DenseRing` with row sums, however few its labels (split only). forces: its energies as changes of the limits that the labels ask for times the forces that are left on them, (gZ)'W U, in place of U'W U: gZ has a few numbers per label. The round-off is that
-# of (gZ)'W (gZ); a step where it is above 0.01 of some label's own energy (mean of the year, the bound of `even!`) has the full products
+# of (gZ)'W (gZ) and the error of the steps' answers; a step where either is above what `allowed` says for some label has the full products
 # split, few, wide: labels of the coarse space per block and zone (`split_labels`); the chain of so many labels or more is a `DenseRing`
 function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int), tiny=false, soft=false, split=false, few=16, wide=WIDE, sums=false, zsums=false, forces=false, more=Vector{Tuple{Int,Float64}}[])
     split && zones == 0 && error("split: zones > 0"); zsums && !split && error("zsums: split = true"); forces && !zsums && error("forces: zsums = true"); lp = C.loc.lp; st = lp.step; m0 = length(st.a0); ns = length(sys.lines); nodes = sort(unique(S.node for S in sys.lines)); parts = [[i] for i in eachindex(nodes)]
@@ -607,12 +607,12 @@ function setup!(B::Coarse, K::Cheap, C::Chain, walls)
         top = zeros(r); for q in 1:ns; top[B.zone[q]] = max(top[B.zone[q]], B.Z[q, t]); end; for q in 1:ns; B.Z[q, t] /= top[B.zone[q]]; end
     end
     ring = B.ring; apart = ring !== nothing && ring.sums; second(q, t, u) = apart ? B.Z[q, t] - B.Z[q, u] : B.Z[q, u]      # row sums: the second half of the columns are the differences of the weights, formed before any energy
-    byf = !isempty(B.users); own = zeros(byf ? r : 0); full = zeros(Bool, byf ? T : 0); owns!() = byf && (fill!(own, 0.0); for t in 1:T, q in 1:ns; own[B.zone[q]] += B.lam[q, t] * B.Z[q, t]^2 / T; end)
+    byf = !isempty(B.users); own = zeros(byf ? r : 0); full = zeros(Bool, byf ? T : 0); owns!() = byf && (e = zeros(T, r); for q in 1:ns, t in 1:T; e[t, B.zone[q]] += B.lam[q, t] * B.Z[q, t]^2; end; for j in 1:r; own[j] = median!(view(e, :, j)); end)
     of_steps(todo) = run_free(min(nt, length(todo)), length(todo)) do i_, z
         t = todo[i_]; u = t == T ? 1 : t + 1; ou = (t - 1) * lp.mx; V = K.V[z]; U = view(columns_of!(K, z, 2r), :, 1:2r); fill!(U, 0.0); Lx = (C.loc::Local).steps[t].Lx; Y = K.Y[t]; cr = weights(K, C, t); X = isempty(K.tiny) ? nothing : K.tiny[t]
         @inbounds for q in 1:ns, (a, g) in K.g[q]; U[a, B.zone[q]] += g * B.Z[q, t]; U[a, r+B.zone[q]] += g * second(q, t, u); end
         few_ = byf; if byf                                 # is the round-off of the forces small enough here
-            few_ = small_roundoff(U, B, cr, view(C.q, ou+1:ou+lp.mx), own); full[t] = !few_
+            few_ = small_roundoff(U, B, cr, view(C.q, ou+1:ou+lp.mx), own)
         end
         @inbounds for j0 in 0:NB:2r-1
             nj = min(NB, 2r - j0); fill!(V, 0.0)
@@ -632,8 +632,10 @@ function setup!(B::Coarse, K::Cheap, C::Chain, walls)
             end
         end
         if few_
-            E00, E11, E01 = energies(B, t); by_forces!(E00, E11, E01, U, B, cr, view(C.q, ou+1:ou+lp.mx), t, u, zeros(2r))
-        else
+            E00, E11, E01 = energies(B, t); by_forces!(E00, E11, E01, U, B, cr, view(C.q, ou+1:ou+lp.mx), t, u, zeros(2r)); few_ = same_energies(U, E00, E11, cr, view(C.q, ou+1:ou+lp.mx), own)
+        end
+        byf && (full[t] = !few_)
+        if !few_
             sw = length(V) >= lp.mx ? V : zeros(lp.mx); rr, qq = cr, C.q; @inbounds @simd for a in 1:lp.mx; sw[a] = rr[a] / sqrt(qq[ou+a]); end      # V is free here
             @inbounds for j in 1:2r; @simd ivdep for a in 1:lp.mx; U[a, j] *= sw[a]; end; end
             U0, U1 = view(U, :, 1:r), view(U, :, r+1:2r); E00, E11, E01 = energies(B, t); mul!(E00, U0', U0); mul!(E11, U1', U1); mul!(E01, U0', U1)
@@ -658,9 +660,15 @@ function setup!(B::Coarse, K::Cheap, C::Chain, walls)
     end
     B.lost[1] = factor_rows!(J.S, M, M, B.dropped, eachindex(J.t), B.row); return B
 end
-"is the round-off of (gZ)'W (gZ) at most 0.01 of the own energy of every label? U: the changes gZ and gD that the labels ask for, before the step answers"
+"the error allowed in an energy, in parts of the label's own (median of the year): over all r labels it adds up to half of the own energies at most"
+allowed(own) = min(0.01, 1 / 2length(own))
+"are the energies by the forces those of the changes themselves, U_j'W U_j, for every label? The difference shows the error of the answers, which the bound of `small_roundoff` does not hold (theory/NEXT_EXPERIMENTS.md, X44)"
+function same_energies(U, E00, E11, r, q, own)
+    n = length(own); @inbounds for j in 1:2n; e = 0.0; @simd for a in axes(U, 1); e += U[a, j]^2 * (r[a]^2 / q[a]); end; i = j > n ? j - n : j; abs(e - (j > n ? E11[i, i] : E00[i, i])) <= allowed(own) * own[i] || return false; end; return true
+end
+"is the round-off of (gZ)'W (gZ) `allowed` for every label (a step where it is not needs no try)? U: the changes gZ and gD that the labels ask for, before the step answers"
 function small_roundoff(U, B::Coarse, r, q, own)
-    n = B.r; @inbounds for j in 1:2n; e = 0.0; for (a, _) in B.users; e += U[a, j]^2 * r[a]^2 / q[a]; end; e * eps() / 2 <= 0.01 * own[j > n ? j - n : j] || return false; end; return true
+    n = B.r; @inbounds for j in 1:2n; e = 0.0; for (a, _) in B.users; e += U[a, j]^2 * r[a]^2 / q[a]; end; e * eps() / 2 <= allowed(own) * own[j > n ? j - n : j] || return false; end; return true
 end
 "the energies of step t by the forces, D = Z_t - Z_(t+1): E00 = U0'W gZ, E01 = U0'W gD, E11 = UD'W gD; U: the changes left after the step's answer, not weighted; limit after limit, row: work"
 function by_forces!(E00, E11, E01, U, B::Coarse, r, q, t, u, row)

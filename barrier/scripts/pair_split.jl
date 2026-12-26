@@ -29,6 +29,7 @@ function main(a)
     for j in 1:2; @printf("%s: iterations %d, accepted %d, |log factor| > 1 in %d (largest of the others %.3g), steps factored again per round %.1f, not finished %d in %d stretches, seconds %.1f; per accepted round %.2f iterations, %.3f s\n", ("off", "on")[j], sum(its[:, j]), count(ok[:, j]), count(>(1), abs.(wrong[:, j])), maximum(z -> z > 1 ? 0.0 : z, abs.(wrong[:, j])), steps[j] / N, count(!, fin[:, j]), stretches(fin[:, j]), sum(ts[:, j]), sum(its[:, j]) / count(ok[:, j]), sum(ts[:, j]) / count(ok[:, j])); end
     for j in 1:2; p = S[j].time ./ N; q = parts[5:6, j] ./ N; @printf("%s, seconds per round: set-up %.3f (of these the coarse space %.3f), products %.3f, preconditioner %.3f (of these the coarse space %.3f), noise and test %.3f; memory of the coarse space %.2f GB\n", ("off", "on")[j], p[1], q[1], p[2], p[3], q[2], p[4], Base.summarysize(S[j].P.coarse) / 1e9); end
     @printf("peak memory of the process %.1f GB\n", Sys.maxrss() / 1e9)
+    println("forces: steps with the full products in the last round: ", S[1].P.coarse.lost[3], " and ", S[2].P.coarse.lost[3], " of ", lp.T)
     println("starts from f in all: ", S[1].turns, " and ", S[2].turns)
     for j in 1:2; println(("off", "on")[j], " iterations: ", join(its[:, j], " ")); println(("off", "on")[j], " accepted: ", join(Int.(ok[:, j]), "")); end
 end
