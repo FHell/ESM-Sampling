@@ -8,7 +8,7 @@ archive = "/p/projects/coen/esm/archive/H79"
 reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
 question = "Do rounds and iterations stay bounded when both sizes are large and the capacities near-optimal? (X39)"
 design = "256 nodes x 2920 steps, capacities of H74, k 39, no skipping, 16 zones, split and all cures of the solver on; starts A and B, 2500 rounds, every 5th state."
-rules = "theory/NEXT_EXPERIMENTS.md, X39, fixed before the data; if the scan of the zones on the first state (first.sbatch) or the first rounds of A give a median above 120 iterations, A is stopped and the zones are settled first."
+rules = "theory/NEXT_EXPERIMENTS.md, X39, fixed before the data; if the scan of the zones on the first state (first.sbatch) or the first rounds of A give a median above 120 iterations, A is stopped and the zones are settled first. Decided once, at round 100 of A, from the median of the iterations of rounds 1 to 100 alone, before anyone looks at its scores; median and round are written here. If A is stopped its rounds do not count."
 list = "campaigns/H79/list.txt"
 create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H79; the problem file: fix_capacities.jl on the files of H74."
 submit = """first.sbatch (4166725) from a checkout at 22d2168. In the pinned code, J=hpc/jobs/cpu_array.sbatch L=campaigns/H79/list.txt:
