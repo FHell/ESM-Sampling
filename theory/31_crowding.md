@@ -1417,3 +1417,18 @@ $$E\Big[\sum_{b\ne a}\big(\zeta_b\sigma_b(1-C_{ab}^2)-\lambda_bu_b\big)\,r_b\Big
 **Fixed sets or not.** The condition at the walls is one for sets $N$ that are the same at every state. But the sets in all these tables are chosen state by state, and a problem wall $c$ matters only where $u_c$ is comparable with $u_a$. Cut $V$ off by $\chi(\ln(u_c/u_a))$, rising from 0 at $u_c=u_a$ to 1 at $u_c=Ku_a$. Along $V$ that ratio grows at the rate $1-\rho_c\ge0$ as long as $\rho_c\le1$, so for $V$ the cut-off only helps; the multiplier that takes over near the wall loses at most $1/\ln K$ of its gain. *This is an argument, not a proof:* the chosen sets must also stay good over the range of the cut-off, and the split parts of two multipliers differ. *Counted from now on, both:* fixed sets (no such wall at all), and sets that may change with the state (no such wall nearer than $20\,u_a$, loss at most $\frac13$).
 
 *Prediction* (same seven states, coupling and explained share at most 1): (25) at $1/\eta=12$ over all limits at most 6 at every state with changing sets, and at most 25 with fixed ones (60 %).
+
+**Result of (25), both conditions checked, largest value over all limits** (hourly run follows). These numbers replace those of (18), (22), (23) and (24):
+
+| last state of | limits | value above 10 at $1/\eta=12$ with the simple multiplier or none | $C$ at $1/\eta=12$: fixed sets / sets that may change | $C$ at $1/\eta=20$: greedy → best set (fixed or not) |
+|---|---|---|---|---|
+| A, 40 nodes, daily | 0.33 million | 39 | 2.5 / 2.5 | 3.6 → **2.3** |
+| B, 40 nodes, daily | 0.33 million | 21 | 3.0 / 3.0 | 4.6 → **3.0** |
+| A, 256 nodes, daily | 2.1 million | 259 | 8.5 / 8.2 | 6.3 → **6.2** |
+| B, 256 nodes, daily | 2.1 million | 231 | 5.9 / 5.5 | 8.0 → **5.5** |
+| A, 40 nodes, 3-hourly | 3.3 million | 44 | 4.4 / 4.3 | 14.0 → **4.1** |
+| B, 40 nodes, 3-hourly | 3.3 million | 32 | 19.6 / 4.6 | 12.3 → **3.2** |
+
+**(25): wrong for changing sets** (8.2 at one state, at most 6 was predicted), right so far for fixed ones.
+
+*What can be said.* (i) At $1/\eta=20$ every limit of all six states has $C_a\le6.2$ with fixed sets of at most 7 neighbours; the unproved argument about changing sets is not needed there. The price is $A=\Theta/\eta$, larger by $\frac{20}{12}$. (ii) *Growth is not excluded:* 5.5 and 6.2 at 256 nodes against 2.3 and 3.0 at 40. The number of limits that are bad for the simple multiplier grows like the number of nodes (6 to 11 times as many for 6.4 times the nodes) and hardly at all when the step is refined eightfold. So their share stays the same per node and year, and a maximum over more of them is larger. A slow growth of the maximum, like a logarithm, fits; two sizes with two states each cannot show it. (iii) The worst that is left are limits of moderate room (0.03 to 0.3 of the mean) with a factor of 3 to 15 and hardly any multiplier: branches of a dump, and levels of batteries. There $C_a\le\hat f_a$ is used as it stands.
