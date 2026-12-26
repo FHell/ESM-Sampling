@@ -1745,3 +1745,15 @@ The rule holds: `sums` is always on in `stage_c.jl` (it concerns blocks of 48 st
 | seconds per accepted round | 10.76; 9.49 (**0.88**, 1.05 allowed) | 3.20; 3.23 (**1.01**) |
 
 The rule holds: `zsums` is on in `stage_c.jl` wherever `split` is. *Predictions:* without at least 5 hourly and at least 10 daily: wrong (3 and 0); with at most 1 and none: right; the same iterations in ordinary rounds and the seconds: right.
+
+**X44**, a cheaper set-up of the same chain (`forces`; no cure, but it builds on `zsums`). The energies Z'FZ of a step are the changes Z asks for times the forces that are left on them after the step's answer, (gZ)'W U, in place of U'W U: gZ has a few numbers per label, U one per limit. In exact arithmetic both are the same. Every step compares the two for each label alone, U_j'W U_j against (gZ_j)'W U_j; where they differ by more than 1/(2r) of the label's own energy (r labels, median of the year; at most 0.01), it has the full products. This check is the theory session's (theory/NEXT_EXPERIMENTS.md, X44): the bound eps/2 (gZ)'W(gZ) used first does not hold the error of the step's answer. Only the preconditioner depends on it, not the law. Paired test (H81), without; with:
+
+| | 256 nodes × 3 h, `first`, 20 rounds, 64 zones | the same from round 119 of X39 | 40 nodes hourly, 50 rounds | 1 730 nodes daily, 50 rounds |
+|---|---|---|---|---|
+| lost rounds | 0; 0 | 0; 0 | 0; 0 | 0; 0 |
+| iterations per round | 109.9; 109.8 | 86.8; 86.8 | 73.9; 74.0 | 18.9; 18.9 |
+| seconds per round | 13.65; 12.76 (**0.93**) | 11.72; 10.68 (**0.91**) | 6.07; 6.02 (**0.99**) | 2.92; 2.90 (**0.99**) |
+| set-up of the chain, seconds | 3.14; 2.29 | 3.22; 2.20 | 0.34; 0.29 | 0.30; 0.26 |
+| steps with the full products, last round | 1 155 of 2 920 | 705 of 2 920 | 325 of 8 760 | 19 of 365 |
+
+The rule holds: `forces` is on in `stage_c.jl` wherever `split` is. The zones stay as X39b chose them: the two states together take 23.4 s with 64 zones, 27.7 with 128, 49.7 with 256 (`forces` on in all). The time per round of 128 zones is now the set-up (5 s, half of it for the steps that fall back) and the solves with the larger chain. *Predictions* (theory session): rule met: right; iterations within 1 %: right; 128 zones faster than 64: wrong; 256 not faster than 128: right.
