@@ -1,6 +1,6 @@
 # theory/31 par. 31.28: the local constant of Prop. 67 at saved states of the real system, every limit, no names. Metric M = sum theta''(u_a) n_a n_a', theta'' = 1/(mean u_a x u_a); for a limit on one coordinate that couples steps
 # theta'' = 1/(r u (1 + (u/r)^3)) + floor/r^2, r^2 = 3 Var(change of that coordinate per step); floor=1e-10: without it the shift of a large reservoir is lost in round-off. c_a = g (2 th d/u - l) + ..., d = n' M^-1 n, l = L u_a; C_a = (1 - 3 c + 9/5.5 price) min(d / u^2, pi / (u^2 theta'')), pi = 1 / (1 + (u/r)^2) for the limits with an r, else 1. The saved states are single precision: a room is good to about half a unit in the last place of the largest level, 0.03 to 0.25 MW; in large systems a few come out negative. Diagonal of the inverse: blocks of two steps (k, T + 1 - k), so the closed year is a chain.
-#   julia --project=. -t 4 theory/scripts/check_local_constant.jl PROBLEM.jls STATES.f32 [states=4 | at=0.5: one state | final=RUN.jls: its last state in double precision] [worst=50] [rule=all | best] [hold=1: with rule=best, limits that are held but not split off] [prices=1: stop after the line on prices (Prop. 77)] [weights=0: weight 1 for every limit] [test=1: against plain solves]        40 nodes: 1 min per state
+#   julia --project=. -t 4 theory/scripts/check_local_constant.jl PROBLEM.jls STATES.f32 [states=4 | at=0.5: one state | final=RUN.jls: its last state in double precision] [worst=50] [rule=all | best] [hold=1: with rule=best, limits that are held but not split off] [why=3: how many of the weakest limits are taken apart] [prices=1: stop after the line on prices (Prop. 77)] [weights=0: weight 1 for every limit] [test=1: against plain solves]        40 nodes: 1 min per state
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, Statistics, LinearAlgebra, Printf, SparseArrays; const BR = Barrier; BLAS.set_num_threads(Threads.nthreads())
 opt(k, v) = (z = filter(startswith(k * "="), ARGS); isempty(z) ? v : parse(typeof(v), split(z[1], "=")[2]))
 haskey_(k) = any(startswith(k * "="), ARGS)
@@ -18,7 +18,7 @@ function nearest(a::Int, z::Vector{Float64}, F, At, u, th, ze, dd, c, Fc, all_, 
                 elseif !isempty(N1)
                     B1 = B[:, [findfirst(==(b), N) for b in N1]]; K1 = B1[N1, :]; G1 = Matrix(B1 / cholesky(Symmetric((K1 .+ K1') ./ 2 .+ 1e-12 .* Diagonal(diag(K1)))))
                     t1 = t .- G1 * t[N1]; s1 = max(t1[a], s); ex1 = abs.(G1) * u[N1] ./ u; end
-                w = ze .* th .* abs.(tN) .* abs.(t1) ./ s; w[N] .= 0; push!(path, ((1 - X) / sqrt(s1 / s), ex1[a], length(N), s1 / u[a]^2, dot(w, ex1), length(N1))); end
+                w = ze .* th .* abs.(tN) .* abs.(t1) ./ s; w[N] .= 0; push!(path, ((1 - X) / sqrt(s1 / s), ex1[a], length(N), s1 / u[a]^2, dot(w, ex1), length(N1), copy(N))); end
         end; (it == (all_ ? 6 : 12) || (path === nothing ? !all_ && out[1] <= 10 : it == 6 || maximum(q -> q[2] <= 1 ? q[1] : -9.0, path) >= 0.9)) && break
         push = u[a] .* abs.(tN) ./ (s .* u); push[a] = 0; push[N] .= 0; new = all_ ? findall(>(0.5), push) : [argmax(push)]; push[new[1:min(1, end)]] == [] && break; !all_ && push[new[1]] <= (path === nothing ? 0.5 : 0.02) && break
         length(N) + length(new) > 60 && (new = new[partialsortperm(-push[new], 1:60-length(N))]); isempty(new) && break
@@ -26,6 +26,13 @@ function nearest(a::Int, z::Vector{Float64}, F, At, u, th, ze, dd, c, Fc, all_, 
         tN = t .- G * t[N]; dN = max.(dd .- vec(sum(G .* B, dims=2)), 1e-14 .* dd); s = dN[a]
     end
     return out
+end
+"What X_a consists of with the set N held: price part, own barrier's part, every other limit's push, and the root of the sum of squares of Prop. 78"
+function parts(a::Int, z::Vector{Float64}, N, F, At, u, th, ze, dd, c, Fc)
+    t = At' * z; tN = t; dN = dd; cost = dot(z, c)
+    if !isempty(N); B = At' * (F \ Matrix(At[:, N])); K = B[N, :]; G = Matrix(B / cholesky(Symmetric((K .+ K') ./ 2 .+ 1e-12 .* Diagonal(diag(K))))); tN = t .- G * t[N]; dN = max.(dd .- vec(sum(G .* B, dims=2)), 1e-14 .* dd); cost -= dot(G[a, :], At[:, N]' * Fc); end
+    s = dN[a]; c2 = min.(tN .^ 2 ./ (s .* dN), 1.0); r = tN .* u[a] ./ (s .* u); w = ze .* th .* dN .* (1 .- c2); w[N] .= 0; w[a] = 0
+    return -u[a] * cost / s, w .* r, r, sqrt(sum(ze .* w .* r .^ 2))
 end
 "diagonal of A M^-1 A' for the rows of A' = At: M block tridiagonal in the blocks `of` (block of each coordinate)"
 function leverages(M, At, of)
@@ -68,10 +75,13 @@ function main(fp, fx, ns, nw)
         h = 1:min(50, nw); bt = min.(val, C[W]); @printf("   the first 50 alone: own part %.1f, explained %.2f, coupling %.2f, in N %d | all %d, the better of simple multiplier and own part: largest %.1f, above 10: %d, above 20: %d; explained share where the own part is used: %.2f\n", maximum(val[h]), maximum(q[2] for q in Q[h]), maximum(q[3] for q in Q[h]), maximum(nn[h]), nw, maximum(bt), count(>(10), bt), count(>(20), bt), maximum([Q[i][2] for i in 1:nw if val[i] < C[W[i]]]; init=0.0))
         # rule=best: strength = gain / sqrt(price) of the best multiplier, the factor alpha free: the simple one (c / sigma), or nearest first with 0 to 6 limits in N and an explained share of at most 1. Value at 1/eta: (1 - strength^2 / 4 eta) x factor, at least 0
         if any(==("rule=best"), ARGS)
-            st_ = zeros(nw); wh = Vector{Tuple{Int,Float64,Float64,Int}}(undef, nw); fa = zeros(nw)
-            for (i, a) in enumerate(W); path = []; nearest(a, ZW[:, i], F, At, u, th, ze, dd, c, Fc, false, path, any(==("hold=1"), ARGS)); st_[i] = cc[a] / sqrt(pr[a]); wh[i] = (-1, 0.0, 0.0, 0); fa[i] = pay[a]; for q in path; q[2] <= 1 && q[1] > st_[i] && (st_[i] = q[1]; wh[i] = (q[3], q[2], q[5], q[6]); fa[i] = q[4]); end; end
+            st_ = zeros(nw); wh = Vector{Tuple{Int,Float64,Float64,Int}}(undef, nw); fa = zeros(nw); Nb = fill(Int[], nw)
+            for (i, a) in enumerate(W); path = []; nearest(a, ZW[:, i], F, At, u, th, ze, dd, c, Fc, false, path, any(==("hold=1"), ARGS)); st_[i] = cc[a] / sqrt(pr[a]); wh[i] = (-1, 0.0, 0.0, 0); fa[i] = pay[a]; for q in path; q[2] <= 1 && q[1] > st_[i] && (st_[i] = q[1]; wh[i] = (q[3], q[2], q[5], q[6]); fa[i] = q[4]; Nb[i] = q[7]); end; end
             v_(e) = maximum(max.(0, 1 .- max.(st_, 0) .^ 2 .* e ./ 4) .* fa); @printf("   best multiplier for each of the %d: weakest strength %.2f, below 0.58: %d, below 0.85: %d | C at 1/eta = 5.5: %.1f, 8: %.1f, 12: %.1f, 20: %.1f | taken: simple %d, N of 0: %d, 1: %d, 2: %d, more: %d | held but not all split off: %d | explained at most %.2f, coupling at most %.2f\n", nw, minimum(st_), count(<(0.58), st_), count(<(0.85), st_), v_(5.5), v_(8), v_(12), v_(20), [count(q -> q[1] == j, wh) for j in -1:2]..., count(q -> q[1] > 2, wh), count(q -> q[1] > q[4], wh), maximum(q[2] for q in wh), maximum(q[3] for q in wh))
-            for i in sortperm(st_)[1:3]; a = W[i]; @printf("     weakest: %-18s step %4d: room / mean %.1e, leverage %.2f, C %.1f, strength %.2f with %s, factor %.1f\n", kd[a], st[a], u[a] / mu[a], sg[a], C[a], st_[i], wh[i][1] < 0 ? "the simple one" : "$(wh[i][1]) held, $(wh[i][4]) of them split off", fa[i]); end
+            for i in sortperm(st_)[1:min(opt("why", 3), nw)]; a = W[i]; @printf("     weakest: %-18s step %4d: room / mean %.1e, leverage %.2f, C %.1f, strength %.2f with %s, factor %.1f\n", kd[a], st[a], u[a] / mu[a], sg[a], C[a], st_[i], wh[i][1] < 0 ? "the simple one" : "$(wh[i][1]) held, $(wh[i][4]) of them split off", fa[i])
+                pr_, pu, r_, ms = parts(a, ZW[:, i], Nb[i], F, At, u, th, ze, dd, c, Fc); pp_ = sortperm(-abs.(pu))[1:4]
+                @printf("        X = %.2f = prices %+.2f, pushes %+.2f (%d limits above 0.005; without the four largest %+.2f); against the root of the sum of squares %.2f: %.1f times | %s\n", pr_ + sum(pu), pr_, sum(pu), count(>(0.005), abs.(pu)), sum(pu) - sum(pu[pp_]), ms, (pr_ + sum(pu)) / ms, join([@sprintf("%s step %d: %+.2f, rate %.2f, room %.1f times", kd[b], st[b], pu[b], r_[b], u[b] / u[a]) for b in pp_], "; "))
+            end
         end
         for i in sortperm(bt; rev=true)[1:3]; a = W[i]; q = Q[i]; @printf("     %-18s step %3d: room / mean %.1e, leverage %.2f, C %.1f, own part %.1f (X %.2f, factor %.1f), explained %.2f, N: %s\n", kd[a], st[a], u[a] / mu[a], sg[a], C[a], q[1], q[5], q[6], q[2], join(["$(kd[b]) $(st[b]) ($(round(u[b] / u[a], sigdigits=2)))" for b in q[4][1:min(6, end)]], ", ")); end
     end; close(io)
