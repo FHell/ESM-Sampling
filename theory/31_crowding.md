@@ -1365,3 +1365,20 @@ $$E\Big[\sum_{b\ne a}\big(\zeta_b\sigma_b(1-C_{ab}^2)-\lambda_bu_b\big)\,r_b\Big
 *Proof.* Insert $\tau_{ab}=C_{ab}\sqrt{\tau_{aa}\tau_{bb}}$. Last: $\sigma_b\rho_b^2=(\theta_b''u_b^2\rho_b^2)f_b$ and $\sum\theta_b''u_b^2\rho_b^2=1/f_a$. $\square$
 
 *What the two say together.* Let $z_a=X_a/S_a$ with $S_a^2=\sum_b\zeta_b^2\sigma_b(1-C_{ab}^2)\rho_b^2$: a centred variable over its natural size. If $|z_a|\le L$, limit $a$ can be bad ($X_a\ge\varepsilon$) only if some limit outside $N$ has $f_b\ge(\varepsilon/L\bar\zeta)^2f_a$, so only limits with a comparable or larger factor matter. One with $f_b\ge C_{ab}^2f_a$ can be split off at an explained share of at most 1; the others can only be held. **So the right order is by the factor $f$, not by the room,** and the expected loss is a power of $L$, with $L$ logarithmic in the number of limits, if $z_a$ has exponential tails. *Open:* those tails; and several limits in $N$ at once. At 40 nodes (A, daily) the four weakest limits have $z=0.9$, $1.8$, $1.1$, $0.3$. *Prediction for the 15 weakest limits at each of the four larger states, not looked at yet:* (21) all $|z_a|\le5$, median below 2 (75 %).
+
+*Result of (20), 3-hourly steps:* $Q_5=63$ (A) and $29$ (B); so **(20) is wrong in its first half too**, narrowly. Where the factor is above 50 the price part is at most 0.30.
+
+*Result of (21):*
+
+| 15 weakest limits at | median of $\lvert z_a\rvert$ | largest | above 5 |
+|---|---|---|---|
+| A, 256 nodes, daily | 0.5 | 1.9 | 0 |
+| B, 256 nodes, daily | 0.7 | 2.0 | 0 |
+| A, 40 nodes, 3-hourly | 1.1 | 9.8 | 2 |
+| B, 40 nodes, 3-hourly | 2.0 | 9.6 | 2 |
+
+**(21) is wrong:** at daily steps the sum behaves like a centred variable of its natural size, at 3-hourly steps 4 of 30 are above 5. Those have a small $S_a$ (0.03 to 0.07) and hundreds of pushes below 0.005 that all point the same way, 0.2 to 0.4 together. Such a state is allowed: Prop. 78 is a mean over all states, and it holds neither at a given state nor given that $a$ is near its limit, where the wall term enters. The sums themselves stay moderate.
+
+*What weakens the rest:* a price part of 0.3 to 1.0 with battery levels 10 to 100 times farther than $a$ (256 nodes, all of the first seven but one), and a *much* nearer branch of the same dump (0.1 to 0.3 times the room of $a$, rate 5 to 8) that the greedy rule did not use well.
+
+*Fourth rule, fixed now:* the condition only needs *some* good $N$ to exist. For every limit with strength below 0.9: all sets of at most 4 out of the up to 7 limits the greedy rule meets, all of $N$ held, any part of it split off, explained share at most 1; for $C$ the smallest value over all these multipliers, "none" ($C_a\le\hat f_a$) included. *Seen so far:* only A, 40 nodes, daily, 20 worst: weakest 0.60 instead of 0.59. *Prediction for the four larger states:* (22) weakest strength at least 0.5 and $C\le5$ at $1/\eta=12$ in all four (55 %).

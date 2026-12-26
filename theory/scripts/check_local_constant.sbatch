@@ -21,4 +21,4 @@ case $SLURM_ARRAY_TASK_ID in
   7) P=$R/H69/input/fixed_40_t1.jls; X=$(ls $R/H71/H71-t1-4165167_1/snapshot_C_A_k38*n40_t1.states.f32 | head -1);;
 esac
 G=${X/snapshot_/}; G=${G/.states.f32/.jls}; echo "$P $X $G"; git log --oneline -1; ls -la $G
-julia --startup-file=no --project=. -t 32 theory/scripts/check_local_constant.jl $P $X final=$G its=120 worst=${WORST:-300} rule=best hold=${HOLD:-0} prices=${PRICES:-0} why=${WHY:-12}
+julia --startup-file=no --project=. -t 32 theory/scripts/check_local_constant.jl $P $X final=$G its=120 worst=${WORST:-300} rule=best hold=${HOLD:-0} prices=${PRICES:-0} why=${WHY:-12} subsets=${SUBSETS:-0}

@@ -1,11 +1,11 @@
 # theory/31 par. 31.28: the local constant of Prop. 67 at saved states of the real system, every limit, no names. Metric M = sum theta''(u_a) n_a n_a', theta'' = 1/(mean u_a x u_a); for a limit on one coordinate that couples steps
 # theta'' = 1/(r u (1 + (u/r)^3)) + floor/r^2, r^2 = 3 Var(change of that coordinate per step); floor=1e-10: without it the shift of a large reservoir is lost in round-off. c_a = g (2 th d/u - l) + ..., d = n' M^-1 n, l = L u_a; C_a = (1 - 3 c + 9/5.5 price) min(d / u^2, pi / (u^2 theta'')), pi = 1 / (1 + (u/r)^2) for the limits with an r, else 1. The saved states are single precision: a room is good to about half a unit in the last place of the largest level, 0.03 to 0.25 MW; in large systems a few come out negative. Diagonal of the inverse: blocks of two steps (k, T + 1 - k), so the closed year is a chain.
-#   julia --project=. -t 4 theory/scripts/check_local_constant.jl PROBLEM.jls STATES.f32 [states=4 | at=0.5: one state | final=RUN.jls: its last state in double precision] [worst=50] [rule=all | best] [hold=1: with rule=best, limits that are held but not split off] [why=3: how many of the weakest limits are taken apart] [prices=1: stop after the line on prices (Prop. 77)] [weights=0: weight 1 for every limit] [test=1: against plain solves]        40 nodes: 1 min per state
+#   julia --project=. -t 4 theory/scripts/check_local_constant.jl PROBLEM.jls STATES.f32 [states=4 | at=0.5: one state | final=RUN.jls: its last state in double precision] [worst=50] [rule=all | best] [hold=1: with rule=best, limits that are held but not split off] [why=3: how many of the weakest limits are taken apart] [subsets=1: with rule=best hold=1, for the weak ones every set of at most 4 of 7 candidates] [prices=1: stop after the line on prices (Prop. 77)] [weights=0: weight 1 for every limit] [test=1: against plain solves]        40 nodes: 1 min per state
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, Statistics, LinearAlgebra, Printf, SparseArrays; const BR = Barrier; BLAS.set_num_threads(Threads.nthreads())
 opt(k, v) = (z = filter(startswith(k * "="), ARGS); isempty(z) ? v : parse(typeof(v), split(z[1], "=")[2]))
 haskey_(k) = any(startswith(k * "="), ARGS)
 "Prop. 73 for limit a. rule=all: N(a) = every b that the motion changes by more than half of u_b, until none is left; rule=one: only the one changed most, and none once the own part's value is at most 10. Returns own part's value, explained share, coupling, N, X, factor"
-function nearest(a::Int, z::Vector{Float64}, F, At, u, th, ze, dd, c, Fc, all_, path=nothing, hold=false)
+function nearest(a::Int, z::Vector{Float64}, F, At, u, th, ze, dd, c, Fc, all_, path=nothing, hold=false, long=false)
     N = Int[]; t::Vector{Float64} = At' * z; B = zeros(length(u), 0); G = zeros(length(u), 0); s = dd[a]; tN = t; dN = dd; out = (0.0, 0.0, 0.0, N, 0.0, 0.0)
     for it in 0:(all_ ? 6 : 12)
         cost = dot(z, c) - (isempty(N) ? 0.0 : dot(G[a, :], At[:, N]' * Fc)); ex = isempty(N) ? zero(u) : abs.(G) * u[N] ./ u
@@ -19,7 +19,7 @@ function nearest(a::Int, z::Vector{Float64}, F, At, u, th, ze, dd, c, Fc, all_, 
                     B1 = B[:, [findfirst(==(b), N) for b in N1]]; K1 = B1[N1, :]; G1 = Matrix(B1 / cholesky(Symmetric((K1 .+ K1') ./ 2 .+ 1e-12 .* Diagonal(diag(K1)))))
                     t1 = t .- G1 * t[N1]; s1 = max(t1[a], s); ex1 = abs.(G1) * u[N1] ./ u; end
                 w = ze .* th .* abs.(tN) .* abs.(t1) ./ s; w[N] .= 0; push!(path, ((1 - X) / sqrt(s1 / s), ex1[a], length(N), s1 / u[a]^2, dot(w, ex1), length(N1), copy(N))); end
-        end; (it == (all_ ? 6 : 12) || (path === nothing ? !all_ && out[1] <= 10 : it == 6 || maximum(q -> q[2] <= 1 ? q[1] : -9.0, path) >= 0.9)) && break
+        end; (it == (all_ ? 6 : 12) || (path === nothing ? !all_ && out[1] <= 10 : it == 7 || !long && (it == 6 || maximum(q -> q[2] <= 1 ? q[1] : -9.0, path) >= 0.9))) && break
         push = u[a] .* abs.(tN) ./ (s .* u); push[a] = 0; push[N] .= 0; new = all_ ? findall(>(0.5), push) : [argmax(push)]; push[new[1:min(1, end)]] == [] && break; !all_ && push[new[1]] <= (path === nothing ? 0.5 : 0.02) && break
         length(N) + length(new) > 60 && (new = new[partialsortperm(-push[new], 1:60-length(N))]); isempty(new) && break
         B = hcat(B, At' * (F \ Matrix(At[:, new]))); append!(N, new); K = B[N, :]; G = Matrix(B / cholesky(Symmetric((K .+ K') ./ 2 .+ 1e-12 .* Diagonal(diag(K)))))      # G[c, b]: regression of n_c on N
@@ -33,6 +33,22 @@ function parts(a::Int, z::Vector{Float64}, N, F, At, u, th, ze, dd, c, Fc)
     if !isempty(N); B = At' * (F \ Matrix(At[:, N])); K = B[N, :]; G = Matrix(B / cholesky(Symmetric((K .+ K') ./ 2 .+ 1e-12 .* Diagonal(diag(K))))); tN = t .- G * t[N]; dN = max.(dd .- vec(sum(G .* B, dims=2)), 1e-14 .* dd); cost -= dot(G[a, :], At[:, N]' * Fc); end
     s = dN[a]; c2 = min.(tN .^ 2 ./ (s .* dN), 1.0); r = tN .* u[a] ./ (s .* u); w = ze .* th .* dN .* (1 .- c2); w[N] .= 0; w[a] = 0
     return -u[a] * cost / s, w .* r, r, sqrt(sum(ze .* w .* r .^ 2))
+end
+const ETA = (5.5, 8, 12, 20)
+"The best of all sets N of at most `most` limits out of the candidates `cand`, all of N held, any part N1 of it split off (Prop. 75), explained share at most 1. Returns (strength, explained share, number held, factor, 0, number split off, N) and lowers `val`, the smallest value at each 1/eta over all multipliers"
+function subsets(a::Int, z::Vector{Float64}, cand, F, At, u, th, ze, dd, c, Fc, val; most=4)
+    k = length(cand); t::Vector{Float64} = At' * z; Bc = At' * (F \ Matrix(At[:, cand])); Kc = Bc[cand, :]; Kc = (Kc .+ Kc') ./ 2 .+ 1e-12 .* Diagonal(diag(Kc)); tc = t[cand]; pc = At[:, cand]' * Fc; c0 = dot(z, c); best = (-9.0, 0.0, 0, 0.0, 0.0, 0, Int[])
+    for bits in 0:(2^k-1); count_ones(bits) <= most || continue
+        j = [i for i in 1:k if bits >> (i - 1) & 1 == 1]; N = cand[j]; g = isempty(j) ? zeros(0) : cholesky(Symmetric(Kc[j, j])) \ tc[j]; s = dd[a] - (isempty(j) ? 0.0 : dot(g, tc[j])); s > 1e-10 * dd[a] || continue
+        tN = t; dN = dd; if !isempty(j); tN = t .- Bc[:, j] * g; H = Bc[:, j] / cholesky(Symmetric(Kc[j, j])).U; dN = max.(dd .- vec(sum(abs2, H, dims=2)), 1e-14 .* dd); end
+        X = -u[a] * (c0 - (isempty(j) ? 0.0 : dot(g, pc[j]))) / s; inN = falses(k); inN[j] .= true
+        @inbounds for b in eachindex(u); b == a && continue; X += ze[b] * th[b] * (dN[b] - min(tN[b]^2 / s, dN[b])) * tN[b] * u[a] / (s * u[b]); end
+        for i in j; b = cand[i]; X -= ze[b] * th[b] * (dN[b] - min(tN[b]^2 / s, dN[b])) * tN[b] * u[a] / (s * u[b]); end                      # the held ones do not count
+        for b1 in 0:(2^length(j)-1)
+            q = [j[i] for i in eachindex(j) if b1 >> (i - 1) & 1 == 1]; g1 = isempty(q) ? zeros(0) : cholesky(Symmetric(Kc[q, q])) \ tc[q]; ex = isempty(q) ? 0.0 : dot(abs.(g1), u[cand[q]]) / u[a]; ex <= 1 || continue
+            s1 = max(dd[a] - (isempty(q) ? 0.0 : dot(g1, tc[q])), s); v = (1 - X) / sqrt(s1 / s); for (y, e) in enumerate(ETA); val[y] = min(val[y], max(0, 1 - max(v, 0)^2 * e / 4) * s1 / u[a]^2); end; v > best[1] && (best = (v, ex, length(j), s1 / u[a]^2, 0.0, length(q), N)); end
+    end
+    return best
 end
 "diagonal of A M^-1 A' for the rows of A' = At: M block tridiagonal in the blocks `of` (block of each coordinate)"
 function leverages(M, At, of)
@@ -77,10 +93,18 @@ function main(fp, fx, ns, nw)
         if any(==("rule=best"), ARGS)
             st_ = zeros(nw); wh = Vector{Tuple{Int,Float64,Float64,Int}}(undef, nw); fa = zeros(nw); Nb = fill(Int[], nw)
             for (i, a) in enumerate(W); path = []; nearest(a, ZW[:, i], F, At, u, th, ze, dd, c, Fc, false, path, any(==("hold=1"), ARGS)); st_[i] = cc[a] / sqrt(pr[a]); wh[i] = (-1, 0.0, 0.0, 0); fa[i] = pay[a]; for q in path; q[2] <= 1 && q[1] > st_[i] && (st_[i] = q[1]; wh[i] = (q[3], q[2], q[5], q[6]); fa[i] = q[4]; Nb[i] = q[7]); end; end
+            if opt("subsets", 0) == 1                              # the weak ones again: every set of at most 4 of the (up to 7) limits the greedy rule came across
+                show_(l) = @printf("   %s: weakest strength %.2f, below 0.58: %d, below 0.85: %d | C at 1/eta = 5.5: %.1f, 8: %.1f, 12: %.1f, 20: %.1f\n", l, minimum(st_), count(<(0.58), st_), count(<(0.85), st_), [maximum(max.(0, 1 .- max.(st_, 0) .^ 2 .* e ./ 4) .* fa) for e in (5.5, 8, 12, 20)]...); show_("greedy choice of N")
+                wk = findall(<(0.9), st_); new_ = Vector{Any}(undef, length(wk)); vb = [min(pay[W[i]], max(0, 1 - max(st_[i], 0)^2 * e / 4) * fa[i]) for i in 1:nw, e in ETA]; b0 = BLAS.get_num_threads(); BLAS.set_num_threads(1)
+                Threads.@threads for q in eachindex(wk); i = wk[q]; a = W[i]; path = []; nearest(a, ZW[:, i], F, At, u, th, ze, dd, c, Fc, false, path, true, true); new_[q] = subsets(a, ZW[:, i], path[end][7], F, At, u, th, ze, dd, c, Fc, @view(vb[i, :])); end; BLAS.set_num_threads(b0)
+                for (q, i) in enumerate(wk); v = new_[q]; v[1] > st_[i] && (st_[i] = v[1]; wh[i] = (v[3], v[2], v[5], v[6]); fa[i] = v[4]; Nb[i] = v[7]); end; show_("best subset")
+                @printf("   smallest value over all multipliers, none included: C at 1/eta = 5.5: %.1f, 8: %.1f, 12: %.1f, 20: %.1f\n", maximum(vb, dims=1)...)
+            end
             v_(e) = maximum(max.(0, 1 .- max.(st_, 0) .^ 2 .* e ./ 4) .* fa); @printf("   best multiplier for each of the %d: weakest strength %.2f, below 0.58: %d, below 0.85: %d | C at 1/eta = 5.5: %.1f, 8: %.1f, 12: %.1f, 20: %.1f | taken: simple %d, N of 0: %d, 1: %d, 2: %d, more: %d | held but not all split off: %d | explained at most %.2f, coupling at most %.2f\n", nw, minimum(st_), count(<(0.58), st_), count(<(0.85), st_), v_(5.5), v_(8), v_(12), v_(20), [count(q -> q[1] == j, wh) for j in -1:2]..., count(q -> q[1] > 2, wh), count(q -> q[1] > q[4], wh), maximum(q[2] for q in wh), maximum(q[3] for q in wh))
             for i in sortperm(st_)[1:min(opt("why", 3), nw)]; a = W[i]; @printf("     weakest: %-18s step %4d: room / mean %.1e, leverage %.2f, C %.1f, strength %.2f with %s, factor %.1f\n", kd[a], st[a], u[a] / mu[a], sg[a], C[a], st_[i], wh[i][1] < 0 ? "the simple one" : "$(wh[i][1]) held, $(wh[i][4]) of them split off", fa[i])
                 pr_, pu, r_, ms = parts(a, ZW[:, i], Nb[i], F, At, u, th, ze, dd, c, Fc); pp_ = sortperm(-abs.(pu))[1:4]
                 @printf("        X = %.2f = prices %+.2f, pushes %+.2f (%d limits above 0.005; without the four largest %+.2f); against the root of the sum of squares %.2f: %.1f times | %s\n", pr_ + sum(pu), pr_, sum(pu), count(>(0.005), abs.(pu)), sum(pu) - sum(pu[pp_]), ms, (pr_ + sum(pu)) / ms, join([@sprintf("%s step %d: %+.2f, rate %.2f, room %.1f times", kd[b], st[b], pu[b], r_[b], u[b] / u[a]) for b in pp_], "; "))
+                if abs(pr_ + sum(pu)) > 4ms; h_ = Dict{String,Vector{Float64}}(); for b in 1:mm; v = get!(h_, kd[b], zeros(3)); v[1] += pu[b]; v[2] += abs(pu[b]); v[3] += abs(pu[b]) > 1e-5; end; ks_ = sort(collect(h_), by=x -> -x[2][2])[1:6]; @printf("        by kind (sum, sum of sizes, number above 1e-5): %s\n", join([@sprintf("%s %+.2f, %.2f, %d", k_, v_1...) for (k_, v_1) in ks_], "; ")); end
             end
         end
         for i in sortperm(bt; rev=true)[1:3]; a = W[i]; q = Q[i]; @printf("     %-18s step %3d: room / mean %.1e, leverage %.2f, C %.1f, own part %.1f (X %.2f, factor %.1f), explained %.2f, N: %s\n", kd[a], st[a], u[a] / mu[a], sg[a], C[a], q[1], q[5], q[6], q[2], join(["$(kd[b]) $(st[b]) ($(round(u[b] / u[a], sigdigits=2)))" for b in q[4][1:min(6, end)]], ", ")); end
