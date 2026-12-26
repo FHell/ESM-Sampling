@@ -1673,4 +1673,5 @@ Fixed by the theory session (theory/NEXT_EXPERIMENTS.md, X34, "Next, fixed befor
 - *Rounds:* refused 0.096 (A) and 0.079 (B); after a refusal 0.142 ± 0.019 and 0.107 ± 0.019, so k stays.
 - *Time per round:* A 28.8 s with 276 iterations and 155 GB; B 3.14 s with 29 iterations and 31 GB (groups of 256, 16 zones, `tiny=on`). B: 44 minutes for the start, 2.2 hours for the rounds, on 32 cores.
 - *Predictions* (theory session): 90 % quantile 25 to 40 rounds: right (26.4). Iterations 50 to 75: wrong for A (276), better for B (29).
+- *Checked by the theory session* with other estimators (theory/scripts/check_x29.jl; X29 in theory/NEXT_EXPERIMENTS.md): ratio 1.34 and 1.27, distances between the starts as expected by chance. Three sizes cannot tell a logarithm from a power of about 0.09; up to N = T = 10 000 that power would add a factor of about 1.6.
 - **Not shown by this:** steps finer than a day at this size, moving capacities at this size, other weather years.
