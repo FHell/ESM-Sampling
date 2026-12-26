@@ -1318,3 +1318,21 @@ $$\mathbb E\,(p_a^{\rm v})^2(1-X_a^N)=-2\,\mathbb E\,p_a^{\rm v}\Big(\hat h^{\rm
 *Proof.* The divergence does not see the split, so the gain is that of Prop. 73. $n_{\rm v}^\top DV/u_a$ has the norms $|n_{\rm v}|_\tau=(\tau^{N_1}_{aa})^{1/2}$ and $|V|_M/u_a=(\tau^N_{aa})^{-1/2}$. $V(\gamma^{(a)})$ as there, with $n_c^\top\tau n_{\rm v}=\tau^{N_1}_{ac}$ for one of the two factors. For $N_1=\emptyset$ it is Prop. 67 (b). $\square$
 
 *Rule:* as before (add the limit changed most), and for every $N$ three versions: nothing split off, the members nearer than $a$, or all of $N$ (Prop. 73; this third one was added after the check at 40 nodes and daily steps, where all rules give the same numbers, and before any of the five runs, so that the new rule contains the old one). *Prediction, before any run of it* (last states of A and B at 3-hourly steps and at 256 nodes, and the hourly state): (18) weakest strength at least 0.5 at 3-hourly steps, and $C\le10$ at $1/\eta=12$ in all five (60 %).
+
+**Lemma 76 (what a price can do).** *Law $\propto e^{-c\cdot x}$ on a polytope $\{u_b\ge0\}$, $\lambda_b$ the density of the room $u_b$ at $0$. Then $c=\sum_b\lambda_b\nabla u_b$ exactly, and $\lambda_bu_b$ is stochastically at most a standard exponential variable: $P(\lambda_bu_b>t)\le e^{-t}$ for every limit. In particular $\lambda_b\le1/\bar u_b$.*
+
+*Proof.* Divergence theorem for $e^{-c\cdot x}$: $cZ=\sum_b\frac{n_b}{|n_b|}\int_{u_b=0}e^{-c\cdot x}dS$, and the surface integral over $|n_b|Z$ is the density of $u_b$ at $0$. Marginals of a log-concave law are log-concave, so the hazard rate of $u_b$ does not decrease; it starts at $\lambda_b$. Hence $P(u_b>s)\le e^{-\lambda_bs}$. $\square$ (`scripts/check_prices.py`: identity to 4e-13, bound attained, 300 polygons.)
+
+So the prices are not a new unknown: each is at most one over the mean room, and a room far beyond its price is exponentially rare. All $m$ of them are at most $\log(m/\delta)$ except with probability $\delta$.
+
+**Proposition 77 (prices and small pushes hurt only limits with a small factor).** *Let $f_a=\tau_{aa}/u_a^2$, $\rho_b=\frac{u_a\tau_{ab}}{\tau_{aa}u_b}$ the relative rate at which $V_a$ shrinks $u_b$, so that $X_a=\sum_{b\ne a}\zeta_b\sigma_b(1-C_{ab}^2)\rho_b-\sum_b\lambda_bu_b\rho_b$. For any set $B$ of limits:*
+*(a) if $\theta_b''\ge\kappa\lambda_b/u_b$ on $B$, then $\big|\sum_B\lambda_bu_b\rho_b\big|\le\big(\sum_B\lambda_bu_b/\kappa f_a\big)^{1/2}$; for $\theta_b''=1/(\bar u_bu_b)$ this holds with $\kappa=1$;*
+*(b) without a condition, $\big|\sum_B\lambda_bu_b\rho_b\big|\le f_a^{-1/2}\,|\sum_B\lambda_bn_b|_\tau$;*
+*(c) $\big|\sum_B\zeta_b\sigma_b(1-C_{ab}^2)\rho_b\big|\le\big(\sum_B\zeta_b^2\sigma_bf_b/f_a\big)^{1/2}$.*
+*The same with $\tau^N$ in place of $\tau$.*
+
+*Proof.* $\sum_b\theta_b''u_b^2\rho_b^2=|V_a|_M^2=u_a^2/\tau_{aa}=1/f_a$. (a), (c): Cauchy–Schwarz with the weights $\theta_b''u_b^2$; $\sigma_b=\theta_b''\tau_{bb}$, so $\sigma_b^2/(\theta_b''u_b^2)=\sigma_bf_b$; and Lemma 76 for $\kappa=1$. (b): $\sum_B\lambda_bu_b\rho_b=\frac{u_a}{\tau_{aa}}\,n_a^\top\tau\sum_B\lambda_bn_b$. $\square$
+
+*Meaning.* A price part of at least $\varepsilon$ forces $f_a\le\sum_B\lambda_bu_b/\kappa\varepsilon^2$, and $C_a$ is at most a small multiple of $f_a$. So a price can raise $C$ to a few times $\lambda_bu_b$, that is to order $\log$ of the number of limits at worst, and by a constant at typical states. This is what the table shows: the limits without a good multiplier have factors of 7 to 14. *Not covered:* levels far from their limits, where $\theta_b''\approx r_b^2/u_b^4$ and (a) fails; there only (b). *Open:* that $|\sum_B\lambda_bn_b|_\tau$ stays bounded for the levels of a store.
+
+*Measured by one number per state:* $Q=\max_a\hat f_a\,(\text{price part of }X_a)_+^2$ over **all** limits, $\hat f_a=\min\big(f_a,\frac{\pi_a}{u_a^2\theta_a''}\big)$ the factor in $C_a$; the price can then spoil a limit only if $\hat f_a\le Q/\varepsilon^2$. *Known before:* the two worst limits of run A at 3-hourly steps have price parts 1.2 and 1.7 with factors of about 10, so there $Q\ge15$. *Prediction, before the computation:* (19) $Q\le60$ at all last states, and less than twice as large at 256 as at 40 nodes at daily steps (65 %).
