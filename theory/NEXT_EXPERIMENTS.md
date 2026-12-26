@@ -904,6 +904,18 @@ None of the others is within 5 % or twice its error, so (3) does not apply. *The
 *Predictions:* size 128 at most half the iterations: **wrong** (0.81 and 1.12 times); groups of 64 or more taken: **wrong**; vectors for groups of 2 save less than 15 %: right (3 %); 64 zones at size 16 at 0.75 to 1.1 times the seconds: right (0.91, 0.94); 256 not faster than 128: **wrong**. So larger groups do not buy iterations here, and their factors cost two to four times the rest of a round; more zones do buy iterations, but the set-up of their matrix eats the gain (6.3 of 13.5 s at 128). *The gain in time is small, 7 %.* What would pay: a cheaper set-up of the zones, since 128 of them bring the iterations down to a third.
 *Counted independently by the implementing session, same result.* Its correction: the second state is that of round 119, not 100 (A saved once more before the copy; the decision to stop used rounds 1 to 100 only). The solver changes after round 119, the burn-in still ends at 300. *Valid for this size only:* at 1 730 nodes groups of 256 were better; there it needs its own timing. X39 runs again as H80 (A 4168044, B 4168045 after it).
 
+### X44. Cheaper energies for the coarse chain
+(Designed, coded and run by the implementing session, H81; rule in `campaigns/H81/x44.sbatch`. Here: check of its bound and predictions, written 2026-12-26 before any output of it was seen.)
+**Idea.** $E=(gZ)'WU$ in place of $U'WU$, $U=gZ+Ax$ the change left after the step's answer. Equal if the answer is exact, since then $A'WU=0$; the first needs only the few limits that the labels change. A step where $\frac\varepsilon2(gZ_j)'W(gZ_j)$ exceeds 0.01 of a label's own energy keeps the full products. The law is not touched.
+
+**The bound is too small.** With an error $\xi$ in $U$ (from the solve and from adding $gZ$ and $Ax$) the full products are off by $2U'W\xi+\xi'W\xi$, the forces by $(gZ)'W\xi$: the large part that the answer cancels no longer drops out. The stated bound is the rounding of the last product only. $\xi$ also carries the cancellation inside $Ax$ (flows are differences of angles). *Small model* (`scripts/check_force_energies.py`, grids of 36 to 400 nodes, random rooms down to $6\cdot10^{-6}$): actual error 2 to 120 times the bound in the median of the cases, at most $4\cdot10^4$ times; the full products stay at 0.4 to 10 times.
+
+**What shows the error at run time:** $e_j=U_j'WU_j-(gZ_j)'WU_j$ for every column, one pass over the limits per label, no products between labels. In the model the error is 0.7 to 1.35 times $e_j$ in the median wherever it is above the bound, mostly within 5 %.
+
+**Two smaller points.** (i) 0.01 per entry can add up over $r$ labels: in the worst case to $0.01\,r$, more than 1 for 128 labels and up. Safe: $1/(2r)$. (ii) The own energy is a mean over the year of $\Lambda Z^2$; in a label with few stores one step at a limit can carry that mean. The median is safer. The same holds for the test for stiff steps in 31 §31.22, which is mine.
+
+**Predictions.** (1) The rule is met (70 %). (2) Iterations with and without within 1 % in all tasks (75 %): the errors met in practice are small, the bound is only no proof of it. (3) At 256 nodes × 3 h, 128 zones become faster than 64 (65 %). (4) 256 zones are not faster than 128 (60 %).
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
