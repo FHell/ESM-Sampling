@@ -182,6 +182,7 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | `scripts/check_many_walls.py` | 31 §§31.31, 31.32: the steps of Prop. 84 at random states; three levels of a store near empty; Prop. 85: how the parts of many limits add up, near levels of one store | 17 s |
 | `scripts/check_one_store.py [seed] [paths]` | 31 §31.35, Theorem 92: gain, price and overlap of the fields of all near limits on store paths full of touches | 1 s |
 | `scripts/check_grid.py [seed] [states] [nodes] [steps]` | 31 §31.36, Theorem 93: the same for every limit of a grid with units, stores, links, shedding and dump | 10 to 40 s |
+| `scripts/check_line_clusters.jl PROBLEM.jls STATES.f32 [states]` | 31 §31.36: sizes of the clusters of lines near their limits at saved states of the real runs | 1 min at 256 nodes |
 | `scripts/check_twins.py [seed]` | 31 §31.35: first version of the same step, a change whose companions rise in proportion | 2 s |
 | `scripts/check_steps.jl DATA FACTOR way …`, `.sbatch` | 28 §28.8: steps of the capacity solver with other starts, target rules and numbers of correctors | 1 to 12 min on 16 threads |
 | `scripts/check_free_limits.py [seed]` | 31 §31.34: the pointwise facts of Props. 89 and 90 at random states of four kinds of systems | 3 s |

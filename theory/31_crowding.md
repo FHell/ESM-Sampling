@@ -1502,9 +1502,11 @@ $$\mathcal A=\sum_j\chi_j\mathcal A_j-\sum_{j,k}V^j_k(\chi_j)\,(w^j_k\cdot y)^2,
 | B, 256 nodes, daily | 159 | 137 | 134 | 245 | **235** | 230 | 414 |
 | A, 40 nodes, 3-hourly | 114 | 104 | 100 | 215 | **197** | 187 | 260 |
 | B, 40 nodes, 3-hourly | 54 | 42 | 40 | 75 | **66** | 61 | 112 |
-| A, 40 nodes, hourly | | | | | (runs) | | |
+| A, 40 nodes, hourly | 88 | 63 | 50 | 112 | not computed | not computed | – |
 
-**(26) is wrong at every state** (at most 30 was predicted), **(27) is wrong:** 1.3 times as large at 256 nodes for A, but 5.2 times for B. So with the plain multiplier the constant grows with the grid at these states; with finer steps there is no clear trend (A lower, B higher).
+*The hourly run reached its time limit before the last columns* (five hours; not repeated; at 4, 16 the largest single term is 106).
+
+**(26) is wrong at the six states where it was computed** (at most 30 was predicted); at the hourly state the value at 8, 32 is missing, but it is 50 already at 4, 32, and at all other states 8, 32 gave more than that. **(27) is wrong:** 1.3 times as large at 256 nodes for A, but 5.2 times for B. So with the plain multiplier the constant grows with the grid at these states; with finer steps there is no clear trend (A lower: 200, 104, 63 at 4, 16 with daily, 3-hourly, hourly steps; B higher).
 
 *What decides it.* Setting off helps (B, 40 nodes daily: largest single term 195, $B=32$ at 4, 16), but in the end one limit remains: at daily steps a dump limit at 0.002 of its mean room with $c_a=-0.15$ to $-0.64$, with battery levels of its node at 0.2 to 0.8 of theirs; at A, 3-hourly, a level of pumped storage and a dump limit at 0.1. Its own nearest neighbour does not pay for it, since the two do not move together. *These numbers can go into Prop. 69 as they are, one formula and one $\alpha$ for all limits; what is missing is their largest value over all states.* They are much larger than the 2 to 8 that a choice at each state gave: the formula matters.
 
