@@ -177,11 +177,11 @@ function approx!(z, V::Joint, R; start=false)
         for (j, a) in enumerate(B.caps); z[n+a] = w[j]; end; @inbounds for j in eachindex(v); z[level_at(lp, K.stores[G.o+J.q[j]], J.t[j])] = v[j]; end
     end
     if V.project
-        D = K.coarse; lv(q, t) = level_at(lp, K.stores[q], t); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; D.y[q, t] = z[lv(q, t)]; D.b[q, t] = R[lv(q, t)] - c[q, t] + c[q, t == 1 ? T : t - 1]; end; fill!(view(cc, :, t), 0.0); start || for j in 1:k; cc[V.col[j], t] += z[n+j] * f(j, t); end; end
-        start || for (B, G) in zip(V.blocks, K.regions), (j, s, e) in B.own, t in 1:T; a = limit_at(lp, K.stores[G.o+s], t) + 1; D.b[G.o+s, t] += e * C.r[a]^2 / C.q[a] * z[n+B.caps[j]]; end      # the upper level limit moves with the capacity
-        D.time[2] += @elapsed correct!(D, K, C; start, cols=start ? nothing : cc); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; z[lv(q, t)] = D.y[q, t]; end; end
+        Q = K.coarse::Coarse; lv(q, t) = level_at(lp, K.stores[q], t); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; Q.y[q, t] = z[lv(q, t)]; Q.b[q, t] = R[lv(q, t)] - c[q, t] + c[q, t == 1 ? T : t - 1]; end; fill!(view(cc, :, t), 0.0); start || for j in 1:k; cc[V.col[j], t] += z[n+j] * f(j, t); end; end
+        start || for (B, G) in zip(V.blocks, K.regions), (j, s, e) in B.own, t in 1:T; a = limit_at(lp, K.stores[G.o+s], t) + 1; Q.b[G.o+s, t] += e * C.r[a]^2 / C.q[a] * z[n+B.caps[j]]; end      # the upper level limit moves with the capacity
+        Q.time[2] += @elapsed correct!(Q, K, C; start, cols=start ? nothing : cc); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; z[lv(q, t)] = Q.y[q, t]; end; end
     elseif K.coarse !== nothing
-        D = K.coarse; D.time[2] += @elapsed begin
+        D = K.coarse::Coarse; D.time[2] += @elapsed begin
             fill!(D.y, 0.0); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; D.b[q, t] = R[level_at(lp, K.stores[q], t)] - c[q, t] + c[q, t == 1 ? T : t - 1]; end; end
             isempty(D.h) ? correct!(D, nt) : correct!(D, K, C; start=true); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; z[level_at(lp, K.stores[q], t)] += D.y[q, t]; end; end
         end
