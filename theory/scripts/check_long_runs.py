@@ -4,11 +4,12 @@ One node, one store that charges at (nearly) full power from empty to full in L 
 s_j tiny at every step, a_j = room of the charge, r_j = release. To lower s_j the charge falls and
 a block of levels moves, up to a step where the change can rise (a door).
   old : doors on the scale of full power (first version of Theorem 93)
-  new : doors on the scale of s_j itself, threshold sigma = C1 s e^y, y uniform on [0, ln K];
-        the store is used only if a_j > B sigma/4 (else p_s is paid by its neighbours or the dump)
+  new : doors on the scale of s_j itself, threshold sigma = C1 s e^y, y in [0, ln K] with density
+        ~ e^(-y/2); the store is used only if a_j > 16 K sigma/4 (else p_s is paid by others).
+        C1, K as in the proof (delta = eta^2/6), or smaller with a second argument
 Rooms are the variables (no differences of large numbers). Prints the largest eigenvalue of
 sum z z^T, the smallest gain, the largest price.
-usage: check_long_runs.py [seed]
+usage: check_long_runs.py [seed] [small]
 """
 import sys
 import numpy as np
@@ -41,7 +42,7 @@ def weights(t, s, a, r, x, new, par):
     C1, K, B, g, E = par
     n = len(s)
     side = np.clip((x[t] - E / 3) / (E / 3), 0, 1)            # share of the block after t
-    ys = (np.arange(NY) + 0.5) / NY * np.log(K) if new else [0.0]
+    ys = -2 * np.log(1 - (np.arange(NY) + 0.5) / NY * (1 - K ** -0.5)) if new else [0.0]   # equal shares of the law
     w = {}
     for y in ys:
         if new:
@@ -93,7 +94,7 @@ def state(L, kind):
     r = np.zeros(n)
     run = slice(pad, pad + L)
     if kind == "equal":                                        # all shedding alike, charge with more room
-        s[:] = 1e-13
+        s[:] = 1e-17
         a[run] = 1e-3
     elif kind == "tight":                                      # everything alike, the referee's corner
         s[:] = 1e-13
@@ -105,7 +106,7 @@ def state(L, kind):
         a[run] = np.maximum(1e-3 * q ** np.arange(L), 1e-290)
         s[run] = a[run] / send
     else:
-        s[run] = 10 ** rng.uniform(-30, -6, L)
+        s[run] = 10 ** rng.uniform(-40, -6, L)
         a[run] = 10 ** rng.uniform(-30, -2, L)
     r[run] = a[run] * rng.uniform(0, 1, L) * 0.1
     x = np.zeros(n)
@@ -176,8 +177,10 @@ def run(L, kind, new):
     return len(rows), np.linalg.norm(Z, 2) ** 2, min(gains) if gains else np.nan, max(prices), paid
 
 
-CC, KK = 40.0, np.exp(6.0)
+DEL = eta ** 2 / 6
+CC, KK = (40.0, 400.0) if len(sys.argv) > 2 else (96 / (eta ** 2 * DEL), (1 + 8 / DEL) ** 2)
 if __name__ == "__main__":
+    print(f"C1 = {CC:.0f} gamma, K = {KK:.0f}, gain needed {DEL/4:.3f}")
     print("kind    L  | old: eigenvalue gain price | new: sent paid eigenvalue gain price")
     for kind in ("tight", "equal", "low", "stairs", "steep", "random"):
         for L in (4, 8, 16, 32, 64):

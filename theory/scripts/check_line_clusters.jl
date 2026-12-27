@@ -1,4 +1,4 @@
-# 31 §31.36, voltage law: a line's room towards its limit falls alone only if the angle of a whole cluster of nodes turns, closed under lines whose room outwards is below a share of their limit. How large are these clusters at saved states of the real runs?
+# 31 §31.37, voltage law: a line's room towards its limit falls alone only if the angle of a whole cluster of nodes turns, closed under lines whose room outwards is below a share of their limit. How large are these clusters at saved states of the real runs?
 #   julia --project=. -t 4 theory/scripts/check_line_clusters.jl PROBLEM.jls STATES.f32 [number of states]
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, Statistics, Printf; const BR = Barrier
 function main(fp, fx, ns)
