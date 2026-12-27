@@ -180,3 +180,25 @@ It is in the solver now (`way=projected`). Whole runs at 40 nodes daily, toleran
 - *Size at 1 730 nodes* (430 blocks, from sizes only): a chain of 430 labels over 2 920 steps is about 13 GB for its three arrays and of the order $10^{12}$ operations per step of the interior point; affordable, and there the number to beat is 430 instead of 64.
 
 *Predictions for the four runs at H74 from its start* (`runs/H82/project`; written before I have seen anything of them). (1) One label for all needs more iterations in total than one per block (95 %), 1.3 to 3 times as many (60 %). (2) 16 zones save less than a quarter of the iterations against one per block and lose in seconds (65 %). (3) $3\cdot10^{-2}$ with projection arrives, with at most 10 % more steps than $10^{-2}$ with projection (60 %), although it crept without.
+
+**What stays large under projection: probably the capacities, which are not in the coarse space.** *16 zones, projected (the other session's numbers, arrived state of H74):* largest eigenvalue 37.2 against 37.9, 376 Ritz values above 5 against 404; 18 and 79 iterations by the rule at $10^{-2}$ and $10^{-3}$ (20; 80), 20 and 127 to an error of $10^{-2}$ and $10^{-3}$ (24; 152). I had written that this would mean the shape of the label. *That was one possibility too few.*
+
+**Lemma 87 (what the coarse space has to hold).** *Let $S=\mathrm{diag}(S^0_J)+A^\top CA$, $A=(A_J)$ the net changes that the coordinates of the blocks make in the common system, $C$ symmetric, $S_{JJ}=S^0_J+A_J^\top CA_J$, $B=\mathrm{diag}(S_{JJ}^{-1})$. If the coarse space contains the blocks' answers to common prices, all columns of $S_{JJ}^{-1}A_J^\top$ for every $J$, then the projected preconditioner is exact, $P=S^{-1}$.* *Proof.* What is left of a residual $f$ after the coarse part has $A_JS_{JJ}^{-1}f_J=0$ for every $J$: the blocks' answers $y=Bf$ make no net change, $A_Jy_J=0$. So $Sy$ has the blocks $S_{JJ}y_J+A_J^\top C\sum_{K\ne J}A_Ky_K=f_J$. $\square$ So only answers *with a net change that the coarse space misses* cost anything. A block answers with its levels **and with its capacities**; a label for levels can shift energy between steps, but cannot add any over the year.
+
+*Toy* (`scripts/check_label_shape.py`: one pool, dense, all eigenvalues; stores that follow a price and stand at limits for hours; exploratory). Largest eigenvalue; iterations to $10^{-3}$ (not run past 1 200):
+
+| blocks × stores, capacities per block; steps; stiffness of the pool | 10 × 6, **0**; 36; 1 000 | 10 × 6, 4; 36; 1 000 | 10 × 5, 2; 48; 1 000 | 10 × 5, 2; 48; 30 000 | 14 × 4, 2; 48; 5 000 |
+|---|---|---|---|---|---|
+| blocks alone | 9.96; 201 | 9.96; 1 176 | 9.95; 675 | 10.0; 1 053 | 13.97; 1 195 |
+| one label per block, levels | 3.4; 34 | 8.6; 537 | 7.5; 303 | 9.8; 787 | 10.9; 780 |
+| two labels per block (by behaviour) | 2.7; 30 | 8.6; 475 | 7.5; 272 | 9.8; 657 | 10.8; 622 |
+| **one label and one vector for the block's capacities** | | **1.8**; 279 | **2.2**; 156 | **2.1**; 325 | **1.4**; 324 |
+| one label and every capacity by itself | | 1.0; 30 | 1.7; 44 | 1.3; 97 | 1.1; 62 |
+| the block's full answers (Lemma 87) | 1.0; 1 | 1.0; 1 | 1.0; 1 | 1.0; 1 | 1.0; 1 |
+
+- *Without* capacities the level labels take the top down to 3, with them they leave it near the number of blocks, and more labels change nothing: that is the picture at H74.
+- *Does not help, in the toy:* the full answers cut off a few steps away; the pool's stiffness raised in the blocks by their number (largest eigenvalue then at most 1 by Cauchy and Schwarz, but the lower end falls by as much).
+- *Against it speaks:* with blocks alone the iterations at H74 were the same with the capacities held and free (298), and in the toy they are not. The toy exaggerates the capacities at the lower end. Toys have misled here before (Prop. 83).
+- *The number of Ritz values above 5 is not a number of eigenvalues.* Without reorthogonalisation large ones come back as copies; in the toy one or two eigenvalues above 3 are left, dense count.
+
+*The deciding test:* one label per block, projected, with the capacities held (as in `slow_vectors.jl`), at the same state. *Prediction, before the data:* the largest eigenvalue falls from 38 to below 10 (60 %). If so, one vector per block for its capacities belongs into the coarse space, weighted like the labels ($1/$ own stiffness); 64 columns more at 256 nodes. If not, it is the shape after all.
