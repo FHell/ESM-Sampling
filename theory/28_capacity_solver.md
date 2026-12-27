@@ -263,8 +263,11 @@ Added 2026-12-27. *Question:* the solver needs 55, 145, 549 steps at 40, 256, 1 
 |---|---|---|---|
 | present solver (task 20) | 556 | 21 161 | 9 202 |
 | matched start, 3 correctors, fitted target (task 21) | **192** | 29 216 | 8 336 |
+| *second try:* the same with the corrector only where it does not shorten the step (the other session's version, 4171709_2) | **193** | 28 643 | 8 136 |
 | cooling from $10^2$ (4170956_2) | 406 | 40 396 | 11 887 |
 | cooling from $10^4$ (4170956_3) | 352 | 39 619 | 12 354 |
 
 *The rule as written* (fewer than 275 steps and fewer seconds) is met by task 21. But it is 9.4 % faster, on a node shared with two other runs, and we had agreed later that less than 20 % decides nothing. So: **the steps are settled, the seconds are not**, and this version can stall. *Predictions:* 140 to 240 steps right, fewer seconds right; cooling 235 to 335 steps **wrong**, both runs need more. **Cooling is out:** more iterations than either.
+
+**The corrected version (2026-12-27, 20:15), a second try after task 21.** It arrives after 193 steps, without a stall, no solve given up, same cost. Both conditions as written are met; it is 11.6 % faster than the present solver, on another node, so by the agreed limit of 20 % *the seconds stay undecided*, as for task 21. My three predictions (180 to 230 steps, fewer seconds, no stall) are right. Two versions of the matched start now save 9 and 12 % of the time and two thirds of the steps; a solve costs more there (28 600 iterations against 21 200). What decides is a pair on equal nodes.
 

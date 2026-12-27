@@ -199,3 +199,28 @@ Added 2026-12-25, after the first two full runs on the real 40 nodes (X17, H57: 
 - **It matters more on larger grids.** With one width per unit the frequency of the sum grows with the number of units; with its own width $\tau$ stays the same from 40 to 160 units.
 - *Limits.* The wall of the surrogate is harsher than the real one (squared velocity 1.13 there, 1.00 on the grid). It has one kind of unit and no network. Where lines are full, sums over regions may need their own widths too: a tree of regions would do it at the same cost up to a logarithm. *Not tested.*
 - *The dense curvature of the price function* as metric would contain all this. After the first direction the records promise at most a further factor of 1.4, so it waits.
+
+## 27.11 Capacities replace each other at every temperature: why sums are stiff, and which
+Added 2026-12-27, *not refereed*. *Occasion:* §27.10 found one stiff direction, the sum of the gas units, and learned it from a run. With Theorem 98 ([31](31_crowding.md) §31.40) it follows for all units, with no unit type named.
+
+**Theorem 105.** *Take a network of links and stores as in Theorem 98 (fixed impedances play no role: no voltage law; no losses), any steps, costs and demand. Let unit $a$ at one node and step run between 0 and $U_a$. Then for any two different units, at any nodes and steps,*
+$$0\ \le\ -\frac{\partial^2\log Z}{\partial U_a\partial U_b}\ \le\ \varpi_a\varpi_b,\qquad\varpi_a=\frac{\partial\log Z}{\partial U_a}\ \text{(the price of the limit)}.$$
+*Hence for capacities $\kappa_g$ with $U_{gt}=\alpha_{gt}\kappa_g$, any availability $\alpha\ge0$: more of one capacity never raises the value of another. In the law of the capacities at two temperatures, $U=r(\beta_vK-\log Z)$ (§27.1), $\partial^2U/\partial\kappa_g\partial\kappa_{g'}\ge0$ for any two units.*
+
+*Proof.* $\varpi_a=f_a(U_a)$, the density of $x_a$ at its upper end, and $\partial\varpi_a/\partial U_b=f_{ab}(U_a,U_b)-f_a(U_a)f_b(U_b)$. By the corollary of Theorem 98 $f_{ab}(U_a,U_b)f_{ab}(x,y)\le f_{ab}(U_a,y)f_{ab}(x,U_b)$ for $x\le U_a$, $y\le U_b$. Integrate over $x$ and $y$: $f_{ab}(U_a,U_b)\le f_a(U_a)f_b(U_b)$. The lower bound is $f_{ab}\ge0$. The sum over steps keeps the sign; $K$ adds nothing off the diagonal. $\square$
+
+With losses it holds where Theorem 104 holds. For links and stores the sign can be either: a line helps the unit behind it.
+
+**What it says about the chain.** Let $\hat H$ be $\partial^2U$ over the units, scaled to diagonal 1. All its entries lie in $[0,1]$. By Perron its *stiffest* direction is a sum with weights of one sign, and its stiffness is at least the mean row sum, so it grows with the number of units that can replace each other. The soft directions are exchanges. One width per capacity has to serve both, and the number of steps grows with the ratio. That is what §27.10 saw with 40 gas units, and it must get worse with the grid.
+
+**Which sums.** *Lemma 106 (the stiffness of an exchange is a distance).* *In the network of Theorem 98 let $d(a,b)=\partial_{ab}^2V$, the curvature when one unit more goes in at $a$ and out at $b$. Then $d(a,b)\le d(a,c)+d(c,b)$.* *Proof.* $\partial_{ab}=\partial_{ac}-\partial_{bc}$, so $d(a,b)=d(a,c)+d(b,c)-2\,\partial_{ac}\partial_{bc}V$, and the last term is $\ge0$ by Theorem 98. $\square$
+With ground as $c$: $\partial_a\partial_bV=\frac12\big(d(a,0)+d(b,0)-d(a,b)\big)$. Places joined by free lines are close, places behind full lines far apart. Such a matrix is what a tree of groups can imitate: groups of places that are close, and one width for the sum over each group. The groups come from the distances, not from a map or from names.
+
+**Measurement** (`scripts/check_capacity_curvature.jl`, `check_capacity_groups.py`). The solver of [28](28_capacity_solver.md) at its centre, 40 and 256 nodes, daily, near-optimal capacities; $H$ = curvature over the capacities after the dispatch has been eliminated (one solve per capacity), without the walls of the capacities' own bounds. This is the Gaussian model of $-\log Z$, with voltage law and losses, which the theorem leaves out. Only capacities whose own bounds make up less than half of the diagonal. Compared as metrics for the chain, by the ratio of largest to smallest eigenvalue of $H$ in the metric: the diagonal; the diagonal with the stiffest direction; a tree of groups from $d$ (average linkage; each group's weight half the difference of its height to that of the group above).
+
+*Predictions, before the script was written:*
+1. Of all pairs of units, at most 2 % have an entry of $\hat H$ below $-0.01$ (75 %).
+2. The stiffest direction of the units has at least 95 % of its weight on one sign (85 %).
+3. Its stiffness is 10 to 60 at 40 nodes (65 %) and 3 to 7 times that at 256 (60 %).
+4. Diagonal: the ratio grows by at least a factor of 4 from 40 to 256 nodes (65 %). One direction more does not stop the growth (70 %).
+5. Tree of groups: ratio at most a tenth of the diagonal's at 256 nodes (60 %), and it grows by less than a factor of 3 (55 %).
