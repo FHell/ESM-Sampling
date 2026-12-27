@@ -1883,7 +1883,7 @@ Median 15.5 rounds, largest 58 (battery n52). `lag` gives 409 for one hydrogen r
 ### Capacity steps at 256 nodes: seconds (2026-12-27, trial only)
 `capacity_steps.jl E68 12 data=free_256_t24.jls near=near_n256_T365_b20.9.jls factor=20.9 k=35 coordinate=mixed eps=0.05` (new option `factor`, on beta as in `near_optimal.jl`): 1 344 capacities, 560 275 coordinates; set-up 222 s; on 16 cores 25 to 29 s per step (20 + 3 rounds of 56 to 106 iterations), the jump of the centre 1 to 2 s; 3 GB. 3 000 steps with side checks every 25 are then about a day per start. Widths and stiff direction from the curvature at the centre (theory/27 par. 27.11) are awaited.
 
-### X17 at 256 nodes: capacity steps without a learning run (H84, settings and rule, stated before the data, 2026-12-28, 00:20)
+### X17 at 256 nodes: capacity steps without a learning run (H84, settings and rule, stated before the data, commit a261387 of 2026-12-27, 23:58)
 **Question.** At 40 nodes (H67) the capacities mix at a fixed weather year in 12 (median) to 37 steps (90 % quantile). Does the number of steps stay the same with 1 344 capacities in place of 219, with widths and stiff direction from the solver's centre alone?
 
 **Set-up.** 256 nodes × 365 days, k = 35, β = 8.36e-4 (factor 20.9). r = 2.93e-4 rather than 1e-3: then the capacities may waste the same energy k/β_κ = 5.5e9 EUR as in H67; with r = 1e-3 it would be 1.6e9, which on the model law runs hot (theory/27 §27.11, "256 nodes"). *That choice belongs to the ensemble and is the owner's to change.* Widths, direction and its width ρ = 0.051 from the curvature at the centre (`widths_from_curvature.jl` reads theory's file; no unit type named, no run needed). As H67 otherwise: mixed coordinate, friction 0.5, 20 + 3 rounds per step, side check every 25 steps. New: `slow=100:0.05`, the first 100 steps with ε 0.05, then 0.1. 1 500 steps from the near-optimal capacities and from 1.5 times these. A trial of 12 steps (4174576): 25 to 29 s per step on 16 cores, 84 s per side check, 0.92 of the rounds accepted, 3.4 GB. It hardly moved the capacities, so the new centre took 1 solver step; at 40 nodes with full widths it takes 27. Expected therefore 60 to 90 s per step on 32 cores, 25 to 40 h per start.
@@ -1897,3 +1897,19 @@ Median 15.5 rounds, largest 58 (battery n52). `lag` gives 409 for one hydrogen r
 Three stretches of 1 300 steps out of H67 pass all four points (rms 1.13 to 1.16, 0.9 % beyond 3, largest 3.5, growth at most 1.19). *If (1) fails* after step 200: stop, and new widths from the run's own record; theory names the onshore wind widths and the second stiffest direction as the first suspects. If (2) or (4) fails with (1) right, the run goes on before anything is concluded.
 
 *Predictions* (theory/27 §27.11): squared velocity below 1.15 (65 %); 90 % quantile 20 to 45 steps (65 %); largest contrast of gas units below 200 steps (60 %); onshore wind widths more than 1.5 times too wide (60 %).
+
+**Stopped at step 7 (00:14), nothing judged; again as H85 with other widths, step and rule.** Theory session, from its model law and the first steps: a few wind units that visit zero have widths of up to 170 w, while the wall at zero is only about w thick. They carry nearly all the heat (v² of single capacities up to 59 with a mean of 1.12, so point 1 would have passed), and the sums of wind shift by up to 1.8 of their spreads, *in both starts alike*. In H84 the mean was 2.1 at step 6, one capacity at 87. H67 is not affected: no capacity above 1.5.
+
+*Changes, before any data of H85:*
+- Widths shortened until the spread of a capacity's own force times its width is at most 3, the stiffest direction taken out (no unit type named; some 70 of 1 344 widths, ρ 0.0489, same direction to 0.996): `curvature_256_widths_1_r0.000293_cap3.txt`.
+- ε 0.07 after the 100 steps at 0.05 (0.1 before). On the model law: largest v² of a capacity 1.4, sums as with ε 0.03; times 16 (typical), 29 (90 %), 68 (99 %), sums of wind 100 to 130. Because of these slow sums 2 500 steps in place of 1 500, steps 201 to 2 500 judged, batches of 230.
+- `acc=5e-2` for the solves on the way to a new centre (1e-3 before). That way is most of a step: the centre is only where the 20 discarded rounds start. First step from the same state:
+
+| acc | solver steps | iterations | s (32 cores) | capital, steps 1 and 2 |
+|---|---|---|---|---|
+| 1e-3 (H84) | 63 | 5 314 | 85.8 | 4.4786e10, 4.4967e10 |
+| 1e-2 | 63 | 2 600 | 48.4 | 4.4786e10, 4.4967e10 |
+| 5e-2 | 65 | 1 463 | 34.9 | 4.4786e10, 4.4966e10 |
+
+- Rule, points 1, 2 and 4 as above. Point 3: the error of a sum at least its spread times √(time / steps). New: (5) squared velocity of every capacity at most 3, at most 1 % of them above 2; (6) prices too high by at most 2 % of the capital cost in every kind and run (side checks from step 201 on): an error both starts share is invisible to points 1 to 4. A pass in (4) means "at most doubled", not "no growth". H67 passes all six (`campaigns/H85/judge.jl`, steps 701 to 3 000: largest v² of a capacity 1.5, prices at most 1.1 %).
+
