@@ -271,3 +271,20 @@ Added 2026-12-27. *Question:* the solver needs 55, 145, 549 steps at 40, 256, 1 
 
 **The corrected version (2026-12-27, 20:15), a second try after task 21.** It arrives after 193 steps, without a stall, no solve given up, same cost. Both conditions as written are met; it is 11.6 % faster than the present solver, on another node, so by the agreed limit of 20 % *the seconds stay undecided*, as for task 21. My three predictions (180 to 230 steps, fewer seconds, no stall) are right. Two versions of the matched start now save 9 and 12 % of the time and two thirds of the steps; a solve costs more there (28 600 iterations against 21 200). What decides is a pair on equal nodes.
 
+**The pair on one node (2026-12-27, 22:32, 4172201): no gain, not built.** Rule agreed before the data: at least 5 % fewer seconds passes, within 5 % is no gain. Side by side, 16 cores each, same cost to 8 digits, no solve given up:
+
+| | steps | solves | iterations | seconds | matrices | solves, s |
+|---|---|---|---|---|---|---|
+| present solver | 556 | 1 112 | 21 161 | 8 154 | 3 773 | 3 684 |
+| corrected version | 193 | 561 | 28 643 | 7 852 | 2 517 | 5 206 |
+
+3.7 % fewer. The 9 and 12 % of the single runs were mostly the nodes. *Where the time goes* (read from the logs afterwards): the corrected version has met the costs after 645 s, and 5 550 s, 71 % of all, bring the sum of the products (in units of variables$/\beta$) from 10 to its end at 2.70, in 82 steps of 45, 83 and 130 s, with 84, 156 and 239 iterations per solve. The present solver has no such stretch: it keeps the products at their end value and meets the costs last.
+*So the two differ in what they have on the way.* Cost above the end, and seconds:
+
+| | +7 to 9 % | +2 % | end |
+|---|---|---|---|
+| corrected version (costs met to 0.6 % and better) | 2 330 | 4 320 | 7 852 |
+| present solver (costs met to 7 % and 4 %) | 6 100 | 6 560 | 8 154 |
+
+*For later, not a reason to build now:* where capacities a few percent above the optimum are enough, for example as a start of a chain at $\beta_k\ll\beta_v$, the matched start stopped early takes about a third to two thirds of the time. A new question with a rule of its own, if it comes up.
+
