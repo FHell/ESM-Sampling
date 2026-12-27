@@ -1,5 +1,6 @@
 """31 §31.31, Prop. 84: n walls u_1..u_n (independent coordinates of R^N), metric M = K + sum du_c^2/u_c, K constant with K e = 0 for the common shift e, flat law. (1) the pointwise facts of the proof at random K, rooms and n;
 (2) n = 3 consecutive levels of a store near empty (K = k (change^2 + change^2)): largest ratio of int sum p^2 to int ||H||^2 over trial functions, Gauss quadrature in logarithms of the rooms (a lower bound of the constant).
+(3) 31 §31.32, Prop. 85: the parts of H used by many directions or clusters against Lambda ||H||^2 (clusters); one store with the weights of §31.24, near levels next to changes with room (near_levels).
 Usage: check_many_walls.py"""
 import numpy as np
 rng = np.random.default_rng(0)
@@ -38,3 +39,32 @@ def store(k=1., m=34):
 if __name__ == '__main__':
     for n, extra in ((2, 0), (3, 0), (3, 2), (5, 1), (8, 0)): points(n, extra)
     for m in (26, 34): store(m=m)
+def clusters(trials=300):
+    """31 §31.32, Prop. 85: sum over directions, and over clusters, of the parts of H they use, against Lambda ||H||^2; Lambda against the number m of directions (clusters) that move one same limit. Limits: random sparse rows, a chain of levels with changes."""
+    w = np.zeros(4)
+    for i in range(trials):
+        N = int(rng.integers(6, 25)); rows = [np.eye(N)[j] for j in range(N)] + [np.eye(N)[j + 1] - np.eye(N)[j] for j in range(N - 1)] + ([rng.normal(size=N) * (rng.random(N) < 2 / N) for _ in range(N)] if i % 2 else []); A = np.array([r for r in rows if abs(r).max() > 0]); th = np.exp(rng.uniform(-6, 6, len(A)))
+        M = (A.T * th) @ A; e, V = np.linalg.eigh(M); Mh, Mi = (V * np.sqrt(e)) @ V.T, (V / np.sqrt(e)) @ V.T; H = rng.normal(size=(N, N)); H = H + H.T
+        if i % 3 == 0: x = rng.normal(size=N); H = np.outer(x, x)
+        size = int(rng.integers(1, 4)); C = [np.arange(j, min(N, j + size)) for j in range(0, N, size)]; Q = np.zeros((N, N)); s = s1 = 0.
+        for c in C:
+            q, p = np.linalg.qr(Mh[:, c])[0], np.linalg.qr(Mi[:, c])[0]; Q += q @ q.T; s += np.linalg.norm(p.T @ H @ q)**2                      # vectors e_b, covectors du_b of the levels in the cluster
+        lam = np.linalg.eigvalsh(Q)[-1]; m = max(sum(np.any(A[k][c] != 0) for c in C) for k in range(len(A))); w = np.maximum(w, [s / (lam * np.linalg.norm(H)**2), lam / m, lam, 0])
+    print('parts of H in %d random systems: sum / (Lambda ||H||^2) at most %.3f, Lambda / m at most %.3f (both must be <= 1), largest Lambda %.2f' % (trials, *w[:3]))
+    for N in (10, 100, 1000):
+        u = np.exp(rng.uniform(-8, 1, N)); D = np.diff(np.eye(N), axis=0); M = D.T @ D + np.diag(1 / u); d = 1 / np.sqrt(np.diag(M)); tau = np.linalg.inv(M); print('chain of %d levels near empty: Lambda %.3f (<= 2), price tau_bb M_bb where u_b <= 1/2: at most %.3f (<= 2)' % (N, np.linalg.eigvalsh(d[:, None] * M * d)[-1], (np.diag(tau) * np.diag(M))[u <= .5].max()))
+def near_levels(trials=4000):
+    """31 §31.32, corollary: one store, theta'' = 1/(u(1+u^3)) for both level limits, 1/a + 1/b for a change (a + b = 2). Levels with u <= 1 whose adjacent changes have rooms >= u + d: price on the whole segment to the wall against 2 + 8/d, Lambda against 2."""
+    w = np.zeros(2); used = 0; th = lambda v: 1 / (v * (1 + v**3))
+    for i in range(trials):
+        d = np.exp(rng.uniform(np.log(.02), np.log(.8))); T = int(rng.integers(3, 30)); E = rng.uniform(2.05, 12); x = [rng.uniform(0, 1) if i % 2 else rng.uniform(0, E)]
+        for _ in range(T - 1): x.append(np.clip(x[-1] + rng.uniform(-1, 1) * rng.choice([1, .3, 1 - 1e-3]), 1e-6, E - 1e-6))
+        x = np.array(x); D = np.diff(np.eye(T), axis=0)
+        def metric(x): c = D @ x; a = np.maximum(1 - c, 1e-9); b = np.maximum(1 + c, 1e-9); return (D.T * (1 / a + 1 / b)) @ D + np.diag(th(x) + th(E - x))
+        c = D @ x; r = np.r_[9, 1 - abs(c), 9]; u = np.minimum(x, E - x); S = [t for t in range(T) if u[t] <= 1 and min(r[t], r[t + 1]) >= u[t] + d]
+        if not S: continue
+        used += len(S); M = metric(x)[np.ix_(S, S)]; g = 1 / np.sqrt(np.diag(M)); w[1] = max(w[1], np.linalg.eigvalsh(g[:, None] * M * g)[-1])
+        for t in S:
+            for f in (1, .5, .1, .001): y = x.copy(); y[t] = f * u[t] if x[t] <= E / 2 else E - f * u[t]; M = metric(y); w[0] = max(w[0], np.linalg.inv(M)[t, t] * M[t, t] / (2 + 8 / d))
+    print('one store, %d near levels in %d random paths: price / (2 + 8/d) at most %.3f, Lambda at most %.3f (must be <= 1 and <= 2)' % (used, trials, *w))
+if __name__ == '__main__': clusters(); near_levels()
