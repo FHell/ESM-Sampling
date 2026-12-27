@@ -1796,6 +1796,8 @@ The rule holds: `zsums` is on in `stage_c.jl` wherever `split` is. *Predictions:
 
 The rule holds: `forces` is on in `stage_c.jl` wherever `split` is. The zones stay as X39b chose them: the two states together take 23.4 s with 64 zones, 27.7 with 128, 49.7 with 256 (`forces` on in all). The time per round of 128 zones is now the set-up (5 s, half of it for the steps that fall back) and the solves with the larger chain. *Predictions* (theory session): rule met: right; iterations within 1 %: right; 128 zones faster than 64: wrong; 256 not faster than 128: right.
 
+*With `thin=6 kw=72` this set-up was never used* (256 nodes × 3 h, 20 rounds per arm, 32 cores): the reference energy of a chain vector was the median over the year, and with the implied limits left out most steps have none, so it was 0 and every step took the full product. Now it is the median over the steps that have energy, times their share (`usual` in `cg.jl`; the same number without `thin`). Before / after, against the arm without `thin`: steps with full products 2 920 / 913 (841), set-up 3.69 / 2.86 s (2.60), iterations 131 / 132 (99), stiff steps 95 / 95 (4.5), a round 1.34 / 1.28 times as long (14.5 against 11.3 s). What is left comes from the iterations. The law is not touched; H83 runs with the older version.
+
 ### The capacity solver at 1 730 nodes × 3 hours: trial, and ways to fewer iterations late (H82, 2026-12-27)
 **Trial** (4170171, 32 cores, factor 1016, 8 steps): 74.6 GB alive, the process at most 90.8 GB; 9 to 10 iterations per solve, 0.58 s per iteration (limit set by the theory session 1.4 s), 7.5 s per step for the matrices; no solve given up, no pivot lost. With an estimate of 210 000 iterations (from H74) the whole solve takes some 40 h.
 

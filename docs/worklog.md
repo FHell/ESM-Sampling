@@ -15,6 +15,8 @@ concrete next steps. Update it at the end of every work session.
 - Keeping the factors over several steps of the capacity solver costs more iterations than it saves; not built (barrier_test.md). Its steps grow with the size (55, 146, 549 daily): cooling does not help; more correctors per matrix (theory session) need 192 instead of 556 steps at 1 730 nodes daily but can stall; with a cure 193 steps, on one node only 3.7 % fewer seconds than the present solver: not built.
 - **X39 done (H80): 256 nodes × 3 hours mixes from two starts, scores 23.4 ± 0.5 rounds against 23.6 with daily steps.**
 - X39c (H83): the same with `thin=6 kw=72` submitted. `stage_c.jl` counts the limits without a variable that a move puts below 0 (`gauss.unseen`); `thin_time.jl thin=Z,KW` times both arms from one record.
+- H84 (a261387): capacity steps at 256 nodes, daily, widths and direction from the solver's centre (`widths_from_curvature.jl`), first steps slow (`slow=`); two starts running, rule in barrier_test.md, X17 at 256 nodes.
+- Coarse chain with `thin`: its cheap set-up was never used, the reference energy was a median of mostly zeros (`usual` in `cg.jl`); X44 in barrier_test.md. To do: `q` as a matrix, one width per column, before 1 730 nodes (theory/27 par. 27.11).
 
 ## 2026-12-26 (login01): solves that end at a wrong answer
 - Capacity solver at 1 730 nodes: 12 instead of 122 to 153 GB; the temporary arrays belong to the task, results the same to the last bit (524226c).
