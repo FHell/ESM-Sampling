@@ -1869,4 +1869,4 @@ New factors cost as much as 12 iterations at 256 nodes × 3 h and 13 at 1 730 no
 | scores beyond 3 errors; contrasts beyond 3; any beyond 5 | | 0.2 % of 1 143; 0 of 26; 0 |
 
 Median 15.5 rounds, largest 58 (battery n52). `lag` gives 409 for one hydrogen rating (n34) that `ends` does not single out. Hydrogen levels along their slowest direction: median 226 rounds, 90 % 430; they are the slowest thing measured. Refused 0.094 (A) and 0.106 (B); in B once 11 in a row, no other run longer than 4. Iterations per round 89 and 116, 12.6 and 16.2 s per round on 32 cores; no solve given up. Predicted were 24 to 32 rounds and 100 to 400 for hydrogen.
-*Not shown:* moving capacities, 1 730 nodes at 3 hours (H82), other weather years. The verdict by the written rule is the theory session's (theory/NEXT_EXPERIMENTS.md, X39).
+*Not shown:* moving capacities, 1 730 nodes at 3 hours (H82), other weather years. Verdict of the theory session by the written rule: compatible with no growth from daily to 3-hour steps (theory/NEXT_EXPERIMENTS.md, X39).
