@@ -1667,7 +1667,7 @@ Fixed by the theory session (theory/NEXT_EXPERIMENTS.md, X34, "Next, fixed befor
 
 - **Mixing shown:** `ends`: none of 209 scores beyond 3 errors, none of 22 contrasts (largest 2.1); `lag`: 1 of 209, no contrast; none beyond 5.
 - **24 times the steps cost 1.28 ± 0.12 times the rounds**, as little as the grid from 40 to 1 730 nodes did (1.38 ± 0.12). As a power of T about 0.08; what is left of it, k alone may explain (theory/NEXT_EXPERIMENTS.md, X34).
-- *Flat valleys* (second goal): levels of the hydrogen stores relax in a median of 272 rounds, 90 % 422 (3 hours: 181, 416): the slowest thing in the run.
+- *Flat valleys* (second goal): levels of the hydrogen stores relax in a median of 272 rounds, 90 % 422 (3 hours: 181, 416): the slowest thing in the run. More likely too low than too high: a run holds about eight such times, and in H72 a record cut to eight times gives half the time (theory/NEXT_EXPERIMENTS.md, X34).
 - *Cost:* 14.5 to 17.7 s per round on 32 cores, by node; 265 iterations per solve. This solver has none of `anew`, `soft`, `sums`, `split`, `zsums`, `forces`: 21 of 5 000 solves unfinished, 33 with a log factor beyond 1. Refused in all 0.124 and 0.125.
 - *Predictions* (theory session): refused 0.09 to 0.15: right; scores 20 to 40 rounds: right; hydrogen 250 to 600: right; broken in at most 2 % of the rounds: right (at most 1.1 %); a limit below 0 in 0.05 to 0.09 of the rounds: right (0.073, 0.074).
 - *Not shown by this:* both sizes large at once (X39, running), moving capacities, other weather years.
