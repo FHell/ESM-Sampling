@@ -359,7 +359,7 @@ Computed 2026-12-27, 23:30, in eight parts of 168 columns (`part=i/8`, 40 min ea
 
 *Predictions for the real run at 256 nodes* (written before it; $r=2.93\cdot10^{-4}$, $\epsilon=0.1$, widths and direction from `curvature_256_widths_1_r0.000293.txt`): squared velocity below 1.15 without learning (65 %); 90 % quantile of the times of $\log\kappa$ 20 to 45 steps (65 %), largest contrast of gas units below 200 (60 %); widths of wind on land come out too wide against the spreads of the run by more than 1.5 (60 %, as at 40 nodes).
 
-**Correction, 2026-12-28, 00:15: the mean squared velocity hides a few hot capacities.** The runs above had friction 1; the real step has 0.5 (H67, and H84 at 256 nodes). Repeated with 0.5, one direction, $\epsilon=0.1$: typical 13, 90 % 22 steps at 40 nodes (H67 itself: 12.5 and 39; the typical time now agrees), 11 and 19 at 256. But at 256 nodes the mean squared velocity is 1.12, and *all of the heat sits in about a dozen wind units* (up to 59). Against $\epsilon=0.03$, in spreads:
+**Correction, 2026-12-28, 00:13: the mean squared velocity hides a few hot capacities.** The runs above had friction 1; the real step has 0.5 (H67, and H84 at 256 nodes). Repeated with 0.5, one direction, $\epsilon=0.1$: typical 13, 90 % 22 steps at 40 nodes (H67 itself: 12.5 and 39; the typical time now agrees), 11 and 19 at 256. But at 256 nodes the mean squared velocity is 1.12, and *all of the heat sits in about a dozen wind units* (up to 59). Against $\epsilon=0.03$, in spreads:
 
 | widths, $\epsilon$ (256 nodes, friction 0.5) | $v^2$: mean, largest of a capacity | shift of the sums: wind at sea, on land, solar | typical, 90 %, 99 % | sums of wind, steps |
 |---|---|---|---|---|
@@ -375,4 +375,4 @@ Computed 2026-12-27, 23:30, in eight parts of 168 columns (`part=i/8`, 40 min ea
 - **The free alarm of this document is not enough on large grids.** Look at the squared velocity *per capacity*, not only at the mean.
 - "No growth from 40 to 256 nodes" holds with these widths for the typical capacity and the 90 % quantile (at equal $\epsilon$: 13 and 22 against 11 and 20), *not* for the sums of wind.
 
-*Predictions for the restarted real run* (asked for with the corrected widths and $\epsilon=0.07$, before any of its data): no capacity above 3 in squared velocity after step 200 (65 %); mean below 1.05 (75 %); 90 % quantile of the times of $\log\kappa$ 25 to 60 steps (65 %); sums of wind slower than 60 steps (55 %).
+*Predictions for the restarted real run* (H85, submitted 00:16; corrected widths, $\epsilon=0.07$; committed 00:13 as c649811. The run with the first widths, H84, was stopped at step 7 and nothing judged, so the predictions above for it are void): no capacity above 3 in squared velocity after step 200 (65 %); mean below 1.05 (75 %); 90 % quantile of the times of $\log\kappa$ 25 to 60 steps (65 %); sums of wind slower than 60 steps (55 %).
