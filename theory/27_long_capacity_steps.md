@@ -216,7 +216,7 @@ With losses it holds where Theorem 104 holds. For links and stores the sign can 
 **Which sums.** *Lemma 106 (the stiffness of an exchange is a distance).* *In the network of Theorem 98 let $d(a,b)=\partial_{ab}^2V$, the curvature when one unit more goes in at $a$ and out at $b$. Then $d(a,b)\le d(a,c)+d(c,b)$.* *Proof.* $\partial_{ab}=\partial_{ac}-\partial_{bc}$, so $d(a,b)=d(a,c)+d(b,c)-2\,\partial_{ac}\partial_{bc}V$, and the last term is $\ge0$ by Theorem 98. $\square$
 With ground as $c$: $\partial_a\partial_bV=\frac12\big(d(a,0)+d(b,0)-d(a,b)\big)$. Places joined by free lines are close, places behind full lines far apart. Such a matrix is what a tree of groups can imitate: groups of places that are close, and one width for the sum over each group. The groups come from the distances, not from a map or from names.
 
-**Measurement** (`scripts/check_capacity_curvature.jl`, `check_capacity_groups.py`). The solver of [28](28_capacity_solver.md) at its centre, 40 and 256 nodes, daily, near-optimal capacities; $H$ = curvature over the capacities after the dispatch has been eliminated (one solve per capacity), without the walls of the capacities' own bounds. This is the Gaussian model of $-\log Z$, with voltage law and losses, which the theorem leaves out. Only capacities whose own bounds make up less than half of the diagonal. Compared as metrics for the chain, by the ratio of largest to smallest eigenvalue of $H$ in the metric: the diagonal; the diagonal with the stiffest direction; a tree of groups from $d$ (average linkage; each group's weight half the difference of its height to that of the group above).
+**Measurement** (`scripts/check_capacity_curvature.jl`, `check_capacity_groups.py`). The solver of [28](28_capacity_solver.md) at its centre, 40 and 256 nodes, daily, near-optimal capacities; $H$ = curvature over the capacities after the dispatch has been eliminated (one solve per capacity), without the walls of the capacities' own bounds. This is the Gaussian model of $-\log Z$, with voltage law and losses, which the theorem leaves out. Only capacities whose own bounds make up less than half of the diagonal. Compared as metrics for the chain, by the ratio of largest to smallest eigenvalue of $H$ in the metric: the diagonal; the diagonal with the stiffest direction; a tree of groups from $d$ (average linkage; each group's weight half the difference of its height to that of the group above; *as programmed: the mean entry between the pairs that join in the group, less that of the group above, on the matrix scaled to diagonal 1*).
 
 *Predictions, before the script was written:*
 1. Of all pairs of units, at most 2 % have an entry of $\hat H$ below $-0.01$ (75 %).
@@ -224,3 +224,19 @@ With ground as $c$: $\partial_a\partial_bV=\frac12\big(d(a,0)+d(b,0)-d(a,b)\big)
 3. Its stiffness is 10 to 60 at 40 nodes (65 %) and 3 to 7 times that at 256 (60 %).
 4. Diagonal: the ratio grows by at least a factor of 4 from 40 to 256 nodes (65 %). One direction more does not stop the growth (70 %).
 5. Tree of groups: ratio at most a tenth of the diagonal's at 256 nodes (60 %), and it grows by less than a factor of 3 (55 %).
+
+**Result at 40 nodes** (2026-12-27; 217 capacities, solves to $10^{-6}$; 256 nodes run).
+
+| | $H$ alone, 146 capacities away from their bounds | $rH$ + own walls, $r=10^{-3}$, all 217 |
+|---|---|---|
+| pairs of units below $-0.01$; smallest | none; $+0.06$ | none; 0 |
+| stiffest direction: stiffness, weight on one sign | 44 (units alone 42), 100 % | 40, 100 % |
+| next | 4.4, 2.3, 1.8 | 3.5, 2.1, 1.5 |
+| largest / smallest: diagonal | 19 300 | 5 610 |
+| and 1, 3, 10 stiffest directions | 1 930, 791, 442 | 500, 218, 142 |
+| **tree of groups** | **35** | **21** |
+
+- *The sign holds although the grid has the voltage law and losses,* also for batteries and hydrogen nearly everywhere (smallest entry $-0.04$).
+- **It agrees with the runs.** The chain's steps go with the root of the ratio (softest spread times steepest frequency). Second column: 75 with the diagonal, 22 with one direction; the records of §27.10 gave 68 to 91 and 30 to 37. So the Gaussian model at the centre describes the slow exchange, without a run.
+- **More single directions do not help much, groups do:** root of the ratio 22 with one direction, 12 with ten, 4.6 with the tree. §27.10 expected at most a further factor of 1.4 from the records; they were too short to see it. In this model it is about 5.
+- *Not shown:* the law at $r=10^{-3}$ is wide and $H$ changes across it; a fixed metric from one point can lose much of this. No chain was run with it.
