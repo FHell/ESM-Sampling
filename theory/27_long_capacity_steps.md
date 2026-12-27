@@ -296,8 +296,9 @@ A fit learned from one run explained nothing of the other (§27.10); this one co
 | new, 0.1 | 32 | 58 | 14 | 29 | 100.4 |
 | present, 0.2 | 17.4 | 101 | 13 | 604 | 102.6 |
 | new, 0.2 | 17.2 | 27 | 7 | 14 | 98.4 |
+| new, 0.4 | 9.2 | 13 | 3.6 | 7 | 95.3 |
 
-(integrated times in steps). *1 right:* spreads within 30 % for all six kinds, typical time 37. *2 wrong:* 17, not 10. *3 wrong:* a factor of 2. *4 right:* a factor of 1.3. *5 wrong:* at $\epsilon=0.2$ the gas sum is off by one spread, that of a hydrogen store too wide by half; a coarser solution of the free motion was worse still (three spreads; above $\epsilon=0.4$ it broke down).
+(integrated times in steps). *1 right:* spreads within 30 % for all six kinds, typical time 37. *2 wrong:* 17, not 10. *3 wrong:* a factor of 2. *4 right:* a factor of 1.3. *5 wrong:* at $\epsilon=0.2$ the gas sum is off by one spread, that of a hydrogen store too wide by half; a coarser solution of the free motion was worse still (three spreads; from $\epsilon=0.4$ on it broke down). Solved finely it runs at 0.4, but the gas sum is 1.8 spreads off and hydrogen twice as wide as it should be.
 - **The ratio of eigenvalues speaks of the slowest capacities, not of the typical one.** Its root fell by about 4 and so did the slow end (90 % quantile: 3.5 to 3.7). The typical capacity only feels $\epsilon$ and the friction, and gains nothing.
 - *The model law is not the real one.* In the records the sums are fast (8 to 32 steps) and held twice as tightly; slow there are contrasts between gas units (median 44, largest 150) and wind at sea (27).
 - **So at 40 nodes this step is not worth building.** The present one mixes there, and halving the time of the slowest exchanges would cost a more delicate integrator. Whether it is needed on larger grids depends on how the ratio with one stiff direction grows (256 nodes, below). If it has to be built, the free motion must be solved to parts of 0.025.
