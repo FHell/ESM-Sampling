@@ -38,14 +38,19 @@ function main(args)
         end; println()
     end
     nl + length(K.stores) * lp.T + k == n || error("order of the coordinates"); @printf("%d coordinates, %d stores, %d capacities, %d blocks, zones %d, state after %d steps (%s)\n", n, length(K.stores), k, length(V.blocks), zones, q.steps, q.ok ? "arrived" : "not arrived"); held(:capacities); held(:levels); short = held(:nothing)
-    al, be, gains, _ = cg(b1; most, stop=false); r = length(al); T_ = SymTridiagonal([1 / al[i] + (i > 1 ? be[i] / al[i-1] : 0.0) for i in 1:r], [sqrt(be[i+1]) / al[i] for i in 1:r-1]); e = eigen(T_); first_(v) = [i for i in eachindex(v) if i == 1 || v[i] > (1 + 1e-5) * v[i-1]]; one = first_(e.values); nv = min(int("n", "40"), length(one))      # one: without the copies that Lanczos makes once its vectors are no longer orthogonal
-    r0 = min(short, r); e0 = eigen(SymTridiagonal(T_.dv[1:r0], T_.ev[1:r0-1])); one0 = first_(e0.values); n0 = min(nv, length(one0))      # what the solve that stops by the rule knows
+    al, be, gains, _ = cg(b1; most, stop=false); r = length(al); T_ = SymTridiagonal([1 / al[i] + (i > 1 ? be[i] / al[i-1] : 0.0) for i in 1:r], [sqrt(be[i+1]) / al[i] for i in 1:r-1]); tri(d, u) = (w = LAPACK.stev!('V', copy(d), copy(u)); (values=w[1], vectors=w[2]));      # QR: the default of eigen fails on many copies of one value
+    e = tri(T_.dv, T_.ev); first_(v) = [i for i in eachindex(v) if i == 1 || v[i] > (1 + 1e-5) * v[i-1]]; one = first_(e.values); nv = min(int("n", "40"), length(one))      # one: without the copies that Lanczos makes once its vectors are no longer orthogonal
+    r0 = min(short, r); e0 = tri(T_.dv[1:r0], T_.ev[1:r0-1]); one0 = first_(e0.values); n0 = min(nv, length(one0))      # what the solve that stops by the rule knows
     left = reverse(cumsum(reverse(gains))); @printf("solve of %d iterations: eigenvalues %.3g to %.3g; below 0.001, 0.01, 0.1: %d, %d, %d; above 2, 5: %d, %d; error 0.1, 0.01, 1e-3 of the start after %s\n", r, e.values[1], e.values[end], (count(<(x), e.values[one]) for x in (1e-3, 1e-2, 0.1))..., count(>(2), e.values[one]), count(>(5), e.values[one]), join([something(findfirst(<(u^2 * left[1]), left), r) for u in (0.1, 0.01, 1e-3)], ", "))
     @printf("the first %d iterations only: smallest %.3g; below 0.001, 0.01, 0.1: %d, %d, %d\n", r0, e0.values[1], (count(<(x), e0.values[one0]) for x in (1e-3, 1e-2, 0.1))...)
     Y, Y0 = zeros(n, nv), zeros(n, n0); cg(b1; most=r, stop=false, use=(i, z, R, rz) -> (s = (isodd(i) ? 1.0 : -1.0) / sqrt(rz); Threads.@threads(for v in 1:nv; axpy!(s * e.vectors[i, one[v]], z, view(Y, :, v)); v <= n0 && i <= r0 && axpy!(s * e0.vectors[i, one0[v]], z, view(Y0, :, v)); end)))
     MY = zeros(n, nv); for v in 1:nv; product!(view(MY, :, v), Y[:, v]); end; carriers = unique(c.carrier for c in F.caps)
-    println("vector: Ritz value, y'My | share of capacities, of levels | regions | mean over the year / size of the levels' part | capacities by carrier: ", join(carriers, " "))
-    lev(q, t) = BR.level_at(lp, K.stores[q], t); means = zeros(nv, 2)
+    # shape of the levels' part y in the norm of its own stiffness 1/Z = F_ii(t) + F_ii(t-1) + level limits (weights Z of the coarse space of cg.jl): what one free number per label and step can give of it
+    region = int("region", "4"); ns, T = length(K.stores), lp.T; lev(q, t) = BR.level_at(lp, K.stores[q], t); Z = zeros(ns, T); for G in K.regions, i in 1:G.tree.b, t in 1:T; q = G.o + i; a = BR.limit_at(lp, K.stores[q], t); Z[q, t] = 1 / (G.own[i, t] + G.own[i, t == 1 ? T : t - 1] + h0[a] + h0[a+1]); end
+    labels = ["1" => ones(Int, ns), "blocks" => [i for (i, G) in enumerate(K.regions) for _ in 1:G.tree.b]]; for z in (4, 16, 64); 2z < ns && push!(labels, "zones=$z few=4" => BR.Cheap(V.C, F.R.sys, region; zones=z, split=true, few=4).coarse.zone); end
+    given(Y, lab) = (k_ = maximum(lab); u = zeros(k_, T); v = zeros(k_, T); for t in 1:T, q in 1:ns; u[lab[q], t] += Y[q, t]; v[lab[q], t] += Z[q, t]; end; sum(u .^ 2 ./ v) / sum(Y .^ 2 ./ Z)); shapes = zeros(nv, length(labels) + 1)
+    println("labels: ", join(["$(a): $(maximum(b))" for (a, b) in labels], ", ")); means = zeros(nv, 2)
+    println("vector: Ritz value, y'My | share of capacities, of levels | regions | mean over the year / size of the levels' part | capacities by carrier: ", join(carriers, " "), " | levels' part given by the labels: ", join(first.(labels), ", "), " | share of the year it takes")
     for v in 1:nv
         y = view(Y, :, v); cap = lvl = 0.0; per = zeros(length(V.blocks)); by = zeros(length(carriers)); flat = size_ = 0.0
         for (i, (B, G)) in enumerate(zip(V.blocks, K.regions))
@@ -53,8 +58,10 @@ function main(args)
             w = yk .+ Skk \ (B.K' * yl); c2 = dot(w, Skk * w); cap += c1; lvl += c2; per[i] = c1; for (j, a) in enumerate(B.caps); by[findfirst(==(F.caps[a].carrier), carriers)] += Skk[j, j] * yk[j]^2; end
             for s in 1:J.b; x = [y[lev(G.o + s, t)] for t in 1:lp.T]; flat += lp.T * mean(x)^2; size_ += sum(abs2, x); end
         end
-        means[v, :] .= cap, 1 - lvl; (v <= int("show", "12") || v % 10 == 0) && @printf("%3d: %.3e %.3e | %.3f %.3f | %5.1f | %.2f | %s\n", v, e.values[one[v]], dot(y, view(MY, :, v)), cap, 1 - lvl, sum(per)^2 / sum(abs2, per), sqrt(flat / size_), join([@sprintf("%.2f", x / sum(by)) for x in by], " ")); flush(stdout)
+        Yl = [y[lev(q, t)] for q in 1:ns, t in 1:T]; et = vec(sum(Yl .^ 2 ./ Z; dims=1)); shapes[v, :] .= [[given(Yl, l[2]) for l in labels]; sum(et)^2 / sum(abs2, et) / T]
+        means[v, :] .= cap, 1 - lvl; (v <= int("show", "12") || v % 10 == 0) && @printf("%3d: %.3e %.3e | %.3f %.3f | %5.1f | %.2f | %s | %s | %.3f\n", v, e.values[one[v]], dot(y, view(MY, :, v)), cap, 1 - lvl, sum(per)^2 / sum(abs2, per), sqrt(flat / size_), join([@sprintf("%.2f", x / sum(by)) for x in by], " "), join([@sprintf("%.2f", x) for x in shapes[v, 1:end-1]], " "), shapes[v, end]); flush(stdout)
     end
+    println("medians of the shapes: ", join([@sprintf("%.3f", x) for x in vec(median(shapes; dims=1))], " "))
     @printf("all %d: median share of capacities %.3f, of levels %.3f\n", nv, median(means[:, 1]), median(means[:, 2]))
     al, _ = cg(b2; most); @printf("another right-hand side: %d iterations\n", length(al)); without("of the whole solve", Y, MY)
     MY = nothing; M0 = zeros(n, n0); for v in 1:n0; product!(view(M0, :, v), Y0[:, v]); end; without("of the first $r0 iterations", Y0, M0)
