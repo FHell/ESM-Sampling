@@ -102,10 +102,11 @@ function main(fp, fx, ns, nw)
         opt("prices", 0) == 1 && continue
         # Prop. 81 with the plain multiplier, one alpha and one eta for all: sum z_a n_a n_a' / u_a^2 <= B M, z = pi (1 - alpha c + eta alpha^2 pi s), s = sqrt(price) <= leverage. Smallest B by bisection: B M - Z positive definite or not
         if opt("master", 0) == 1
-            s_ = sqrt.(pr); co(B, z) = B .* th .- max.(z ./ u .^ 2, -opt("cap", 1e4) .* th); pd(B, z) = issuccess(cholesky(Symmetric(At * Diagonal(co(B, z)) * At'); check=false))      # helpful terms are capped at cap x theta'': B can only grow, and round-off stays small
+            GC.gc()
+            s_ = sqrt.(pr); co(B, z) = B .* th .- max.(z ./ u .^ 2, -opt("cap", 1e4) .* th, -opt("top", 1e6) .* w .^ 2); Fw = cholesky(Symmetric(M)); fac(B, z) = cholesky!(Fw, Symmetric(At * Diagonal(co(B, z)) * At'); check=false); pd(B, z) = issuccess(fac(B, z))      # helpful terms are capped at cap x theta'' and at top / (own scale)^2: B can only grow, and round-off stays small
             for al in (opt("full", 0) == 1 ? (4.0, 8.0, 16.0, 32.0) : (4.0, 8.0)), ie in (2al, 4al, 8al)
                 z = pi_ .* (1 .- al .* cc .+ al^2 / ie .* pi_ .* s_); lo, hi = 0.0, 1.0; while !pd(hi, z) && hi < 1e6; lo = hi; hi *= 4; end; for _ in 1:(hi < 1e6 ? 7 : 0); md = lo == 0 ? hi / 4 : sqrt(lo * hi); pd(md, z) ? (hi = md) : (lo = md); end
-                H = cholesky(Symmetric(At * Diagonal(co(1.02hi, z)) * At'); check=false); txt = ""
+                H = fac(1.02hi, z); txt = ""
                 if issuccess(H); y = normalize!(randn(n)); for _ in 1:30; y = H \ (M * y); normalize!(y); end; f = z .* (At' * y) .^ 2 ./ u .^ 2; f ./= sum(abs, f); b = sortperm(f; rev=true)[1:2]; e = argmin(f); txt = join([@sprintf("%s step %d (room / mean %.1e, c %.2f, z %.1f, part %.2f)", kd[a], st[a], u[a] / mu[a], cc[a], z[a], f[a]) for a in [b; e]], "; "); end
                 @printf("   Prop. 81, alpha %g, 1/eta %g: B between %.2f and %.2f | largest single term %.1f | worst direction: %s\n", al, ie, lo, hi, maximum(z .* pay ./ pi_), txt); flush(stdout)
             end; continue
