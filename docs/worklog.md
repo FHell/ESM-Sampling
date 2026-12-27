@@ -5,6 +5,9 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 [experiments.md](experiments.md) and campaigns in [campaigns.md](campaigns.md); this file is the running record of the work and its
 concrete next steps. Update it at the end of every work session.
 
+## 2026-12-27 (login01): hourly steps
+- H71: 40 nodes × 8 760 hours mixes from two starts; 1.28 ± 0.12 times the rounds of daily steps. X39 start A (256 nodes × 3 h, 64 zones) done in 8.4 h without a lost round; start B running.
+
 ## 2026-12-26 (login01): solves that end at a wrong answer
 - Capacity solver at 1 730 nodes: 12 instead of 122 to 153 GB; the temporary arrays belong to the task, results the same to the last bit (524226c).
 - Three causes of refused rounds in a row found on kept states, each with a cure that passed its paired test and is now the default of `stage_c.jl`: `anew` (X41, H76), `soft` (X40, H75), `sums` (X42, H77); barrier_test.md, "Solves that end at a wrong answer" (0adacfd, a16595e, bce0e67). H71 and H72 run on in their pinned code without them.

@@ -1656,6 +1656,22 @@ Fixed by the theory session (theory/NEXT_EXPERIMENTS.md, X34, "Next, fixed befor
 
 **Next, by the plan fixed before the data:** the hourly run again with `thin=6 kw=72` (campaign H72): as H71 with k = 38 and `tiny=on`, two starts, 2 500 rounds; rule of X34 against H71.
 
+### Result at hourly steps: the full year mixes, and the rounds hardly grow with finer steps (E78, X34 (i), H71, 2026-12-27)
+40 nodes × 8 760 hours, fixed weather year, fixed near-optimal capacities, constant coldness, k = 38, no skipping, 2.57 million coordinates and 10.04 million limits; 2 500 rounds from each of two starts, A the centre, B the centre of a cost tilted along the slow contrasts. One seed per start. `campaigns/H72/judge.sbatch`, line 71.
+
+| capacity scores, 90 % quantile of the correlation time, rounds | daily (365) | 3 hours (2 920) | hourly (8 760) |
+|---|---|---|---|
+| `tau=ends` | 19.1 ± 1.6 | 22.8 ± 1.3 | **24.4 ± 1.2** |
+| `tau=lag` | 20.4 ± 2.6 | 23.2 ± 2.6 | **25.4 ± 4.6** |
+| k | 32 | 36 | 38 |
+
+- **Mixing shown:** `ends`: none of 209 scores beyond 3 errors, none of 22 contrasts (largest 2.1); `lag`: 1 of 209, no contrast; none beyond 5.
+- **24 times the steps cost 1.28 ± 0.12 times the rounds**, as little as the grid from 40 to 1 730 nodes did (1.38 ± 0.12). As a power of T about 0.08; what is left of it, k alone may explain (theory/NEXT_EXPERIMENTS.md, X34).
+- *Flat valleys* (second goal): levels of the hydrogen stores relax in a median of 272 rounds, 90 % 422 (3 hours: 181, 416): the slowest thing in the run.
+- *Cost:* 14.5 to 17.7 s per round on 32 cores, by node; 265 iterations per solve. This solver has none of `anew`, `soft`, `sums`, `split`, `zsums`, `forces`: 21 of 5 000 solves unfinished, 33 with a log factor beyond 1. Refused in all 0.124 and 0.125.
+- *Predictions* (theory session): refused 0.09 to 0.15: right; scores 20 to 40 rounds: right; hydrogen 250 to 600: right; broken in at most 2 % of the rounds: right (at most 1.1 %).
+- *Not shown by this:* both sizes large at once (X39, running), moving capacities, other weather years.
+
 ### Result of X29: the grid without clusters mixes, and the rounds hardly grow (E76, H61 and H70, 2026-12-26, 06:30)
 1 730 nodes × 365 days, fixed weather year, fixed near-optimal capacities, 3.36 million coordinates, constant coldness, 2 500 rounds from each of two starts: A the centre, B the centre of a cost tilted along the slow contrasts, 12 to 28 spreads from A's mean in the seven tilted directions. One seed per start. `campaigns/H70/judge.sbatch`.
 
