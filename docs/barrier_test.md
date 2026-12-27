@@ -1817,4 +1817,18 @@ So vectors of the solve before are of no use (tried, not built). At 3 hours the 
 
 **Accuracy of the solves** (`tol`, 40 nodes daily, whole runs, 56 steps and the same cost in all): 1e-5 8 973 iterations, 1e-4 6 823, 1e-3 4 716, 1e-2 2 528, 3e-2 1 759. Better solves save no steps. At 256 nodes × 3 h (`campaigns/H82/tol.sbatch`, 4170620) 1e-1 stalls near the end and 3e-2 creeps; **1e-2 arrives** at the same cost to 8 digits in the same 307 steps, with 37 003 instead of 82 642 iterations and in 5 487 instead of 11 698 s.
 
-**The coarse space projected** (`way=projected`, `project` of `Joint`): z = y + Q (b - S y) after the blocks' answer y, as the rounds do, S y by one more solve per step with the capacities in it; solves start from Q b. Against dense matrices to 1e-12, symmetric on what the start leaves, same centre. At the arrived state of H74, iterations to an error of 0.1, 1e-2, 1e-3 (`coarse_ways.jl`; for the projected row relative to what the start leaves over): blocks 6, 172, 1 226; one label per block added 7, 81, 511; projected 2, 24, 152, largest eigenvalue 38; more labels hardly more (99: 20, 127, 37; 128: 18, 117, 37). At 40 nodes daily, whole runs at `tol=1e-2`: 2 528 iterations without, 1 728 with one label per block, 2 187 with one label for the whole grid. An application takes 8.2 ms with, 5.5 ms without (40 nodes daily, 4 threads). Whole runs at 256 nodes × 3 h: `campaigns/H82/project.sbatch`, running. Found on the way: `zones` with capped limits read past the stores (would have ended with an error; no run had met it).
+**The coarse space projected** (`way=projected`, `project` of `Joint`): z = y + Q (b - S y) after the blocks' answer y, as the rounds do, S y by one more solve per step with the capacities in it; solves start from Q b. Against dense matrices to 1e-12, symmetric on what the start leaves, same centre. At the arrived state of H74, iterations to an error of 0.1, 1e-2, 1e-3 (`coarse_ways.jl`; for the projected row relative to what the start leaves over): blocks 6, 172, 1 226; one label per block added 7, 81, 511; projected 2, 24, 152, largest eigenvalue 38; more labels hardly more (99: 20, 127, 37; 128: 18, 117, 37). At 40 nodes daily, whole runs at `tol=1e-2`: 2 528 iterations without, 1 728 with one label per block, 2 187 with one label for the whole grid. An application takes 8.2 ms with, 5.5 ms without (40 nodes daily, 4 threads). With the capacities held the largest eigenvalue under projection is 6.4 instead of 38 (Lemma 87: the capacities are missing in the coarse space), but the iterations fall only from 152 to 117 and by the rule from 80 to 69, so they are left out for now. Found on the way: `zones` with capped limits read past the stores (would have ended with an error; no run had met it).
+
+Whole runs at 256 nodes × 3 h from the same start (32 cores; all at the cost 6.947218e10; `campaigns/H82/tol.sbatch`, `project.sbatch`):
+
+| solves | coarse space | steps | iterations | seconds |
+|---|---|---|---|---|
+| 1e-3 (H74) | none | 307 | 82 642 | 11 698 |
+| 1e-2 | none | 307 | 37 003 | 5 487 |
+| 3e-2 | none | 337 | 41 643 | 7 860 |
+| 1e-1 | none | 378 | 50 690 | 7 851 |
+| 3e-2 | 99 labels, added | 340 | 31 730 | 6 086 |
+| **1e-2** | **64 labels (one per block), projected** | **306** | **12 868** | **3 382** |
+| 1e-2 | 99 labels, projected | 306 | 12 231 | 3 259 |
+
+(Several of these runs shared a node; how much that changes the seconds was not measured.) The long run at 1 730 nodes changed over to `tol=1e-2 way=projected zones=1` at its state saved at 14:27, step 290 to 295 (H82b, 4170861).
