@@ -1,22 +1,24 @@
 """31 §31.29: one matrix inequality per state (Prop. 81) with soft nearest first as multiplier.
 T = sum_a alpha (u_a^2 / s_a) w_a x w_a x w_a, w_a = M z_a / u_a, z_a = tau^a n_a, s_a = n_a.z_a, tau^a = inverse of M_a = sum_b theta_b'' (1 + K0 (u_a/u_b)^p) n_b n_b' (nothing extra on a itself and on limits without a variable).
 Z = G - A + eta P; the condition is Z <= B M at every state. Printed: largest eigenvalue of Z relative to G ('rel', <= 0 means B = 0 there).
-Usage: check_master.py identity | search CASE SECONDS [alpha eta K0 p cut]      CASE: pair (two near limits + stiffness), kink2, kink3, run10 (a store from full to empty), any-3-6 (any 6 limits in 3 dimensions)"""
+Usage: check_master.py identity | search CASE SECONDS [alpha eta K0 p K2 cut]      CASE: pair (two near limits + stiffness), kink2, kink3, run10 (a store from full to empty), any-3-6 (any 6 limits in 3 dimensions)"""
 import numpy as np, sys, time, itertools
 # K0 = -1: the plain multiplier; K0 = -2: shares of the balance (runs only)
+K2 = 0.                 # weight of the held sum of pushes: M_a gets K2 u_a h h', h = sum over b != a of sigma_b n_b / u_b
 CUT = 0.                # with CUT = 1 only limits nearer than a are held: K0 (u_a/u_b - 1)_+^p
 def master(u, n, var, th, dth, c, alpha, eta, K0, p, parts=False):
     """u rooms, n normals (gradients of the rooms), var: limits with a variable, th, dth: theta'' and its derivative in u, c cost"""
     m, d = n.shape; M = (n.T * th) @ n; tau = np.linalg.inv(M); A = np.zeros((d, d)); G = (n[var].T / u[var]**2) @ n[var]; Sv = np.zeros((d, d, d)); I = np.eye(d)
     for a in var:
-        r = u[a] / u - CUT; kap = np.zeros(m); kap[var] = K0 * np.maximum(r[var], 0)**p; kap[a] = 0; dk = np.where(kap > 0, p * kap / np.where(r > 0, r, 1) * u[a] / u, 0); W = th * (1 + kap); Ma = (n.T * W) @ n; ta = np.linalg.inv(Ma); z = ta @ n[a]; s = n[a] @ z; xi = z / s
+        r = u[a] / u - CUT; kap = np.zeros(m); kap[var] = K0 * np.maximum(r[var], 0)**p; kap[a] = 0; dk = np.where(kap > 0, p * kap / np.where(r > 0, r, 1) * u[a] / u, 0); W = th * (1 + kap); Ma = (n.T * W) @ n; o = np.arange(m) != a; sg = th * np.einsum('ij,jk,ik->i', n, tau, n) * o; h = (sg / u) @ n; t0 = np.linalg.inv(Ma); z0 = t0 @ n[a]; Ma = Ma + K2 * u[a] * np.outer(h, h); ta = np.linalg.inv(Ma); z = ta @ n[a]; s = n[a] @ z; xi = z / s
         def dz(v):                                                                                    # derivative of z, s along v, and of M z
-            du = n @ v; dW = dth * du * (1 + kap) + th * dk * (du[a] / u[a] - du / u); return -ta @ (n.T @ (dW * (n @ z)))
+            du = n @ v; dW = dth * du * (1 + kap) + th * dk * (du[a] / u[a] - du / u); dt = -tau @ ((n.T * (dth * du)) @ n) @ tau; ds_ = ((dth * du) * np.einsum('ij,jk,ik->i', n, tau, n) + th * np.einsum('ij,jk,ik->i', n, dt, n)) * o; dh = (ds_ / u - sg * du / u**2) @ n; return -ta @ (n.T @ (dW * (n @ z)) + K2 * (du[a] * h * (h @ z) + u[a] * (dh * (h @ z) + h * (dh @ z))))
+        def dz0(v): du = n @ v; dW = dth * du * (1 + kap) + th * dk * (du[a] / u[a] - du / u); return -t0 @ (n.T @ (dW * (n @ z0)))                                      # the split uses the matrix without the held sum
         divz = 0.; ds = np.zeros(d)
         for i in range(d): q = dz(I[i]); divz += q[i]; ds[i] = n[a] @ q
-        divxi = divz / s - (z @ ds) / s**2; divV = alpha * (1 + u[a] * (divxi - c @ xi)); V = alpha * u[a] * xi; w = M @ z / u[a]
-        dw = ((n.T * (dth * (n @ V))) @ n @ z + M @ dz(V)) / u[a] - w * (n[a] @ V) / u[a]
-        A -= divV * np.outer(w, w) + np.outer(w, dw) + np.outer(dw, w); Sv += alpha * u[a]**2 / s * np.einsum('i,j,k->ijk', w, w, w)
+        divxi = divz / s - (z @ ds) / s**2; divV = alpha * (1 + u[a] * (divxi - c @ xi)); V = alpha * u[a] * xi; w = M @ z0 / u[a]
+        dw = ((n.T * (dth * (n @ V))) @ n @ z0 + M @ dz0(V)) / u[a] - w * (n[a] @ V) / u[a]
+        A -= divV * np.outer(w, w) + np.outer(w, dw) + np.outer(dw, w); Bm = np.outer(M @ V, w); Sv += np.einsum('i,jk->ijk', w, (Bm + Bm.T) / 2)
     P = np.einsum('ijk,lmn,jm,kn->il', Sv, Sv, tau, tau, optimize=True); Z = G - A + eta * P
     return (Z, G, M, A, P) if parts else (Z, G, M)
 def simple(u, n, var, th, dth, c, alpha, eta, share=None):
@@ -65,7 +67,8 @@ def search(name, T, alpha, eta, K0, p, seed=0):
         if g > best[0]: best = (g, z)
     return best, k, f(best[1])
 if __name__ == '__main__':
-    if len(sys.argv) > 8: CUT = float(sys.argv[8])
+    if len(sys.argv) > 8: K2 = float(sys.argv[8])
+    if len(sys.argv) > 9: CUT = float(sys.argv[9])
     if sys.argv[1] == 'identity':            # E tr-form: E A(q,q) = 2 E <H, S(q)> for u = polynomial, on the triangle x, y, 1-x-y >= 0 with a cost, midpoint grids
         for N in (60, 120, 240):
             n = np.array([[1., 0], [0, 1], [-1, -1]]); b = np.array([0, 0, 1.]); c = np.array([.7, -.4]); wt = np.array([1., .6, 1.7]); L = R = E2 = Lu2 = 0.
@@ -82,4 +85,4 @@ if __name__ == '__main__':
                     L += mu * (q @ A @ q); R += mu * 2 * s2; E2 += mu * np.trace(D @ M @ D @ M); divq = np.trace(D @ M) - c @ q; Lu2 += mu * divq**2
             print('N %d: E A(q,q) %.5f, 2 E <H, S(q)> %.5f | E |H|^2 %.5f, E (Lu)^2 %.5f' % (N, L / N**2, R / N**2, E2 / N**2, Lu2 / N**2), flush=True)
     else:
-        name, T = sys.argv[2], float(sys.argv[3]); al, eta, K0, p = [float(v) for v in sys.argv[4:8]] if len(sys.argv) > 7 else (4., .05, 1., 2.); b, k, s = search(name, T, al, eta, K0, p); m = len(s[2]); print('%s cut %g alpha %g eta %g K0 %g p %g: largest Z rel G %.3f (%d starts) at rooms %s, stiffness %s' % (name, CUT, al, eta, K0, p, b[0], k, s[0][:m].round(3), s[3][m:].round(4)), flush=True)
+        name, T = sys.argv[2], float(sys.argv[3]); al, eta, K0, p = [float(v) for v in sys.argv[4:8]] if len(sys.argv) > 7 else (4., .05, 1., 2.); b, k, s = search(name, T, al, eta, K0, p); m = len(s[2]); print('%s K2 %g cut %g alpha %g eta %g K0 %g p %g: largest Z rel G %.3f (%d starts) at rooms %s, stiffness %s' % (name, K2, CUT, al, eta, K0, p, b[0], k, s[0][:m].round(3), s[3][m:].round(4)), flush=True)
