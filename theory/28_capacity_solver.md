@@ -202,3 +202,19 @@ It is in the solver now (`way=projected`). Whole runs at 40 nodes daily, toleran
 - *The number of Ritz values above 5 is not a number of eigenvalues.* Without reorthogonalisation large ones come back as copies; in the toy one or two eigenvalues above 3 are left, dense count.
 
 *The deciding test:* one label per block, projected, with the capacities held (as in `slow_vectors.jl`), at the same state. *Prediction, before the data:* the largest eigenvalue falls from 38 to below 10 (60 %). If so, one vector per block for its capacities belongs into the coarse space, weighted like the labels ($1/$ own stiffness); 64 columns more at 256 nodes. If not, it is the shape after all.
+
+**Outcome of the test and of the runs at H74** (the other session's numbers, 2026-12-27, about 14:00).
+- *Capacities held, one label per block, projected:* largest eigenvalue **6.4** against 38 with them free. **The prediction (below 10) is right;** Lemma 87 names the cause. Iterations fall much less: 152 → 117 to an error of $10^{-3}$, 80 → 69 by the rule. So the large eigenvalue belongs to a few directions, which conjugate gradients deal with quickly; the remaining work is in the levels. *The toy was right about the cause and far off about the gain* (it had about half the iterations).
+- *Consequence, their decision, and I agree:* no capacity vectors for now. Solves are 2 213 of 3 382 s; a gain of 1.2 to 1.3 there is 10 to 15 % of the time. Holding the capacities is a stand-in for having them all in the coarse space, not a bound: held, the levels are stiffer than when the capacities follow. *When it may matter:* at 1 730 nodes the largest eigenvalue can grow with the 430 blocks. The same test at a kept state of H82b would show it.
+
+| from the start of H74 | steps | iterations | seconds |
+|---|---|---|---|
+| no coarse part, $10^{-3}$ (as before) | 307 | 82 642 | 11 698 |
+| no coarse part, $10^{-2}$ / $3\cdot10^{-2}$ / $10^{-1}$ | 307 / 337 / 378 | 37 003 / 41 643 / 50 690 | 5 487 / 7 860 / 7 851 |
+| 16 zones added, $3\cdot10^{-2}$ | 340 | 31 730 | 6 086 |
+| **one label per block, projected, $10^{-2}$** | **306** | **12 868** | **3 382** |
+| 16 zones, projected, $10^{-2}$ | 306 | 12 231 | 3 259 |
+
+Same cost to 8 digits, 6.4 times fewer iterations and 3.5 times less time than before. Some runs shared a node. H82 goes on with one label per block (H82b).
+- *Predictions:* (1) one label for all needs more iterations: right (13 181 at step 264, still running); the factor is open. (2) 16 zones save less than a quarter: right (5 %); lose in seconds: **not shown**, 4 % faster, within what sharing a node does. (3) $3\cdot10^{-2}$ projected: open.
+- *Looser solves without the coarse part cost more in the end:* $3\cdot10^{-2}$ and $10^{-1}$ need more steps and more iterations than $10^{-2}$.
