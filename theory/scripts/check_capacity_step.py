@@ -1,5 +1,5 @@
 """27 §27.11: does a capacity chain with the metric P + diag(nu / kappa^2) from the solver's centre need fewer steps than the present one (27 §27.10)? On a model law of the 219 capacities, not on dispatch.
-  check_capacity_step.py CENTRE.bin TRUE.bin RECORDDIR MODE CHAINS STEPS EPS [F [PART]]      MODE present | new; F: factor of the metric's curvature (0.22 = that of the law); PART: longest part of the free motion (0.025)
+  check_capacity_step.py CENTRE.bin TRUE.bin RECORDDIR MODE CHAINS STEPS EPS [F [PART]]      MODE present | new | widths (widths and stiff direction from the centre alone, against those of the run; F: factor of the model law; TRUE not used); F: factor of the metric's curvature (0.22 = that of the law); PART: longest part of the free motion (0.025)
 Law U = r f [D'P D / 2 - sum nu (log(kappa/kappa0) - D/kappa0)], D = kappa - kappa0, f = 0.22, P and nu from TRUE.bin (another state than the centre), kappa <= hi. Coordinate z, kappa = w log(1 + e^(z/w)). Force noise as recorded."""
 import os, sys, time
 import numpy as np
@@ -15,6 +15,20 @@ R_ = {a: np.concatenate([np.fromfile(f'{rec}/{run}_{a}.f64').reshape(-1, k)[1001
 def force(z, noise=True):      # of the law of z
     c = np.maximum(kap(z), 1e-12); g = -np.expm1(-c/w); F = -r*f*((c-c0)@Pt-nut*(1/c-1/c0))
     return g*(F+(sn*rng.standard_normal(z.shape) if noise else 0))+(1-g)/w
+if mode == 'widths':
+    Pt, nut, f = Pc, nuc, fm; A = r*f*(np.diag(Pc)+nuc/c0**2)+(c0+w)**-2.; Dg = np.minimum(1/np.sqrt(A)/(-np.expm1(-c0/w)), 3*w+c0); z = np.tile(inv(np.maximum(c0, 1e-2*w)), (nc, 1)); q, rho = np.zeros(k), 1.0
+    for turn in range(6):
+        v = rng.standard_normal(z.shape); F = force(z, False); Z, G = [], []; o = np.exp(-gam*eps); L = lambda v: Dg*(v-(1-rho)*(v@q)[:,None]*q); LT = lambda F: (lambda u: u-(1-rho)*(u@q)[:,None]*q)(Dg*F)
+        for s in range(ns):
+            v = v+eps/2*LT(F); z = z+eps*L(v)/2; v = o*v+np.sqrt(1-o*o)*rng.standard_normal(v.shape); z = z+eps*L(v)/2; hit = z > zhi; z = np.where(hit, 2*zhi-z, z); v = np.where(hit, -v, v); F = force(z, False); v = v+eps/2*LT(F)
+            if s > ns//3 and s % 5 == 0: Z.append(z.copy()); G.append(F.copy())
+        Z, G = np.concatenate(Z), np.concatenate(G); new = Z.std(0); print(f"  turn {turn}: squared velocity {(v**2).mean():.2f}, widths changed by {np.median(np.abs(np.log(new/Dg))):.2f} (median of logs)"); Dg = new
+        ev, vec = np.linalg.eigh(np.cov((G*Dg).T)); q = vec[:,-1]*np.sign(vec[:,-1].sum()); freq = np.sqrt(ev[-1]); rho = min(1, np.sqrt((Z/Dg@q).std()/freq))
+    D0 = np.fromfile(f'{rec}/E68_sig.f64')[:k]; Zr = inv(np.maximum(R_['kap'], 1e-6)); parts = [np.concatenate([np.fromfile(f'{rec}/{a}_{x}.f64').reshape(-1, k)[1001:] for a in ('E68', 'big')]) for x in ('force', 'noise')]; g = -np.expm1(-R_['kap']/w)
+    def learned(D): C = np.cov((parts[0]*D).T)-np.diag(((r*g*parts[1])**2).mean(0)/3*D**2); e, V_ = np.linalg.eigh(C); a = V_[:,-1]*np.sign(V_[:,-1].sum()); return a, min(1, np.sqrt((Zr/D@a).std()/np.sqrt(e[-1])))
+    for name, D in (('widths H67 used', D0), ('spreads of H67', Zr.std(0))):
+        a, ra = learned(D); a2 = a*Dg/D; b = q*D/Dg; print(f"f {f}: model width / {name}: within 1.5 for {100*(np.abs(np.log(Dg/D)) < np.log(1.5)).mean():.0f} %, within 2 for {100*(np.abs(np.log(Dg/D)) < np.log(2)).mean():.0f} %;", {str(x): round(float(np.median((Dg/D)[car == x])), 2) for x in np.unique(car)}, f"; overlap of the directions {q@a:.3f}; its width: model {rho:.3f}, run {ra:.3f}")
+    print("   share by kind, model and run:", {str(x): (round(float((q[car == x]**2).sum()), 2), round(float((a[car == x]**2).sum()), 2)) for x in np.unique(car)}); sys.exit()
 z0 = inv(np.maximum(R_['kap'], 1e-6)); z = z0[rng.integers(0, len(z0), nc)].copy(); out = np.empty((ns, nc, k)); o = np.exp(-gam*eps); t0 = time.time(); calls = 0
 if mode == 'present':
     Dg = z0.std(0); X = z0[rng.integers(0, len(z0), 1000)]; G = np.array([force(x[None], False)[0] for x in X])*Dg; ev, vec = np.linalg.eigh(np.cov(G.T)); q = vec[:,-1]; freq = np.sqrt(ev[-1]); rho = min(1, np.sqrt((z0/Dg@q).std()/freq)); print(f"stiff direction: frequency {freq:.1f}, width {rho:.3f}; next {np.sqrt(ev[-2]):.1f}")
