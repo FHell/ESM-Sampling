@@ -7,7 +7,7 @@
 #
 # Two biases are taken out by tables: E 1/t > 1, and the estimate of a change from the two limits of its box.
 # Cost per store: T times the steps searched. The search ends at the first witness, and where the changes alone are less certain than E / z: after about
-# 2k (E / (z x rating))^2 steps whatever T is. The kinks' walls (gauss.jl) are not used as further information.
+# 2k (E / (z x rating))^2 steps whatever T is. Of these only the steps that have a variable are looked at: a large store has one or two in the whole year. The kinks' walls (gauss.jl) are not used as further information.
 
 "One term of the change of a level, in [yl, yu] per step: limit `up` is gu (yu - y) >= 0, limit `lo` gl (y - yl) >= 0."
 struct Box
@@ -59,23 +59,33 @@ coarse(T) = vcat(0, [i for e in floor(Int, log2(max(T - 1, 1))):-1:0 for i in 2^
 function needed!(on, H::Thin, r, s::ThinStore, order, shift)
     T = size(s.lev, 2); E = s.E; z2 = H.z^2; step = zeros(T); var = zeros(T); lev = zeros(2, T); vl = zeros(2, T); have = zeros(Bool, 2, T); n = 0
     for B in s.boxes, t in 1:T; y, v = estimate(H, B, r, t); step[t] += y; var[t] += v; end
+    P = zeros(T + 1); V = zeros(T + 1); for t in 1:T; P[t+1] = P[t] + step[t]; V[t+1] = V[t] + var[t]; end      # sums from step 1 on
+    at = Int[]                                             # the steps with a variable, in order: only they can be witnesses
     says(f, t, by, v) = @inbounds any(g -> have[g, t] && (e = f == 1 ? lev[g, t] + by : E - lev[g, t] - by; e > 0 && e^2 > z2 * (vl[g, t] + v)), 1:2)
     function implied(f, t)
         says(f, t, 0.0, 0.0) && return true
-        by = v = 0.0; q = t; for _ in 1:T-1; q = q == 1 ? T : q - 1; by += step[q]; v += var[q]; z2 * v > E^2 && break; says(f, q, by, v) && return true; end      # witnesses before t
-        by = v = 0.0; q = t; for _ in 1:T-1; by -= step[q]; v += var[q]; q = q == T ? 1 : q + 1; z2 * v > E^2 && break; says(f, q, by, v) && return true; end      # and after it
+        n1 = length(at); lo = searchsortedfirst(at, t) - 1; hi = searchsortedlast(at, t); own = hi - lo
+        @inbounds for i in 0:n1-own-1                      # witnesses before t, around the year
+            m = lo - i; q = at[m > 0 ? m : m + n1]; back = m > 0 ? 0 : T + 1; v = V[t] - V[q] + (back > 0 ? V[back] : 0.0); z2 * v > E^2 && break
+            says(f, q, P[t] - P[q] + (back > 0 ? P[back] : 0.0), v) && return true
+        end
+        @inbounds for i in 1:n1-own                        # and after it
+            m = hi + i; q = at[m <= n1 ? m : m - n1]; on_ = m <= n1 ? 0 : T + 1; v = V[q] - V[t] + (on_ > 0 ? V[on_] : 0.0); z2 * v > E^2 && break
+            says(f, q, P[t] - P[q] - (on_ > 0 ? P[on_] : 0.0), v) && return true
+        end
         return false
     end
     for o in order, f in 1:2
         t = mod(o + shift, T) + 1; a = s.lev[f, t]; on[a] = !implied(f, t); on[a] || continue
-        d = H.kw / (r[a] * H.i1); lev[f, t] = f == 1 ? d : E - d; vl[f, t] = (H.rel * d)^2; have[f, t] = true; n += 1
+        d = H.kw / (r[a] * H.i1); lev[f, t] = f == 1 ? d : E - d; vl[f, t] = (H.rel * d)^2; n += 1
+        have[3-f, t] || Base.insert!(at, searchsortedfirst(at, t), t); have[f, t] = true
     end
     return n
 end
 "The rule for all stores, then r = 0 where there is no variable."
 function thin!(C::Chain, H::Thin)
     order = coarse(size(H.stores[1].lev, 2)); r = C.r
-    run_chunks(C.ntask, length(H.stores)) do i, _
+    run_free(min(C.ntask, length(H.stores)), length(H.stores)) do i, _      # the stores differ a hundredfold in time
         s = H.stores[i]; H.count[i] = needed!(H.on, H, r, s, order, rand(keyed(C.seed, C.round, (1 << 28) + 4, i), 0:length(order)-1))
         for a in s.lev; H.on[a] || (r[a] = 0.0); end
     end

@@ -499,6 +499,17 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
 
     @testset "level limits without a variable: the rule sees no state, mean cost of a store" begin
         d = small_problem()
+        "the rule step by step, without sums over the year and without the list of the steps with a variable"
+        function plain(H, r, s, order, shift)
+            T = size(s.lev, 2); E = s.E; q = [[BR.estimate(H, B, r, t) for B in s.boxes] for t in 1:T]; step = [sum(first, e) for e in q]; var = [sum(last, e) for e in q]; w = Dict{NTuple{2,Int},NTuple{2,Float64}}(); on = Set{Int}()
+            says(f, t, by, v) = any(g -> haskey(w, (g, t)) && (e = f == 1 ? w[(g, t)][1] + by : E - w[(g, t)][1] - by; e > 0 && e^2 > H.z^2 * (w[(g, t)][2] + v)), 1:2)
+            for o in order, f in 1:2
+                t = mod(o + shift, T) + 1; hit = says(f, t, 0.0, 0.0)
+                for way in (-1, 1); by = v = 0.0; q = t; for _ in 1:T-1; way < 0 ? (q = mod1(q - 1, T); by += step[q]; v += var[q]) : (by -= step[q]; v += var[q]; q = mod1(q + 1, T)); (hit || H.z^2 * v > E^2) && break; hit = says(f, q, by, v); end; end
+                hit || (a = s.lev[f, t]; push!(on, a); x = H.kw / (r[a] * H.i1); w[(f, t)] = (f == 1 ? x : E - x, (H.rel * x)^2))
+            end
+            return on
+        end
         for burn in (true, false)
             R = BR.real_system(d; burn); sys = R.sys; P = BR.weigh(sys, "zero"); pl = BR.Plan(P; order=sys.order); PM = BR.PairMoves(pl, sys.lines); L = reduce(vcat, PM.groups)
             C = BR.Chain(pl, BR.from_device(R, d.states[1], 1; inner=0.05); k=34, seed=3, ntask=2, shifts=BR.level_shifts(sys)); for _ in 1:200; BR.step!(C, 1); end; G = BR.Gauss(C; alpha=0.7, lines=L, thin=2.5); H = G.thin; bias = zeros(2); same = 0; all_ = 0
@@ -511,7 +522,7 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
             end
             for _ in 1:100                                 # the same set after the move with rho held, whatever the t of the other limits
                 BR.step!(G); on = copy(H.on); r = zero(C.r); for a in eachindex(r); r[a] = on[a] ? C.q[a] * G.t[a] / C.u[a] : exp(5randn(rng)) / C.u[a]; end; on2 = ones(Bool, length(on)); order = BR.coarse(d.T)
-                for i in eachindex(H.stores); n = BR.needed!(on2, H, r, H.stores[i], order, rand(BR.keyed(C.seed, C.round, (1 << 28) + 4, i), 0:d.T-1)); same += n == H.count[i] >= 1; end; same += on2 == on; all_ += 1 + length(H.stores)
+                for i in eachindex(H.stores); n = BR.needed!(on2, H, r, H.stores[i], order, rand(BR.keyed(C.seed, C.round, (1 << 28) + 4, i), 0:d.T-1)); same += n == H.count[i] >= 1; end; j = 1 + G.done % length(H.stores); turn = rand(BR.keyed(C.seed, C.round, (1 << 28) + 4, j), 0:d.T-1); @test plain(H, r, H.stores[j], order, turn) == Set(filter(a -> on[a], vec(H.stores[j].lev))); same += on2 == on; all_ += 1 + length(H.stores)
             end
             @printf("   form %s: bias of a change %.1e of its range, its deviation off by %.2f; %d of %d sets equal; share of level limits with a variable %.2f, accepted %.2f\n", burn ? "with burning" : "without", bias..., same, all_, sum(H.count) / count(H.wall), G.accepted / G.done)
             @test bias[1] < 3e-3 && bias[2] < 0.15 && same == all_ && all(sort(BR.coarse(T)) == 0:T-1 for T in (1, 2, 3, 8, 365))
