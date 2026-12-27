@@ -1672,6 +1672,25 @@ Fixed by the theory session (theory/NEXT_EXPERIMENTS.md, X34, "Next, fixed befor
 - *Predictions* (theory session): refused 0.09 to 0.15: right; scores 20 to 40 rounds: right; hydrogen 250 to 600: right; broken in at most 2 % of the rounds: right (at most 1.1 %); a limit below 0 in 0.05 to 0.09 of the rounds: right (0.073, 0.074).
 - *Not shown by this:* both sizes large at once (X39, running), moving capacities, other weather years.
 
+### Skipping implied level limits at hourly steps: the rule of X34 is met (E78, H72, 2026-12-27)
+As H71, with `thin=6 kw=72`; two starts, 2 500 rounds. `campaigns/H72/judge.sbatch`, line 72; seconds from `campaigns/H72/time.sbatch`. The thresholds were written down after H71 and before the judgement of H72.
+
+| | without (H71) | `thin=6 kw=72` (H72) | ratio | rule |
+|---|---|---|---|---|
+| hydrogen levels, median relaxation, rounds | 272 | **42** | 6.4 times faster | at least 3: holds |
+| the same, 90 % | 422 | 78 | 5.4 times faster | |
+| capacity scores, 90 % quantile, rounds (`ends`; `lag`) | 24.4 ± 1.2; 25.4 ± 4.6 | 28.4 ± 2.4; 28.9 ± 3.2 | 1.16; 1.14 | |
+| seconds per round, one node, in turn, 50 rounds each | 17.73 | 18.98 | 1.07 | |
+| scores in seconds (`ends`; `lag`) | | | **1.25; 1.22** | at most 1.5: holds |
+| refused, A; B | 0.124; 0.125 | 0.111; 0.108 | | |
+
+- **Taken for hourly runs.** It mixes: none of 209 scores beyond 3 errors, no contrast, with both estimates.
+- With skipping the hydrogen levels get no slower with finer steps: 58 rounds at 3 hours, 42 hourly; without, 181 and 272.
+- *Other stores,* median, without; with: batteries 78; 58 rounds, reservoirs 57; 17, pumped storage 105; 125.
+- 36 of 5 000 solves unfinished, 5 with a log factor beyond 1 (old solver, as H71).
+- *Predictions* (theory session): refused 0.09 to 0.16: right; hydrogen 50 to 130 rounds: wrong, it was faster (42); at least 3 times faster: right; scores in seconds at most 1.5 times: right; rule met: right.
+- *Before it is a default for new runs:* both arms timed with the present solver (`time.sbatch solver=now`), as the theory session asked. It does not change the verdict.
+
 ### Result of X29: the grid without clusters mixes, and the rounds hardly grow (E76, H61 and H70, 2026-12-26, 06:30)
 1 730 nodes × 365 days, fixed weather year, fixed near-optimal capacities, 3.36 million coordinates, constant coldness, 2 500 rounds from each of two starts: A the centre, B the centre of a cost tilted along the slow contrasts, 12 to 28 spreads from A's mean in the seven tilted directions. One seed per start. `campaigns/H70/judge.sbatch`.
 
