@@ -245,3 +245,26 @@ With ground as $c$: $\partial_a\partial_bV=\frac12\big(d(a,0)+d(b,0)-d(a,b)\big)
 
 *Second try: states that a real run visited.* H67 (40 nodes, two starts, 3 000 steps each): the capacities at steps 1 000, 2 000 and 3 000 of both runs, each held within 10 %, $H$ there, at the coldness of the run. The chain's own coordinate (§27.10: $z$ with $\kappa=w\log(1+e^{z/w})$, $g=d\kappa/dz$): compared is $A=g\,rH\,g+(\kappa+w)^{-2}$, the second term for how far a capacity can move before it meets zero. Metrics: from the centre; from the mean $A$ of the three states of one run, tried on the three of the other.
 *Predictions, before the runs:* at most 2 % of the pairs of units below $-0.01$ in each state (75 %); stiffest direction of the units at least 95 % on one sign in each (80 %); tree from the centre: ratio at most 100 in at least four of six (60 %); one stiffest direction from the centre: median at least 300 (65 %); tree from the other run's three states: median at most 60 (60 %).
+
+*Outcome at the six visited states.* Signs: no pair of units below $-0.01$ at any of them, the stiffest direction 100 % on one sign, stiffness 52 to 54 (both predictions right). *A fixed metric does not carry over* (both predictions for the tree **wrong**): median ratio 141 with the tree made at the state itself, 49 000 with that from the centre, 7 900 with that of the other run; one direction from the centre 9 400 (at least 300 predicted, right).
+
+**Why, and the repair (found after seeing these states).** Largest over smallest value among the six states, medians:
+
+| | capacity | $H_{ii}$ | $H_{ii}\kappa_i^2$ |
+|---|---|---|---|
+| batteries, hydrogen | 12 | 94 to 98 | **1.4, 1.1** |
+| gas, wind, solar | 5 to 16 | **1.2 to 1.4** | 23 to 186 |
+| couplings between two capacities (23 807 above 0.01) | | **1.16** (90 %: 1.22) | |
+
+So the curvature has two parts: $H(\kappa)\approx P+\mathrm{diag}(\nu_i/\kappa_i^2)$. $P$ is what capacities do to each other; it hardly changes over the whole law. The other part is each capacity's own room, a constant over its square. Both can be read off at the centre alone, for all kinds by one rule: the shared part of $H_{ii}$ is the largest scaled coupling of $i$ to another capacity, the rest is $\nu_i/\kappa_i^2$. Root of the ratio at the six states:
+
+| metric | six states |
+|---|---|
+| diagonal of the state itself | 98 to 168 |
+| that and its stiffest direction | 38 to 66 |
+| $rP+$ local part, from the centre | **3.3 to 5.8** |
+| the same with a tree of groups for $P$ | **9.2 to 10.8** |
+
+The local part has to follow the state ($1/\kappa_i^2$); that is a diagonal and costs nothing, but a chain with such a metric needs its correction terms. With a *constant* metric in the coordinate $z$ and the tree the root is only 41 to 69 instead of 90 to 153.
+
+*Confirmation on fresh states* (steps 500, 1 500, 2 500 of both runs; $P$, $\nu$, tree from the centre, nothing changed). *Predictions, before the runs:* tree of $P$ + local part: root of the ratio at most 15 at all six (80 %); without tree at most 8 at all six (80 %); diagonal of the state itself at least 80 at all six (85 %). *At 256 nodes* I have no states; there the same rule can be tried only at the centre.
