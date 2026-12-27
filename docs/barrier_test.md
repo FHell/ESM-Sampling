@@ -1877,3 +1877,6 @@ Same cost to 8 digits, no solve given up. A third of the steps, but the solves o
 
 Median 15.5 rounds, largest 58 (battery n52). `lag` gives 409 for one hydrogen rating (n34) that `ends` does not single out. Hydrogen levels along their slowest direction: median 226 rounds, 90 % 430; they are the slowest thing measured. Refused 0.094 (A) and 0.106 (B); in B once 11 in a row, no other run longer than 4. Iterations per round 89 and 116, 12.6 and 16.2 s per round on 32 cores; no solve given up. Predicted were 24 to 32 rounds and 100 to 400 for hydrogen.
 *Not shown:* moving capacities, 1 730 nodes at 3 hours (H82), other weather years. Verdict of the theory session by the written rule: compatible with no growth from daily to 3-hour steps (theory/NEXT_EXPERIMENTS.md, X39).
+
+### Capacity steps at 256 nodes: seconds (2026-12-27, trial only)
+`capacity_steps.jl E68 12 data=free_256_t24.jls near=near_n256_T365_b20.9.jls factor=20.9 k=35 coordinate=mixed eps=0.05` (new option `factor`, on beta as in `near_optimal.jl`): 1 344 capacities, 560 275 coordinates; set-up 222 s; on 16 cores 25 to 29 s per step (20 + 3 rounds of 56 to 106 iterations), the jump of the centre 1 to 2 s; 3 GB. 3 000 steps with side checks every 25 are then about a day per start. Widths and stiff direction from the curvature at the centre (theory/27 par. 27.11) are awaited.
