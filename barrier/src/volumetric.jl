@@ -10,6 +10,7 @@
 # and yearly chains of cg.jl (`Chain` on a `LocalPlan`). Positions: the coordinates and limits of the chain's plan. The form with kinks (real.jl, burn = false) is refused:
 # its density is not log-concave (exp(a |d|), a > 0), and every marginal of a density exp(-linear) on a polytope is, so no extra variables with linear limits can give it.
 
+first_guess!(z, V, R) = false                             # see capacity.jl
 abstract type Centre end                                 # what `solve` and `weighted_centre` work on: `Centring`, and with free capacities `Joint` (capacity.jl)
 mutable struct Centring <: Centre
     C::Chain; K::Union{Nothing,Cheap}; B::Union{Matrix2,Year}; n::Int
@@ -35,15 +36,16 @@ end
 approx!(z, V::Centring, R) = V.K === nothing ? (z .= R; forward!(z, V.C); backward!(z, V.C)) : precondition!(z, V.K, V.C, R)
 "y with A'diag(h) A y = b, from 0; ends when the last `lag` iterations together moved y by less than tol, or rel times all of them, in the norm of the matrix. gains: filled with the squares of these moves, one per iteration"
 function solve(V::Centre, b; tol=V.tol, rel=V.rel, gains=Float64[])
-    y = zeros(length(b)); R, z, q, Aq, h, nt = V.R, V.z, V.q, V.Aq, V.h, V.n; R .= b; rz = 0.0; done = false; tries = 0
+    y = zeros(length(b)); R, z, q, Aq, h, nt = V.R, V.z, V.q, V.Aq, V.h, V.n; R .= b; rz = 0.0; done = false; tries = 0; e0 = 0.0
+    guess!() = first_guess!(z, V, R) && (e0 += psum(j -> z[j] * R[j], nt, length(y)); y .+= z; rows!(Aq, V.B, z, nt); Aq .*= h; columns!(q, V.B, Aq, nt); R .-= q); V.time[2] += @elapsed guess!()      # e0: its energy, part of the solution's
     V.time[2] += @elapsed while length(gains) < V.most
         approx!(z, V, R); new = psum(j -> z[j] * R[j], nt, length(y)); new == 0 && (done = true; break)
         if !(new > 0)                                      # digits lost: anew from the true residual
-            (tries += 1) > 3 && break; rows!(Aq, V.B, y, nt); Aq .*= h; columns!(R, V.B, Aq, nt); R .= b .- R; rz = 0.0; approx!(z, V, R); new = psum(j -> z[j] * R[j], nt, length(y)); new > 0 || break
+            (tries += 1) > 3 && break; rows!(Aq, V.B, y, nt); Aq .*= h; columns!(R, V.B, Aq, nt); R .= b .- R; rz = 0.0; guess!(); approx!(z, V, R); new = psum(j -> z[j] * R[j], nt, length(y)); new > 0 || break
         end
         b_ = rz == 0 ? 0.0 : new / rz; rz = new; q .= z .+ b_ .* q; rows!(Aq, V.B, q, nt); al = rz / psum(a -> h[a] * Aq[a]^2, nt, length(Aq)); isfinite(al) || break
         y .+= al .* q; push!(gains, al * rz); Aq .*= h; columns!(z, V.B, Aq, nt); R .-= al .* z
-        length(gains) >= V.lag && sum(@view gains[end-V.lag+1:end]) < max(tol^2, rel^2 * sum(gains)) && (done = true; break)
+        length(gains) >= V.lag && sum(@view gains[end-V.lag+1:end]) < max(tol^2, rel^2 * (e0 + sum(gains))) && (done = true; break)
     end
     push!(V.its, length(gains)); V.gave += !done; return y
 end

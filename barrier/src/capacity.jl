@@ -72,6 +72,7 @@ mutable struct Joint <: Centre
     B::Matrix2; n::Int; tol::Float64; rel::Float64; lag::Int; most::Int
     R::Vector{Float64}; z::Vector{Float64}; q::Vector{Float64}; Aq::Vector{Float64}; h::Vector{Float64}
     its::Vector{Int}; gave::Int; lost::Int; matrices::Int; range::NTuple{2,Float64}; again::Int      # again: joint blocks from full answers, last matrix
+    project::Bool                                         # the coarse space projected, not added
     time::Vector{Float64}                                 # seconds: matrices, solves, of the matrices: borders
 end
 plan(V::Joint) = V.pl
@@ -80,9 +81,10 @@ function store_homes(d, nodes)
     home = zeros(Int, d.N); home[nodes] .= nodes; near = [Int[] for _ in 1:d.N]; for (a, b) in Iterators.flatten((zip(d.bus0, d.bus1), zip(d.lbus0, d.lbus1))); push!(near[a], b); push!(near[b], a); end
     front = sort(nodes); while !isempty(front); next_ = Int[]; for a in front, b in near[a]; home[b] == 0 && (home[b] = home[a]; push!(next_, b)); end; front = next_; end; return home
 end
-"region: store nodes per block; ntask: threads; tiny: capped limits in place of dense answers; zones, split, few: the coarse space of cg.jl for the levels, added to the blocks (a sum of two positive parts)"
-function Joint(F::FreeSystem; region=4, separate=false, tol=1e-2, rel=0.1, lag=5, most=2000, tiny=false, zones=0, split=false, few=4, ntask=Threads.nthreads())
-    sys = F.R.sys; n, m = ncoord(sys.P), nlimit(sys.P); k = length(F.caps); lp = LocalPlan(sys, Polytope(sys.P.A, sys.P.a0, sys.P.c, zeros(m), F.P.beta)); C = Chain(lp, F.x0[1:n]; k=1, ntask)
+"region: store nodes per block; ntask: threads; tiny: capped limits in place of dense answers; zones, split, few: the coarse space of cg.jl for the levels, added to the blocks (a sum of two positive parts);
+project: z = y + Q (b - S y) after the blocks' answer y as in cg.jl, S y with the capacities, and solves start from Q b (`first_guess!`): also the large eigenvalues go, which many blocks that answer one change together make (H82)"
+function Joint(F::FreeSystem; region=4, separate=false, tol=1e-2, rel=0.1, lag=5, most=2000, tiny=false, zones=0, split=false, few=4, project=false, ntask=Threads.nthreads())
+    project && !(split && tiny && !separate) && error("project: needs split, tiny, not separate"); sys = F.R.sys; n, m = ncoord(sys.P), nlimit(sys.P); k = length(F.caps); lp = LocalPlan(sys, Polytope(sys.P.A, sys.P.a0, sys.P.c, zeros(m), F.P.beta)); C = Chain(lp, F.x0[1:n]; k=1, ntask)
     pl = bare_plan(F.P, [lp.pl.S.perm; n+1:n+k], [lp.pl.lperm; m+1:m+2k]); pos = invperm(lp.pl.lperm); st = lp.step; m0 = length(st.a0); all_ = [[(pos[a], v) for (a, v) in G] for G in F.lim]; gu = unique(all_); cu = [findfirst(==(G), gu) for G in all_]; all(a <= lp.mx for G in gu for (a, _) in G) || error("limits of step 1"); K = Cheap(C, sys, region; tiny, more=gu, zones, split, few, zsums=split, forces=split); blocks = CapBlock[]; seen = Int[]
     home = store_homes(F.R.d, unique(q.node for q in sys.lines))
     for Q in K.regions
@@ -93,7 +95,7 @@ function Joint(F::FreeSystem; region=4, separate=false, tol=1e-2, rel=0.1, lag=5
                                zeros(nc, nc, lp.T), zeros(b * lp.T, d), zeros(b * lp.T, d), zeros(d, d), zeros(d)))
     end
     sort(seen) == 1:k || error("a capacity at a node without stores")
-    N, M = n + k, m + 2k; z(l) = zeros(l); return Joint(F, pl, C, K, blocks, separate, gu, cu, [zeros(0, 0) for _ in 1:lp.T], zeros(length(gu), lp.T), Matrix2(pl), ntask, tol, rel, lag, most, z(N), z(N), z(N), z(M), z(M), Int[], 0, 0, 0, (NaN, NaN), 0, zeros(3))
+    N, M = n + k, m + 2k; z(l) = zeros(l); return Joint(F, pl, C, K, blocks, separate, gu, cu, [zeros(0, 0) for _ in 1:lp.T], zeros(length(gu), lp.T), Matrix2(pl), ntask, tol, rel, lag, most, z(N), z(N), z(N), z(M), z(M), Int[], 0, 0, 0, (NaN, NaN), 0, project, zeros(3))
 end
 at(prof, t) = isempty(prof) ? 1.0 : prof[t]
 
@@ -152,8 +154,8 @@ function matrix!(V::Joint, h)
         C = V.C; m = length(C.r); V.h .= h; C.r .= sqrt.(C.q .* view(h, 1:m)); V.range = extrema(h); V.matrices += 1; V.lost += setup!(V.K, C, zeros(0, 0)); V.time[3] += @elapsed (V.lost += borders!(V))
     end
 end
-"z = P^-1 R: the steps, then levels and capacities of every region, then the steps' answer to them (`precondition!` of cg.jl, with the capacities)"
-function approx!(z, V::Joint, R)
+"z = P^-1 R: the steps, then levels and capacities of every region, then the steps' answer to them (`precondition!` of cg.jl, with the capacities). start: the coarse space in place of the blocks"
+function approx!(z, V::Joint, R; start=false)
     C, K = V.C, V.K; L = C.loc::Local; lp = K.lp; st = lp.step; T, nx, m0 = lp.T, lp.nx, length(st.a0); nt = min(V.n, T); ns = length(K.stores); n = length(C.x); k = length(V.col); f(j, t) = at(V.F.prof[j], t); c, cc = K.c, V.c
     Ap, Ai, Av = st.Ap, st.Ai, st.Av
     run_chunks(nt, T) do t, _
@@ -166,14 +168,19 @@ function approx!(z, V::Joint, R)
         X === nothing && return; for (l, G) in enumerate(X.g), (q, g) in G; q <= ns ? (c[q, t] += g * X.y[l]) : (cc[q-ns, t] += g * X.y[l]); end
         for (l, a) in enumerate(X.a); X.s[l] = X.Di[l] * X.y[l] - row_dot(st, a, v); end; add_answers!(v, X.U, small_solve!(X.s, X.L))
     end
-    run_chunks(min(V.n, length(V.blocks)), length(V.blocks)) do i, _
+    start && (z[lp.nx*T+1:end] .= 0.0)
+    start || run_chunks(min(V.n, length(V.blocks)), length(V.blocks)) do i, _
         B, G = V.blocks[i], K.regions[i]; J = G.tree; v, w = G.v, B.w; S = LowerTriangular(B.S)
         @inbounds for j in eachindex(v); q, t = G.o + J.q[j], J.t[j]; v[j] = R[level_at(lp, K.stores[q], t)] - c[q, t] + c[q, t == 1 ? T : t - 1]; end
         for (j, a) in enumerate(B.caps); w[j] = R[n+a] - sum(cc[V.col[a], t] * f(a, t) for t in 1:T); end
         solve_columns!(v, J.S, G.Lx); V.separate || mul!(w, B.K', v, -1.0, 1.0); ldiv!(S, w); ldiv!(S', w); V.separate || mul!(v, B.CK, w, -1.0, 1.0)
         for (j, a) in enumerate(B.caps); z[n+a] = w[j]; end; @inbounds for j in eachindex(v); z[level_at(lp, K.stores[G.o+J.q[j]], J.t[j])] = v[j]; end
     end
-    if K.coarse !== nothing
+    if V.project
+        D = K.coarse; lv(q, t) = level_at(lp, K.stores[q], t); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; D.y[q, t] = z[lv(q, t)]; D.b[q, t] = R[lv(q, t)] - c[q, t] + c[q, t == 1 ? T : t - 1]; end; fill!(view(cc, :, t), 0.0); start || for j in 1:k; cc[V.col[j], t] += z[n+j] * f(j, t); end; end
+        start || for (B, G) in zip(V.blocks, K.regions), (j, s, e) in B.own, t in 1:T; a = limit_at(lp, K.stores[G.o+s], t) + 1; D.b[G.o+s, t] += e * C.r[a]^2 / C.q[a] * z[n+B.caps[j]]; end      # the upper level limit moves with the capacity
+        D.time[2] += @elapsed correct!(D, K, C; start, cols=start ? nothing : cc); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; z[lv(q, t)] = D.y[q, t]; end; end
+    elseif K.coarse !== nothing
         D = K.coarse; D.time[2] += @elapsed begin
             fill!(D.y, 0.0); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; D.b[q, t] = R[level_at(lp, K.stores[q], t)] - c[q, t] + c[q, t == 1 ? T : t - 1]; end; end
             isempty(D.h) ? correct!(D, nt) : correct!(D, K, C; start=true); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; z[level_at(lp, K.stores[q], t)] += D.y[q, t]; end; end
@@ -190,6 +197,9 @@ function approx!(z, V::Joint, R)
     end
     return z
 end
+
+"where a solve starts (z): the coarse space's exact answer; false: at 0"
+first_guess!(z, V::Joint, R) = V.project && (approx!(z, V, R; start=true); true)
 
 "Iterations until the error is u times the first one, in the norm of the matrix, for each u: a solve of its own, to `rel`, that leaves no trace in the counts and times"
 function iterations_to(V::Centre, b, us=(0.1, 1e-4); rel=1e-6)

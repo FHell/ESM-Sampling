@@ -316,7 +316,7 @@ function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int),
         split ? (zone = split_labels([i for (i, l) in enumerate(lists) for _ in l], zone, few)) : 2maximum(zone) <= ns || error("zones: at least two stores per zone"); k = maximum(zone); wheel = split && (zsums || k >= wide) && lp.T >= 5
         J = wheel ? hollow(k) : haskey(trees, k) && !full(k) ? trees[k] : TimeTree(k, lp.T); nl = wheel ? 0 : length(J.S.Li); l = length(J.t); a(d...) = zeros(d..., lp.T); b(d...) = split ? zeros(0, 0, 0) : a(d...)
         coarse = Coarse(k, zone, J, a(ns), a(ns), b(ns, k), b(ns, k), wheel ? zeros(0, 0, 0) : a(k, 3k), zeros(nl), zeros(Bool, l), zeros(l), zeros(l), wheel ? NOTHING : a(k), a(ns), a(ns), a(k), [0, 0, 0], zeros(2),
-                        wheel ? DenseRing(k, lp.T; sums=zsums) : nothing, split ? a(ns) : NOTHING, split ? sort!(unique(x for G in g for (x, _) in G if x <= m0)) : Int[], Ref(NOTHING), forces ? sort!([(a, u) for (a, u) in limit_users(g[stores])]; by=first) : Tuple{Int,Vector{Tuple{Int,Float64}}}[])
+                        wheel ? DenseRing(k, lp.T; sums=zsums) : nothing, split ? a(ns) : NOTHING, split ? sort!(unique(x for G in Iterators.flatten((g, more)) for (x, _) in G if x <= m0)) : Int[], Ref(NOTHING), forces ? sort!([(a, u) for (a, u) in limit_users(g[stores])]; by=first) : Tuple{Int,Vector{Tuple{Int,Float64}}}[])
     end
     like === nothing || return Cheap(lp, stores, g[stores], regions, shared, rows, packs, like.c, like.V, like.Z, like.twice, like.Y, like.spare, zeros(Int, 4), zeros(3), coarse, like.tiny, like.soft, Ref(0.0), more)
     return Cheap(lp, stores, g[stores], regions, shared, rows, packs, zeros(ns, lp.T), [zeros(NB, lp.nx) for _ in 1:C.ntask], [zeros(lp.mx, 0) for _ in 1:C.ntask], [(l = length(st.S.Li); Tuple(fill(Twice(0.0), k) for k in (l, l, lp.nx))) for _ in 1:C.ntask], [NOTHING for _ in 1:lp.T], Matrix{Float64}[], zeros(Int, 4), zeros(3), coarse, Union{Nothing,Tiny}[nothing for _ in 1:(tiny ? lp.T : 0)], soft, Ref(0.0), more)
@@ -712,7 +712,7 @@ function ring_factor!(B::Coarse, nt, ntask)
 end
 "what the capped limits of step t add to the energies of the zones and to F Z (if kept): X'X for the columns Z_t and Z_(t+1) (second: weights of the latter, or the differences)"
 function add_tiny!(E00, E11, E01, G0, G1, X::Tiny, B::Coarse, t, u, second)
-    n = size(X.X, 1); ns = size(X.X, 2); r = B.r; A = zeros(n, 2r)
+    n = size(X.X, 1); ns = size(B.Z, 1); r = B.r; A = zeros(n, 2r)      # X.X may have columns of capacities after those of the stores
     @inbounds for q in 1:ns, l in 1:n; A[l, B.zone[q]] += X.X[l, q] * B.Z[q, t]; A[l, r+B.zone[q]] += X.X[l, q] * second(q, t, u); end
     @inbounds for j in 1:r, l in 1:n; a, b = A[l, j], A[l, r+j]; for i in 1:r; E00[i, j] += A[l, i] * a; E11[i, j] += A[l, r+i] * b; E01[i, j] += A[l, i] * b; end; isempty(G0) || for q in 1:ns; G0[q, j] += X.X[l, q] * a; G1[q, j] += X.X[l, q] * b; end; end
 end
@@ -727,10 +727,10 @@ function correct!(B::Coarse, nt)
     v = B.v; @inbounds for i in eachindex(v); v[i] = B.c[J.q[i], J.t[i]]; end; solve_columns!(v, J.S, B.Lx); @inbounds for i in eachindex(v); B.c[J.q[i], J.t[i]] = v[i] * B.scale[J.q[i], J.t[i]]; end
     run_chunks(nt, T) do t, _; @inbounds @simd for q in 1:ns; B.y[q, t] += B.Z[q, t] * B.c[B.zone[q], t]; end; end; return B
 end
-"The same with split labels: F_t (y_t - y_(t+1)) by a solve with the step's factor, on the limits that stores share with coordinates only. start: y = 0"
-function correct!(B::Coarse, K::Cheap, C::Chain; start=false)
+"The same with split labels: F_t (y_t - y_(t+1)) by a solve with the step's factor, on the limits that stores share with coordinates only. start: y = 0. cols: changes of the columns K.more per step, which move with y (capacities)"
+function correct!(B::Coarse, K::Cheap, C::Chain; start=false, cols=nothing)
     lp = K.lp; walls = B.walls[]; T, r, J, A = lp.T, B.r, B.tree, B.ring; ns = length(K.stores); nt = min(C.ntask, T); start && fill!(B.h, 0.0); c_ = A === nothing ? B.c : A.v
-    start || run_free(nt, T) do t, z; stiffness!(view(B.h, :, t), B, K, C, t, z); isempty(walls) || @inbounds for q in 1:ns; B.h[q, t] += walls[K.stores[q], t] * (B.y[q, t] - B.y[q, t == T ? 1 : t + 1]); end; end
+    start || run_free(nt, T) do t, z; stiffness!(view(B.h, :, t), B, K, C, t, z, cols); isempty(walls) || @inbounds for q in 1:ns; B.h[q, t] += walls[K.stores[q], t] * (B.y[q, t] - B.y[q, t == T ? 1 : t + 1]); end; end
     run_chunks(nt, T) do t, _
         s = t == 1 ? T : t - 1; c = view(c_, :, t); fill!(c, 0.0); @inbounds for q in 1:ns; c[B.zone[q]] += B.Z[q, t] * (B.b[q, t] - B.lam[q, t] * B.y[q, t] - B.h[q, t] + B.h[q, s]); end
         A === nothing && for j in 1:r; c[j] *= B.scale[j, t]; end
@@ -739,14 +739,16 @@ function correct!(B::Coarse, K::Cheap, C::Chain; start=false)
     run_chunks(nt, T) do t, _; @inbounds @simd for q in 1:ns; B.y[q, t] += B.Z[q, t] * c_[B.zone[q], t]; end; end; return B
 end
 "h <- F_t (y_t - y_(t+1)) without the walls: the limits' changes, the step's answer to their forces, what is left of the changes, its forces on the stores. z: the task"
-function stiffness!(h, B::Coarse, K::Cheap, C::Chain, t, z)
+function stiffness!(h, B::Coarse, K::Cheap, C::Chain, t, z, cols=nothing)
     lp = K.lp; st = lp.step; ou = (t - 1) * lp.mx; v = t == lp.T ? 1 : t + 1; Ap, Ai, Av = st.Ap, st.Ai, st.Av; r = weights(K, C, t); u = view(columns_of!(K, z, 1), :, 1); fill!(u, 0.0); b = view(K.V[z], 1:lp.nx); Y = K.Y[t]; y = B.y
     @inbounds for q in eachindex(h); d = y[q, t] - y[q, v]; for (a, g) in K.g[q]; u[a] += g * d; end; end; fill!(b, 0.0)
+    cols === nothing || (isempty(Y) || error("full answers with columns"); @inbounds for (j, G) in enumerate(K.more); d = cols[j, t]; for (a, g) in G; u[a] += g * d; end; end)
     if isempty(Y); @inbounds for a in B.on; w = r[a]^2 / C.q[ou+a] * u[a]; for i in Ap[a]:Ap[a+1]-1; b[Ai[i]] -= w * Av[i]; end; end; solve_columns!(b, st.S, (C.loc::Local).steps[t].Lx)
     else; for q in eachindex(h); @views axpy!(y[q, t] - y[q, v], Y[:, q], b); end; end
     @inbounds for a in B.on; u[a] += row_dot(st, a, b); end; @inbounds for a in eachindex(u); u[a] *= r[a]^2 / C.q[ou+a]; end
     @inbounds for q in eachindex(h); e = 0.0; for (a, g) in K.g[q]; e += g * u[a]; end; h[q] = e; end; X = isempty(K.tiny) ? nothing : K.tiny[t]; X === nothing && return h
     @inbounds for l in eachindex(X.s); X.s[l] = 0.0; end; @inbounds for q in eachindex(h); d = y[q, t] - y[q, v]; @simd for l in eachindex(X.s); X.s[l] += X.X[l, q] * d; end; end      # the capped limits: F = Fc + X'X
+    cols === nothing || @inbounds for j in eachindex(K.more), l in eachindex(X.s); X.s[l] += X.X[l, length(h)+j] * cols[j, t]; end
     @inbounds for q in eachindex(h); e = 0.0; @simd for l in eachindex(X.s); e += X.X[l, q] * X.s[l]; end; h[q] += e; end; return h
 end
 

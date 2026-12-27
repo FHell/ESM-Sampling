@@ -857,6 +857,19 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
             u0 = P.A * F.x0 .+ P.a0; r0, r1 = map((V0, V1)) do W; W = BR.Joint(F; region=1, tiny, tol=1e-9, rel=0.0, (W === V1 ? (; zones, split=true, few=2) : (;))...); pl = W.pl; r = BR.weighted_centre(W, ones(m), F.x0[pl.S.perm], u0[pl.lperm], 1 ./ u0[pl.lperm]; tol=1e-8, dual=1e-9); @test r.ok && W.gave == 0; r.u; end
             @test r0 ≈ r1 rtol = 1e-6
         end
+        # projected instead of added: z = y + Q (b - M y) and the start against their formulas with dense matrices, symmetric and positive on what the start leaves, with few and with capped limits; the largest eigenvalue; the same centre
+        wp = zeros(5); for zones in (1, 2), few in (2, 999), weight in (0.0, 1e8)
+            h = exp.(3 .* randn(rng, m)); o = (; region=1, tiny=true); W = BR.Joint(F; o..., ntask=2); lp = W.K.lp; for t in (2, 3); weight > 0 && (h[(t-1)*lp.mx+findfirst(a -> lp.step.Ap[a+1] - lp.step.Ap[a] >= 2, 1:length(lp.step.a0))] = weight * maximum(h)); end
+            dense(V; start=false) = (local G = zeros(n, n); local z = zeros(n); for j in 1:n; BR.approx!(z, V, collect(1.0I[1:n, j]); start); G[:, j] .= z; end; G); z_ = (; zones, split=true, few)
+            Va, Vp, V1 = BR.Joint(F; o..., z_..., ntask=2), BR.Joint(F; o..., z_..., project=true, ntask=2), BR.Joint(F; o..., z_..., project=true, ntask=1); foreach(V -> BR.matrix!(V, h), (W, Va, Vp, V1)); A = big.(D[W.pl.lperm, W.pl.S.perm]); M = A' * (h .* A); s = 1 ./ sqrt.(diag(inv(M))); big_(X) = maximum(abs, s .* X .* s')
+            P0 = dense(W); Q = dense(Va) .- P0; Pp = dense(Vp); @test Pp == dense(V1); nl = lp.nx * lp.T; H = zeros(BigFloat, n, n); H[1:nl, 1:nl] .= inv(M[1:nl, 1:nl]); S0 = dense(Vp; start=true); weight == 0 && (wp[1] = max(wp[1], big_(Pp .- (P0 .+ Q * (I - M * P0))) / big_(Pp)));      # at a weight of 1e8 M times the round-off of P0 is no reference
+            wp[2] = max(wp[2], big_(S0 .- H .- Q) / big_(S0))
+            U = cholesky(Symmetric(M)).U; R = U' .- M * (S0 * U'); X = R' * Pp * R; X = Float64.(X); weight == 0 && (e = eigvals(Symmetric((X .+ X') ./ 2)); wp[3] = max(wp[3], maximum(abs, X .- X') / maximum(abs, X)); wp[4] = max(wp[4], -minimum(e) / maximum(e)); @test maximum(e) < 1.5)
+            weight > 0 && @test BR.capped(Vp.K) > 0; b = Float64.(A' * (sqrt.(h) .* randn(rng, m))); for V in (W, Vp); y = BR.solve(V, b; tol=0.0, rel=1e-9); r = y .- M \ b; wp[5] = max(wp[5], sqrt(abs(dot(r, M * r)) / dot(b, M \ b))); end; @test Vp.gave == 0
+        end
+        V = BR.Joint(F; region=1, tiny=true, zones=2, split=true, few=2, project=true, tol=1e-9, rel=0.0, lag=2); pl = V.pl; u0 = P.A * F.x0 .+ P.a0; r1 = BR.weighted_centre(V, ones(m), F.x0[pl.S.perm], u0[pl.lperm], 1 ./ u0[pl.lperm]; tol=1e-8, dual=1e-9); @test r1.ok && V.gave == 0
+        V = BR.Joint(F; region=1, tiny=true, tol=1e-9, rel=0.0, lag=2); r0 = BR.weighted_centre(V, ones(m), F.x0[pl.S.perm], u0[pl.lperm], 1 ./ u0[pl.lperm]; tol=1e-8, dual=1e-9); @test r0.u ≈ r1.u rtol = 1e-6
+        @printf("   projected: against its formula %.1e, the start %.1e, asymmetry on what the start leaves %.1e, smallest eigenvalue there / largest %.1e, error of tight solves %.1e\n", wp[1], wp[2], wp[3], -wp[4], wp[5]); @test all(wp .< (1e-9, 1e-6, 1e-9, 1e-9, 1e-5))
         @printf("   with a coarse space of the levels: asymmetry %.1e, smallest eigenvalue of what it adds / largest %.1e\n", wz[1], -wz[2]); @test all(wz .< 1e-8)
         # tiny rooms: in steps 2, 3 and 5 one or three limits with several coordinates at `weight` times the largest weight of the step and more. The whole P^-1 against its formula in BigFloat, in the metric of its own diagonal;
         # and U P^-1 U', M = U'U: 1 for one block, symmetric and positive. (The products M y and the diagonal of M have no digits left at these weights.)
