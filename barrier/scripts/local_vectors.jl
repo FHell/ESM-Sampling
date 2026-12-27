@@ -45,7 +45,7 @@ function main(args)
                 for s in 1:b; S[pos(s, t), pos(s, t)] += h[lim(s, t)] + h[lim(s, t)+1]; end; for (j, s, e) in B.own; w = h[lim(s, t)+1]; S[b*T+j, b*T+j] += e^2 * w; S[b*T+j, pos(s, t)] -= e * w; S[pos(s, t), b*T+j] -= e * w; end
             end; for (j, c) in enumerate(B.caps); S[b*T+j, b*T+j] += h[m-2k+c] + h[m-k+c]; end; return S
         end
-        S, Sl = matrix(B.F), matrix(Ft); l, c = 1:b*T, b*T+1:N; L = cholesky(Symmetric(S[l, l])); X = .-(L \ S[l, c]); Sc = S[c, c] .+ S[c, l] * X; Sc = (Sc .+ Sc') ./ 2; dif = Sc .- B.S * B.S'; g0 = sqrt.(diag(S)[c]); g1 = sqrt.(diag(B.S * B.S')); worst = max.(worst, (maximum(abs, dif ./ g0 ./ g0'), maximum(abs, dif ./ g1 ./ g1')))
+        S, Sl = matrix(B.F), matrix(Ft); l, c = 1:b*T, b*T+1:N; L = cholesky(Symmetric(S[l, l])); X = .-(L \ S[l, c]); Sc = S[c, c] .+ S[c, l] * X; Sc = (Sc .+ Sc') ./ 2; Lk = LowerTriangular(B.S); Sk = Lk * Lk'; dif = Sc .- Sk; g0 = sqrt.(diag(S)[c]); g1 = sqrt.(diag(Sk)); worst = max.(worst, (maximum(abs, dif ./ g0 ./ g0'), maximum(abs, dif ./ g1 ./ g1')))
         solve(A, M) = (local U, H, r_; U = cholesky(Symmetric(M)).U; H = U' \ A / U; r_ = eigen(Symmetric((H .+ H') ./ 2), -1.0, 0.2); (r_.values, U \ r_.vectors)); (e, v) = solve(Sl[c, c], S[c, c]); for j in eachindex(e); push!(found["sums"], (e[j], i, whole(i, X * v[:, j], v[:, j]))); end
         Y = [X; Matrix(1.0I, dk, dk)]; (e2, v) = solve(Y' * Sl * Y, Sc); for j in eachindex(e2); push!(found["follow"], (e2[j], i, whole(i, X * v[:, j], v[:, j]))); end
         e3 = Float64[]; full && ((e3, v) = solve(Sl, S); for j in eachindex(e3); push!(found["full"], (e3[j], i, whole(i, v[l, j], v[c, j]))); end)
