@@ -1684,12 +1684,12 @@ As H71, with `thin=6 kw=72`; two starts, 2 500 rounds. `campaigns/H72/judge.sbat
 | scores in seconds (`ends`; `lag`) | | | **1.25; 1.22** | at most 1.5: holds |
 | refused, A; B | 0.124; 0.125 | 0.111; 0.108 | | |
 
-- **Taken for hourly runs.** It mixes: none of 209 scores beyond 3 errors, no contrast, with both estimates.
+- **Rule met** (with the old solver; for the present one see below). It mixes: none of 209 scores beyond 3 errors, no contrast, with both estimates.
 - With skipping the hydrogen levels get no slower with finer steps: 58 rounds at 3 hours, 42 hourly; without, 181 and 272.
 - *Other stores,* median, without; with: batteries 78; 58 rounds, reservoirs 57; 17, pumped storage 105; 125.
 - 36 of 5 000 solves unfinished, 5 with a log factor beyond 1 (old solver, as H71).
 - *Predictions* (theory session): refused 0.09 to 0.16: right; hydrogen 50 to 130 rounds: wrong, it was faster (42); at least 3 times faster: right; scores in seconds at most 1.5 times: right; rule met: right.
-- *Before it is a default for new runs:* both arms timed with the present solver (`time.sbatch solver=now`), as the theory session asked. It does not change the verdict.
+- *With the present solver* (`anew`, `soft`, `sums`, `split`, `zsums`, `forces`; `time.sbatch solver=now`, 50 rounds each in turn on one node): without skipping 7.67 s and 73.7 iterations per round, with 9.89 s and 82.7; ratio **1.29**. So the hourly rounds take about half the time of H71 and H72 (another node), but skipping gains less from the new solver. The scores in seconds would be 1.50 (`ends`) and 1.47 (`lag`) times those without, with an error of about 0.12: at the limit of 1.5, neither held nor missed. The verdict above stands for the solver it was measured with. Skipping is therefore **not switched on by itself** in `stage_c.jl`; a run asks for it with `thin=6 kw=72`, for the sake of the store levels.
 
 ### Result of X29: the grid without clusters mixes, and the rounds hardly grow (E76, H61 and H70, 2026-12-26, 06:30)
 1 730 nodes × 365 days, fixed weather year, fixed near-optimal capacities, 3.36 million coordinates, constant coldness, 2 500 rounds from each of two starts: A the centre, B the centre of a cost tilted along the slow contrasts, 12 to 28 spreads from A's mean in the seven tilted directions. One seed per start. `campaigns/H70/judge.sbatch`.

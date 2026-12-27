@@ -8,6 +8,7 @@ concrete next steps. Update it at the end of every work session.
 ## 2026-12-27 (login01): hourly steps
 - H71: 40 nodes × 8 760 hours mixes from two starts; 1.28 ± 0.12 times the rounds of daily steps. X39 start A (256 nodes × 3 h, 64 zones) done in 8.4 h without a lost round; start B running.
 - H72: hourly with `thin=6 kw=72` meets the rule of X34; hydrogen levels 6.4 times faster in rounds.
+- With the present solver the hourly rounds take 7.7 s (73.7 iterations) instead of 17.7 (246); with skipping 9.9 s, so the scores in seconds would sit at the limit of the rule (1.50 ± 0.12). Skipping stays a choice of the run.
 
 ## 2026-12-26 (login01): solves that end at a wrong answer
 - Capacity solver at 1 730 nodes: 12 instead of 122 to 153 GB; the temporary arrays belong to the task, results the same to the last bit (524226c).
