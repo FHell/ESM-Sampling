@@ -6,6 +6,12 @@ list = "campaigns/H82/list.txt"
 create = """ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H82. Before line 1, I=/p/tmp/hellmann/esm/runs/H82/input:
   julia --project=. -t 2 barrier/scripts/extract_series.jl campaigns/H82/configs/t3.toml $I/free_all_t3.jls data=data/processed/modelall_series.h5 dt=3
 then the trial of 8 steps, campaigns/H82/trial.sbatch (4170171), and the comparison of solver options at 256 nodes, campaigns/H82/zones.sbatch (4170175)."""
-submit = "In the pinned code: sbatch --array=1 -c 32 --mem=200G --time=4-00:00:00 hpc/jobs/cpu_array.sbatch H82 campaigns/H82/list.txt"
+submit = "In the pinned code: sbatch --array=1 -c 32 --mem=200G --time=4-00:00:00 hpc/jobs/cpu_array.sbatch H82 campaigns/H82/list.txt     # 4170303"
 estimates = "Trial: 0.58 s per iteration, 7.5 s per step for the matrices, at most 91 GB. With some 210 000 iterations as at 256 nodes: 40 h."
 collect = "bash hpc/collect.sh H82"
+commit = "03d85fc5c801769396c50c9a8cae2954852ebf21"
+created = "2026-12-27T11:28:40+01:00"
+code = "/p/projects/coen/esm/campaigns/H82/code"
+runs = "/p/tmp/hellmann/esm/runs/H82"
+archive = "/p/projects/coen/esm/archive/H82"
+reactant = "cpu"
