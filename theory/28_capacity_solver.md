@@ -159,3 +159,24 @@ Here the chosen vectors are just the capacities, four per region: labels for lev
 - *Estimate for 256 nodes, before the data:* if the largest eigenvalue falls from 63 to 5 or so and the lower end stays, iterations fall by up to $\sqrt{63/5}\approx3.5$; and a single label for the whole grid should already do most of that, since what is counted 64 times is one change common to all blocks. (Largest eigenvalue below 15 with one label and projection: 60 %.)
 - *Looser solves:* $10^{-1}$ has stalled late and $3\cdot10^{-2}$ is creeping; $10^{-2}$ goes the way of the old run with a third of its iterations so far.
 
+
+**Projection at 256 nodes × 3 hours: the outcome** (the same session, `runs/H82/slow/ways.txt`, commit 6cee54d; its numbers). Arrived state, 64 blocks, random right-hand side, 1 500 iterations; "one label per block" is one more for all stores of small blocks.
+
+| | iterations by the rule at $10^{-2}$; $10^{-3}$ | to a true error of $10^{-1}$; $10^{-2}$; $10^{-3}$ | eigenvalues | Ritz values above 5 |
+|---|---|---|---|---|
+| blocks alone | 64; 301 | 6; 172; 1 226 | $8.5\cdot10^{-5}$ to 63.4 | 1 210 |
+| one label per block, added | 39; 191 | 7; 81; 511 | $1.4\cdot10^{-4}$ to 64.4 | 1 213 |
+| **one label per block, projected** | **20; 80** | **2; 24; 152** | $1.5\cdot10^{-4}$ to 37.9 | 404 |
+| 16 zones (99 labels), added | 38; 178 | 8; 71; 446 | $2.1\cdot10^{-4}$ to 64.4 | 1 213 |
+
+It is in the solver now (`way=projected`). Whole runs at 40 nodes daily, tolerance $10^{-2}$, same cost: 56 steps and 2 528 iterations without, 55 and 1 728 with one label per block, 57 and 2 187 with one label for all.
+
+**Lemma 86 (more vectors never hurt, if projected).** *$S$, $B$ symmetric positive definite, $Q_Z=Z(Z^\top SZ)^{-1}Z^\top$, $P_Z=Q_Z+(1-Q_ZS)B(1-SQ_Z)$. If $\mathrm{span}Z\subset\mathrm{span}Z'$, then apart from the value 1 on the coarse space all eigenvalues of $P_{Z'}S$ lie between the smallest and the largest eigenvalue of $P_ZS$ outside its coarse space.* *Proof.* With $X=S^{1/2}BS^{1/2}$ and $\Pi$ the orthogonal projection onto $S^{1/2}\mathrm{span}Z$, $P_ZS$ is similar to $\Pi+(1-\Pi)X(1-\Pi)$. A larger $Z$ restricts the form $X$ to a smaller space; its extreme values move inwards. $\square$ (Known for deflation, from memory. Checked: `scripts/check_nested.py`, 300 random systems. For *added* vectors it is false.)
+
+- **My prediction is wrong** (largest eigenvalue below 15 with one label for the whole grid, 60 %). Every label has a free factor in every step, so the single label lies in the span of the labels per block (up to steps in which `even!` equalises weights). These give 37.9, a Ritz value and so a lower bound; so the single label has at least 37.9. No run is needed for that. It also explains why the single label needs more iterations at 40 nodes.
+- *The estimate of iterations* (up to 3.5 times fewer): 3.8 by the rule at $10^{-3}$, 7 to 8 to a true error. The reasoning behind it was wrong as well: the largest eigenvalue fell by 1.7 only. What fell is *how many* are large, 1 210 → 404 of 1 500, and the lower end rose by 1.8.
+- *The table understates the gain:* in the projected rows the errors are relative to what the start $Q_Zb$ leaves over, in the others to the whole solution. The rule is also more honest there: at $10^{-2}$ it stops after 20 iterations where 24 are needed; without the projection after 64 where 172 are needed. So the same tolerance means a more accurate solve with projection.
+- **What the 404 are, open.** The best vector for a common change is the block's own answer to it, $S_{JJ}^{-1}b_J$, which reaches over several steps; the label has its diagonal part only, step by step. And the common changes may differ from region to region. The second is tested by 16 zones, projected (nested, so its largest eigenvalue is at most that of one label per block): if the 404 hardly fall, it is the shape.
+- *Size at 1 730 nodes* (430 blocks, from sizes only): a chain of 430 labels over 2 920 steps is about 13 GB for its three arrays and of the order $10^{12}$ operations per step of the interior point; affordable, and there the number to beat is 430 instead of 64.
+
+*Predictions for the four runs at H74 from its start* (`runs/H82/project`; written before I have seen anything of them). (1) One label for all needs more iterations in total than one per block (95 %), 1.3 to 3 times as many (60 %). (2) 16 zones save less than a quarter of the iterations against one per block and lose in seconds (65 %). (3) $3\cdot10^{-2}$ with projection arrives, with at most 10 % more steps than $10^{-2}$ with projection (60 %), although it crept without.
