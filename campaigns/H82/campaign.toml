@@ -1,0 +1,11 @@
+# Campaign H82 (docs/campaigns.md, row H82; docs/system/hpc.md)
+id = "H82"
+question = "Near-optimal capacities of the full grid (1 730 nodes) at 3-hour steps, needed by every run at that size."
+design = "1 730 nodes x 2 920 steps of modelall_series.h5, factor 1016 on beta (constant coldness), tol=1e-3, capped limits (tiny=on), state saved every 10 minutes."
+list = "campaigns/H82/list.txt"
+create = """ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H82. Before line 1, I=/p/tmp/hellmann/esm/runs/H82/input:
+  julia --project=. -t 2 barrier/scripts/extract_series.jl campaigns/H82/configs/t3.toml $I/free_all_t3.jls data=data/processed/modelall_series.h5 dt=3
+then the trial of 8 steps, campaigns/H82/trial.sbatch (4170171), and the comparison of solver options at 256 nodes, campaigns/H82/zones.sbatch (4170175)."""
+submit = "In the pinned code: sbatch --array=1 -c 32 --mem=200G --time=4-00:00:00 hpc/jobs/cpu_array.sbatch H82 campaigns/H82/list.txt"
+estimates = "Trial: 0.58 s per iteration, 7.5 s per step for the matrices, at most 91 GB. With some 210 000 iterations as at 256 nodes: 40 h."
+collect = "bash hpc/collect.sh H82"

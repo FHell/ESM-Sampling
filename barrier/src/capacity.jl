@@ -80,10 +80,10 @@ function store_homes(d, nodes)
     home = zeros(Int, d.N); home[nodes] .= nodes; near = [Int[] for _ in 1:d.N]; for (a, b) in Iterators.flatten((zip(d.bus0, d.bus1), zip(d.lbus0, d.lbus1))); push!(near[a], b); push!(near[b], a); end
     front = sort(nodes); while !isempty(front); next_ = Int[]; for a in front, b in near[a]; home[b] == 0 && (home[b] = home[a]; push!(next_, b)); end; front = next_; end; return home
 end
-"region: store nodes per block; ntask: threads; tiny: capped limits in place of dense answers"
-function Joint(F::FreeSystem; region=4, separate=false, tol=1e-2, rel=0.1, lag=5, most=2000, tiny=false, ntask=Threads.nthreads())
+"region: store nodes per block; ntask: threads; tiny: capped limits in place of dense answers; zones, split, few: the coarse space of cg.jl for the levels, added to the blocks (a sum of two positive parts)"
+function Joint(F::FreeSystem; region=4, separate=false, tol=1e-2, rel=0.1, lag=5, most=2000, tiny=false, zones=0, split=false, few=4, ntask=Threads.nthreads())
     sys = F.R.sys; n, m = ncoord(sys.P), nlimit(sys.P); k = length(F.caps); lp = LocalPlan(sys, Polytope(sys.P.A, sys.P.a0, sys.P.c, zeros(m), F.P.beta)); C = Chain(lp, F.x0[1:n]; k=1, ntask)
-    pl = bare_plan(F.P, [lp.pl.S.perm; n+1:n+k], [lp.pl.lperm; m+1:m+2k]); pos = invperm(lp.pl.lperm); st = lp.step; m0 = length(st.a0); all_ = [[(pos[a], v) for (a, v) in G] for G in F.lim]; gu = unique(all_); cu = [findfirst(==(G), gu) for G in all_]; all(a <= lp.mx for G in gu for (a, _) in G) || error("limits of step 1"); K = Cheap(C, sys, region; tiny, more=gu); blocks = CapBlock[]; seen = Int[]
+    pl = bare_plan(F.P, [lp.pl.S.perm; n+1:n+k], [lp.pl.lperm; m+1:m+2k]); pos = invperm(lp.pl.lperm); st = lp.step; m0 = length(st.a0); all_ = [[(pos[a], v) for (a, v) in G] for G in F.lim]; gu = unique(all_); cu = [findfirst(==(G), gu) for G in all_]; all(a <= lp.mx for G in gu for (a, _) in G) || error("limits of step 1"); K = Cheap(C, sys, region; tiny, more=gu, zones, split, few, zsums=split, forces=split); blocks = CapBlock[]; seen = Int[]
     home = store_homes(F.R.d, unique(q.node for q in sys.lines))
     for Q in K.regions
         who = K.stores[Q.o+1:Q.o+Q.tree.b]; nodes = unique(sys.lines[q].node for q in who); caps = [j for j in 1:k if home[F.caps[j].node] in nodes]; append!(seen, caps); b = length(who); d = length(caps); cols = unique(cu[caps]); nc = b + length(cols)
@@ -172,6 +172,12 @@ function approx!(z, V::Joint, R)
         for (j, a) in enumerate(B.caps); w[j] = R[n+a] - sum(cc[V.col[a], t] * f(a, t) for t in 1:T); end
         solve_columns!(v, J.S, G.Lx); V.separate || mul!(w, B.K', v, -1.0, 1.0); ldiv!(S, w); ldiv!(S', w); V.separate || mul!(v, B.CK, w, -1.0, 1.0)
         for (j, a) in enumerate(B.caps); z[n+a] = w[j]; end; @inbounds for j in eachindex(v); z[level_at(lp, K.stores[G.o+J.q[j]], J.t[j])] = v[j]; end
+    end
+    if K.coarse !== nothing
+        D = K.coarse; D.time[2] += @elapsed begin
+            fill!(D.y, 0.0); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; D.b[q, t] = R[level_at(lp, K.stores[q], t)] - c[q, t] + c[q, t == 1 ? T : t - 1]; end; end
+            isempty(D.h) ? correct!(D, nt) : correct!(D, K, C; start=true); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; z[level_at(lp, K.stores[q], t)] += D.y[q, t]; end; end
+        end
     end
     run_chunks(nt, T) do t, i
         o, ou = (t - 1) * nx, (t - 1) * lp.mx; b = view(K.V[i], 1:nx); fill!(b, 0.0); worst = !isempty(K.Y[t]); r = weights(K, C, t); X = tiny_of(K, t); X === nothing || fill!(view(cc, :, t), 0.0)      # c, cc from here on: the way of stores and columns

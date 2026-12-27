@@ -1,0 +1,1 @@
+campaigns/H82/configs/t3.toml script barrier/scripts/near_optimal.jl data=/p/tmp/hellmann/esm/runs/H82/input/free_all_t3.jls dir=/p/tmp/hellmann/esm/runs/H82/input factor=1016 tol=1e-3 most=600 count=off tiny=on save=600

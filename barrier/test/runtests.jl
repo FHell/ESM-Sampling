@@ -848,6 +848,16 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
             b = reduce(vcat, sets); @test length(sets) == (region == 99 ? 1 : 3) * (separate ? 2 : 1); i = setdiff(1:n, b); E = zeros(n, n); E[b, b] .= M[b, b] .- M[b, i] * (Symmetric(M[i, i]) \ M[i, b])
             I0 = zeros(n, n); for q in sets; I0[q, q] .= inv(Symmetric(E[q, q])); end; w[4] = max(w[4], maximum(abs, s[b] .* (Q[b, b] .- I0[b, b]) .* s[b]') / maximum(abs, Qs))
         end
+        # the coarse space of the levels on top of the blocks: a symmetric positive part more, of one direction per label and step; the same bits with any number of threads; the same centre
+        wz = zeros(2); for zones in (1, 2), tiny in (false, true)
+            h = exp.(3 .* randn(rng, m)); whole(; o...) = (V = BR.Joint(F; region=1, tiny, o...); BR.matrix!(V, h); Q = zeros(n, n); z = zeros(n); for j in 1:n; BR.approx!(z, V, collect(1.0I[1:n, j])); Q[:, j] .= z; end; (Q, V))
+            (Q0, V0), (Q1, V1), (Q2, _) = whole(ntask=2), whole(; zones, split=true, few=2, ntask=2), whole(; zones, split=true, few=2, ntask=1); @test Q1 == Q2; A = D[V1.pl.lperm, V1.pl.S.perm]; s = sqrt.(vec(sum(h .* A .^ 2; dims=1)))
+            Qs = s .* Q1 .* s'; more = s .* (Q1 .- Q0) .* s'; top = maximum(abs, Qs); wz[1] = max(wz[1], maximum(abs, Qs .- Qs') / top); e = eigvals(Symmetric((more .+ more') ./ 2)); most = maximum(e); wz[2] = max(wz[2], -minimum(e) / most)
+            @test eigmin(Symmetric((Qs .+ Qs') ./ 2)) > 0; @test 0 < count(>(1e-8most), e) <= V1.K.coarse.r * d.T
+            u0 = P.A * F.x0 .+ P.a0; r0, r1 = map((V0, V1)) do W; W = BR.Joint(F; region=1, tiny, tol=1e-9, rel=0.0, (W === V1 ? (; zones, split=true, few=2) : (;))...); pl = W.pl; r = BR.weighted_centre(W, ones(m), F.x0[pl.S.perm], u0[pl.lperm], 1 ./ u0[pl.lperm]; tol=1e-8, dual=1e-9); @test r.ok && W.gave == 0; r.u; end
+            @test r0 ≈ r1 rtol = 1e-6
+        end
+        @printf("   with a coarse space of the levels: asymmetry %.1e, smallest eigenvalue of what it adds / largest %.1e\n", wz[1], -wz[2]); @test all(wz .< 1e-8)
         # tiny rooms: in steps 2, 3 and 5 one or three limits with several coordinates at `weight` times the largest weight of the step and more. The whole P^-1 against its formula in BigFloat, in the metric of its own diagonal;
         # and U P^-1 U', M = U'U: 1 for one block, symmetric and positive. (The products M y and the diagonal of M have no digits left at these weights.)
         tw = zeros(4); caps = full = 0; levels = Set{Int}()

@@ -10,6 +10,7 @@ concrete next steps. Update it at the end of every work session.
 - H72: hourly with `thin=6 kw=72` meets the rule of X34; hydrogen levels 6.4 times faster in rounds.
 - With the present solver the hourly rounds take 7.7 s (73.7 iterations) instead of 17.7 (246); with skipping 9.9 s, so the scores in seconds would sit at the limit of the rule (1.50 ± 0.12). With blocks chosen anew 7.5 and 8.2 s (ratio 1.09, 1.20 allowed): `thin=6 kw=72` is the default at hourly steps.
 - The search for the limits to skip: 0.39 instead of 16.2 core-seconds per hourly round, same decisions.
+- H82: trial of the capacity solver at 1 730 nodes × 3 h good (0.58 s per iteration, 91 GB), the long solve started. `near_optimal.jl zones=`: coarse space of the levels, 1 380 instead of 2 000 and more iterations in the late solves at 256 nodes × 3 h; off by default.
 
 ## 2026-12-26 (login01): solves that end at a wrong answer
 - Capacity solver at 1 730 nodes: 12 instead of 122 to 153 GB; the temporary arrays belong to the task, results the same to the last bit (524226c).
