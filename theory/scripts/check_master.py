@@ -1,7 +1,7 @@
 """31 §31.29: one matrix inequality per state (Prop. 81) with soft nearest first as multiplier.
 T = sum_a alpha (u_a^2 / s_a) w_a x w_a x w_a, w_a = M z_a / u_a, z_a = tau^a n_a, s_a = n_a.z_a, tau^a = inverse of M_a = sum_b theta_b'' (1 + K0 (u_a/u_b)^p) n_b n_b' (nothing extra on a itself and on limits without a variable).
 Z = G - A + eta P; the condition is Z <= B M at every state. Printed: largest eigenvalue of Z relative to G ('rel', <= 0 means B = 0 there).
-Usage: check_master.py identity | search CASE SECONDS [alpha eta K0 p K2 cut]      CASE: pair (two near limits + stiffness), kink2, kink3, run10 (a store from full to empty), any-3-6 (any 6 limits in 3 dimensions)"""
+Usage: check_master.py identity | search CASE SECONDS [alpha eta K0 p K2 cut]      CASE: pair (two near limits + stiffness), kink2, kink3, run10 (a store from full to empty), cyc-3-4 (4 runs of 3 steps from limit to limit), any-3-6 (any 6 limits in 3 dimensions)"""
 import numpy as np, sys, time, itertools
 # K0 = -1: the plain multiplier; K0 = -2: shares of the balance (runs only)
 K2 = 0.                 # weight of the held sum of pushes: M_a gets K2 u_a h h', h = sum over b != a of sigma_b n_b / u_b
@@ -42,10 +42,43 @@ def case(name):
         def f(z): v = np.sinh(z[:m]); base = k[:, 1:] @ v; r = np.exp(z[m]) - base.min() + base; r = r / r.min(); return np.r_[r, np.ones(m)], n, np.arange(N), np.r_[1 / r, np.exp(z[m + 1:])], np.r_[-1 / r**2, np.zeros(m)]
         return 2 * m + 1, f
 def more(name):
+    if name.startswith('level'):             # level-k-E: k + 1 consecutive levels above empty (mean room E steps at full power), k changes with both limits (mean room 1); rows and rooms in units of the mean rooms (31.29 (e))
+        k, E = [int(v) for v in name.split('-')[1:]]; D = np.diff(np.eye(k + 1), axis=0); n = np.vstack([np.eye(k + 1) / E, D, -D])
+        def f(z): c = np.tanh(z[1:]) * (1 - 1e-6); L = np.r_[0, np.cumsum(c)]; L = L - L.min() + np.exp(z[0]); u = np.r_[L / E, 1 + c, 1 - c]; return u, n, np.arange(3 * k + 1), 1 / u, -1 / u**2
+        return k + 1, f
+    if name.startswith('tilt'):              # tilt-m: unit square and m walls almost parallel to y = 0 (tilt and offset 1e-5 .. 1), rooms in units of about their means (31.29 (e))
+        m = int(name[5:]); sq = np.array([[1., 0], [-1, 0], [0, 1], [0, -1]])
+        def f(z):
+            e = np.sign(z[3:3 + m]) * np.exp(-1.6 * abs(z[3:3 + m])); x = 1 / (1 + np.exp(z[0])); n = np.vstack([sq, np.c_[e, np.ones(m)]]); h = np.exp(-1.6 * abs(z[3 + m:3 + 2 * m])) * np.exp(z[2]) / 10       # rooms of the tilted walls h, y from z[1]
+            y = np.exp(-1.6 * abs(z[1])) * .5; r = np.r_[x, 1 - x, y, 1 - y, h]; mean = np.r_[.5, .5, .5, .5, np.maximum(.2, h + e * (.5 - x) + .5 - y)]; u = r / mean; return u, n / mean[:, None], np.arange(4 + m), 1 / u, -1 / u**2
+        return 3 + 2 * m, f
     if name.startswith('run'):               # §31.25: k steps at full power from full to empty: rooms a_1..a_k, u_f, u_e = sum a_i - u_f; d = k + 1
         k = int(name[3:]); n = np.vstack([np.eye(k + 1), np.r_[np.ones(k), -1.]])
         def f(z): a = np.exp(z[:k]); r = a.sum(); s = 1 / (1 + np.exp(z[k])); u = np.r_[a, s * r, (1 - s) * r]; return u, n, np.arange(k + 2), 1 / u, -1 / u**2
         return k + 1, f
+    if name.startswith('cyc'):               # cyc-3-2: a store of size 3 steps that goes empty, full, empty, ... in runs of exactly k steps, r runs: rooms of the changes and of the levels at the turns, near limits only (the exact corner)
+        k, r = [int(v) for v in name.split('-')[1:]]; d = k * r + 1; n = np.zeros((k * r + r + 1, d)); n[:k * r, :k * r] = np.eye(k * r); n[k * r, -1] = 1.                              # u_0 = last coordinate; run j: u_j + u_(j-1) = sum of its a
+        for j in range(r): n[k * r + 1 + j] = -n[k * r + j]; n[k * r + 1 + j, j * k:(j + 1) * k] += 1
+        def f(z):                            # rooms of the levels free, the changes of a run share u_(j-1) + u_j
+            v = np.exp(z[:r + 1]); a = np.concatenate([(v[j] + v[j + 1]) * (lambda e: e / e.sum())(np.exp(z[r + 1 + j * k:r + 1 + (j + 1) * k])) for j in range(r)]); u = np.r_[a, v]; return u, n, np.arange(len(u)), 1 / u, -1 / u**2
+        return r + 1 + k * r, f
+    if name[0] == 'r' and name[:3] != 'run':  # rnet-D-M, rint-, reff-, rany-: the same rows, but rooms that one mean state allows: mean rooms u_b + n_b.delta > 0, u_b at most D + 1 times its mean; rows and rooms are returned in units of the mean rooms
+        d0, g = more(name[1:]); D = int(name.split('-')[1])
+        def f(z):
+            u, n, var = g(z[:d0])[:3]; e = z[d0:d0 + D]; s = n @ (e / np.linalg.norm(e)); t = np.min(np.r_[1e9, u[s < 0] * D / (D + 1) / -s[s < 0]]); l = np.exp(2 * z[-1]); m = u + s * (l * t / (l + t)); r = u / m; return r, n / m[:, None], var, 1 / r, -1 / r**2
+        return d0 + D + 1, f
+    if name[:3] in ('net', 'int'):           # net-D-M: M limits in D dimensions, each a potential or a difference of two (network rows, totally unimodular); int-D-M: entries -1, 0, 1; rooms any; eff-D-M: network rows with an efficiency 0.3..1 on the second entry
+        D, m = [int(v) for v in name.split('-')[1:]]; R = [v for v in itertools.product((-1, 0, 1), repeat=D) if any(v) and (name[:3] == 'int' or (sum(map(abs, v)) < 3 and abs(sum(v)) < 2))]; R = np.array(R, float)
+        def f(z): n = R[(np.floor(np.abs(z[:m]) * 1e3).astype(int)) % len(R)]; u = np.exp(z[m:]); return u, n, np.arange(m), 1 / u, -1 / u**2
+        return 2 * m, f
+    if name[:3] == 'eff':
+        D, m = [int(v) for v in name.split('-')[1:]]; R = np.array([v for v in itertools.product((-1, 0, 1), repeat=D) if any(v) and sum(map(abs, v)) < 3 and abs(sum(v)) < 2], float)
+        def f(z):
+            n = R[(np.floor(np.abs(z[:m]) * 1e3).astype(int)) % len(R)].copy(); e = .3 + .7 / (1 + np.exp(z[2 * m:]))
+            for i in range(m):
+                j = np.flatnonzero(n[i]); n[i, j[-1]] *= e[i] if len(j) > 1 else 1
+            u = np.exp(z[m:2 * m]); return u, n, np.arange(m), 1 / u, -1 / u**2
+        return 3 * m, f
     D, m = [int(v) for v in name.split('-')[1:]]                                                      # any-D-M: any M limits in D dimensions, any rooms (local data of some polytope)
     def f(z): n = z[:D * m].reshape(m, D); u = np.exp(z[D * m:]); return u, n, np.arange(m), 1 / u, -1 / u**2
     return D * m + m, f
