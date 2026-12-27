@@ -1831,6 +1831,7 @@ Whole runs at 256 nodes × 3 h from the same start (32 cores; all at the cost 6.
 | **1e-2** | **64 labels (one per block), projected** | **306** | **12 868** | **3 382** |
 | 1e-2 | 99 labels, projected | 306 | 12 231 | 3 259 |
 | 3e-2 | 64 labels, projected | 319 | 11 430 | 3 721 |
+| 1e-2 | one label in all, projected | 303 | 25 690 | 6 170 |
 
 (Several of these runs shared a node; how much that changes the seconds was not measured.) The long run at 1 730 nodes changed over to `tol=1e-2 way=projected zones=1` at its state saved at 14:27, step 290 to 295 (H82b, 4170949).
 
@@ -1844,4 +1845,6 @@ Whole runs at 256 nodes × 3 h from the same start (32 cores; all at the cost 6.
 
 New factors cost as much as 12 iterations at 256 nodes × 3 h and 13 at 1 730 nodes × 3 h, so there is nothing to gain at those sizes either (an estimate: not run there).
 
-**Steps grow with the size**: 55, 146 and 549 at 40, 256 and 1 730 nodes daily. A start with cooling (`cool.jl`, `campaigns/H82/cool.sbatch`) does not help at 40 nodes (more than 60 and 80 steps); 256 and 1 730 nodes are running (4170956).
+**Steps grow with the size**: 55, 146 and 549 at 40, 256 and 1 730 nodes daily. A start with cooling (`cool.jl`, `campaigns/H82/cool.sbatch`) does not help at 40 nodes (more than 60 and 80 steps) nor at 256 (164 steps from M0 = 1e2, 185 from 1e4, 145 without; same cost); 1 730 nodes are running (4170956).
+
+**H82b, first steps** (one label per block, 430 labels): 11 instead of 23 to 24 iterations per solve, but 50 instead of 42 s per step; 95.8 GB alive. At these early steps the coarse space costs more than it saves; it is meant for the late ones.
