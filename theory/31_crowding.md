@@ -1858,3 +1858,32 @@ $C$ a number (the density of a log-concave law in standard position is at most $
 | the sampler's own steps (Gaussian step, refusals, early stops) | §§31.12, 31.14, 31.15, by their own assumptions |
 
 **Next.** (i) An independent check of §31.36 (6), (9) and of this section. (ii) Rare large groups. (iii) Reservoirs. (iv) The two numbers of the law.
+
+## 31.38 Mean rooms are local, so the crowding number decides
+Added 2026-12-27, not refereed. *Question:* the second of the two numbers left in §31.36, the ratios of the mean rooms of limits that one field moves together. *Answer:* bounded above and below by data of the node, for every number of nodes and steps. *What follows is more than the repair:* for the grids of §31.36 the crowding number $\lambda$ bounds the relaxation constant **from both sides**, up to local constants and the logarithm of the size. So far a small $\lambda$ proved nothing (§31.1).
+
+**Lemma 95 (mean rooms).** *Setting of §31.36. $w_a$: the width of the element of limit $a$ ($\bar g$, $2F$, $\bar h$, $\bar r$, $E$). $p_s$: the smallest price of shedding per step, dumping is free. $u_*=\min\big(\frac{\eta^5m}{960\gamma},\frac{\delta\eta^2}{96\,\beta\hat p}\big)$. Then for every limit of a unit, link or store, and for shedding and dump at a node with load $\ell_i$ and total width $W_i$*
+$$0.2\,\min(w_a,u_*)\ \le\ \bar u_a\ \le\ w_a,\qquad\frac1{\beta p_s}\ \le\ \bar u_s,\,\bar u_d\ \le\ \frac1{\beta p_s}+W_i+\ell_i .$$
+
+*Proof.* *Shedding and dump.* Move $s$ and $d$ up together by $\tau$: this maps the polytope into itself, keeps volume and costs $p_s\tau$. So $P(s\ge\tau)\ge e^{-\beta p_s\tau}$, the same for $d$. Given $s-d$ and everything else, $\min(s,d)$ has the density $\propto e^{-\beta p_s\tau}$, mean $\frac1{\beta p_s}$, and $|s-d|\le W_i+\ell_i$.
+*The others.* If $P(u_a>\frac{w_a}2)>\frac12$, then $\bar u_a\ge\frac{w_a}4$. Otherwise let $B=\{u_a\le\frac{w_a}2\}$, $P(B)\ge\frac12$, and $\tau=\min(\frac{w_a}2,u_*)$. The fields (1) to (5) of §31.36 lower a limit; the other limit of the same element is lowered by a move that *raises* $u_a$, at speed 1, everything it lowers besides being a door room or a level at least $\frac E6$ from the limit it approaches. Take these directions $e_k$ with their shares $\omega_k$, the shares of the doors with $\varphi$ of step (6) at the scales of full power, $\sigma\ge\frac{\eta^2m}4$: then a door with a share has room at least $\frac\sigma4$, more than it loses. **Random shift:** from $x\in B$ go to $x+\tau e_k$ with probability $\omega_k(x)$. It stays in the polytope and ends in $\{u_a\ge\tau\}$. With $\mu$ the law,
+$$\tfrac12\le P(B)=\sum_k\int\omega_k(x'-\tau e_k)\,\mu(x'-\tau e_k)\,dx'\ \le\ e^{6\beta\hat p\tau/\eta^2}\,\sup_{x'}\sum_k\omega_k(x'-\tau e_k)\;P(u_a\ge\tau).$$
+The exponential is at most 1.02. A direction moves only the room of its own door, by at most $\frac\tau{\eta^2}$, that is by $\zeta\le\frac1{240\gamma}$ in units of $\sigma$; with $\varphi'\le4\gamma\varphi+\frac{2\gamma}{n_d}$ the sum over the at most $n_d$ doors of one side is at most $e^{4\gamma\zeta}(1+2\gamma\zeta)$, both sides at most $e^{12\gamma\zeta}\le1.06$; the choice of the side adds at most $\frac{6\tau}{\eta E}$. So $P(u_a\ge\tau)\ge0.4$. $\square$
+
+*The idea in words:* no room can be small on average, because a random local move opens it at little cost, and the random choice of the end spreads the shifted law so evenly that it nowhere gets denser. It is the same count as the loss in the fields.
+
+*Checked* (`scripts/check_mean_rooms.py`, 3 s): the sum over the shares after the shift, worst case by hill climbing over up to 200 doors, both sides: 1.016 to 1.022 (bound 1.05). One node with one unit by quadrature, six cases: all bounds hold; the lower one is far from sharp ($10^{-6}$ where the mean is $10^{-3}$ to 1).
+
+**Theorem 96 (the crowding number decides).** *For the grids of §31.36 (links, units, one store per node that can charge, shedding, dump, linear costs, fixed capacities) let $c_*$ be the best constant in $\mathrm{Var}f\le c_*\,\mathbb E\nabla f^\top G^{-1}\nabla f$, $G=\sum_an_an_a^\top/u_a^2$ over all limits, and $\lambda$ the largest eigenvalue of $\mathrm{Cov}(u_a/\bar u_a)$. Then*
+$$\frac\lambda2\ \le\ c_*\ \le\ \big(\sqrt A+B\sqrt{C_K\lambda}\big)^2,$$
+*$A$, $B$ from the data of one node, its neighbours and its store ($n$, $\eta$, widths, load, $m$, $\gamma$, $\beta p$) and from no number of nodes or steps; $C_K$ the constant of Kannan, Lovász and Simonovits, at most of the order of the logarithm of the dimension.*
+
+*Proof.* Below: §31.1. Above: Theorem 93 with $w_b=1/\bar u_b$, so that $\rho$ and $\min w$ are local by Lemma 95; far limits $p_a^2\le\frac{\bar u_a}{u_0}\,w_au_ap_a^2$; Prop. 69 with $\pi=1$, $\kappa=1$. $\square$
+
+- **Meaning.** For this class, *whether the rounds grow with the grid or the year is the same question as whether $\lambda$ grows*, up to a logarithm. And $\lambda$ is a number of variances and correlations: it can be measured on a run (§§31.2, 31.9), and it can be studied without any dynamics. A mode that the sampler finds slow must show as rooms that fluctuate together.
+- **What it does not say.** $A$ and $B$ are astronomical. So for a given system a measured $\lambda$ of 5 does not prove a useful number of rounds; the statement is about growth. $\lambda$ is not proved to be bounded: with the voltage law, equal costs and free lines it can grow like $N$ (§31.7), and for reservoirs it is large (§31.9).
+- *With the voltage law* the same with $S$ and $D$ of §31.37 in the constants. For the mean room of a line the group of nodes that turns is closed under lines nearly full, never contains the other end (the flows would run in a circle), and its random threshold spreads the shift as the doors do. Not written out.
+- *Assumed as before:* $u$ smooth up to the walls (§31.23).
+- *It rests on* Theorem 93 with its new steps, which are being refereed.
+
+**Next.** $\lambda$ itself for a grid over time: a statement about the law only. Theorems 36, 37, 53 have it for one balance, trees, and the levels of one store.
