@@ -1,0 +1,12 @@
+# Campaign H83 (docs/campaigns.md, row H83; docs/system/hpc.md)
+id = "H83"
+question = "256 nodes x 3 h (X39) with the level limits that others imply left out (thin=6 kw=72): do the hydrogen levels relax three times faster and the scores stay as fast? (X39c)"
+design = "As H80 in everything but the option: capacities of H74, k 39, 64 zones, blocks of at most 16, the same two start states (the centre computed again with the same options; B pushed by the same states of H80 A), 2500 rounds, every 5th state after round 300. A runs with 64 zones from round 1, where H80 changed from 16 after round 119, in the burn-in; the solver is the present one (forces, X44). Neither touches the law."
+rules = "theory/NEXT_EXPERIMENTS.md, X39c (ea47a22, before submission)."
+list = "campaigns/H83/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H83"
+submit = """In the pinned code: sbatch --array=1-2 -c 32 --mem=200G --time=48:00:00 hpc/jobs/cpu_array.sbatch H83 campaigns/H83/list.txt     # A and B side by side
+  sbatch campaigns/H83/time.sbatch; sbatch --dependency=afterok:<array> campaigns/H83/judge.sbatch"""
+estimates = "3.3 h for the centre, 0.5 h of settling, 2500 rounds of 12 to 16 s: 12 to 15 h per start."
+analysis = "campaigns/H83/judge.sbatch; refused rounds and those with a limit without a variable below 0: last lines of the logs, gauss.unseen in the records"
+collect = "bash hpc/collect.sh H83"
