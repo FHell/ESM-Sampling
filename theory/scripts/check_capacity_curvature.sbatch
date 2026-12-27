@@ -5,4 +5,5 @@
 D=/p/projects/coen/esm/campaigns/H58/data; Q=/p/tmp/hellmann/esm/theory; i=$SLURM_ARRAY_TASK_ID; S="/p/tmp/hellmann/esm/runs/E68/free_n40_t24.jls 1"
 O=("$D/free_40_t24.jls 3.97 $Q/curvature_$i.bin" "$D/free_256_t24.jls 20.9 $Q/curvature_$i.bin"); O[10]="$S $Q/curvature_$i.bin"; for j in 1 2 3 4 5 6; do O[$((10+j))]="$S $Q/curvature_$i.bin $Q/state_$j.txt"; done; for j in 1 2 3 4 5 6; do O[$((20+j))]="$S $Q/curvature_$i.bin $Q/fresh_$j.txt"; done
 export ESM_REACTANT_VARIANT=cpu; source hpc/env.sh; esm_load_julia; export OPENBLAS_NUM_THREADS=1
+O[30]="$S $Q/curvature_$i.bin weights"      # 30: the centre with weights that add up to n
 exec julia --startup-file=no --project=. -t 16 theory/scripts/check_capacity_curvature.jl ${O[$i]}
