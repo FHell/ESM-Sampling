@@ -139,3 +139,7 @@ Here the chosen vectors are just the capacities, four per region: labels for lev
 
 **If the capacities are the problem,** the plainest coarse space is all of them as one dense block. My estimate of the cost, from sizes only: at 256 nodes ($k=1\,344$) some $10^{13}$ operations per matrix at 2 920 steps, at 1 730 nodes ($k=8\,688$) near $10^{15}$, too many per step. The pencil says which few combinations per region are needed instead.
 
+**First measurement** (implementing session, `barrier/scripts/slow_vectors.jl`; 40 nodes daily, arrived state, 10 blocks; their numbers, not recomputed here): 3 values below 0.001, 8 below 0.01, 33 below 0.1. The slowest four are exchanges of capacity between one to three regions, the fifth is levels, further up mostly levels. Taking vectors out (same matrix, another right-hand side): 109 iterations, then 53, 34, 33, 32 with 5, 10, 20, 40 vectors.
+
+*Prediction, before the same at 256 nodes × 3 hours was read* (64 blocks): the number of slow vectors goes with the number of regions. (1) 30 to 90 values below 0.01 (60 %). (2) Ten vectors save less than a third of the iterations there (60 %). *What it would mean:* vectors of the whole system are enough at 256 nodes (60 of them, with their images, some 6 GB), but not at 1 730 nodes with 430 blocks (some 350 vectors of 37 million coordinates, near 200 GB). There they have to be local, from the pencil or as the local parts of Ritz vectors.
+
