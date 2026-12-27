@@ -256,3 +256,15 @@ Added 2026-12-27. *Question:* the solver needs 55, 145, 549 steps at 40, 256, 1 
 *Consequence.* Task 21 did not stall, but a version that can is not one to build. The other session judges the corrected version, one run at 1 730 nodes daily started at 17:53, by the same two conditions; that is a second try and is to be reported as one, beside task 21. *My predictions, written before I saw any output of it:* 180 to 230 steps (65 %); fewer seconds than task 20 (65 %); no stall (85 %).
 
 *The seconds of task 21:* 8 336 s; at 17:56 task 20 had run 9 322 s including some two minutes of start-up and was not done. So the second condition holds for task 21 as well, by how much is still open.
+
+**The pair is complete (2026-12-27).** 1 730 nodes, daily, same cost to 7 digits:
+
+| | steps | iterations | seconds |
+|---|---|---|---|
+| present solver (task 20) | 556 | 21 161 | 9 202 |
+| matched start, 3 correctors, fitted target (task 21) | **192** | 29 216 | 8 336 |
+| cooling from $10^2$ (4170956_2) | 406 | 40 396 | 11 887 |
+| cooling from $10^4$ (4170956_3) | 352 | 39 619 | 12 354 |
+
+*The rule as written* (fewer than 275 steps and fewer seconds) is met by task 21. But it is 9.4 % faster, on a node shared with two other runs, and we had agreed later that less than 20 % decides nothing. So: **the steps are settled, the seconds are not**, and this version can stall. *Predictions:* 140 to 240 steps right, fewer seconds right; cooling 235 to 335 steps **wrong**, both runs need more. **Cooling is out:** more iterations than either.
+
