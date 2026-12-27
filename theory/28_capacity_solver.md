@@ -111,3 +111,31 @@ Stores at a quarter of the nodes, 4.2 capacities per node, tiles of 16 nodes (4 
 - A bound for $K$ that uses the sum over the year.
 - The cold: a second level whose levels follow cheaply across tiles.
 - Does the growth with the grid end? And a real grid with its few strong corridors.
+
+## 28.7 Coarse vectors for levels and capacities, chosen by the matrix
+Added 2026-12-27, not refereed. *Question of the implementing session (H82):* late solves with free capacities need 500 to 2 000 iterations; zone labels for the levels help at 3-hourly steps, larger joint blocks at 40 nodes daily. Is there one coarse space for both, without classes by carrier? *Answer:* yes, the standard one of domain decomposition (spectral coarse spaces, "GenEO"; named from memory, not looked up), and here the splitting it needs is there for free, because the matrix is a sum over limits.
+
+**Setting.** $S$: the matrix on levels and capacities after the steps' own coordinates are eliminated, $J$ the regions, $S_{JJ}$ the blocks in use, $D$ their block diagonal, $c=\lambda_{\max}(D^{-1}S)$. Give every limit to one region. $\tilde S_J$: the matrix of the limits of $J$ alone, minimised over all coordinates that are not levels or capacities of $J$ (own units, lines out of the region with their limits, everything outside free).
+
+**Proposition 83.** *(a) $\sum_J x_J^\top\tilde S_Jx_J\le x^\top Sx$. (b) Let $Z$ contain, for each $J$, the eigenvectors of $\tilde S_Jv=\lambda S_{JJ}v$ with $\lambda<\theta$. Then the preconditioner $\sum_JS_{JJ}^{-1}+Z(Z^\top SZ)^{-1}Z^\top$ has condition number at most $(c+1)\big(2+\frac{2c+1}\theta\big)$.*
+
+*Proof.* (a) $x^\top Sx$ is a minimum over hidden coordinates of a sum over $J$; each term alone can only become smaller. (b) Largest eigenvalue: at most $c+1$. Smallest: take $x_J'=(1-\Pi_J)x_J$, $\Pi_J$ the projection on the chosen vectors; it is orthogonal for both forms, so $x_J'^\top S_{JJ}x_J'\le\theta^{-1}x_J^\top\tilde S_Jx_J$, in sum at most $\theta^{-1}x^\top Sx$. The rest $x-\sum x_J'$ lies in the span of $Z$ and has energy at most $2(1+c/\theta)x^\top Sx$. So $x$ splits into parts of total energy $\big(2+\frac{2c+1}\theta\big)x^\top Sx$, which bounds the smallest eigenvalue from below. $\square$
+
+- **What a chosen vector is:** a change that costs $J$ much if all others keep still, and little if they may take the difference. Those are the exchanges between regions. Whether it is a level, a capacity or a mixture comes out of the eigenproblem; no names, and a new unit type needs nothing.
+- **Cheap form.** For patterns constant in time the pencil is small: per region the joint energies of its stores and capacities ($F_t$ of §28.1, already computed), summed over the steps, against the same with the region's own limits. At most some 70 × 70. A pattern with a part on stores gets its own chain (a label with weights), a capacity part goes into the border of the coarse chain, exactly like the capacities in a block.
+- $c$ can be as large as the number of regions, if all of them act on one pool. That is one or a few large eigenvalues, which conjugate gradients take care of; used as deflation instead of a sum the coarse part removes them.
+
+**Toy** (`scripts/check_spectral_coarse.py`; ring of regions with 3 stores and 4 capacities each, 24 steps, weights spread over $10^4$, lines and own limits $10^{-4}$ softer than the units: exchange cheap, net change expensive; exploratory). Iterations to $10^{-6}$ and condition number:
+
+| | 8 regions | 16 regions |
+|---|---|---|
+| blocks alone | 144; 7 750 | 132; 3 479 |
+| + one label per region, levels only | 156; 7 948 | 144; 3 495 |
+| + one label per region, levels and capacities | 131; 5 441 | 133; 3 148 |
+| **+ local pencil, $\theta=0.1$** | **18; 20** (32 vectors) | **15; 25** (64 vectors) |
+| + its cheap form | 18; 16 | 16; 23 |
+
+Here the chosen vectors are just the capacities, four per region: labels for levels do nothing, and a single label for all capacities of a region hardly anything, since the exchange is between columns of the same kind. At softness $10^{-2}$ (45 and 55 iterations with blocks alone) the pencil gives 23 and 34, the labels 48 to 58. *A toy:* it shows that the choice works without names, not how many vectors the real system needs. That number is one small eigenproblem per region away.
+
+**If the capacities are the problem,** the plainest coarse space is all of them as one dense block. My estimate of the cost, from sizes only: at 256 nodes ($k=1\,344$) some $10^{13}$ operations per matrix at 2 920 steps, at 1 730 nodes ($k=8\,688$) near $10^{15}$, too many per step. The pencil says which few combinations per region are needed instead.
+
