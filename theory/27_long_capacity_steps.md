@@ -9,7 +9,7 @@
 - **What limits the step is a wall of the capacities' own law:** where supply stops covering the peak, the cost rises steeply. Steps of 0.4 widths run into it and heat the chain (mean off by more than a spread), *without a single refusal*. At 0.2 the means are off by up to 0.1 spreads on one node and about 0.4 for the total cost of the network, at 0.1 by nothing visible and about 0.1.
 - **Free alarm:** the mean squared velocity must be 1 (or a little less, §27.3). It was 1.1 to 2.9 wherever the result was clearly wrong.
 - **On the real 40 nodes** step, prices and all sums come out right, but single gas units are exchanged between nodes too slowly: only their *sum* is held firmly. The sum needs a width of its own (§27.10; tested on a surrogate, not yet on the real grid).
-- **Why sums of capacities are stiff, and what to do on a new grid** (§27.11, not refereed): without voltage law and losses more of one capacity never raises the value of another (Theorem 105), so the stiffest direction is always a sum and gets stiffer with the grid. The curvature is a shared part that hardly changes over the law plus $\nu_i/\kappa_i^2$ (confirmed on fresh states of the real runs). The solver's centre alone gives the stiff direction (overlap 0.96) and most widths within a factor of 2, without a learning run.
+- **Why sums of capacities are stiff, and what to do on a new grid** (§27.11, not refereed): without voltage law and losses more of one capacity never raises the value of another (Theorem 105), so the stiffest direction is always a sum and gets stiffer with the grid. The curvature is a shared part that hardly changes over the law plus $\nu_i/\kappa_i^2$ (confirmed on fresh states of the real runs). The solver's centre alone gives the stiff direction (overlap 0.96) and most widths within a factor of 2, without a learning run. *On a model law from the centre the number of steps does not grow from 40 to 256 nodes* (90 % of the capacities: 28 and 28 steps), with one stiff direction, if $k/\beta_\kappa$ is the same; colder capacities run hot.
 - An accept test does not repair long steps: at 0.2 it costs more than it gains, at 0.4 the chain sticks.
 
 ## 27.1 The step
@@ -318,3 +318,41 @@ A fit learned from one run explained nothing of the other (§27.10); this one co
 | **$f=1$** | 69 %, 82 % | 0.98, 1.03, 1.26, 1.45, **2.8**, 1.18 | **0.959** | 0.068 |
 
 (against the spreads seen in H67 instead of the widths it used: 77 %, 84 %, overlap 0.974 for $f=1$.) Right: overlap and $\rho$ for $f=0.22$, overlap and widths for $f=1$. Wrong: widths for $f=0.22$. *So the factor nobody has to learn is the better one here:* it is too stiff in $P$ and so makes up for the exchanges that the model law allows and the real one does not. *Weak point:* wind on land comes out nearly three times too wide; such widths would heat the chain. **Recipe for a new grid:** widths and direction from the centre with $f=1$, the first 100 steps with $\epsilon=0.05$, then new widths and direction from the chain's own record as in H62 and H67. The mean squared velocity (1) tells if a width is too large. Cost: one solve per capacity (40 nodes 3 min, 256 nodes about 3 h on 16 cores), no run.
+
+### 256 nodes
+Computed 2026-12-27, 23:30, in eight parts of 168 columns (`part=i/8`, 40 min each; the first try in one piece grew too slow and was stopped). 1 344 capacities, 836 away from their bounds, same relative coldness as the 40 nodes ($n/\beta=1.5$ % of the cost). In brackets the 40 nodes.
+
+| | $H$ alone, away from bounds | $rH$ + own walls, $r=10^{-3}$, all |
+|---|---|---|
+| pairs of units below $-0.01$; smallest | 1.36 %; $-0.47$ (none; $+0.06$) | 0.15 %; $-0.36$ |
+| stiffest direction of the units: stiffness, weight on one sign | 145 (42), 100 % | 133, 100 % |
+| largest / smallest: diagonal | 335 000 (19 300) | 29 700 (5 610) |
+| and 1, 3, 10, 30 stiffest directions | 36 800, 18 000, 4 250, 2 130 (1 930, 791, 442, –) | 3 070, 1 440, 374, 210 (500, 218, 142, –) |
+| tree of groups | **4 510** (35) | **941** (21) |
+
+*Predictions of the start of this section:* 1 right (1.4 %, not far from the 2 %), 2 right, 3 right (3.4 times), 4 right (17 and 5 times; with one direction 19 and 6), **5 half wrong:** the tree is below a tenth of the diagonal, but it grows by a factor of 45 to 130, not 3. *The tree does not do on 256 nodes what it did on 40;* single directions are as good.
+
+**How many steps, then?** The ratio speaks of the slowest capacities only. So the present step again on the model law from the centre, at both sizes with their own temperature, widths and directions learned from the model law itself, 0 to 30 directions with a width of their own (`check_capacity_step.py … directions`). *Predictions, before the run* ($f=1$, $\epsilon=0.1$, integrated times of $\log\kappa$ in steps): (1) typical capacity, one direction: at 256 nodes 0.7 to 1.5 times that at 40 (70 %). (2) 90 % quantile, one direction: 1.5 to 3 times that at 40 nodes (55 %). (3) Ten directions lower the 90 % quantile at 256 nodes by at least a factor of 1.5 against one (55 %). (4) Without any direction the 90 % quantile at 256 is at least twice that with one (60 %).
+
+*At the setting of the predictions the chain runs hot* ($r=10^{-3}$, $\epsilon=0.1$, relative coldness of the dispatch 1.5 %): at 256 nodes with 0, 1, 3, 10 and 30 directions, at 40 nodes with 0 and 1. So (2) to (4) cannot be scored there. What decides is how cold the *capacities* are, $k/\beta_\kappa$ with $\beta_\kappa=r\beta$ and $k$ their number: the energy they may waste. H67 had $5.5\cdot10^9$ EUR; the setting of the predictions has only 1.4 (40 nodes) and $1.6\cdot10^9$ (256). *Chosen after seeing this*, other $r$ at 256 nodes ($\epsilon=0.1$, $f=1$; times of $\log\kappa$ in steps; sums and contrasts are single runs, some tens of per cent uncertain):
+
+| nodes, $\beta$, $r$ | $k/\beta_\kappa$, $10^9$ EUR | directions | typical | 90 % | 99 % | sums of a kind | gas contrasts, median (largest) |
+|---|---|---|---|---|---|---|---|
+| 40, H67 itself (real run) | 5.5 | 1 | 12.5 | 39 | – | 8 to 32 | 44 (150) |
+| 40, $4\cdot10^{-5}$, $10^{-3}$ | 5.5 | 1 | 20 | 31 | 50 | 17 to 42 | 37 (48) |
+| 40, $1.59\cdot10^{-4}$, $2.5\cdot10^{-4}$ | 5.5 | 1 | 21 | 28 | 54 | 19 to 48 | 34 (45) |
+| **256, $8.36\cdot10^{-4}$, $2.93\cdot10^{-4}$** | 5.5 | **1** | **21** | **28** | 45 | 13 to 26 | 33 (51) |
+| 256, same, $5\cdot10^{-4}$ | 3.2 | 1, 3, 5 | hot | | | | |
+| | | 10 | 20 | 28 | 51 | 16 to 81 | 33 (69) |
+| | | 1, $\epsilon=0.07$ | 29 | 39 | 63 | 15 to 35 | 47 (97) |
+| 256, same, $10^{-3}$ | 1.6 | up to 30 | hot | | | | |
+| | | 3, $\epsilon=0.05$ | 41 | 65 | 458 | 24 to 373 | 66 (1 229) |
+
+- **At equal $k/\beta_\kappa$ the number of steps does not grow from 40 to 256 nodes, and one direction is enough** (model law; hydrogen, gas, all kinds). Of the predictions, asked at this setting instead: (1) right (21 against 20 and 21), (2) wrong, no growth at all (28 against 31 and 28), (3) wrong, ten directions gain nothing, (4) without any direction it runs hot, so "at least twice" is true only in that sense.
+- **The ratio of eigenvalues was the wrong measure.** It is ruled by the few softest capacities, whose own walls and the curvature of $\log\kappa$ carry them; the typical time does not see it. The tree is not needed.
+- *What limits the step* is the steepest direction left without a width of its own. Its frequency times $\epsilon$ was 0.5 to 1.5 where the chain stayed calm and 1.1 to 4 where it ran hot, so this is no usable rule; the squared velocity decides. More directions than needed make sums slower: their widths are learned from sums that hardly move.
+- *With $f$ between 0.25 and 1* the same times (20 and 26 to 28), so the open factor of the previous section does not matter here.
+- *Colder capacities* need smaller steps or more directions, and a few capacities then become very slow. How cold they should be is a question to the owner of the ensemble, not to this test.
+- *Not tested:* the dispatch. Whether it follows in 20 rounds at 256 nodes is what the real run has to show.
+
+*Predictions for the real run at 256 nodes* (written before it; $r=2.93\cdot10^{-4}$, $\epsilon=0.1$, widths and direction from `curvature_256_widths_1_r0.000293.txt`): squared velocity below 1.15 without learning (65 %); 90 % quantile of the times of $\log\kappa$ 20 to 45 steps (65 %), largest contrast of gas units below 200 (60 %); widths of wind on land come out too wide against the spreads of the run by more than 1.5 (60 %, as at 40 nodes).

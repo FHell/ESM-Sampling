@@ -1,0 +1,6 @@
+#!/bin/bash
+# 27 §27.11, 256 nodes: the present capacity step with 0 to 30 stiff directions on model laws at 40 and 256 nodes, side by side, some 10 minutes.   sbatch theory/scripts/check_capacity_directions.sbatch   from the repository root; CASES: size,chains,steps,eps,f,beta,r …; M: numbers of directions; TAG: of the output
+#SBATCH --partition=priority --qos=standby --account=icone --requeue --job-name=esm-theory-st --ntasks=1 --cpus-per-task=30 --mem=80G --time=1:00:00 --exclude=csp14c08 --output=/p/tmp/hellmann/esm/theory/directions_%j.txt
+T=/p/tmp/hellmann/esm/theory; export OPENBLAS_NUM_THREADS=5 PYTHONDONTWRITEBYTECODE=1; i=0
+for a in ${CASES:-"10,32,8000,0.1,1,4e-5,1e-3" "0,32,8000,0.1,1,1.59e-4,1e-3" "0,32,8000,0.1,0.25,1.59e-4,1e-3" "256,16,8000,0.1,1,8.36e-4,1e-3" "256,16,8000,0.1,0.25,8.36e-4,1e-3" "256,16,8000,0.1,1,8.36e-4,3e-4"}; do IFS=, read -r -a c <<< $a; i=$((i+1)); /p/projects/coen/esm/env/venv/bin/python -u -W ignore -I theory/scripts/check_capacity_step.py $T/curvature_${c[0]}.bin $T/curvature_${c[0]}.bin none directions ${c[1]} ${c[2]} ${c[3]} ${c[4]} beta=${c[5]} r=${c[6]} ${M:+m=$M} > $T/directions${TAG}_$i.txt 2>&1 & done
+wait; cat $T/directions${TAG}_[1-6].txt

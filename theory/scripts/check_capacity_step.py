@@ -1,11 +1,12 @@
 """27 §27.11: does a capacity chain with the metric P + diag(nu / kappa^2) from the solver's centre need fewer steps than the present one (27 §27.10)? On a model law of the 219 capacities, not on dispatch.
-  check_capacity_step.py CENTRE.bin TRUE.bin RECORDDIR MODE CHAINS STEPS EPS [F [PART]]      MODE present | new | widths (widths and stiff direction from the centre alone, against those of the run, RECORDDIR none: without; written to CENTRE_widths_F.txt; F: factor of the model law, 1 is best; TRUE not used); F: factor of the metric's curvature (0.22 = that of the law); PART: longest part of the free motion (0.025)
+  check_capacity_step.py CENTRE.bin TRUE.bin RECORDDIR MODE CHAINS STEPS EPS [F [PART]] [beta=…] [r=…] [m=1,3,…]      MODE present | new | directions (present step on the model law of the centre with 0 to 30 stiff directions) | widths (widths and stiff direction from the centre alone, against those of the run, RECORDDIR none: without; written to CENTRE_widths_F.txt; F: factor of the model law, 1 is best; TRUE not used); F: factor of the metric's curvature (0.22 = that of the law); PART: longest part of the free motion (0.025)
 Law U = r f [D'P D / 2 - sum nu (log(kappa/kappa0) - D/kappa0)], D = kappa - kappa0, f = 0.22, P and nu from TRUE.bin (another state than the centre), kappa <= hi. Coordinate z, kappa = w log(1 + e^(z/w)). Force noise as recorded."""
 import os, sys, time
 import numpy as np
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'check_capacity_groups.py')).read(); exec(src.split("if sys.argv[1] == 'two':")[0])
+opt = dict(a.split('=') for a in sys.argv if '=' in a); sys.argv = [a for a in sys.argv if '=' not in a]      # beta=, r= other than those of the 40-node runs
 cen, tru, rec, mode = sys.argv[1:5]; nc, ns = int(sys.argv[5]), int(sys.argv[6]); eps = float(sys.argv[7]); fm = float(sys.argv[8]) if len(sys.argv) > 8 else .22; part = float(sys.argv[9]) if len(sys.argv) > 9 else .025
-r, beta, f, gam = 1e-3, 4e-5, .22, 1.0; rng = np.random.default_rng(7)
+r, beta, f, gam = float(opt.get('r', 1e-3)), float(opt.get('beta', 4e-5)), .22, 1.0; rng = np.random.default_rng(7)
 def split(path):
     H, _, c, car, _, cost = load(path); q = 1/np.sqrt(np.diag(H)); R = H*q[:,None]*q[None]; np.fill_diagonal(R, 0); p = R.max(1)*np.diag(H); return H-np.diag(np.diag(H))+np.diag(p), (np.diag(H)-p)*c**2, c, car, cost, p
 Pc, nuc, c0, car, cost, pc = split(cen); Pt, nut, *_ = split(tru); k = len(c0); w = 1/(r*beta*cost); q_ = 1/np.sqrt(pc); Q = r*fm*tree(Pc*q_[:,None]*q_[None])/(q_[:,None]*q_[None]); nuq = r*fm*nuc
@@ -16,6 +17,35 @@ sn = r*np.sqrt((R_['noise']**2).mean(0)/3) if os.path.isdir(rec) else 0*w      #
 def force(z, noise=True):      # of the law of z
     c = np.maximum(kap(z), 1e-12); g = -np.expm1(-c/w); F = -r*f*((c-c0)@Pt-nut*(1/c-1/c0))
     return g*(F+(sn*rng.standard_normal(z.shape) if noise else 0))+(1-g)/w
+if mode == 'directions':      # model law of the centre alone: the present step with 0 to 30 directions of their own width, all learned from the model law
+    Pt, nut, f = Pc, nuc, fm; cs_ = np.maximum(c0, 1e-2*w); g0 = -np.expm1(-cs_/w); A = r*f*g0[:,None]*(Pc+np.diag(nuc/cs_**2))*g0[None]+np.diag((cs_+w)**-2.); Dg = 1/np.sqrt(np.diag(A)); z = np.tile(inv(cs_), (nc, 1)); o = lambda e: np.exp(-gam*e); t0 = time.time()
+    ev, vec = np.linalg.eigh(Dg[:,None]*A*Dg[None]); Qd, rh = vec[:,::-1][:,:30], np.minimum(1, 1/np.sqrt(ev[::-1][:30])); print(f"{cen.split('/')[-1]}, f {f}, beta {beta:g}, r {r:g}: {k} capacities; at the centre: frequencies", np.sqrt(ev[::-1][[0, 1, 2, 3, 5, 9, 19, 29]]).round(1))      # start: directions of the curvature at the centre
+    def run(z, Dg, Qd, rh, steps, every, eps=eps, force_too=False):
+        o_ = o(eps); row = -(Qd*(1-rh))@Qd.T; row[range(k), range(k)] += 1; coup = np.abs(row-np.diag(np.diag(row))).max(1) > 1e-2; n2 = (row**2).sum(1)
+        L = lambda v: Dg*(v-((v@Qd)*(1-rh))@Qd.T); LT = lambda F: (lambda u: u-((u@Qd)*(1-rh))@Qd.T)(Dg*F); v = rng.standard_normal(z.shape); F = force(z, False); Z, G, sq = [], [], []
+        for s in range(steps):
+            v = v+eps/2*LT(F); z = z+eps*L(v)/2; v = o_*v+np.sqrt(1-o_*o_)*rng.standard_normal(v.shape); z = z+eps*L(v)/2; hit = z > zhi; z = np.where(hit, 2*zhi-z, z); plain = hit & ~coup; v = np.where(plain, -v, v)
+            for a, i in zip(*np.where(hit & coup)): v[a] -= 2*(row[i]@v[a])/n2[i]*row[i]      # the way turns round in this coordinate alone
+            F = force(z, False); v = v+eps/2*LT(F)
+            if s % every == 0:
+                Z.append(z.astype(np.float32)); G.append(F.astype(np.float32) if force_too else None); sq.append((v**2).mean())
+                if not sq[-1] < 5: return z, Z, G, np.inf      # too hot
+        return z, Z, G, np.mean(sq[len(sq)//2:])
+    def learn(Z, G, m): Z, G = [np.concatenate(a[len(a)//3:]).astype(float) for a in (Z, G)]; D = Z.std(0); ev, vec = np.linalg.eigh(np.cov((G*D).T)); q = vec[:,::-1][:,:m]; return D, q, np.minimum(1, np.sqrt((Z/D@q).std(0)/np.sqrt(ev[::-1][:m]))), np.sqrt(ev[::-1][:m])
+    for turn in range(4): z, Z, G, sq = run(z, Dg, Qd, rh, 2000, 5, eps=(.03, .05, .05, .05)[turn], force_too=True); Dg, Qd, rh, fr = learn(Z, G, 30); print(f"  learning, turn {turn}: squared velocity {sq:.2f}", flush=True)
+    print("  learned: frequencies", fr[[0, 1, 2, 3, 5, 9, 19, 29]].round(1), "widths", rh[[0, 1, 2, 3, 5, 9, 19, 29]].round(3), f"{time.time()-t0:.0f} s")
+    def tau(X): n = len(X); y = X-X.mean((0, 1)); F_ = np.fft.rfft(y, 2*n, axis=0); a = np.fft.irfft(np.abs(F_)**2, axis=0)[:n].mean(1)/np.arange(n, 0, -1)[:,None]; a /= a[0]; t = 2*np.cumsum(a, 0)-1; m = np.argmax(np.arange(n)[:,None] >= 5*t, 0); m[m == 0] = n-1; return t[m, range(X.shape[2])]
+    pairs = [rng.choice(np.where(car == 'gas')[0], 2, replace=False) for _ in range(40)]
+    names = [l.split()[:2] for l in open(cen+'.txt')]; out_ = cen[:-4]+f"_directions_f{fm:g}_r{r:g}.txt"
+    with open(out_, 'w') as h: h.write(f"# r {r:g}, beta {beta:g}, factor {f:g}; widths rho of the ten stiffest directions: "+' '.join(f'{x:.6g}' for x in rh[:10])+"\n# carrier node width-of-z(MW) w(MW) the ten unit directions in units of the widths\n"); h.write(''.join(f"{a} {b} {x:.8g} {y:.8g} "+' '.join(f'{u:.8g}' for u in q)+"\n" for (a, b), x, y, q in zip(names, Dg, w, Qd[:,:10])))
+    for m in [int(a) for a in opt.get('m', '0,1,3,10,30').split(',')]:
+        z1, _, _, sq = run(z, Dg, Qd[:,:m], rh[:m], 1000, 100)
+        if np.isfinite(sq): z1, Z, _, sq = run(z1, Dg, Qd[:,:m], rh[:m], ns, 4)
+        if not np.isfinite(sq): print(f"  {m} directions: too hot at eps {eps}"); continue
+        Z = np.array(Z); C = np.concatenate([w[a:a+100]*np.logaddexp(0, Z[:,:,a:a+100].astype(float)/w[a:a+100]) for a in range(0, k, 100)], 2); T = 4*np.concatenate([tau(np.log(np.maximum(C[:,:,a:a+100], 1e-9))) for a in range(0, k, 100)])
+        S = np.stack([C[:,:,car == x].sum(2) for x in np.unique(car)], 2); E = np.stack([C[:,:,i]-C[:,:,j] for i, j in pairs], 2); bad = 4*tau(E)
+        print(f"  {m} directions: time of log kappa, median {np.median(T):.0f}, 90 % {np.quantile(T, .9):.0f}, 99 % {np.quantile(T, .99):.0f}, largest {T.max():.0f}; sums by kind", dict(zip([str(x) for x in np.unique(car)], (4*tau(S)).round(0).tolist())), f"contrasts of gas units {np.median(bad):.0f}, {bad.max():.0f}; squared velocity {sq:.3f}; {time.time()-t0:.0f} s", flush=True)
+    sys.exit()
 if mode == 'widths':
     Pt, nut, f = Pc, nuc, fm; A = r*f*(np.diag(Pc)+nuc/c0**2)+(c0+w)**-2.; Dg = np.minimum(1/np.sqrt(A)/(-np.expm1(-c0/w)), 3*w+c0); z = np.tile(inv(np.maximum(c0, 1e-2*w)), (nc, 1)); q, rho = np.zeros(k), 1.0
     for turn in range(6):
