@@ -1670,7 +1670,7 @@ Fixed by the theory session (theory/NEXT_EXPERIMENTS.md, X34, "Next, fixed befor
 - *Flat valleys* (second goal): levels of the hydrogen stores relax in a median of 272 rounds, 90 % 422 (3 hours: 181, 416): the slowest thing in the run. More likely too low than too high: a run holds about eight such times, and in H72 a record cut to eight times gives half the time (theory/NEXT_EXPERIMENTS.md, X34).
 - *Cost:* 14.5 to 17.7 s per round on 32 cores, by node; 265 iterations per solve. This solver has none of `anew`, `soft`, `sums`, `split`, `zsums`, `forces`: 21 of 5 000 solves unfinished, 33 with a log factor beyond 1. Refused in all 0.124 and 0.125.
 - *Predictions* (theory session): refused 0.09 to 0.15: right; scores 20 to 40 rounds: right; hydrogen 250 to 600: right; broken in at most 2 % of the rounds: right (at most 1.1 %); a limit below 0 in 0.05 to 0.09 of the rounds: right (0.073, 0.074).
-- *Not shown by this:* both sizes large at once (X39, running), moving capacities, other weather years.
+- *Not shown by this:* both sizes large at once (for that X39, last section: 256 nodes × 3 h), moving capacities, other weather years.
 
 ### Skipping implied level limits at hourly steps: the rule of X34 is met (E78, H72, 2026-12-27)
 As H71, with `thin=6 kw=72`; two starts, 2 500 rounds. `campaigns/H72/judge.sbatch`, line 72; seconds from `campaigns/H72/time.sbatch`. The thresholds were written down after H71 and before the judgement of H72.
@@ -1845,6 +1845,28 @@ Whole runs at 256 nodes × 3 h from the same start (32 cores; all at the cost 6.
 
 New factors cost as much as 12 iterations at 256 nodes × 3 h and 13 at 1 730 nodes × 3 h, so there is nothing to gain at those sizes either (an estimate: not run there).
 
-**Steps grow with the size**: 55, 146 and 549 at 40, 256 and 1 730 nodes daily. A start with cooling (`cool.jl`, `campaigns/H82/cool.sbatch`) does not help at 40 nodes (more than 60 and 80 steps) nor at 256 (164 steps from M0 = 1e2, 185 from 1e4, 145 without; same cost); 1 730 nodes are running (4170956). More correctors per matrix (theory/28 par. 28.8): 73 to 116 instead of 145 steps at 256 nodes daily, but 347 s and more instead of 273; not built. One pair at 1 730 nodes daily runs (4171185, tasks 20 present solver, 21 correctors; logs `runs/H82/steps`); rule set before the data: worth building only with fewer than 275 steps and fewer seconds than task 20.
+**Steps grow with the size**: 55, 145 and 556 at 40, 256 and 1 730 nodes daily. Tried against it, all with `tol=1e-2 way=projected zones=1` and the same cost to 7 digits (steps / iterations / seconds):
+
+| | 40 nodes | 256 nodes | 1 730 nodes |
+|---|---|---|---|
+| present solver | 55 / 1 728 / 65 | 145 / 6 815 / 273 | 556 / 21 161 / 9 202 (4171185_20) |
+| cooling from products 1e2 (`cool.jl`) | over 60 | 164 / 12 583 / 466 | 406 / 40 396 / 11 887 (4170956_2) |
+| cooling from 1e4 | over 80 | 185 / 12 751 / 657 | 352 / 39 619 / 12 354 (4170956_3) |
+| up to 3 more correctors per matrix while a solve takes at most 25 iterations, matched prices, less shedding at the start (`theory/scripts/check_steps.jl`, theory/28 par. 28.8) | can stall | 100 / 11 084 / 369 | 192 / 29 216 / 8 336 (4171185_21) |
+| the same, a corrector only if it lengthens the step (draft) | 51 / 3 282 / 80 | 107 / 10 614 / 373 | running (4171709_2) |
+
+(16 cores from 256 nodes on; nodes shared to different degrees, so seconds only within some 20 %.) Cooling is out. **The stall:** the second-order term of the corrector, up to -10 times the aim, makes the aim at a limit with a tiny product negative; its price then falls by a factor 20 per step and both step lengths stay 0 (40 nodes: weights down to 1e-77 after 109 steps). `weighted_centre` never takes a corrector that shortens the step. Rule for building, set before the data: fewer than 275 steps and fewer seconds than the present solver at 1 730 nodes, a difference below about 20 % is undecided and repeated on equal nodes; the last row decides.
 
 **H82b, first steps** (one label per block, 430 labels): 11 instead of 23 to 24 iterations per solve, but 50 instead of 42 s per step; 95.8 GB alive. At these early steps the coarse space costs more than it saves; it is meant for the late ones.
+
+### X39: 256 nodes × 3 hours, near-optimal capacities (H80, judged 2026-12-27)
+4 482 200 coordinates, 16.7 million limits, k 39, 64 zones, two far-apart starts of 2 500 rounds (300 burn-in), a state kept every 5 rounds. **The starts agree** and the capacity scores relax as fast as with daily steps:
+
+| | daily (256 nodes) | 3 hours |
+|---|---|---|
+| scores, 90 % quantile of tau, rounds, `ends` | 23.6 | **23.4 ± 0.5** |
+| the same, `lag` | | 24.3 ± 1.8 |
+| scores beyond 3 errors; contrasts beyond 3; any beyond 5 | | 0.2 % of 1 143; 0 of 26; 0 |
+
+Median 15.5 rounds, largest 58 (battery n52). `lag` gives 409 for one hydrogen rating (n34) that `ends` does not single out. Hydrogen levels along their slowest direction: median 226 rounds, 90 % 430; they are the slowest thing measured. Refused 0.094 (A) and 0.106 (B); in B once 11 in a row, no other run longer than 4. Iterations per round 89 and 116, 12.6 and 16.2 s per round on 32 cores; no solve given up. Predicted were 24 to 32 rounds and 100 to 400 for hydrogen.
+*Not shown:* moving capacities, 1 730 nodes at 3 hours (H82), other weather years. The verdict by the written rule is the theory session's (theory/NEXT_EXPERIMENTS.md, X39).
