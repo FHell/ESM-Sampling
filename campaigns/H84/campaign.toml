@@ -1,0 +1,12 @@
+# Campaign H84 (docs/campaigns.md, row H84; docs/system/hpc.md)
+id = "H84"
+question = "Do the capacities mix at 256 nodes x 365 days at a fixed weather year in as many steps as at 40 nodes, with widths and direction from the solver's centre alone, without a learning run? (E74, X17 at 256 nodes)"
+design = "capacity_steps.jl as in H67 (mixed coordinate, friction 0.5, 20 + 3 rounds, side check every 25 steps), 1 344 capacities, k 35, beta 20.9 times that of 40 nodes, r 2.93e-4: the capacities may waste the same energy k / beta_k = 5.5e9 EUR as in H67. Steps 1 to 100 with eps 0.05, then 0.1; 1500 steps; from the near-optimal capacities and from 1.5 times these."
+rules = "docs/barrier_test.md, X17 at 256 nodes, before the data."
+list = "campaigns/H84/list.txt"
+inputs = "direction.sh; problem of H58 (data), near-optimal capacities at factor 20.9 (E76)"
+create = "bash campaigns/H84/direction.sh; ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H84"
+submit = """In the pinned code: sbatch --array=1-2 -c 32 --mem=32G --time=72:00:00 hpc/jobs/cpu_array.sbatch H84 campaigns/H84/list.txt"""
+estimates = "60 to 90 s per step (the trial of 12 steps, 27 s on 16 cores, hardly moved the capacities, so the centre needed 1 solver step where 27 are to be expected as at 40 nodes), 60 side checks of about 60 s: 25 to 40 h; 4 GB."
+analysis = "julia campaigns/H84/judge.jl K_E68 K_big (records)"
+collect = "bash hpc/collect.sh H84"

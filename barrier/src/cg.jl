@@ -607,7 +607,7 @@ function setup!(B::Coarse, K::Cheap, C::Chain, walls)
         top = zeros(r); for q in 1:ns; top[B.zone[q]] = max(top[B.zone[q]], B.Z[q, t]); end; for q in 1:ns; B.Z[q, t] /= top[B.zone[q]]; end
     end
     ring = B.ring; apart = ring !== nothing && ring.sums; second(q, t, u) = apart ? B.Z[q, t] - B.Z[q, u] : B.Z[q, u]      # row sums: the second half of the columns are the differences of the weights, formed before any energy
-    byf = !isempty(B.users); own = zeros(byf ? r : 0); full = zeros(Bool, byf ? T : 0); owns!() = byf && (e = zeros(T, r); for q in 1:ns, t in 1:T; e[t, B.zone[q]] += B.lam[q, t] * B.Z[q, t]^2; end; for j in 1:r; own[j] = median!(view(e, :, j)); end)
+    byf = !isempty(B.users); own = zeros(byf ? r : 0); full = zeros(Bool, byf ? T : 0); owns!() = byf && (e = zeros(T, r); for q in 1:ns, t in 1:T; e[t, B.zone[q]] += B.lam[q, t] * B.Z[q, t]^2; end; for j in 1:r; own[j] = usual(view(e, :, j)); end)
     of_steps(todo) = run_free(min(nt, length(todo)), length(todo)) do i_, z
         t = todo[i_]; u = t == T ? 1 : t + 1; ou = (t - 1) * lp.mx; V = K.V[z]; U = view(columns_of!(K, z, 2r), :, 1:2r); fill!(U, 0.0); Lx = (C.loc::Local).steps[t].Lx; Y = K.Y[t]; cr = weights(K, C, t); X = isempty(K.tiny) ? nothing : K.tiny[t]
         @inbounds for q in 1:ns, (a, g) in K.g[q]; U[a, B.zone[q]] += g * B.Z[q, t]; U[a, r+B.zone[q]] += g * second(q, t, u); end
@@ -660,7 +660,9 @@ function setup!(B::Coarse, K::Cheap, C::Chain, walls)
     end
     B.lost[1] = factor_rows!(J.S, M, M, B.dropped, eachindex(J.t), B.row); return B
 end
-"the error allowed in an energy, in parts of the label's own (median of the year): over all r labels it adds up to half of the own energies at most"
+"what a label's own energies add up to over the year, per step, without the few steps at a limit: the median over the steps that have any, times their share. With implied limits left out (thin.jl) most steps have none, and the plain median is 0"
+usual(e) = (n = count(>(0), e); n == 0 ? 0.0 : median!(filter(>(0), e)) * (n / length(e)))
+"the error allowed in an energy, in parts of the label's own (`usual`): over all r labels it adds up to half of the own energies at most"
 allowed(own) = min(0.01, 1 / 2length(own))
 "are the energies by the forces those of the changes themselves, U_j'W U_j, for every label? The difference shows the error of the answers, which the bound of `small_roundoff` does not hold (theory/NEXT_EXPERIMENTS.md, X44)"
 function same_energies(U, E00, E11, r, q, own)

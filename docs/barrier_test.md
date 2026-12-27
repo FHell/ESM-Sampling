@@ -1880,3 +1880,18 @@ Median 15.5 rounds, largest 58 (battery n52). `lag` gives 409 for one hydrogen r
 
 ### Capacity steps at 256 nodes: seconds (2026-12-27, trial only)
 `capacity_steps.jl E68 12 data=free_256_t24.jls near=near_n256_T365_b20.9.jls factor=20.9 k=35 coordinate=mixed eps=0.05` (new option `factor`, on beta as in `near_optimal.jl`): 1 344 capacities, 560 275 coordinates; set-up 222 s; on 16 cores 25 to 29 s per step (20 + 3 rounds of 56 to 106 iterations), the jump of the centre 1 to 2 s; 3 GB. 3 000 steps with side checks every 25 are then about a day per start. Widths and stiff direction from the curvature at the centre (theory/27 par. 27.11) are awaited.
+
+### X17 at 256 nodes: capacity steps without a learning run (H84, settings and rule, stated before the data, 2026-12-28, 00:20)
+**Question.** At 40 nodes (H67) the capacities mix at a fixed weather year in 12 (median) to 37 steps (90 % quantile). Does the number of steps stay the same with 1 344 capacities in place of 219, with widths and stiff direction from the solver's centre alone?
+
+**Set-up.** 256 nodes × 365 days, k = 35, β = 8.36e-4 (factor 20.9). r = 2.93e-4 rather than 1e-3: then the capacities may waste the same energy k/β_κ = 5.5e9 EUR as in H67; with r = 1e-3 it would be 1.6e9, which on the model law runs hot (theory/27 §27.11, "256 nodes"). *That choice belongs to the ensemble and is the owner's to change.* Widths, direction and its width ρ = 0.051 from the curvature at the centre (`widths_from_curvature.jl` reads theory's file; no unit type named, no run needed). As H67 otherwise: mixed coordinate, friction 0.5, 20 + 3 rounds per step, side check every 25 steps. New: `slow=100:0.05`, the first 100 steps with ε 0.05, then 0.1. 1 500 steps from the near-optimal capacities and from 1.5 times these. A trial of 12 steps (4174576): 25 to 29 s per step on 16 cores, 84 s per side check, 0.92 of the rounds accepted, 3.4 GB. It hardly moved the capacities, so the new centre took 1 solver step; at 40 nodes with full widths it takes 27. Expected therefore 60 to 90 s per step on 32 cores, 25 to 40 h per start.
+
+**Rule** (`campaigns/H84/judge.jl`), steps 201 to 1 500, errors from 10 batches of 130 steps:
+1. squared velocity at most 1.15 in both runs (hot above);
+2. difference of the starts over all capacities: rms at most 1.3 errors, at most 3 % of them beyond 3, none beyond 7;
+3. the sum of each kind: the starts within 4 errors;
+4. times of log κ: 90 % quantile over all capacities at most 78 steps, twice the 39 of H67 in theory's table (the growth allowed for 6 times the capacities); median from all steps at most 1.35 times that from the first half.
+
+Three stretches of 1 300 steps out of H67 pass all four points (rms 1.13 to 1.16, 0.9 % beyond 3, largest 3.5, growth at most 1.19). *If (1) fails* after step 200: stop, and new widths from the run's own record; theory names the onshore wind widths and the second stiffest direction as the first suspects. If (2) or (4) fails with (1) right, the run goes on before anything is concluded.
+
+*Predictions* (theory/27 §27.11): squared velocity below 1.15 (65 %); 90 % quantile 20 to 45 steps (65 %); largest contrast of gas units below 200 steps (60 %); onshore wind widths more than 1.5 times too wide (60 %).
