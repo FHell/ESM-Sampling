@@ -103,7 +103,7 @@ function main(fp, fx, ns, nw)
         # Prop. 81 with the plain multiplier, one alpha and one eta for all: sum z_a n_a n_a' / u_a^2 <= B M, z = pi (1 - alpha c + eta alpha^2 pi s), s = sqrt(price) <= leverage. Smallest B by bisection: B M - Z positive definite or not
         if opt("master", 0) == 1
             s_ = sqrt.(pr); pd(B, z) = issuccess(cholesky(Symmetric(At * Diagonal(B .* th .- z ./ u .^ 2) * At'); check=false))
-            for al in (4.0, 8.0, 16.0, 32.0), ie in (2al, 4al, 8al)
+            for al in (opt("full", 0) == 1 ? (4.0, 8.0, 16.0, 32.0) : (4.0, 8.0)), ie in (2al, 4al, 8al)
                 z = pi_ .* (1 .- al .* cc .+ al^2 / ie .* pi_ .* s_); lo, hi = 0.0, 1.0; while !pd(hi, z) && hi < 1e6; lo = hi; hi *= 4; end; for _ in 1:(hi < 1e6 ? 7 : 0); md = lo == 0 ? hi / 4 : sqrt(lo * hi); pd(md, z) ? (hi = md) : (lo = md); end
                 H = cholesky(Symmetric(At * Diagonal(1.02hi .* th .- z ./ u .^ 2) * At'); check=false); txt = ""
                 if issuccess(H); y = normalize!(randn(n)); for _ in 1:30; y = H \ (M * y); normalize!(y); end; f = z .* (At' * y) .^ 2 ./ u .^ 2; f ./= sum(abs, f); b = sortperm(f; rev=true)[1:2]; e = argmin(f); txt = join([@sprintf("%s step %d (room / mean %.1e, c %.2f, z %.1f, part %.2f)", kd[a], st[a], u[a] / mu[a], cc[a], z[a], f[a]) for a in [b; e]], "; "); end
