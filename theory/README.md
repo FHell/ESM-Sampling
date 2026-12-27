@@ -185,7 +185,8 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | `scripts/check_long_runs.py [seed]` | 31 §31.36, steps (6), (9): shedding near 0 all along a run at full power, old and new fields, runs of 4 to 64 steps | 15 s |
 | `scripts/check_substitutes.py [seed] [seconds]`; `sym SEED NODES BOX SECONDS PARITY`; `lossy SEED SECONDS` | 31 §31.40: do two resources of a network ever rise together? Exact counts on up to five nodes; the same as a count of flows with equal limits both ways; stores with losses | 10 to 60 s |
 | `scripts/check_reverse_rule.py SEED SECONDS FOUR TAIL CUT ZMAX` | 31 §31.40, Theorem 98: the four signs of the induction step and its sum on random networks | 25 s |
-| `scripts/check_cycles.py`, `check_journey.py SEED NODES BOX SECONDS …` | 31 §31.42: covariance of all flows as a sum over cycles (Conjecture C); mean response of all flows to one unit more | 1 min |
+| `scripts/check_paths.py SEED NODES BOX SECONDS STEEP` | 31 §31.42, Theorems 101, 102: upward coupling of all flows at a node; the answer to one unit more is a mixture of simple paths | 45 s |
+| `scripts/check_cycles.py`, `check_journey.py SEED NODES BOX SECONDS …` | 31 §31.42: covariance of all flows as a sum over cycles (open); size and circles of the mean answer | 1 min |
 | `scripts/check_convolution.py search SEED SECONDS SIZE`; `steps SEED` | 31 §31.41, Theorem 99: search for a violation by linear programmes; every step of the proof on random potentials | 50 s; 5 s |
 | `scripts/check_crowding_blocks.jl PROBLEM STATES [own=0]`, `.sbatch` | 31 §31.39: crowding summed over blocks of nodes × steps, per kind of limit; divisors from the other half of the run | 33 s to 3.5 min on 16 threads |
 | `scripts/check_exact_lines.jl PROBLEM STATES…`, `.sbatch` | 31 §31.39: **exact test of a chain's law from saved states**, ranks along coordinates that share no limit (mean 0, variance 1) | 25 s to 2.5 min |
