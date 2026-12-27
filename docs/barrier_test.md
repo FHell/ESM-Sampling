@@ -1831,4 +1831,4 @@ Whole runs at 256 nodes × 3 h from the same start (32 cores; all at the cost 6.
 | **1e-2** | **64 labels (one per block), projected** | **306** | **12 868** | **3 382** |
 | 1e-2 | 99 labels, projected | 306 | 12 231 | 3 259 |
 
-(Several of these runs shared a node; how much that changes the seconds was not measured.) The long run at 1 730 nodes changed over to `tol=1e-2 way=projected zones=1` at its state saved at 14:27, step 290 to 295 (H82b, 4170861).
+(Several of these runs shared a node; how much that changes the seconds was not measured.) The long run at 1 730 nodes changed over to `tol=1e-2 way=projected zones=1` at its state saved at 14:27, step 290 to 295 (H82b, 4170949).
