@@ -754,6 +754,22 @@ Per $k$ the 24-fold year costs 1.08 ± 0.10 times and the 43-fold grid 1.13 ± 0
 
 *For use later:* the ratio 1.070 belongs to the old solver (about 250 iterations per round in both arms). The present one needs about 74 at this size, and there the set-up weighs more. If the rule is met, time both arms once with the present solver, 50 rounds in turn, before skipping becomes a default for new runs. That is a matter of cost only and does not touch the verdict.
 
+**Outcome of H72, 2026-12-27 (numbers read again here from the judged output and the logs): the rule is met in both parts, `thin=6 kw=72` stands at hourly steps too.**
+
+| 40 nodes × 8 760 h | without (H71) | with 6/72 (H72) | asked |
+|---|---|---|---|
+| hydrogen levels, median | 272 rounds | **42.4** (6.4 times faster) | at most 90.6 |
+| scores, 90 % quantile, `ends` | 24.4 ± 1.2 | **28.4 ± 2.4** | at most 34.2 |
+| the same, `lag` | 25.4 ± 4.6 | 28.9 ± 3.2 | (35.6) |
+| scores in seconds, `ends` / `lag` | 1 | 1.25 / 1.22 | at most 1.5 |
+| scores beyond 3 errors; contrasts | 0 of 209; 0 of 22 | 0 of 209; 0 of 22 | mixes |
+| refused; a limit below 0 | 0.124, 0.125; 0.073, 0.074 | 0.111, 0.108; 0.078, 0.067 | |
+| battery, hydro, pumped storage, median | 78, 57, 105 | 58, 17, 125 | |
+
+*Predictions:* refused 0.09 to 0.16 right; hydrogen at least 3 times faster right; scores at most 1.5 times right; rule met right; **hydrogen 50 to 130 rounds wrong** (42, faster). *The ratio 6.4 lies outside the window of 2.4 to 3.6, so its error does not matter for the verdict.* With skipping hydrogen needs no more rounds at hourly than at 3-hourly steps (58 there): the growth with finer steps seen without it is gone at 40 nodes.
+
+*A number that seems to contradict this and does not:* the crowding number of the hydrogen directions in `stores.txt` rises from 13.7 to 83.8 (median). It counts all 17 520 level limits, with a variable or not; so it is a number of the law, which is the same in both runs. Its raw value is the same too (100 and 97). The judged value is a lower bound: the direction is learnt on one run and measured on the other. In H71 a run held about eight relaxation times, too few to learn it; in H72 about fifty. What the rounds feel is the number counted with the limits that are named (31 §31.11), which this table does not show.
+
 ### X37. Why the solver needs more iterations at finer time steps
 **Question.** At near-optimal capacities the iterations per solve at 40 nodes are 34 at daily steps, 158 to 169 at 3 hours, about 265 at hourly steps (medians of finished solves; the last two with 16 zones). With ample capacities it was 10 at 3 hours. The number of rounds hardly changes, so this is now what the full grid at hourly steps hangs on: 1 730 nodes take 3.1 s per round at daily steps with 29 iterations (H70); 24 times the steps and eight times the iterations would be some ten minutes per round. *That factor of eight is taken over from 40 nodes, not measured.*
 
