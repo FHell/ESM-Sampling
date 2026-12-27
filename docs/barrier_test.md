@@ -1830,5 +1830,18 @@ Whole runs at 256 nodes × 3 h from the same start (32 cores; all at the cost 6.
 | 3e-2 | 99 labels, added | 340 | 31 730 | 6 086 |
 | **1e-2** | **64 labels (one per block), projected** | **306** | **12 868** | **3 382** |
 | 1e-2 | 99 labels, projected | 306 | 12 231 | 3 259 |
+| 3e-2 | 64 labels, projected | 319 | 11 430 | 3 721 |
 
 (Several of these runs shared a node; how much that changes the seconds was not measured.) The long run at 1 730 nodes changed over to `tol=1e-2 way=projected zones=1` at its state saved at 14:27, step 290 to 295 (H82b, 4170949).
+
+**Factors kept over several steps** (tried, not built; 40 nodes daily, `tol=1e-2 way=projected zones=1`, three runs side by side): new factors only once the solves since the last ones had taken 15 or 40 iterations more in all, products always with the present weights, flexible conjugate gradients. Same cost to 7 digits, but a step on old factors takes at least 10 iterations more (its two solves together), 24 on average:
+
+| allowed extra iterations | steps | steps with new factors | iterations | s for matrices | s for solves |
+|---|---|---|---|---|---|
+| 0 | 55 | 55 | 1 728 | 8.7 | 26.1 |
+| 15 | 58 | 21 | 2 611 | 3.9 | 39.6 |
+| 40 | 57 | 16 | 3 109 | 3.2 | 51.6 |
+
+New factors cost as much as 12 iterations at 256 nodes × 3 h and 13 at 1 730 nodes × 3 h, so there is nothing to gain at those sizes either (an estimate: not run there).
+
+**Steps grow with the size**: 55, 146 and 549 at 40, 256 and 1 730 nodes daily. A start with cooling (`cool.jl`, `campaigns/H82/cool.sbatch`) does not help at 40 nodes (more than 60 and 80 steps); 256 and 1 730 nodes are running (4170956).
