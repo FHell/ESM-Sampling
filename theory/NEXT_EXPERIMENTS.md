@@ -972,6 +972,7 @@ None of the others is within 5 % or twice its error, so (3) does not apply. *The
 
 *Predictions (theory session).* Hydrogen median 50 to 90 rounds (70 %), at least 3 times faster (60 %; at 40 nodes it was 3.1 at 3 h and 6.4 hourly). Scores 24 to 30 rounds (70 %). Seconds per round 0.95 to 1.15 times (65 %). (2) holds (88 %), (3) holds (90 %), rule met (55 %). Refused 0.09 to 0.13 (70 %). Batteries, which pass few levels, change by less than 1.5 times either way (70 %); pumped storage as well (60 %).
 *Would speak against §31.42:* hydrogen less than 1.5 times faster although most of its level limits have lost their variable.
+*Submitted as H83 (4172022_1,2; judging 4172024), 2026-12-27, about 19:00; settled before any score was seen, rule unchanged.* The start states are computed again with the options and seeds of H80, so equal up to rounding, not copied. A has 64 zones from the first round (H80: from round 120, inside the burn-in), and the solver is today's, which does not change the law. So the rounds compare with H80, the seconds only with the separate job that runs both arms in turn.
 
 ### X44. Cheaper energies for the coarse chain
 (Designed, coded and run by the implementing session, H81; rule in `campaigns/H81/x44.sbatch`. Here: check of its bound and predictions, written 2026-12-26 before any output of it was seen.)
