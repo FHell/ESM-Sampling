@@ -3,6 +3,7 @@
 H = N^-1 (dispatch eliminated) without the weight w of the capacities' own bounds; capacities whose bounds make up less than half of the diagonal.
 r given: r H + w for all capacities instead, the curvature of the law of the capacities at the ratio r of the two temperatures (walls in the Gaussian model).
   check_capacity_groups.py states CENTRE.bin A1.bin A2.bin A3.bin B1.bin B2.bin B3.bin     in the coordinate of the chain (27 §27.10), r = 1e-3, beta = 4e-5: metrics from the centre, and from the mean of one run's states for those of the other
+  check_capacity_groups.py assemble CURVATURE.bin Q     puts together the parts of `check_capacity_curvature.jl … part=i/Q`
   check_capacity_groups.py two CENTRE.bin STATE.bin ...      the curvature in two parts, H(s) = P + diag(nu / c^2): P shared by all, nu local; both from the centre alone, tried at the states, with r and beta as above"""
 import sys
 import numpy as np
@@ -33,6 +34,13 @@ def ratio(A, B): e = eigh(A, B, eigvals_only=True); return e[-1]/e[0]
 def signs(R): off = R[np.triu_indices(len(R), 1)]; return f"pairs below -0.01: {100*(off < -.01).mean():.2f} %, smallest {off.min():.3f}, median {np.median(off):.3f}, above 0.5: {100*(off > .5).mean():.1f} %"
 show = lambda M, A: "largest / smallest eigenvalue in the metric: "+", ".join(f"{a} {ratio(A, B):.3g}" for a, B in M.items())
 
+if sys.argv[1] == 'assemble':
+    out, q = sys.argv[2], int(sys.argv[3]); N = None
+    for i in range(1, q+1):
+        f = open(f'{out}.part{i}of{q}', 'rb'); k, done = np.fromfile(f, np.int64, 2); head = np.fromfile(f, float, 5*k); js = range(i-1, k, q); assert done == len(js), f'part {i}: {done} of {len(js)} columns'
+        if N is None: N = np.zeros((k, k)); first = head
+        print(f'part {i}: other numbers than part 1 to {np.nanmax(np.abs(head-first)/np.maximum(np.abs(first), 1e-300)):.1e}'); N[list(js)] = np.fromfile(f, float, k*done).reshape(done, k)
+    s = np.sqrt(np.diag(N)); print(f'{k} columns, largest asymmetry {np.abs(N-N.T).__truediv__(s[:,None]*s[None]).max():.1e} of the diagonal'); g = open(out, 'wb'); np.array([k, k]).tofile(g); N.tofile(g); first.tofile(g); sys.exit()
 if sys.argv[1] == 'two':
     r, beta = 1e-3, 4e-5; H, _, c0, car, unit, cost = load(sys.argv[2]); k = len(c0); Z = [load(f) for f in sys.argv[3:]]; q = 1/np.sqrt(np.diag(H)); R = H*q[:,None]*q[None]; np.fill_diagonal(R, 0)
     p = R.max(1)*np.diag(H); nu = (np.diag(H)-p)*c0**2; P = H-np.diag(np.diag(H))+np.diag(p); q = 1/np.sqrt(p); Pt = tree(P*q[:,None]*q[None])/(q[:,None]*q[None])      # shared part of a diagonal entry: its largest scaled coupling to another capacity

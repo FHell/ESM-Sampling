@@ -288,7 +288,7 @@ A fit learned from one run explained nothing of the other (§27.10); this one co
 4. $f'=1$ in place of 0.22 costs less than a factor of 1.5 (75 %).
 5. Means and spreads of the two steps agree within their errors or 10 % (75 %).
 
-*Outcome* (`check_capacity_step.sbatch`; present step 32 chains of 20 000 steps, new step 16 chains of 600 to 1 500):
+*Outcome* (`check_capacity_step.sbatch`; present step 32 chains of 20 000 steps, new step 16 chains of 500 to 1 500):
 
 | step, $\epsilon$ | $\log\kappa$, typical | 90 % of capacities below | contrasts of gas units | sum of wind on land | sum of gas, GW |
 |---|---|---|---|---|---|
@@ -297,6 +297,7 @@ A fit learned from one run explained nothing of the other (§27.10); this one co
 | present, 0.2 | 17.4 | 101 | 13 | 604 | 102.6 |
 | new, 0.2 | 17.2 | 27 | 7 | 14 | 98.4 |
 | new, 0.4 | 9.2 | 13 | 3.6 | 7 | 95.3 |
+| new, 0.8 | 6.2 | 15 | – | – | 90.8 |
 
 (integrated times in steps). *1 right:* spreads within 30 % for all six kinds, typical time 37. *2 wrong:* 17, not 10. *3 wrong:* a factor of 2. *4 right:* a factor of 1.3. *5 wrong:* at $\epsilon=0.2$ the gas sum is off by one spread, that of a hydrogen store too wide by half; a coarser solution of the free motion was worse still (three spreads; from $\epsilon=0.4$ on it broke down). Solved finely it runs at 0.4, but the gas sum is 1.8 spreads off and hydrogen twice as wide as it should be.
 - **The ratio of eigenvalues speaks of the slowest capacities, not of the typical one.** Its root fell by about 4 and so did the slow end (90 % quantile: 3.5 to 3.7). The typical capacity only feels $\epsilon$ and the friction, and gains nothing.

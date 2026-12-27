@@ -6,4 +6,6 @@ D=/p/projects/coen/esm/campaigns/H58/data; Q=/p/tmp/hellmann/esm/theory; i=$SLUR
 O=("$D/free_40_t24.jls 3.97 $Q/curvature_$i.bin" "$D/free_256_t24.jls 20.9 $Q/curvature_$i.bin"); O[10]="$S $Q/curvature_$i.bin"; for j in 1 2 3 4 5 6; do O[$((10+j))]="$S $Q/curvature_$i.bin $Q/state_$j.txt"; done; for j in 1 2 3 4 5 6; do O[$((20+j))]="$S $Q/curvature_$i.bin $Q/fresh_$j.txt"; done
 export ESM_REACTANT_VARIANT=cpu; source hpc/env.sh; esm_load_julia; export OPENBLAS_NUM_THREADS=1
 O[30]="$S $Q/curvature_$i.bin weights"      # 30: the centre with weights that add up to n
+for j in 1 2 3 4 5 6 7 8; do O[$((40+j))]="$D/free_256_t24.jls 20.9 $Q/curvature_256.bin part=$j/8"; done      # 41 to 48: 256 nodes in eight parts, about an hour each
+O[49]="$D/free_40_t24.jls 3.97 $Q/curvature_part_test.bin part=1/8"      # 49: a test of the parts
 exec julia --startup-file=no --project=. -t 16 theory/scripts/check_capacity_curvature.jl ${O[$i]}
