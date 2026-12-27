@@ -1,5 +1,5 @@
 """27 §27.11: does a capacity chain with the metric P + diag(nu / kappa^2) from the solver's centre need fewer steps than the present one (27 §27.10)? On a model law of the 219 capacities, not on dispatch.
-  check_capacity_step.py CENTRE.bin TRUE.bin RECORDDIR MODE CHAINS STEPS EPS [F [PART]]      MODE present | new | widths (widths and stiff direction from the centre alone, against those of the run; F: factor of the model law; TRUE not used); F: factor of the metric's curvature (0.22 = that of the law); PART: longest part of the free motion (0.025)
+  check_capacity_step.py CENTRE.bin TRUE.bin RECORDDIR MODE CHAINS STEPS EPS [F [PART]]      MODE present | new | widths (widths and stiff direction from the centre alone, against those of the run, RECORDDIR none: without; written to CENTRE_widths_F.txt; F: factor of the model law, 1 is best; TRUE not used); F: factor of the metric's curvature (0.22 = that of the law); PART: longest part of the free motion (0.025)
 Law U = r f [D'P D / 2 - sum nu (log(kappa/kappa0) - D/kappa0)], D = kappa - kappa0, f = 0.22, P and nu from TRUE.bin (another state than the centre), kappa <= hi. Coordinate z, kappa = w log(1 + e^(z/w)). Force noise as recorded."""
 import os, sys, time
 import numpy as np
@@ -11,7 +11,8 @@ def split(path):
 Pc, nuc, c0, car, cost, pc = split(cen); Pt, nut, *_ = split(tru); k = len(c0); w = 1/(r*beta*cost); q_ = 1/np.sqrt(pc); Q = r*fm*tree(Pc*q_[:,None]*q_[None])/(q_[:,None]*q_[None]); nuq = r*fm*nuc
 g_ = open(cen, 'rb'); kk = np.fromfile(g_, np.int64, 2); np.fromfile(g_, float, kk[0]*kk[1]+3*kk[0]); hi = np.fromfile(g_, float, k)
 kap = lambda z: w*np.logaddexp(0, z/w); inv = lambda c: w*(c/w+np.log(-np.expm1(-c/w))); zhi = inv(np.minimum(hi, 1e9))
-R_ = {a: np.concatenate([np.fromfile(f'{rec}/{run}_{a}.f64').reshape(-1, k)[1001:] for run in ('E68', 'big')]) for a in ('kap', 'noise')}; sn = r*np.sqrt((R_['noise']**2).mean(0)/3)      # mean of three rounds
+if os.path.isdir(rec): R_ = {a: np.concatenate([np.fromfile(f'{rec}/{run}_{a}.f64').reshape(-1, k)[1001:] for run in ('E68', 'big')]) for a in ('kap', 'noise')}
+sn = r*np.sqrt((R_['noise']**2).mean(0)/3) if os.path.isdir(rec) else 0*w      # mean of three rounds
 def force(z, noise=True):      # of the law of z
     c = np.maximum(kap(z), 1e-12); g = -np.expm1(-c/w); F = -r*f*((c-c0)@Pt-nut*(1/c-1/c0))
     return g*(F+(sn*rng.standard_normal(z.shape) if noise else 0))+(1-g)/w
@@ -24,6 +25,8 @@ if mode == 'widths':
             if s > ns//3 and s % 5 == 0: Z.append(z.copy()); G.append(F.copy())
         Z, G = np.concatenate(Z), np.concatenate(G); new = Z.std(0); print(f"  turn {turn}: squared velocity {(v**2).mean():.2f}, widths changed by {np.median(np.abs(np.log(new/Dg))):.2f} (median of logs)"); Dg = new
         ev, vec = np.linalg.eigh(np.cov((G*Dg).T)); q = vec[:,-1]*np.sign(vec[:,-1].sum()); freq = np.sqrt(ev[-1]); rho = min(1, np.sqrt((Z/Dg@q).std()/freq))
+    names = [l.split()[:2] for l in open(cen+'.txt')]; out_ = cen[:-4]+f'_widths_{fm:g}.txt'; open(out_, 'w').write(f"# stiff direction's width rho {rho:.6g}, r {r:g}, beta {beta:g}, factor {f:g}; carrier node width-of-z(MW) w(MW) direction-in-units-of-the-widths\n"+''.join(f"{a} {b} {x:.8g} {y:.8g} {u:.8g}\n" for (a, b), x, y, u in zip(names, Dg, w, q/np.linalg.norm(q)))); print('written', out_)
+    if not os.path.isdir(rec): sys.exit()      # RECORDDIR "none": a grid without runs
     D0 = np.fromfile(f'{rec}/E68_sig.f64')[:k]; Zr = inv(np.maximum(R_['kap'], 1e-6)); parts = [np.concatenate([np.fromfile(f'{rec}/{a}_{x}.f64').reshape(-1, k)[1001:] for a in ('E68', 'big')]) for x in ('force', 'noise')]; g = -np.expm1(-R_['kap']/w)
     def learned(D): C = np.cov((parts[0]*D).T)-np.diag(((r*g*parts[1])**2).mean(0)/3*D**2); e, V_ = np.linalg.eigh(C); a = V_[:,-1]*np.sign(V_[:,-1].sum()); return a, min(1, np.sqrt((Zr/D@a).std()/np.sqrt(e[-1])))
     for name, D in (('widths H67 used', D0), ('spreads of H67', Zr.std(0))):
