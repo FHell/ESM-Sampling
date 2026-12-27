@@ -268,3 +268,21 @@ So the curvature has two parts: $H(\kappa)\approx P+\mathrm{diag}(\nu_i/\kappa_i
 The local part has to follow the state ($1/\kappa_i^2$); that is a diagonal and costs nothing, but a chain with such a metric needs its correction terms. With a *constant* metric in the coordinate $z$ and the tree the root is only 41 to 69 instead of 90 to 153.
 
 *Confirmation on fresh states* (steps 500, 1 500, 2 500 of both runs; $P$, $\nu$, tree from the centre, nothing changed). *Predictions, before the runs:* tree of $P$ + local part: root of the ratio at most 15 at all six (80 %); without tree at most 8 at all six (80 %); diagonal of the state itself at least 80 at all six (85 %). *At 256 nodes* I have no states; there the same rule can be tried only at the centre.
+*Outcome (2026-12-27, evening): all three right.* Tree and local part 8.6 to 9.7, without tree 2.3 to 6.0, diagonal of the state itself 118 to 160, with its stiffest direction 45 to 65. Couplings again within a factor of 1.15 (90 %: 1.25) among the states.
+
+**The recorded prices know it too, but at a fifth of the size** (`check_capacity_force.py`; found by looking, not predicted). Predicted price sum of each capacity from the centre alone, $s=\beta K-P(\kappa-\kappa_0)+\nu(1/\kappa-1/\kappa_0)$, against the 3 000 recorded steps of each run of H67:
+
+| | hydrogen | battery | gas | wind at sea | wind on land | solar |
+|---|---|---|---|---|---|---|
+| correlation, median (both runs) | 0.97 | 0.96 | 0.82 | 0.76 | 0.75 | 0.77, 0.83 |
+| slope, measured on predicted | 0.23 | 0.26 | 0.26 | 0.31 | 0.35 | 0.48 |
+
+A fit learned from one run explained nothing of the other (§27.10); this one comes from no run. For the mean price of the gas units the parts of all six kinds want the same factor, 0.19 to 0.25 ($R^2$ 0.45 to 0.48; with factor 1 far below 0). *Why too strong:* the solver's centre gives every limit the weight 1, in the exact law the weights add up to the number of coordinates (Prop. 29): $n/m=136\,729/388\,798=0.35$. That explains the larger part; what is left (a factor 1.3 to 1.8 for most kinds) is not explained. *It hardly matters for a metric:* if the true curvature is 0.22 times the model's, the root at the twelve states is 5.2 to 6.7 with the right factor and 6.5 to 8.6 with factor 1. Diagonal then 50 to 85 and with one direction 18 to 31; the records gave 68 to 91 and 30 to 37 (§27.10), closer than with factor 1.
+
+**Does a chain gain what the ratio promises?** (`check_capacity_step.py`.) *Model law* of the 219 capacities: $U=rf\,[\frac12\Delta^{\mathsf T}P\Delta-\sum\nu_i(\log\kappa_i/\kappa_{0i}-\Delta_i/\kappa_{0i})]$, $\Delta=\kappa-\kappa_0$, $f=0.22$, between the bounds, with $P$ from one of the *fresh states*, and noise on the force as recorded. *Present step* (H67): coordinate $z$, own widths, one stiff direction, $\epsilon=0.1$, friction 1. *New step:* momentum with the metric $G(\kappa)=r f'(P_{\rm tree}+\mathrm{diag}(\nu_i/\kappa_i^2))+\mathrm{diag}(\kappa_i+w_i)^{-2}$ from the *centre*; the price is asked once per step, the motion under $\frac12p^{\mathsf T}G^{-1}p+\frac12\log\det G$ in between is free of prices (implicit midpoint).
+*Predictions, before the script was written:*
+1. Present step on the model law: spread over mean per kind within 30 % of the records (0.55 to 0.88) for at least five of six kinds (55 %); median integrated time of $\log\kappa$ 15 to 45 steps (70 %; H67: 19 to 35).
+2. New step at $\epsilon=0.2$: that time at most 10 steps (60 %).
+3. Contrasts between gas units are faster by at least a factor of 3 (55 %).
+4. $f'=1$ in place of 0.22 costs less than a factor of 1.5 (75 %).
+5. Means and spreads of the two steps agree within their errors or 10 % (75 %).
