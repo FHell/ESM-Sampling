@@ -1,0 +1,8 @@
+# Campaign H82b (docs/campaigns.md, row H82; docs/system/hpc.md)
+id = "H82b"
+question = "H82 (near-optimal capacities, 1 730 nodes x 3 h) from its saved state on with looser solves and the projected coarse space of the levels."
+design = "As H82, with tol=1e-2 way=projected zones=1 (one label per block); goes on from runs/H82/input/state_n1730_T2920_b1016_tiny.jls. At 256 nodes: 12 868 instead of 82 642 iterations, 3 382 instead of 11 698 s, same cost."
+list = "campaigns/H82b/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H82b; the job of H82 (4170303) is stopped right after a save."
+submit = "In the pinned code: sbatch --array=1 -c 32 --mem=200G --time=3-00:00:00 hpc/jobs/cpu_array.sbatch H82b campaigns/H82b/list.txt"
+collect = "bash hpc/collect.sh H82b"
