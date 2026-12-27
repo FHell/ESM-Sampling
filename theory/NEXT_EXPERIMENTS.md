@@ -736,6 +736,24 @@ So one law, $1.2\,m\,e^{-k/2}$, over a factor of 29 in $m$; and the formula in u
 
 **H72: the hourly run with 6/72 beside H71** ($k=38$, `tiny=on`; rule of X34 against H71). **Predictions** (theory session, before its first round): refused 0.09 to 0.16 (65 %); hydrogen median 50 to 130 rounds (65 %) and at least 3 times faster than H71 (75 %); scores in seconds at most 1.5 times H71 (75 %); rule met (60 %). *Limit of the comparison:* if hydrogen in H71 takes 400 rounds, a run of 2 500 holds five such times, and its time comes out too short. Then the ratio is a lower bound.
 
+**Outcome of (i), H71, 2026-12-27 (two starts, 2 500 rounds each; numbers read again here from the judged output and the logs): the full year at hourly steps mixes, by the rule.** No score of 209 beyond 3 errors (`ends`; `lag` 1), no contrast of 22. 90 % quantile of the scores 24.4 ± 1.2 rounds (`ends`), 25.4 ± 4.6 (`lag`). Hydrogen levels: median 272 rounds. Refused 0.124 and 0.125, a limit below 0 in 0.073 and 0.074.
+
+*Predictions:* (i) refused 0.10 to 0.20, scores 20 to 40, hydrogen 250 to 600: all right. New start A: a limit below 0 in 0.05 to 0.09, refused 0.09 to 0.15, broken in at most 2 %: all right.
+
+*Growth, and how much of it is $k$.* The bound of Theorem 35 is $e\,k\,\Lambda$, so the rounds are shown per $k$ as well:
+
+| 90 % quantile, `ends` | 40 × 365 | 40 × 2 920 | 40 × 8 760 | 256 × 365 | 1 730 × 365 |
+|---|---|---|---|---|---|
+| rounds | 19.1 ± 1.6 | 22.8 ± 1.3 | 24.4 ± 1.2 | 23.6 ± 0.9 | 26.4 ± 0.5 |
+| $k$ | 32 | 36 | 38 | 35 | 39 |
+| rounds per $k$ | 0.60 | 0.63 | 0.64 | 0.67 | 0.68 |
+
+Per $k$ the 24-fold year costs 1.08 ± 0.10 times and the 43-fold grid 1.13 ± 0.10 times. So most of the growth seen is that of $k\approx2\ln m$, and what is left is not distinguishable from none for the year. *This is not a proof of it, and it says nothing about both large at once (X39).* The hydrogen levels do grow: 181 → 272 rounds from 3 hours to 1.
+
+**Thresholds for H72, fixed before anything of it but iterations and refusals was seen** (rule of X34, unchanged). Hydrogen median at most $135.9/3=45.3$ kept states, that is **90.6 rounds**. Seconds per round on one node in turn 17.73 and 18.98, ratio 1.070, so the 90 % quantile (`ends` decides) at most $24.4\cdot1.5/1.070=$ **34.2 rounds**; `lag` is reported beside it (35.6). *How sure:* 272 rounds are about eight times in the 2 200 rounds judged per start, so the hydrogen ratio carries an error of some 20 %, as at 3 hours. If it falls between 2.4 and 3.6, say so with the verdict.
+
+*For use later:* the ratio 1.070 belongs to the old solver (about 250 iterations per round in both arms). The present one needs about 74 at this size, and there the set-up weighs more. If the rule is met, time both arms once with the present solver, 50 rounds in turn, before skipping becomes a default for new runs. That is a matter of cost only and does not touch the verdict.
+
 ### X37. Why the solver needs more iterations at finer time steps
 **Question.** At near-optimal capacities the iterations per solve at 40 nodes are 34 at daily steps, 158 to 169 at 3 hours, about 265 at hourly steps (medians of finished solves; the last two with 16 zones). With ample capacities it was 10 at 3 hours. The number of rounds hardly changes, so this is now what the full grid at hourly steps hangs on: 1 730 nodes take 3.1 s per round at daily steps with 29 iterations (H70); 24 times the steps and eight times the iterations would be some ten minutes per round. *That factor of eight is taken over from 40 nodes, not measured.*
 
