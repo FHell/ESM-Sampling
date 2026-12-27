@@ -768,6 +768,17 @@ Per $k$ the 24-fold year costs 1.08 ± 0.10 times and the 43-fold grid 1.13 ± 0
 
 *Predictions:* refused 0.09 to 0.16 right; hydrogen at least 3 times faster right; scores at most 1.5 times right; rule met right; **hydrogen 50 to 130 rounds wrong** (42, faster). *The ratio 6.4 lies outside the window of 2.4 to 3.6, so its error does not matter for the verdict.* With skipping hydrogen needs no more rounds at hourly than at 3-hourly steps (58 there): the growth with finer steps seen without it is gone at 40 nodes.
 
+*Timed again with the present solver, 2026-12-27* (`H72/time_now.txt`, 50 rounds each in turn): 7.67 s and 73.7 iterations without, 9.89 s and 82.7 with 6/72, ratio 1.29 (all five turns above 1). In seconds per independent value:
+
+| | without | with 6/72 | |
+|---|---|---|---|
+| scores, 90 % quantile (`ends`) | 187 s | 281 s | 1.50 ± 0.12 times slower |
+| hydrogen levels, median | 2 090 s (probably too low) | 419 s | 5.0 times faster |
+
+So for the scores alone skipping does not pay, for scores *and* levels it does. The verdict on H72 stands for the solver it was measured with; skipping is not on by itself (other session, docs/barrier_test.md).
+
+*Next, one short job (option (b) of the other session): times by part, and the blocks chosen anew for both arms.* **Rule, before its data:** ratio of seconds per round at most 1.20 (scores then at most 1.40 times): 6/72 becomes the default at hourly steps. 1.20 to 1.37: it stays a choice of the run, and no further tuning. Above 1.37 (scores more than 1.6 times): only for runs that study the levels. **Predictions:** ratio 1.15 to 1.30 (65 %); iterations 1.08 to 1.16 times (75 %); of the extra 1.28 s that do not come from more iterations at least a third is a constant part per round (naming the limits, set-up), not time per iteration (60 %): with the old solver, 250 iterations per round, all of the extra that was not iterations came to only 0.7 s per round.
+
 *A number that seems to contradict this, only partly explained:* the crowding number of the hydrogen directions in `stores.txt` rises from 13.7 to 83.8 (median). It counts all 17 520 level limits, with a variable or not; so it is a number of the law, which is the same in both runs. Its raw value is the same too (100 and 97). The judged value is a lower bound: the direction is learnt on one run and measured on the other. In H71 a run held about seven relaxation times, in H72 about forty. *Tested:* with the records of H72 cut to eight times the number falls from 83.8 to 45.9, not to 13.7. So the length of the record explains a factor of 1.8 of the 6; the rest is open. (On the cut record the relaxation time itself comes out at half its value, 10.7 instead of 21.2 states: times read off a record of so few of them are too short, so the 272 rounds of H71 are more likely too low than too high.) What the rounds feel is the number counted with the limits that are named (31 §31.11), which this table does not show.
 
 ### X37. Why the solver needs more iterations at finer time steps
