@@ -5,7 +5,7 @@
 # best: the direction is linear in the target M (two solves give it for all M); the M of a grid from M/mean = 0.01 to 1 whose step leaves the least mean product (plus the unmet share of A'p = beta c while that is above 1 %), in place of the cube rule.
 # fit: M = f x mean; f is taken down (x 0.6, x 0.85) after a step longer than 0.8, 0.5 of the way and up (x 1.5) after one shorter than 0.2, between 0.1 and 0.9.
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, LinearAlgebra, SparseArrays, Printf, Statistics; const BR = Barrier; BLAS.set_num_threads(1)
-function own(F, M0, K, share, rule, cheap; most=400, every=10)
+function own(F, M0, K, share, rule, cheap; most=900, every=10)
     best = rule == 1; f_ = 0.5
     V = BR.Joint(F; tiny=true, zones=1, split=true, project=true, rel=1e-2, tol=0.0); P = F.P; pl = V.pl; nt = V.n; m, n = BR.nlimit(P), BR.ncoord(P); back = invperm(pl.S.perm); x = F.x0[pl.S.perm]; s = (P.A * F.x0 .+ P.a0)[pl.lperm]
     M0 > 0 || (M0 = max(1.0, P.beta * BR.total_cost(F, F.x0) / m)); p = M0 ./ s; e = zeros(n); D = zeros(n); w = zeros(m); B1 = BR.absolute(V.B); t0 = time(); solves = 0; r0 = 1.0; met = near = its_near = 0; t_near = 0.0
@@ -37,7 +37,7 @@ function own(F, M0, K, share, rule, cheap; most=400, every=10)
     println("not within $most steps")
 end
 function now(F)
-    V = BR.Joint(F; tiny=true, zones=1, split=true, project=true, rel=1e-2, tol=0.0); P = F.P; pl = V.pl; x = F.x0[pl.S.perm]; s = (P.A * F.x0 .+ P.a0)[pl.lperm]; t0 = time(); r = BR.weighted_centre(V, ones(length(s)), x, s, 1 ./ s; tol=0.1, most=300); @printf("as it is: %d steps, %d iterations, %.1f s, cost %.8g\n", r.steps, sum(V.its), time() - t0, BR.total_cost(F, r.x[invperm(pl.S.perm)]))
+    V = BR.Joint(F; tiny=true, zones=1, split=true, project=true, rel=1e-2, tol=0.0); P = F.P; pl = V.pl; x = F.x0[pl.S.perm]; s = (P.A * F.x0 .+ P.a0)[pl.lperm]; t0 = time(); r = BR.weighted_centre(V, ones(length(s)), x, s, 1 ./ s; tol=0.1, most=900); @printf("as it is: %d steps, %d iterations, %.1f s, cost %.8g\n", r.steps, sum(V.its), time() - t0, BR.total_cost(F, r.x[invperm(pl.S.perm)]))
 end
 # start=share,margin before the ways: capacities of the start at this share of the way from lo to hi (0.5 as it is); shedding as needed plus margin x the node's mean load (at least 1 MW) in place of 1000 MW. -1: as it is
 "start with less shedding: the same point but for the shed, which only its own limit and those of the node's dump see"

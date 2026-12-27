@@ -214,7 +214,37 @@ It is in the solver now (`way=projected`). Whole runs at 40 nodes daily, toleran
 | 16 zones added, $3\cdot10^{-2}$ | 340 | 31 730 | 6 086 |
 | **one label per block, projected, $10^{-2}$** | **306** | **12 868** | **3 382** |
 | 16 zones, projected, $10^{-2}$ | 306 | 12 231 | 3 259 |
+| one label per block, projected, $3\cdot10^{-2}$ | 319 | 11 430 | 3 721 |
+| one label for the grid, projected, $10^{-2}$ | 303 | 25 690 | 6 170 |
 
 Same cost to 8 digits, 6.4 times fewer iterations and 3.5 times less time than before. Some runs shared a node. H82 goes on with one label per block (H82b).
-- *Predictions:* (1) one label for all needs more iterations: right (13 181 at step 264, still running); the factor is open. (2) 16 zones save less than a quarter: right (5 %); lose in seconds: **not shown**, 4 % faster, within what sharing a node does. (3) $3\cdot10^{-2}$ projected: open.
+- *Predictions:* (1) one label for all needs more iterations: right; 2.0 times as many, inside the 1.3 to 3 predicted. (2) 16 zones save less than a quarter: right (5 %); lose in seconds: **not shown**, 4 % faster, within what sharing a node does. (3) $3\cdot10^{-2}$ projected arrives with 4 % more steps: right (at most 10 % predicted); but it is not faster than $10^{-2}$.
 - *Looser solves without the coarse part cost more in the end:* $3\cdot10^{-2}$ and $10^{-1}$ need more steps and more iterations than $10^{-2}$.
+
+## 28.8 How many steps: the start, the target, more correctors per matrix
+Added 2026-12-27. *Question:* the solver needs 55, 145, 549 steps at 40, 256, 1 730 nodes (daily). At 1 730 nodes × 3 hours it had still not met the costs after 300 steps. Why, and what helps? *Answer so far:* more correctors per matrix halve the steps, but at 40 and 256 nodes they cost more seconds than they save. The large shedding at the start, which I had suspected, is not the cause.
+
+**The solver** (`weighted_centre`): all products price × room aim at 1 from the first step on; predictor and one corrector; 95 % of the way to the wall. **Suspected causes, from the first steps:** (1) the start has 1 000 MW of shedding more than needed at every node and step, cost $7.8\cdot10^{12}$ against $6\cdot10^{10}$ at the end (256 nodes); (2) prices $1/u$ are too low for the costs by the factor $\beta\cdot$cost$/$number of limits (694 at 40, 3 020 at 256 nodes), and until $A^\top p=\beta c$ holds the steps are short; (3) the target falls too timidly, the steps taken after the corrector are much longer than the predictor's.
+
+**Tried** (`scripts/check_steps.jl`: own loop with the solver's own matrix and solve, projected, $10^{-2}$, 16 threads; exploratory, no predictions written before the first 16). All arrive at the same cost to 7 digits. Steps / iterations / seconds:
+
+| | 40 nodes | 256 nodes |
+|---|---|---|
+| **as it is** | 55 / 1 728 / 30 | **145 / 6 815 / 273** |
+| start with shedding of 10 % of the mean load | 57 / 1 975 / 32 | 137 / 7 428 / 284 |
+| products that match the costs at the start; no more correctors | 62 / 3 077 / 46 (other target rule) | 146 / 9 246 / 327 |
+| the same, up to 3 more correctors | 45 / 3 543 / 46 | 98 / 14 037 / 457 |
+| the same, target fitted to the last step length | 52 / 3 995 / 51 | 93 / 14 374 / 463 |
+| and less shedding | 48 / 3 780 / 48 | 86 / 14 144 / 457 |
+| and up to 6 more correctors | 40 / 4 346 / 53 | **73** / 16 108 / 495 |
+| 3 or 6 more, only while a solve takes ≤ 15 iterations | – | 116 / 9 984 / 347; 113 / 10 849 / 452 |
+| 6 more, only while ≤ 25 | – | 100 / 11 084 / 369 |
+| the target with the best step, 3 more correctors | not within 400 steps | 99 / 17 964 / 586 |
+
+- *Cause (1) is refuted:* 137 against 145 steps. *Cause (2) by itself also:* the costs are met after 15 instead of some 100 steps, but then the products have to come down from 3 000, and that takes as long. This is what the other session found with cooling (164 and 185 steps). *Cause (3)* is real: correctors save a third to a half.
+- **When it pays.** 72 steps fewer cost 9 300 iterations more: a gain only if a matrix costs more than about 125 iterations. In the other session's runs it costs 12 to 13. So not worth building at these sizes.
+- *Where it might:* solves take 8 to 12 iterations early and 60 to 100 late. Down to a mean product of 10 the matched start needs 38 to 51 steps and 25 to 30 % of the iterations. The more of all steps are early ones, the better for it, and with the size their share seems to grow.
+- *Keeping an old preconditioner for several steps,* which I had suggested, was tried by the other session: 58 and 57 steps instead of 55, but 1.5 to 1.8 times the iterations. No.
+- *My predictions for the four runs with correctors only while solves are cheap* (before their data; the fourth, 6 more while ≤ 15 with the start as it is: 115 / 11 002 / 492): 85 to 110 steps: right for one of four; 7 500 to 10 500 iterations: right for one of four; not faster than 273 s: right for all.
+
+**One test at 1 730 nodes daily, agreed with the other session** (present solver and matched start with 3 correctors while solves take ≤ 25 iterations, same script, same cores: `check_steps.sbatch`, tasks 20, 21). *Rule, before any data:* worth building only with fewer than 275 steps **and** fewer seconds than the present solver. *Predictions:* 140 to 240 steps (60 %); fewer seconds (55 %). *And for their cooling run there from 10⁴* (seen so far: step 80, mean product 698): 235 to 335 steps (65 %).
