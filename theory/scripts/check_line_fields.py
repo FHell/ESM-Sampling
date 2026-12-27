@@ -9,6 +9,8 @@ lines of the path. Field of s_i: the angles of W go down, W = nodes from which i
 room; what is left lowers s_i and d_i together. The same for d_i with all signs changed.
 Prints: number of fields, tied, smallest gain against what is needed (delta/4), largest price, largest eigenvalue of
 sum z z^T, largest number of nodes S in a connected cluster of lines at their limits.
+At the end: the case of review 18 (2), a long chain of full lines with two strong lines at its far end; with max b in
+place of min b in the threshold of the shedding the gain turns negative.
 usage: check_line_fields.py [seed] [networks]
 """
 import sys
@@ -17,6 +19,7 @@ import numpy as np
 
 rng = np.random.default_rng(int(sys.argv[1]) if len(sys.argv) > 1 else 0)
 NN = int(sys.argv[2]) if len(sys.argv) > 2 else 12
+MAXB = False
 
 
 def network(n, kind, decades):
@@ -90,7 +93,7 @@ def fields(n, L, b, u, s, d, C1, K):
     def cluster_field(a, ua, start, adj, skip, stop, up):
         """up=+1: angles of W rise (out-lines fill), -1: fall (in-lines fill)"""
         m = reach(n, adj, r, start, skip)
-        scale = ua / b[skip] if skip is not None else ua
+        scale = ua / b[skip] if skip is not None else ua / (b.max() if MAXB else b.min())
         lv = np.unique(m[np.isfinite(m)])                 # critical thresholds, W = {m <= lv}
         V, gain, left, tsum, dirs = {}, 0.0, 1.0, 1.0, []
         for c, v in enumerate(lv):
@@ -175,7 +178,7 @@ def main():
                     deg = np.bincount(np.ravel(L)).max()
                     q = min(len(L), 3 * deg)
                     delta = 1 / (3 * q * b.max() / b.min())
-                    C1, K = 16 * n * q * b.max() / b.min(), (1 + 8 / delta) ** 2
+                    C1, K = 16 * n / delta, (1 + 8 / delta) ** 2
                     res, room = fields(n1, L, b, u, s, d, C1, K)
                     keys = {k: c for c, k in enumerate(room)}
                     Z = np.zeros((len(res), len(keys)))
@@ -194,4 +197,28 @@ def main():
                 print(f"{kind:6s} {n:4d} {dec[0]:4d}..{dec[1]:3d} | {w[0]:3d} {w[1]:6d} {w[2]:6d}   {w[3]:8.2f} {w[4]:8.2f} {w[5]:8.2f} {w[6]:8.1f}", flush=True)
 
 
+
+def strong_ends():
+    """nodes 30 -> ... -> 1 -> 0 full; 31 -> 0 with room; 32, 33 -> 30 with room and b = beta; the field of s_0"""
+    global MAXB
+    print("strong lines, beta | gain/delta of s_0 with min b, with max b (needed 0.25)")
+    for beta in (1, 4, 30, 100, 1000, 10000):
+        out = []
+        for MAXB in (False, True):
+            L = [(k, k - 1) for k in range(1, 31)] + [(31, 0), (32, 30), (33, 30)]
+            b = np.array([1.0] * 31 + [beta] * 2)
+            delta = 1 / (9 * beta)
+            C1, K = 16 * 31 / delta, (1 + 8 / delta) ** 2
+            s0 = 1e-12
+            sc = C1 * s0 / (b.max() if MAXB else b.min())
+            u = np.concatenate([sc * (1 + 1e-6 * np.arange(1, 31)), [1.0, beta, beta]])
+            s, d = np.ones(34), np.ones(34)
+            s[0], s[1], d[30], s[32], s[33] = s0, 1e-16, 1e-16, 1e-16, 1e-16
+            res, _ = fields(34, L, b, u, s, d, C1, K)
+            out.append([g for a, V, g, left, ts in res if a == ("s", 0)][0] / delta)
+        print(f"    {beta:6g} | {out[0]:8.2f} {out[1]:8.2f}")
+    MAXB = False
+
+
 main()
+strong_ends()
