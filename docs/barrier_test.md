@@ -1800,3 +1800,21 @@ The rule holds: `forces` is on in `stage_c.jl` wherever `split` is. The zones st
 **Trial** (4170171, 32 cores, factor 1016, 8 steps): 74.6 GB alive, the process at most 90.8 GB; 9 to 10 iterations per solve, 0.58 s per iteration (limit set by the theory session 1.4 s), 7.5 s per step for the matrices; no solve given up, no pivot lost. With an estimate of 210 000 iterations (from H74) the whole solve takes some 40 h.
 
 **Late solves.** At 256 nodes × 3 h (H74) the last steps take 300 to 2 000 iterations per solve, the cap. Tried: the coarse space of `cg.jl` for the levels, added to the blocks (`zones`, with labels of their own for blocks of 4 stores and more), and larger joint blocks. A sum of two positive parts, so the preconditioner stays symmetric and positive (tested). At 256 nodes × 3 h two steps from the arrived state of H74 (4170175), iterations of the first solve and seconds of the first step: | none 2 000 (cap), 530 | `zones=16` 1 380, 440 | `zones=64` 1 242, 554 | `region=8` 2 000 (cap), 637 |. At 40 nodes daily, whole runs: 4 716 iterations; `zones=16` 4 627; `region=8` 3 481. So the two sizes point to different couplings: at 40 nodes daily that of capacities between regions, at 3-hour steps that of the levels. The arrived state is the hardest one, not the bulk of a run; which options pay in the middle of the solve is still open. `zones` is off by default; a saved state goes on with other `region`, `zones`, `few`, so the long run can change over.
+
+**What is slow there** (`slow_vectors.jl`, `runs/H82/slow`; arrived states, random right-hand side, solver's rule at 1e-3; theory/28 par. 28.7). "Held": every coordinate of the kind gets a limit 1e6 times as stiff as itself.
+
+| | 40 nodes daily | 256 nodes × 3 h | 256 × 3 h, `zones=16` added |
+|---|---|---|---|
+| iterations: all free; capacities held; levels held | 76; 57; 43 | 298; 298; 22 | 178; –; – |
+| Ritz values below 0.001, 0.01, 0.1 | 3, 8, 33 | 6, 21, 67 | 5, 20, 66 |
+| largest Ritz value | 9.5 | 63.4 | 64.4 |
+| slowest vectors | exchanges of capacity (gas) between 1 to 3 regions | levels, for some 4 days, stores against each other inside a label (one number per label and step gives 1 % of the median vector) | the same |
+| another right-hand side; without the 10 slowest of a long solve; without what the stopped solve knows of them | 109; 34; 109 | 315; 315; 313 | 183; 182; 182 |
+
+So vectors of the solve before are of no use (tried, not built). At 3 hours the slow end is not what costs: it is the large eigenvalues, up to the number of blocks, because all blocks answer one common change at once.
+
+**Vectors from one eigenproblem per block** (Prop. 83, `local_vectors.jl`, 40 nodes daily): not passed (asked: at most 45 iterations with at most 3 vectors per block). Capacities only, energies summed over the steps: 34 vectors, 68 instead of 108 iterations. Over the whole year: 8 173 vectors below 0.01. Dropped.
+
+**Accuracy of the solves** (`tol`, 40 nodes daily, whole runs, 56 steps and the same cost in all): 1e-5 8 973 iterations, 1e-4 6 823, 1e-3 4 716, 1e-2 2 528, 3e-2 1 759. Better solves save no steps. At 256 nodes × 3 h (`campaigns/H82/tol.sbatch`, 4170620) 1e-1 stalls near the end and 3e-2 creeps; 1e-2 follows the run with 1e-3 step by step and reaches its cost (6.947217e10) at step 305.
+
+**The coarse space projected** (`way=projected`, `project` of `Joint`): z = y + Q (b - S y) after the blocks' answer y, as the rounds do, S y by one more solve per step with the capacities in it; solves start from Q b. Against dense matrices to 1e-12, symmetric on what the start leaves, same centre. At the arrived state of H74, iterations to an error of 0.1, 1e-2, 1e-3 (`coarse_ways.jl`; for the projected row relative to what the start leaves over): blocks 6, 172, 1 226; one label per block added 7, 81, 511; projected 2, 24, 152, largest eigenvalue 38. At 40 nodes daily, whole runs at `tol=1e-2`: 2 528 iterations without, 1 728 with one label per block, 2 187 with one label for the whole grid. An application takes 8.2 ms with, 5.5 ms without (40 nodes daily, 4 threads). Whole runs at 256 nodes × 3 h: `campaigns/H82/project.sbatch`, running. Found on the way: `zones` with capped limits read past the stores (would have ended with an error; no run had met it).
