@@ -957,6 +957,22 @@ None of the others is within 5 % or twice its error, so (3) does not apply. *The
 - *Predictions:* 24 to 32 rounds: just missed, 23.4. Hydrogen 100 to 400: right. Refused 0.08 to 0.14: right. Iterations and zones: scored above, wrong.
 - **With X29 both directions are now measured apart:** 43 times the nodes 1.27 to 1.38 times the rounds, 8 times the steps none (each with the near-optimal capacities of its own problem, so with 186 instead of 3 larger batteries). *Not measured:* both large at once, steps finer than 3 h beyond 40 nodes.
 
+**X39c. The second pair, with implied level limits left out** (`thin=6 kw=72`; asked by the implementing session, thresholds and predictions written 2026-12-27, evening, before it was submitted).
+*Why now:* it decides the setting for 1 730 nodes × 3 h, and it tests 31 §31.42 (stores crowd in proportion to the number of limits *with a variable* that a MWh passes).
+*Set-up:* as H80 in everything but the option: capacities, $k=39$, 64 zones, the *same two start states*, 2 500 rounds, the first 300 not used, a state every 5. Seconds per round from both arms in turn on one node, 50 rounds each, from the last state of H80 A, blocks chosen anew in both, with the code of the new pair.
+
+*Rule* (that of X34, against H80). **Met** if all three hold:
+1. hydrogen levels, median relaxation along the slowest direction at most a third of 226, that is **75 rounds** (15.1 kept states);
+2. scores in seconds: 90 % quantile (`ends`) times the ratio of the seconds per round at most $1.5\cdot23.4=$ **35.1**; `lag` is reported beside it;
+3. the starts agree: at most 1 % of the scores beyond 3 errors, none beyond 5, no contrast beyond 3.
+
+*How sure:* 226 rounds are about ten times in 2 200. Over 256 stores and two starts the ratio should be good to some 10 %. So **between 2.7 and 3.3 times faster is undecided** for (1), and is reported so.
+*What follows for 1 730 nodes × 3 h.* Met: the option on, and `thin=auto` acts up to steps of 3 hours. (2) or (3) missed: off. (1) undecided or missed, the others met: on only if the scores in seconds are at most 1.2 times those without, because the capacity scores are the criterion and the levels the second goal.
+*Report as well:* refused rounds, and among them those where a limit *without* a variable fell below 0. Their number grows with the number of limits, so it is what may go wrong at 1 730 nodes.
+
+*Predictions (theory session).* Hydrogen median 50 to 90 rounds (70 %), at least 3 times faster (60 %; at 40 nodes it was 3.1 at 3 h and 6.4 hourly). Scores 24 to 30 rounds (70 %). Seconds per round 0.95 to 1.15 times (65 %). (2) holds (88 %), (3) holds (90 %), rule met (55 %). Refused 0.09 to 0.13 (70 %). Batteries, which pass few levels, change by less than 1.5 times either way (70 %); pumped storage as well (60 %).
+*Would speak against §31.42:* hydrogen less than 1.5 times faster although most of its level limits have lost their variable.
+
 ### X44. Cheaper energies for the coarse chain
 (Designed, coded and run by the implementing session, H81; rule in `campaigns/H81/x44.sbatch`. Here: check of its bound and predictions, written 2026-12-26 before any output of it was seen.)
 **Idea.** $E=(gZ)'WU$ in place of $U'WU$, $U=gZ+Ax$ the change left after the step's answer. Equal if the answer is exact, since then $A'WU=0$; the first needs only the few limits that the labels change. A step where $\frac\varepsilon2(gZ_j)'W(gZ_j)$ exceeds 0.01 of a label's own energy keeps the full products. The law is not touched.
