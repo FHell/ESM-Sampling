@@ -1,8 +1,9 @@
 # E54 (docs/barrier_test.md, "The capacity scores"): scores of the single capacities and their contrasts in space, on the states that the runs keep.
-#   nice -n 19 julia --project=. -t 2 barrier/scripts/scores_c.jl [DIR] [size ...] [reach=99,4] [data=DIR] [every=10] [thin=1] [window=0] [tau=lag] [list=0]      (default DIR: /p/tmp/hellmann/esm/runs/H36; data: the problems, default H35's)
+#   nice -n 19 julia --project=. -t 2 barrier/scripts/scores_c.jl [DIR] [size ...] [reach=99,4] [data=DIR] [every=10] [thin=1] [window=0] [tau=lag] [list=0] [without=CARRIER]      (default DIR: /p/tmp/hellmann/esm/runs/H36; data: the problems, default H35's)
 #   nice -n 19 julia --project=. -t 2 barrier/scripts/scores_c.jl check [DIR]    (line densities against quadrature; counts near limits, n40_t24, reach 99)
 # every: rounds between kept states (keep= of stage_c.jl), the smallest tau that can be seen; thin=N: only every Nth of them.
 # window=0: correlations summed up to lag 50 rounds, the measure of E54 to E66 (cuts off slow scores: too small, the more so the slower). window=5: up to the first lag of at least 5 tau, per score.
+# without: one more line, all scores but those of the stores of this carrier (X39: units that one of two compared runs hardly has); the verdict stays with all.
 # tau=lag: correlations 1 - (mean square lag difference) / (2 variance): a spike in the first or last states enters the difference once instead of twice and keeps them near 1/2 at every lag. tau=ends: products about the pooled mean,
 # over the mean square of the two stretches that enter; a difference between the starts still counts, an end spike does not.
 # Per kept state and unit: gas score and node price from the unit's own line, store scores from the lines of the levels (form without burning
@@ -155,6 +156,7 @@ const THIN = Ref(1)
 const LIST = Ref(false)                # list=1: every contrast by itself (cut numbers: d.cuts of the problem)
 const WINDOW = Ref(0)                  # 0: up to lag 50 rounds; w: up to the first lag of at least w tau
 const ENDS = Ref(false)                # tau=ends
+const WITHOUT = Ref("")
 lags() = 50 ÷ EVERY[]
 """
 One quantity: the states of start A and of start B as lists of unbroken pieces. Variance pooled over both starts, correlations from lag
@@ -184,8 +186,9 @@ function report(seed, G, nm, YA, YB)
     @printf("  seed %d: states A %d, B %d\n", seed, size(YA, 2), size(YB, 2))
     @printf("  %-16s %4s %4s | %-21s | %-7s | %-28s | %-28s | %-33s | %s\n", "group", "n", "zero", "mean score med, max", "", "noise sd: med, q90, max", "corr med/q90 at 10, 20, 50", "tau rounds: med, q90, max", "starts: share>3, n>5, largest")
     out = Dict{String,Tuple{Float64,Float64}}()
-    for g in vcat(unique(G), "all scores")
-        ids = findall(i -> g == "all scores" ? !endswith(G[i], "energy") && !startswith(G[i], "contrast") : G[i] == g, eachindex(G)); l = [i for i in ids if live[i]]
+    rest = "all but $(WITHOUT[])"
+    for g in vcat(unique(G), "all scores", isempty(WITHOUT[]) ? String[] : [rest])
+        ids = findall(i -> g in ("all scores", rest) ? !endswith(G[i], "energy") && !startswith(G[i], "contrast") && (g != rest || G[i] != "$(WITHOUT[]) rating") : G[i] == g, eachindex(G)); l = [i for i in ids if live[i]]
         isempty(l) && (@printf("  %-16s %4d %4d |\n", g, length(ids), length(ids)); continue)
         med(f) = median([f(S[i]) for i in l]); q(f) = q90([f(S[i]) for i in l]); mn = [mean(vcat(YA[i, :], YB[i, :])) for i in l]
         τm = l[argmax([S[i].τ for i in l])]; gm = l[argmax([abs(S[i].gap) for i in l])]
@@ -324,6 +327,7 @@ end
 let a = copy(ARGS)
     for z in filter(startswith("data="), a); DATA[] = z[6:end]; end; filter!(!startswith("data="), a)
     z = filter(startswith("tau="), a); filter!(!startswith("tau="), a); all(in(("tau=lag", "tau=ends")), z) || error("tau=lag or ends"); ENDS[] = "tau=ends" in z
+    for z in filter(startswith("without="), a); WITHOUT[] = z[9:end]; end; filter!(!startswith("without="), a)
     num(k, v) = (z = filter(startswith(k), a); filter!(!startswith(k), a); isempty(z) ? v : parse(Int, split(z[end], "=")[2])); THIN[] = num("thin=", 1); WINDOW[] = num("window=", 0); LIST[] = num("list=", 0) == 1; EVERY[] = num("every=", 10) * THIN[]; 50 % EVERY[] == 0 && 10 % EVERY[] == 0 || error("every x thin: 1, 2, 5 or 10")
     reaches = Int[]; for z in filter(startswith("reach="), a); append!(reaches, parse.(Int, split(z[7:end], ","))); end; filter!(!startswith("reach="), a)
     chk = !isempty(a) && a[1] == "check"; chk && popfirst!(a)
