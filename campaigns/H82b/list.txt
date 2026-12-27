@@ -1,1 +1,1 @@
-campaigns/H82b/configs/t3.toml script barrier/scripts/near_optimal.jl data=/p/tmp/hellmann/esm/runs/H82/input/free_all_t3.jls dir=/p/tmp/hellmann/esm/runs/H82/input factor=1016 tol=1e-2 way=projected zones=1 most=600 count=off tiny=on save=600 memory=1
+campaigns/H82b/configs/t3.toml script barrier/scripts/near_optimal.jl data=/p/tmp/hellmann/esm/runs/H82/input/free_all_t3.jls dir=/p/tmp/hellmann/esm/runs/H82/input factor=1016 tol=1e-2 way=projected zones=1 most=1500 count=off tiny=on save=600 memory=1

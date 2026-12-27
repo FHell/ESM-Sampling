@@ -30,7 +30,7 @@ function main(args)
             ref, d.free.lp.capex, BR.total_cost(F, F.x0), minimum(P.A * F.x0 .+ P.a0))
     x = F.x0[perm]; u = (P.A*F.x0.+P.a0)[lperm]; p = 1 ./ u
     if haskey(o, "from"); q = deserialize(o["from"]); length(q.x) == n && length(q.p) == m || error("from: another problem"); x, p = q.x[perm], q.p[lperm]; u = (P.A*q.x.+P.a0)[lperm]; minimum(u) > 0 || error("from: not inside"); println("goes on from $(o["from"]) after its $(q.steps) steps, cost $(BR.total_cost(F, q.x))"); end
-    log_ = NamedTuple[]; extra = Ref(0.0); before = 0; dist = u; prior = (its=0, time=zeros(3), gave=0, lost=0); file = joinpath(dir, "state_$name.jls"); alike(L) = sort!([z for z in L if !startswith(z, r"most=|save=|memory=|count=|region=|zones=|few=|way=|tol=|rel=")]); same = alike(args); gap_ = num("save", "600"); told = parse(Int, opt("memory", "0"))
+    log_ = NamedTuple[]; extra = Ref(0.0); before = 0; dist = u; prior = (its=0, time=zeros(3), gave=0, lost=0); file = joinpath(dir, "state_$name.jls"); alike(L) = sort!([z for z in L if occursin("=", z) && !startswith(z, r"most=|save=|memory=|count=|region=|zones=|few=|way=|tol=|rel=")]); same = alike(args); gap_ = num("save", "600"); told = parse(Int, opt("memory", "0"))
     t1 = saved = time()
     if gap_ > 0 && isfile(file)
         q = deserialize(file); alike(q.args) == same || error("$file: another call; remove it or give a tag"); x, dist, p = q.x, q.s, q.p; before = q.step; append!(log_, q.log); prior = q.prior; t1 -= q.seconds; println("goes on after step $before, $(round(q.seconds; digits=1)) s"); q = nothing
