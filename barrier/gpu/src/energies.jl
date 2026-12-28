@@ -1,5 +1,5 @@
 # Energies of the levels' changes, for many right-hand sides per step: one block of NL lanes per step of a piece and NL right-hand sides, every lane its own; all lanes read the same numbers of the factor, so no barriers.
-# From the forward half of the solves (`half_kernel!`), as `half_blocks!` of barrier/src/cg.jl: a tenth of the numbers, but digits are lost where the step answers with nearly the whole energy; or from full answers as sums of squares (`answers_kernel!`, `changes_kernel!`).
+# The blocks: from the half solves of the groups of limits (`groups_of`, `half_rows` of problem.jl; theory/33_gpu.md, Lemma 118), where `half_blocks!` of barrier/src/cg.jl has one per store; digits are lost where the step answers with nearly the whole energy: then from full answers as sums of squares (`answers_kernel!`, `changes_kernel!`).
 # The coarse vectors have full answers in every step: their half energies were off by up to 1e4 of what is allowed in steps where neither the pivots nor the round-off of the energy held show it. Theirs are half energies with a test of their own (`probe_kernel!`), full answers where it fails.
 "right-hand side c at a place s: its stores are which(cols, p), p in those(cols, c, s). cols: (p, i), sums of stores, the same at every place; or (who, first): the store in row first[s] + c of the blocks' chains, if there is one"
 @inline those(cols, c, s) = @inbounds haskey(cols, :first) ? (r = cols.first[s] + c; r <= length(cols.who) && cols.who[r] > 0 ? (Int(cols.who[r]):Int(cols.who[r])) : (1:0)) : Int(cols.p[c]):Int(cols.p[c+1])-1
@@ -111,50 +111,48 @@ function probe_kernel!(bad, Y, U, X, F, signs, least)
     c = Int(threadIdx().x); j = Int(blockIdx().x); s_ = Int(blockIdx().y); r = size(Y, 1) ÷ 2; a = b = 0.0
     @inbounds begin; for z in F.p[j]:F.p[j+1]-1; u = U[c, F.row[z], s_]; a = muladd(X[1, z, s_], u, a); b = muladd(X[2, z, s_], u, b); end; g = abs(signs[c, j]); n = max(CUDA.sync_threads_count(abs(a - Y[j, c, s_]) * g > least), CUDA.sync_threads_count(abs(b - Y[r+j, c, s_]) * g > least)); c == 1 && n >= SEEN && (bad[s_] = Int32(2)); end; return
 end
-"V (row of the blocks' chains, place, step - o) <- L^-1 of the force of every store on the coordinates; the places: those coordinates that the store's block reaches (tables H, `reached`), the same for all its stores"
-function half_kernel!(V, L, wm, M, H, C, o)
-    c = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); t = o + s_; c <= size(V, 1) || return
+"Q (number, step) <- the numbers of the groups: beta, abar, R"
+function group_numbers!(Q, wm, N)
+    n = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; t = Int(blockIdx().y); n <= N.n || return; s = 0.0
     @inbounds begin
-        for j in axes(V, 2); V[c, j, s_] = 0.0; end; q = Int(C.who[c]); q == 0 && return; b = Int(C.part[c]); a = Int(H.p[b+1]) - 1 - size(V, 2); n = Int(H.p[b+1] - H.p[b])
-        for e in M.fp[q]:M.fp[q+1]-1; V[c, H.force[e], s_] += wm[M.fk[e], t] * M.fv[e]; end
-        for j in axes(V, 2)                                # all lanes at the same place, most of them at the same coordinate
-            j > size(V, 2) - n || continue; e = Int(H.start[a+j]); V[c, j, s_] = (V[c, j, s_] - long_row(p -> L[H.pos[p], t], p -> H.from[p], V, c, s_, e + 1, Int(H.start[a+j+1]) - 1)) / L[H.pos[e], t]
-        end
-    end
-    return
+        n > N.ng && (g = Int(N.of[n-N.ng]); be = 0.0; for p in N.beta.p[g]:N.beta.p[g+1]-1; be += wm[N.beta.i[p], t]; end)
+        if n <= N.ng; for p in N.beta.p[n]:N.beta.p[n+1]-1; s += wm[N.beta.i[p], t]; end
+        elseif n <= N.ng + N.na; for p in N.a.p[n-N.ng]:N.a.p[n-N.ng+1]-1; s = muladd(wm[N.a.i[p], t], N.a.v[p], s); end; s = be > 0 ? s / be : 0.0
+        else; for p in N.r.p[n-N.ng-N.na]:N.r.p[n-N.ng-N.na+1]-1; s = muladd(wm[N.r.k[p], t] * (wm[N.r.l[p], t] / be), N.r.v[p], s); end; be > 0 || (s = 0.0); end
+        Q[n, t] = s
+    end; return
 end
-"energy that stores p and q have in common at the merged rows, the coordinates held"
-@inline function in_common(M, wm, p, q, t)
-    s = 0.0; @inbounds begin; i, j = Int(M.q.p[p]), Int(M.q.p[q]); while i < M.q.p[p+1] && j < M.q.p[q+1]; a, b = M.q.i[i], M.q.i[j]; a == b && (s = muladd(wm[a, t] * M.q.v[i], M.q.v[j], s)); i += a <= b; j += b <= a; end; end; return s
+"V (row of `half_rows`, place, step - o) <- the lower part of L^-1 o, and in the first K places what is left of o for the top"
+function low_kernel!(V, L, E, o)
+    c = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); t = o + s_; c <= E.nq || return
+    @inbounds begin
+        for j in 1:E.m; V[c, j, s_] = 0.0; end; (; low, up) = E; for j in Int(low.p[c]):Int(low.p[c+1])-1; e = Int(low.start[j]); V[c, low.to[j], s_] = (low.b[j] - long_row(p -> L[low.pos[p], t], p -> low.from[p], V, c, s_, e + 1, Int(low.start[j+1]) - 1)) / L[low.pos[e], t]; end
+        for j in Int(up.p[c]):Int(up.p[c+1])-1; V[c, up.T[j], s_] = up.b[j] - long_row(p -> L[up.pos[p], t], p -> up.from[p], V, c, s_, Int(up.start[j]), Int(up.start[j+1]) - 1); end
+    end; return
+end
+"D <- the triangle of the top"
+function top_kernel!(D, L, at, o); i = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); @inbounds i <= length(at) && (p = Int(at[i]); D[i, s_] = p == 0 ? 0.0 : L[p, o+s_]); return; end
+"R of two stores, and what a store has with the coordinates held"
+@inline rest(Q, N, p, q, t) = (s = 0.0; @inbounds (for z in N.pairs.p[p]:N.pairs.p[p+1]-1; N.pairs.v[z] == q && (s += Q[N.pairs.i[z], t]); end); s)
+@inline held(Q, N, ent, r, q, t) = (s = rest(Q, N, q, q, t); @inbounds (for e in ent.p[r]:ent.p[r+1]-1; s = muladd(Q[ent.n[e], t], Q[ent.e[e], t]^2, s); end); s)
+"H <- the energies of the pairs of a bin from the half solves' products B (row, row, bin, place): R + abar_n abar_m (beta_n [n = m] - beta_n beta_m y_n'y_m); A: H scaled by what the stores have with the coordinates held, for the test of the pivots"
+function bins_groups!(H, A, Q, B, N, E, C, o)
+    b = size(H, 1); x = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; k = Int(blockIdx().y); s_ = Int(blockIdx().z); t = o + s_; x <= b * b || return; ent = E.ent
+    @inbounds begin; i, j, p, q = pair(x, b, k, C); if p == 0; H[i, j, k, t] = 0.0; A[i, j, k, s_] = i == j ? 1.0 : 0.0
+        else; h = rest(Q, N, p, q, t); r1, r2 = (k - 1) * b + i, (k - 1) * b + j; z0 = (k - 1) * E.w
+            for e in ent.p[r1]:ent.p[r1+1]-1, f in ent.p[r2]:ent.p[r2+1]-1; n, m = ent.n[e], ent.n[f]; be = Q[n, t]; h = muladd(Q[ent.e[e], t] * Q[ent.e[f], t], (n == m ? be : 0.0) - be * Q[m, t] * B[ent.z[e]-z0, ent.z[f]-z0, k, s_], h); end
+            H[i, j, k, t] = h; A[i, j, k, s_] = i == j ? h / held(Q, N, ent, r1, p, t) : h / CUDA.sqrt(held(Q, N, ent, r1, p, t) * held(Q, N, ent, r2, q, t)); end; end; return
+end
+"the same for the single stores, H1 <- their energies; groups of b of them stand after the bins in bad"
+function singles_groups!(H1, bad, Q, V, N, E, C, m, o, loss)
+    b, nb, n1 = m; c = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); t = o + s_; c <= n1 || return; ent = E.ent; r = b * nb + c
+    @inbounds begin; P = ent.p[r]:ent.p[r+1]-1; s = 0.0; for j in axes(V, 2); x = 0.0; for e in P; x = muladd(Q[ent.n[e], t] * Q[ent.e[e], t], V[ent.z[e], j, s_], x); end; s = muladd(x, x, s); end
+        e = held(Q, N, ent, r, Int(C.who[r]), t); H1[c, t] = e - s; e - s > loss * e || (bad[nb+(c-1)÷b+1, t] = true); end; return
 end
 "place x (of b * b) in the matrix of a bin k: row, column and their stores (0: none, or of different blocks)"
 @inline pair(x, b, k, C) = (j = (x - 1) ÷ b + 1; i = x - (j - 1) * b; p = (k - 1) * b + i; q = (k - 1) * b + j; @inbounds C.part[p] == C.part[q] && C.who[p] > 0 && C.who[q] > 0 ? (i, j, Int(C.who[p]), Int(C.who[q])) : (i, j, 0, 0))
-"H <- what the coordinates held give - H (V V' of `half_kernel!`); A: H scaled by what the stores have with the coordinates held, for the test of the pivots"
-function bins_half!(H, A, wm, M, C, o)
-    b = size(H, 1); x = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; k = Int(blockIdx().y); s_ = Int(blockIdx().z); t = o + s_; x <= b * b || return
-    @inbounds begin; i, j, p, q = pair(x, b, k, C); if p == 0; H[i, j, k, t] = 0.0; A[i, j, k, s_] = i == j ? 1.0 : 0.0
-        else; e = in_common(M, wm, p, q, t); h = H[i, j, k, t] = e - H[i, j, k, t]; A[i, j, k, s_] = i == j ? h / e : h / CUDA.sqrt(in_common(M, wm, p, p, t) * in_common(M, wm, q, q, t)); end; end; return
-end
 "bad: a pivot of a bin (after its factorisation in A; info of the library) is below `loss`: the energies need full answers"
 function bins_test!(bad, A, info, o, loss); b = size(A, 1); k = Int(blockIdx().x); s_ = Int(blockIdx().y); t = o + s_; if threadIdx().x == 1; @inbounds begin; y = info[(s_-1)*size(A, 3)+k] != 0; for i in 1:b; y |= !(A[i, i, k, s_]^2 > loss); end; bad[k, t] = y; end; end; return; end
-"the same for the single stores, H1 <- their energies; groups of b of them stand after the bins in bad"
-function singles_half!(H1, bad, V, wm, M, C, m, o, loss)
-    b, nb, n1 = m; c = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); t = o + s_; c <= n1 || return
-    @inbounds begin; s = 0.0; for j in axes(V, 2); s = muladd(V[b*nb+c, j, s_], V[b*nb+c, j, s_], s); end; q = Int(C.who[b*nb+c]); e = in_common(M, wm, q, q, t); H1[c, t] = e - s; e - s > loss * e || (bad[nb+(c-1)÷b+1, t] = true); end; return
-end
-"""
-The tables of the forward half, per block of stores: the coordinates that they reach (from place p of the lists on), for each its numbers of L (pos, from `start` on, the diagonal first) and the places of the coordinates that these belong to (from), and the places of the
-stores' forces. The places count from the root of the elimination, the last of `most`: near it the blocks reach the same coordinates, which then have the same place, so that lanes side by side read the same numbers (nearest places first).
-"""
-function reached(st, blocks, fp, fi)
-    nx = length(st.Lp) - 1; p = [1]; start = Int[]; pos = Vector{Int}[]; from = Vector{Int}[]; n = 1; force = zeros(Int, length(fi)); first_ = cumsum([0; blocks]); place = zeros(Int, nx)
-    for b in eachindex(blocks)
-        E = fp[first_[b]+1]:fp[first_[b+1]+1]-1; on = Set(@view fi[E]); I = Int[]; todo = collect(on); while !isempty(todo); j = pop!(todo); push!(I, j); for i in @view st.Li[st.Lp[j]+1:st.Lp[j+1]-1]; i in on || (push!(on, i); push!(todo, i)); end; end
-        sort!(I); place[I] .= eachindex(I) .- length(I); force[E] .= place[@view fi[E]]; rows = [Tuple{Int,Int}[(st.Lp[j], 0)] for j in I]; for j in I, q in st.Lp[j]+1:st.Lp[j+1]-1; push!(rows[place[st.Li[q]]+length(I)], (q, place[j])); end
-        for l in rows; reverse!(@view l[2:end]); push!(start, n); n += length(l); push!(pos, first.(l)); push!(from, last.(l)); end; push!(p, length(start) + 1)
-    end
-    most = maximum(diff(p)); return (; p, start=[start; n], pos=reduce(vcat, pos), from=reduce(vcat, from) .+ most, force=force .+ most, most)
-end
 "sum of f(p) V[c, idx(p), s] over p in a:b, eight or four at a time: the lane waits for memory once in place of eight times"
 @inline function long_row(f, idx, V, c, s, a, b)
     y = 0.0; p = a

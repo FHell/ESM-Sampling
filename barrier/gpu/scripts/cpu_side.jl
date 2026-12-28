@@ -2,15 +2,15 @@
 include(joinpath(@__DIR__, "..", "..", "src", "Barrier.jl")); using Serialization, LinearAlgebra, Printf, Statistics, Random; const BR = Barrier; BLAS.set_num_threads(1)
 "the stores (numbers in sys.lines) that have a label of their own in the coarse space of a record (single=M of stage_c.jl)"
 own_labels(s) = (q = get(s.gauss.cg, :chosen, (;)); haskey(q, :single) ? Vector{Int}(q.single.stores) : Int[])
-"thin, kw, most (stores of a block, for blocks chosen anew), alone (`own_labels`): nothing: as the record has them"
-function gauss(lp, sys, PM, s, zones, bl; most=nothing, thin=nothing, kw=nothing, walls=true, seed=2, alone=nothing)
+"thin, kw, most (stores of a block, for blocks chosen anew), alone (`own_labels`): nothing: as the record has them. single: so many labels of their own, learned here (`slow_stores`), in place of alone"
+function gauss(lp, sys, PM, s, zones, bl; most=nothing, thin=nothing, kw=nothing, walls=true, seed=2, alone=nothing, single=0)
     g = s.gauss; q = g.cg; thin = something(thin, Float64(get(g, :thin, 0.0))); kw = something(kw, Float64(get(g, :kw, 50.0))); C = BR.Chain(lp, (x0 = similar(s.x); x0[lp.pl.S.perm] .= s.x; x0); k=s.k, seed, ntask=Threads.nthreads(), shifts=BR.level_shifts(sys))
-    cg(region) = (; q.tol, region, zones, tiny=true, anew=5, soft=true, sums=true, zsums=true, forces=true, split=true, few=get(q, :few, 16), levels=true, alone=something(alone, own_labels(s)))      # as stage_c.jl has them for new runs
+    cg(region, alone=single > 0 ? Int[] : something(alone, own_labels(s))) = (; q.tol, region, zones, tiny=true, anew=5, soft=true, sums=true, zsums=true, forces=true, split=true, few=get(q, :few, 16), levels=true, alone)      # as stage_c.jl has them for new runs
     G = BR.Gauss(C; alpha=g.alpha, lines=reduce(vcat, PM.groups), sys, thin, kw, walls, cg=cg(bl in ("new", "record") ? (haskey(q, :chosen) ? q.chosen.blocks : q.region) : deserialize(bl))); G.z .= g.z; G.cg.ref .= q.ref
-    if bl == "new"                                         # the choice moves the chain's variables: back to the record after it
-        b = (copy(C.x), copy(C.u), copy(G.z), C.round, copy(C.r), copy(G.t), G.done); lists = BR.choose_blocks(G, something(most, q.chosen.most); every=:pick, least=get(q.chosen, :least, 0.02), sys)
-        C.x .= b[1]; C.u .= b[2]; G.z .= b[3]; C.round = b[4]; C.r .= b[5]; G.t .= b[6]; G.done = b[7]; G.cg = BR.CG(C, G.W, sys; cg(lists)...); G.cg.ref .= q.ref
-    end
+    b = (copy(C.x), copy(C.u), copy(G.z), C.round, copy(C.r), copy(G.t), G.done); back!() = (C.x .= b[1]; C.u .= b[2]; G.z .= b[3]; C.round = b[4]; C.r .= b[5]; G.t .= b[6]; G.done = b[7])      # both choices move the chain's variables: back to the record after them
+    remake!(k...) = (back!(); G.cg = BR.CG(C, G.W, sys; cg(k...)...); G.cg.ref .= q.ref); lists = [Q.o+1:Q.o+Q.tree.b for Q in G.cg.P.regions]; lists = [G.cg.P.stores[I] for I in lists]
+    bl == "new" && (lists = BR.choose_blocks(G, something(most, q.chosen.most); every=:pick, least=get(q.chosen, :least, 0.02), sys); remake!(lists))
+    if single > 0; t = @elapsed Q = BR.slow_stores(G); n = Q.seen == 0 ? 0 : min(single, length(Q.stores)); @printf("labels of their own: %d learned in %.0f s from %d slow directions, smallest value %.2g, share %.2f\n", n, t, Q.seen, Q.least, sum(Q.shares[1:n])); remake!(lists, Q.stores[1:n]); end
     return G
 end
 csr(v) = (p = cumsum([1; length.(v)]); (; p, i=Int[x[1] for l in v for x in l], v=Float64[x[2] for l in v for x in l]))      # lists of (number, value)

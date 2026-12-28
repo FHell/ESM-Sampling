@@ -155,7 +155,28 @@ Two states of the code at the same rounds; 3 h and hourly at 1 730 nodes synthet
 - *Errors against five solves* (`test/coarse.jl`): within `allowed` in every step at 256 × 3 h and 1 730 daily, six states each. **Not everywhere:** one step of 11 680 at 1.6 times in the synthetic 3 h data (4182834), and at 40 hourly, with full answers as before, 1.1 and 1.8 times in two of six states (4182577); these two tests fail and are left so. The energies are part of the preconditioner only.
 - *Own labels (E82):* read from the record (`chosen.single`), nothing on the card had to change; tested with labels made by hand (116 iterations as on the CPU; 4183024, 4183029), not yet with a record of `single=M`.
 - *One iteration hourly, ms* (4182521, 4182523): two products with S 77.3 (each: step solve 20 to 24, products with the limits 14, capped limits 2 to 4), coarse chain 12.8, blocks 6.9, vectors 4.0; start, end and repairs 960 per solve with one further start. At 3 h 28.3, 4.9, 2.4, 0.7; 350.
-- *Step solves in few passes* (theory/33 §33.7; `scripts/layer_solves.jl`, not in use yet; 4182957, 4183004, 4183020): the tree cut by height into 8 to 10 layers, each one sparse product. Hourly **7.9 ms in place of 17.6**, tables 169 ms in place of 30 per round, 13.0 GB in place of 10.1; 2.7 for 6.35 at 3 h. Answers apart by 5e-11 at most; steps with capped limits not compared.
-- *Next:* these solves in use; the forward half (`half_kernel!`), 90 % of the block energies, 3.5 s hourly.
+- *Step solves in few passes* (theory/33 §33.7; in use since the next section; 4182957, 4183004, 4183020): the tree cut by height into 8 to 10 layers, each one sparse product. Hourly **7.9 ms in place of 17.6**, tables 169 ms in place of 30 per round, 13.0 GB in place of 10.1; 2.7 for 6.35 at 3 h. Answers apart by 5e-11 at most; steps with capped limits not compared.
+
+## Step solves in layers, block energies per group of limits (2026-12-28, evening)
+Theory/33 §33.7 and §33.8 (Lemma 118: stores act on a step through one number per group of limits with the same coordinate row; 7 120 shared limits become 1 721 groups at 1 730 nodes). "New setting": 16 zones (4 at 40 nodes) and 64 stores with labels of their own (E82). Median of a round, * synthetic (tiled year):
+
+| | s per round | iterations | GB | jobs |
+|---|---|---|---|---|
+| **1 730 hourly\*, new setting** | 13.37 → **7.98** | 40 | 60.5 → **46.0** | 4183176, 4183411 |
+| 1 730 hourly\*, 32 zones | 16.80 → 10.01 | 77 | 63.9 → 47.1 | 4182936, 4183410 |
+| 1 730 × 3 h\*, new setting | 4.62 → 3.02 | 38 | 23.4 → 16.9 | 4183175, 4183412 |
+| 1 730 × 3 h\*, 64 zones | 5.91 → 3.99 | 58 | 29.4 → 23.1 | 4182934, 4183419 |
+| 1 730 daily, new setting | 0.82 → 0.59 | 25 | 7.1 → 6.2 | 4183174, 4183413 |
+| 256 × 3 h, new setting | 0.50 → 0.44 | 53 | 9.3 → 8.7 | 4183177, 4183414 |
+| 256 × 3 h, 64 zones | 0.92 → 0.83 | 93 | 12.7 → 12.1 | 4182930, 4183416 |
+| 40 hourly, new setting | 0.26 → 0.25 | 17 | 7.7 → 7.2 | 4183178, 4183415 |
+| 40 hourly, 16 zones | 0.36 → 0.33 | 63 | 7.2 → 6.7 | 4182931, 4183417 |
+
+- *Mark met:* 13 s and 66 GB were asked hourly with 32 zones; 10.0 s and 47 GB.
+- *Hourly\*, new setting, ms:* solve 4 585 → 2 437, block energies 3 870 → 1 037, coarse energies 3 331 → 2 654, factors 1 310, products of the layers 237, coarse chain 170.
+- *Built:* the solves in layers everywhere (number of layers by a cost formula, 128 or 256 lanes); block energies from half solves per group, the uppermost 256 coordinates by cuBLAS; set-up and solve share one pool, the factors are gone once a solve begins; answers of capped limits no longer kept.
+- *Checks:* `check.jl` 21/21 at 40 nodes and 256 × 3 h, daily its two known failures; `rounds.jl` on four states, all pass (4183404 to 4183407); on the daily state one decision in 20 differs from the CPU's; `chain.sh` 8/8. No bound changed.
+- **Fails:** `test/coarse.jl` in one step of the synthetic 3 h data (1.6 times the allowed, as before), and with the new setting at 1 730 daily in one step (9.9 times; 4183430; the code before this work gives the same, 4183445): the random vectors do not object there. Iterations are the same as with full answers. Full answers for all steps would also be faster there (167 ms against 221): the choice between the two ways has to look at the number of steps, too.
+- *Next:* that choice; coarse energies from the groups' half solves; products with S by groups.
 
 **Several weather years** (the user's question, 2026-12-28; no such runs before mixing at a fixed year is shown). If each year closes its own storage balance, the years meet only in the capacities. Either one card per year, or years in turn on one card: then only the state of each year (x, z, u) has to be kept, about 5 GB at full size hourly (estimate from the counts at 3 h: 26.9 M coordinates, 95.8 M limits), while matrices and work arrays are reused. So what must persist between rounds multiplies with the years, the peak within a round does not; every variant states both. A set-up kept over several rounds suits one card per year only.

@@ -10,7 +10,7 @@ end
 function main(a)
     o = Dict(split(z, "="; limit=2) for z in a[2:end]); int(k, v) = parse(Int, get(o, k, v)); F(k, v) = Dict("Float64" => Float64, "Float32" => Float32)[get(o, k, v)]; d = deserialize(a[1]); r_ = d.parts; c = d.cpu; (; T, nx, ns, m0, r) = d.dims
     println(CUDA.name(CUDA.device()), " on ", gethostname(), "; ", basename(a[1])); P = BG.Problem(d; room=parse(Float64, get(o, "room", "4")), loss=parse(Float64, get(o, "loss", "1e-9")), Tc=F("Tc", "Float64"), Tf=F("Tf", "Float64"), mixed=get(o, "mixed", "true") == "true", diff=get(o, "diff", "true") == "true", rounds=BG.ring_rounds(T; parts=int("parts", "1")), (haskey(o, "half") ? (; half=o["half"] == "true") : (;))...)
-    S = BG.Solver(P); st = BG.round_state(P, d); println("merged rows $(P.M.n) of $m0, $(P.M.on) shared with stores; blocks of the solves $(length.(P.host.lists)); $(P.S.F.n) and $(P.S.B.n) passes; rounds of the chains $(length(P.host.gone))")
+    S = BG.Solver(P); st = BG.round_state(P, d); println("merged rows $(P.M.n) of $m0, $(P.M.on) shared with stores; layers of the solves $(P.host.layers); rounds of the chains $(length(P.host.gone))")
     @testset "$(basename(a[1]))" begin
         BG.factor_steps!(S, st.w); n = S.notes[:capped]; println(n); L = Array(S.L); wc = Array(S.wc); nc = [count(>(0), Array(S.info)[2, t]) for t in 1:T]; @test n.steps == length(r_.tiny)
         w = reshape(d.r .^ 2 ./ d.q, :)[1:d.dims.mx*T]; w = reshape(w, d.dims.mx, T)[1:m0, :]; q_ = reshape(d.q[1:d.dims.mx*T], d.dims.mx, T)[1:m0, :]; rw = r_.rw[1:m0, :] .^ 2 ./ q_; same = [all(abs.(wc[:, t] .- rw[:, t]) .<= 1e-9 .* rw[:, t]) for t in 1:T]; println("steps with the same weights in the factor: $(count(same)) of $T"); @test count(same) >= 0.98T
