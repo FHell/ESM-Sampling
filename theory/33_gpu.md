@@ -65,4 +65,14 @@ What makes the difference to 38 GB for state, limits and factors: *no vector ove
 $$c_p=Sc_l+(1-S)c_r+B\,(c_l-c_r)-A_g\big(Sc_l+(1-S)c_r\big)+H^{-1}f_p,\qquad B=A_l(1-S)-A_rS.$$
 *Check:* $A_lc_l+A_rc_r$ minus $(A_l+A_r+A_g)\,(Sc_l+(1-S)c_r)$ is $A_l(1-S)(c_l-c_r)-A_rS(c_l-c_r)-A_g(\dots)$. $\square$ The way down is the transpose of the same map, so with rounded $B,A_g$ and a positive rounded $H^{-1}$ the whole stays symmetric and positive. Now the error is relative to the *differences* and to what the level limits take, as long as the levels themselves are carried in double. Storage: three matrices per step as before, without triangular solves, so one product per matrix: good for a card.
 
-*Being tested:* matrices in single, vectors of levels in double.
+**Measured, same state** (today's solver and the control in double: 88 iterations):
+
+| numbers of the matrices | vectors | blocks | coarse chain |
+|---|---|---|---|
+| single, present form | double | 90 | – |
+| single, present form | single | no answer | 89 |
+| single, difference form | double | 88 | – |
+| $B$, $A_g$ in 16 bits, $H^{-1}$ in single | double | 89 | 89 |
+
+**So the chains need double only in the vectors and in the factorisation of the blocks.** In 16 bits a chain takes 8 bytes per pair of labels and step instead of 12 (6 with only half of the symmetric $H^{-1}$), at 1 730 × 8 760 with $r=240$ and blocks of 16 together 8 GB (6) instead of 12, and the traffic falls likewise. The law is not touched: all this is preconditioner. One state so far; a hard one at 1 730 nodes first.
+*What it opens:* 480 coarse vectors cost 12 to 16 GB instead of 24.

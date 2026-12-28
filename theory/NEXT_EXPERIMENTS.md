@@ -1116,7 +1116,9 @@ $R_x=0$ holds after the coarse start that `solve!` makes. One product with $S$ n
 
 *Predictions:* control right, so the precision was the cause; present form with single matrices expected to fail, **wrong**; difference form right; all in single right. *So: matrices in single, the vectors of levels in double,* in either form; the difference form has more reserve at the same storage.
 
-**Third run, half precision** (written 11:40, before it): $B$ and $A_g$ in 16 bits, $H^{-1}$ in single, vectors in double. An $A_g$ too small for 16 bits may be dropped: it costs $g^2/K$ beside $g$. *Predictions:* blocks at most 92 iterations (60 %), coarse chain at most 95 (50 %). It would save another third of memory and traffic of the chains.
+**Third run, half precision** (written and committed before it, 6eb9d31; a time of 11:40 given here at first was wrong, it was a few minutes earlier): $B$ and $A_g$ in 16 bits, $H^{-1}$ in single, vectors in double. An $A_g$ too small for 16 bits may be dropped: it costs $g^2/K$ beside $g$. *Predictions:* blocks at most 92 iterations (60 %), coarse chain at most 95 (50 %). It would save another third of memory and traffic of the chains.
+
+*Outcome of the third run (4180137, 4180138):* blocks 89 iterations, coarse chain 89, both with the right answer and the usual error (0.025 and 0.026). *Predictions:* both right. (The time of the coarse chain, 126 ms, is that of plain loops on one thread and says nothing.) *Limits of all three runs:* one state. A harder one, `pair_on_113` at 1 730 nodes, should be tried before 16 bits are used.
 
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
