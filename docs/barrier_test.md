@@ -1950,3 +1950,12 @@ Three stretches of 1 300 steps out of H67 pass all four points (rms 1.13 to 1.16
 - **Memory:** 7.7 GB, with libraries 9.5. Extrapolated to 1 730 nodes hourly: about 63 GB with groups of 16 stores and 240 coarse vectors, so just within one card of 80 GB; groups of 256 stores would take some 200 GB for the blocks alone. Not measured.
 
 *Predictions.* Theory: product 20 to 60 times (18, just wrong), preconditioner 8 to 25 (7.3, just wrong), at least 10 in all (wrong), slowest part, memory and iterations right. Implementing session: product wrong, preconditioner 5 to 12 right, slowest part right, at least 10 (40 %) wrong, iterations right.
+
+### The solve on the levels alone as an option of the sampler (E80, X46; rule stated before the build, 2026-12-28)
+**Source.** Lemma 112 (theory/NEXT_EXPERIMENTS.md, X46): after the coarse start the residual in the steps' own coordinates is zero and stays so; the conjugate gradients can run on the levels, with two solves per step and iteration instead of three and no product with M. In theory's test (one round, 256 nodes × 3 h) 88 iterations as before and 5.2 s in place of 9.4 s, with the coarse chain's factors in single precision and one repair step at the end.
+
+**Build.** An option `levels` in `cg.jl`; everything else in the round stays, above all its test, which uses the true residual of the answer: the law does not depend on how exact the solve is. Today's solver stays and takes over where the option does not apply or does not finish.
+
+**Runs.** Pairs from the same saved states with the same random numbers, the two solvers in turn on one node: 40 nodes hourly (with `thin=6 kw=72`), 256 nodes daily and × 3 h (with and without `thin`), 1 730 nodes daily; at least 30 rounds each, 100 at 40 nodes.
+
+**Rule.** The option becomes the default of `stage_c.jl` where, at every size: mean iterations at most 5 % above today's; refused rounds at most 2 percentage points more, or within 2 standard errors; no round lost for want of an answer that today's solver finds; time per round at most 0.85 of today's. A size that misses only the time keeps today's solver. Beforehand the full test suite, and on small problems the same answer as today's solver within the tolerance. Running campaigns keep the code they started with.
