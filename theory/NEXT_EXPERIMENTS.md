@@ -1140,6 +1140,21 @@ $R_x=0$ holds after the coarse start that `solve!` makes. One product with $S$ n
 **Where the digits go** (theory/33 §33.5, Lemma 113, written after this outcome). The product on the levels is made *with* the step's factor, so the factor's error enters $S$ at first order; as a preconditioner it enters at second order. *Test* (`scripts/check_level_drift.jl`): the round that broke, solved with the recursion and directly, each as it is, with one further solve on what the first left in every product, and with the residual made of $f$ every 10 or 25 iterations with the direction kept; two runs each with noise changed by $10^{-13}$; errors against an answer 100 times more exact. In 48 steps the product against one with 256 bits. (A first run, 4180296, had a mistake in the further solve and was stopped; its round 1 shows no trouble for either form.)
 *Predictions, before the output for the bad round:* the further solve brings the direct form to at most 5 % more iterations than today's and an error below tol (70 %); the residual made of $f$ every 10 iterations does so too (60 %), every 25 (45 %); the product as it is wrong by more than $10^{-6}$ of its largest force in the worst step, with the further solve by less than $10^{-10}$ (60 %).
 
+*First outcome (jobs 4180320 and 4180433_3; the round that broke with the direct form, on its own chain; two runs each):*
+
+| today 91, 92 iterations, error 0.8 tol | iterations | error / tol | seconds for both |
+|---|---|---|---|
+| recursion (E80) | 97, 174 | 1.0, 3.5 | 19.3 |
+| direct | 171, 107 | 3.1, 1.5 | 19.8 |
+| recursion, a further solve | 96, 99 | 1.0, 1.1 | 16.7 |
+| direct, a further solve | 102, 129 | 1.3, 2.4 | 20.4 |
+| recursion, residual from $f$ every 10; 25 | 148, 400; 115, 137 | 3.3, 51; 1.8, 2.3 | 39.9; 18.3 |
+| a further solve and every 25 | 98, 98 | 1.1, 1.1 | 16.7 |
+
+On the chain of the recursion the same round shows no trouble in any form (94 or 95 iterations): it is the state, and both forms break on it. *The product:* wrong by $10^{-8}$ of the largest force in the worst of 48 steps, with a further solve by $4\cdot10^{-14}$; so Lemma 113 holds in the code. *Predictions:* direct with a further solve **wrong**; residual from $f$ **wrong**, it makes things worse; size of the product's error half right (smaller than I said; with the further solve right). **So the product is a part of the trouble and not the whole.**
+
+*Second suspicion, 12:01, before its run.* Today's solver carries the rooms $U$ of the limits and makes the residual of them in every iteration; its step length has the energy as a sum of squares. On the levels the residual itself is carried, and it holds pairs of large opposite forces at stiff ties, $+h$ at one step, $-h$ at the next. What a tie loses there by round-off stays as a net force on the common level, which costs almost nothing to move. *Form to test:* carry the own part $g$ and the flows $h$ apart, $b_t=g_t+h_t-h_{t-1}$, and take $z^\top b=\sum y_tg_t+(y_t-y_{t+1})h_t$ and $p^\top Sp=\sum\lambda p_t^2+(p_t-p_{t+1})h_t(p)$. No further solve. *Prediction:* on this state at most 95 iterations and an error of at most 1.0 tol in four of four runs (55 %), with the further solve 80 %.
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
