@@ -72,6 +72,28 @@ function weighted_centre(V::Centre, g, x, s, p; tol=0.3, dual=0.01, hot=10.0, mo
     return (; x, u, p, steps=most, ok=false, dual=left!())
 end
 
+"the mean product after a step of ap in s and ad in p"
+mean_product(s, ds, ap, p, dp, ad) = sum(a -> (s[a] + ap * ds[a]) * (p[a] + ad * dp[a]), eachindex(s)) / length(s)
+"""
+The way to the plain centre (all weights 1) from far (theory, X47): the products s p start at the size the costs ask for, the 90 % quantile of |c| / |A|'(1/s), and every step aims at mu = max(1, sigma * mean product), sigma = (mean product after the longest
+pure Newton step / mean product now)^3, with the second-order correction of that step cut at 10 mu (Mehrotra). Two solves with one matrix per step, as `weighted_centre`, which takes over once the aim is 1: the same centre, in about a third of the steps.
+"""
+function plain_centre(V::Centre, x, s; tol=0.3, dual=0.01, most=600, show=(_...) -> nothing)
+    pl = plan(V); nt = V.n; m, n = length(s), length(x); x, s = copy(x), copy(s); u, e, dx, D, e_ = zeros(m), zeros(m), zeros(n), zeros(n), zeros(n); B1 = absolute(V.B)
+    u_!() = (rows!(u, V.B, x, nt); u .+= pl.a0); u_!(); p = 1 ./ s; columns!(D, B1, p, nt); left!() = (columns!(e_, V.B, p, nt); columns!(D, B1, p, nt); maximum(j -> abs(pl.bc[j] - e_[j]) / (abs(pl.bc[j]) + D[j]), 1:n))
+    long(v, dv, f) = min(1.0, f / max(1e-9, maximum(a -> -dv[a] / v[a], 1:m))); size_ = [abs(pl.bc[j]) / D[j] for j in 1:n if pl.bc[j] != 0]; isempty(size_) || (p .*= max(1.0, sort!(size_)[ceil(Int, 0.9length(size_))]))
+    for step in 1:most
+        columns!(e_, V.B, p, nt); rd = pl.bc .- e_; rp = u .- s; h = p ./ s; matrix!(V, h); now = dot(s, p) / m
+        function direction(tc)
+            e .= tc ./ s .- h .* rp; columns!(dx, V.B, e, nt); y = solve(V, dx .- rd); ds = zeros(m); rows!(ds, V.B, y, nt); ds .+= rp; return y, ds, (tc .- p .* ds) ./ s
+        end
+        d = direction(.-s .* p); aim = mean_product(s, d[2], long(s, d[2], 1.0), p, d[3], long(p, d[3], 1.0)); mu = max(1.0, clamp((aim / now)^3, 1e-3, 1.0) * now)
+        d = direction(mu .- s .* p .- clamp.(d[2] .* d[3], -10mu, 10mu)); ap, ad = long(s, d[2], 0.95), long(p, d[3], 0.95); x .+= ap .* d[1]; s .+= ap .* d[2]; p .+= ad .* d[3]; u_!(); show(step, (; x, u, s, p, ap, ad, dual=left!()))
+        mu == 1 || continue; y = weighted_centre(V, ones(m), x, s, p; tol, dual, most=most - step, show=(i, z) -> show(step + i, z)); return (; y.x, y.u, y.p, steps=step + y.steps, y.ok, y.dual)
+    end
+    return (; x, u, p, steps=most, ok=false, dual=left!())
+end
+
 """
 The leverages at distances u. probes: the mean over so many random solves of (U^-1 A delta)^2, delta = (A'U^-2 A)^-1 A'U^-1 z, z normal; its expectation is sigma. probes = 0: exact,
 one solve per limit (small systems). e > 0: one step of the equation w = w^e / u^2 a'M^-1 a, M = A'diag(w^e / u^2) A, from the weights w (theory/29 §29.8: Lewis weights, between the
@@ -94,7 +116,7 @@ Returns (; x, u, p, w, plain, steps per pass, change of the weights in the last 
 """
 function volumetric(V::Centring, x; passes=8, probes=8, geo=3, e=0.0, tol=0.3, dual=0.01, seed=1, low=1e-3, most=600, step=(_...) -> nothing, show=(_...) -> nothing)
     pl = V.C.pl; m = length(pl.a0); s = zeros(m); rows!(s, V.B, x, V.n); s .+= pl.a0; all(>(0), s) || error("volumetric: the start is not inside")
-    off(w) = (w[.!V.on] .= 1e-9; w); w = off(ones(m)); y = plain = weighted_centre(V, w, x, s, w ./ s; tol, dual, most, show=step); y.ok || error("the plain centre was not reached: $(y.steps) steps"); steps = [y.steps]; change = zeros(m); show(0, y, w, change)
+    off(w) = (w[.!V.on] .= 1e-9; w); w = off(ones(m)); y = plain = all(V.on) ? plain_centre(V, x, s; tol, dual, most, show=step) : weighted_centre(V, w, x, s, w ./ s; tol, dual, most, show=step); y.ok || error("the plain centre was not reached: $(y.steps) steps"); steps = [y.steps]; change = zeros(m); show(0, y, w, change)
     for i in 1:passes
         new = off(max.(leverages(V, y.u, w; e, probes, key=i, seed), low)); old = w; w = i == 1 ? new : i <= geo ? sqrt.(w .* new) : w .+ (new .- w) ./ (i - geo); change = w .- old
         y = weighted_centre(V, w, y.x, y.u, y.p; tol, dual, most, show=step); push!(steps, y.steps); y.ok || error("pass $i: no centre after $(y.steps) steps"); show(i, y, w, change)

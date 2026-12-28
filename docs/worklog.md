@@ -16,6 +16,8 @@ concrete next steps. Update it at the end of every work session.
 - E81, G2: the whole round on the card, 1.1 s at 256 nodes × 3 h, 0.44 s at 40 nodes hourly; same decisions as the CPU from the same numbers.
 - H87 ended after the 200 steps allowed for the plain centre; H87b with 600 and progress in the log.
 - E80: only the coarse chain in single precision broke rounds at 40 nodes hourly (theory session); in double the solve holds.
+- E80, second build: the coarse chain of `levels` in the difference form (`DiffRing`), matrices in single, vectors in double; second pairs with new seeds submitted.
+- The plain centre is searched with a falling aim (`plain_centre` in `volumetric.jl`; theory, X47): 20 instead of 51 steps at 40 nodes daily; theory measured 59 instead of 180 at 1 730 daily. Same centre within the tolerance.
 
 ## 2026-12-27 (login01): hourly steps
 - H71: 40 nodes × 8 760 hours mixes from two starts; 1.28 ± 0.12 times the rounds of daily steps. X39 start A (256 nodes × 3 h, 64 zones) done in 8.4 h without a lost round; start B running.

@@ -133,16 +133,16 @@ struct Ring{F<:AbstractFloat}
     D::Array{F,3}; E::Array{F,3}                          # D: diagonal blocks, then their factors U; E[:, :, p]: from p to the next block of the ring as it stands, for a block that is gone U'^-1 times it
     F::Array{F,3}                                         # for a block that is gone: U'^-1 (block to the one before)
     R::Matrix{F}; scale::Matrix{F}; v::Matrix{F}; low::Vector{Float64}      # R: factor of the rest; low: smallest pivot of every block
-    sums::Bool; W::Array{F,3}                             # W: U'^-1 g_p of the blocks that go in a round (sums only)
+    sums::Bool; W::Array{F,3}                             # W: U'^-1 g_p of the blocks that go in a round (sums only); of all blocks if it has room for T, for `differences`
 end
-const DenseRing = Ring{Float64}                           # what is factored; in single precision there is only a copy of the factors, for solves (`single`)
-function DenseRing(b, T; sums=false)
+const DenseRing = Ring{Float64}
+function DenseRing(b, T; sums=false, all=false)
     T >= 5 || error("a dense ring needs at least 5 steps"); ring = collect(1:T); rounds, keep = Vector{NTuple{3,Int}}[], Vector{NTuple{3,Int}}[]
     while length(ring) > (sums ? 1 : 4)
         n = length(ring); push!(rounds, [(ring[i], ring[i-1], ring[mod1(i + 1, n)]) for i in 2:2:n])
         push!(keep, [(ring[i], i == 1 ? (iseven(n) ? ring[n] : 0) : ring[i-1], i == n ? 0 : ring[i+1]) for i in 1:2:n]); ring = ring[1:2:n]
     end
-    m = sums ? 0 : length(ring) * b; z() = zeros(b, b, T); return DenseRing(b, T, rounds, keep, ring, z(), z(), z(), zeros(m, m), zeros(b, T), zeros(b, T), zeros(T), sums, zeros(b, b, sums ? T ÷ 2 : 0))
+    m = sums ? 0 : length(ring) * b; z() = zeros(b, b, T); return DenseRing(b, T, rounds, keep, ring, z(), z(), z(), zeros(m, m), zeros(b, T), zeros(b, T), zeros(T), sums, zeros(b, b, sums ? (all ? T : T ÷ 2) : 0))
 end
 """
 D: diagonal blocks, E[:, :, t]: block (t, t+1), both set by the caller; both triangles of D. nt: tasks. Returns the number of blocks whose pivots fell below 1e-10 of the unit diagonal: digits are lost there, and a
@@ -168,7 +168,7 @@ function factor!(A::DenseRing, nt)
     chol!(R, A.rest[1]); return count(bad)
 end
 function factor_sums!(A::DenseRing, nt)
-    b, T = A.b, A.T; each(f, L) = run_chunks((i, _) -> f(i, L[i]), min(nt, length(L)), length(L)); bad = zeros(Bool, T)
+    b, T = A.b, A.T; each(f, L) = run_chunks((i, _) -> f(i, L[i]), min(nt, length(L)), length(L)); bad = zeros(Bool, T); slot(i, p) = size(A.W, 3) == T ? p : i
     function chol!(U, t)                                   # both triangles of U; then upper with U'U = U, from the matrix scaled to unit diagonal
         s = [sqrt(max(abs(U[i, i]), 1e-300)) for i in 1:b]; @inbounds for j in 1:b, i in 1:j; U[i, j] /= s[i] * s[j]; end; d = copy(U); _, info = LAPACK.potrf!('U', U); more = 1e-14
         while info != 0; more < 1e9 || error("a block of the ring is not positive definite"); U .= d; for i in 1:b; U[i, i] += more; end; _, info = LAPACK.potrf!('U', U); bad[t] = true; more *= 100; end
@@ -177,21 +177,58 @@ function factor_sums!(A::DenseRing, nt)
     fill!(A.scale, 1.0)
     for (gone, keep) in zip(A.rounds, A.keep)
         each(gone) do i, (p, l, r)
-            U, X, Y, W, Kl = view(A.D, :, :, p), view(A.F, :, :, p), view(A.E, :, :, p), view(A.W, :, :, i), view(A.E, :, :, l); W .= U; X .= Kl'      # W: g_p
+            U, X, Y, W, Kl = view(A.D, :, :, p), view(A.F, :, :, p), view(A.E, :, :, p), view(A.W, :, :, slot(i, p)), view(A.E, :, :, l); W .= U; X .= Kl'      # W: g_p
             @inbounds for j in 1:b, q in 1:j; U[q, j] = (W[q, j] + W[j, q] + Y[q, j] + Y[j, q] + X[q, j] + X[j, q]) / 2; end; chol!(U, p)
             for Q in (X, Y, W); BLAS.trsm!('L', 'U', 'T', 'N', 1.0, U, Q); end; mul!(Kl, X', Y)
         end
         at = Dict(q[1] => i for (i, q) in enumerate(gone)); each(keep) do _, (k, before, after); g = view(A.D, :, :, k)
-            before == 0 || mul!(g, view(A.E, :, :, before)', view(A.W, :, :, at[before]), 1.0, 1.0); after == 0 || mul!(g, view(A.F, :, :, after)', view(A.W, :, :, at[after]), 1.0, 1.0); end
+            before == 0 || mul!(g, view(A.E, :, :, before)', view(A.W, :, :, slot(at[before], before)), 1.0, 1.0); after == 0 || mul!(g, view(A.F, :, :, after)', view(A.W, :, :, slot(at[after], after)), 1.0, 1.0); end
     end
     z = A.rest[1]; Z = view(A.D, :, :, z); dz = diag(Z); for j in 1:b, i in 1:j-1; Z[i, j] = dz[i] < dz[j] ? Z[j, i] : Z[i, j]; end      # symmetric but for round-off, which is smaller in the column of the softer store. Names of their own: those of the closures would be shared by all tasks
     chol!(Z, z); return count(bad)
 end
-"the factors of A in single precision, half the traffic of a solve; in the memory of `old` if that has the size"
-function single(old::Union{Nothing,Ring{Float32}}, A::DenseRing, nt)
-    b, T = A.b, A.T; z(k...) = zeros(Float32, k...); B = old !== nothing && (old.b, old.T, old.sums) == (b, T, A.sums) ? old : Ring{Float32}(b, T, A.rounds, A.keep, A.rest, z(b, b, T), z(b, b, T), z(b, b, T), z(size(A.R)...), z(b, T), z(b, T), A.low, A.sums, z(0, 0, 0))
-    run_chunks(min(nt, T), T) do t, _; for (X, Y) in ((B.D, A.D), (B.E, A.E), (B.F, A.F)); @inbounds @simd for i in b^2*(t-1)+1:b^2*t; X[i] = Y[i]; end; end; end
-    B.R .= A.R; B.scale .= A.scale; return B
+"""
+A factored chain with row sums in the difference form (theory/33 par. 33.4): matrices in single precision, half the traffic of a solve, vectors in double. With everything in single a level c that all share is wrong by 6e-8 c from one step to the next, and at a
+stiff tie that costs far more than the level itself: rounds at hourly steps then took several times the iterations (E80). Here a block that goes takes the level of the neighbour it is tied to more stiffly, store by store (S: `left`), and only small changes on top come from the matrices:
+c_p = S c_l + (1 - S) c_r + B (c_l - c_r) - G (S c_l + (1 - S) c_r) + H f_p, with H = (g_p + K_p + K_l')^-1, G = H g_p, B = H K_l' (1 - S) - H K_p S. Solved without triangular solves.
+"""
+struct DiffRing
+    b::Int; T::Int; rounds::Vector{Vector{NTuple{3,Int}}}; keep::Vector{Vector{NTuple{3,Int}}}; last::Int
+    B::Array{Float32,3}; G::Array{Float32,3}; H::Array{Float32,3}; left::Matrix{Bool}; v::Matrix{Float64}; tl::Matrix{Float64}; tr::Matrix{Float64}      # tl, tr: what a block that goes hands to its neighbours
+end
+"the difference form of A, whose W has room for all steps, from its factors; in the memory of `old` if that has the size"
+function differences(old::Union{Nothing,DiffRing}, A::DenseRing, nt)
+    b, T = A.b, A.T; A.sums && size(A.W, 3) == T || error("differences: a ring with row sums that keeps all of W"); z() = zeros(Float32, b, b, T); y() = zeros(b, T)
+    X = old !== nothing && (old.b, old.T) == (b, T) ? old : DiffRing(b, T, A.rounds, A.keep, A.rest[1], z(), z(), z(), zeros(Bool, b, T), y(), y(), y())
+    function inverse!(p, Q)                                # H from the factor U of its inverse
+        U = view(A.D, :, :, p); @inbounds for j in 1:b, i in 1:j; Q[i, j] = U[i, j]; end; LAPACK.potri!('U', Q); @inbounds for j in 1:b, i in 1:j; X.H[i, j, p] = X.H[j, i, p] = Q[i, j]; end
+    end
+    tie(U, Q, j) = (e = 0.0; @inbounds @simd for i in 1:j; e += U[i, j] * Q[i, j]; end; e)      # diagonal of U'Q, Q = U'^-1 K: of K itself
+    for gone in A.rounds; n = min(nt, length(gone)); work = [zeros(b, b) for _ in 1:n]; run_free((i, w) -> begin
+            p = gone[i][1]; U = view(A.D, :, :, p); Q = work[w]; inverse!(p, Q); Kl, Kp = view(A.F, :, :, p), view(A.E, :, :, p); for j in 1:b; X.left[j, p] = tie(U, Kl, j) >= tie(U, Kp, j); end
+            Q .= view(A.W, :, :, p); BLAS.trsm!('L', 'U', 'N', 'N', 1.0, U, Q); @inbounds @simd for q in 1:b^2; X.G[q+b^2*(p-1)] = Q[q]; end
+            @inbounds for j in 1:b; if X.left[j, p]; for i in 1:b; Q[i, j] = -Kp[i, j]; end; else; for i in 1:b; Q[i, j] = Kl[i, j]; end; end; end; BLAS.trsm!('L', 'U', 'N', 'N', 1.0, U, Q); @inbounds @simd for q in 1:b^2; X.B[q+b^2*(p-1)] = Q[q]; end
+        end, n, length(gone)); end
+    inverse!(X.last, zeros(b, b)); return X
+end
+@inline times!(y, A, p, x, s) = @inbounds for j in eachindex(x); e = s * x[j]; @simd ivdep for i in eachindex(y); y[i] += A[i, j, p] * e; end; end
+@inline times_t!(y, A, p, x, s) = @inbounds for j in eachindex(y); e = 0.0; @simd for i in eachindex(x); e += A[i, j, p] * x[i]; end; y[j] += s * e; end
+keeps_all(A) = A !== nothing && A.sums && size(A.W, 3) == A.T
+function solve!(X::DiffRing, nt)
+    (; b, v, tl, tr, left) = X; each(f, L) = run_free((i, _) -> f(L[i]), min(nt, length(L)), length(L))
+    for (gone, keep) in zip(X.rounds, X.keep)
+        each(gone) do (p, _, _)
+            c, l, r = view(v, :, p), view(tl, :, p), view(tr, :, p); fill!(l, 0.0); fill!(r, 0.0); times_t!(l, X.B, p, c, 1.0); times_t!(r, X.G, p, c, -1.0)
+            @inbounds for i in 1:b; w, e = l[i], c[i] + r[i]; l[i] = left[i, p] ? w + e : w; r[i] = left[i, p] ? -w : e - w; end
+        end
+        each(keep) do (k, before, after); before == 0 || (@inbounds @simd for i in 1:b; v[i, k] += tr[i, before]; end); after == 0 || (@inbounds @simd for i in 1:b; v[i, k] += tl[i, after]; end); end
+    end
+    y = zeros(b); times!(y, X.H, X.last, view(v, :, X.last), 1.0); v[:, X.last] .= y
+    for gone in Iterators.reverse(X.rounds); each(gone) do (p, l, r)
+        w, d = view(tl, :, p), view(tr, :, p); fill!(w, 0.0); times!(w, X.H, p, view(v, :, p), 1.0); @inbounds for i in 1:b; d[i] = v[i, l] - v[i, r]; end; times!(w, X.B, p, d, 1.0)
+        @inbounds for i in 1:b; d[i] = left[i, p] ? v[i, l] : v[i, r]; end; times!(w, X.G, p, d, -1.0); @inbounds for i in 1:b; v[i, p] = d[i] + w[i]; end
+    end; end
+    return v
 end
 "A.v (store, step) <- the solution, for all rings As side by side (the blocks that go in one round do not depend on b)"
 function solve!(As::Vector{Ring{F}}, nt) where F
@@ -307,7 +344,7 @@ end
 # sums: the blocks' `DenseRing`s carry row sums, see there. zsums: the coarse chain is a `DenseRing` with row sums, however few its labels (split only). forces: its energies as changes of the limits that the labels ask for times the forces that are left on them, (gZ)'W U, in place of U'W U: gZ has a few numbers per label. The round-off is that
 # of (gZ)'W (gZ) and the error of the steps' answers; a step where either is above what `allowed` says for some label has the full products
 # split, few, wide: labels of the coarse space per block and zone (`split_labels`); the chain of so many labels or more is a `DenseRing`
-function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int), tiny=false, soft=false, split=false, few=16, wide=WIDE, sums=false, zsums=false, forces=false, more=Vector{Tuple{Int,Float64}}[])
+function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int), tiny=false, soft=false, split=false, few=16, wide=WIDE, sums=false, zsums=false, forces=false, all=false, more=Vector{Tuple{Int,Float64}}[])
     split && zones == 0 && error("split: zones > 0"); zsums && !split && error("zsums: split = true"); forces && !zsums && error("forces: zsums = true"); lp = C.loc.lp; st = lp.step; m0 = length(st.a0); ns = length(sys.lines); nodes = sort(unique(S.node for S in sys.lines)); parts = [[i] for i in eachindex(nodes)]
     if region isa Int && region > 1 || zones > 0
         o = sortperm(lp.pl.lperm[1:m0]); A = permutedims(SparseMatrixCSC(lp.nx, m0, copy(st.Ap), copy(st.Ai), copy(st.Av))); _, _, hop = step_graph(A[o, :], sys.kind[lp.pl.lperm[o]]); region isa Int && region > 1 && (parts = region >= length(nodes) ? [eachindex(nodes)] : clusters(float(hop[nodes, nodes]), region))
@@ -324,7 +361,7 @@ function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int),
         split ? (zone = split_labels([i for (i, l) in enumerate(lists) for _ in l], zone, few)) : 2maximum(zone) <= ns || error("zones: at least two stores per zone"); k = maximum(zone); wheel = split && (zsums || k >= wide) && lp.T >= 5
         J = wheel ? hollow(k) : haskey(trees, k) && !full(k) ? trees[k] : TimeTree(k, lp.T); nl = wheel ? 0 : length(J.S.Li); l = length(J.t); a(d...) = zeros(d..., lp.T); b(d...) = split ? zeros(0, 0, 0) : a(d...)
         coarse = Coarse(k, zone, J, a(ns), a(ns), b(ns, k), b(ns, k), wheel ? zeros(0, 0, 0) : a(k, 3k), zeros(nl), zeros(Bool, l), zeros(l), zeros(l), wheel ? NOTHING : a(k), a(ns), a(ns), a(k), [0, 0, 0], zeros(2),
-                        wheel ? DenseRing(k, lp.T; sums=zsums) : nothing, split ? a(ns) : NOTHING, split ? sort!(unique(x for G in Iterators.flatten((g, more)) for (x, _) in G if x <= m0)) : Int[], Ref(NOTHING), forces ? sort!([(a, u) for (a, u) in limit_users(g[stores])]; by=first) : Tuple{Int,Vector{Tuple{Int,Float64}}}[])
+                        wheel ? DenseRing(k, lp.T; sums=zsums, all) : nothing, split ? a(ns) : NOTHING, split ? sort!(unique(x for G in Iterators.flatten((g, more)) for (x, _) in G if x <= m0)) : Int[], Ref(NOTHING), forces ? sort!([(a, u) for (a, u) in limit_users(g[stores])]; by=first) : Tuple{Int,Vector{Tuple{Int,Float64}}}[])
     end
     like === nothing || return Cheap(lp, stores, g[stores], regions, shared, rows, packs, like.c, like.V, like.Z, like.twice, like.Y, like.spare, zeros(Int, 4), zeros(3), coarse, like.tiny, like.soft, Ref(0.0), more)
     return Cheap(lp, stores, g[stores], regions, shared, rows, packs, zeros(ns, lp.T), [zeros(NB, lp.nx) for _ in 1:C.ntask], [zeros(lp.mx, 0) for _ in 1:C.ntask], [(l = length(st.S.Li); Tuple(fill(Twice(0.0), k) for k in (l, l, lp.nx))) for _ in 1:C.ntask], [NOTHING for _ in 1:lp.T], Matrix{Float64}[], zeros(Int, 4), zeros(3), coarse, Union{Nothing,Tiny}[nothing for _ in 1:(tiny ? lp.T : 0)], soft, Ref(0.0), more)
@@ -957,7 +994,7 @@ mutable struct Levels
     b::Matrix{Float64}; y::Matrix{Float64}; Sy::Matrix{Float64}; w::Matrix{Float64}; Sw::Matrix{Float64}      # residual; its preconditioned form and S times it; the coarse chain's part of both
     p::Matrix{Float64}; Sp::Matrix{Float64}; l::Matrix{Float64}; h::Matrix{Float64}; lam::Matrix{Float64}      # direction and S times it; the answer; F_t (y_t - y_(t+1)); energy of the own level limits
     part::Vector{Float64}; on::Vector{Int}                # sums per step; the limits of a step that stores and coordinates share
-    ring::Union{Nothing,Ring{Float32}}                    # the coarse chain's factors in single precision, made at the first solve
+    ring::Union{Nothing,DiffRing}                         # the coarse chain in the difference form, made at the first solve; nothing: no such chain, or one without row sums (then its factors in double)
     again::Int; more::Int; falls::Dict{Symbol,Int}; why::Symbol      # further starts from f and repair steps after the first in all; rounds left to `solve!` by the reason (:most iterations, :lost digits, :off the true residual, :number not finite); the last round's, :none: finished
     error::Float64; time::Vector{Float64}                 # squared error z.R / c that the last repair step saw; seconds of this round: blocks, coarse chain, products with S, vectors, start and end
 end
@@ -979,7 +1016,7 @@ mutable struct CG
 end
 function CG(C::Chain, W, sys; tol=1.0, region=1, most=400, lag=3, fixed=0, zones=0, dense=48, tiny=false, soft=false, split=false, few=16, wide=WIDE, anew=0, sums=false, zsums=false, forces=false, levels=false)
     n, m = length(C.x), length(C.u); nw = length(W.a); z(k) = zeros(k)
-    C.loc isa Local || error("CG: a chain on a LocalPlan with followers anywhere"); K = Cheap(C, sys, region; zones, dense, tiny, soft, split, few, wide, sums, zsums, forces)
+    C.loc isa Local || error("CG: a chain on a LocalPlan with followers anywhere"); K = Cheap(C, sys, region; zones, dense, tiny, soft, split, few, wide, sums, zsums, forces, all=levels)
     return CG(K, C.pl, C.pl.year, tol, most, lag, fixed, copy(C.x), z(m + nw), z(m + nw), z(m + nw), z(m + nw), z(n), z(n), z(n), z(n), z(nw), z(nw),
               zeros(nw == 0 ? 0 : length(sys.lines), nw == 0 ? 0 : C.loc.lp.T), Float64[], 0, 0, zeros(4), anew, 0, levels ? Levels(K) : nothing)
 end
@@ -1062,7 +1099,7 @@ const AGAIN = 3; const REPAIRS = 3                        # further starts of `s
 """
 The solve on the levels alone (theory/NEXT_EXPERIMENTS.md, X46, Lemma 112). With H exact in the steps a residual of 0 in the steps' own coordinates stays 0, and the conjugate gradients on M are those on S = E - G'H^-1 G,
 z = y + Q (b - S y), y the blocks' answer, Q the coarse chain's. S z = S y + S (z - y) is made on the way: two solves per step and iteration in place of three (without a coarse chain one), no product with M.
-What a start leaves in the steps' coordinates goes into the answer first (x = H^-1 R). The coarse chain's factors are in single precision, which changes Q alone. The dispatch follows once at the end.
+What a start leaves in the steps' coordinates goes into the answer first (x = H^-1 R). The coarse chain with row sums is solved in the difference form (`DiffRing`), which changes Q by round-off alone. The dispatch follows once at the end.
 Nothing in the iterations sees M itself: where rooms are tiny their residual parts from the true one. So at the stop U and R are made of f, and a step with the whole preconditioner and the best length repairs f; its z.R / c is
 the squared error (norm of M, if P = M) before it. Above tol^2: another such step, at most REPAIRS in all. If none saw less, or z.R was not positive in the iterations: again from this f, at most AGAIN times. At the end U, e and R are those of f, as `solve!` leaves them. Reads what `solve!` reads:
 no x, no u. Returns :none, or the reason why it did not finish.
@@ -1071,13 +1108,13 @@ function solve_levels!(S::CG, L::Levels, C::Chain, W, k, kap)
     K = S.P; B = K.coarse; lp = K.lp; T = lp.T; ns = length(K.stores); nt = min(C.ntask, T); c = 1 + 1 / kap; f, R, z, x = S.f, S.R, S.z, S.p; gains = empty!(S.gains); n = length(f); nx = lp.nx * T; b, y, lam = L.b, L.y, L.lam; tol2 = S.tol^2
     lv(q, t) = @inbounds level_at(lp, K.stores[q], t); fill!(L.time, 0.0); t0 = time_ns(); took(j, i) = (now = time_ns(); dt = 1e-9 * (now - t0); L.time[j] += dt; S.time[i] += dt; t0 = now; nothing)      # j: place in L.time, i: in S.time
     f .= 2 .* S.ref; fresh!(S, C, W, k, kap); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; a = limit_at(lp, K.stores[q], t); lam[q, t] = C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]; end; end; took(5, 2)
-    if B !== nothing; precondition!(z, K, C, R; start=true); add!(f, 1 / c, z, C.ntask); B.ring === nothing || (L.ring = single(L.ring, B.ring, C.ntask)); took(5, 3); fresh!(S, C, W, k, kap); took(5, 2); end
+    if B !== nothing; precondition!(z, K, C, R; start=true); add!(f, 1 / c, z, C.ntask); keeps_all(B.ring) && (L.ring = differences(L.ring, B.ring, C.ntask)); took(5, 3); fresh!(S, C, W, k, kap); took(5, 2); end
     for go in 0:AGAIN
         go > 0 && (L.again += 1); steps_first!(x, K, C, R); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; b[q, t] = R[lv(q, t)] - K.c[q, t] + K.c[q, t == 1 ? T : t - 1]; L.l[q, t] = 0.0; end; end; took(5, 3)
         rz = 0.0; base = length(gains); why = :none
         while true
             block_answers!((q, t, v) -> (@inbounds y[q, t] = v), (q, t) -> (@inbounds b[q, t]), K, C); took(1, 3); times_S!(L.Sy, y, L, S, C); took(3, 2)
-            B === nothing || (coarse_answer!(L.w, B, B.ring === nothing ? nothing : L.ring, C, b, L.Sy); took(2, 3); times_S!(L.Sw, L.w, L, S, C); took(3, 2))
+            B === nothing || (coarse_answer!(L.w, B, L.ring === nothing ? B.ring : L.ring, C, b, L.Sy); took(2, 3); times_S!(L.Sw, L.w, L, S, C); took(3, 2))
             new = join!(L, B !== nothing, nt) / c; new == 0 && break; isfinite(new) || (why = :number; break); new > 0 || (why = :lost; break)
             al = new / turn!(L, rz == 0 ? 0.0 : new / rz, nt); rz = new; isfinite(al) || (why = :number; break); al > 0 || (why = :lost; break)
             push!(gains, al * rz); advance!(L, al, c * al, nt); took(4, 2); l = length(gains) - base
@@ -1098,7 +1135,7 @@ add!(f, a, z, nt) = pieces(nt) do i; @inbounds @simd for j in piece(length(f), i
 function times_S!(Sv, v, L::Levels, S::CG, C::Chain)
     h, lam = L.h, L.lam; T = size(v, 2); stiffness!(h, L.on, v, S.walls, S.P, C); run_chunks(min(C.ntask, T), T) do t, _; s = t == 1 ? T : t - 1; @inbounds @simd for q in axes(v, 1); Sv[q, t] = lam[q, t] * v[q, t] + h[q, t] - h[q, s]; end; end
 end
-"w <- Q (b - Sy), Q = Z E^-1 Z'; the sums in double precision. ring: the factors in single precision, nothing: by the tree"
+"w <- Q (b - Sy), Q = Z E^-1 Z'; the sums in double precision. ring: a `DiffRing` or a ring's factors, nothing: by the tree"
 function coarse_answer!(w, B::Coarse, ring, C::Chain, b, Sy)
     T = size(w, 2); nt = min(C.ntask, T); t0 = time_ns()
     run_chunks(nt, T) do t, _
