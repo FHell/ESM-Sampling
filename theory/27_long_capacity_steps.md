@@ -9,7 +9,7 @@
 - **What limits the step is a wall of the capacities' own law:** where supply stops covering the peak, the cost rises steeply. Steps of 0.4 widths run into it and heat the chain (mean off by more than a spread), *without a single refusal*. At 0.2 the means are off by up to 0.1 spreads on one node and about 0.4 for the total cost of the network, at 0.1 by nothing visible and about 0.1.
 - **Free alarm:** the mean squared velocity must be 1 (or a little less, §27.3). It was 1.1 to 2.9 wherever the result was clearly wrong. *On large grids look at it per capacity too: a dozen hot ones among 1 344 raise the mean only to 1.12 and shift sums by up to 1.8 spreads (§27.11).*
 - **On the real 40 nodes** step, prices and all sums come out right, but single gas units are exchanged between nodes too slowly: only their *sum* is held firmly. The sum needs a width of its own (§27.10; tested on a surrogate, not yet on the real grid).
-- **Why sums of capacities are stiff, and what to do on a new grid** (§27.11, not refereed): without voltage law and losses more of one capacity never raises the value of another (Theorem 105), so the stiffest direction is always a sum and gets stiffer with the grid. The curvature is a shared part that hardly changes over the law plus $\nu_i/\kappa_i^2$ (confirmed on fresh states of the real runs). The solver's centre alone gives the stiff direction (overlap 0.96) and most widths within a factor of 2, without a learning run. *On a model law from the centre the number of steps does not grow from 40 to 256 nodes* (90 % of the capacities: 28 and 28 steps), with one stiff direction, if $k/\beta_\kappa$ is the same; colder capacities run hot. The stiff frequencies grow about like the root of the number of capacities, so larger grids will need several such directions. At 256 nodes a few wide wind units also need shorter widths; the mean squared velocity does not show them, the one per capacity does (last correction in §27.11).
+- **Why sums of capacities are stiff, and what to do on a new grid** (§27.11, not refereed): without voltage law and losses more of one capacity never raises the value of another (Theorem 105), so the stiffest direction is always a sum and gets stiffer with the grid. The curvature is a shared part that hardly changes over the law plus $\nu_i/\kappa_i^2$ (confirmed on fresh states of the real runs). The solver's centre alone gives the stiff direction (overlap 0.985 with the real run at 40 nodes) and the widths (98 % within a factor of 1.5), without a learning run, once the cost a unit does not earn is counted (last section). *On a model law from the centre the number of steps does not grow from 40 to 256 nodes* (90 % of the capacities: 16 and 19 steps), with one stiff direction, if $k/\beta_\kappa$ is the same; colder capacities run hot. 1 730 nodes are open: the stiff frequencies grow, and more directions alone did not help.
 - An accept test does not repair long steps: at 0.2 it costs more than it gains, at 0.4 the chain sticks.
 
 ## 27.1 The step
@@ -320,6 +320,8 @@ A fit learned from one run explained nothing of the other (§27.10); this one co
 (against the spreads seen in H67 instead of the widths it used: 77 %, 84 %, overlap 0.974 for $f=1$.) Right: overlap and $\rho$ for $f=0.22$, overlap and widths for $f=1$. Wrong: widths for $f=0.22$. *So the factor nobody has to learn is the better one here:* it is too stiff in $P$ and so makes up for the exchanges that the model law allows and the real one does not. *Weak point:* wind on land comes out nearly three times too wide; such widths would heat the chain. **Recipe for a new grid:** widths and direction from the centre with $f=1$, the first 100 steps with $\epsilon=0.05$, then new widths and direction from the chain's own record as in H62 and H67. The mean squared velocity (1) tells if a width is too large. Cost: one solve per capacity (40 nodes 3 min, 256 nodes about 3 h on 16 cores), no run.
 
 ### 256 nodes
+*The curvature table stands. The runs on the model law in this section and its correction used a law with a missing cost term; their numbers are replaced by the last section.*
+
 Computed 2026-12-27, 23:30, in eight parts of 168 columns (`part=i/8`, 40 min each; the first try in one piece grew too slow and was stopped). 1 344 capacities, 836 away from their bounds, same relative coldness as the 40 nodes ($n/\beta=1.5$ % of the cost). In brackets the 40 nodes.
 
 | | $H$ alone, away from bounds | $rH$ + own walls, $r=10^{-3}$, all |
@@ -376,3 +378,37 @@ Computed 2026-12-27, 23:30, in eight parts of 168 columns (`part=i/8`, 40 min ea
 - "No growth from 40 to 256 nodes" holds with these widths for the typical capacity and the 90 % quantile (at equal $\epsilon$: 13 and 22 against 11 and 20), *not* for the sums of wind.
 
 *Predictions for the restarted real run* (H85, submitted 00:16; corrected widths, $\epsilon=0.07$; committed 00:13 as c649811. The run with the first widths, H84, was stopped at step 7 and nothing judged, so the predictions above for it are void): no capacity above 3 in squared velocity after step 200 (65 %); mean below 1.05 (75 %); 90 % quantile of the times of $\log\kappa$ 25 to 60 steps (65 %); sums of wind slower than 60 steps (55 %).
+
+### The missing cost term (2026-12-28, 02:15): replaces the numbers of "256 nodes" and of the correction above
+**The fault.** The model law took the slope of $\log Z-\beta K$ as zero at the centre $\kappa_0$. But at the centre the capacity's own walls help to balance it:
+$$\beta K_i-s_i(\kappa_0)=\frac1{\kappa_{0i}}-\frac1{\bar\kappa_i-\kappa_{0i}}=:n_i .$$
+For a unit that earns its cost, $n_i$ is small. A unit that does not is held by its lower wall alone, $n_i\approx\beta K_i$; its true law is an exponential with mean $w_i=1/(r\beta K_i)$, and the model made it wide. Found by the measuring session's run H85: the pull on five onshore units was constant at $-\sigma_i/w_i$. The share of its cost a unit earns, from the centre against H85's records: 0.009 and 0.011, 0.033 and 0.034, 0.050 and 0.051, 0.039 and 0.038, 0.035 and 0.034. *Remedy:* the term $-r\,n_i\kappa_i$ in the model law (`check_capacity_step.py`, now the default in the modes `directions` and `widths`; `net=no` gives the old law). No run and no unit type needed.
+
+**Test against the real 40-node run** (H67; model widths over real spreads):
+
+| | within 1.5 | within 2 | median: H2, battery, gas | wind at sea, on land, solar | direction's overlap |
+|---|---|---|---|---|---|
+| without the term | 77 % | 84 % | 0.99, 0.94, 1.00 | 1.23, **2.60**, 1.01 | 0.975 |
+| **with it** | **98 %** | **100 %** | 1.01, 0.95, 0.95 | 0.96, 1.01, 0.92 | 0.985 |
+
+Times of $\log\kappa$ at friction 0.5, $\epsilon=0.1$: typical 10, 90 % 34, largest 65 steps; the real run 12.5, 39, 94. *So the centre alone gives the law of the capacities well, at 40 nodes.*
+
+**256 nodes, $k/\beta_\kappa=5.5\cdot10^9$ EUR, friction 0.5, one direction:**
+
+| $\epsilon$ | $v^2$: mean, largest of a capacity | largest shift of a sum against $\epsilon=0.03$ | typical, 90 %, 99 %, largest | sums |
+|---|---|---|---|---|
+| 0.1 | 0.997, 1.08 | 0.02 ± 0.03 | 9, 19, 47, 74 | 8 to 16, wind at sea 35 |
+| 0.07 | 0.998, 1.06 | 0.02 ± 0.02 | 12, 27, 69, 113 | 11 to 17, wind at sea 51 |
+| 0.13 | hot | | | |
+
+40 nodes at the same two temperatures ($r=2.5\cdot10^{-4}$, factor 3.97): 9, 16, 43, 56.
+
+*What stands and what falls:*
+- **Stands: no growth of the steps from 40 to 256 nodes at equal $k/\beta_\kappa$** (typical 9 and 9, 90 % 16 and 19), on a law that now agrees with the real one at 40 nodes. Also for wind.
+- *Stands:* colder capacities run hot at 256 nodes and $\epsilon=0.1$: $r=5\cdot10^{-4}$ (fine at 0.07: 12, 27) and $10^{-3}$ (at 0.05: 17, 43, but single units take thousands of steps). At 40 nodes $r=10^{-3}$ is fine with one direction.
+- **Falls: the capped widths.** With the right law the cap changes 21 of 1 344 widths and nothing measurable. The hot wind units were an effect of the wrong law. Their lesson stays: the squared velocity per capacity, not only the mean.
+- **Falls: "larger grids need many directions".** 6 or 20 directions do not make a longer step or colder capacities possible. Two limits meet. (i) The curvature left after one direction has frequency 16.2, and a step needs $\epsilon<2/16.2=0.12$; with six directions it is 7.6. (ii) Wide units that come near zero, where the model's $\nu/\kappa^2$ grows. (ii) is probably too steep in the model: $\nu$ is up to thousands of times the number of time steps, while the true law near zero cannot have more than about one per time step (not worked out).
+- *Not repeated with the term:* the comparison with the step on the full two-part metric ("Does a chain gain what the ratio promises?"). Its verdict, not worth building at 40 nodes, rests on the old law.
+- *Growth of the frequencies* at equal $k/\beta_\kappa$, ranks 1, 2, 3, 10: 18.9, 3.6, 3.4, 2.0 at 40 nodes, 45.4, 12.1, 10.8, 4.0 at 256. By (i) one direction will not carry 1 730 nodes at $\epsilon=0.1$ if this goes on; whether several do is open because of (ii).
+
+*Predictions for the real run H86* (256 nodes, these widths, $\epsilon=0.1$; sent before its data, committed there as 3ba3ac2): no capacity above 3 in squared velocity (85 %); mean 0.95 to 1.05 (80 %); 90 % quantile of the times 15 to 40 steps (70 %); widths within a factor 2 of the run's spreads for at least 90 % of the capacities (75 %); wind on land, median ratio 0.7 to 1.4 (75 %); all six points of the rule (60 %). H85 (capped widths) was stopped at step 103, nothing judged: its predictions above are void; its five hot units show that the first of them would have failed.
