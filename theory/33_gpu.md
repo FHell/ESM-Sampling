@@ -452,3 +452,18 @@ At 256 nodes × 3 h one step stands at a third of the present limit and is right
 *Outcome at the start of H90 (20:54):* error in the metric at most $2\cdot10^{-8}$ in 32 steps: right. **Only 1 of 32 steps fails the present limits (2.4 times), not 40 to 90 %: wrong.** So the strict limit alone does not explain what the card reports. Two reasons why this state is not the card's: it is the centre, where no distance is small yet (3 of 32 steps have capped limits; in the running chains at 256 nodes and at 1 730 daily most have), and my coarse space had 394 labels (266 of blocks and zones), the card's fewer.
 
 *Next, submitted 20:56:* the state of chain A after some 160 rounds, with the record's own labels, and with the card's comparison itself, $\hat Fe$ against the forces of the answers to 16 sign vectors, both against 200 bits. It shows which of the two sides is wrong where the test objects. *Prediction, before the data:* error in the metric below $10^{-3}$ in all 32 steps (85 %); the comparison objects in more than 30 % of the steps (50 %).
+
+**Outcome in the running chain** (21:10; chain A of H90 after some 160 rounds, 32 steps, 394 labels, all steps with capped limits). Both predictions right.
+
+| 32 steps | |
+|---|---|
+| round-off known before, above what is allowed today | 10 steps |
+| $\hat Fe$ against the forces, above what is allowed today | 28 steps, up to 1 500 times |
+| the forces themselves against 200 bits, above it | 5 steps, up to 26 times |
+| **error of the half energies in the metric of $F+\Lambda$** | **at most $5\cdot10^{-6}$**, median some $3\cdot10^{-7}$ |
+
+- **So it is the measure.** The half energies do miss the present limits, by up to 580 times in single entries, and all of them would pass with $\varepsilon=0.02$, by a factor of 4 000. The card sends 44 % of the steps to full answers (1 285 of 2 920 after 90 rounds; fewer than my 28 of 32, because it makes the rows of the 8 worst labels from their own answers), and has 112 iterations with and without the half way: the solve does not feel the difference.
+- *Why in the chain and not at the centre:* $F_{jj}/\Lambda_j$ is up to $10^{14}$ here, $10^{12}$ there, and the held energies up to $10^9$ times $F_{jj}$, $10^5$ there: some distances have become small.
+- *What it can save, an estimate from the card's times:* the half way costs 2.91 s as it stands, full answers everywhere 2.90 s. Without steps sent back some 0.8 to 1.3 s are left, so 6 in place of 7.7 s per round.
+- *Not looked at:* the round-off bound by the trace in these states; the differences $Z_t-Z_{t+1}$ (here $Z_t$ alone); the test with probes $R^{-1}\Xi$ itself, only the error that it estimates.
+
