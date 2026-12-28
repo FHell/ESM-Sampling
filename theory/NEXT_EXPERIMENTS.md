@@ -1239,9 +1239,9 @@ No answer was lost, in 210 and 208 rounds two were judged differently from today
 | | today | 16 labels | 32 labels | a quarter of the zones, 64 labels |
 |---|---|---|---|---|
 | 40 hourly, A | 81.0, 3.57 s | 0.54 / 0.73 | 0.32 / 0.60 | **0.26 / 0.52** |
-| 40 hourly, B | | 0.59 / 0.78 | 0.28 / 0.61 | **0.25 / 0.56** |
+| 40 hourly, B | 73.5, 3.32 s | 0.59 / 0.78 | 0.28 / 0.61 | **0.25 / 0.56** |
 | 256 × 3 h, A, blocks chosen anew | 124.3, 7.42 s | 0.39 / 0.76 | 0.32 / 0.74 | **0.43 / 0.52** |
-| 256 × 3 h, B, recorded blocks | | 0.47 / 0.83 | 0.33 / 0.78 | **0.60 / 0.57** |
+| 256 × 3 h, B, recorded blocks | 119.9, 7.39 s | 0.47 / 0.83 | 0.33 / 0.78 | **0.60 / 0.57** |
 
 Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 labels 0.55 to 0.75: B right, A just below; with 32 right. 256 × 3 h with 32 labels 0.6 to 0.8: wrong, too careful by a factor of two (my test had 0.69 and 0.62 over 8 rounds). *Open:* whether the list serves after 1 000 rounds, and 1 730 × 3 h.
 
