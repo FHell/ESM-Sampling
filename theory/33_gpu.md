@@ -258,7 +258,7 @@ Hourly the set-up takes 13.1 s (coarse energies 7.0, block energies 4.0, steps' 
 *Rough budget per round at full size, estimate before G4:* now about 47 ms per iteration and 20 s or more of set-up if scaled up; with a to d 25 to 30 ms and 1 to 3 s. The number of iterations there is not known.
 
 ## 33.8 The stores act on a step through one number per node
-2026-12-28, 15:40. *Occasion:* the implementing session's first numbers with the few passes and its question for a cheaper way to the block energies. *Its numbers, hourly at 1 730 nodes (docs/gpu_sampler.md):* the step solves in layers take **7.9 ms in place of 17.6** (my estimate of 5 to 9 holds), best with 8 to 10 layers and not with 5, because rows of unequal length are padded. An iteration there: two products with $S$ 77 ms (each: step solve 20 to 24, products with the limits 14, capped limits 2 to 4), coarse chain 13, blocks 7, vectors 4. The set-up: half solves for the block energies 3.5 s, coarse energies 3.0 to 4.2 s.
+2026-12-28, 16:05. *Occasion:* the implementing session's first numbers with the few passes and its question for a cheaper way to the block energies. *Its numbers, hourly at 1 730 nodes (docs/gpu_sampler.md):* the step solves in layers take **7.9 ms in place of 17.6** (my estimate of 5 to 9 holds), best with 8 to 10 layers and not with 5, because rows of unequal length are padded. An iteration there: two products with $S$ 77 ms (each: step solve 20 to 24, products with the limits 14, capped limits 2 to 4), coarse chain 13, blocks 7, vectors 4. The set-up: half solves for the block energies 3.5 s, coarse energies 3.0 to 4.2 s.
 
 **Lemma 118.** *Let the limits $a\in K$ of a step have rows $s_a\,o^\top$ over its coordinates $x$, all multiples of one vector $o$, and changes $g_a$ by the stores, with weights $W_a$. Put $\beta=\sum W_as_a^2$ and $\bar a=\sum W_as_ag_a/\beta$. Then for all $x$ and all changes $d$ of the stores*
 $$\sum_{a\in K}W_a(s_ao^\top x+g_a^\top d)^2=\beta\,(o^\top x+\bar a^\top d)^2+d^\top R\,d,\qquad R=\sum_{a\in K}W_a(g_a-s_a\bar a)(g_a-s_a\bar a)^\top\ge0 .$$
@@ -281,10 +281,10 @@ $$F=\Lambda+R+\hat A\,N\hat A^\top,\qquad N=B-BO^\top M^{-1}OB,$$
 | coarse vectors by half solves of their own | | 13 (218) | 64 (157) |
 | as sums of the groups' half solves | | 1.2 | **13** |
 
-The product $Fd$ by groups has the same digits as today's (against 200 bits; largest error $2\cdot10^{-8}$, $2\cdot10^{-7}$, $8\cdot10^{-5}$ of its scale in both ways, the last in one step without caps at 1 730 daily). That needs $g_a-s_a\bar a$ formed as $\frac1\beta\sum_bW_bs_b(s_bg_a-s_ag_b)$, a mean of differences.
+The product $Fd$ by groups has the same digits as today's (against 200 bits; largest error $2\cdot10^{-8}$, $2\cdot10^{-7}$, $8\cdot10^{-5}$ of its scale in both ways, the last in a step without caps at 1 730 daily). That needs $g_a-s_a\bar a$ formed as $\frac1\beta\sum_bW_bs_b(s_bg_a-s_ag_b)$, a mean of differences.
 
 **What to do with it.**
-1. *Block energies:* half solves $y_n=L^{-1}o_n\sqrt{\cdot}$ for the groups, 1 721 in place of 3 664 right-hand sides; $F_{ij}=\Lambda+R_{ij}+\bar a_i\bar a_j(\beta_n[n=m]-\beta_n\beta_my_n^\top y_m)$.
+1. *Block energies:* half solves $y_n=L^{-1}o_n$ for the groups, 1 721 in place of 3 664 right-hand sides; $F_{ij}=\Lambda+R_{ij}+\bar a_i\bar a_j(\beta_n[n=m]-\beta_n\beta_my_n^\top y_m)$.
 2. *The top of the tree as a product:* nine tenths of the operations sit in the uppermost 256 coordinates. With the inverse of that triangle (the last layers of §33.7 b) they are one batched dense product per piece of steps, by the library.
 3. *Coarse energies without solves of their own:* the half solves of the coarse vectors are sums of the groups', $L^{-1}OB\hat A^\top Z=\sum_n\beta_ny_n(\hat A^\top Z)_n$. What remains is the product $Y^\top Y$ and the check.
 4. *The product with $S$:* $v=\hat A^\top d$, one solve, $u=v+o^\top x$, forces $\Lambda d+Rd+\hat A(\beta u)$. The rows it goes through fall from 44 016 to 10 605 numbers, twice per product, and the work vector over the limits from 7 120 to 1 721 numbers (57 to 14 KB), so that more steps fit side by side in the shared memory. *Kept per round:* $\beta,\bar a,R$, some 13 000 numbers per step in place of 7 120 weights.
