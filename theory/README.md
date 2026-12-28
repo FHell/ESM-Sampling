@@ -197,6 +197,7 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | `scripts/check_level_solver.jl` (`.sbatch`) | NEXT_EXPERIMENTS X46, Lemma 112: the solve of a round on the levels alone against today's, on a real state; same 88 iterations, 1.8 times faster with the coarse chain in single precision, which is **not safe** at hourly steps (33 §33.4) |
 | `scripts/check_level_drift.jl` | X46: why the solve on the levels broke at 40 nodes hourly; one round solved in several forms (coarse chain in double or single, residual in parts, further solves), the product with $S$ against 256 bits |
 | `scripts/check_residual_roundoff.py` | 33 §33.6, Lemma 114: the residual of a chain carried as one number or in parts, against 60 digits |
+| [check_local_way.py](scripts/check_local_way.py) | 31 §31.42, end: how far a MW travels in the plainest chain, $0.135(ac)^2$ steps, so why local data give no useful bound |
 | [check_centre_steps.jl](scripts/check_centre_steps.jl) | X47: steps of the search for the plain centre, as built and with a falling aim for the products $s\,p$, with variants; a third of the steps and iterations, same centre |
 | [coarse_difference.jl](scripts/coarse_difference.jl) | X46, 33 §33.4: the coarse chain in the difference form as measured, a prototype for `barrier/src` |
 | `scripts/check_plane_energy.py [CASES [GRID]]` | 31 §31.43: mixed derivative of a convolution as a difference of two energies, the folded field | 30 s |
