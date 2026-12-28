@@ -2028,3 +2028,17 @@ Seen on the way: single answers lie up to 10 tol from today's (task 0: 9.6, one 
 *Predictions of the theory session:* 40 hourly $M=16$ 0.55 to 0.75, $M=32$ 0.2 to 0.4 of the iterations; 256 × 3 h $M=32$ 0.6 to 0.8.
 
 **Correction, 2026-12-28, 15:10.** The first submission of H89 (4182285) ran with `tiny=off`, the default of `stage_c.jl` below 1 000 nodes; the chains at 3 hours and finer (H72, H80, H83) and all pairs of E80 at these steps had `tiny=on`. It is replaced by a second one with `tiny=on` and new seeds, same rule; the first is information only. By then its first rounds had been seen (40 hourly: 83 iterations, 44 with $M=16$, 29 with $M=32$ in one round). It also showed that `levels` without `tiny` at 256 nodes × 3 h starts again in every round and, with blocks chosen anew, kept no round of four to learn from (probably all left to today's solver). E80 had not tested that combination, but the default set there allowed it: `levels` now needs `tiny`. *Reason* (theory/33 §33.5, Lemma 113; for this case not measured): on the levels a step's factor is the matrix itself and not only a preconditioner, so a limit with a far too heavy weight, which `tiny` takes out and carries exactly, spoils the product with S. No campaign had started with that default.
+
+**Result** (4182358, 5661a68 with `tiny=on`, 60 rounds each; iterations and seconds per round over today's):
+
+| | today (zones), iterations, s | $M=16$ | $M=32$ | a quarter of the zones, $M=64$ | refused: today, 16, 32, quarter |
+|---|---|---|---|---|---|
+| 40 hourly, H72 A | 16; 81.0; 3.57 | 0.54, 0.73 | 0.32, 0.60 | 0.26, **0.52** | 10, 9, 10, 9 |
+| 40 hourly, H72 B | 16; 73.5; 3.32 | 0.59, 0.78 | 0.28, 0.61 | 0.25, **0.56** | 1, 2, 1, 1 |
+| 256 × 3 h, H80 A, new blocks | 64; 124.3; 7.42 | 0.39, 0.76 | 0.32, 0.74 | 0.43, **0.52** | 6, 5, 4, 4 |
+| 256 × 3 h, H80 B, recorded blocks | 64; 119.9; 7.39 | 0.47, 0.83 | 0.33, 0.78 | 0.60, **0.57** | 4, 4, 4, 5 |
+| mean of the seconds | | 0.78 | 0.68 | **0.54** | |
+
+No round was left to today's solver, no log factor beyond 1; further starts not more than today's. **All three ways meet the rule; the smallest mean has a quarter of the zones with $M=64$: this is the default** (`single=auto`: 64 with `blocks=coupling`, `split` and `levels`; `zones` stays an argument: 4 at 40 nodes, 16 at 256). At 256 nodes the gain is in the set-up and in the coarse chain (163 vectors in place of 228 or 240).
+*Theory's predictions:* 40 hourly $M=16$ 0.54 and 0.59 (0.55 to 0.75: one just below, one right), $M=32$ 0.32 and 0.28 (right); 256 × 3 h $M=32$ 0.32 and 0.33 (0.6 to 0.8: better).
+Together with E80 a round at 40 nodes hourly takes about a quarter of the time of this morning (0.49 × 0.54), at 256 × 3 h about a third (0.58 × 0.54), products of ratios from different states. *Open:* does the list still serve after 1 000 rounds; the count at 1 730 × 3 h; the card.
