@@ -487,3 +487,34 @@ Up to 7 % of a carrier, solar the most. (From daily to 3-hour steps at 1 730 nod
 
 *Predictions (before any hourly real state):* with today's labels and numbers it does not fit (75 %); plain centre after 95 to 130 steps (65 %); iterations of the rounds 1.0 to 1.6 times those at 3 hours (60 %); 14 to 22 s per round (60 %); shed energy below $10^{-5}$ of the load (70 %).
 
+
+## 33.16 Labels learned from the chain itself, and when
+*28 and 29 December.* *Question of the implementing session:* own labels are learned from a state of the chain. No label enters the law of a round; may the *choice* depend on the state, and when should one learn?
+
+**The point.** For every fixed choice $L$ the round $P_L$ leaves $\pi$ invariant (22, Prop. 19), whatever the solver's error. But if $L$ is a function of the present state $X_0\sim\pi$, then *given* $L$ the state is no longer distributed as $\pi$. With exact solves all $P_L$ would be the same and nothing would happen; so what is at stake is the solver's error only. A gap removes even that:
+
+**Lemma 120.** *Let $\pi P_L=\pi$ for all $L$, $X_0\sim\pi$, and let $L$ be drawn given $X_0$ by any rule (also with rounds that are thrown away). The chain goes on with the old $P_0$ for $K$ rounds and then with $P_L$. Then for every $t\ge K$*
+$$\mathbb E_L\big\|\mathrm{Law}(X_t\,|\,L)-\pi\big\|_{TV}\le\beta(K):=\int\pi(dx)\,\|P_0^K(x,\cdot)-\pi\|_{TV}.$$
+
+*Proof.* Given $X_0$, $L$ does not depend on the rounds that follow. So given $L$, $X_K$ has the law $\int\mathrm{Law}(dx|L)\,P_0^K(x,\cdot)$, whose distance from $\pi$ is on average over $L$ at most $\beta(K)$ by convexity. From then on $P_L$ keeps $\pi$ and increases no distance. $\square$
+
+- $\beta(K)$ is what a burn-in of $K$ rounds leaves over anyway.
+- **Learning in the burn-in, at a round fixed beforehand, needs no lemma:** from there on it is a chain with one fixed law of motion, and the state it starts from may be anything. The rounds between the learning and the end of the burn-in are the burn-in that counts.
+- *Learning again later:* at rounds fixed beforehand, used from $K\approx10\,\tau$ rounds later on. The errors of several times add up (with a factor of at most 2: given the first choice the next one starts from a law that is off by $\beta$).
+- *Not covered:* learning *because* the iterations have risen. The time then depends on the state, and the state at that time is not distributed as $\pi$.
+- The same holds for everything else learned from states: blocks, the solver's starting point.
+
+**Does it pay?** H90, chain A, first 1 528 rounds (iterations only):
+
+| rounds | mean iterations | median |
+|---|---|---|
+| 1 to 100, on the way from the centre | 100 | 98 |
+| the 13 hundreds up to 1 400 | 107 to 122 | 106 to 115 |
+| 1 401 to 1 500 | 143 | 128 |
+| 1 501 to 1 528 | 108 | 104 |
+
+- **No trend but an episode:** rounds 1 430 to 1 450 have 161 to 258 iterations, after round 1 470 it is over. An earlier one, rounds 578 to 590, had up to 205. The labels of the centre still serve after 1 500 rounds.
+- An iteration costs 0.024 s. The whole episode cost about a minute of three hours. New labels at intervals would save next to nothing; labels cannot foresee which stores will be slow in the next episode.
+- *Point 3 of H90's rule* (the last 100 rounds at most 1.15 times the first 100) hangs on whether an episode falls into the last 100, and on a first 100 that are cheap because the chain has just left the centre: of the 14 full hundreds after the first, 4 are above 115. It is judged as written. *For later campaigns, said after seeing these numbers:* medians, rounds 301 to 800 against the last 500.
+
+**Recommendation:** learn once, at a preset round in the middle of the burn-in (150 of 300), then keep.
