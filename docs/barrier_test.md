@@ -2058,7 +2058,10 @@ Together with E80 a round at 40 nodes hourly takes about a quarter of the time o
 | 16 zones | 83 | **710** | 5 | 54 |
 | 40 nodes hourly, before | running | | | |
 | 4 zones | 101 | **999** | 8 | 315 |
-| 1 730 nodes daily, before | running | | | |
+| 1 730 nodes daily, before | 168 | 14 779 | 382 | 1 240 |
 | 16 zones | 148 | **1 538** | 18 | 502 |
+| 64 zones | 146 | 1 405 | 15 | 586 |
+| 256 nodes × 3 h, before | running | | | |
+| 16 zones | 123 | **2 095** | 50 | 634 |
 
-The choice made at the plain centre serves to the end of the passes, so it is not repeated there. The centres of both ways agree to 0.3 % in the distances to the limits (1 % to 99 % of them, 256 nodes daily). 256 nodes × 3 h is running.
+The choice made at the plain centre serves to the end of the passes, so it is not repeated there. The centres of both ways agree to 0.3 % in the distances to the limits (1 % to 99 % of them, 256 nodes daily). At 1 730 nodes daily they agree to 0.3 %, too. The old way at 40 nodes hourly and 256 × 3 h is still running; with one pass the theory session measured 230 instead of 1 700 s at 40 nodes hourly and 371 instead of 1 911 s at 256 × 3 h, distances within 2 % (theory/33 §33.10). Now the matrices take longer than the solves; more solves per matrix halve the steps of the first pass, but save nothing on 32 cores (theory/33 §33.13), so they are an option for the card only.
