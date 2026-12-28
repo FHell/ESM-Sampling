@@ -1927,3 +1927,5 @@ Three stretches of 1 300 steps out of H67 pass all four points (rms 1.13 to 1.16
 (The records of H85 are from hot runs, so the last line is rather too high.) *H86:* ε 0.05 for 100 steps, then 0.1, 1 500 steps, the two starts of H84, solves at 5e-2, rule in all six points as for H85 with steps 201 to 1 500 judged. A look at the single capacities at about step 150, outside the rule.
 
 *Predictions* (theory session, before the data): no capacity above 3 (85 %); mean squared velocity 0.95 to 1.05 (80 %); 90 % quantile 15 to 40 steps (70 %); widths within a factor of 2 of the run's spreads for at least 90 % of the capacities (75 %); all six points (60 %).
+
+*Fallback, fixed before any data of H86* (theory session): on the model law ε 0.1 is calm (largest v² of a capacity 1.08) but 0.13 is too hot, so there is little margin. If a capacity stays above about 3 around steps 150 to 200: on with ε 0.07 from there, same widths (`go=`), judged from 200 steps after the change; the model then gives a 90 % quantile of 27 steps in place of 19. First suspects: solar 247, 165, 29 and 8, onshore wind 242, gas units near zero.
