@@ -1074,6 +1074,15 @@ $R_x=0$ holds after the coarse start that `solve!` makes. One product with $S$ n
 - *For the GPU, estimated, not measured:* two solves 3.7 ms, blocks 0.6, coarse chain 1.5, together about 6 ms in place of 10.6. The factor against the CPU stays 9 to 10, since both sides gain.
 - *Limits.* One state, without `thin`, fixed capacities. With moving capacities they join the levels in $S$ (`stiffness!` takes their columns already); not tested. The set-up (2.85 s) is untouched and is now a third of a round.
 
+**Pairs in the sampler (E80, rule in docs/barrier_test.md, last section): my predictions, 2026-12-28, 10:20, before the option was built.**
+1. *Iterations:* within 2 % of today's at 40 and 256 nodes (80 %), within 5 % at 1 730 nodes daily (60 %).
+2. *Refused rounds:* the rule holds at every size (80 %).
+3. *Time per round, new over old:* 256 nodes × 3 h without `thin` 0.62 to 0.72 (65 %); 256 daily 0.65 to 0.80 (60 %); 40 hourly 0.60 to 0.75 (55 %); 1 730 daily 0.72 to 0.88 (60 %), where the set-up is a third of the round already (H70: 0.9 of 2.7 s) and there are only some 30 iterations to save on.
+4. *Today's solver takes over* in at most 2 % of the rounds at 40 and 256 nodes, at most 10 % at 1 730 (60 %).
+5. *Default* at 256 nodes × 3 h (80 %), at every size (50 %).
+
+*Where I expect trouble:* rounds with rooms near $10^{-8}$ MW (the stretch of H71, X41). There the carried residual drifts from the true one, today's solver starts anew from $f$; on the levels nothing sees the drift before the end. If that shows, make the true residual once at the stop and go on *on the levels* from it, with $H^{-1}R_x$ put in first (`start!`), before handing over to today's solver.
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
