@@ -226,9 +226,10 @@ function forces_kernel!(e, f, w, b, a0, G, c, nx, ns, mx, o)
 end
 @inline side(b::AbstractMatrix, w, a, t) = @inbounds b[a, t]          # b and a0 as arrays, or made where they are used (round.jl)
 @inline far_off(a0::AbstractMatrix, a, t) = @inbounds a0[a, t]
-function residual_kernel!(R, up, e, bc, G, nx, ns, mx, o)
+"cost: how many times beta c"
+function residual_kernel!(R, up, e, bc, cost, G, nx, ns, mx, o)
     i = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); t = o + s_; i <= nx + ns || return; sum_(M, j) = (local r_ = 0.0; for p in M.p[j]:M.p[j+1]-1; r_ = muladd(M.v[p], e[M.i[p], s_], r_); end; r_)
-    @inbounds begin; s = sum_(G.cols, i) - 2bc[i, t]; if i > nx; q = i - nx; x = e[mx+2ns+q, s_]; s += e[mx+q, s_] - e[mx+ns+q, s_] - x; up[q, t] = sum_(G.next, q) + x; end; R[i, t] = s; end; return
+    @inbounds begin; s = sum_(G.cols, i) - cost * bc[i, t]; if i > nx; q = i - nx; x = e[mx+2ns+q, s_]; s += e[mx+q, s_] - e[mx+ns+q, s_] - x; up[q, t] = sum_(G.next, q) + x; end; R[i, t] = s; end; return
 end
 function residual_ends!(R, up, nx); q = Int(threadIdx().x); t = Int(blockIdx().x); @inbounds while q <= size(up, 1); R[nx+q, t] += up[q, before(t, size(up, 2))]; q += Int(blockDim().x); end; return; end
 "f'M f of every step's limits"

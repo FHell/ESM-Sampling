@@ -9,6 +9,7 @@
 #   numbers.jl  random numbers from (seed, round, stream, index)
 #   thin.jl     which level limits get a variable
 #   round.jl    the round: `round!`
+#   centre.jl   the search for the centre with the same set-up and solve
 #   record.jl   what a chain leaves on disk: observables of every round, kept states, the record from which it goes on
 # Other ways than the CPU's, same matrices: the energies of the coarse vectors from the forward half of the solves, the rows of the stiffest labels from their own answers, tested by random vectors, and from full answers, as sums of squares, where the test fails or that is cheaper (there: the forces where the digits allow it); small blocks as rings with row sums (there: sparse factors); rings by
 # inverses of their blocks.
@@ -23,5 +24,6 @@ include("levels.jl")
 include("numbers.jl")
 include("thin.jl")
 include("round.jl")
+include("centre.jl")
 include("record.jl")
 end

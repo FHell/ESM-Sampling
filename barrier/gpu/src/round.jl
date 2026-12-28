@@ -143,8 +143,8 @@ tally!(n, q) = (n[:again] += q.again; n[:more] += q.more; q.why === :none || (n[
 One round: refresh, shifts, auxiliaries, set-up, solve, test, move. given: random numbers in place of the chain's own (`Given`). Seconds by part in S.time. A solve that did not finish is tested as it is (the law holds for every f that is a function of rho and
 the noise) and counted in `solves`; one that left no numbers is refused. Returns whether y was taken.
 """
-function round!(C::Chain; given=nothing)
+function round!(C::Chain; given=nothing, watch=nothing)
     S = C.S; C.round += 1; K = given === nothing ? Keys(C.seed, C.round) : given; q = inputs(C, K)
-    part(() -> refresh!(C), S, "distances"); part(() -> shift!(C, K), S, "shifts"); part(() -> auxiliaries!(C, K), S, "variables"); part(() -> setup!(S, C.w), S, "set-up"); C.solved = part(() -> solve!(S, q), S, "solve"); tally!(C.solves, C.solved)
+    part(() -> refresh!(C), S, "distances"); part(() -> shift!(C, K), S, "shifts"); part(() -> auxiliaries!(C, K), S, "variables"); part(() -> setup!(S, C.w), S, "set-up"); C.solved = part(() -> solve!(S, q; watch), S, "solve"); tally!(C.solves, C.solved)
     ok = part(() -> test!(C, K, C.solved.why !== :number), S, "test"); ok && part(() -> take!(C), S, "move"); C.done += 1; C.accepted += ok; C.outside += !(C.last.low > 0); return ok
 end

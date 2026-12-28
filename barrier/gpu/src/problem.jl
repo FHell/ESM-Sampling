@@ -65,13 +65,13 @@ function half_rows(st, N, R, nx, most_top=TOP)
     return (; K, m, w, nq=length(who), top, at=vec(at), ent=(; p=cumsum([1; length.(ent)]), e=Int[x[1] for l in ent for x in l], n=Int[x[2] for l in ent for x in l], z=Int[x[3] for l in ent for x in l]), low=(; p, to, start, pos, from, b), up=(; p=tp, T, b=tb, start=ts, pos=tpos, from=tfrom))
 end
 
-"Rows for the stores of the blocks (sizes b, one after the other): bins of B rows, small blocks side by side in one; single stores after the bins. slot: store -> row, who: row -> store or 0, part: row -> block"
-function block_rows(b)
+"Rows for the stores of the blocks (sizes b, one after the other; ids: their numbers): bins of B rows, small blocks side by side in one; single stores after the bins. slot: store -> row, who: row -> store or 0, part: row -> block"
+function block_rows(b, ids=1:sum(b))
     B = maximum(b); at = zeros(Int, length(b)); room = Int[]; single = 0; first_ = cumsum([0; b])
     for i in sortperm(b; rev=true, alg=MergeSort)
         if b[i] == 1 && B > 1; single += 1; at[i] = -single; continue; end; k = something(findfirst(>=(b[i]), room), 0); k == 0 && (push!(room, B); k = length(room)); at[i] = (k - 1) * B + B - room[k]; room[k] -= b[i]
     end
-    nb = length(room); who = zeros(Int, B * nb + single); part = zeros(Int, length(who)); slot = zeros(Int, sum(b)); for i in eachindex(b), j in 1:b[i]; r = at[i] < 0 ? B * nb - at[i] : at[i] + j; slot[first_[i]+j] = r; who[r] = first_[i] + j; part[r] = i; end
+    nb = length(room); who = zeros(Int, B * nb + single); part = zeros(Int, length(who)); slot = zeros(Int, sum(b)); for i in eachindex(b), j in 1:b[i]; r = at[i] < 0 ? B * nb - at[i] : at[i] + j; q = ids[first_[i]+j]; slot[q] = r; who[r] = q; part[r] = i; end
     return (; b=B, nb, n1=single, slot, who, part)
 end
 
@@ -82,13 +82,13 @@ right-hand sides are too few to fill a block: worth nothing below about 80 label
 """
 worth_half(n, r) = n * (r - 80) >= 30_000
 """
-The fixed data of a problem on the GPU. d: what scripts/export.jl writes (dims, rows, stores, g, step, blocks, zone, bc, a0, ref, k, kap, tol, lag, most). room: GB for what the set-up makes in pieces of the year (answers to many right-hand sides, blocks of the chains that are eliminated): less memory for more time; piece: steps at a time at most. loss: energies of a block that lost more digits than this come from full answers (`LOSS` of cg.jl; 1: all). Tc: precision in which the coarse chain is kept and used, Tf: in which it is factored; Tc single is not safe at hourly steps (the solve may need several times the iterations); its energies are made in double, the chains of the blocks are factored in double. mixed: the coarse chain in the difference form with single matrices and double vectors, factored in Tf, whatever Tc. diff: the chains of the blocks are kept in the difference form with single matrices (`diff_down!`), else in double (single without that form gives no answer). rounds: the order of the elimination of the chains, `ring_rounds`. half: energies of the coarse vectors from the forward half of the solves where their test allows it (true), all from full answers (false), or the cheaper of the two (nothing: `worth_half`). top: `TOP`. shared: KB of shared memory up to which a step's solve keeps the forces of the groups there.
+The fixed data of a problem on the GPU. d: what scripts/export.jl writes (dims, rows, stores, g, step, blocks, zone, bc, a0, ref, k, kap, tol, lag, most). room: GB for what the set-up makes in pieces of the year (answers to many right-hand sides, blocks of the chains that are eliminated): less memory for more time; piece: steps at a time at most. loss: energies of a block that lost more digits than this come from full answers (`LOSS` of cg.jl; 1: all). Tc: precision in which the coarse chain is kept and used, Tf: in which it is factored; Tc single is not safe at hourly steps (the solve may need several times the iterations); its energies are made in double, the chains of the blocks are factored in double. mixed: the coarse chain in the difference form with single matrices and double vectors, factored in Tf, whatever Tc. diff: the chains of the blocks are kept in the difference form with single matrices (`diff_down!`), else in double (single without that form gives no answer). rounds: the order of the elimination of the chains, `ring_rounds`. half: energies of the coarse vectors from the forward half of the solves where their test allows it (true), all from full answers (false), or the cheaper of the two (nothing: `worth_half`). top: `TOP`. digits: share of the threshold below which a pivot has too few digits (`factor_steps!`). shared: KB of shared memory up to which a step's solve keeps the forces of the groups there.
 """
 struct Problem{S,M,N,E,C,G,V}
     dims::NamedTuple; S::S; M::M; N::N; E::E; C::C; G::G; V::V         # S: pattern of a step and its tables; M: merged rows; N: their groups; E: half solves of the groups; C: columns of right-hand sides; G: products with the limits; V: vectors
     host::NamedTuple; opts::NamedTuple
 end
-function Problem(d; room=4.0, piece=typemax(Int), loss=1e-9, Tc=Float64, Tf=Float64, mixed=true, diff=true, rounds=ring_rounds(d.dims.T), half=nothing, top=TOP, shared=80)
+function Problem(d; room=4.0, piece=typemax(Int), loss=1e-9, Tc=Float64, Tf=Float64, mixed=true, diff=true, rounds=ring_rounds(d.dims.T), half=nothing, top=TOP, shared=80, digits=1.0)
     (; T, nx, mx, ns, m0, r) = d.dims; st = d.step; back = invperm(d.stores); nnz_ = length(st.Li); lanes = lanes_of(nx)
     asm = [Tuple{Int,Float64}[] for _ in 1:nnz_]; asmlo = [Float64[] for _ in 1:nnz_]; for a in 1:m0; z = st.asm_ptr[a]; for i in st.Ap[a]:st.Ap[a+1]-1, p in i:st.Ap[a+1]-1; x, y = st.Av[i], st.Av[p]; push!(asm[st.asm[z]], (a, x * y)); push!(asmlo[st.asm[z]], fma(x, y, -(x * y))); z += 1; end; end
     A = (; p=st.Ap, i=st.Ai, v=st.Av); several = [st.Ap[a+1] - st.Ap[a] >= 2 for a in 1:m0]; M = merge_rows(st, d.g, m0, mx, ns); on = 1:M.on; users = transposed(d.g, mx)
@@ -96,11 +96,20 @@ function Problem(d; room=4.0, piece=typemax(Int), loss=1e-9, Tc=Float64, Tf=Floa
     S = (; nx, m0, nnz=nnz_, Lp=st.Lp, Li=st.Li, first=st.first, asm=rows_of(asm), asmlo=reduce(vcat, asmlo), f=(; at=invperm(f.ents), f.n, f.ep, f.ents, f.pp, a=f.a, b=f.b, f.cp, f.cols, f.op, f.off, f.oc), A, wide=rows_of([[(a, 1.0) for a in col if several[a]] for col in columns_of(A, nx)]), users, X=Base.structdiff(X, (; sizes=0, price=0)), G=column_groups(st))
     byrow = transposed(M.s, ns); force = [[(M.c.i[p], byrow.i[z], byrow.v[z] * M.c.v[p]) for z in byrow.p[q]:byrow.p[q+1]-1 for p in M.c.p[byrow.i[z]]:M.c.p[byrow.i[z]+1]-1] for q in 1:ns]
     M_ = (; M.n, M.on, M.c, M.member, M.alone, con=pick(M.c, on), son=pick(M.s, on), col=transposed(pick(M.c, on), nx), all=transposed(M.c, nx), q=byrow, fp=cumsum([1; length.(force)]), fi=Int[x[1] for l in force for x in l], fk=Int[x[2] for l in force for x in l], fv=Float64[x[3] for l in force for x in l])
-    N = groups_of(M, ns); R = block_rows(d.blocks); E = half_rows(st, N, R, nx, top); labels = [[(q, 1.0) for q in 1:ns if d.zone[q] == j] for j in 1:r]; C = (; stores=rows_of([q == 0 ? Tuple{Int,Float64}[] : [(q, 1.0)] for q in R.who]), coarse=rows_of([labels; labels]), rows=label_rows(M, d.zone, r), zone=d.zone, R.slot, R.who, R.part)
+    N = groups_of(M, ns); parts = (; st=(; st.Lp, st.Li), M, N, nx, ns, top); (; R, E, C) = grouping(parts, block_rows(d.blocks), d.zone)
     here(i) = i <= nx ? i : i <= nx + ns ? nx + back[i-nx] : nx + ns + back[i-nx-ns]; rows = (; d.rows.p, i=here.(d.rows.i), d.rows.v); At = transposed(rows, nx + 2ns); G = (; rows, cols=pick(At, 1:nx+ns), next=pick(At, nx+ns+1:nx+2ns))
-    dims = (; T, nx, mx, ns, m0, r, ml=mx + 3ns, R.b, R.nb, R.n1, nr=length(R.who)); host = (; d.stores, back, gone=rounds.gone, keep=rounds.keep, rest=rounds.rest, G=d.g, d.zone, layers=X.sizes)
+    dims = (; T, nx, mx, ns, m0, r, ml=mx + 3ns, R.b, R.nb, R.n1, nr=length(R.who)); host = (; parts, d.stores, back, gone=rounds.gone, keep=rounds.keep, rest=rounds.rest, G=d.g, d.zone, layers=X.sizes)
     vec_(x) = [reshape(x[1:nx*T], nx, T); permutedims(reshape(x[nx*T+1:end], T, ns))[d.stores, :]]; V = (; bc=vec_(d.bc), ref=vec_(d.ref))
-    return Problem(dims, gpu(S), gpu(M_), gpu(N), gpu(E), gpu(C), gpu(G), gpu(V), host, (; lanes=Val(lanes), shared, room, piece=min(piece, T), loss, Tc, Tf, mixed, diff, half, d.tol, d.lag, d.most, c=1 + 1 / d.kap, d.kap, d.k))
+    return Problem(dims, gpu(S), gpu(M_), gpu(N), gpu(E), gpu(C), gpu(G), gpu(V), host, (; lanes=Val(lanes), shared, room, piece=min(piece, T), loss, Tc, Tf, mixed, diff, half, digits, d.tol, d.lag, d.most, c=1 + 1 / d.kap, d.kap, d.k))
+end
+"what depends on the blocks (rows R) and labels (zone) alone"
+function grouping(parts, R, zone)
+    (; st, M, N, nx, ns, top) = parts; r = maximum(zone); labels = [[(q, 1.0) for q in 1:ns if zone[q] == j] for j in 1:r]
+    return (; R, E=half_rows(st, N, R, nx, top), C=(; stores=rows_of([q == 0 ? Tuple{Int,Float64}[] : [(q, 1.0)] for q in R.who]), coarse=rows_of([labels; labels]), rows=label_rows(M, zone, r), zone, R.slot, R.who, R.part))
+end
+"the same problem with other blocks (lists of its stores) and labels: the order of the stores and all other tables stay"
+function Problem(P::Problem, lists, zone)
+    h = P.host; (; R, E, C) = grouping(h.parts, block_rows(length.(lists), reduce(vcat, lists)), zone); return Problem(merge(P.dims, (; r=maximum(zone), R.b, R.nb, R.n1, nr=length(R.who))), P.S, P.M, P.N, gpu(E), gpu(C), P.G, P.V, merge(h, (; zone)), P.opts)
 end
 columns_of(A, n) = (l = [Int[] for _ in 1:n]; for a in 1:length(A.p)-1, p in A.p[a]:A.p[a+1]-1; push!(l[A.i[p]], a); end; l)
 "a vector of the CPU (coordinates step by step, then levels store by store) as (coordinate or store, step), and back"

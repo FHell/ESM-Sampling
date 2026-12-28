@@ -23,7 +23,7 @@ function Solver(P::Problem)
     far = 8 * (max(X.nv, ns) + P.N.ng + 256 + 2most) > o.shared * 1024; forsolve(q) = (; v=(; (k => q(D, ns, T) for k in (:b, :y, :Sy, :w, :h, :p, :Sp, :l, :c, :up))..., (k => q(D, nx + ns, T) for k in (:f, :R, :z))..., e=q(D, ml, min(T, 2048))), u=far ? q(D, P.N.ng, T) : nothing); fortables(q) = (; F=q(D, length(X.F.from), T), B=q(D, length(X.B.from), T), x=q(D, nx, T))
     chains(q) = (Ring{o.diff ? Float32 : D,D}(b, nb, n1, T, order, q; library=false, o.diff), o.mixed ? Ring{Float32,D}(r, 1, 0, T, order, q; library=false, diff=true) : Ring{o.Tc,o.Tc}(r, 1, 0, T, order, q; library=true)); l = S.nnz * T; first_ = l + maximum(count_, (forfactor, forblocks, forcoarse))
     room = max(ceil(Int, o.room * 1e9 / 8), max(b, 2r) * m + w); after_ = max(count_(forsolve) + 3T * (b * nb + n1 + r) + 64, l + X.n * min(T, TABLES)); pool = CuVector{D}(undef, max(first_ + room, after_ + count_(fortables))); q = Taker(pool, 0); (; v, u) = forsolve(q); blocks, coarse = chains(q); q.at <= after_ || error("vectors of the solve")
-    room_ = view(pool, first_+1:length(pool)); A = forfactor(Taker(pool, l)); B = forblocks(Taker(pool, l)); C = forcoarse(Taker(pool, l)); ng = cld(n1, b)
+    room_ = unsafe_wrap(CuArray, pointer(pool, first_ + 1), length(pool) - first_); A = forfactor(Taker(pool, l)); B = forblocks(Taker(pool, l)); C = forcoarse(Taker(pool, l)); ng = cld(n1, b)
     mk = (; A.D, A.low, C..., B.K1, B.g1, coarse=ownC ? RingWork(coarse, room_) : RingWork(coarse, room_, reshape(C.K, r, r, 1, T), reshape(C.g, r, r, 1, T)), blocks=o.diff ? RingWork(blocks, room_, B.K, B.g) : RingWork(blocks, room_), room=room_, bad=CUDA.zeros(Bool, nb + ng, T), diag=z(r, 3, T), glam=z(r, T), stiff=CUDA.zeros(Int32, T), sums=z(ns))
     return Solver(P, Taker(pool, 0)(D, S.nnz, T), A.wc, z(P.M.n, T), z(P.N.n, T), CUDA.zeros(Int32, 3, T), fortables(Taker(pool, after_)), (;), z(ns, T), z(ns, T), z(ns, T), z(ns, T), blocks, coarse, pool, mk, v, u, z(T), zeros(T), Dict{String,Float64}(), Dict{Symbol,Any}())
 end
@@ -40,7 +40,7 @@ grid(n) = cld(n, NL)
 "the factors of the steps with their capped limits (`Y`), from the energies w of the limits"
 function factor_steps!(S::Solver, w)
     P = S.P; (; T, nx, mx, ns, m0) = P.dims; G = P.S; mk = S.mk; @cuda threads=NL blocks=grid(ns) own_limits!(S.lam, mk.sums, w, mx, ns); s = Array(mk.sums) ./ T
-    need_ = S.notes[:need] = eps() / 2 * maximum(abs, P.host.G.v) / sqrt(minimum(filter(>(0), s)) / 100); large(factor_kernel!, S.L, mk.D, S.wc, S.info, w, G, need_, mk.low; threads=NL, blocks=T, shmem=8 * (NL + 1 + apart(mk.low, nx)) + 4nx)
+    need_ = S.notes[:need] = P.opts.digits * eps() / 2 * maximum(abs, P.host.G.v) / sqrt(minimum(filter(>(0), s)) / 100); large(factor_kernel!, S.L, mk.D, S.wc, S.info, w, G, need_, mk.low; threads=NL, blocks=T, shmem=8 * (NL + 1 + apart(mk.low, nx)) + 4nx)
     info = Array(S.info); n = info[2, :]; short = findall(>(0), n); for J in pieces(S, T, G.nnz); @cuda threads=NL blocks=length(J) shmem=8NL twice_kernel!(S.L, Taker(mk.room, 0)(Float64, G.nnz, length(J)), S.info, S.wc, G, CuArray(Int32.(collect(J)))); end
     @cuda threads=NL blocks=(grid(P.M.n), T) merge_kernel!(S.wm, S.wc, P.M.member); info[3, :] .= Array(S.info)[3, :]
     k = sum(n); at = cumsum([0; n])[1:T]; lat = cumsum([0; n .^ 2]); S.notes[:capped] = (steps=count(>(0), n), limits=k, most=maximum(n), factorisations=sum(info[1, :]), most_factorisations=maximum(info[1, :]), dropped=sum(info[3, :])); most = max(1, maximum(n))
@@ -190,7 +190,7 @@ put!(S::Solver, z, y, a=1.0) = (@cuda threads=NL blocks=S.P.dims.T put_levels!(z
 dot_(S::Solver, x, y) = (@cuda threads=NL blocks=S.P.dims.T shmem=8NL dot_kernel!(S.part, x, y); total(S))
 "R from f itself"
 function fresh!(S::Solver, st)
-    P = S.P; (; T, nx, ns, mx) = P.dims; v = S.v; (; R, up, f) = v; e = v.e; for J in chunks(T, size(e, 2)); n = length(J); o = J[1] - 1; @cuda threads=NL blocks=(grid(size(e, 1)), n) forces_kernel!(e, f, st.w, st.b, st.a0, P.G, P.opts.c, nx, ns, mx, o); @cuda threads=NL blocks=(grid(nx + ns), n) residual_kernel!(R, up, e, P.V.bc, P.G, nx, ns, mx, o); end; @cuda threads=NL blocks=T residual_ends!(R, up, nx); return
+    P = S.P; (; T, nx, ns, mx) = P.dims; v = S.v; (; R, up, f) = v; e = v.e; for J in chunks(T, size(e, 2)); n = length(J); o = J[1] - 1; @cuda threads=NL blocks=(grid(size(e, 1)), n) forces_kernel!(e, f, st.w, st.b, st.a0, P.G, P.opts.c, nx, ns, mx, o); @cuda threads=NL blocks=(grid(nx + ns), n) residual_kernel!(R, up, e, P.V.bc, 2.0, P.G, nx, ns, mx, o); end; @cuda threads=NL blocks=T residual_ends!(R, up, nx); return
 end
 "z'M z"
 energy(S::Solver, z, w) = ((; T, nx, ns, mx) = S.P.dims; @cuda threads=NL blocks=T shmem=8NL energy_kernel!(S.part, z, w, S.P.G, nx, ns, mx); total(S))
@@ -202,22 +202,29 @@ function precondition!(S::Solver, z, R; start=false)
 end
 const AGAIN = 3; const REPAIRS = 3                         # as in barrier/src/cg.jl
 """
+Conjugate gradients on the levels: S l = what `steps_first!` (just done) left of the residual R for them, the matrix c times that of the set-up; the answer in S.v.l. Adds the gain of every iteration to `gains`, until done(iterations here, z'R of the last) or `most` of them. Returns why it ended (:none: done).
+watch(y, new, be, al): called in every iteration with the preconditioned residual y, its z'R and the two numbers of the recursion.
+"""
+function descend!(done, S::Solver, gains, c; most, clock=false, watch=nothing)
+    P = S.P; v = S.v; (; R, b, y, Sy, w, h, p, Sp, l) = v; T = P.dims.T; pt(g, name) = clock ? part(g, S, name) : g(); levels_(side!, S, b, R, v.c, P.dims.nx); l .= 0; rz = 0.0; base = length(gains)
+    while true
+        pt(() -> block_answers!(S, y, b), "blocks"); pt(() -> (stiffness!(S, h, y); levels_(apply_S!, S, Sy, y, h, S.lam)), "S"); pt(() -> coarse_answer!(S, w, b, Sy), "coarse"); pt(() -> stiffness!(S, h, w), "S")
+        new = pt(() -> (@cuda threads=NL blocks=T shmem=8NL join!(S.part, y, Sy, w, h, S.lam, b); total(S) / c), "vectors"); new == 0 && return :none; isfinite(new) || return :number; new > 0 || return :lost
+        be = rz == 0 ? 0.0 : new / rz; al = pt(() -> (@cuda threads=NL blocks=T shmem=8NL turn!(S.part, p, Sp, y, Sy, be); new / total(S)), "vectors"); rz = new; isfinite(al) || return :number; al > 0 || return :lost
+        watch === nothing || watch(y, new, be, al); push!(gains, al * rz); pt(() -> levels_(advance!, S, l, b, p, Sp, al, c * al), "vectors"); done(length(gains) - base, new) && return :none; length(gains) >= most && return :most
+    end
+end
+"""
 In: st = (; w, b, a0), the weights, noise and constants of the round (`inputs`; b and a0 may be made where they are used), and the start 2 ref; the preconditioner of `setup!`. Out: f in S.v.f, its residual, made from f, in S.v.R, and the returned numbers. The round reads nothing else of the solve, so
 another solver may stand here.
 `solve_levels!` of barrier/src/cg.jl: the answer in S.v.f, its residual in S.v.R. Returns why (:none: finished; else the reason), iterations, gains, repair steps after the first, further starts, the squared error z.R / c that the last repair step saw.
 clock: the parts of an iteration by themselves, the GPU synchronised around them (slower).
 """
-function solve!(S::Solver, st; clock=false)
-    P = S.P; (; c, tol, lag, most) = P.opts; v = S.v; (; f, R, z, b, y, Sy, w, h, p, Sp, l) = v; T = P.dims.T; tol2 = tol^2; gains = Float64[]; more = 0; err = 0.0; pt(g, name) = clock ? part(g, S, name) : g(); out(why, again) = (; why, its=length(gains), gains, more, again, error=err)
+function solve!(S::Solver, st; clock=false, watch=nothing)
+    P = S.P; (; c, tol, lag, most) = P.opts; v = S.v; (; f, R, z, l) = v; tol2 = tol^2; gains = Float64[]; more = 0; err = 0.0; out(why, again) = (; why, its=length(gains), gains, more, again, error=err)
     f .= 2 .* P.V.ref; fresh!(S, st); precondition!(S, z, R; start=true); add!(f, 1 / c, z); fresh!(S, st)
     for go in 0:AGAIN
-        steps_first!(S, z, R); levels_(side!, S, b, R, v.c, P.dims.nx); l .= 0; rz = 0.0; base = length(gains); why = :none
-        while true
-            pt(() -> block_answers!(S, y, b), "blocks"); pt(() -> (stiffness!(S, h, y); levels_(apply_S!, S, Sy, y, h, S.lam)), "S"); pt(() -> coarse_answer!(S, w, b, Sy), "coarse"); pt(() -> stiffness!(S, h, w), "S")
-            new = pt(() -> (@cuda threads=NL blocks=T shmem=8NL join!(S.part, y, Sy, w, h, S.lam, b); total(S) / c), "vectors"); new == 0 && break; isfinite(new) || (why = :number; break); new > 0 || (why = :lost; break)
-            be = rz == 0 ? 0.0 : new / rz; al = pt(() -> (@cuda threads=NL blocks=T shmem=8NL turn!(S.part, p, Sp, y, Sy, be); new / total(S)), "vectors"); rz = new; isfinite(al) || (why = :number; break); al > 0 || (why = :lost; break)
-            push!(gains, al * rz); pt(() -> levels_(advance!, S, l, b, p, Sp, al, c * al), "vectors"); n = length(gains) - base; lag == 0 ? new < tol2 && break : n > lag && sum(@view gains[end-lag+1:end]) < tol2 && break; length(gains) >= most && (why = :most; break)
-        end
+        steps_first!(S, z, R); base = length(gains); why = descend!((n, new) -> lag == 0 ? new < tol2 : n > lag && sum(@view gains[end-lag+1:end]) < tol2, S, gains, c; most, clock, watch)
         (why === :number || why === :most) && return out(why, go); put!(S, z, l, 1 / c); steps_last!(S, z, l); add!(f, 1.0, z); fresh!(S, st); near = false
         for step in 1:REPAIRS
             precondition!(S, z, R); err = dot_(S, z, R) / c; isfinite(err) || return out(:number, go); err < 0 && break; step > 1 && (more += 1); near = err <= tol2; err == 0 && break; add!(f, err / energy(S, z, st.w), z); fresh!(S, st); near && break
