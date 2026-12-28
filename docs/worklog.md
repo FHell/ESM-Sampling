@@ -27,7 +27,8 @@ concrete next steps. Update it at the end of every work session.
 - E81, G3: chains on the card with records and restarts, 0.43 s per round with output at 40 nodes hourly; rule 4 of H88 made precise before its first round (gpu_sampler.md).
 - The plain centre is searched with a falling aim (`plain_centre` in `volumetric.jl`; theory, X47): 20 instead of 51 steps at 40 nodes daily; theory measured 59 instead of 180 at 1 730 daily. Same centre within the tolerance.
 - E81: all factors with twice the digits, products with S by groups: 6.0 s per round at 1 730 nodes hourly (synthetic), 2.4 s at 3 h.
-- E83: the search for the centre has a coarse space in its solves (theory/33 §33.10): 3 to 8 iterations per solve in the passes instead of up to 95 at 256 nodes daily. H87d: the first state at 1 730 nodes × 3 h with it.
+- E83: the search for the centre has a coarse space in its solves (theory/33 §33.10): 3 to 8 iterations per solve in the passes instead of up to 95 at 256 nodes daily. H87d: the first state at 1 730 nodes × 3 h with it; H87b and H87c stopped.
+- E81, G4b: the search for the centre on the card: 703 s at 1 730 nodes × 3 h with the real capacities, the same centre as the CPU's at four smaller settings.
 
 ## 2026-12-27 (login01): hourly steps
 - H71: 40 nodes × 8 760 hours mixes from two starts; 1.28 ± 0.12 times the rounds of daily steps. X39 start A (256 nodes × 3 h, 64 zones) done in 8.4 h without a lost round; start B running.

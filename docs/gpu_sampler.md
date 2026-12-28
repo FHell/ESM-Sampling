@@ -199,4 +199,23 @@ Theory/33 §33.7 and §33.8 (Lemma 118: stores act on a step through one number 
 - *Not built:* coarse energies as sums of the groups' half solves: these alone cost 354 ms, the present forward half 529 ms, so at most 0.15 s of 6 s.
 - *Checks:* `check.jl` 21/21 at 40 nodes and 256 × 3 h, daily 20/21 (one known failure less); `rounds.jl` passes on four states, `coarse.jl` on 1 730 daily and × 3 h (synthetic) and 256 × 3 h, `chain.sh` 8/8. A chain by itself differs from the CPU's in one decision of 20 at 256 × 3 h with `thin` and at 1 730 daily, both within 0.02 of the limit in the logarithm; the two solves are equally good answers within the tolerance.
 
+## G4b: the search for the centre on one H100 (2026-12-28, night)
+`src/centre.jl`, `scripts/search.jl` (from a problem file to the centre; goes on after a kill), `scripts/start_record.jl` (from there to a record that `stage_c.jl`, `prepare.jl` and `chain.jl` go on from). Reference: `volumetric.jl` with the coarse space (E83).
+
+| 8 passes | GPU, s | 32 cores, s (with, without the coarse space) | distances over the CPU's, 1 % to 99 % |
+|---|---|---|---|
+| 256 nodes daily | 41 | 54, 80 | 0.9997 to 1.0003 |
+| 40 nodes hourly | 61 | 315, 3 616 | 0.9993 to 1.0005 |
+| 256 nodes × 3 h | 85 | 634, 3 567 | 0.9986 to 1.0010 |
+| 1 730 nodes daily | about 90 | 502, 1 240 | 0.9996 to 1.0004 |
+| **1 730 nodes × 3 h** (real capacities) | **703**, 30.1 GB | H87d, running | open |
+
+The small sizes hold 25 to 35 s of compiling; all but 256 × 3 h are from versions shortly before the last. The random numbers of the leverages were the CPU's, at 1 730 × 3 h the card's own.
+
+- *1 730 × 3 h:* steps 101 35 20 7 14 8 5 5 2, 627 solves, 6 452 iterations, 205 set-ups; set-ups 495 s (energies of the coarse vectors 303, blocks 70, factors 49), solves 151, two choices of blocks and labels 37. End, made anew on the CPU: least distance 0.0025, products within 0.19, A'p = c to 0.0062. Some solves end up to 6 times less accurate than asked; they are repaired or started again (15 times), none was given up.
+- *Before the search* the CPU makes the patterns: 800 s at this size, 480 of them one line of `local.jl` that copied all limits for every store; changed (the same numbers), so about 340 s.
+- *Correctors* (theory/33 §33.13): up to 4 more solves per matrix in the passes, 690 against 788 s with two (one run each), no difference at 256 × 3 h: default.
+- *Limits are capped* from a hundredth of a round's threshold on (`digits`): the round's own capped up to 148 595 limits here; same answers to 1e-5 to 1e-4, same iterations.
+- *Checks:* one step from the same x, s, p equals the CPU's to 5e-10 with tight solves; a round gives the same bits as before; `check.jl`, `rounds.jl`, `chain.sh` as before.
+
 **Several weather years** (the user's question, 2026-12-28; no such runs before mixing at a fixed year is shown). If each year closes its own storage balance, the years meet only in the capacities. Either one card per year, or years in turn on one card: then only the state of each year (x, z, u) has to be kept, about 5 GB at full size hourly (estimate from the counts at 3 h: 26.9 M coordinates, 95.8 M limits), while matrices and work arrays are reused. So what must persist between rounds multiplies with the years, the peak within a round does not; every variant states both. A set-up kept over several rounds suits one card per year only.

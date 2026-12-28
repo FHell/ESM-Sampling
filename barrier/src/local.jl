@@ -92,7 +92,7 @@ function LocalPlan(sys, P::Polytope; reach=99)
     for j in 1:n, z in nzrange(A, j); t = stepof[j]; t == 0 && continue; a = A.rowval[z]; place[a] in (0, t) || error("limit $a lies in two steps"); place[a] = t; has[a] = true; end
     all(!=(0), place) || error("a limit of levels only that belongs to no store")
     rows = [Int[] for _ in 1:T]; for h in (true, false), a in 1:m; place[a] > 0 && has[a] == h && push!(rows[place[a]], a); end      # limits without a coordinate of the step last
-    mx = length(rows[1]); m0 = count(has[rows[1]]); A1 = A[rows[1], X[:, 1]]; g1 = [A[rows[1], sys.stores[q][1]] for q in 1:ns]; row = zeros(Int32, m); for r in rows; row[r] .= eachindex(r); end
+    mx = length(rows[1]); m0 = count(has[rows[1]]); A1 = A[rows[1], X[:, 1]]; G1 = A[rows[1], [z[1] for z in sys.stores]]; g1 = [G1[:, q] for q in 1:ns]; row = zeros(Int32, m); for r in rows; row[r] .= eachindex(r); end
     acts(j, t, s) = sort!([(Int(row[A.rowval[z]]), s * A.nzval[z]) for z in nzrange(A, j) if place[A.rowval[z]] == t]); gq = [acts(sys.stores[q][1], 1, 1.0) for q in 1:ns]      # a level on the limits of step t
     like(i, j) = (r = nzrange(A, i); o = nzrange(A, j); length(r) == length(o) && (all(row[A.rowval[p]] == row[A.rowval[q]] && A.nzval[p] == A.nzval[q] for (p, q) in zip(r, o)) || acts(i, stepof[i], 1.0) == acts(j, stepof[j], 1.0)))      # two coordinates at the same place of their steps
     for t in 1:T
