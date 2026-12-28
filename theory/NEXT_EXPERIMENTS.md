@@ -1176,6 +1176,11 @@ At round 79 on the chain of the recursion (4180433_2, two runs, today 96, 95): r
 
 **A further solve only where a step's factor is poor** (written 12:19, before its output). Median error of the product $3\cdot10^{-11}$, worst $10^{-8}$ in steps with pivots just above $10^{-9}$. So flows apart, and the further solve only in steps whose lowest pivot is below $10^{-8},10^{-7},10^{-6}$ or $10^{-5}$ of its diagonal. *Predictions* (states of rounds 5, 79, 81, four runs each): the share of steps below $10^{-7}$ is under 15 % (55 %); $10^{-6}$ suffices for at most 101 iterations in every run at round 5 (60 %).
 
+*Outcome at round 5 (job 4180685_31):* it fails. The lowest pivots lie all above $10^{-7}$ of the diagonal; 24 % of the steps are below $10^{-6}$, 69 % below $10^{-5}$. With the further solve below $10^{-6}$: 152, 158, 98, 122 iterations; below $10^{-5}$: 97, 96, 148, 97; in all steps 98, 101, 96, 97. First prediction right (share below $10^{-7}$: none), second **wrong**. The loss does not sit in a few bad steps.
+
+**A third suspect: the coarse chain in single** (written 2026-12-28, 12:28, before its run). *What gave it away:* today's solver with nothing changed but the coarse chain's factors and vectors in single (job 4180712_0, asked for by the implementing session to see what that alone gains) breaks too: round 11 of pair 0, 64 → 125 iterations. All forms above had the coarse chain in single, today's solver has it in double. By 33 §33.4 the reason would be the *vectors*: a common level $c$ kept in single is wrong by $6\cdot10^{-8}c$ from one step to the next, which costs $K(6\cdot10^{-8}c)^2$ at a stiff tie, far more than the level itself. The one state on which I had found single good enough (E79) has 3-hour steps.
+*Test:* state of round 5, the coarse chain in double in all ways. *Predictions:* the solve on the levels as built, but for that, takes at most 95 iterations in all four runs (65 %); flows apart too (70 %); today's solver with two solves too (45 %).
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
