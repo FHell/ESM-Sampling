@@ -347,12 +347,12 @@ An iteration costs 1.2 to 1.3 times as much. At the end of the search zones alon
 
 | | steps, centre + pass | iterations | seconds | distances against the old way, 1 % to 99 % |
 |---|---|---|---|---|
-| 256 × 1 d | 34 + 20 → 34 + 19 | → 355 | → 26 | 0.996 to 1.005 |
+| 256 × 1 d | 36 + 21 → 34 + 19 | 1 414 → 355 | 48 → 26 | 0.996 to 1.005 |
 | 40 × 1 h | 46 + 32 → 46 + 21 | 16 998 → 1 020 | **1 700 → 230** | 0.987 to 1.017 |
 | 256 × 3 h | 59 + 39 → 55 + 27 | 23 915 → 1 890 | **1 911 → 371** | 0.979 to 1.020 |
 | 1 730 × 1 d | 62 + 49 → 64 + 38 | 5 798 → 914 | 396 → 259 | 0.995 to 1.007 |
 
-*Predictions:* a quarter of the iterations at the plain centre of 256 × 3 h right (0.07); own labels another third right (49 → 4); an iteration at most 1.8 times as dear right (1.35); half the time at 256 × 3 h right (0.19), at 1 730 daily **wrong** (0.65: solves 297 → 63 s, but matrices 28 → 103 s and the choice 33 s); steps within 10 % right for the centre, the passes are 22 to 34 % shorter. The old solves ran into their limit of 1 000 iterations in the passes, which probably cost those steps.
+*Predictions:* a quarter of the iterations at the plain centre of 256 × 3 h right (0.07); own labels another third right (49 → 4); an iteration at most 1.8 times as dear right (1.35); half the time at 256 × 3 h right (0.19), at 1 730 daily **wrong** (0.65: solves 297 → 63 s, but matrices 28 → 103 s and the choice 33 s); steps within 10 % right for the centre, the passes are 10 to 34 % shorter. The old solves ran into their limit of 1 000 iterations in the passes, which probably cost those steps.
 *Other prices at the start of a pass* ($w/u$, $\sqrt w/u$, $\max(w,0.1)/u$) take 1.3 to 2.8 times the steps, the way over $\sqrt w$ about as many: the old prices stay.
 *Built by the implementing session* (E83, `Picking`; the blocks when a solve first needs more than 30 iterations, and once more at the plain centre): 8 passes at 256 daily 80 → 54 s, at 1 730 daily 148 steps, 1 538 iterations, 502 s. The choice made at the plain centre serves to the end of all passes.
 
