@@ -7,6 +7,7 @@ concrete next steps. Update it at the end of every work session.
 
 ## 2026-12-28 (login01): capacity steps at 256 nodes, first GPU test
 - H86 (capacity steps at 256 nodes) runs calmly after two false starts (H84, H85: widths from the model law far too large for units that earn nothing).
+- X39c (H83) judged: with `thin=6 kw=72` at 256 nodes × 3 h the starts agree and hydrogen levels are 3 times faster, but the scores 1.55 times slower in seconds: off at 3-hour steps.
 - E79: one solver iteration on an H100 is 7.9 (libraries only) to 9.0 times as fast as on 32 cores (`gpu_trial/`, barrier_test.md). The user approved the full GPU work the same day: plan in gpu_sampler.md (E81).
 
 ## 2026-12-27 (login01): hourly steps

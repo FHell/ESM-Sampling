@@ -1880,6 +1880,22 @@ Same cost to 8 digits, no solve given up. A third of the steps, but the solves o
 Median 15.5 rounds, largest 58 (battery n52). `lag` gives 409 for one hydrogen rating (n34) that `ends` does not single out. Hydrogen levels along their slowest direction: median 226 rounds, 90 % 430; they are the slowest thing measured. Refused 0.094 (A) and 0.106 (B); in B once 11 in a row, no other run longer than 4. Iterations per round 89 and 116, 12.6 and 16.2 s per round on 32 cores; no solve given up. Predicted were 24 to 32 rounds and 100 to 400 for hydrogen.
 *Not shown:* moving capacities, 1 730 nodes at 3 hours (H82), other weather years. Verdict of the theory session by the written rule: compatible with no growth from daily to 3-hour steps (theory/NEXT_EXPERIMENTS.md, X39).
 
+### X39c: the same with implied level limits left out, `thin=6 kw=72` (H83, judged 2026-12-28)
+As X39 (H80) in everything else; rule, before the data: theory/NEXT_EXPERIMENTS.md, X39c.
+
+| | without (H80) | with `thin` (H83) | rule |
+|---|---|---|---|
+| hydrogen levels along their slowest direction, median, rounds | 226 | **72** (3.1 times faster) | at most 75; between 2.7 and 3.3 times faster: undecided |
+| scores, 90 % quantile of tau, rounds, `ends` (`lag`) | 23.4 ± 0.5 (24.3 ± 1.8) | **29.0 ± 0.5** (30.2 ± 2.3) | at most 28.1 at the measured 1.25 times the seconds per round; above 30.5 missed; between: time again |
+| scores beyond 3 errors; contrasts beyond 3; any beyond 5 | 0.2 %; 0; 0 | 0.2 % of 1 143; 0 of 26; 0 | **met** |
+| refused rounds | 0.094, 0.106 | 0.120, 0.114 | reported |
+| levels, 90 % quantile: hydrogen; median: battery, pumped storage, rounds | 430 | 133; 39, 84 | reported |
+
+- **It mixes, both starts agree.** Points 1 and 2 are both in their undecided bands.
+- **`thin` stays off at 3-hour steps** (`thin=auto` acts at hourly steps only). With (1) undecided the rule asks for scores at most 1.2 times slower in seconds; 29.0 / 23.4 × 1.25 = 1.55. A new timing would have to give 0.97 seconds per round against 1 without, which no measurement was near (1.25 to 1.34), so it was not repeated. With the solve on the levels (E80) the seconds are measured anew anyway, with and without `thin`.
+- Refused with a limit *without* a variable below 0: 25 and 20 of 2 500 rounds, in 17 and 13 of them only such limits. So 0.6 % of the rounds are lost through the option; the rest of the higher refusals has another cause, not looked into.
+- Iterations 114 and 127 per round (89 and 116 without), no solve given up; 15.6 and 17.4 s per round.
+
 ### Capacity steps at 256 nodes: seconds (2026-12-27, trial only)
 `capacity_steps.jl E68 12 data=free_256_t24.jls near=near_n256_T365_b20.9.jls factor=20.9 k=35 coordinate=mixed eps=0.05` (new option `factor`, on beta as in `near_optimal.jl`): 1 344 capacities, 560 275 coordinates; set-up 222 s; on 16 cores 25 to 29 s per step (20 + 3 rounds of 56 to 106 iterations), the jump of the centre 1 to 2 s; 3 GB. 3 000 steps with side checks every 25 are then about a day per start. Widths and stiff direction from the curvature at the centre (theory/27 par. 27.11) are awaited.
 
