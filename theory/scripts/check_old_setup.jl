@@ -1,11 +1,11 @@
 # 33 §33.7: what a solve costs in iterations if parts of its set-up are some rounds old, or if it stops earlier. The steps' factors, the product with S and the test of the round are always those of the present round.
 #   julia --project=. -t 32 theory/scripts/check_old_setup.jl PROBLEM.jls RECORD.jls ROUNDS [seed=2] [zones=16] [blocks=record|new] [thin=Z,KW]
-# old=2: in so many rounds the ways with older factors as well.
+# only=sum: these ways alone. old=2: in so many rounds the ways with older factors as well.
 # Every round from the same state with the same random numbers in all ways; the chain goes on with the present way. copy: a copy of this round's own factors (control); blocks 1: the block chains
-# one round old; coarse 1: the coarse chain with its weights one round old (then not symmetric: plain conjugate gradients); flex 1: the same with the direction made conjugate to the last one by a product of its own; tol X: everything fresh, X times the tolerance. Last: Ritz values of the present way.
+# one round old; coarse 1: the coarse chain with its weights one round old (then not symmetric: plain conjugate gradients); flex 1: the same with the direction made conjugate to the last one by a product of its own; sum X: blocks and X times the coarse answer side by side, both from the same residual, so that an iteration needs one product with S in place of two; tol X: everything fresh, X times the tolerance. Last: Ritz values of the present way.
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, LinearAlgebra, Printf, Statistics; const BR = Barrier; BLAS.set_num_threads(1)
 @eval BR begin
-    const OLDB = Ref{Any}(nothing); const OLDC = Ref{Any}(nothing); const FLEX = Ref(false); const LOG = NTuple{2,Float64}[]; const PSP = Ref(1.0)
+    const OLDB = Ref{Any}(nothing); const OLDC = Ref{Any}(nothing); const FLEX = Ref(false); const ADD = Ref(0.0); const LOG = NTuple{2,Float64}[]; const PSP = Ref(1.0)
     function block_answers!(put, get, K::Cheap, C::Chain)
         regions = OLDB[] === nothing ? K.regions : OLDB[]::Vector{RegionChain}; T = K.lp.T; nt = min(C.ntask, T); rings = [G for G in regions if G.ring !== nothing]
         isempty(rings) || run_chunks(nt, T) do t, _; @inbounds for G in rings; A = G.ring::DenseRing; for i in 1:A.b; A.v[i, t] = get(G.o + i, t); end; end; end
@@ -18,7 +18,7 @@ include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using S
     end
     function coarse_answer!(w, B::Coarse, ring, C::Chain, b, Sy)
         Z, ring = OLDC[] === nothing ? (B.Z, ring) : OLDC[]; T = size(w, 2); nt = min(C.ntask, T)
-        run_chunks(nt, T) do t, _; c = view(ring.v, :, t); fill!(c, 0.0); @inbounds for q in axes(w, 1); c[B.zone[q]] += Z[q, t] * (b[q, t] - Sy[q, t]); end; end; v = solve!(ring, C.ntask)
+        run_chunks(nt, T) do t, _; c = view(ring.v, :, t); fill!(c, 0.0); @inbounds for q in axes(w, 1); c[B.zone[q]] += Z[q, t] * (ADD[] > 0 ? ADD[] * b[q, t] : b[q, t] - Sy[q, t]); end; end; v = solve!(ring, C.ntask)
         run_chunks(nt, T) do t, _; @inbounds for q in axes(w, 1); w[q, t] = Z[q, t] * v[B.zone[q], t]; end; end
     end
     function turn!(L::Levels, be, nt)
@@ -42,13 +42,13 @@ function main(a)
     keep() = (; x=copy(C.x), u=copy(C.u), z=copy(G.z), C.round, r=copy(C.r), t=copy(G.t), G.done); back!(b) = (C.x .= b.x; C.u .= b.u; G.z .= b.z; C.round = b.round; C.r .= b.r; G.t .= b.t; G.done = b.done); b = keep()
     get(o, "blocks", "record") == "new" && (blocks = BR.choose_blocks(G, q.chosen.most; every=:pick, least=get(q.chosen, :least, 0.02), sys); back!(b); G.cg = BR.CG(C, G.W, sys; cg(blocks)...); G.cg.ref .= q.ref); S = G.cg; tol = S.tol; B = S.P.coarse
     old = parse(Int, get(o, "old", "2")); past = Any[]      # -1: the copy of this round's own factors, a control
-    slow = [("copy", -1, -1, false, 1.0), ("blocks 1", 1, 0, false, 1.0), ("coarse 1", 0, 1, false, 1.0), ("flex 1", 0, 1, true, 1.0)]; ways = vcat([("fresh", 0, 0, false, 1.0)], slow, [("tol $x", 0, 0, false, float(x)) for x in (3, 10, 30)])
+    slow = [("copy", -1, -1, false, 1.0), ("blocks 1", 1, 0, false, 1.0), ("coarse 1", 0, 1, false, 1.0), ("flex 1", 0, 1, true, 1.0)]; ways = vcat([("fresh", 0, 0, false, 1.0)], slow, [("sum $x", 0, 0, false, -float(x)) for x in (0.5, 1, 2)], [("tol $x", 0, 0, false, float(x)) for x in (3, 10, 30)]); haskey(o, "only") && (ways = filter(w -> w[1] == "fresh" || startswith(w[1], o["only"]), ways))
     println("$(BR.block_line(blocks)); coarse vectors $(B.r); thin $thin kw $kw; tol $tol; $(C.ntask) threads"); flush(stdout); BR.step!(G); back!(b); its = Dict(w[1] => Int[] for w in ways); fix = Dict(w[1] => Float64[] for w in ways); ok = Dict(w[1] => Bool[] for w in ways)
     for i in 1:N+1
         b = keep(); after = b; line = ""
         for (name, ab, ac, flex, f) in (i <= 1 ? ways[1:1] : ways)
             any(w -> w[1] == name, slow) && i > old + 1 && continue; from(k) = k < 0 ? FRESH : past[end-k+1]
-            back!(b); BR.OLDB[] = ab == 0 ? nothing : from(ab).regions; BR.OLDC[] = ac == 0 ? nothing : (from(ac).Z, from(ac).ring); BR.FLEX[] = flex; S.tol = f * tol; empty!(BR.LOG); w = S.levels.again; fell = sum(values(S.levels.falls)); BR.step!(G)
+            back!(b); BR.OLDB[] = ab == 0 ? nothing : from(ab).regions; BR.OLDC[] = ac == 0 ? nothing : (from(ac).Z, from(ac).ring); BR.FLEX[] = flex; S.tol = max(f, 1.0) * tol; BR.ADD[] = max(-f, 0.0); empty!(BR.LOG); w = S.levels.again; fell = sum(values(S.levels.falls)); BR.step!(G)
             if name == "fresh"; after = keep(); new = (regions=deepcopy(S.P.regions), Z=copy(B.Z), ring=deepcopy(S.levels.ring)); else; new = nothing; end
             i > 1 && (push!(its[name], S.its); push!(fix[name], G.last.fix); push!(ok[name], G.last.ok); line *= @sprintf("%s %d%s%s; ", name, S.its, S.levels.again > w ? "*" : "", sum(values(S.levels.falls)) > fell ? "!" : ""))
             if name == "fresh"; global FRESH = new; i > 1 && (e = ritz(S.gains, BR.LOG); line *= @sprintf("(Ritz %s ... %s; below 0.03: %d, 0.1: %d of %d); ", join((@sprintf("%.2g", x) for x in e[1:min(8, end)]), " "), join((@sprintf("%.3g", x) for x in e[max(1, end - 2):end]), " "), count(<(0.03), e), count(<(0.1), e), length(e))); end

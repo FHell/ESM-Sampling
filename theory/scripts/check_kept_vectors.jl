@@ -6,7 +6,7 @@ include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using S
 @eval BR begin
     const LOG = NTuple{2,Float64}[]; const YS = Matrix{Float64}[]; const KEEP = Ref(false); const DW = Ref{Any}(nothing); const DS = Ref{Any}(nothing)      # DW: the vectors (levels x k), DS: S times them and the inverse of E
     function turn!(L::Levels, be, nt)
-        (; y, Sy, p, Sp, part) = L; if KEEP[]; be == 0 && empty!(YS); push!(YS, copy(y)); end
+        (; y, Sy, p, Sp, part) = L; KEEP[] && push!(YS, copy(y))
         run_chunks(nt, length(part)) do t, _
             @inbounds if be == 0; for q in axes(y, 1); p[q, t] = y[q, t]; Sp[q, t] = Sy[q, t]; end; else; @simd for q in axes(y, 1); p[q, t] = y[q, t] + be * p[q, t]; Sp[q, t] = Sy[q, t] + be * Sp[q, t]; end; end
             s = 0.0; @inbounds @simd for q in axes(y, 1); s += p[q, t] * Sp[q, t]; end; part[t] = s
@@ -24,11 +24,11 @@ let text = read(joinpath(@__DIR__, "..", "..", "barrier", "src", "cg.jl"), Strin
     a = "base = length(gains); why = :none\n"; b = "new = join!(L, B !== nothing, nt) / c;"; count(a, f) == 1 && count(b, f) == 1 || error("the text of solve_levels! has changed")
     Base.include_string(BR, replace(f, a => "base = length(gains); why = :none; taken_out!(L, S, C); L.l .= DW[] === nothing ? 0.0 : L.l ./ c\n", b => b * " away!(L);"))
 end
-"The Ritz values and the k lowest Ritz vectors of the last start of a solve"
+"The Ritz values and the k lowest Ritz vectors of the longest start of a solve"
 function ritz(gains, log, k)
-    n = min(length(gains), length(log)); rz = [sqrt(gains[j] * log[j][2]) for j in 1:n]; al = rz ./ [log[j][2] for j in 1:n]; i = something(findlast(j -> log[j][1] == 0, 1:n), 1); J = i:n
+    n = min(length(gains), length(log)); rz = [sqrt(gains[j] * log[j][2]) for j in 1:n]; al = rz ./ [log[j][2] for j in 1:n]; starts = [findall(j -> log[j][1] == 0, 1:n); n + 1]; m_ = argmax(diff(starts)); i = starts[m_]; J = i:starts[m_+1]-1
     F = eigen(SymTridiagonal([1 / al[j] + (j == i ? 0.0 : log[j][1] / al[j-1]) for j in J], [sqrt(max(log[j][1], 0.0)) / al[j-1] for j in J[2:end]])); k = min(k, length(J)); Y = BR.YS; W = zeros(length(Y[1]), k)
-    Threads.@threads for m in 1:k; for (l, j) in enumerate(J); axpy!((-1)^l * F.vectors[l, m] / sqrt(rz[j]), vec(Y[l]), view(W, :, m)); end; end; return F.values, W
+    Threads.@threads for m in 1:k; for (l, j) in enumerate(J); axpy!((-1)^l * F.vectors[l, m] / sqrt(rz[j]), vec(Y[j]), view(W, :, m)); end; end; return F.values, W
 end
 function main(a)
     o = Dict(split(z, "="; limit=2) for z in a[4:end]); N = parse(Int, a[3]); zones = parse(Int, get(o, "zones", "16")); d, s = deserialize(a[1]), deserialize(a[2]); g = s.gauss; q = g.cg; R = BR.real_system(d; burn=false); sys = R.sys; lp = BR.LocalPlan(sys, BR.weigh(sys, "zero"))

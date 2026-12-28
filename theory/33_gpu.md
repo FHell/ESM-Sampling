@@ -121,3 +121,5 @@ The same holds for the two sums that make the step length. $z^\top b$ and $p^\to
 4. *Slow directions:* between 5 and 40 Ritz values below 0.03 (55 %), without a gap behind them (65 %), so keeping a few vectors from round to round does not pay.
 
 **Second prediction, 14:08, before its data** (`scripts/check_kept_vectors.jl`; written after the first rounds of the test above had shown 4 Ritz values below 0.03 and 10 below 0.1). Slow directions taken out of the search, iterations over today's: the 10 lowest of the same round (not usable, the best there is) 0.55 to 0.75 (60 %); the 10 to 40 lowest of the round before more than 0.9 (70 %), because the weights they were slow for have changed.
+
+**Third prediction, 14:12, before its data** (`check_old_setup.jl` with `only=sum`): blocks and coarse answer side by side from the same residual, so one product with $S$ per iteration in place of two. Iterations over today's 1.25 to 1.5 (60 %). At full size it would pay below about 1.55 as long as a step solve takes 17.6 ms, below about 1.3 once the solves run at the speed of the memory; so I expect that it does not pay in the end (65 %).
