@@ -7,6 +7,10 @@ when done, and the affected document is updated in the same change.
 
 ## Current focus: does the sampler scale (2026-11-18)
 
+**Scope** (2026-12-28, the user: "For now we stick to the electricity question. We get back to the rest once we have
+actually succeeded in sampling a full resolution hourly system."): other sectors, and changes that only they need, wait
+until the full electricity grid (1 730 nodes) has been sampled at hourly steps.
+
 The question that decides the project (the user, 2026-11-18; CLAUDE.md, design rules): is there a
 hierarchy of moves whose sweep costs $O(TN\log(TN))$ **and** that mixes, i.e. whose number of
 sweeps to an independent sample grows at most by logarithmic factors in $T$ and $N$? The cost half
