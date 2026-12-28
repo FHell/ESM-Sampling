@@ -111,3 +111,11 @@ The same holds for the two sums that make the step length. $z^\top b$ and $p^\to
 
 *Today's solver has this by construction:* it carries the rooms of the limits and makes the residual of them in every iteration, and its $p^\top Mp$ is a sum of squares over the limits. *It is the third time the same rule appears:* row sums in the factors of the chains (31 §31.22), differences in their solves (§33.4), flows in the residual. **Rule: at a stiff tie never store a sum of its two sides.**
 
+## 33.7 Small changes of the algorithm that suit a card
+2026-12-28. The owner: *"Is the GPU implementation as fast as it can get, or is there scope for saving memory/time left? The theory session could consider whether minor variations of the algorithm could make it more GPU friendly?"* What counts is the full grid, where the two step solves of an iteration take 35 of some 47 ms, and the set-up is not measured.
+
+**Predictions, 13:50, before any data** (`scripts/check_old_setup.jl`, jobs 4181847_0 and _4: 40 nodes hourly with `thin`, 256 × 3 h; every round solved in all ways from the same state; the steps' factors always new). Iterations over those with a fresh set-up:
+1. *Block chains one round old* 1.10 to 1.25 (55 %), four rounds old 1.2 to 1.5 (55 %). Reason: the variables have a relative spread of $1/\sqrt k$ = 0.16, so weights $\rho^2$ of two rounds differ by a factor of about 1.6, and rooms near a wall by more.
+2. *Coarse chain and blocks one round old, direction made conjugate by a product of its own:* 1.15 to 1.4 (50 %). Without that product worse than with it (75 %).
+3. *Tolerance three times as large:* 0.88 to 0.94 (65 %), the log factor of the residual still below 0.1 in the median (75 %); ten times: 0.78 to 0.86 (60 %).
+4. *Slow directions:* between 5 and 40 Ritz values below 0.03 (55 %), without a gap behind them (65 %), so keeping a few vectors from round to round does not pay.
