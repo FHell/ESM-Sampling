@@ -1228,6 +1228,8 @@ No answer was lost, in 210 and 208 rounds two were judged differently from today
 
 *Where the growth sits:* the prices fulfil the equations to a few per cent after 10 to 20 steps at every size. The rest is the way of the aim down to 1, a third per step, because single limits with a small product stop each step. At 1 730 nodes that is 33 of 59 steps. One could look for more there, but the start is needed once per run and then takes minutes.
 
+**Outcome at 1 730 nodes × 3 h (2026-12-28).** Old search, H87b: 331 to 339 steps, the prediction of 250 to 350 is right. Falling aim: 101 steps on the card, 101 to 109 in H87d, 110 in H87c; the guess of 90 to 110 is right. So a third of the steps here, too. On the card the whole search takes 703 s with 30.1 GB (docs/gpu_sampler.md), after the coarse space of the rounds came into it (33 §33.10).
+
 ### X48. Labels of their own for the stores of the slow directions
 2026-12-28, 33 §33.7. *Question:* does the gain seen on the CPU (iterations 0.63 at 40 nodes hourly with 16 labels, 0.26 with 32; 0.79 and 0.69 at 256 × 3 h) hold in long runs, on the card, and at 1 730 nodes × 3 h, where nobody has counted iterations yet?
 *Set-up, for the implementing session:* `split_labels` gets a list of stores that each have a label of their own. The list is made once in the settling, after the choice of blocks: four rounds, Ritz vectors with values below 0.1, shares as in `scripts/check_own_labels.jl`, first $M$ stores; saved in the record, then fixed. Pairs of today against $M$ = 16 and 32, and with a quarter of the zones and $M$ = 64, same seeds, 60 rounds each: 40 nodes hourly, 256 × 3 h; then one state at 1 730 × 3 h.
@@ -1243,7 +1245,11 @@ No answer was lost, in 210 and 208 rounds two were judged differently from today
 | 256 × 3 h, A, blocks chosen anew | 124.3, 7.42 s | 0.39 / 0.76 | 0.32 / 0.74 | **0.43 / 0.52** |
 | 256 × 3 h, B, recorded blocks | 119.9, 7.39 s | 0.47 / 0.83 | 0.33 / 0.78 | **0.60 / 0.57** |
 
-Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 labels 0.55 to 0.75: B right, A just below; with 32 right. 256 × 3 h with 32 labels 0.6 to 0.8: wrong, too careful by a factor of two (my test had 0.69 and 0.62 over 8 rounds). *Open:* whether the list serves after 1 000 rounds, and 1 730 × 3 h.
+Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 labels 0.55 to 0.75: B right, A just below; with 32 right. 256 × 3 h with 32 labels 0.6 to 0.8: wrong, too careful by a factor of two (my test had 0.69 and 0.62 over 8 rounds). *Open:* whether the list serves after 1 000 rounds.
+
+**1 730 nodes × 3 h, 2026-12-28.** *Prediction wrong:* without own labels the solve does not end within 400 iterations (60 to 200 predicted). On the card, state of the search: with the search's 64 stores 372 iterations on average, 12 of 20 solves unfinished; with 64 more, learned in four rounds of the chain itself, 75 (docs/gpu_sampler.md). So the number of own labels has to grow with the system, and they have to be learned in rounds, not in the search. The ratio predicted for 32 labels was not measured.
+
+*A test of mine that says nothing* (job 4184148, `scripts/check_group_coarse.jl`, same size): 16, 270 and 536 coarse vectors per step without own labels gave 400, 400 and 22 iterations, none finished. The last one did not converge early: the script's loop ends when $r'z\le0$, that is, when the coarse correction is no longer positive definite because its digits are gone. The script builds the coarse space without own labels and without the row sums of 33, and largest eigenvalues of 86 000 and 2 700 in the first two point to the same loss. It is not the solver of the rounds and is not used at 3-hour steps or finer any more.
 
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)

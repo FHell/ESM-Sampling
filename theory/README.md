@@ -160,7 +160,7 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | `scripts/check_hard_steps.py DIR [CHOSEN_ON]` | 18 §18.6: groups of stores plus an exact solve for all stores in the few hard steps | 1 to 6 min |
 | `scripts/check_coarse.py year DIR`, `window DIR SERIES.h5` | 18 §18.7: zones as a coarse space on top of the groups of stores, 40 and 256 nodes for a year, 1 730 nodes for 48 steps | 1–4 min, 8 threads |
 | `scripts/check_slow_solve.jl PROBLEM RECORD` | X37: the slowest directions a solve leaves at a saved state: which stores, which steps | 1 min |
-| `scripts/check_group_coarse.jl PROBLEM RECORD CASE...` | 18 §18.8, X37, X38: iterations with one coarse vector per zone, group, or pair of the two; other weights, other sizes of groups | 1 min at 40 nodes, 3 to 5 at 1 730; 8 threads |
+| `scripts/check_group_coarse.jl PROBLEM RECORD CASE...` | 18 §18.8, X37, X38: iterations with one coarse vector per zone, group, or pair of the two; other weights, other sizes of groups | 1 min at 40 nodes, 3 to 5 at 1 730; 8 threads. Daily steps only: without the row sums it loses its digits at 3 h (X48) |
 | `scripts/check_time_windows.jl PROBLEM RECORD` | 18 §18.8: two-step windows over the whole grid as a second set of blocks (not pursued) | 1 min |
 | `scripts/check_bad_round.jl PROBLEM RECORD STATE` | 31 §31.20: a round no solve gets right: which limits, round-off or not | 3 min, 25 GB at 1 730 nodes |
 | `scripts/check_weight_threshold.jl PROBLEM RECORD STATE...` | 31 §31.20, X40: kept rounds solved with the old and the new threshold | 3 min and 15 s per state |
