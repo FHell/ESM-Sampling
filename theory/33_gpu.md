@@ -422,3 +422,20 @@ Both solve $A^\top hA\,y=A^\top g-\text{const}\cdot\beta c$, one positive weight
 
 *So:* **in the passes yes, on the way to the plain centre no.** A pass changes the weights by up to a factor of a thousand and its steps are cut short by a few limits, which a corrector brings back. On the way to the centre it saves a quarter of the steps for nearly twice the iterations. Up to 8 correctors, 0.5 longer, is no better.
 *For the card, an estimate* at 1 730 nodes hourly with the counts of 1 730 daily (set-up 4.2 s, 0.05 s per iteration, 0.3 s around a solve, the last a guess): first pass 200 → 120 s; centre 335 → 320 s.
+
+## 33.14 How exact must the energies of the coarse vectors be?
+*28 December, 20:45.* *Question of the implementing session:* in the first real rounds at 1 730 nodes × 3 h two thirds of the steps need the coarse energies from full answers, 2.9 of 7.7 s. Is there a cheaper form where digits are lost, or a reason why so many steps lose them?
+
+**The tests ask for too much.** They allow an entry an error of $\min(0.01,1/2r)$ of the label's *own* energy $\Lambda_j$ (its stores' level limits). A label of one large store far from its limits has next to none, but it is held by its step as well: $F_{jj}$ is up to $10^{11}$ times $\Lambda_j$. What the solve feels is the error against $F+\Lambda$, all labels together. (Against the diagonal of $F$ alone would be wrong: where labels exchange with each other, $F$ is small although its diagonal is not.)
+
+**Lemma 119.** *Let step $t$ of the coarse chain have the energy $q_t(x,y)$ in $x=e_t-e_{t+1}$, $y=e_{t+1}$ (columns $Z_t$ and $D_t=Z_t-Z_{t+1}$), and let $\hat q_t$ be computed with $|\hat q_t-q_t|\le\varepsilon\,(q_t+x^\top\Lambda'_tx+y^\top\Lambda'_ty)$ for all $x,y$, where $0\le\Lambda'_t\le\min(\Lambda_t,\Lambda_{t+1})$. Then $(1-5\varepsilon)E\le\hat E\le(1+5\varepsilon)E$ for the whole chain.*
+
+*Proof.* $E(e)=\sum_t\big(e_t^\top\Lambda_te_t+q_t\big)$. The errors add up to at most $\varepsilon\sum q_t+\varepsilon\sum(x^\top\Lambda'_tx+y^\top\Lambda'_ty)$, and $x^\top\Lambda'x\le2e_t^\top\Lambda'e_t+2e_{t+1}^\top\Lambda'e_{t+1}$. So each $e_t$ is counted at most $2+2+1$ times. $\square$
+
+So $\varepsilon=0.02$ changes the coarse part of the preconditioner by a tenth at most. It touches the number of iterations only, never the law. (With the median of the year in place of $\min(\Lambda_t,\Lambda_{t+1})$, as in the present tests, it holds on the average of the steps, not for each.)
+
+**The test for it.** $R^\top R=\hat F+\Lambda'$ (one Cholesky factorisation per step, 144 or 288 rows; a failure sends the step to full answers), probes $P=R^{-1}\Xi$ with entries of $\Xi$ normal, $\rho=R^{-\top}(\hat FP-\text{forces of the answers to }P)$. Then $\rho=\hat\Delta\,\Xi$ with $\hat\Delta=R^{-\top}(\hat F-F)R^{-1}$, the error in this metric. Accept if $\|\rho\|^2/16\le(\varepsilon/3)^2$. *An error $\|\hat\Delta\|\ge\varepsilon$ passes with probability at most $5\cdot10^{-6}$:* $\|\rho\|^2$ is at least $\varepsilon^2$ times a $\chi^2$ number with 16 degrees, which would have to be below $16/9$. The round-off known before any answer: $\tfrac12\mathrm{eps}\,\mathrm{tr}\big((\hat F+\Lambda')^{-1}H\big)\le\varepsilon$, $H$ the energies with the coordinates held.
+
+**Checked** (`scripts/check_energy_metric.jl`: factor with twice the digits, then rounded, half energies in ordinary numbers, against 200 bits).
+
+*Prediction for the start of H90, 1 730 nodes × 3 h with its 128 own labels, 32 steps, written at 20:45 before any of its numbers* (seen: 256 nodes × 3 h): the present tests send 40 to 90 % of the steps to full answers (70 %); the error in the metric is below $10^{-3}$ in every step (75 %), below $10^{-2}$ in every step (88 %).
