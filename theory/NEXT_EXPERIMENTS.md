@@ -1155,6 +1155,20 @@ On the chain of the recursion the same round shows no trouble in any form (94 or
 
 *Second suspicion, 12:01, before its run.* Today's solver carries the rooms $U$ of the limits and makes the residual of them in every iteration; its step length has the energy as a sum of squares. On the levels the residual itself is carried, and it holds pairs of large opposite forces at stiff ties, $+h$ at one step, $-h$ at the next. What a tie loses there by round-off stays as a net force on the common level, which costs almost nothing to move. *Form to test:* carry the own part $g$ and the flows $h$ apart, $b_t=g_t+h_t-h_{t-1}$, and take $z^\top b=\sum y_tg_t+(y_t-y_{t+1})h_t$ and $p^\top Sp=\sum\lambda p_t^2+(p_t-p_{t+1})h_t(p)$. No further solve. *Prediction:* on this state at most 95 iterations and an error of at most 1.0 tol in four of four runs (55 %), with the further solve 80 %.
 
+*The long pair with the direct form (4180240_2, 90 rounds of pair 0):* 1.048 times today's iterations, seconds 0.80; the recursion had 1.099 over the same rounds. My prediction (at most 1.03) is **wrong**; bad rounds 5 and 81.
+
+*Outcome of the second suspicion (job 4180472, the state of round 5, four runs; today 91 to 92 iterations, error 0.96 tol):*
+
+| | iterations | error / tol |
+|---|---|---|
+| recursion | 97, 174, 191, 96 | 1.0, 3.5, 1.6, 0.95 |
+| recursion, a further solve | 96, 99, 96, 281 | 1.0, 1.1, 1.0, 1.4 |
+| flows apart | 106, 132, 197, 95 | 1.7, 2.2, 4.5, 0.95 |
+| **flows apart and a further solve** | **98, 101, 96, 97** | **0.89, 1.1, 0.89, 0.93** |
+
+At round 79 on the chain of the recursion (4180433_2, two runs, today 96, 95): recursion 120, 213; direct 103, 134; recursion with a further solve 99, 98; residual from $f$ every 10: 109, 110; every 25: 400, 108.
+*Predictions:* flows apart alone **wrong**, with the further solve right. **Both losses are real and each alone is enough to break a round:** the product made with an inexact factor (Lemma 113) and the residual carried as a sum (Lemma 114, 33 §33.6). But a further solve in every product doubles what costs most on the GPU, and it still takes some 7 % more iterations than today.
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 

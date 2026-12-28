@@ -87,3 +87,23 @@ $$\hat S=S+X^\top\Delta\hat X,\qquad |d^\top(\hat S-S)d|\le\frac{\delta}{1-\delt
 *Proof.* (a) With $\hat T$ the unit triangular matrix that has $\hat X$ beside the diagonal, the preconditioner is $\hat T^\top\mathrm{diag}(\hat H,Q)\hat T$ and the matrix itself $\hat T^\top\binom{H\quad C}{C^\top\ S+C^\top H^{-1}C}\hat T$ with $C=G-H\hat X=\Delta\hat X$. The middle one is $N^\top\mathrm{diag}(H,S)N$, $N$ unit triangular with $H^{-1}C$ beside the diagonal, whose size in the norms of $H$ and $S$ is at most $\sqrt\rho$ (bound as in (b)). The singular values of such an $N$ lie between $1/s$ and $s$. The rest is $(1-\delta)H\le\hat H\le(1+\delta)H$. (b) $H^{-1}-\hat H^{-1}=H^{-1}\Delta\hat H^{-1}$. The bound: $x^\top Hx=d^\top G^\top H^{-1}Gd=d^\top(E-S)d$ for $x=Xd$, and $\hat X=\hat H^{-1}HX$ with $\hat H^{-1}\le H^{-1}/(1-\delta)$, all in the norm of $H$. (c) $-Gd=\hat Hx_1$, so $x_2=x_1+\hat H^{-1}\Delta x_1$, while the right answer is $x=(1+H^{-1}\Delta)x_1$. Hence $x_2-x=(\hat H^{-1}-H^{-1})\Delta x_1=-H^{-1}\Delta\hat H^{-1}\Delta x_1$, and $x_1=-\hat Xd$. $\square$
 
 *Reading.* The error counts against $E-S$, the energy of a change of the levels to which the step does *not* answer. For a common move of many stores, which the step passes on without effort, $d^\top Ed$ can be $10^{10}$ times $d^\top Sd$. Then $\delta=10^{-7}$ changes $S$ by a factor of 1 000 in that direction, but the preconditioner only by $\rho=10^{-4}$: the preconditioner feels $\delta^2$, the product on the levels $\delta$. The further solve of (c) brings the product to the same $\delta^2$. The iterations then solve another system, well, and the check at the stop finds it. The code's limit for pivots, $10^{-9}$ of the diagonal ("about seven digits are left, plenty for a preconditioner"), was chosen for (a).
+
+## 33.6 The residual on the levels has to be carried in parts
+A store's levels $y_t$ with own energies $g_ty_t^2$ and ties $K_t(y_t-y_{t+1})^2$: $S=\mathrm{diag}(g)+D^\top KD$, $(Dy)_t=y_t-y_{t+1}$. The residual is $b=a+D^\top h$, own part and flows: a tie adds $h_t$ to one level and takes it from the next. Let $\delta$ be what a carried residual has lost by round-off. The answer is then wrong by $\delta^\top S^{-1}\delta$ (squared, in the norm of $S$), and no later iteration sees it.
+
+**Lemma 114.** (a) *For every* $\delta$: $\delta^\top S^{-1}\delta\ge\big(\sum_t\delta_t\big)^2/\sum_tg_t$. (b) *If* $\delta=\delta^a+D^\top\delta^h$: $\delta^\top S^{-1}\delta\le\sum_t(\delta^a_t)^2/g_t+\sum_t(\delta^h_t)^2/K_t$.
+
+*Proof.* (a) Cauchy–Schwarz in the norms of $S$ and $S^{-1}$ with the vector of ones: $(1^\top\delta)^2\le1^\top S1\cdot\delta^\top S^{-1}\delta$, and $1^\top S1=\sum g_t$. (b) $\delta^\top S^{-1}\delta=\max_y\,2\delta^\top y-y^\top Sy=\max_y\sum_t(2\delta^a_ty_t-g_ty_t^2)+\sum_t(2\delta^h_t(Dy)_t-K_t(Dy)_t^2)$, and each bracket is at most what stands in the claim. $\square$
+
+*What follows.* With squared error $\mathcal E$ still to go, forces at a stiff tie are as large as $\sqrt{K\mathcal E}$. **Carried as one number**, $b_t$ loses $\varepsilon\sqrt{K\mathcal E}$ there, independently on both sides of the tie, so the sum in (a) does not cancel, and the answer is wrong by about $\varepsilon^2\mathcal E\,K/\sum g$. **Carried in parts**, own part and flows lose $\varepsilon$ of *themselves*, and by (b) the answer is wrong by $\varepsilon^2$ times their energy, whatever $K$ is. *Checked* on chains of 48 levels with 60 digits (`scripts/check_residual_roundoff.py`), error in units of $\varepsilon^2\mathcal E$:
+
+| $K/\sum g$ | $b$ carried | own part and flows |
+|---|---|---|
+| $2\cdot10^{8}$ | $3\cdot10^{8}$ | 9 |
+| $2\cdot10^{12}$ | $9\cdot10^{13}$ | 20 |
+| $2\cdot10^{17}$ | $5\cdot10^{18}$ | 19 |
+
+The same holds for the two sums that make the step length. $z^\top b$ and $p^\top Sp$ over the levels add large numbers of both signs; $\sum_tz_ta_t+(Dz)_th_t$ and $\sum_tg_tp_t^2+(Dp)_th_t(p)$ do not, and in the second every step's part is an energy.
+
+*Today's solver has this by construction:* it carries the rooms of the limits and makes the residual of them in every iteration, and its $p^\top Mp$ is a sum of squares over the limits. *It is the third time the same rule appears:* row sums in the factors of the chains (31 §31.22), differences in their solves (§33.4), flows in the residual. **Rule: at a stiff tie never store a sum of its two sides.**
+
