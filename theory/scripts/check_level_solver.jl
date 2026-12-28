@@ -9,9 +9,37 @@ function gauss(lp, sys, PM, s, zones)
     b = (copy(C.x), copy(C.u), copy(G.z), C.round, copy(C.r), copy(G.t), G.done); bl = BR.choose_blocks(G, q.most; every=:pick, least=get(q, :least, 0.02), sys)
     C.x .= b[1]; C.u .= b[2]; G.z .= b[3]; C.round = b[4]; C.r .= b[5]; G.t .= b[6]; G.done = b[7]; G.cg = BR.CG(C, G.W, sys; cg(bl)...); G.cg.ref .= g.cg.ref; return G
 end
+# the matrices of the chains before they are factored are kept (KEEP), for a factorisation in single precision
+Core.eval(BR, :(const KEEP = IdDict{Any,Any}(); factor!(A::DenseRing, nt) = (A.sums || error("a ring with row sums"); KEEP[A] = (copy(A.D), copy(A.E)); factor_sums!(A, nt))))
+"`factor_sums!` in the number type N, from the row sums D and the couplings E of a ring; returns factors D, E, F and how many blocks needed a push on the diagonal"
+function factor_in(N, A, D, E, nt)
+    b, T = A.b, A.T; D, E = N.(D), N.(E); F = zeros(N, b, b, T); W = zeros(N, b, b, T ÷ 2); each(f, L) = BR.run_chunks((i, _) -> f(i, L[i]), min(nt, length(L)), length(L)); bad = zeros(Bool, T)
+    function chol!(U, t)
+        s = [sqrt(max(abs(U[i, i]), floatmin(N) * 1000)) for i in 1:b]; for j in 1:b, i in 1:j; U[i, j] /= s[i] * s[j]; end; d = copy(U); _, info = LAPACK.potrf!('U', U); more = N(45) * eps(N)
+        while info != 0; U .= d; for i in 1:b; U[i, i] += more; end; _, info = LAPACK.potrf!('U', U); bad[t] = true; more *= 10; end; for j in 1:b, i in 1:j; U[i, j] *= s[j]; end
+    end
+    for (gone, keep) in zip(A.rounds, A.keep)
+        each(gone) do i, (p, l, r)
+            U, X, Y, w, Kl = view(D, :, :, p), view(F, :, :, p), view(E, :, :, p), view(W, :, :, i), view(E, :, :, l); w .= U; X .= Kl'
+            for j in 1:b, q in 1:j; U[q, j] = (w[q, j] + w[j, q] + Y[q, j] + Y[j, q] + X[q, j] + X[j, q]) / 2; end; chol!(U, p); for Q in (X, Y, w); BLAS.trsm!('L', 'U', 'T', 'N', one(N), U, Q); end; mul!(Kl, X', Y)
+        end
+        at = Dict(q[1] => i for (i, q) in enumerate(gone)); each(keep) do _, (k, before, after); g = view(D, :, :, k)
+            before == 0 || mul!(g, view(E, :, :, before)', view(W, :, :, at[before]), one(N), one(N)); after == 0 || mul!(g, view(F, :, :, after)', view(W, :, :, at[after]), one(N), one(N)); end
+    end
+    z = A.rest[1]; Z = view(D, :, :, z); dz = [Z[i, i] for i in 1:b]; for j in 1:b, i in 1:j-1; Z[i, j] = dz[i] < dz[j] ? Z[j, i] : Z[i, j]; end; chol!(Z, z); return D, E, F, count(bad)
+end
+"a block's chain as a ring with row sums, whatever its size (as gpu_trial/export.jl)"
+function ring_of(K, C, R)
+    b = R.tree.b; A = BR.DenseRing(b, R.tree.T; sums=true); A.E .= R.H; for t in 1:A.T, i in 1:b; a = BR.limit_at(K.lp, K.stores[R.o+i], t); A.D[i, i, t] = C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]; end; BR.factor!(A, C.ntask); return A
+end
 level(K, q, t) = BR.level_at(K.lp, K.stores[q], t)
-"y <- the blocks' answer to b (levels: store, step)"
-function blocks!(y, K, C, b)
+"y <- the blocks' answer to b (levels: store, step); rings: the blocks as `Single`"
+function blocks!(y, K, C, b, rings::Vector)
+    T = K.lp.T; o = [G.o for G in K.regions]; BR.run_chunks(min(C.ntask, T), T) do t, _; for (j, X) in enumerate(rings), i in 1:X.A.b; X.v[i, t] = b[o[j]+i, t]; end; end
+    BR.run_free((j, _) -> solve1!(rings[j], 1), min(C.ntask, length(rings)), length(rings))
+    BR.run_chunks(min(C.ntask, T), T) do t, _; for (j, X) in enumerate(rings), i in 1:X.A.b; y[o[j]+i, t] = X.v[i, t]; end; end; return y
+end
+function blocks!(y, K, C, b, ::Nothing)
     T = K.lp.T; rings = [G for G in K.regions if G.ring !== nothing]
     BR.run_chunks(min(C.ntask, T), T) do t, _; for G in rings; A = G.ring; for i in 1:A.b; A.v[i, t] = b[G.o+i, t]; end; end; end
     BR.solve!(BR.DenseRing[G.ring for G in rings], C.ntask)
@@ -85,13 +113,13 @@ function repair!(S, C, W, k, kap)
     pq = sum(a -> C.r[a]^2 / C.q[a] * S.d[a]^2, 1:m) + sum(w -> S.hw[w]^2 * S.d[m+w]^2, eachindex(S.hw); init=0.0); S.f .+= (rz / pq) .* S.z; fresh!(S, C, W, k, kap); return rz
 end
 "The solve on the levels. additive: one solve per iteration. repair: `repair!` once at the end. Returns iterations and seconds (whole, iterations only); S.f the answer"
-function levels!(S, C, W, k, kap; additive=false, single=nothing, repair=false)
+function levels!(S, C, W, k, kap; additive=false, single=nothing, repair=false, rings=nothing)
     K = S.P; B = K.coarse; T = K.lp.T; ns = length(K.stores); cc = 1 + 1 / kap; z() = zeros(ns, T); b, y, Sy, w, Sw, p, Sp, l, x = z(), z(), z(), z(), z(), z(), z(), z(), zeros(length(S.f)); gains = Float64[]; done = false; t1 = 0.0
     parts = zeros(4)
     all_ = @elapsed begin
         S.f .= 2 .* S.ref; fresh!(S, C, W, k, kap); BR.precondition!(S.z, K, C, S.R; start=true); S.f .+= S.z ./ cc; fresh!(S, C, W, k, kap); start!(x, b, K, C, S.R); rz = 0.0
         t1 = @elapsed while true
-            parts[1] += @elapsed blocks!(y, K, C, b)
+            parts[1] += @elapsed blocks!(y, K, C, b, rings)
             if additive
                 parts[2] += @elapsed coarse!(w, B, C, b, single); par(t -> (view(y, :, t) .+= view(w, :, t)), C, T); parts[3] += @elapsed apply!(Sy, B, K, C, y)
             else
@@ -116,7 +144,11 @@ function main(a)
     dist(f, g) = (e = f .- g; dd = zeros(length(S.d)); BR.rowsw!(dd, S, W, e, C.ntask); sqrt(cc * (sum(a -> C.r[a]^2 / C.q[a] * dd[a]^2, 1:m) + sum(w -> S.hw[w]^2 * dd[m+w]^2, eachindex(S.hw); init=0.0))))
     factor() = dot(S.f .- 2 .* C.x, S.R) / 2                 # log factor of the test of the round from the residual
     S.tol = tol / 100; BR.solve!(S, C, W, k, kap); exact = copy(S.f); @printf("tolerance %.3g; reference at a hundredth: %d iterations\n", tol, S.its); S.tol = tol
-    single = Single(K.coarse.ring); arms = ["now" => nothing, "levels" => (;), "additive" => (; additive=true), "single" => (; single), "levels+repair" => (; repair=true), "single+repair" => (; single, repair=true)]; haskey(o, "arms") && filter!(x -> x[1] in split(o["arms"], ","), arms); T_, W_ = (Dict(n => Float64[] for (n, _) in arms) for _ in 1:2)
+    single = Single(K.coarse.ring); A = K.coarse.ring; D, E, F, bad = factor_in(Float32, A, BR.KEEP[A]..., C.ntask); println("coarse chain factored in single: $bad of $(A.T) blocks pushed"); factored = Single(A, D, E, F, zeros(Float32, A.b, A.T))
+    full = map(R -> ring_of(K, C, R), K.regions); rings = Single.(full); n_ = 0; tight = map(full) do A; D, E, F, bad = factor_in(Float32, A, BR.KEEP[A]..., C.ntask); n_ += bad; Single(A, D, E, F, zeros(Float32, A.b, A.T)); end
+    println("block chains factored in single: $(n_) of $(length(full) * lp.T) blocks pushed"); flush(stdout)
+    more = ["coarse1f" => (; single=factored, repair=true), "blocks1" => (; single, rings, repair=true), "blocks1f" => (; single, rings=tight, repair=true), "all1f" => (; single=factored, rings=tight, repair=true)]
+    arms = ["now" => nothing, "levels" => (;), "additive" => (; additive=true), "single" => (; single), "levels+repair" => (; repair=true), "single+repair" => (; single, repair=true), more...]; haskey(o, "arms") && filter!(x -> x[1] in split(o["arms"], ","), arms); T_, W_ = (Dict(n => Float64[] for (n, _) in arms) for _ in 1:2)
     for pass in 0:parse(Int, get(o, "solves", "3")), (n, w) in arms
         fill!(S.time, 0.0); if w === nothing
             sec = @elapsed BR.solve!(S, C, W, k, kap); out = (; its=S.its, done=true, seconds=sec, ms=1e3sum(S.time[2:3]) / S.its, parts=1e3 .* S.time[2:3] ./ S.its, gains=copy(S.gains)); else; out = levels!(S, C, W, k, kap; w...); end

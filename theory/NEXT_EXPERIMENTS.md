@@ -1083,6 +1083,8 @@ $R_x=0$ holds after the coarse start that `solve!` makes. One product with $S$ n
 
 *Where I expect trouble:* rounds with rooms near $10^{-8}$ MW (the stretch of H71, X41). There the carried residual drifts from the true one, today's solver starts anew from $f$; on the levels nothing sees the drift before the end. If that shows, make the true residual once at the stop and go on *on the levels* from it, with $H^{-1}R_x$ put in first (`start!`), before handing over to today's solver.
 
+**How much of the chains stands single precision (question of the implementing session for the GPU; same state and script, arms `coarse1f`, `blocks1`, `blocks1f`, `all1f`). Predictions, 2026-12-28, 10:45, before the run.** *Stored in single after a factorisation in double:* fine for the blocks too, iterations within 5 % (75 %). *Factored in single:* not fine for the coarse chain, more than 20 % more iterations or none at all (65 %). The row sums avoid a loss between steps, not one within a step: where two labels exchange water softly while their sum is stiff, a block has a condition beyond $10^7$. For the blocks of 16 the same, a little less (55 %).
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
