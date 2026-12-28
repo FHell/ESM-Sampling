@@ -47,5 +47,7 @@ If G1 misses its time by more than a factor of 2, the coarse chain is redesigned
 
 **Before 1 730 nodes:** the factor kernel needs 89 KB of shared memory (48 allowed); the coarse energies three arrays of 4 GB in double; energies of blocks and coarse vectors are the largest part of the set-up. Estimate hourly: 35 ms for the two step solves and 6 ms for the coarse chain per iteration.
 
+**Set-up, next steps** (theory session, not measured on the card): coarse energies from the stores' answers of the block energies, summed as rooms of the limits before the energies are formed, never as sums of the stores' energies; the coarse chain in single with triangular solves in place of explicit inverses (89 iterations on the CPU), or in double with only the blocks that stay in double, about a third of the arrays.
+
 ## Memory at 1 730 nodes hourly (estimate from E79, to be replaced by measurements)
 About 38 GB grow with nodes × steps (state, limits, steps' factors), the coarse chain with 240 vectors 12 GB in double and 6 in single, blocks of at most 16 stores 12 GB in double and 6 in single; blocks of 256 stores would need 200 GB and are out. So about 50 to 63 GB. Levers, in order: single precision in chains and blocks; limits left out (`thin`) not stored; work arrays shared; the year split over the four cards of a node, since only the chains couple the steps.
