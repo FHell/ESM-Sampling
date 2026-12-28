@@ -1058,6 +1058,22 @@ $R_x=0$ holds after the coarse start that `solve!` makes. One product with $S$ n
 
 **Rule.** To the implementing session as an option if (1) holds and the solve is at least 1.3 times faster with an error of at most 1.5 times today's, repairs included.
 
+**Outcome of X46, 2026-12-28 (jobs 4179685, 4179691; one state, one round, 32 cores of csp14c10): the rule is met, the solve goes to the implementing session as an option.** 1 739 of the 2 920 steps have capped limits here.
+
+| solve | iterations | ms per iteration | whole solve, s | factor | distance to the reference |
+|---|---|---|---|---|---|
+| today's | 88 | 106.7 | 9.44 | 1 | 0.028 |
+| on the levels | 88 | 74.3 | 6.77 | 1.39 | 0.042 |
+| the same, one repair step | 88 | 74.7 | 6.94 | 1.36 | 0.027 |
+| **coarse chain in single precision, one repair step** | **88** | **55.7** | **5.24** | **1.80** | **0.029** |
+| additive | 317 | 69.2 | 21.9 | 0.4 | 0.080 |
+
+- *Repair step:* residual of the answer with the true $M$, today's preconditioner once, one step of the best length. It also gives the size of the error, $z'R$ divided by $1+1/\kappa$: 0.001 before, 0.0001 after. Log factor of the residual in the round's test 0.03 without, 0.01 with it.
+- *Where the time is now:* coarse chain 32 of 56 ms, two step solves 14, blocks 6. On the CPU the step solves were never the slow part; on the GPU they are.
+- *Predictions:* (1) right. (2) 0.70, just at the edge of 0.55 to 0.70. (3) 1.52 instead of at most 1.5, **wrong** by a hair. (4) **Wrong** for the iterations, 3.6 times as many instead of up to 1.5; right that it does not pay. (5) Iterations right; 19 ms less instead of 10 to 15.
+- *For the GPU, estimated, not measured:* two solves 3.7 ms, blocks 0.6, coarse chain 1.5, together about 6 ms in place of 10.6. The factor against the CPU stays 9 to 10, since both sides gain.
+- *Limits.* One state, without `thin`, fixed capacities. With moving capacities they join the levels in $S$ (`stiffness!` takes their columns already); not tested. The set-up (2.85 s) is untouched and is now a third of a round.
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 

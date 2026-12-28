@@ -79,8 +79,13 @@ function fresh!(S, C, W, k, kap)
     m = length(C.r); BR.rowsw!(S.U, S, W, S.f, C.ntask); view(S.U, 1:m) .+= 2 .* S.pl.a0; for w in eachindex(S.hw); S.hw[w] == 0 || (S.U[m+w] += 2S.a0w[w]); end
     BR.residual!(S, C.r, C.q, kap, C.ntask); BR.wall_residual!(S, W, k, kap)
 end
-"The solve on the levels. additive: one solve per iteration. Returns iterations and seconds (whole, iterations only); S.f the answer"
-function levels!(S, C, W, k, kap; additive=false, single=nothing)
+"one step of today's kind on the true residual, with the best length; returns the squared error it has seen (z.R / c)"
+function repair!(S, C, W, k, kap)
+    m = length(C.r); cc = 1 + 1 / kap; BR.precondition!(S.z, S.P, C, S.R); rz = dot(S.z, S.R) / cc; BR.rowsw!(S.d, S, W, S.z, C.ntask)
+    pq = sum(a -> C.r[a]^2 / C.q[a] * S.d[a]^2, 1:m) + sum(w -> S.hw[w]^2 * S.d[m+w]^2, eachindex(S.hw); init=0.0); S.f .+= (rz / pq) .* S.z; fresh!(S, C, W, k, kap); return rz
+end
+"The solve on the levels. additive: one solve per iteration. repair: `repair!` once at the end. Returns iterations and seconds (whole, iterations only); S.f the answer"
+function levels!(S, C, W, k, kap; additive=false, single=nothing, repair=false)
     K = S.P; B = K.coarse; T = K.lp.T; ns = length(K.stores); cc = 1 + 1 / kap; z() = zeros(ns, T); b, y, Sy, w, Sw, p, Sp, l, x = z(), z(), z(), z(), z(), z(), z(), z(), zeros(length(S.f)); gains = Float64[]; done = false; t1 = 0.0
     parts = zeros(4)
     all_ = @elapsed begin
@@ -98,7 +103,7 @@ function levels!(S, C, W, k, kap; additive=false, single=nothing)
             par(t -> (@views l[:, t] .+= al .* p[:, t]; @views b[:, t] .-= cc * al .* Sp[:, t]), C, T)
             length(gains) > S.lag && sum(@view gains[end-S.lag+1:end]) < S.tol^2 && (done = true; break); length(gains) >= S.most && break
         end
-        x ./= cc; follow!(x, K, C, l); S.f[1:K.lp.nx*T] .+= view(x, 1:K.lp.nx*T); for t in 1:T, q in 1:ns; S.f[level(K, q, t)] += l[q, t]; end; fresh!(S, C, W, k, kap)
+        x ./= cc; follow!(x, K, C, l); S.f[1:K.lp.nx*T] .+= view(x, 1:K.lp.nx*T); for t in 1:T, q in 1:ns; S.f[level(K, q, t)] += l[q, t]; end; fresh!(S, C, W, k, kap); repair && repair!(S, C, W, k, kap)
     end
     return (; its=length(gains), done, seconds=all_, ms=1e3t1 / length(gains), parts=1e3 .* parts ./ length(gains), gains)
 end
@@ -111,14 +116,14 @@ function main(a)
     dist(f, g) = (e = f .- g; dd = zeros(length(S.d)); BR.rowsw!(dd, S, W, e, C.ntask); sqrt(cc * (sum(a -> C.r[a]^2 / C.q[a] * dd[a]^2, 1:m) + sum(w -> S.hw[w]^2 * dd[m+w]^2, eachindex(S.hw); init=0.0))))
     factor() = dot(S.f .- 2 .* C.x, S.R) / 2                 # log factor of the test of the round from the residual
     S.tol = tol / 100; BR.solve!(S, C, W, k, kap); exact = copy(S.f); @printf("tolerance %.3g; reference at a hundredth: %d iterations\n", tol, S.its); S.tol = tol
-    single = Single(K.coarse.ring); arms = ["now" => nothing, "levels" => (;), "additive" => (; additive=true), "single" => (; single)]; T_ = Dict(n => Float64[] for (n, _) in arms)
+    single = Single(K.coarse.ring); arms = ["now" => nothing, "levels" => (;), "additive" => (; additive=true), "single" => (; single), "levels+repair" => (; repair=true), "single+repair" => (; single, repair=true)]; haskey(o, "arms") && filter!(x -> x[1] in split(o["arms"], ","), arms); T_, W_ = (Dict(n => Float64[] for (n, _) in arms) for _ in 1:2)
     for pass in 0:parse(Int, get(o, "solves", "3")), (n, w) in arms
         fill!(S.time, 0.0); if w === nothing
             sec = @elapsed BR.solve!(S, C, W, k, kap); out = (; its=S.its, done=true, seconds=sec, ms=1e3sum(S.time[2:3]) / S.its, parts=1e3 .* S.time[2:3] ./ S.its, gains=copy(S.gains)); else; out = levels!(S, C, W, k, kap; w...); end
-        pass == 0 || push!(T_[n], out.ms); pass <= 1 || continue; f = copy(S.f); r = copy(S.R)
-        @printf("%-9s pass %d: %d iterations, finished %s; %.2f s, %.1f ms per iteration, parts %s; distance to the reference %.3g, log factor of the residual %.3g", n, pass, out.its, out.done, out.seconds, out.ms, string(round.(out.parts; digits=1)), dist(f, exact), factor())
+        pass == 0 || (push!(T_[n], out.ms); push!(W_[n], out.seconds)); pass <= 1 || continue; f = copy(S.f); r = copy(S.R)
+        @printf("%-13s pass %d: %d iterations, finished %s; %.2f s, %.1f ms per iteration, parts %s; distance to the reference %.3g, log factor of the residual %.3g", n, pass, out.its, out.done, out.seconds, out.ms, string(round.(out.parts; digits=1)), dist(f, exact), factor())
         BR.precondition!(S.z, K, C, r); z = S.z; nl = lp.nx * lp.T; @printf(", z.R %.3g (steps' coordinates %.3g)\n", dot(z, r) / cc, dot(view(z, 1:nl), view(r, 1:nl)) / cc); flush(stdout)
     end
-    for (n, _) in arms; @printf("%-9s median %.1f ms per iteration (%s), factor %.2f\n", n, median(T_[n]), join(round.(T_[n]; digits=1), " "), median(T_["now"]) / median(T_[n])); end
+    for (n, _) in arms; @printf("%-13s median %.1f ms per iteration (%s), factor %.2f; whole solve %.2f s, factor %.2f\n", n, median(T_[n]), join(round.(T_[n]; digits=1), " "), median(T_["now"]) / median(T_[n]), median(W_[n]), median(W_["now"]) / median(W_[n])); end
 end
 main(ARGS)
