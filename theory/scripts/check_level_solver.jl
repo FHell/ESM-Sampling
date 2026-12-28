@@ -55,18 +55,19 @@ end
 The difference form (theory/33 §33.4). A block p that goes has c_p = A_l c_l + A_r c_r + H^-1 f_p with A_l + A_r + A_g = 1. Every store takes the level of the neighbour it is tied to more stiffly (left: S = 1) and a small
 change: c_p = S c_l + (1 - S) c_r + B (c_l - c_r) - A_g (S c_l + (1 - S) c_r) + H^-1 f_p, B = A_l (1 - S) - A_r S. Forward the transpose of the same. Kept: B, G = A_g, H = H^-1.
 """
-struct Diff{M,V}; A::BR.DenseRing; B::Array{M,3}; G::Array{M,3}; H::Array{M,3}; left::BitMatrix; v::Matrix{V}; end
-function Diff{M,V}(A, D0, E0) where {M,V}
-    b, T = A.b, A.T; D, E = copy(D0), copy(E0); B, G, H = (zeros(M, b, b, T) for _ in 1:3); left = falses(b, T)
+struct Diff{M,V,P}; A::BR.DenseRing; B::Array{M,3}; G::Array{M,3}; H::Array{P,3}; left::BitMatrix; v::Matrix{V}; end
+Diff{M,V}(A, D0, E0) where {M,V} = Diff{M,V,M}(A, D0, E0)
+function Diff{M,V,P}(A, D0, E0) where {M,V,P}      # P: number type of H, single where M is a half
+    b, T = A.b, A.T; D, E = copy(D0), copy(E0); B, G, H = zeros(M, b, b, T), zeros(M, b, b, T), zeros(P, b, b, T); left = falses(b, T)
     inv_!(U) = (s = [1 / sqrt(max(abs(U[i, i]), 1e-300)) for i in 1:b]; Q = Symmetric(s .* U .* s'); e = 0.0; local F; while true; F = cholesky(Q + e * I; check=false); issuccess(F) && break; e = max(1e-14, 100e); end; Q = s .* inv(F) .* s'; (Q .+ Q') ./ 2)
     for gone in A.rounds, (p, l, r) in gone
         g, Kp, Kl = D[:, :, p], E[:, :, p], E[:, :, l]; U = g .+ Kp .+ Kl'; Hi = inv_!((U .+ U') ./ 2); Al, Ar, Ag = Hi * Kl', Hi * Kp, Hi * g; @views left[:, p] .= diag(Kl) .>= diag(Kp)
         for j in 1:b; B[:, j, p] .= left[j, p] ? .-view(Ar, :, j) : view(Al, :, j); end; G[:, :, p] .= Ag; H[:, :, p] .= Hi
         D[:, :, l] .+= Kl * Ag; D[:, :, r] .+= Kp' * Ag; E[:, :, l] .= Kl * Ar
     end
-    z = A.rest[1]; Z = D[:, :, z]; d = diag(Z); H[:, :, z] .= inv_!([i == j ? Z[i, i] : (d[i] < d[j] ? Z[j, i] : Z[i, j]) for i in 1:b, j in 1:b]); return Diff{M,V}(A, B, G, H, left, zeros(V, b, T))
+    z = A.rest[1]; Z = D[:, :, z]; d = diag(Z); H[:, :, z] .= inv_!([i == j ? Z[i, i] : (d[i] < d[j] ? Z[j, i] : Z[i, j]) for i in 1:b, j in 1:b]); return Diff{M,V,P}(A, B, G, H, left, zeros(V, b, T))
 end
-function solve1!(X::Diff{M,V}, _) where {M,V}
+function solve1!(X::Diff{M,V}, _) where {M,V}      # one thread
     A = X.A; b = A.b; c(t) = view(X.v, :, t); w = zeros(V, b); f = [zeros(V, b) for _ in 1:1]
     for gone in A.rounds, (p, l, r) in gone
         cp, cl, cr = c(p), c(l), c(r); fill!(w, 0); plus!(w, view(X.B, :, :, p), cp, true); @inbounds for i in 1:b; cl[i] += w[i]; cr[i] -= w[i]; end
@@ -194,6 +195,7 @@ function main(a)
     full = map(R -> ring_of(K, C, R), K.regions); each(f) = (Q = Vector{Any}(undef, length(full)); BR.run_free((i, _) -> (Q[i] = f(full[i])), C.ntask, length(full)); identity.(Q))
     F64, F32 = Float64, Float32; diff(M, V) = each(A -> Diff{M,V}(A, BR.KEEP[A]...)); old(M, V) = each(A -> Old{M,V}(A)); want(n) = !haskey(o, "arms") || n in split(o["arms"], ",")
     more = Any["coarse1f" => (; single=factored, repair=true)]; for (n, f) in ("blocks64" => () -> old(F64, F64), "blocks32v64" => () -> old(F32, F64), "blocks32" => () -> old(F32, F32), "diff64" => () -> diff(F64, F64), "diff32v64" => () -> diff(F32, F64), "diff32" => () -> diff(F32, F32)); want(n) && push!(more, n => (; single, rings=f(), repair=true)); end
+    want("diff16") && push!(more, "diff16" => (; single, rings=each(A -> Diff{Float16,F64,F32}(A, BR.KEEP[A]...)), repair=true)); want("coarse16") && push!(more, "coarse16" => (; single=Diff{Float16,F64,F32}(A, BR.KEEP[A]...), repair=true))
     arms = ["now" => nothing, "levels" => (;), "additive" => (; additive=true), "single" => (; single), "levels+repair" => (; repair=true), "single+repair" => (; single, repair=true), more...]; haskey(o, "arms") && filter!(x -> x[1] in split(o["arms"], ","), arms); T_, W_ = (Dict(n => Float64[] for (n, _) in arms) for _ in 1:2)
     for pass in 0:parse(Int, get(o, "solves", "3")), (n, w) in arms
         fill!(S.time, 0.0); if w === nothing

@@ -1103,6 +1103,21 @@ $R_x=0$ holds after the coarse start that `solve!` makes. One product with $S$ n
 
 **Second run, written 2026-12-28, 11:30, before it.** Arms: the blocks' rings in double (control); matrices in single with vectors in double; the *difference form* (33 §33.4) in double, with matrices in single, and all in single. *Predictions:* control 88 iterations within 1, so it is the precision and not a fault (80 %). Present form, only the matrices in single: fails too (70 %). Difference form with the matrices in single and the vectors in double: at most 92 iterations (65 %). All in single: fails or needs 20 % more (75 %).
 
+*Outcome of the second run (jobs 4180114, 4180115):*
+
+| the blocks' chains | iterations | right answer |
+|---|---|---|
+| double (control) | 88 | yes |
+| present form, matrices single, vectors double | 90 | yes |
+| difference form, double | 88 | yes |
+| **difference form, matrices single, vectors double** | **88** | **yes** |
+| present form, all single | breaks off after 35 | no |
+| difference form, all single | 400, not finished | no |
+
+*Predictions:* control right, so the precision was the cause; present form with single matrices expected to fail, **wrong**; difference form right; all in single right. *So: matrices in single, the vectors of levels in double,* in either form; the difference form has more reserve at the same storage.
+
+**Third run, half precision** (written 11:40, before it): $B$ and $A_g$ in 16 bits, $H^{-1}$ in single, vectors in double. An $A_g$ too small for 16 bits may be dropped: it costs $g^2/K$ beside $g$. *Predictions:* blocks at most 92 iterations (60 %), coarse chain at most 95 (50 %). It would save another third of memory and traffic of the chains.
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
