@@ -467,3 +467,23 @@ At 256 nodes × 3 h one step stands at a third of the present limit and is right
 - *What it can save, an estimate from the card's times:* the half way costs 2.91 s as it stands, full answers everywhere 2.90 s. Without steps sent back some 0.8 to 1.3 s are left, so 6 in place of 7.7 s per round.
 - *Not looked at:* the round-off bound by the trace in these states; the differences $Z_t-Z_{t+1}$ (here $Z_t$ alone); the test with probes $R^{-1}\Xi$ itself, only the error that it estimates.
 
+*Built the same evening (the implementing session, docs/gpu_sampler.md):* coarse energies 3.08 → **1.24 s**, inside the estimate; a round 7.87 → 6.04 s with the new test alone, **5.24 s** with fewer capped limits as well, which it allows; 2 to 9 of 2 920 steps go to full answers in place of 1 366; iterations and decisions as before. The estimate by 16 vectors is 0.63 to 1.79 times the true error over all steps of one state. The trace is estimated by the same vectors.
+
+## 33.15 Before the first real state at hourly steps
+*28 December, 22:15.* *Question of the implementing session:* is there a reason not to start hourly with the near-optimal capacities of 3-hour steps, before any new capacity run?
+
+**None on the side of the capacities.** Shedding and dumping keep every dispatch problem solvable. How far the optimum moves, at 40 nodes (near-optimal centres of H68 and H69, same coldness), GW:
+
+| | 3 h | 1 h | sum over the nodes of the differences |
+|---|---|---|---|
+| wind on land | 174.8 | 178.9 | 4.7 |
+| solar | 457.3 | 442.5 | 23.9 |
+| gas | 64.1 | 64.8 | 3.1 |
+| batteries | 72.4 | 74.4 | 4.9 |
+
+Up to 7 % of a carrier, solar the most. (From daily to 3-hour steps at 1 730 nodes batteries went from 16 to 76 GW: that step was the large one.) Whether it is as little at 1 730 nodes is not known. *The centre says so itself:* for every free capacity its rent from the prices against its annual cost, and the energy shed. No capacity run is needed to read them.
+
+**Memory is what stands in the way.** The real state takes 29.4 GB at 3 hours where the synthetic one took 16.9. In proportion to the steps that is **79 to 88 GB hourly, on a card of 80.** The coarse chain grows with the square of the labels: 3.4 GB hourly at 144 labels make some 25 GB at 393. So first fewer labels, or that chain in single precision: it carries row sums, and rounded matrices then cost digits of the differences only.
+
+*Predictions (before any hourly real state):* with today's labels and numbers it does not fit (75 %); plain centre after 95 to 130 steps (65 %); iterations of the rounds 1.0 to 1.6 times those at 3 hours (60 %); 14 to 22 s per round (60 %); shed energy below $10^{-5}$ of the load (70 %).
+
