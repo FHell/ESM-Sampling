@@ -264,8 +264,10 @@ New labels have to be added: replacing the 128 by the best 128 of a new learning
 |---|---|---|---|---|---|---|---|
 | hourly | 1.07 | 1.15 | 1.01 | **2.24** | 1.19 | 0.78 | 9.7e-6 |
 | 3 h | 1.03 | 1.11 | 1.02 | 1.54 | 1.03 | 0.68 | 3.8e-7 |
+| *control:* 256 nodes × 3 h, arrived (H74) | 0.81 | 1.08 | 1.03 | **1.74** | 1.05 | 0.72 | 2.1e-7 |
+| *control:* 40 nodes hourly, arrived (H69) | 0.93 | 1.05 | 1.03 | **1.61** | 1.10 | 0.72 | 5.4e-7 |
 
-Wind and solar hardly change; hourly steps want more gas (above 1 at 3 h already, where the capacity run had not arrived) and somewhat more batteries. Good enough to test the sampler; not near-optimal capacities of the hourly system.
+The mark is not 1, because the centre is warmer than the capacity run: where that had arrived, gas stands at 1.6 to 1.7, hydrogen at 0.72. So at 3 h the capacities are as they should be, gas a little below the mark. At hourly steps gas is 1.3 to 1.4 times the mark, batteries and hydrogen 1.1 times, wind and solar within some 10 %. Good enough to test the sampler; "capacities of the 3-hour system", not near-optimal at hourly steps.
 
 *Not shown:* a round at hourly steps. Trial: `campaigns/H91/{prepare,trial}.sbatch`, k 45, `thin=6 kw=72`, 2 zones, 160 own labels, 60 rounds.
 
