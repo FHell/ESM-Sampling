@@ -131,7 +131,7 @@ All on the CPU, whole rounds of real states, every variant from the same state w
 
 | | variant | iterations over today's | verdict |
 |---|---|---|---|
-| **a** | **labels of their own for 16 / 32 stores, learned once** | 40 hourly **0.63 / 0.26**; 256 × 3 h 0.79 / 0.69; with newly chosen blocks 0.62 / 0.65 (four rounds) | build first |
+| **a** | **labels of their own for 16 / 32 stores, learned once** | 40 hourly **0.63 / 0.26**; 256 × 3 h 0.79 / 0.69; with newly chosen blocks 0.60 / 0.62 | build first |
 | b | a step's solve in 5 passes in place of 235 | same | build first (card) |
 | c | cheap energies in the set-up, a second solve where the check fails | same | needed at full size |
 | d | coarse chain's $B$, $G$ in 16 bits | 1.012, 1.005, 1.000 | yes, saves a third of its memory |
@@ -141,7 +141,7 @@ All on the CPU, whole rounds of real states, every variant from the same state w
 | h | 10 to 40 slow directions of the round before taken out | 0.87 to 1.4, often not solved | no |
 | i | blocks and coarse answer side by side | 1.9 to 3.6, at 256 nodes mostly not solved | no |
 
-*Predictions.* 1 wrong (1.10 to 1.25 expected). 2: the first range is right for the coarse chain alone; with old blocks nothing works. 3: right for three times (0.865 and 0.905; log factor 0.07 and 0.05), ten times a little better than expected. 4: right about the number (3 to 10 below 0.03) and the missing gap; right that keeping does not pay, but for another reason. Second: the ten slowest of the same round gave 0.48 to 0.84, about as expected; those of the round before more than 0.9 or not solved, right but for one case of 0.87. Third wrong in size, right in the verdict. Fourth: 40 nodes 0.63, just below the range; 256 nodes 0.79 and 0.62, right.
+*Predictions.* 1 wrong (1.10 to 1.25 expected). 2: the first range is right for the coarse chain alone; with old blocks nothing works. 3: right for three times (0.865 and 0.905; log factor 0.07 and 0.05), ten times a little better than expected. 4: right about the number (3 to 10 below 0.03) and the missing gap; right that keeping does not pay, but for another reason. Second: the ten slowest of the same round gave 0.48 to 0.84, about as expected; those of the round before more than 0.9 or not solved, right but for one case of 0.87. Third wrong in size, right in the verdict. Fourth: 40 nodes 0.63, just below the range; 256 nodes 0.79 and 0.60, right.
 
 **Why an old set-up fails.** The first steps of a round (shifts, pairs) draw a point anywhere between the walls. A room may become $s$ times smaller or larger with a probability of about $1/s$, so its weight $1/u^2$ changes by more than $R$ with probability about $R^{-1/2}$. Among $n$ limits the largest change is about $n^2$, and of a million limits some thirty thousand change by more than a thousand. A preconditioner that is wrong by such factors in so many places needs hundreds of iterations. (An estimate, not a theorem; it fits what was seen, and the same reason ages the directions in h.) There is a second objection: $f$ would depend on earlier $\rho$, and Theorem 30 allows only $(\rho,s)$ and fixed data. *What is learned in the warm-up and then fixed is allowed.*
 
@@ -164,7 +164,7 @@ All on the CPU, whole rounds of real states, every variant from the same state w
 | 256 × 3 h | 16 | 95 | 130 | **127: 64**; 158: 55 |
 | 256 × 3 h | 4 | 44 | 216 | 108: 70; **140: 54** |
 
-Means of 6 to 12 rounds. With 140 vectors in place of 218 the coarse chain has 0.41 of the memory and work, and the solve 0.75 of the iterations. *It also repairs a bad choice of blocks:* the blocks chosen anew from one state needed 78 iterations here (106 to 151 with another seed), with 4 own labels 59, with 16 forty-eight. **Not known:** 1 730 nodes at 3 h or 1 h. At daily steps the solve there has 14 to 20 iterations and no slow direction. The learning can be repeated with the new labels in place; not tried.
+Means of 6 to 12 rounds. With 140 vectors in place of 218 the coarse chain has 0.41 of the memory and work, and the solve 0.75 of the iterations. *It also repairs a bad choice of blocks:* the blocks chosen anew from one state needed 78 iterations here (106 to 151 with another seed), with 4 own labels 59, with 16 forty-seven, with 32 no fewer. **Not known:** 1 730 nodes at 3 h or 1 h. At daily steps the solve there has 14 to 20 iterations and no slow direction. The learning can be repeated with the new labels in place; not tried.
 
 ### b. A step's solve in few passes
 Today the card's kernels need 234 and 235 passes with a barrier each at 1 730 nodes (57 and 55 at 256), and a lane reads 4 219 numbers one after the other where 66 600 numbers for 64 lanes would be 2 080 for both directions.
