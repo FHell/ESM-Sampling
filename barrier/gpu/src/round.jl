@@ -82,16 +82,16 @@ end
 "what set-up and solve read of the round"
 inputs(C::Chain, K) = ((; mx, ns) = C.S.P.dims; (; C.w, b=(; C.u, C.wt, mx, m=mx + 2ns, C.F.k, C.F.kw, C.F.kap, K), a0=(; C.F.a0, C.F.lo, C.F.up, C.wa, mx, ns)))
 """
-The test, step by step, with y - x = f - 2x. part: smallest distance (or t of a wall) at y, log of w(y) / w(x), sum (u(y) - u(x)) e - 2 beta c.(y - x), distances not above 0, walls, walls crossed, change by the kinks where there are no walls.
+The test, step by step, with y - x = f - 2x. part: smallest distance (or t of a wall) at y, log of w(y) / w(x), sum (u(y) - u(x)) e - 2 beta c.(y - x), distances not above 0, walls, walls crossed, change by the kinks where there are no walls, distances not above 0 of level limits without a variable.
 e: the limits' forces at f, `force_of`: made from f here, whatever the solve carried.
 """
 function test_kernel!(part, f, x, w, b, a0, F, G, bc, nx, mx, ns)
-    l = Int(threadIdx().x); t = Int(blockIdx().x); T = size(x, 2); t2 = after(t, T); buf = shared(NL, 0); low = Inf; lw = fx = no = nw = hit = kk = 0.0; c = 1 + 1 / F.kap; n = nx + ns; m = mx + 2ns; D(i, t) = @inbounds f[i, t] - 2x[i, t]
+    l = Int(threadIdx().x); t = Int(blockIdx().x); T = size(x, 2); t2 = after(t, T); buf = shared(NL, 0); low = Inf; lw = fx = no = nw = hit = kk = un = 0.0; c = 1 + 1 / F.kap; n = nx + ns; m = mx + 2ns; D(i, t) = @inbounds f[i, t] - 2x[i, t]
     @inbounds begin
         @mine a m NL begin
             if a <= mx; d = 0.0; for p in G.rows.p[a]:G.rows.p[a+1]-1; i = Int(G.rows.i[p]); s, i = i <= n ? (t, i) : (t2, i - ns); v = G.rows.v[p]; d = dot_on(d, v, D(i, s)); end
             else; low_ = a <= mx + ns; i = nx + (low_ ? a - mx : a - mx - ns); d = low_ ? D(i, t) : -D(i, t); end
-            y = b.u[a, t] + d; low = min(low, y); y <= 0 && (no += 1); e = w[a, t];
+            y = b.u[a, t] + d; low = min(low, y); e = w[a, t]; y <= 0 && (no += 1; e == 0 && (un += 1));
             if e != 0; q = a <= mx ? F.k : F.kw; r = sqrt(e / q); fx += d * force_of(f, w, b, a0, G, c, nx, ns, mx, a, t, t2)[2]; y > 0 && (lw += logw(q, r * y) - logw(q, r * b.u[a, t])); end
         end
         @mine q ns NL begin
@@ -99,8 +99,8 @@ function test_kernel!(part, f, x, w, b, a0, F, G, bc, nx, mx, ns)
             if h != 0; nw += 1; e = w[m+q, t]; d = D(nx + q, t2) - D(nx + q, t); fx += d * force_of(f, w, b, a0, G, c, nx, ns, mx, m + q, t, t2)[2]; h_ = abs(h); y = h_ + sqrt(e / F.k) * copysign(1.0, h) * d; low = min(low, y); y > 0 ? (lw += logw(F.k, y) - logw(F.k, h_)) : (hit += 1)
             elseif !F.walls && F.kink[q] != 0; d = x[nx+q, t2] - x[nx+q, t] - F.inflow[q]; kk += F.kink[q] * (abs(d + D(nx + q, t2) - D(nx + q, t)) - abs(d)); end
         end
-        @mine i n NL (fx -= 2bc[i, t] * D(i, t)); low = -lane_max(-low, buf); lw = lane_sum(lw, buf); fx = lane_sum(fx, buf); no = lane_sum(no, buf); nw = lane_sum(nw, buf); hit = lane_sum(hit, buf); kk = lane_sum(kk, buf)
-        l == 1 && (part[1, t] = low; part[2, t] = lw; part[3, t] = fx; part[4, t] = no; part[5, t] = nw; part[6, t] = hit; part[7, t] = kk)
+        @mine i n NL (fx -= 2bc[i, t] * D(i, t)); low = -lane_max(-low, buf); lw = lane_sum(lw, buf); fx = lane_sum(fx, buf); no = lane_sum(no, buf); nw = lane_sum(nw, buf); hit = lane_sum(hit, buf); kk = lane_sum(kk, buf); un = lane_sum(un, buf)
+        l == 1 && (part[1, t] = low; part[2, t] = lw; part[3, t] = fx; part[4, t] = no; part[5, t] = nw; part[6, t] = hit; part[7, t] = kk; part[8, t] = un)
     end
     return
 end
@@ -133,7 +133,7 @@ end
 "The test of y = f - x, f = S.v.f. fine: the solve left numbers"
 function test!(C::Chain, K, fine=true)
     P = C.S.P; (; T, nx, mx, ns) = P.dims; q = inputs(C, K); @cuda threads=NL blocks=T shmem=8NL test_kernel!(C.part, C.S.v.f, C.x, q.w, q.b, q.a0, C.F, P.G, P.V.bc, nx, mx, ns); h = steps_parts!(C); s(i) = sum(@view h[i, :]); low = minimum(@view h[1, :]); fix = s(3) / 2; hit = Int(s(6))
-    lw = s(2); kink = s(7); C.last = (; ok=fine && low > 0 && -test_exp(K) < lw + kink + fix, outside=Int(s(4)) + hit, walls=Int(s(5)), hit, logw=lw, kink, fix, low); return C.last.ok
+    lw = s(2); kink = s(7); C.last = (; ok=fine && low > 0 && -test_exp(K) < lw + kink + fix, outside=Int(s(4)) + hit, unseen=Int(s(8)), walls=Int(s(5)), hit, logw=lw, kink, fix, low); return C.last.ok
 end
 function take!(C::Chain)
     P = C.S.P; (; T, nx, mx, ns) = P.dims; f = C.S.v.f; @cuda threads=NL blocks=(grid(mx + 2ns), T) take_kernel!(C.u, C.z, C.w, f, C.x, C.F, P.G, nx, mx, ns); @cuda threads=NL blocks=grid(length(C.x)) move_kernel!(C.x, f); return C

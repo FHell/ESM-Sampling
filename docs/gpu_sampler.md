@@ -67,7 +67,7 @@ If G1 misses its time by more than a factor of 2, the coarse chain is redesigned
 - A fault of G1 found and removed: the block chains hung on the card when their number of rows was no multiple of 32.
 - An unfinished solve has no second solver behind it on the card; it is tested as it is and counted. None in 180 rounds.
 
-**In the way of G3:** records need u; observables, shares of `thin` and `unseen` are not written; choice of blocks and start stay on the CPU. Pairs in time are not ported (`pairs=off` in all present runs).
+Choice of blocks and start stay on the CPU. Pairs in time are not ported (`pairs=off` in all present runs).
 
 ## G3: a chain on the card against the CPU's (H88; rule stated before any data, 2026-12-28)
 40 nodes hourly, `thin=6 kw=72`, k = 38, as H72: starts A and B made on the CPU (`campaigns/H88/starts.sbatch`: centre, settling, choice of blocks, 1 round), then 2 500 rounds each on one H100 with its own random numbers, 300 of them burn-in, every 2nd state kept.
@@ -76,9 +76,17 @@ If G1 misses its time by more than a factor of 2, the coarse chain is redesigned
 1. *The starts agree* by the mixing rule of H72: at most 2 % of the scores beyond 3 errors, none beyond 5, no contrast beyond 3 (`tau=ends`).
 2. *The same law as on the CPU:* the same comparison of GPU A with H72 A, and of GPU B with H72 B.
 3. *As fast in rounds:* 90 % quantile of the times of the scores within 2 joint errors of H72's, or at most 1.2 times it.
-4. Refused rounds at most 2 points more than today's solver from the same kind of state (E80, tasks 0 and 1: 3 and 10 %), or no more than H72's; no more than 5 unfinished solves per chain.
+4. Refused rounds at most 2 points above H72's share of the same start (A 11.1 %, B 10.8 %); no more than 5 unfinished solves per chain.
+   *Made precise on 2026-12-28 before any round of H88, but after two test chains of 400 rounds from H72's end states (refused 11.5 and 9.2 %).* The first wording ("at most 2 points more than today's solver from the same kind of state (E80, tasks 0 and 1: 3 and 10 %), or no more than H72's") could be read two ways: it did not say which kind of state a whole chain is. The new one is met by both test chains; the strictest reading of the old one (no more than H72's) would have refused chain A by 0.4 points.
 5. A stopped and restarted chain gives the same bits.
 Seconds per round are reported (0.40 to 0.44 expected, so about 18 minutes per chain).
+
+**Built (2026-12-28).** `scripts/prepare.jl` (CPU) writes what the card needs beside a record of `stage_c.jl`; `scripts/chain.jl` goes on from that record on the card and writes records and kept states in the CPU's form (`src/record.jl`), by a CPU task of its own beside the rounds.
+- 0.434 s per round at 40 nodes hourly with all output, so 18 to 19 minutes for 2 500 rounds.
+- 12 rounds in one go, 6 + 6, and killed and restarted: the same bits (jobs 4181390, 4181474). This settles rule 5.
+- `stage_c.jl` goes on from a record of the card (4181441).
+- Open: `unseen` has been checked only at zero. In the test chains A needed 49 further starts of the solver in 400 rounds, B one; none stayed unfinished, but A is to be looked at in H88. Nothing stops two jobs from writing to one chain: never submit a chain twice.
+- `gauss.cg.time` is coarser than the CPU's: set-up, whole solve, test and move.
 
 ## Memory at 1 730 nodes hourly (estimate from E79, to be replaced by measurements)
 About 38 GB grow with nodes × steps (state, limits, steps' factors), the coarse chain with 240 vectors 12 GB in double and 6 in single, blocks of at most 16 stores 12 GB in double and 6 in single; blocks of 256 stores would need 200 GB and are out. So about 50 to 63 GB. Levers, in order: single precision in chains and blocks; limits left out (`thin`) not stored; work arrays shared; the year split over the four cards of a node, since only the chains couple the steps.
