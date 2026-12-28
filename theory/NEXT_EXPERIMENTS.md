@@ -1191,7 +1191,18 @@ At round 79 on the chain of the recursion (4180433_2, two runs, today 96, 95): r
 **Why.** The first full grid run at 3-hour steps (H87, 2026-12-28) did not reach its start: 200 steps were not enough. Steps to the plain centre in earlier runs, all from a far start: 40 nodes daily 51, 256 daily 97, 1 730 daily 181; 40 × 3 h 137, 40 hourly 168, 256 × 3 h 156. So about 1.9 times as many for 6.5 times the nodes. At 1 730 hourly that would be 400 to 600 steps with two solves each.
 **A likely reason.** The search aims at products $s\,p=1$ from the first step on, though at the start the prices $p=1/s$ are far too small for the costs. An interior point method starts with large products, as the costs ask for, and lets the target fall as fast as the last step allows (Mehrotra: $\sigma=(\mu_{\text{after a pure Newton step}}/\mu)^3$). In practice that takes 20 to 60 steps at any size. Same matrix, two solves per step as now.
 **Test.** `scripts/check_centre_steps.jl`: both from the same far start, same end, 40 nodes daily first, then 256 daily and 40 × 3 h as standby jobs.
-**Predictions** (2026-12-28, before any run): falling target at 40 daily 25 to 45 steps against about 50 (60 %); at 256 daily at most 60 against 97 (55 %); growth from 40 to 256 nodes below 1.4 (55 %); iterations in all not more than as built (55 %).
+**Predictions** (2026-12-28, 12:39; the first run at 40 nodes was under way, its output not looked at): falling target at 40 daily 25 to 45 steps against about 50 (60 %); at 256 daily at most 60 against 97 (55 %); growth from 40 to 256 nodes below 1.4 (55 %); iterations in all not more than as built (55 %).
+
+**First version, wrong.** At 40 nodes daily the equations $A'p=c$ held after 20 steps, but then the search hung for more than 70 steps with products between 0.8 and 11. The second-order correction was taken from a pure Newton step, which aims at 0, and near the end that is no small correction. Now, once the aim has reached 1, the search as built takes over from there; its first direction aims at 1.
+
+**At 40 nodes daily** (second version, 2026-12-28, login node, 4 threads):
+
+| | steps | solves | iterations | seconds |
+|---|---|---|---|---|
+| as built | 51 | 102 | 1 011 | 21 |
+| falling aim (from 55 to 1 in 17 steps) | 20 | 40 | 341 | 11 |
+
+Same centre: distances to the limits agree within 1 % for 98 % of the limits. Prediction (25 to 45 steps): wrong, better than that. In the run as built the ways of the first 45 steps are 0.0005 to 0.35, so nearly all of its time goes into the creeping that the reason above describes. The larger systems (256 daily, 40 hourly, 256 × 3 h, 1 730 daily) run as job 4181086.
 
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)

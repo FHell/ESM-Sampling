@@ -4,7 +4,7 @@
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, LinearAlgebra, Printf, Statistics; const BR = Barrier; BLAS.set_num_threads(1)
 """
 Primal-dual steps with a falling target (Mehrotra): products s p start at mu0 >= 1, mu0 as large as the costs ask for at the start; every step aims at mu = max(1, sigma * mean product), sigma = (mean product
-after the longest pure Newton step / mean product now)^3, with the second-order correction of that step. Two solves with one matrix per step, as `weighted_centre`; the same end.
+after the longest pure Newton step / mean product now)^3, with the second-order correction of that step. Two solves with one matrix per step, as `weighted_centre`, which takes over once the aim is 1.
 """
 function falling(V, x, s; tol=0.3, dual=0.01, most=300, mu0=0.0, show=(_...) -> nothing)
     pl = BR.plan(V); nt = V.n; m, n = length(s), length(x); x, s = copy(x), copy(s); u, e, dx, D, e_ = zeros(m), zeros(m), zeros(n), zeros(n), zeros(n); B1 = BR.absolute(V.B)
@@ -19,7 +19,10 @@ function falling(V, x, s; tol=0.3, dual=0.01, most=300, mu0=0.0, show=(_...) -> 
         d = direction(.-s .* p); ap, ad = long(s, d[2], 1.0), long(p, d[3], 1.0); aim = sum(a -> (s[a] + ap * d[2][a]) * (p[a] + ad * d[3][a]), 1:m) / m; mu = max(1.0, clamp((aim / now)^3, 1e-3, 1.0) * now); m1 = mu
         d = direction(mu .- s .* p .- clamp.(d[2] .* d[3], -10m1, 10m1)); ap, ad = long(s, d[2]), long(p, d[3])
         x .+= ap .* d[1]; s .+= ap .* d[2]; p .+= ad .* d[3]; u_!(); r = left!(); show(step, (; u, s, p, ap, ad, dual=r, mu, now))
-        all(a -> u[a] > 0 && abs(u[a] / s[a] - 1) < 0.01 && abs(s[a] * p[a] - 1) < tol, 1:m) && r < dual && return (; x, u, p, steps=step, ok=true, dual=r)
+        if mu == 1                                         # the target has arrived: the rest as built, whose first direction aims at the centre and not at the optimum
+            @printf("   aim 1 after %d steps\n", step); y = BR.weighted_centre(V, ones(m), x, s, p; tol, dual, most=most - step, show=(i, z) -> show(step + i, z))
+            return (; y.x, y.u, y.p, steps=step + y.steps, y.ok, y.dual)
+        end
     end
     return (; x, u, p, steps=most, ok=false, dual=left!())
 end
