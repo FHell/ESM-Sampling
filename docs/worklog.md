@@ -17,6 +17,8 @@ concrete next steps. Update it at the end of every work session.
 - H87 ended after the 200 steps allowed for the plain centre; H87b with 600 and progress in the log.
 - E80: only the coarse chain in single precision broke rounds at 40 nodes hourly (theory session); in double the solve holds.
 - E80, second build: the coarse chain of `levels` in the difference form (`DiffRing`), matrices in single, vectors in double; second pairs with new seeds submitted.
+- E80: second pairs meet the rule at every size; `levels` is the default of `stage_c.jl` (0.49 of the time per round at 40 nodes hourly).
+- Code checkouts of H71, H72, H79, H80, H82, H82b, H83 and E80 removed (records and data stay).
 - E81, G3: chains on the card with records and restarts, 0.43 s per round with output at 40 nodes hourly; rule 4 of H88 made precise before its first round (gpu_sampler.md).
 - The plain centre is searched with a falling aim (`plain_centre` in `volumetric.jl`; theory, X47): 20 instead of 51 steps at 40 nodes daily; theory measured 59 instead of 180 at 1 730 daily. Same centre within the tolerance.
 

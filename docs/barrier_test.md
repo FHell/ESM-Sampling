@@ -1998,3 +1998,21 @@ Tasks 8 and 9 were added after the first rounds of 6, which has a solver setting
 **Cause and second build** (2026-12-28). Only the coarse chain in single precision broke the rounds: on the state of round 81, four runs with the noise changed by 1e-13, today's solver took 91, 92, 92, 91 iterations, the first build 97, 174, 191, 96, the same with that chain in double 91, 92, 91, 91 (theory session, job 4180772). The chain is now solved in the *difference form* (`DiffRing` in `cg.jl`; theory/33 §33.4): matrices in single, vectors in double, no triangular solves. Built from the factors in double, no second copy of the matrices. Against BigFloat with ties of 1e8 to 1e12 beside own energies of 1e-6 its error is of the size of the factors in double. On the seeds of the first pairs (theory's prototype): iterations 1.001 to 1.028, seconds 0.42 to 0.86 of today's.
 
 **Second pairs, stated before the data:** all tasks with new seeds (`B=900`), the same rule. Tasks 0 to 5, 8 and 9 decide; 6 (a setting no longer in use) and 7 (`split` at daily steps, not the default) are run for information. A size whose time alone misses keeps today's solver, as the rule says: with 1 730 nodes daily at 0.86 in the prototype that may happen there.
+
+**Result of the second pairs** (c02b9f4, 2026-12-28, job 4181451; levels against today, same rounds):
+
+| task | rounds | iterations | seconds per round | refused, today / levels | started again |
+|---|---|---|---|---|---|
+| 0: 40 nodes hourly, `thin`, H72 A | 100 | 1.019 | 0.494 | 10 / 10 | 20 |
+| 1: the same, hard state | 100 | 1.027 | 0.510 | 10 / 10 | 34 |
+| 2: 256 daily, solver as recorded | 100 | 1.036 | 0.478 | 9 / 9 | 20 |
+| 3: 256 daily, all present options | 100 | 1.000 | 0.636 | 10 / 10 | 0 |
+| 4: 256 × 3 h | 60 | 1.000 | 0.581 | 6 / 5 | 0 |
+| 5: 256 × 3 h, `thin` | 60 | 1.006 | 0.613 | 2 / 2 | 4 |
+| 8: 1 730 daily, H70 B | 40 | 1.012 | 0.815 | 2 / 2 | 3 |
+| 9: 1 730 daily, hard state | 40 | 1.021 | 0.836 | 2 / 2 | 7 |
+| 7 (information): 1 730 daily with `split`, hard state | 40 | 1.009 | 0.869 | same | – |
+| 6 (information): 1 730 daily, a setting no longer in use | 40 | 1.357 | 1.055 | same | – |
+
+In the deciding tasks no round was left to today's solver and none had a log factor beyond 1. **The rule is met at every size: `levels` is the default of `stage_c.jl`** (`levels=auto`: on with `solver=cg`). At 40 nodes hourly a round takes half the time. Not covered: 1 730 nodes at steps of 3 hours or finer, where no state exists yet (H87b).
+Seen on the way: single answers lie up to 10 tol from today's (task 0: 9.6, one round's log factor −0.63 against 0.02); such rounds are judged by the test like any other.
