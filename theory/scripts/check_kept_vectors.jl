@@ -1,7 +1,7 @@
 # 33 §33.7: would a few extra directions help, the slowest ones of an earlier solve, taken out of the search (deflation)? The slow directions are the lowest Ritz vectors of the solve on the levels. own k: the k lowest of this very round, the best
 # that can be had (not usable: known only afterwards); last k: of the round before; first k: of the first round, then kept; four k: k each from the last four rounds. W: these vectors, E = W'SW with this round's S. Start at W E^-1 W'b,
 # and from each answer y of the preconditioner W E^-1 W'Sy is taken off, so the search never goes back there.
-#   julia --project=. -t 32 theory/scripts/check_kept_vectors.jl PROBLEM.jls RECORD.jls ROUNDS [seed=2] [zones=16] [thin=Z,KW]
+#   julia --project=. -t 32 theory/scripts/check_kept_vectors.jl PROBLEM.jls RECORD.jls ROUNDS [seed=2] [zones=16] [thin=Z,KW] [look=1: describe the slowest directions of two rounds; with ROUNDS = 0 nothing else]
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, LinearAlgebra, Printf, Statistics; const BR = Barrier; BLAS.set_num_threads(4)
 @eval BR begin
     const LOG = NTuple{2,Float64}[]; const YS = Matrix{Float64}[]; const KEEP = Ref(false); const DW = Ref{Any}(nothing); const DS = Ref{Any}(nothing)      # DW: the vectors (levels x k), DS: S times them and the inverse of E
@@ -30,6 +30,16 @@ function ritz(gains, log, k)
     F = eigen(SymTridiagonal([1 / al[j] + (j == i ? 0.0 : log[j][1] / al[j-1]) for j in J], [sqrt(max(log[j][1], 0.0)) / al[j-1] for j in J[2:end]])); k = min(k, length(J)); Y = BR.YS; W = zeros(length(Y[1]), k)
     Threads.@threads for m in 1:k; for (l, j) in enumerate(J); axpy!((-1)^l * F.vectors[l, m] / sqrt(rz[j]), vec(Y[j]), view(W, :, m)); end; end; return F.values, W
 end
+"What the slow directions look like. Size of an entry: D w^2, D the median over the year of the store's diagonal of S (the diagonal itself is no measure: at a stiff tie of two steps it is huge, and both move alike). Energy: per step and store h (w_t - w_(t+1)) + lam w^2, sum w'Sw"
+function look(S, d, own, e, C)
+    K = S.P; B = K.coarse; T = K.lp.T; ns = length(K.stores); L = S.levels; D = copy(L.lam); at = [(j, i) for (j, Q) in enumerate(K.regions) for i in 1:Q.tree.b]; for t in 1:T, q in 1:ns; o = K.regions[at[q][1]].own[at[q][2], t]; D[q, t] += o; D[q, t == T ? 1 : t + 1] += o; end
+    real_ = findall(>(1e-6), d.ks)[K.stores]; h = d.h[real_]; eff(p) = sum(p)^2 / sum(abs2, p); M = [median(view(D, q, :)) for q in 1:ns]; hh = zeros(ns, T); Sw = zeros(ns, T); println("value | steps | stores | nodes | labels | blocks | next step alike | in the labels' vectors | shares of stores up to 10 h, 1000 h, above | energy at the own level limits, steps that hold the energy | first stores (node, hours, share) | steps with the most")
+    for m in 1:min(10, size(own, 2)); w = reshape(view(own, :, m), ns, T); w = Matrix(w); p = M .* w .^ 2; p ./= sum(p); BR.times_S!(Sw, w, L, S, C); hh .= L.h; en = [hh[q, t] * (w[q, t] - w[q, mod1(t + 1, T)]) + L.lam[q, t] * w[q, t]^2 for q in 1:ns, t in 1:T]; en ./= sum(en); et = vec(sum(en; dims=1)); eq_ = vec(sum(L.lam .* w .^ 2; dims=2)) ./ sum(w .* Sw); pt = vec(sum(p; dims=1)); pq = vec(sum(p; dims=2)); by(f) = (r = Dict{Int,Float64}(); for q in 1:ns; r[f(q)] = get(r, f(q), 0.0) + pq[q]; end; collect(values(r)))
+        near = sum(M[q] * w[q, t] * w[q, mod1(t + 1, T)] for q in 1:ns, t in 1:T) / sum(M .* w .^ 2); a = zeros(B.r, T); b = zeros(B.r, T); for t in 1:T, q in 1:ns; Z = B.Z[q, t]; a[B.zone[q], t] += M[q] * Z * w[q, t]; b[B.zone[q], t] += M[q] * Z^2; end
+        hard = sum(eq_); o = sortperm(pq; rev=true)[1:4]; ot = sortperm(pt; rev=true)[1:5]
+        @printf("%.2g | %.0f | %.1f | %.1f | %.1f | %.1f | %.2f | %.2f | %.2f %.2f %.2f | %.2f, %.0f | %s | %s\n", e[m], eff(pt), eff(pq), eff(by(q -> d.snode[real_[q]])), eff(by(q -> B.zone[q])), eff(by(q -> at[q][1])), near, sum(a .^ 2 ./ max.(b, 1e-300)) / sum(M .* w .^ 2), sum(pq[h.<=10]), sum(pq[10 .< h .<= 1000]), sum(pq[h.>1000]), hard, eff(max.(et, 0.0)), join([@sprintf("%d, %.0f, %.2f", d.snode[real_[q]], h[q], pq[q]) for q in o], "; "), join(sort(ot), " "))
+    end; flush(stdout)
+end
 function main(a)
     o = Dict(split(z, "="; limit=2) for z in a[4:end]); N = parse(Int, a[3]); zones = parse(Int, get(o, "zones", "16")); d, s = deserialize(a[1]), deserialize(a[2]); g = s.gauss; q = g.cg; R = BR.real_system(d; burn=false); sys = R.sys; lp = BR.LocalPlan(sys, BR.weigh(sys, "zero"))
     PM = BR.PairMoves(lp.pl, sys.lines); x0 = similar(s.x); x0[lp.pl.S.perm] .= s.x; thin, kw = haskey(o, "thin") ? parse.(Float64, split(o["thin"], ",")) : (0.0, 50.0); cg(region) = (; q.tol, region, zones, tiny=true, anew=5, soft=true, sums=true, zsums=true, forces=true, split=true, few=16, levels=true)
@@ -44,11 +54,11 @@ function main(a)
         for name in (i <= 4 ? names[1:1] : names)
             w = split(name); k = length(w) > 1 ? parse(Int, w[2]) : 0; back!(b); BR.DW[] = w[1] == "fresh" ? nothing : w[1] == "own" ? own[:, 1:k] : w[1] == "last" ? past[end][:, 1:k] : w[1] == "first" ? first_[][:, 1:k] : reduce(hcat, [p[:, 1:k] for p in past])
             BR.KEEP[] = name == "fresh"; empty!(BR.LOG); BR.YS |> empty!; n0 = S.levels.again; fell = sum(values(S.levels.falls)); BR.step!(G)
-            if name == "fresh"; after = keep(); e, own = ritz(S.gains, BR.LOG, 40); empty!(BR.YS); line *= @sprintf("(Ritz %s; below 0.03: %d, 0.1: %d of %d); ", join((@sprintf("%.2g", x) for x in e[1:min(8, end)]), " "), count(<(0.03), e), count(<(0.1), e), length(e)); end
+            if name == "fresh"; after = keep(); e, own = ritz(S.gains, BR.LOG, 40); empty!(BR.YS); haskey(o, "look") && i in (2, 4) && look(S, d, own, e, C); line *= @sprintf("(Ritz %s; below 0.03: %d, 0.1: %d of %d); ", join((@sprintf("%.2g", x) for x in e[1:min(8, end)]), " "), count(<(0.03), e), count(<(0.1), e), length(e)); end
             i > 4 && (push!(its[name], S.its); push!(fix[name], G.last.fix)); line *= @sprintf("%s %d%s%s; ", name, S.its, S.levels.again > n0 ? "*" : "", sum(values(S.levels.falls)) > fell ? "!" : "")
         end
         i == 1 && (first_[] = own); push!(past, own); length(past) > 4 && popfirst!(past); back!(after); println("round $(i-4): ", line); flush(stdout); GC.gc(false)
     end
-    for n in names; @printf("%-9s: iterations %.1f, over fresh %.3f; |log factor| median %.2g, 90 %% %.2g\n", n, mean(its[n]), sum(its[n]) / sum(its["fresh"]), quantile(abs.(fix[n]), (0.5, 0.9))...); end
+    N > 0 && for n in names; @printf("%-9s: iterations %.1f, over fresh %.3f; |log factor| median %.2g, 90 %% %.2g\n", n, mean(its[n]), sum(its[n]) / sum(its["fresh"]), quantile(abs.(fix[n]), (0.5, 0.9))...); end
 end
 main(ARGS)
