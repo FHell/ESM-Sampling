@@ -1097,6 +1097,17 @@ $R_x=0$ holds after the coarse start that `solve!` makes. One product with $S$ n
 
 *Where I expect trouble:* rounds with rooms near $10^{-8}$ MW (the stretch of H71, X41). There the carried residual drifts from the true one, today's solver starts anew from $f$; on the levels nothing sees the drift before the end. If that shows, make the true residual once at the stop and go on *on the levels* from it, with $H^{-1}R_x$ put in first (`start!`), before handing over to today's solver.
 
+*How they came out, 2026-12-28 (E80, first build; levels over today's, iterations and seconds per round; the verdict on the rule is the implementing session's):*
+
+| system | iterations | seconds |
+|---|---|---|
+| 40 nodes hourly; from the hard state | 1.091; 1.031 | 0.824; 0.775 |
+| 256 daily, as recorded; all options | 1.046; 1.001 | 0.496; 0.674 |
+| 256 × 3 h; with `thin` | 1.002; 1.009 | 0.591; 0.592 |
+| 1 730 daily, present options; hard state; with `split` | 1.014; 1.011; 1.022 | 0.812; 0.840; 0.851 |
+
+1. *Iterations:* **wrong** at 40 and 256 nodes (9.1, 3.1 and 4.6 % where I said 2), right at 1 730. 2. *Refused:* right, no round lost. 3. *Time:* 256 × 3 h below my range (better), 256 daily once below it and once inside, 40 hourly **wrong** (0.78 to 0.82 where I said at most 0.75), 1 730 right. 4. *Hand-over to today's solver:* right with the present options; with the old ones of H70 18 of 40 rounds, which is no longer in use. 5. *Default:* open; pair 0 breaks the 5 % rule, so the first build is not taken as it is.
+
 **How much of the chains stands single precision (question of the implementing session for the GPU; same state and script, arms `coarse1f`, `blocks1`, `blocks1f`, `all1f`). Predictions, 2026-12-28, 10:45, before the run.** *Stored in single after a factorisation in double:* fine for the blocks too, iterations within 5 % (75 %). *Factored in single:* not fine for the coarse chain, more than 20 % more iterations or none at all (65 %). The row sums avoid a loss between steps, not one within a step: where two labels exchange water softly while their sum is stiff, a block has a condition beyond $10^7$. For the blocks of 16 the same, a little less (55 %).
 
 *First outcome (job 4179859):* coarse chain factored *and* kept in single: 89 iterations, right answer, no block needed help. **My prediction was wrong.** Blocks in single: no answer, whether factored in double or single. **Also wrong,** but there is no control yet: the same code for the blocks' rings in double was not run.
@@ -1123,6 +1134,11 @@ $R_x=0$ holds after the coarse start that `solve!` makes. One product with $S$ n
 **The product on the levels made fresh in every iteration** (written 2026-12-28 after I had seen the pairs of E80, before the run). *Seen there:* 9 and 3 % more iterations at 40 nodes hourly, in some rounds 90 → 106; about 1 % or less elsewhere with the present options; 84 % more, with 18 of 40 rounds left to today's solver, at 1 730 nodes with the old options of H70. *Guess at the cause:* today's solver computes $Mp$ anew in every iteration; on the levels $Sp=Sz+\beta Sp_{old}$ is a recursion, whose round-off adds up where a step is stiff. *Change without cost:* $\beta$ needs only $z'b$, and that is known before the second product. So make the second product of $w+\beta p_{old}$ ($w$ the coarse answer) instead of $w$: $Sp=Sy+S(w+\beta p_{old})$, still two solves. *Test:* the first 20 rounds of pair 0 and of pair 6 again with a patched copy; today's solver as control must repeat its numbers.
 *Predictions:* pair 0 at most 3 % more iterations than today's in place of 9 (60 %); pair 6 fewer than half as many rounds left to today's solver (45 %).
 *Added before any output was seen:* the 9 % at pair 0 come from two rounds, 79 (96 → 282) and 81 (92 → 492, left to today's solver after 400); in the first 20 it is 4 %. So pair 0 runs over 90 rounds as well; my 3 % are meant for these.
+
+*Outcome over 20 rounds (jobs 4180235_1 and _6): it fails, and the option is dropped.* Pair 0: 1.098 times today's iterations (with the recursion 1.043 over the same rounds), one round 91 → 207 that had been 93. Pair 6: 2.08 (1.97), again 10 of 20 rounds left to today's solver. Both predictions **wrong**, and so was the guess at the cause.
+
+**Where the digits go** (theory/33 §33.5, Lemma 113, written after this outcome). The product on the levels is made *with* the step's factor, so the factor's error enters $S$ at first order; as a preconditioner it enters at second order. *Test* (`scripts/check_level_drift.jl`): the round that broke, solved with the recursion and directly, each as it is, with one further solve on what the first left in every product, and with the residual made of $f$ every 10 or 25 iterations with the direction kept; two runs each with noise changed by $10^{-13}$; errors against an answer 100 times more exact. In 48 steps the product against one with 256 bits. (A first run, 4180296, had a mistake in the further solve and was stopped; its round 1 shows no trouble for either form.)
+*Predictions, before the output for the bad round:* the further solve brings the direct form to at most 5 % more iterations than today's and an error below tol (70 %); the residual made of $f$ every 10 iterations does so too (60 %), every 25 (45 %); the product as it is wrong by more than $10^{-6}$ of its largest force in the worst step, with the further solve by less than $10^{-10}$ (60 %).
 
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
