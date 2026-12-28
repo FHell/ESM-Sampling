@@ -271,10 +271,10 @@ struct Coarse
 end
 Coarse(a::Vararg{Any,18}) = Coarse(a[1:17]..., zeros(2), nothing, zeros(0, 0), Int[], Ref(zeros(0, 0)), Tuple{Int,Vector{Tuple{Int,Float64}}}[])
 """
-The labels of the stores in the coarse space from their blocks and zones: one per pair (block with at least `few` stores, zone) that occurs, one per zone for all other stores. The numbers have no gaps.
+The labels of the stores in the coarse space from their blocks and zones: one per pair (block with at least `few` stores, zone) that occurs, one per zone for all other stores; the stores `alone` (positions) have one each. The numbers have no gaps.
 """
-function split_labels(block, zone, few)
-    size_ = zeros(Int, maximum(block)); for b in block; size_[b] += 1; end; key = [(size_[b] >= few ? b : 0, z) for (b, z) in zip(block, zone)]
+function split_labels(block, zone, few, alone=Int[])
+    size_ = zeros(Int, maximum(block)); for b in block; size_[b] += 1; end; key = [(size_[b] >= few ? b : 0, z) for (b, z) in zip(block, zone)]; for (i, q) in enumerate(alone); key[q] = (length(size_) + 1, i); end
     u = sort(unique(key)); return [searchsortedfirst(u, q) for q in key]
 end
 """
@@ -343,9 +343,10 @@ end
 # tiny: see `Tiny`; with `like` as there. soft: its threshold by weight (`need`). more: see the struct
 # sums: the blocks' `DenseRing`s carry row sums, see there. zsums: the coarse chain is a `DenseRing` with row sums, however few its labels (split only). forces: its energies as changes of the limits that the labels ask for times the forces that are left on them, (gZ)'W U, in place of U'W U: gZ has a few numbers per label. The round-off is that
 # of (gZ)'W (gZ) and the error of the steps' answers; a step where either is above what `allowed` says for some label has the full products
+# alone: stores (numbers in sys.lines) with a label of their own in the coarse space (split only), chosen once before the rounds that count (`slow_stores`)
 # split, few, wide: labels of the coarse space per block and zone (`split_labels`); the chain of so many labels or more is a `DenseRing`
-function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int), tiny=false, soft=false, split=false, few=16, wide=WIDE, sums=false, zsums=false, forces=false, all=false, more=Vector{Tuple{Int,Float64}}[])
-    split && zones == 0 && error("split: zones > 0"); zsums && !split && error("zsums: split = true"); forces && !zsums && error("forces: zsums = true"); lp = C.loc.lp; st = lp.step; m0 = length(st.a0); ns = length(sys.lines); nodes = sort(unique(S.node for S in sys.lines)); parts = [[i] for i in eachindex(nodes)]
+function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int), tiny=false, soft=false, split=false, few=16, wide=WIDE, sums=false, zsums=false, forces=false, all=false, alone=Int[], more=Vector{Tuple{Int,Float64}}[])
+    split && zones == 0 && error("split: zones > 0"); isempty(alone) || split && allunique(alone) || error("alone: split = true, every store once"); zsums && !split && error("zsums: split = true"); forces && !zsums && error("forces: zsums = true"); lp = C.loc.lp; st = lp.step; m0 = length(st.a0); ns = length(sys.lines); nodes = sort(unique(S.node for S in sys.lines)); parts = [[i] for i in eachindex(nodes)]
     if region isa Int && region > 1 || zones > 0
         o = sortperm(lp.pl.lperm[1:m0]); A = permutedims(SparseMatrixCSC(lp.nx, m0, copy(st.Ap), copy(st.Ai), copy(st.Av))); _, _, hop = step_graph(A[o, :], sys.kind[lp.pl.lperm[o]]); region isa Int && region > 1 && (parts = region >= length(nodes) ? [eachindex(nodes)] : clusters(float(hop[nodes, nodes]), region))
     end
@@ -358,7 +359,7 @@ function Cheap(C::Chain, sys, region; like=nothing, zones=0, dense=typemax(Int),
     packs = pack_regions(regions, rows); coarse = nothing
     if zones > 0
         lab = parts_by_hops(float(hop[nodes, nodes]), [count(S -> S.node == v, sys.lines) for v in nodes], zones); zone = [lab[searchsortedfirst(nodes, sys.lines[q].node)] for q in stores]
-        split ? (zone = split_labels([i for (i, l) in enumerate(lists) for _ in l], zone, few)) : 2maximum(zone) <= ns || error("zones: at least two stores per zone"); k = maximum(zone); wheel = split && (zsums || k >= wide) && lp.T >= 5
+        split ? (zone = split_labels([i for (i, l) in enumerate(lists) for _ in l], zone, few, Int.(indexin(alone, stores)))) : 2maximum(zone) <= ns || error("zones: at least two stores per zone"); k = maximum(zone); wheel = split && (zsums || k >= wide) && lp.T >= 5
         J = wheel ? hollow(k) : haskey(trees, k) && !full(k) ? trees[k] : TimeTree(k, lp.T); nl = wheel ? 0 : length(J.S.Li); l = length(J.t); a(d...) = zeros(d..., lp.T); b(d...) = split ? zeros(0, 0, 0) : a(d...)
         coarse = Coarse(k, zone, J, a(ns), a(ns), b(ns, k), b(ns, k), wheel ? zeros(0, 0, 0) : a(k, 3k), zeros(nl), zeros(Bool, l), zeros(l), zeros(l), wheel ? NOTHING : a(k), a(ns), a(ns), a(k), [0, 0, 0], zeros(2),
                         wheel ? DenseRing(k, lp.T; sums=zsums, all) : nothing, split ? a(ns) : NOTHING, split ? sort!(unique(x for G in Iterators.flatten((g, more)) for (x, _) in G if x <= m0)) : Int[], Ref(NOTHING), forces ? sort!([(a, u) for (a, u) in limit_users(g[stores])]; by=first) : Tuple{Int,Vector{Tuple{Int,Float64}}}[])
@@ -996,11 +997,12 @@ mutable struct Levels
     part::Vector{Float64}; on::Vector{Int}                # sums per step; the limits of a step that stores and coordinates share
     ring::Union{Nothing,DiffRing}                         # the coarse chain in the difference form, made at the first solve; nothing: no such chain, or one without row sums (then its factors in double)
     again::Int; more::Int; falls::Dict{Symbol,Int}; why::Symbol      # further starts from f and repair steps after the first in all; rounds left to `solve!` by the reason (:most iterations, :lost digits, :off the true residual, :number not finite); the last round's, :none: finished
+    kept::Union{Nothing,Vector{Tuple{Float64,Float64,Matrix{Float64}}}}      # for `slow_stores`: per iteration the two numbers of the recursion (0: a start) and y; nothing: not kept
     error::Float64; time::Vector{Float64}                 # squared error z.R / c that the last repair step saw; seconds of this round: blocks, coarse chain, products with S, vectors, start and end
 end
 function Levels(K::Cheap)
     ns, T = length(K.stores), K.lp.T; m0 = length(K.lp.step.a0); z() = zeros(ns, T)
-    return Levels(z(), z(), z(), z(), z(), z(), z(), z(), z(), z(), zeros(T), sort!(unique(a for G in K.g for (a, _) in G if a <= m0)), nothing, 0, 0, Dict(:most => 0, :lost => 0, :off => 0, :number => 0), :none, 0.0, zeros(5))
+    return Levels(z(), z(), z(), z(), z(), z(), z(), z(), z(), z(), zeros(T), sort!(unique(a for G in K.g for (a, _) in G if a <= m0)), nothing, 0, 0, Dict(:most => 0, :lost => 0, :off => 0, :number => 0), :none, nothing, 0.0, zeros(5))
 end
 mutable struct CG
     P::Cheap; pl::Plan; B::Year; tol::Float64; most::Int; lag::Int; fixed::Int      # tol: error of f in the norm of M; lag: iterations the estimate looks back; fixed > 0: so many iterations
@@ -1014,9 +1016,9 @@ mutable struct CG
     anew::Int; turns::Int                                 # at the stop at most so often on from U made of f, see `solve!`; how often in all
     levels::Union{Nothing,Levels}                         # the solve on the levels alone (`solve_levels!`); nothing: off
 end
-function CG(C::Chain, W, sys; tol=1.0, region=1, most=400, lag=3, fixed=0, zones=0, dense=48, tiny=false, soft=false, split=false, few=16, wide=WIDE, anew=0, sums=false, zsums=false, forces=false, levels=false)
+function CG(C::Chain, W, sys; tol=1.0, region=1, most=400, lag=3, fixed=0, zones=0, dense=48, tiny=false, soft=false, split=false, few=16, wide=WIDE, anew=0, sums=false, zsums=false, forces=false, levels=false, alone=Int[])
     n, m = length(C.x), length(C.u); nw = length(W.a); z(k) = zeros(k)
-    C.loc isa Local || error("CG: a chain on a LocalPlan with followers anywhere"); K = Cheap(C, sys, region; zones, dense, tiny, soft, split, few, wide, sums, zsums, forces, all=levels)
+    C.loc isa Local || error("CG: a chain on a LocalPlan with followers anywhere"); K = Cheap(C, sys, region; zones, dense, tiny, soft, split, few, wide, sums, zsums, forces, all=levels, alone)
     return CG(K, C.pl, C.pl.year, tol, most, lag, fixed, copy(C.x), z(m + nw), z(m + nw), z(m + nw), z(m + nw), z(n), z(n), z(n), z(n), z(nw), z(nw),
               zeros(nw == 0 ? 0 : length(sys.lines), nw == 0 ? 0 : C.loc.lp.T), Float64[], 0, 0, zeros(4), anew, 0, levels ? Levels(K) : nothing)
 end
@@ -1116,7 +1118,7 @@ function solve_levels!(S::CG, L::Levels, C::Chain, W, k, kap)
             block_answers!((q, t, v) -> (@inbounds y[q, t] = v), (q, t) -> (@inbounds b[q, t]), K, C); took(1, 3); times_S!(L.Sy, y, L, S, C); took(3, 2)
             B === nothing || (coarse_answer!(L.w, B, L.ring === nothing ? B.ring : L.ring, C, b, L.Sy); took(2, 3); times_S!(L.Sw, L.w, L, S, C); took(3, 2))
             new = join!(L, B !== nothing, nt) / c; new == 0 && break; isfinite(new) || (why = :number; break); new > 0 || (why = :lost; break)
-            al = new / turn!(L, rz == 0 ? 0.0 : new / rz, nt); rz = new; isfinite(al) || (why = :number; break); al > 0 || (why = :lost; break)
+            be = rz == 0 ? 0.0 : new / rz; pS = turn!(L, be, nt); al = new / pS; rz = new; L.kept === nothing || push!(L.kept, (be, pS, copy(y))); isfinite(al) || (why = :number; break); al > 0 || (why = :lost; break)
             push!(gains, al * rz); advance!(L, al, c * al, nt); took(4, 2); l = length(gains) - base
             S.lag == 0 ? new < tol2 && break : l > S.lag && sum(@view gains[end-S.lag+1:end]) < tol2 && break; length(gains) >= S.most && (why = :most; break)
         end
@@ -1161,6 +1163,27 @@ end
 "l <- l + al p, b <- b - ac Sp"
 function advance!(L::Levels, al, ac, nt)
     (; b, l, p, Sp) = L; run_chunks(nt, size(b, 2)) do t, _; @inbounds @simd for q in axes(b, 1); l[q, t] += al * p[q, t]; b[q, t] -= ac * Sp[q, t]; end; end
+end
+
+"""
+The stores that the slow directions of the solve need (theory/33 §33.7): `rounds` rounds of G (solver with `levels`); for every Ritz vector w of their longest starts with a value below `below`, at most `most` a round, a store's share is
+sum_t F_qq(t) (w_qt - w_q,t+1)^2 over the same sum of all stores, F_qq the energy of its own step: who would pay for the jumps if each store jumped alone. Returns the stores (numbers in sys.lines) by falling mean share, the shares, the number of vectors and the smallest value (of the preconditioned M = (1 + 1/kap) S).
+As with `choose_blocks`: for a new `Gauss`, before the rounds that count, then fixed.
+"""
+function slow_stores(G; rounds=4, below=0.1, most=40)
+    S = G.cg; L = S.levels; L === nothing && error("slow_stores: levels = true"); K = S.P; T = K.lp.T; ns = length(K.stores); J = zeros(ns); seen = 0; least = Inf; own = Matrix{Float64}(undef, ns, T); nt = min(G.C.ntask, T)
+    for _ in 1:rounds
+        L.kept = []; step!(G); kept = L.kept; L.kept = nothing; n = min(length(S.gains), length(kept)); (n < 2 || L.why !== :none) && continue
+        starts = [findall(j -> kept[j][1] == 0, 1:n); n + 1]; m = argmax(diff(starts)); at = starts[m]:starts[m+1]-1; rz = [sqrt(S.gains[j] * kept[j][2]) for j in at]; al = [rz[l] / kept[j][2] for (l, j) in enumerate(at)]; be = [kept[j][1] for j in at]
+        e = eigen(SymTridiagonal([1 / al[l] + (l == 1 ? 0.0 : be[l] / al[l-1]) for l in eachindex(al)], [sqrt(be[l]) / al[l-1] for l in 2:length(al)])); least = min(least, e.values[1])
+        for Q in K.regions; own[Q.o+1:Q.o+Q.tree.b, :] .= Q.own; end
+        for v in 1:min(most, count(<(below), e.values))
+            c = [(-1)^l * e.vectors[l, v] / rz[l] for l in eachindex(rz)]; part = zeros(ns, nt)      # the vector is made a store at a time
+            run_chunks(nt, ns) do q, t; w = zeros(T); for (l, j) in enumerate(at); y = kept[j][3]; @inbounds @simd for u in 1:T; w[u] += c[l] * y[q, u]; end; end; part[q, t] = sum(own[q, u] * (w[u] - w[u == T ? 1 : u + 1])^2 for u in 1:T); end
+            p = vec(sum(part; dims=2)); sum(p) > 0 && (J .+= p ./ sum(p); seen += 1)
+        end
+    end
+    seen > 0 && (J ./= seen); o = sortperm(J; rev=true); return (; stores=K.stores[o], shares=J[o], seen, least)
 end
 
 "what a round's solve gets beside rho: the noise s per limit and wall, the constants of the walls"

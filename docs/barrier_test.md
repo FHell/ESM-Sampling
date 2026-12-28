@@ -2016,3 +2016,13 @@ Tasks 8 and 9 were added after the first rounds of 6, which has a solver setting
 
 In the deciding tasks no round was left to today's solver and none had a log factor beyond 1. **The rule is met at every size: `levels` is the default of `stage_c.jl`** (`levels=auto`: on with `solver=cg`). At 40 nodes hourly a round takes half the time. Not covered: 1 730 nodes at steps of 3 hours or finer, where no state exists yet (H87b).
 Seen on the way: single answers lie up to 10 tol from today's (task 0: 9.6, one round's log factor −0.63 against 0.02); such rounds are judged by the test like any other.
+
+### Labels of their own for a few stores in the solver's coarse space (E82, X48; rule stated before the data, 2026-12-28)
+**Source.** Theory session (theory/33 §33.7): the slow directions of the solve always need the same few stores, though at changing steps. A label of their own in the coarse space for the first $M$ of them took 0.63 ($M=16$) and 0.26 ($M=32$) of the iterations at 40 nodes hourly, 0.79 and 0.69 at 256 nodes × 3 h, in rounds of one state each; with them a quarter of the zones was enough.
+
+**Build.** `alone` in `cg.jl` (which stores), `slow_stores` (learns them in 4 rounds with the blocks chosen: shares of the stores in the slow Ritz vectors), option `single=M` in `stage_c.jl`: learned once in the settling, saved in the record, then fixed. Off by default. No unit type is named. The law does not depend on it: the coarse space is part of the preconditioner and made of the variables rho and fixed data.
+
+**Runs** (H89, `scripts/pair_own.jl`): the same 60 rounds, with the same random numbers, by today's coarse space, $M=16$, $M=32$ and a quarter of the zones with $M=64$; 40 nodes hourly from the last states of H72 A and B, 256 nodes × 3 h from those of H80 A (blocks chosen anew) and B (blocks as recorded). Then the first state of 1 730 nodes × 3 h (H87b), 20 rounds.
+
+**Rule** (X48). A way becomes the default if in all four tasks: seconds per round at most 0.85 of today's; refused rounds at most 2 points more, or within 2 standard errors; no answer lost (no round more left to the solver on all coordinates). Seconds count on 32 cores here; the card is timed separately. If several ways pass: the one with the smallest mean of the four ratios of seconds. Whether the list still serves after 1 000 rounds is checked in the first long run with it (iterations of the last 100 rounds at most 1.15 times those of the first 100).
+*Predictions of the theory session:* 40 hourly $M=16$ 0.55 to 0.75, $M=32$ 0.2 to 0.4 of the iterations; 256 × 3 h $M=32$ 0.6 to 0.8.

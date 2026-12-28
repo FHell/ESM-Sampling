@@ -727,7 +727,7 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
     end
 
     @testset "coarse vectors per block and zone: labels, against dense algebra, symmetric and positive, tiny rooms, threads, the same draw" begin
-        bl, zo = [1, 1, 1, 2, 3, 3], [1, 1, 2, 2, 1, 2]; @test BR.split_labels(bl, zo, 2) == [2, 2, 3, 1, 4, 5]; @test BR.split_labels(bl, zo, 3) == [3, 3, 4, 2, 1, 2]; @test BR.split_labels(bl, zo, 4) == zo; @test BR.split_labels(bl, zo, 1) == [1, 1, 2, 3, 4, 5]
+        bl, zo = [1, 1, 1, 2, 3, 3], [1, 1, 2, 2, 1, 2]; @test BR.split_labels(bl, zo, 2) == [2, 2, 3, 1, 4, 5]; @test BR.split_labels(bl, zo, 3) == [3, 3, 4, 2, 1, 2]; @test BR.split_labels(bl, zo, 4) == zo; @test BR.split_labels(bl, zo, 1) == [1, 1, 2, 3, 4, 5]; @test BR.split_labels(bl, zo, 2, [3, 1]) == [6, 2, 5, 1, 3, 4]
         d = merge(small_problem(), (; c_dump=300.0)); T = d.T; w = zeros(6); heavy_ = zeros(8); blocks = [[2, 5], [1, 4], [3]]; most = 0; caps = 0
         for burn in (true, false), (few, zones) in ((2, 1), (2, 2), (1, 2), (1, 3), (3, 2)), tiny in (false, true)
             R = BR.real_system(d; burn); sys = R.sys; P = BR.weigh(sys, "zero"); lp = BR.LocalPlan(sys, P); pl = lp.pl; st = lp.step; PM = BR.PairMoves(pl, sys.lines); sh = BR.level_shifts(sys); ns = length(sys.lines); m0 = length(st.a0); shared = [a for a in 1:m0 if st.Ap[a+1] - st.Ap[a] >= 2]
@@ -774,8 +774,8 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
     end
 
     @testset "the solve on the levels alone: the answer of the solve on all coordinates, residual, threads, steps without digits, further starts, fallback" begin
-        d = merge(small_problem(), (; c_dump=300.0)); T = d.T; blocks = [[2, 5], [1, 4], [3]]; w = zeros(5); n_ = zeros(Int, 6); coarse = ((;), (; zones=2), (; zones=2, split=true, few=2, wide=99), (; zones=2, split=true, few=2, wide=1), (; zones=2, split=true, few=2, zsums=true, forces=true, sums=true))
-        for burn in (true, false)      # no coarse chain; per zone; per block and zone as a tree, as a ring, as a ring with row sums. burn=false: walls. dense: blocks as rings or trees
+        d = merge(small_problem(), (; c_dump=300.0)); T = d.T; blocks = [[2, 5], [1, 4], [3]]; w = zeros(5); n_ = zeros(Int, 6); coarse = ((;), (; zones=2), (; zones=2, split=true, few=2, wide=99), (; zones=2, split=true, few=2, wide=1), (; zones=2, split=true, few=2, zsums=true, forces=true, sums=true), (; zones=1, split=true, few=3, zsums=true, forces=true, sums=true, alone=[4, 2]))
+        for burn in (true, false)      # no coarse chain; per zone; per block and zone as a tree, as a ring, as a ring with row sums; that with labels of their own for two stores. burn=false: walls. dense: blocks as rings or trees
             R = BR.real_system(d; burn); sys = R.sys; lp = BR.LocalPlan(sys, BR.weigh(sys, "zero")); st = lp.step; PM = BR.PairMoves(lp.pl, sys.lines); sh = BR.level_shifts(sys); m0 = length(st.a0); shared = [a for a in 1:m0 if st.Ap[a+1] - st.Ap[a] >= 2]
             W0 = BR.Chain(lp, BR.from_device(R, d.states[1], 1; inner=0.05); k=4, seed=3, ntask=2, shifts=sh); for _ in 1:50; BR.step!(W0, 1); end; x0 = BR.coordinates(W0)
             for tiny in (false, true), (dense, thin) in ((1, 0), (48, 2.5)), kw in coarse
@@ -796,6 +796,11 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
                 S.most = 2; fails = S.fails; a = L.falls[:most]; solve(G); O.cg.most = 2; solve(O); @test L.why === :most && L.falls[:most] == a + 1 && S.fails == fails + 1 && S.f == O.cg.f && S.its == 4
             end
             run(nt) = (H = make(nt); for _ in 1:8; BR.step!(H); end; (BR.coordinates(H.C), H.accepted)); @test run(1) == run(3)
+            !tiny && dense == 48 && haskey(kw, :zsums) && let      # the slow directions of the solve: the smallest Ritz value against the smallest eigenvalue of the preconditioned matrix by dense algebra
+                pick(nt) = (H = make(nt; tol=1e-9); (H, BR.slow_stores(H; rounds=1, below=1.5))); (G, q1), (_, q3) = pick(1), pick(3); S = G.cg; K = S.P; L = S.levels; B = K.coarse; N = length(L.b); A = zeros(N, N); V = zeros(N, N); y, Sy, w_, b = (zeros(size(L.b)) for _ in 1:4)
+                for j in 1:N; fill!(b, 0.0); b[j] = 1; BR.times_S!(Sy, b, L, S, G.C); A[:, j] .= vec(Sy); BR.block_answers!((q, t, v) -> (y[q, t] = v), (q, t) -> b[q, t], K, G.C); BR.times_S!(Sy, y, L, S, G.C); BR.coarse_answer!(w_, B, L.ring, G.C, b, Sy); V[:, j] .= vec(y) .+ vec(w_); end
+                low = c * minimum(real, eigvals(V * A)); @printf("   slow directions: smallest value %.6g, by dense algebra %.6g; %d vectors, shares %s\n", q1.least, low, q1.seen, join(round.(q1.shares; digits=2), " ")); @test abs(q1.least / low - 1) < 1e-3; @test q1.stores == q3.stores && q1.shares ≈ q3.shares && q1.seen > 0 && sum(q1.shares) ≈ 1 && sort(q1.stores) == 1:5
+            end
             end
         end
         @printf("   on the levels alone: %d solves, %d left to the other solver, %d further starts, %d with full answers, %d with capped limits, %d with walls; error for tol 0.5: %.2g, by the repair step %.2g, on all coordinates %.2g; for 1e-5: %.1e; with a wrong S %d of %d fell back\n", n_..., w[1:4]..., w[5], n_[1] ÷ 3); @test w[1] < 1 && w[4] < 1e-4 && w[5] > 0 && all(n_[4:6] .> 0)
