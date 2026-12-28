@@ -218,4 +218,11 @@ The small sizes hold 25 to 35 s of compiling; all but 256 × 3 h are from versio
 - *Limits are capped* from a hundredth of a round's threshold on (`digits`): the round's own capped up to 148 595 limits here; same answers to 1e-5 to 1e-4, same iterations.
 - *Checks:* one step from the same x, s, p equals the CPU's to 5e-10 with tight solves; a round gives the same bits as before; `check.jl`, `rounds.jl`, `chain.sh` as before.
 
+**Less memory** (the user's question, 2026-12-28; nothing built, estimates from the 45.5 GB of 4183585; transfer assumed at 50 GB/s, not measured). The nodes have 1.45 TB of main memory for four cards.
+- *Once per round, to main memory:* scores z, distances u, distances at 0, the state (7 GB): about 0.3 s of 6 s.
+- *Used in every iteration, stays on the card:* products of the layers 13.4 GB, coarse chain 3.4, blocks 2.5, vectors 5.1. Reading the products alone from main memory would add 0.27 s per iteration, 10 s per round.
+- *Smaller numbers:* products of the layers and coarse chain in single precision with a correction in double, 8 GB less. The solve may be inexact, the test of the round keeps the law; iterations and refusals decide.
+- *Set-up in smaller pieces:* its pool (19.3 GB) has to shrink along with the solve's (18.5), else nothing is gained; capped limits 5.3 GB are for the steps' answers and might be stored more tightly.
+- Together perhaps 25 to 30 GB. To be done when a problem does not fit: more sectors, smaller cards.
+
 **Several weather years** (the user's question, 2026-12-28; no such runs before mixing at a fixed year is shown). If each year closes its own storage balance, the years meet only in the capacities. Either one card per year, or years in turn on one card: then only the state of each year (x, z, u) has to be kept, about 5 GB at full size hourly (estimate from the counts at 3 h: 26.9 M coordinates, 95.8 M limits), while matrices and work arrays are reused. So what must persist between rounds multiplies with the years, the peak within a round does not; every variant states both. A set-up kept over several rounds suits one card per year only.
