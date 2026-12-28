@@ -30,6 +30,7 @@ concrete next steps. Update it at the end of every work session.
 - E83: the search for the centre has a coarse space in its solves (theory/33 §33.10): 3 to 8 iterations per solve in the passes instead of up to 95 at 256 nodes daily. H87d: the first state at 1 730 nodes × 3 h with it; H87b and H87c stopped.
 - E81, G4b: the search for the centre on the card: 703 s at 1 730 nodes × 3 h with the real capacities, the same centre as the CPU's at four smaller settings.
 - E81/E84: start B on the card; labels learned in real rounds (`learn.jl`), first 200 real rounds at 1 730 nodes × 3 h at 7.7 s each; campaign H90 (two starts, 2 500 rounds) with its rule before the data.
+- E81: new test of the coarse energies (theory/33 §33.14) and `digits=0.1`: a round at 1 730 nodes × 3 h 5.2 instead of 7.9 s, same iterations and decisions.
 
 ## 2026-12-27 (login01): hourly steps
 - H71: 40 nodes × 8 760 hours mixes from two starts; 1.28 ± 0.12 times the rounds of daily steps. X39 start A (256 nodes × 3 h, 64 zones) done in 8.4 h without a lost round; start B running.

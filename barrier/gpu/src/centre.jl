@@ -105,9 +105,9 @@ function move!(C::Centre, dx, ds, q, kind, ap, ad)
     (; T, mx, ns) = C.S.P.dims; @cuda threads=NL blocks=(grid(mx + 2ns), T) move_limits!(C.s, C.p, ds, q, kind, ap, ad); add!(C.x, ap, dx); return C
 end
 function weight_kernel!(h, s, p); a = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; t = Int(blockIdx().y); @inbounds a <= size(s, 1) && (h[a, t] = p[a, t] / s[a, t]); return; end
-"The set-up with the weights h; before it the choice of blocks if one is due. Near the end of a pass most steps fail the tests of the half solves and would then be made twice: once a fifth of them has, full answers at once, until the next pass"
+"The set-up with the weights h; before it the choice of blocks if one is due. Where many steps fail the test of the half solves they would be made twice: once a fifth of them has, full answers at once, until the next pass (at 256 nodes, 2 920 steps: a fifteenth at most)"
 function matrix!(C::Centre)
-    C.due && choose!(C); C.matrices += 1; part(() -> setup!(C.S, C.h; half=C.half ? C.S.P.opts.half : false), C.S, "set-ups"); C.S.notes[:coarse][3] > C.S.P.dims.T ÷ 5 && (C.half = false); C.capped = max(C.capped, C.S.notes[:capped].limits); return C
+    C.due && choose!(C); C.matrices += 1; part(() -> setup!(C.S, C.h; half=C.half ? C.S.P.opts.half : false), C.S, "set-ups"); (; T, r) = C.S.P.dims; worth_half(T, r) && C.S.notes[:coarse][3] > T ÷ 5 && (C.half = false); C.capped = max(C.capped, C.S.notes[:capped].limits); return C
 end
 prices!(C::Centre) = ((; T, mx, ns) = C.S.P.dims; @cuda threads=NL blocks=(grid(mx + 2ns), T) weight_kernel!(C.h, C.s, C.p); matrix!(C))
 "The largest |beta c - A'p| / (|beta c| + |A|'p) over the coordinates; D (in S.v.z): the second sum alone"

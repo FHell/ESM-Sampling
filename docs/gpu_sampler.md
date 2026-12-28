@@ -226,6 +226,24 @@ The small sizes hold 25 to 35 s of compiling; all but 256 × 3 h are from versio
 - *Slower than the 2.4 s of the synthetic state:* 2.9 s go to the energies of the coarse vectors, and three times the iterations. Of 2 920 steps (round 91, job 4184070) 602 have too much round-off, 683 more fail the random test, so 1 285 (44 %) get full answers, 603 of them three solves; 2 691 steps have capped limits. The half energies save nothing here: 2.90 s with full answers in every step. Next place to save time.
 - 64 more labels again (192): 69 iterations, but a dearer set-up, no gain in time.
 
+## The coarse energies judged by what the solve feels (2026-12-28, 22:20)
+Theory/33 §33.14, Lemma 119. The former test held every entry against the label's own energy, which is next to nothing for a large store far from its limits: in the chain it sent back 44 % of the steps although their energies were good to 5e-6 where it counts (theory session, 32 steps against 200 bits). `wrong_steps!` (`src/levels.jl`) measures the error against F + own per step: Cholesky factor, 16 fixed normal vectors, right if the mean square is at most (0.02/3)², round-off by the trace from the same vectors. An error above 0.02 passes with probability 5e-6 at most. The old probes, `rough_kernel!` and the rows of the 8 worst labels are gone.
+
+| 1 730 nodes × 3 h, 10 rounds from round 200 of the trial chain | before | new test | and `digits=0.1` (default) | `digits=0.01` |
+|---|---|---|---|---|
+| s per round, median | 7.87 | 6.04 | **5.24** | 5.17 |
+| of these set-up, solve (mean) | 4.78, 3.09 | 2.96, 3.11 | 2.54, 2.66 | 2.50, 2.72 |
+| coarse energies | 3.08 | 1.24 | 1.24 | 1.29 |
+| iterations | 111.1 | 111.5 | 111.2 | 115.2 |
+| steps with full answers in the last round | 1 366 | 2 | 9 | 24 |
+| solves started again | 0 | 1 | 0 | 8 |
+| GB | 31.6 | 31.6 | 29.4 | 29.2 |
+
+- *Same round with full answers in every step* (`test/coarse.jl`; 12 real states at 40 hourly, 256 × 3 h, 1 730 daily and × 3 h): same decision, iterations within 1, no unfinished solve; largest error let through 0.011.
+- *All 2 920 steps of one chain state:* the estimate is 0.63 to 1.79 times the true error; nothing above 0.0067 passed. Spoilt steps are found.
+- `digits=0.1`: a third of the limits capped, same iterations and decisions. The search for the centre keeps 0.01, `check.jl` 1.
+- *Not shown:* long chains with this code (20 rounds at most at this size). H90 runs with the code before it. `check.jl` at 1 730 daily 20/21, the known failure; all else passes.
+
 ## H90: does the full grid mix at 3-hour steps? (stated before the data, 2026-12-28, 20:45)
 1 730 nodes × 2 920 steps, 26.9 million coordinates, 95.8 million limits, fixed weather, fixed near-optimal capacities (H82b after step 1092), k = 43, constant coldness, without `thin`. Two far-apart starts of 2 500 rounds (300 burn-in, a state every 5 rounds), one H100 each: A the centre, B the centre of a cost pushed along the slow contrasts by A's states (as H70, H80, H88). `campaigns/H90/`. Seen before: only the 200 rounds above, of A.
 

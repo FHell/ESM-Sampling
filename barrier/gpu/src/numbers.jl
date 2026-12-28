@@ -1,7 +1,7 @@
 # Random numbers of a round, made where they are used from (seed, round, stream, index): Philox 4x32 with 10 rounds (Salmon et al. 2011), the seed as its key and the rest as its counter. So a round is a function of the state and of (seed, round), a restart
 # goes on with the same bits, and the noise is not kept through the solve but made again. Every number has a counter of its own, 128 bits: index (limit or store of a step), step, round, stream << 24 + which try.
 # The same functions on `Given` numbers read them from arrays: those of the CPU's sampler, for the comparison with it (test/cpu_numbers.jl).
-const SCORE, NOISE, SHIFT, WALL, WALLZ, THIN, TEST = UInt32.(1:7)      # streams: scores anew; noise of the solve; shifts of whole levels; the walls' distances and scores; first step of the rule for level limits; the test
+const SCORE, NOISE, SHIFT, WALL, WALLZ, THIN, TEST, TRIAL = UInt32.(1:8)      # streams: scores anew; noise of the solve; shifts of whole levels; the walls' distances and scores; first step of the rule for level limits; the test; the trial vectors of the coarse energies, no numbers of a round: always those of `TRIALS`
 @inline function philox(c::NTuple{4,UInt32}, k::NTuple{2,UInt32})
     for i in 1:10
         a = widemul(0xD2511F53, c[1]); b = widemul(0xCD9E8D57, c[3]); c = ((b >> 32) % UInt32 ⊻ c[2] ⊻ k[1], b % UInt32, (a >> 32) % UInt32 ⊻ c[4] ⊻ k[2], a % UInt32); k = (k[1] + 0x9E3779B9, k[2] + 0xBB67AE85)
