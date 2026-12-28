@@ -1,0 +1,8 @@
+# Campaign H90 (docs/campaigns.md, row H90; docs/system/hpc.md)
+id = "H90"
+question = "Does the full grid (1 730 nodes) mix at 3-hour steps, with fixed weather and fixed near-optimal capacities, and how many rounds does an independent sample take?"
+design = "26.9 million coordinates, 95.8 million limits, k = 43, constant coldness, 2 500 rounds (300 burn-in, a state kept every 5) from each of two far-apart starts, one H100 per chain. A: the centre. B: the centre of a cost pushed along the slow contrasts, 10 spreads by A's states. Capacities of H82b after step 1092."
+rules = "docs/gpu_sampler.md, section H90, stated before the data; campaigns/H90/rule.jl"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H90"
+submit = "In the pinned code: starts.sbatch 1, chains.sbatch 1, starts.sbatch 2, chains.sbatch 2, judge.sbatch, each after the one before."
+estimates = "Start 40 min, chain 5.5 h, on one H100 each; judging an hour on 16 cores. 47 GB of states per chain in /p/tmp."

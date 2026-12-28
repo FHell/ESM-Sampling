@@ -218,6 +218,26 @@ The small sizes hold 25 to 35 s of compiling; all but 256 × 3 h are from versio
 - *Limits are capped* from a hundredth of a round's threshold on (`digits`): the round's own capped up to 148 595 limits here; same answers to 1e-5 to 1e-4, same iterations.
 - *Checks:* one step from the same x, s, p equals the CPU's to 5e-10 with tight solves; a round gives the same bits as before; `check.jl`, `rounds.jl`, `chain.sh` as before.
 
+- *Start B* (`start=3 push=STATES side cuts D signs`, as in `stage_c.jl`): at 40 nodes hourly the pushed cost equals the CPU's to the last bit, distances 0.9999 to 1.0001 of the CPU's, contrasts within 0.027 spreads of B's in H88.
+
+**First real rounds at 1 730 nodes × 3 h** (2026-12-28, 200 rounds from A's centre, no settling; job 4184026).
+- *The search's 64 labels are not enough for the rounds:* 12 of 20 solves were unfinished at 400 iterations. They were chosen for the matrices of the search's steps, and a round has others. `scripts/learn.jl` finds 64 more in four rounds on the card (thrown away, before the chain): 372 iterations before, 75 after. The labels do not touch the law.
+- *Rounds 41 to 200:* **7.7 s** in the median (set-up 4.7, solve 3.0), 111 iterations (largest 148), refused 0.094, a limit below 0 in 0.050, no unfinished solve, 14 further starts, 29.2 GB.
+- *Slower than the 2.4 s of the synthetic state:* 2.9 s go to the energies of the coarse vectors, because two thirds of the steps need them from full answers; and three times the iterations. Next place to save time.
+- 64 more labels again (192): 69 iterations, but a dearer set-up, no gain in time.
+
+## H90: does the full grid mix at 3-hour steps? (stated before the data, 2026-12-28, 20:45)
+1 730 nodes × 2 920 steps, 26.9 million coordinates, 95.8 million limits, fixed weather, fixed near-optimal capacities (H82b after step 1092), k = 43, constant coldness, without `thin`. Two far-apart starts of 2 500 rounds (300 burn-in, a state every 5 rounds), one H100 each: A the centre, B the centre of a cost pushed along the slow contrasts by A's states (as H70, H80, H88). `campaigns/H90/`. Seen before: only the 200 rounds above, of A.
+
+**Rule** (as H70, H80; `rule.jl`), `tau=ends` decides:
+1. *Mixing shown:* at most 2 % of the capacity scores more than 3 errors apart, no contrast beyond 3, nothing beyond 5.
+2. *Rounds:* the scores' 90 % quantile against 26.4 with daily steps, by the factors of X39 (1.5 and 2.5): at most 40 compatible with at most logarithmic growth, above 66 fails, between them undecided.
+3. *Labels last:* iterations of the last 100 rounds at most 1.15 times those of the first 100, per start.
+4. *Solver:* at most 5 unfinished solves per start.
+
+**Predictions of the theory session** (2026-12-28, before the data): 90 % quantile 20 to 35 rounds (70 %), above 51 with 10 %; at most 2 % beyond 3 errors 80 %, the whole of point 1 65 %; refused 8 to 14 % (70 %); point 3 65 %; 2.4 to 4 s per accepted round (65 %, already wrong in the 200 rounds: 8.5).
+
+## Memory: ways to need less
 **Less memory** (the user's question, 2026-12-28; nothing built, estimates from the 45.5 GB of 4183585; transfer assumed at 50 GB/s, not measured). The nodes have 1.45 TB of main memory for four cards.
 - *Once per round, to main memory:* scores z, distances u, distances at 0, the state (7 GB): about 0.3 s of 6 s.
 - *Used in every iteration, stays on the card:* products of the layers 13.4 GB, coarse chain 3.4, blocks 2.5, vectors 5.1. Reading the products alone from main memory would add 0.27 s per iteration, 10 s per round.
