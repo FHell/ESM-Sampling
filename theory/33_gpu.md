@@ -350,7 +350,7 @@ So "the same law" means here: *no difference in a score above 0.05 to 0.3 annual
 **What seemed to speak for it all the same** was that it needs only what the card already has. But the search needs hardly more, see §33.12. So cooling is not pursued.
 
 ## 33.12 One engine for the search and the rounds
-2026-12-28, 17:30. *Question of the project owner:* can both run on the same code on the card? **Yes.** Read off `barrier/gpu/src`; nothing built.
+2026-12-28, 17:16. *Question of the project owner:* can both run on the same code on the card? **Yes.** Read off `barrier/gpu/src`; nothing built.
 
 Both solve $A^\top hA\,y=A^\top g-\text{const}\cdot\beta c$, one positive weight $h_a$ and one number $g_a$ per limit:
 
@@ -364,7 +364,7 @@ Both solve $A^\top hA\,y=A^\top g-\text{const}\cdot\beta c$, one positive weight
 
 `setup!(S, w)` already takes nothing but the weights, and the solve is separate from the round. So sizes, step factors, layers, block and coarse energies, chains, products and the iteration are shared.
 
-*To be written:* the step itself (a smallest ratio over the limits, three updates), a solve from the start 0 with a right side from an array and an accuracy relative to the solution, and the passes.
+*To be written:* the step itself (a smallest ratio over the limits, three updates), a solve from the start 0 with an accuracy relative to the solution, and the passes. (The solver already takes its numbers per limit from an array, `side(b::AbstractMatrix, …)` in `steps.jl`.)
 *To be watched:* the weights of the search have other extremes than those of the rounds, so the caps and checks have to be tried there. The blocks and own labels are chosen on the processor, once at the plain centre.
 *Memory:* about five more arrays over the limits (distances, prices, two directions, right side), 0.77 GB each hourly at 1 730 nodes: some 4 GB beside 46.
 *With free capacities* the same steps with the aim going on below 1 are the optimiser. That needs one more piece on the card, the capacities, which touch all steps (`Joint`).
