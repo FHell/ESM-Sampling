@@ -69,7 +69,7 @@ If G1 misses its time by more than a factor of 2, the coarse chain is redesigned
 
 Choice of blocks and start stay on the CPU. Pairs in time are not ported (`pairs=off` in all present runs).
 
-## G3: a chain on the card against the CPU's (H88; rule stated before any data, 2026-12-28)
+## G3: a chain on the card against the CPU's (H88: rule met; stated before any data, 2026-12-28)
 40 nodes hourly, `thin=6 kw=72`, k = 38, as H72: starts A and B made on the CPU (`campaigns/H88/starts.sbatch`: centre, settling, choice of blocks, 1 round), then 2 500 rounds each on one H100 with its own random numbers, 300 of them burn-in, every 2nd state kept.
 
 **Rule.**
@@ -87,6 +87,21 @@ Seconds per round are reported (0.40 to 0.44 expected, so about 18 minutes per c
 - `stage_c.jl` goes on from a record of the card (4181441).
 - Open: `unseen` has been checked only at zero. In the test chains A needed 49 further starts of the solver in 400 rounds, B one; none stayed unfinished, but A is to be looked at in H88. Nothing stops two jobs from writing to one chain: never submit a chain twice.
 - `gauss.cg.time` is coarser than the CPU's: set-up, whole solve, test and move.
+
+**Result of H88 (2026-12-28; chains 4181734, 4182284, 4183039, verdict 4183145): the rule is met at every point.** 2 499 rounds per chain on the card.
+
+| | | |
+|---|---|---|
+| 1. GPU A against GPU B | 0.0 % of 209 scores beyond 3 errors, 0 of 22 contrasts | met |
+| 2. GPU A against H72 A; GPU B against H72 B | the same, both | met |
+| 3. 90 % quantile of the times | 25.7 ± 2.2 rounds, H72 28.4 ± 2.4 | met |
+| 4. refused; unfinished solves | A 10.0 % (H72 11.1), B 9.0 % (10.8); none | met |
+| 5. restart | the same bits (G3) | met |
+
+- **0.42 s per round** (mean with everything 0.43 and 0.45) against 16.2 and 15.7 s in H72 on 32 cores; about 18 minutes per chain, 4 GB on the card. H72 had the solver of that time; today's on the CPU takes about 1.9 s (E80, E82).
+- Shares of the level limits with a variable as in H72 to 0.001. Limits without a variable below 0 in 1 and 3 rounds, handled as on the CPU.
+- Further starts of the solver in 7 % of A's rounds, one each, spread over the chain with no trend: as many as `levels` needs on the CPU (E80: 20 and 34 in 100 rounds).
+- Chain B was preempted three times, always on csl14c243, and went on from its last record each time.
 
 ## G4: the full grid on one H100 (2026-12-28)
 Daily from a real state (last of H70). **3 h and hourly are synthetic:** the daily problem and state repeated 8 or 24 times as a ring (`scripts/tiled.jl`), valid but every year the same; time and memory are meant, not iterations or refusals. No real state exists there yet (H87b). Largest block / zones; ms per round:

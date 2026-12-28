@@ -1,0 +1,11 @@
+1. the starts agree: scores beyond 3: 0.0 % of 209, contrasts beyond 3: 0 of 22, beyond 5: 0  ->  mixing SHOWN: MET
+2. GPU A and H72 A: scores beyond 3: 0.0 % of 209, contrasts beyond 3: 0 of 22, beyond 5: 0  ->  mixing SHOWN: MET
+2. GPU B and H72 B: scores beyond 3: 0.0 % of 209, contrasts beyond 3: 0 of 22, beyond 5: 0  ->  mixing SHOWN: MET
+3. 90 % quantile of the times of the scores, rounds: GPU 25.7 ± 2.2, H72 28.4 ± 2.4: -0.8 joint errors, 0.90 times: MET
+4. start A, 2499 rounds: refused 10.0 ± 0.6 % (error without the correlation of the rounds), H72 11.1, at most 2 points more: MET. Unfinished solves 0, at most 5: MET
+   seconds per round: median 0.417, mean 0.432 (H72 on 32 cores 16.2); iterations 78.1, largest 138; refused for a limit below 0 7.4 % (H72 7.8), with one without a variable in 1 rounds; states kept 1100; GB on the card 4.0
+   share of the level limits with a variable: battery 0.187 (H72 0.187), H2 0.004 (H72 0.005), PHS 0.203 (H72 0.203), hydro 0.001 (H72 0.001)
+4. start B, 2499 rounds: refused 9.0 ± 0.6 % (error without the correlation of the rounds), H72 10.8, at most 2 points more: MET. Unfinished solves 0, at most 5: MET
+   seconds per round: median 0.415, mean 0.450 (H72 on 32 cores 15.7); iterations 82.7, largest 138; refused for a limit below 0 6.7 % (H72 6.7), with one without a variable in 3 rounds; states kept 1100; GB on the card 3.9
+   share of the level limits with a variable: battery 0.187 (H72 0.187), H2 0.004 (H72 0.004), PHS 0.203 (H72 0.203), hydro 0.001 (H72 0.001)
+5. the same bits after a restart: barrier/gpu/test/chain.sh (docs/gpu_sampler.md)
