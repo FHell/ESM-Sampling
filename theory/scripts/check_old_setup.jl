@@ -1,7 +1,8 @@
 # 33 §33.7: what a solve costs in iterations if parts of its set-up are some rounds old, or if it stops earlier. The steps' factors, the product with S and the test of the round are always those of the present round.
 #   julia --project=. -t 32 theory/scripts/check_old_setup.jl PROBLEM.jls RECORD.jls ROUNDS [seed=2] [zones=16] [blocks=record|new] [thin=Z,KW]
-# Every round from the same state with the same random numbers in all ways; the chain goes on with the present way. blocks A: the block chains A rounds old; both A: the coarse chain with its weights as well (then not symmetric:
-# plain conjugate gradients); flex A: the same with the direction made conjugate to the last one by a product of its own; tol X: everything fresh, X times the tolerance. Last: Ritz values of the present way.
+# old=2: in so many rounds the ways with older factors as well.
+# Every round from the same state with the same random numbers in all ways; the chain goes on with the present way. copy: a copy of this round's own factors (control); blocks 1: the block chains
+# one round old; coarse 1: the coarse chain with its weights one round old (then not symmetric: plain conjugate gradients); flex 1: the same with the direction made conjugate to the last one by a product of its own; tol X: everything fresh, X times the tolerance. Last: Ritz values of the present way.
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, LinearAlgebra, Printf, Statistics; const BR = Barrier; BLAS.set_num_threads(1)
 @eval BR begin
     const OLDB = Ref{Any}(nothing); const OLDC = Ref{Any}(nothing); const FLEX = Ref(false); const LOG = NTuple{2,Float64}[]; const PSP = Ref(1.0)
@@ -40,18 +41,20 @@ function main(a)
     G = BR.Gauss(C; alpha=g.alpha, lines=reduce(vcat, PM.groups), sys, thin, kw, cg=cg(blocks)); G.z .= g.z; G.cg.ref .= q.ref
     keep() = (; x=copy(C.x), u=copy(C.u), z=copy(G.z), C.round, r=copy(C.r), t=copy(G.t), G.done); back!(b) = (C.x .= b.x; C.u .= b.u; G.z .= b.z; C.round = b.round; C.r .= b.r; G.t .= b.t; G.done = b.done); b = keep()
     get(o, "blocks", "record") == "new" && (blocks = BR.choose_blocks(G, q.chosen.most; every=:pick, least=get(q.chosen, :least, 0.02), sys); back!(b); G.cg = BR.CG(C, G.W, sys; cg(blocks)...); G.cg.ref .= q.ref); S = G.cg; tol = S.tol; B = S.P.coarse
-    ways = vcat([("fresh", 0, 0, false, 1.0)], [("blocks $i", i, 0, false, 1.0) for i in (1, 2, 4, 8)], [("both $i", i, i, false, 1.0) for i in (1, 4)], [("flex $i", i, i, true, 1.0) for i in (1, 2, 4, 8)], [("tol $x", 0, 0, false, float(x)) for x in (3, 10, 30)]); past = Any[]
+    old = parse(Int, get(o, "old", "2")); past = Any[]      # -1: the copy of this round's own factors, a control
+    slow = [("copy", -1, -1, false, 1.0), ("blocks 1", 1, 0, false, 1.0), ("coarse 1", 0, 1, false, 1.0), ("flex 1", 0, 1, true, 1.0)]; ways = vcat([("fresh", 0, 0, false, 1.0)], slow, [("tol $x", 0, 0, false, float(x)) for x in (3, 10, 30)])
     println("$(BR.block_line(blocks)); coarse vectors $(B.r); thin $thin kw $kw; tol $tol; $(C.ntask) threads"); flush(stdout); BR.step!(G); back!(b); its = Dict(w[1] => Int[] for w in ways); fix = Dict(w[1] => Float64[] for w in ways); ok = Dict(w[1] => Bool[] for w in ways)
-    for i in 1:N+8
+    for i in 1:N+1
         b = keep(); after = b; line = ""
-        for (name, ab, ac, flex, f) in (i <= 8 ? ways[1:1] : ways)
-            back!(b); BR.OLDB[] = ab == 0 ? nothing : past[end-ab+1].regions; BR.OLDC[] = ac == 0 ? nothing : (past[end-ac+1].Z, past[end-ac+1].ring); BR.FLEX[] = flex; S.tol = f * tol; empty!(BR.LOG); w = S.levels.again; fell = sum(values(S.levels.falls)); BR.step!(G)
+        for (name, ab, ac, flex, f) in (i <= 1 ? ways[1:1] : ways)
+            any(w -> w[1] == name, slow) && i > old + 1 && continue; from(k) = k < 0 ? FRESH : past[end-k+1]
+            back!(b); BR.OLDB[] = ab == 0 ? nothing : from(ab).regions; BR.OLDC[] = ac == 0 ? nothing : (from(ac).Z, from(ac).ring); BR.FLEX[] = flex; S.tol = f * tol; empty!(BR.LOG); w = S.levels.again; fell = sum(values(S.levels.falls)); BR.step!(G)
             if name == "fresh"; after = keep(); new = (regions=deepcopy(S.P.regions), Z=copy(B.Z), ring=deepcopy(S.levels.ring)); else; new = nothing; end
-            i > 8 && (push!(its[name], S.its); push!(fix[name], G.last.fix); push!(ok[name], G.last.ok); line *= @sprintf("%s %d%s%s; ", name, S.its, S.levels.again > w ? "*" : "", sum(values(S.levels.falls)) > fell ? "!" : ""))
-            if name == "fresh"; global FRESH = new; i > 8 && (e = ritz(S.gains, BR.LOG); line *= @sprintf("(Ritz %s ... %s; below 0.03: %d, 0.1: %d of %d); ", join((@sprintf("%.2g", x) for x in e[1:min(8, end)]), " "), join((@sprintf("%.3g", x) for x in e[max(1, end - 2):end]), " "), count(<(0.03), e), count(<(0.1), e), length(e))); end
+            i > 1 && (push!(its[name], S.its); push!(fix[name], G.last.fix); push!(ok[name], G.last.ok); line *= @sprintf("%s %d%s%s; ", name, S.its, S.levels.again > w ? "*" : "", sum(values(S.levels.falls)) > fell ? "!" : ""))
+            if name == "fresh"; global FRESH = new; i > 1 && (e = ritz(S.gains, BR.LOG); line *= @sprintf("(Ritz %s ... %s; below 0.03: %d, 0.1: %d of %d); ", join((@sprintf("%.2g", x) for x in e[1:min(8, end)]), " "), join((@sprintf("%.3g", x) for x in e[max(1, end - 2):end]), " "), count(<(0.03), e), count(<(0.1), e), length(e))); end
         end
-        push!(past, FRESH); length(past) > 8 && popfirst!(past); back!(after); i > 8 && (println("round $(i-8): ", line); flush(stdout)); GC.gc(false)
+        push!(past, FRESH); length(past) > 1 && popfirst!(past); back!(after); i > 1 && (println("round $(i-1): ", line); flush(stdout)); GC.gc(false)
     end
-    for w in ways; n = w[1]; @printf("%-9s: iterations %.1f, over fresh %.3f; |log factor| median %.2g, 90 %% %.2g; accepted %d of %d, judged differently %d\n", n, mean(its[n]), sum(its[n]) / sum(its["fresh"]), quantile(abs.(fix[n]), (0.5, 0.9))..., count(ok[n]), length(ok[n]), count(ok[n] .!= ok["fresh"])); end
+    for w in ways; n = w[1]; @printf("%-9s: iterations %.1f, over fresh %.3f; |log factor| median %.2g, 90 %% %.2g; accepted %d of %d, judged differently %d\n", n, mean(its[n]), sum(its[n]) / sum(its["fresh"][1:length(its[n])]), quantile(abs.(fix[n]), (0.5, 0.9))..., count(ok[n]), length(ok[n]), count(ok[n] .!= ok["fresh"][1:length(ok[n])])); end
 end
 main(ARGS)

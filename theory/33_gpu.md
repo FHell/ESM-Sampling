@@ -119,3 +119,5 @@ The same holds for the two sums that make the step length. $z^\top b$ and $p^\to
 2. *Coarse chain and blocks one round old, direction made conjugate by a product of its own:* 1.15 to 1.4 (50 %). Without that product worse than with it (75 %).
 3. *Tolerance three times as large:* 0.88 to 0.94 (65 %), the log factor of the residual still below 0.1 in the median (75 %); ten times: 0.78 to 0.86 (60 %).
 4. *Slow directions:* between 5 and 40 Ritz values below 0.03 (55 %), without a gap behind them (65 %), so keeping a few vectors from round to round does not pay.
+
+**Second prediction, 14:08, before its data** (`scripts/check_kept_vectors.jl`; written after the first rounds of the test above had shown 4 Ritz values below 0.03 and 10 below 0.1). Slow directions taken out of the search, iterations over today's: the 10 lowest of the same round (not usable, the best there is) 0.55 to 0.75 (60 %); the 10 to 40 lowest of the round before more than 0.9 (70 %), because the weights they were slow for have changed.

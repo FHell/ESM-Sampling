@@ -1,9 +1,9 @@
 # 33 §33.7: what one sweep up and one down per iteration would have to store (the half solves Y = L^-1 G Z of the coarse vectors), and other counts from the pattern of a step's factor. Pattern only, no state's numbers.
-#   julia --project=. -t 4 theory/scripts/check_gpu_counts.jl PROBLEM.jls RECORD.jls [zones=16] [steps=8760]
+#   julia --project=. -t 4 theory/scripts/check_gpu_counts.jl PROBLEM.jls RECORD.jls [zones=16] [steps=8760] [most=0: blocks as in the record; else cut into pieces of at most so many]
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, LinearAlgebra, Printf, Statistics; const BR = Barrier
 function main(a)
     o = Dict(split(z, "="; limit=2) for z in a[3:end]); d, s = deserialize(a[1]), deserialize(a[2]); R = BR.real_system(d; burn=false); sys = R.sys; lp = BR.LocalPlan(sys, BR.weigh(sys, "zero")); x0 = similar(s.x); x0[lp.pl.S.perm] .= s.x
-    C = BR.Chain(lp, x0; k=s.k, seed=1, ntask=Threads.nthreads(), shifts=BR.level_shifts(sys)); q = s.gauss.cg; blocks = haskey(q, :chosen) ? q.chosen.blocks : q.region; T = parse(Int, get(o, "steps", "8760"))
+    C = BR.Chain(lp, x0; k=s.k, seed=1, ntask=Threads.nthreads(), shifts=BR.level_shifts(sys)); q = s.gauss.cg; blocks = haskey(q, :chosen) ? q.chosen.blocks : q.region; T = parse(Int, get(o, "steps", "8760")); most = parse(Int, get(o, "most", "0")); most > 0 && (blocks = [collect(p) for b in blocks for p in Iterators.partition(b, most)])
     K = BR.Cheap(C, sys, blocks; zones=parse(Int, get(o, "zones", "16")), dense=16, tiny=true, split=true, sums=true, zsums=true); st = lp.step; S = st.S; nx = lp.nx; m0 = length(st.a0); B = K.coarse; ns = length(K.stores); col = diff(S.Lp)
     @printf("%s: %d coordinates, %d stores, %d limits with coordinates (%d numbers), factor %d numbers, height %d; %d blocks (largest %d), %d coarse vectors\n", basename(a[1]), nx, ns, m0, length(st.Ai), length(S.Li), maximum(S.depth), length(K.regions), maximum(R -> R.tree.b, K.regions), B.r)
     sup = [BR.reached(st, m0, K.g[findall(==(z), B.zone)]) for z in 1:B.r]; one_ = [BR.reached(st, m0, K.g[i:i]) for i in 1:ns]; blk = [BR.reached(st, m0, K.g[R.o+1:R.o+R.tree.b]) for R in K.regions]
