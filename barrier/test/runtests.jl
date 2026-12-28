@@ -769,6 +769,34 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
         @printf("   coarse vectors per block and zone: against dense algebra %.1e, the start %.1e, a vector per store against the exact inverse %.1e, asymmetry %.1e; draw against that without %.1e, log of the residual factor %.1e; %d limits capped\n", w..., caps); @test all(w .< (1e-4, 1e-4, 1e-4, 1e-4, 1e-6, 1e-6))
     end
 
+    @testset "the solve on the levels alone: the answer of the solve on all coordinates, residual, threads, steps without digits, further starts, fallback" begin
+        d = merge(small_problem(), (; c_dump=300.0)); T = d.T; blocks = [[2, 5], [1, 4], [3]]; w = zeros(5); n_ = zeros(Int, 6); coarse = ((;), (; zones=2), (; zones=2, split=true, few=2, wide=99), (; zones=2, split=true, few=2, wide=1), (; zones=2, split=true, few=2, zsums=true, forces=true, sums=true))
+        for burn in (true, false)      # no coarse chain; per zone; per block and zone as a tree, as a ring, as a ring with row sums. burn=false: walls. dense: blocks as rings or trees
+            R = BR.real_system(d; burn); sys = R.sys; lp = BR.LocalPlan(sys, BR.weigh(sys, "zero")); st = lp.step; PM = BR.PairMoves(lp.pl, sys.lines); sh = BR.level_shifts(sys); m0 = length(st.a0); shared = [a for a in 1:m0 if st.Ap[a+1] - st.Ap[a] >= 2]
+            W0 = BR.Chain(lp, BR.from_device(R, d.states[1], 1; inner=0.05); k=4, seed=3, ntask=2, shifts=sh); for _ in 1:50; BR.step!(W0, 1); end; x0 = BR.coordinates(W0)
+            for tiny in (false, true), (dense, thin) in ((1, 0), (48, 2.5)), kw in coarse
+            make(nt; tol=0.5, levels=true) = BR.Gauss(BR.Chain(lp, x0; k=20, seed=5, ntask=nt, shifts=sh); alpha=0.7, lines=reduce(vcat, PM.groups), sys, thin, cg=(; tol, region=blocks, dense, tiny, anew=5, levels, kw...))
+            function ready(nt, heavy; kw...)               # one round up to its solve; heavy: in steps 2 and 5 a limit with several coordinates and so many times the largest weight (roots)
+                G = make(nt; kw...); C = G.C; C.round += 1; BR.auxiliaries!(G); rng = Xoshiro(3); heavy > 0 && for t in (2, 5); o = (t - 1) * lp.mx; C.r[o+rand(rng, shared)] = heavy * maximum(view(C.r, o+1:o+m0)); end
+                BR.wall_energies!(G.cg, C, G.W, G.S.k); BR.setup!(G.cg.P, C, G.cg.walls); BR.right_side!(G); return G
+            end
+            kap = 1.7 / 0.3; c = 1 + 1 / kap; solve(G) = BR.answer!(G.cg, G.C, G.W, G.S.k, kap)
+            for heavy in (0.0, 1e4, 1e7)
+                E = ready(2, heavy; tol=1e-6, levels=false); E.cg.most = 5000; solve(E); r, q = E.C.r, E.C.q; miss(f) = (D = zeros(length(E.cg.d)); BR.rowsw!(D, E.cg, E.W, f .- E.cg.f, 1); sqrt(c * BR.energy(E.cg, r, q, D, 1)))
+                G = ready(1, heavy); S = G.cg; L = S.levels; fill!(G.C.x, NaN); fill!(G.C.u, NaN); fill!(S.p, NaN); fill!(L.p, NaN); fill!(L.Sp, NaN); @test solve(G); f, U, e, R_ = copy(S.f), copy(S.U), copy(S.e), copy(S.R)      # it sees no state, nor what an earlier solve left
+                n_[1] += 1; n_[2] += L.why !== :none; n_[3] += L.again; n_[4] += any(!isempty, S.P.Y); n_[5] += BR.capped(S.P) > 0; n_[6] += any(!=(0), G.W.h); w[1] = max(w[1], miss(f)); L.why === :none && (w[2] = max(w[2], sqrt(L.error)))
+                BR.fresh!(S, G.C, G.W, G.S.k, kap); @test S.U == U && S.e == e && S.R == R_; H = ready(3, heavy); solve(H); @test H.cg.f == f && H.cg.R == R_ && solve(G) && S.f == f
+                O = ready(2, heavy; levels=false); solve(O); w[3] = max(w[3], miss(O.cg.f)); heavy == 0 || continue
+                Z = ready(2, 0.0; tol=1e-5); solve(Z); w[4] = max(w[4], miss(Z.cg.f))
+                L.again = 0; keep = copy(L.on); empty!(L.on); @test solve(G); @test L.why === :none || (L.falls[L.why] >= 1 && S.f == O.cg.f); w[5] += L.why !== :none; @test miss(S.f) < 1; append!(L.on, keep)      # products with a wrong S (the steps do not answer): the true residual shows it (what is taken has an error within tol), and in the end the other solver answers
+                S.most = 2; fails = S.fails; a = L.falls[:most]; solve(G); O.cg.most = 2; solve(O); @test L.why === :most && L.falls[:most] == a + 1 && S.fails == fails + 1 && S.f == O.cg.f && S.its == 4
+            end
+            run(nt) = (H = make(nt); for _ in 1:8; BR.step!(H); end; (BR.coordinates(H.C), H.accepted)); @test run(1) == run(3)
+            end
+        end
+        @printf("   on the levels alone: %d solves, %d left to the other solver, %d further starts, %d with full answers, %d with capped limits, %d with walls; error for tol 0.5: %.2g, by the repair step %.2g, on all coordinates %.2g; for 1e-5: %.1e; with a wrong S %d of %d fell back\n", n_..., w[1:4]..., w[5], n_[1] ÷ 3); @test w[1] < 1 && w[4] < 1e-4 && w[5] > 0 && all(n_[4:6] .> 0)
+    end
+
     @testset "volumetric centre: closed forms, leverages, prices, a real small system" begin
         rng = Xoshiro(3); c = [2.0, 0.5, 7.0]; corner = BR.Polytope(sparse(1.0I, 3, 3), zeros(3), c, zeros(3), 1.0); no = (; lines=BR.StoreLines[])
         at(P; kw...) = (x = fill(0.4, BR.ncoord(P)); V = BR.Centring(BR.Chain(BR.Plan(P), x; k=1, ntask=1), no; rel=0.0); (V, BR.volumetric(V, x[V.C.pl.S.perm]; kw...)))

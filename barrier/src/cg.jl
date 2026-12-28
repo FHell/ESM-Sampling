@@ -26,6 +26,7 @@
 # and the solve starts from f0 + (the steps' exact answer and Q) of its residual, so that Z'b = 0 all along and P is symmetric on what is left. Work: 2r answers per step and round, 4 r stores numbers per step and iteration.
 # split = true (theory/18 §18.8, X38): one vector per pair (block with at least `few` stores, zone) and step, one per zone for all stores of smaller blocks. Exchanges between two stores of different blocks
 # at one price are slow for the blocks and invisible to a vector that holds both. Then F Z is not kept: S y takes one more solve per step and iteration, and from `wide` vectors on the chain of E is a `DenseRing`.
+# levels = true (theory/NEXT_EXPERIMENTS.md, X46): the conjugate gradients run on the levels alone, with two solves per step and iteration in place of three and no product with M (`solve_levels!`); where that does not finish, `solve!`.
 # region >= the number of store nodes: one block, P = M: the exact factor of the year in another order (refinement only).
 
 "A by rows (Plan) and by columns, for products on several threads; `Year` in core.jl does the same for a LocalPlan. Sums over fixed pieces: they do not depend on the threads."
@@ -126,14 +127,15 @@ sums: for a chain whose diagonal blocks are g_t + K_t + K_(t-1)', K_t = -(block 
 a stiff step (5e13 against 1e-6), and with it what a level costs that stays for many days. So the block row sums g and the couplings K are carried, and nothing is ever subtracted: a block that goes has the matrix
 H = g_p + K_p + K_l', made anew, and g_l += K_l H^-1 g_p, g_r += K_p' H^-1 g_p, K_l <- K_l H^-1 K_p, until one block is left, whose matrix is its g (theory/31 par. 31.22; after Grassmann, Taksar and Heyman). Not scaled.
 """
-struct DenseRing
+struct Ring{F<:AbstractFloat}
     b::Int; T::Int; rounds::Vector{Vector{NTuple{3,Int}}}; keep::Vector{Vector{NTuple{3,Int}}}      # keep: per round (k, the block gone before it, the one gone after it), 0: none
     rest::Vector{Int}
-    D::Array{Float64,3}; E::Array{Float64,3}              # D: diagonal blocks, then their factors U; E[:, :, p]: from p to the next block of the ring as it stands, for a block that is gone U'^-1 times it
-    F::Array{Float64,3}                                   # for a block that is gone: U'^-1 (block to the one before)
-    R::Matrix{Float64}; scale::Matrix{Float64}; v::Matrix{Float64}; low::Vector{Float64}      # R: factor of the rest; low: smallest pivot of every block
-    sums::Bool; W::Array{Float64,3}                       # W: U'^-1 g_p of the blocks that go in a round (sums only)
+    D::Array{F,3}; E::Array{F,3}                          # D: diagonal blocks, then their factors U; E[:, :, p]: from p to the next block of the ring as it stands, for a block that is gone U'^-1 times it
+    F::Array{F,3}                                         # for a block that is gone: U'^-1 (block to the one before)
+    R::Matrix{F}; scale::Matrix{F}; v::Matrix{F}; low::Vector{Float64}      # R: factor of the rest; low: smallest pivot of every block
+    sums::Bool; W::Array{F,3}                             # W: U'^-1 g_p of the blocks that go in a round (sums only)
 end
+const DenseRing = Ring{Float64}                           # what is factored; in single precision there is only a copy of the factors, for solves (`single`)
 function DenseRing(b, T; sums=false)
     T >= 5 || error("a dense ring needs at least 5 steps"); ring = collect(1:T); rounds, keep = Vector{NTuple{3,Int}}[], Vector{NTuple{3,Int}}[]
     while length(ring) > (sums ? 1 : 4)
@@ -185,20 +187,26 @@ function factor_sums!(A::DenseRing, nt)
     z = A.rest[1]; Z = view(A.D, :, :, z); dz = diag(Z); for j in 1:b, i in 1:j-1; Z[i, j] = dz[i] < dz[j] ? Z[j, i] : Z[i, j]; end      # symmetric but for round-off, which is smaller in the column of the softer store. Names of their own: those of the closures would be shared by all tasks
     chol!(Z, z); return count(bad)
 end
+"the factors of A in single precision, half the traffic of a solve; in the memory of `old` if that has the size"
+function single(old::Union{Nothing,Ring{Float32}}, A::DenseRing, nt)
+    b, T = A.b, A.T; z(k...) = zeros(Float32, k...); B = old !== nothing && (old.b, old.T, old.sums) == (b, T, A.sums) ? old : Ring{Float32}(b, T, A.rounds, A.keep, A.rest, z(b, b, T), z(b, b, T), z(b, b, T), z(size(A.R)...), z(b, T), z(b, T), A.low, A.sums, z(0, 0, 0))
+    run_chunks(min(nt, T), T) do t, _; for (X, Y) in ((B.D, A.D), (B.E, A.E), (B.F, A.F)); @inbounds @simd for i in b^2*(t-1)+1:b^2*t; X[i] = Y[i]; end; end; end
+    B.R .= A.R; B.scale .= A.scale; return B
+end
 "A.v (store, step) <- the solution, for all rings As side by side (the blocks that go in one round do not depend on b)"
-function solve!(As::Vector{DenseRing}, nt)
-    isempty(As) && return; all(A -> A.T == As[1].T && A.sums == As[1].sums, As) || error("rings of different length or kind"); sums = As[1].sums; e = sums ? 1.0 : -1.0; c(A, t) = view(A.v, :, t)
+function solve!(As::Vector{Ring{F}}, nt) where F
+    isempty(As) && return; all(A -> A.T == As[1].T && A.sums == As[1].sums, As) || error("rings of different length or kind"); sums = As[1].sums; one_ = one(F); e = sums ? one_ : -one_; c(A, t) = view(A.v, :, t)
     each(f, L) = (n = length(L) * length(As); run_free((i, _) -> ((q, k) = fldmod1(i, length(L)); f(As[q], L[k])), min(nt, n), n)); steps = 1:As[1].T
     each(steps) do A, t; @inbounds for i in 1:A.b; A.v[i, t] *= A.scale[i, t]; end; end
     for (gone, keep) in zip(As[1].rounds, As[1].keep)
         each(gone) do A, (p, _, _); BLAS.trsv!('U', 'T', 'N', view(A.D, :, :, p), c(A, p)); end
-        each(keep) do A, (k, before, after); before == 0 || BLAS.gemv!('T', e, view(A.E, :, :, before), c(A, before), 1.0, c(A, k)); after == 0 || BLAS.gemv!('T', e, view(A.F, :, :, after), c(A, after), 1.0, c(A, k)); end
+        each(keep) do A, (k, before, after); before == 0 || BLAS.gemv!('T', e, view(A.E, :, :, before), c(A, before), one_, c(A, k)); after == 0 || BLAS.gemv!('T', e, view(A.F, :, :, after), c(A, after), one_, c(A, k)); end
     end
     each(1:1) do A, _; sums && (U = view(A.D, :, :, A.rest[1]); x = c(A, A.rest[1]); BLAS.trsv!('U', 'T', 'N', U, x); BLAS.trsv!('U', 'N', 'N', U, x); return); b = A.b; x = reduce(vcat, [A.v[:, t] for t in A.rest]); BLAS.trsv!('U', 'T', 'N', A.R, x); BLAS.trsv!('U', 'N', 'N', A.R, x); for (i, t) in enumerate(A.rest); c(A, t) .= view(x, (i-1)*b+1:i*b); end; end
-    for gone in Iterators.reverse(As[1].rounds); each(gone) do A, (p, l, r); BLAS.gemv!('N', e, view(A.F, :, :, p), c(A, l), 1.0, c(A, p)); BLAS.gemv!('N', e, view(A.E, :, :, p), c(A, r), 1.0, c(A, p)); BLAS.trsv!('U', 'N', 'N', view(A.D, :, :, p), c(A, p)); end; end
+    for gone in Iterators.reverse(As[1].rounds); each(gone) do A, (p, l, r); BLAS.gemv!('N', e, view(A.F, :, :, p), c(A, l), one_, c(A, p)); BLAS.gemv!('N', e, view(A.E, :, :, p), c(A, r), one_, c(A, p)); BLAS.trsv!('U', 'N', 'N', view(A.D, :, :, p), c(A, p)); end; end
     each(steps) do A, t; @inbounds for i in 1:A.b; A.v[i, t] *= A.scale[i, t]; end; end
 end
-solve!(A::DenseRing, nt) = (solve!([A], nt); A.v)
+solve!(A::Ring, nt) = (solve!([A], nt); A.v)
 
 "The levels of the stores of one region: stores o+1 ... o+b of the order of `Cheap`, a cyclic chain with full blocks."
 struct RegionChain
@@ -718,40 +726,48 @@ function add_tiny!(E00, E11, E01, G0, G1, X::Tiny, B::Coarse, t, u, second)
     @inbounds for q in 1:ns, l in 1:n; A[l, B.zone[q]] += X.X[l, q] * B.Z[q, t]; A[l, r+B.zone[q]] += X.X[l, q] * second(q, t, u); end
     @inbounds for j in 1:r, l in 1:n; a, b = A[l, j], A[l, r+j]; for i in 1:r; E00[i, j] += A[l, i] * a; E11[i, j] += A[l, r+i] * b; E01[i, j] += A[l, i] * b; end; isempty(G0) || for q in 1:ns; G0[q, j] += X.X[l, q] * a; G1[q, j] += X.X[l, q] * b; end; end
 end
+"B.c <- the answer of the coarse chain's tree to B.c, which has its scale already"
+function by_tree!(B::Coarse)
+    J = B.tree; v = B.v; @inbounds for i in eachindex(v); v[i] = B.c[J.q[i], J.t[i]]; end; solve_columns!(v, J.S, B.Lx); @inbounds for i in eachindex(v); B.c[J.q[i], J.t[i]] = v[i] * B.scale[J.q[i], J.t[i]]; end
+end
 "y <- y + Q (b - S y) on the levels, b and y in B.b and B.y"
 function correct!(B::Coarse, nt)
-    T, r, J = size(B.Z, 2), B.r, B.tree; ns = size(B.Z, 1)
+    T, r = size(B.Z, 2), B.r; ns = size(B.Z, 1)
     run_chunks(nt, T) do t, _
         s, u = t == 1 ? T : t - 1, t == T ? 1 : t + 1; c = view(B.c, :, t); fill!(c, 0.0)
         @inbounds for q in 1:ns; c[B.zone[q]] += B.Z[q, t] * (B.b[q, t] - B.lam[q, t] * B.y[q, t]); end
         @inbounds for j in 1:r; e = 0.0; @simd for q in 1:ns; e += B.G1[q, j, s] * (B.y[q, s] - B.y[q, t]) - B.G0[q, j, t] * (B.y[q, t] - B.y[q, u]); end; c[j] = (c[j] + e) * B.scale[j, t]; end
     end
-    v = B.v; @inbounds for i in eachindex(v); v[i] = B.c[J.q[i], J.t[i]]; end; solve_columns!(v, J.S, B.Lx); @inbounds for i in eachindex(v); B.c[J.q[i], J.t[i]] = v[i] * B.scale[J.q[i], J.t[i]]; end
+    by_tree!(B)
     run_chunks(nt, T) do t, _; @inbounds @simd for q in 1:ns; B.y[q, t] += B.Z[q, t] * B.c[B.zone[q], t]; end; end; return B
 end
 "The same with split labels: F_t (y_t - y_(t+1)) by a solve with the step's factor, on the limits that stores share with coordinates only. start: y = 0. cols: changes of the columns K.more per step, which move with y (capacities)"
 function correct!(B::Coarse, K::Cheap, C::Chain; start=false, cols=nothing)
-    lp = K.lp; walls = B.walls[]; T, r, J, A = lp.T, B.r, B.tree, B.ring; ns = length(K.stores); nt = min(C.ntask, T); start && fill!(B.h, 0.0); c_ = A === nothing ? B.c : A.v
-    start || run_free(nt, T) do t, z; stiffness!(view(B.h, :, t), B, K, C, t, z, cols); isempty(walls) || @inbounds for q in 1:ns; B.h[q, t] += walls[K.stores[q], t] * (B.y[q, t] - B.y[q, t == T ? 1 : t + 1]); end; end
+    T, r, A = K.lp.T, B.r, B.ring; ns = length(K.stores); nt = min(C.ntask, T); start && fill!(B.h, 0.0); c_ = A === nothing ? B.c : A.v
+    start || stiffness!(B.h, B.on, B.y, B.walls[], K, C, cols)
     run_chunks(nt, T) do t, _
         s = t == 1 ? T : t - 1; c = view(c_, :, t); fill!(c, 0.0); @inbounds for q in 1:ns; c[B.zone[q]] += B.Z[q, t] * (B.b[q, t] - B.lam[q, t] * B.y[q, t] - B.h[q, t] + B.h[q, s]); end
         A === nothing && for j in 1:r; c[j] *= B.scale[j, t]; end
     end
-    if A === nothing; v = B.v; @inbounds for i in eachindex(v); v[i] = B.c[J.q[i], J.t[i]]; end; solve_columns!(v, J.S, B.Lx); @inbounds for i in eachindex(v); B.c[J.q[i], J.t[i]] = v[i] * B.scale[J.q[i], J.t[i]]; end; else; solve!(A, C.ntask); end
+    A === nothing ? by_tree!(B) : solve!(A, C.ntask)
     run_chunks(nt, T) do t, _; @inbounds @simd for q in 1:ns; B.y[q, t] += B.Z[q, t] * c_[B.zone[q], t]; end; end; return B
 end
-"h <- F_t (y_t - y_(t+1)) without the walls: the limits' changes, the step's answer to their forces, what is left of the changes, its forces on the stores. z: the task"
-function stiffness!(h, B::Coarse, K::Cheap, C::Chain, t, z, cols=nothing)
-    lp = K.lp; st = lp.step; ou = (t - 1) * lp.mx; v = t == lp.T ? 1 : t + 1; Ap, Ai, Av = st.Ap, st.Ai, st.Av; r = weights(K, C, t); u = view(columns_of!(K, z, 1), :, 1); fill!(u, 0.0); b = view(K.V[z], 1:lp.nx); Y = K.Y[t]; y = B.y
+"h <- F_t (y_t - y_(t+1)) without the walls: the limits' changes, the step's answer to their forces, what is left of the changes, its forces on the stores. on: the limits of a step that stores and coordinates share. z: the task"
+function stiffness!(h, on, y, K::Cheap, C::Chain, t::Int, z::Int, cols)
+    lp = K.lp; st = lp.step; ou = (t - 1) * lp.mx; v = t == lp.T ? 1 : t + 1; Ap, Ai, Av = st.Ap, st.Ai, st.Av; r = weights(K, C, t); u = view(columns_of!(K, z, 1), :, 1); fill!(u, 0.0); b = view(K.V[z], 1:lp.nx); Y = K.Y[t]
     @inbounds for q in eachindex(h); d = y[q, t] - y[q, v]; for (a, g) in K.g[q]; u[a] += g * d; end; end; fill!(b, 0.0)
     cols === nothing || (isempty(Y) || error("full answers with columns"); @inbounds for (j, G) in enumerate(K.more); d = cols[j, t]; for (a, g) in G; u[a] += g * d; end; end)
-    if isempty(Y); @inbounds for a in B.on; w = r[a]^2 / C.q[ou+a] * u[a]; for i in Ap[a]:Ap[a+1]-1; b[Ai[i]] -= w * Av[i]; end; end; solve_columns!(b, st.S, (C.loc::Local).steps[t].Lx)
+    if isempty(Y); @inbounds for a in on; w = r[a]^2 / C.q[ou+a] * u[a]; for i in Ap[a]:Ap[a+1]-1; b[Ai[i]] -= w * Av[i]; end; end; solve_columns!(b, st.S, (C.loc::Local).steps[t].Lx)
     else; for q in eachindex(h); @views axpy!(y[q, t] - y[q, v], Y[:, q], b); end; end
-    @inbounds for a in B.on; u[a] += row_dot(st, a, b); end; @inbounds for a in eachindex(u); u[a] *= r[a]^2 / C.q[ou+a]; end
+    @inbounds for a in on; u[a] += row_dot(st, a, b); end; @inbounds for a in eachindex(u); u[a] *= r[a]^2 / C.q[ou+a]; end
     @inbounds for q in eachindex(h); e = 0.0; for (a, g) in K.g[q]; e += g * u[a]; end; h[q] = e; end; X = isempty(K.tiny) ? nothing : K.tiny[t]; X === nothing && return h
     @inbounds for l in eachindex(X.s); X.s[l] = 0.0; end; @inbounds for q in eachindex(h); d = y[q, t] - y[q, v]; @simd for l in eachindex(X.s); X.s[l] += X.X[l, q] * d; end; end      # the capped limits: F = Fc + X'X
     cols === nothing || @inbounds for j in eachindex(K.more), l in eachindex(X.s); X.s[l] += X.X[l, length(h)+j] * cols[j, t]; end
     @inbounds for q in eachindex(h); e = 0.0; @simd for l in eachindex(X.s); e += X.X[l, q] * X.s[l]; end; h[q] += e; end; return h
+end
+"the same for all steps, with the walls (store of the polytope, step; empty: none)"
+function stiffness!(h, on, y, walls::Matrix{Float64}, K::Cheap, C::Chain, cols=nothing)
+    T = K.lp.T; run_free(min(C.ntask, T), T) do t, z; stiffness!(view(h, :, t), on, y, K, C, t, z, cols); isempty(walls) || @inbounds for q in axes(h, 1); h[q, t] += walls[K.stores[q], t] * (y[q, t] - y[q, t == T ? 1 : t + 1]); end; end
 end
 
 "v <- (L L')^-1 v, by columns"
@@ -770,11 +786,11 @@ function add_columns!(z, o, Y, I, d)
     @inbounds while q <= n; a = d[q]; @simd ivdep for i in I; z[o+i] = fma(a, Y[i, q], z[o+i]); end; q += 1; end
     return z
 end
-"z = P^-1 R: the steps, the levels, the steps' answer to them. start: the coarse space in place of the blocks (what a solve with zones starts from)"
-function precondition!(z, K::Cheap, C::Chain, R; start=false)
-    L = C.loc::Local; lp = K.lp; st = lp.step; T, nx, m0 = lp.T, lp.nx, length(st.a0); nt = min(C.ntask, T); ns = length(K.stores); c = K.c
+"First part of `precondition!`: z <- H^-1 R in the steps' own coordinates; K.c <- what that takes from the levels, whose right-hand side is then R[q, t] - c[q, t] + c[q, t-1]"
+function steps_first!(z, K::Cheap, C::Chain, R)
+    L = C.loc::Local; lp = K.lp; st = lp.step; T, nx, m0 = lp.T, lp.nx, length(st.a0); ns = length(K.stores); c = K.c
     Ap, Ai, Av = st.Ap, st.Ai, st.Av
-    worst = findall(!isempty, K.Y); n1, n2 = cld(ns, PART), cld(nx, 4PART); nw = length(worst)      # a step with Y: products with a large dense matrix, in parts, first
+    worst = findall(!isempty, K.Y); n1 = cld(ns, PART); nw = length(worst)      # a step with Y: products with a large dense matrix, in parts, first
     run_free(C.ntask, nw * n1 + T) do i, _
         if i <= nw * n1; w, k = fldmod1(i, n1); t = worst[w]; o = (t - 1) * nx; J = PART*(k-1)+1:min(PART * k, ns); mul!(view(c, J, t), view(K.Y[t], :, J)', view(R, o+1:o+nx), -1.0, 0.0); return; end
         t = i - nw * n1; o, ou = (t - 1) * nx, (t - 1) * lp.mx; v = view(z, o+1:o+nx); @inbounds for i in 1:nx; v[i] = R[o+i]; end; r = weights(K, C, t); X = isempty(K.tiny) ? nothing : K.tiny[t]
@@ -788,19 +804,22 @@ function precondition!(z, K::Cheap, C::Chain, R; start=false)
         X === nothing && return; for (l, G) in enumerate(X.g), (q, g) in G; c[q, t] += g * X.y[l]; end
         for (l, a) in enumerate(X.a); X.s[l] = X.Di[l] * X.y[l] - row_dot(st, a, v); end; add_answers!(v, X.U, small_solve!(X.s, X.L))
     end
-    B = K.coarse; start && fill!(B.y, 0.0); rings = start ? RegionChain[] : [G for G in K.regions if G.ring !== nothing]
-    isempty(rings) || run_chunks(nt, T) do t, _; @inbounds for G in rings; A = G.ring::DenseRing; for i in 1:A.b; q = G.o + i; A.v[i, t] = R[level_at(lp, K.stores[q], t)] - c[q, t] + c[q, t == 1 ? T : t - 1]; end; end; end
+    return
+end
+"the blocks' answers, put(q, t, y), to the right-hand sides get(q, t) of the levels; q: place in K.stores"
+function block_answers!(put, get, K::Cheap, C::Chain)
+    T = K.lp.T; nt = min(C.ntask, T); rings = [G for G in K.regions if G.ring !== nothing]
+    isempty(rings) || run_chunks(nt, T) do t, _; @inbounds for G in rings; A = G.ring::DenseRing; for i in 1:A.b; A.v[i, t] = get(G.o + i, t); end; end; end
     solve!(DenseRing[G.ring for G in rings], C.ntask)
-    isempty(rings) || run_chunks(nt, T) do t, _; @inbounds for G in rings; A = G.ring::DenseRing; for i in 1:A.b; z[level_at(lp, K.stores[G.o+i], t)] = A.v[i, t]; end; end; end
-    start || run_free(min(C.ntask, length(K.regions)), length(K.regions)) do i, _
+    isempty(rings) || run_chunks(nt, T) do t, _; @inbounds for G in rings; A = G.ring::DenseRing; for i in 1:A.b; put(G.o + i, t, A.v[i, t]); end; end; end
+    run_free(min(C.ntask, length(K.regions)), length(K.regions)) do i, _
         G = K.regions[i]; G.ring === nothing || return; J = G.tree; v = G.v
-        @inbounds for j in eachindex(v); q, t = G.o + J.q[j], J.t[j]; v[j] = R[level_at(lp, K.stores[q], t)] - c[q, t] + c[q, t == 1 ? T : t - 1]; end
-        solve_columns!(v, J.S, G.Lx); @inbounds for j in eachindex(v); z[level_at(lp, K.stores[G.o+J.q[j]], J.t[j])] = v[j]; end
+        @inbounds for j in eachindex(v); v[j] = get(G.o + J.q[j], J.t[j]); end; solve_columns!(v, J.S, G.Lx); @inbounds for j in eachindex(v); put(G.o + J.q[j], J.t[j], v[j]); end
     end
-    if B !== nothing
-        lv(q, t) = level_at(lp, K.stores[q], t); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; l = lv(q, t); start || (B.y[q, t] = z[l]); B.b[q, t] = R[l] - c[q, t] + c[q, t == 1 ? T : t - 1]; end; end
-        B.time[2] += @elapsed (isempty(B.h) ? correct!(B, nt) : correct!(B, K, C; start)); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; z[lv(q, t)] = B.y[q, t]; end; end
-    end
+end
+"Last part: the steps' answer to the levels that stand in z"
+function steps_last!(z, K::Cheap, C::Chain)
+    L = C.loc::Local; lp = K.lp; st = lp.step; T, nx, m0 = lp.T, lp.nx, length(st.a0); ns = length(K.stores); c = K.c; Ap, Ai, Av = st.Ap, st.Ai, st.Av; worst = findall(!isempty, K.Y); n2 = cld(nx, 4PART); nw = length(worst)
     for t in worst, q in 1:ns; c[q, t] = z[level_at(lp, K.stores[q], t)] - z[level_at(lp, K.stores[q], t == T ? 1 : t + 1)]; end
     run_free(C.ntask, nw * n2 + T) do i, task
         if i <= nw * n2; w, k = fldmod1(i, n2); t = worst[w]; o = (t - 1) * nx; add_columns!(z, o, K.Y[t], 4PART*(k-1)+1:min(4PART * k, nx), view(c, :, t)); return; end
@@ -816,6 +835,16 @@ function precondition!(z, K::Cheap, C::Chain, R; start=false)
         @inbounds for i in 1:nx; z[o+i] -= b[i]; end
     end
     return z
+end
+"z = P^-1 R: the steps, the levels, the steps' answer to them. start: the coarse space in place of the blocks (what a solve with zones starts from)"
+function precondition!(z, K::Cheap, C::Chain, R; start=false)
+    lp = K.lp; T = lp.T; nt = min(C.ntask, T); ns = length(K.stores); c = K.c; B = K.coarse; lv(q, t) = @inbounds level_at(lp, K.stores[q], t); steps_first!(z, K, C, R); start && fill!(B.y, 0.0)
+    start || block_answers!((q, t, y) -> (@inbounds z[lv(q, t)] = y), (q, t) -> (@inbounds R[lv(q, t)] - c[q, t] + c[q, t == 1 ? T : t - 1]), K, C)
+    if B !== nothing
+        run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; l = lv(q, t); start || (B.y[q, t] = z[l]); B.b[q, t] = R[l] - c[q, t] + c[q, t == 1 ? T : t - 1]; end; end
+        B.time[2] += @elapsed (isempty(B.h) ? correct!(B, nt) : correct!(B, K, C; start)); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; z[lv(q, t)] = B.y[q, t]; end; end
+    end
+    return steps_last!(z, K, C)
 end
 """
 How strongly the stores hang together in the steps `which`, with the present factors (after `setup!`): the largest over the steps of -log(1 - c^2) / 2, c = F_ij / sqrt((F_ii + l_i) (F_jj + l_j)),
@@ -923,6 +952,19 @@ function choose_blocks(G, most; every=1, least=0.02, sys=nothing, steps=Int[], m
     S.P = first_; return lists
 end
 
+"Work of the conjugate gradients on the levels alone (`solve_levels!`): (store, step), stores in the order of `Cheap`."
+mutable struct Levels
+    b::Matrix{Float64}; y::Matrix{Float64}; Sy::Matrix{Float64}; w::Matrix{Float64}; Sw::Matrix{Float64}      # residual; its preconditioned form and S times it; the coarse chain's part of both
+    p::Matrix{Float64}; Sp::Matrix{Float64}; l::Matrix{Float64}; h::Matrix{Float64}; lam::Matrix{Float64}      # direction and S times it; the answer; F_t (y_t - y_(t+1)); energy of the own level limits
+    part::Vector{Float64}; on::Vector{Int}                # sums per step; the limits of a step that stores and coordinates share
+    ring::Union{Nothing,Ring{Float32}}                    # the coarse chain's factors in single precision, made at the first solve
+    again::Int; more::Int; falls::Dict{Symbol,Int}; why::Symbol      # further starts from f and repair steps after the first in all; rounds left to `solve!` by the reason (:most iterations, :lost digits, :off the true residual, :number not finite); the last round's, :none: finished
+    error::Float64; time::Vector{Float64}                 # squared error z.R / c that the last repair step saw; seconds of this round: blocks, coarse chain, products with S, vectors, start and end
+end
+function Levels(K::Cheap)
+    ns, T = length(K.stores), K.lp.T; m0 = length(K.lp.step.a0); z() = zeros(ns, T)
+    return Levels(z(), z(), z(), z(), z(), z(), z(), z(), z(), z(), zeros(T), sort!(unique(a for G in K.g for (a, _) in G if a <= m0)), nothing, 0, 0, Dict(:most => 0, :lost => 0, :off => 0, :number => 0), :none, 0.0, zeros(5))
+end
 mutable struct CG
     P::Cheap; pl::Plan; B::Year; tol::Float64; most::Int; lag::Int; fixed::Int      # tol: error of f in the norm of M; lag: iterations the estimate looks back; fixed > 0: so many iterations
     ref::Vector{Float64}                                  # positions
@@ -933,11 +975,13 @@ mutable struct CG
     gains::Vector{Float64}; its::Int; fails::Int
     time::Vector{Float64}                                 # seconds: set-up, products, preconditioner, rest (noise, test)
     anew::Int; turns::Int                                 # at the stop at most so often on from U made of f, see `solve!`; how often in all
+    levels::Union{Nothing,Levels}                         # the solve on the levels alone (`solve_levels!`); nothing: off
 end
-function CG(C::Chain, W, sys; tol=1.0, region=1, most=400, lag=3, fixed=0, zones=0, dense=48, tiny=false, soft=false, split=false, few=16, wide=WIDE, anew=0, sums=false, zsums=false, forces=false)
+function CG(C::Chain, W, sys; tol=1.0, region=1, most=400, lag=3, fixed=0, zones=0, dense=48, tiny=false, soft=false, split=false, few=16, wide=WIDE, anew=0, sums=false, zsums=false, forces=false, levels=false)
     n, m = length(C.x), length(C.u); nw = length(W.a); z(k) = zeros(k)
-    C.loc isa Local || error("CG: a chain on a LocalPlan with followers anywhere"); return CG(Cheap(C, sys, region; zones, dense, tiny, soft, split, few, wide, sums, zsums, forces), C.pl, C.pl.year, tol, most, lag, fixed, copy(C.x), z(m + nw), z(m + nw), z(m + nw), z(m + nw), z(n), z(n), z(n), z(n), z(nw), z(nw),
-              zeros(nw == 0 ? 0 : length(sys.lines), nw == 0 ? 0 : C.loc.lp.T), Float64[], 0, 0, zeros(4), anew, 0)
+    C.loc isa Local || error("CG: a chain on a LocalPlan with followers anywhere"); K = Cheap(C, sys, region; zones, dense, tiny, soft, split, few, wide, sums, zsums, forces)
+    return CG(K, C.pl, C.pl.year, tol, most, lag, fixed, copy(C.x), z(m + nw), z(m + nw), z(m + nw), z(m + nw), z(n), z(n), z(n), z(n), z(nw), z(nw),
+              zeros(nw == 0 ? 0 : length(sys.lines), nw == 0 ? 0 : C.loc.lp.T), Float64[], 0, 0, zeros(4), anew, 0, levels ? Levels(K) : nothing)
 end
 
 "k rho^2 of the walls by store and step"
@@ -964,6 +1008,14 @@ function rowsw!(d, S::CG, W, x, nt)
     @inbounds for w in eachindex(S.hw); d[m+w] = S.hw[w] == 0 ? 0.0 : sign(S.hw[w]) * (x[W.j[w]] - x[W.i[w]]); end
 end
 
+"U = A f + 2 a0 and the residual R, from f itself"
+function fresh!(S::CG, C::Chain, W, k, kap)
+    m = length(C.r); nt = C.ntask; U, a0 = S.U, C.pl.a0; rowsw!(U, S, W, S.f, nt); pieces(nt) do i; @inbounds for a in piece(m, i); U[a] += 2a0[a]; end; end; for w in eachindex(S.hw); S.hw[w] == 0 || (U[m+w] += 2S.a0w[w]); end
+    residual!(S, C.r, C.q, kap, nt); wall_residual!(S, W, k, kap)
+end
+"p'M p from d = A p"
+energy(S::CG, r, q, d, nt) = (m = length(r); psum(a -> r[a]^2 / q[a] * d[a]^2, nt, m) + sum(w -> S.hw[w]^2 * d[m+w]^2, eachindex(S.hw); init=0.0))
+
 """
 f from (rho, s): conjugate gradients from 2 ref. It reads r = k rho, q = k, s, the walls (a0w, hw) and fixed data; NOT C.x, C.u. Ends when the last `lag` iterations
 together moved f by less than tol in the norm of M, which estimates the error before them (lag = 0: when R.P^-1 R, the squared error if P = M, is below tol^2), or after `most`
@@ -971,11 +1023,8 @@ together moved f by less than tol in the norm of M, which estimates the error be
 of the accept test is made from f. So at the stop U is made of f, and if the difference D may cost more than 10 tol^2 (at most c D'WD in the norm of M) the iterations start again from f, at most `anew` times. watch: called in every iteration with z, z.R / c, and the two numbers of the recursion. Then U and R are computed from f itself. false: no number came out (refuse).
 """
 function solve!(S::CG, C::Chain, W, k, kap; watch=nothing)
-    nt = C.ntask; r, q = C.r, C.q; pl = C.pl; m, n = length(r), length(S.f); c = 1 + 1 / kap; f, R, p, z, U, d, a0 = S.f, S.R, S.p, S.z, S.U, S.d, pl.a0; gains = empty!(S.gains); rz = 0.0; t = S.time; base = turns = 0; made = false      # base: iterations before the last start; made: U and R are those of f
-    function fresh()
-        rowsw!(U, S, W, f, nt); pieces(nt) do i; @inbounds for a in piece(m, i); U[a] += 2a0[a]; end; end; for w in eachindex(S.hw); S.hw[w] == 0 || (U[m+w] += 2S.a0w[w]); end
-        residual!(S, r, q, kap, nt); wall_residual!(S, W, k, kap)
-    end
+    nt = C.ntask; r, q = C.r, C.q; m, n = length(r), length(S.f); c = 1 + 1 / kap; f, R, p, z, U, d = S.f, S.R, S.p, S.z, S.U, S.d; gains = empty!(S.gains); rz = 0.0; t = S.time; base = turns = 0; made = false      # base: iterations before the last start; made: U and R are those of f
+    fresh() = fresh!(S, C, W, k, kap)
     function near()                                        # U and R of f, and whether the carried ones were near enough
         copyto!(d, U); fresh(); made = true; return c * (psum(a -> r[a]^2 / q[a] * (d[a] - U[a])^2, nt, m) + sum(w -> S.hw[w]^2 * (d[m+w] - U[m+w])^2, eachindex(S.hw); init=0.0)) <= 10 * S.tol^2
     end
@@ -987,7 +1036,7 @@ function solve!(S::CG, C::Chain, W, k, kap; watch=nothing)
         S.lag == 0 && S.fixed == 0 && new < S.tol^2 && (done = true; break)
         t[2] += @elapsed begin
             b = rz == 0 ? 0.0 : new / rz; rz = new; pieces(nt) do i; @inbounds @simd for j in piece(n, i); p[j] = z[j] + b * p[j]; end; end
-            rowsw!(d, S, W, p, nt); pq = psum(a -> r[a]^2 / q[a] * d[a]^2, nt, m) + sum(w -> S.hw[w]^2 * d[m+w]^2, eachindex(S.hw); init=0.0)
+            rowsw!(d, S, W, p, nt); pq = energy(S, r, q, d, nt)
             al = rz / pq; push!(gains, al * rz); made = false; watch === nothing || watch(z, rz, b, al)
             pieces(nt) do i; @inbounds @simd for j in piece(n, i); f[j] += al * p[j]; end; @inbounds @simd for a in piece(m + length(S.hw), i); U[a] += al * d[a]; end; end
             residual!(S, r, q, kap, nt); wall_residual!(S, W, k, kap)
@@ -1002,6 +1051,81 @@ function solve!(S::CG, C::Chain, W, k, kap; watch=nothing)
     return isfinite(sum(R)) && isfinite(sum(f))
 end
 
+"f of the round: on the levels alone if that is on, by `solve!` where it did not finish (from the start again, so f is a function of rho and s as before); its: the iterations of both"
+function answer!(S::CG, C::Chain, W, k, kap)
+    L = S.levels; (L === nothing || S.fixed > 0) && return solve!(S, C, W, k, kap); L.why = solve_levels!(S, L, C, W, k, kap); L.why === :none && return true
+    L.falls[L.why] += 1; n = S.its; fill!(S.p, 0.0); fine = solve!(S, C, W, k, kap); S.its += n; return fine
+end
+"what did not go through at once, in all rounds so far"
+levels_line(L::Levels) = "$(L.more) repair steps more than one; started again from f $(L.again) times; left to the solver on all coordinates in $(sum(values(L.falls))) rounds ($(join(("$q $(L.falls[q])" for q in (:most, :lost, :off, :number)), ", ")))"
+const AGAIN = 3; const REPAIRS = 3                        # further starts of `solve_levels!` in one round, repair steps per start
+"""
+The solve on the levels alone (theory/NEXT_EXPERIMENTS.md, X46, Lemma 112). With H exact in the steps a residual of 0 in the steps' own coordinates stays 0, and the conjugate gradients on M are those on S = E - G'H^-1 G,
+z = y + Q (b - S y), y the blocks' answer, Q the coarse chain's. S z = S y + S (z - y) is made on the way: two solves per step and iteration in place of three (without a coarse chain one), no product with M.
+What a start leaves in the steps' coordinates goes into the answer first (x = H^-1 R). The coarse chain's factors are in single precision, which changes Q alone. The dispatch follows once at the end.
+Nothing in the iterations sees M itself: where rooms are tiny their residual parts from the true one. So at the stop U and R are made of f, and a step with the whole preconditioner and the best length repairs f; its z.R / c is
+the squared error (norm of M, if P = M) before it. Above tol^2: another such step, at most REPAIRS in all. If none saw less, or z.R was not positive in the iterations: again from this f, at most AGAIN times. At the end U, e and R are those of f, as `solve!` leaves them. Reads what `solve!` reads:
+no x, no u. Returns :none, or the reason why it did not finish.
+"""
+function solve_levels!(S::CG, L::Levels, C::Chain, W, k, kap)
+    K = S.P; B = K.coarse; lp = K.lp; T = lp.T; ns = length(K.stores); nt = min(C.ntask, T); c = 1 + 1 / kap; f, R, z, x = S.f, S.R, S.z, S.p; gains = empty!(S.gains); n = length(f); nx = lp.nx * T; b, y, lam = L.b, L.y, L.lam; tol2 = S.tol^2
+    lv(q, t) = @inbounds level_at(lp, K.stores[q], t); fill!(L.time, 0.0); t0 = time_ns(); took(j, i) = (now = time_ns(); dt = 1e-9 * (now - t0); L.time[j] += dt; S.time[i] += dt; t0 = now; nothing)      # j: place in L.time, i: in S.time
+    f .= 2 .* S.ref; fresh!(S, C, W, k, kap); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; a = limit_at(lp, K.stores[q], t); lam[q, t] = C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]; end; end; took(5, 2)
+    if B !== nothing; precondition!(z, K, C, R; start=true); add!(f, 1 / c, z, C.ntask); B.ring === nothing || (L.ring = single(L.ring, B.ring, C.ntask)); took(5, 3); fresh!(S, C, W, k, kap); took(5, 2); end
+    for go in 0:AGAIN
+        go > 0 && (L.again += 1); steps_first!(x, K, C, R); run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; b[q, t] = R[lv(q, t)] - K.c[q, t] + K.c[q, t == 1 ? T : t - 1]; L.l[q, t] = 0.0; end; end; took(5, 3)
+        rz = 0.0; base = length(gains); why = :none
+        while true
+            block_answers!((q, t, v) -> (@inbounds y[q, t] = v), (q, t) -> (@inbounds b[q, t]), K, C); took(1, 3); times_S!(L.Sy, y, L, S, C); took(3, 2)
+            B === nothing || (coarse_answer!(L.w, B, B.ring === nothing ? nothing : L.ring, C, b, L.Sy); took(2, 3); times_S!(L.Sw, L.w, L, S, C); took(3, 2))
+            new = join!(L, B !== nothing, nt) / c; new == 0 && break; isfinite(new) || (why = :number; break); new > 0 || (why = :lost; break)
+            al = new / turn!(L, rz == 0 ? 0.0 : new / rz, nt); rz = new; isfinite(al) || (why = :number; break); al > 0 || (why = :lost; break)
+            push!(gains, al * rz); advance!(L, al, c * al, nt); took(4, 2); l = length(gains) - base
+            S.lag == 0 ? new < tol2 && break : l > S.lag && sum(@view gains[end-S.lag+1:end]) < tol2 && break; length(gains) >= S.most && (why = :most; break)
+        end
+        S.its = length(gains); (why === :number || why === :most) && return why
+        pieces(C.ntask) do i; @inbounds @simd for j in piece(nx, i); x[j] /= c; end; end; run_chunks(nt, T) do t, _; @inbounds for q in 1:ns; x[lv(q, t)] = L.l[q, t]; end; end
+        steps_last!(x, K, C); add!(f, 1.0, x, C.ntask); took(5, 3); fresh!(S, C, W, k, kap); took(5, 2); near = false
+        for step in 1:REPAIRS
+            precondition!(z, K, C, R); took(5, 3); e = L.error = psum(j -> z[j] * R[j], C.ntask, n) / c; isfinite(e) || return :number; e < 0 && break; step > 1 && (L.more += 1); near = e <= tol2; e == 0 && break
+            rowsw!(S.d, S, W, z, C.ntask); add!(f, e / energy(S, C.r, C.q, S.d, C.ntask), z, C.ntask); fresh!(S, C, W, k, kap); took(5, 2); near && break
+        end
+        isfinite(sum(R)) && isfinite(sum(f)) || return :number; why === :none && near && return :none; go == AGAIN && return why === :none ? :off : why
+    end
+end
+add!(f, a, z, nt) = pieces(nt) do i; @inbounds @simd for j in piece(length(f), i); f[j] += a * z[j]; end; end
+"Sv <- S v"
+function times_S!(Sv, v, L::Levels, S::CG, C::Chain)
+    h, lam = L.h, L.lam; T = size(v, 2); stiffness!(h, L.on, v, S.walls, S.P, C); run_chunks(min(C.ntask, T), T) do t, _; s = t == 1 ? T : t - 1; @inbounds @simd for q in axes(v, 1); Sv[q, t] = lam[q, t] * v[q, t] + h[q, t] - h[q, s]; end; end
+end
+"w <- Q (b - Sy), Q = Z E^-1 Z'; the sums in double precision. ring: the factors in single precision, nothing: by the tree"
+function coarse_answer!(w, B::Coarse, ring, C::Chain, b, Sy)
+    T = size(w, 2); nt = min(C.ntask, T); t0 = time_ns()
+    run_chunks(nt, T) do t, _
+        c = view(B.c, :, t); fill!(c, 0.0); @inbounds for q in axes(w, 1); c[B.zone[q]] += B.Z[q, t] * (b[q, t] - Sy[q, t]); end
+        @inbounds if ring === nothing; for j in eachindex(c); c[j] *= B.scale[j, t]; end; else; for j in eachindex(c); ring.v[j, t] = c[j]; end; end
+    end
+    ring === nothing ? (by_tree!(B); spread!(w, B.c, B, nt)) : spread!(w, solve!(ring, C.ntask), B, nt); B.time[2] += 1e-9 * (time_ns() - t0)
+end
+spread!(w, v, B::Coarse, nt) = run_chunks(nt, size(w, 2)) do t, _; @inbounds @simd for q in axes(w, 1); w[q, t] = B.Z[q, t] * v[B.zone[q], t]; end; end
+# the vectors of an iteration, sums step by step: the same on any number of threads
+"y <- y + w, Sy <- Sy + Sw (coarse); returns y.b"
+function join!(L::Levels, coarse, nt)
+    (; b, y, Sy, w, Sw, part) = L
+    run_chunks(nt, length(part)) do t, _; coarse && @inbounds @simd for q in axes(y, 1); y[q, t] += w[q, t]; Sy[q, t] += Sw[q, t]; end; s = 0.0; @inbounds @simd for q in axes(y, 1); s += y[q, t] * b[q, t]; end; part[t] = s; end; return sum(part)
+end
+"p <- y + be p, the same for Sp; returns p.Sp. be = 0: a copy, since what an earlier solve left there may not be finite"
+function turn!(L::Levels, be, nt)
+    (; y, Sy, p, Sp, part) = L; run_chunks(nt, length(part)) do t, _
+        @inbounds if be == 0; for q in axes(y, 1); p[q, t] = y[q, t]; Sp[q, t] = Sy[q, t]; end; else; @simd for q in axes(y, 1); p[q, t] = y[q, t] + be * p[q, t]; Sp[q, t] = Sy[q, t] + be * Sp[q, t]; end; end
+        s = 0.0; @inbounds @simd for q in axes(y, 1); s += p[q, t] * Sp[q, t]; end; part[t] = s
+    end; return sum(part)
+end
+"l <- l + al p, b <- b - ac Sp"
+function advance!(L::Levels, al, ac, nt)
+    (; b, l, p, Sp) = L; run_chunks(nt, size(b, 2)) do t, _; @inbounds @simd for q in axes(b, 1); l[q, t] += al * p[q, t]; b[q, t] -= ac * Sp[q, t]; end; end
+end
+
 "what a round's solve gets beside rho: the noise s per limit and wall, the constants of the walls"
 function right_side!(G)
     C = G.C; S = G.cg; W = G.W; k, al = G.S.k, G.alpha; kap = (1 + al) / (1 - al); m = length(C.u)
@@ -1014,7 +1138,7 @@ end
 function draw_cg!(G, lost)
     C = G.C; S = G.cg; pl = C.pl; W = G.W; k, al = G.S.k, G.alpha; kap = (1 + al) / (1 - al); nt = C.ntask; m = length(C.u); un, tn, w = G.un, G.tn, G.w; t = S.time
     t[4] += @elapsed right_side!(G)
-    fine = solve!(S, C, W, k, kap); t0 = time_ns()
+    fine = answer!(S, C, W, k, kap); t0 = time_ns()
     pieces(nt) do i; @inbounds for j in piece(length(w), i); w[j] = S.f[j] - 2C.x[j]; end; end
     rows!(view(S.d, 1:m), S.B, w, nt); lo = fill(Inf, PIECES); lws = zeros(PIECES); fx = zeros(PIECES); no = zeros(Int, PIECES)      # w: y - x
     pieces(nt) do i
