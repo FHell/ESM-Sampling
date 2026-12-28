@@ -33,6 +33,51 @@ end
 function ring_of(K, C, R)
     b = R.tree.b; A = BR.DenseRing(b, R.tree.T; sums=true); A.E .= R.H; for t in 1:A.T, i in 1:b; a = BR.limit_at(K.lp, K.stores[R.o+i], t); A.D[i, i, t] = C.r[a]^2 / C.q[a] + C.r[a+1]^2 / C.q[a+1]; end; BR.factor!(A, C.ntask); return A
 end
+# ---- small chains by plain loops: matrices in the number type M, vectors in V
+"y <- y + s A x, or with A'"
+@inline function plus!(y, A, x, trans, s=1)
+    b = length(x); @inbounds if trans; for j in 1:b; e = zero(eltype(y)); @simd for i in 1:b; e += A[i, j] * x[i]; end; y[j] += s * e; end
+    else; for j in 1:b; e = s * x[j]; @simd for i in 1:b; y[i] += A[i, j] * e; end; end; end
+end
+"the present form: the factors D, E, F of a ring with row sums"
+struct Old{M,V}; A::BR.DenseRing; D::Array{M,3}; E::Array{M,3}; F::Array{M,3}; v::Matrix{V}; end
+Old{M,V}(A) where {M,V} = Old{M,V}(A, M.(A.D), M.(A.E), M.(A.F), zeros(V, A.b, A.T))
+function solve1!(X::Old, _)
+    A = X.A; b = A.b; c(t) = view(X.v, :, t)
+    down(U, y) = @inbounds for i in 1:b; e = y[i]; for q in 1:i-1; e -= U[q, i] * y[q]; end; y[i] = e / U[i, i]; end
+    up(U, y) = @inbounds for i in b:-1:1; e = y[i] / U[i, i]; y[i] = e; for q in 1:i-1; y[q] -= U[q, i] * e; end; end
+    for (gone, keep) in zip(A.rounds, A.keep); for (p, _, _) in gone; down(view(X.D, :, :, p), c(p)); end
+        for (k, before, after) in keep; before == 0 || plus!(c(k), view(X.E, :, :, before), c(before), true); after == 0 || plus!(c(k), view(X.F, :, :, after), c(after), true); end; end
+    U = view(X.D, :, :, A.rest[1]); down(U, c(A.rest[1])); up(U, c(A.rest[1]))
+    for gone in Iterators.reverse(A.rounds), (p, l, r) in gone; plus!(c(p), view(X.F, :, :, p), c(l), false); plus!(c(p), view(X.E, :, :, p), c(r), false); up(view(X.D, :, :, p), c(p)); end
+end
+"""
+The difference form (theory/33 §33.4). A block p that goes has c_p = A_l c_l + A_r c_r + H^-1 f_p with A_l + A_r + A_g = 1. Every store takes the level of the neighbour it is tied to more stiffly (left: S = 1) and a small
+change: c_p = S c_l + (1 - S) c_r + B (c_l - c_r) - A_g (S c_l + (1 - S) c_r) + H^-1 f_p, B = A_l (1 - S) - A_r S. Forward the transpose of the same. Kept: B, G = A_g, H = H^-1.
+"""
+struct Diff{M,V}; A::BR.DenseRing; B::Array{M,3}; G::Array{M,3}; H::Array{M,3}; left::BitMatrix; v::Matrix{V}; end
+function Diff{M,V}(A, D0, E0) where {M,V}
+    b, T = A.b, A.T; D, E = copy(D0), copy(E0); B, G, H = (zeros(M, b, b, T) for _ in 1:3); left = falses(b, T)
+    inv_!(U) = (s = [1 / sqrt(max(abs(U[i, i]), 1e-300)) for i in 1:b]; Q = Symmetric(s .* U .* s'); e = 0.0; local F; while true; F = cholesky(Q + e * I; check=false); issuccess(F) && break; e = max(1e-14, 100e); end; Q = s .* inv(F) .* s'; (Q .+ Q') ./ 2)
+    for gone in A.rounds, (p, l, r) in gone
+        g, Kp, Kl = D[:, :, p], E[:, :, p], E[:, :, l]; U = g .+ Kp .+ Kl'; Hi = inv_!((U .+ U') ./ 2); Al, Ar, Ag = Hi * Kl', Hi * Kp, Hi * g; @views left[:, p] .= diag(Kl) .>= diag(Kp)
+        for j in 1:b; B[:, j, p] .= left[j, p] ? .-view(Ar, :, j) : view(Al, :, j); end; G[:, :, p] .= Ag; H[:, :, p] .= Hi
+        D[:, :, l] .+= Kl * Ag; D[:, :, r] .+= Kp' * Ag; E[:, :, l] .= Kl * Ar
+    end
+    z = A.rest[1]; Z = D[:, :, z]; d = diag(Z); H[:, :, z] .= inv_!([i == j ? Z[i, i] : (d[i] < d[j] ? Z[j, i] : Z[i, j]) for i in 1:b, j in 1:b]); return Diff{M,V}(A, B, G, H, left, zeros(V, b, T))
+end
+function solve1!(X::Diff{M,V}, _) where {M,V}
+    A = X.A; b = A.b; c(t) = view(X.v, :, t); w = zeros(V, b); f = [zeros(V, b) for _ in 1:1]
+    for gone in A.rounds, (p, l, r) in gone
+        cp, cl, cr = c(p), c(l), c(r); fill!(w, 0); plus!(w, view(X.B, :, :, p), cp, true); @inbounds for i in 1:b; cl[i] += w[i]; cr[i] -= w[i]; end
+        fill!(w, 0); plus!(w, view(X.G, :, :, p), cp, true); @inbounds for i in 1:b; e = cp[i] - w[i]; X.left[i, p] ? (cl[i] += e) : (cr[i] += e); end
+    end
+    z = A.rest[1]; fill!(w, 0); plus!(w, view(X.H, :, :, z), c(z), false); c(z) .= w; d = f[1]
+    for gone in Iterators.reverse(A.rounds), (p, l, r) in gone
+        cp, cl, cr = c(p), c(l), c(r); fill!(w, 0); plus!(w, view(X.H, :, :, p), cp, false); @inbounds for i in 1:b; d[i] = cl[i] - cr[i]; end; plus!(w, view(X.B, :, :, p), d, false)
+        @inbounds for i in 1:b; d[i] = X.left[i, p] ? cl[i] : cr[i]; end; plus!(w, view(X.G, :, :, p), d, false, -1); @inbounds for i in 1:b; cp[i] = d[i] + w[i]; end
+    end
+end
 level(K, q, t) = BR.level_at(K.lp, K.stores[q], t)
 "y <- the blocks' answer to b (levels: store, step); rings: the blocks as `Single`"
 function blocks!(y, K, C, b, rings::Vector)
@@ -146,9 +191,9 @@ function main(a)
     factor() = dot(S.f .- 2 .* C.x, S.R) / 2                 # log factor of the test of the round from the residual
     S.tol = tol / 100; BR.solve!(S, C, W, k, kap); exact = copy(S.f); @printf("tolerance %.3g; reference at a hundredth: %d iterations\n", tol, S.its); S.tol = tol
     single = Single(K.coarse.ring); A = K.coarse.ring; D, E, F, bad = factor_in(Float32, A, BR.KEEP[A]..., C.ntask); println("coarse chain factored in single: $bad of $(A.T) blocks pushed"); factored = Single(A, D, E, F, zeros(Float32, A.b, A.T))
-    full = map(R -> ring_of(K, C, R), K.regions); rings = Single.(full); n_ = 0; tight = map(full) do A; D, E, F, bad = factor_in(Float32, A, BR.KEEP[A]..., C.ntask); n_ += bad; Single(A, D, E, F, zeros(Float32, A.b, A.T)); end
-    println("block chains factored in single: $(n_) of $(length(full) * lp.T) blocks pushed"); flush(stdout)
-    more = ["coarse1f" => (; single=factored, repair=true), "blocks1" => (; single, rings, repair=true), "blocks1f" => (; single, rings=tight, repair=true), "all1f" => (; single=factored, rings=tight, repair=true)]
+    full = map(R -> ring_of(K, C, R), K.regions); each(f) = (Q = Vector{Any}(undef, length(full)); BR.run_free((i, _) -> (Q[i] = f(full[i])), C.ntask, length(full)); identity.(Q))
+    F64, F32 = Float64, Float32; diff(M, V) = each(A -> Diff{M,V}(A, BR.KEEP[A]...)); old(M, V) = each(A -> Old{M,V}(A)); want(n) = !haskey(o, "arms") || n in split(o["arms"], ",")
+    more = Any["coarse1f" => (; single=factored, repair=true)]; for (n, f) in ("blocks64" => () -> old(F64, F64), "blocks32v64" => () -> old(F32, F64), "blocks32" => () -> old(F32, F32), "diff64" => () -> diff(F64, F64), "diff32v64" => () -> diff(F32, F64), "diff32" => () -> diff(F32, F32)); want(n) && push!(more, n => (; single, rings=f(), repair=true)); end
     arms = ["now" => nothing, "levels" => (;), "additive" => (; additive=true), "single" => (; single), "levels+repair" => (; repair=true), "single+repair" => (; single, repair=true), more...]; haskey(o, "arms") && filter!(x -> x[1] in split(o["arms"], ","), arms); T_, W_ = (Dict(n => Float64[] for (n, _) in arms) for _ in 1:2)
     for pass in 0:parse(Int, get(o, "solves", "3")), (n, w) in arms
         fill!(S.time, 0.0); if w === nothing
@@ -157,6 +202,6 @@ function main(a)
         @printf("%-13s pass %d: %d iterations, finished %s; %.2f s, %.1f ms per iteration, parts %s; distance to the reference %.3g, log factor of the residual %.3g", n, pass, out.its, out.done, out.seconds, out.ms, string(round.(out.parts; digits=1)), dist(f, exact), factor())
         BR.precondition!(S.z, K, C, r); z = S.z; nl = lp.nx * lp.T; @printf(", z.R %.3g (steps' coordinates %.3g)\n", dot(z, r) / cc, dot(view(z, 1:nl), view(r, 1:nl)) / cc); flush(stdout)
     end
-    for (n, _) in arms; @printf("%-13s median %.1f ms per iteration (%s), factor %.2f; whole solve %.2f s, factor %.2f\n", n, median(T_[n]), join(round.(T_[n]; digits=1), " "), median(T_["now"]) / median(T_[n]), median(W_[n]), median(W_["now"]) / median(W_[n])); end
+    for (n, _) in arms; @printf("%-13s median %.1f ms per iteration (%s), factor %.2f; whole solve %.2f s, factor %.2f\n", n, isempty(T_[n]) ? NaN : median(T_[n]), join(round.(T_[n]; digits=1), " "), isempty(T_[n]) ? NaN : median(T_["now"]) / median(T_[n]), isempty(W_[n]) ? NaN : median(W_[n]), isempty(W_[n]) ? NaN : median(W_["now"]) / median(W_[n])); end
 end
 main(ARGS)

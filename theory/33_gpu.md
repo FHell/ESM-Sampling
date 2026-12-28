@@ -57,4 +57,12 @@ What makes the difference to 38 GB for state, limits and factors: *no vector ove
 **5. Four cards.** The year can be split with the same answer to round-off, so without more iterations: every card eliminates the inside of its quarter by cyclic reduction and keeps one block as separator; four blocks remain, solved on every card. Exchanged per iteration: the levels at the borders, four short right-hand sides, the scalar products; small beside the rest. It is the same elimination in another order, so `rounds` in `DenseRing` should be an input, not built in. **But first use four cards for four chains.** That gives four times the samples without any exchange, as long as a chain fits on one card. Splitting helps where one chain has to go fast: the way to the first centre, the burn-in, steps of the capacities.
 
 ## 33.4 Single precision in the chains
-(to be filled from job 4179832)
+*Measured* (one state, 256 nodes × 3 h, 88 iterations today; NEXT_EXPERIMENTS X46): the coarse chain may be factored and kept in single, 89 iterations. The chains of the blocks in single give no answer.
+
+**Why a chain can need more than single precision.** At a stiff step the levels $c_t,c_{t+1}$ of a store are tied with an energy $K(c_t-c_{t+1})^2$, $K$ up to $5\cdot10^{13}$, while a common move costs $10^{-6}$. Kept in the form $c_p=A_lc_l+A_rc_r+H^{-1}f_p$, the answer has an error of $6\cdot10^{-8}\,c$ in single, and in the *difference* it costs $K\,(6\cdot10^{-8}c)^2\approx0.2\,c^2$, far more than the move itself. With row sums the factorisation keeps its digits; the solve in this form loses them.
+
+**The difference form.** With row sums $A_l+A_r+A_g=1$, $A_g=H^{-1}g_p$. Let every store take the level of the neighbour to which it is tied more stiffly, $S$ the diagonal matrix with 1 for left:
+$$c_p=Sc_l+(1-S)c_r+B\,(c_l-c_r)-A_g\big(Sc_l+(1-S)c_r\big)+H^{-1}f_p,\qquad B=A_l(1-S)-A_rS.$$
+*Check:* $A_lc_l+A_rc_r$ minus $(A_l+A_r+A_g)\,(Sc_l+(1-S)c_r)$ is $A_l(1-S)(c_l-c_r)-A_rS(c_l-c_r)-A_g(\dots)$. $\square$ The way down is the transpose of the same map, so with rounded $B,A_g$ and a positive rounded $H^{-1}$ the whole stays symmetric and positive. Now the error is relative to the *differences* and to what the level limits take, as long as the levels themselves are carried in double. Storage: three matrices per step as before, without triangular solves, so one product per matrix: good for a card.
+
+*Being tested:* matrices in single, vectors of levels in double.

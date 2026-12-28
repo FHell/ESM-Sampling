@@ -1099,6 +1099,10 @@ $R_x=0$ holds after the coarse start that `solve!` makes. One product with $S$ n
 
 **How much of the chains stands single precision (question of the implementing session for the GPU; same state and script, arms `coarse1f`, `blocks1`, `blocks1f`, `all1f`). Predictions, 2026-12-28, 10:45, before the run.** *Stored in single after a factorisation in double:* fine for the blocks too, iterations within 5 % (75 %). *Factored in single:* not fine for the coarse chain, more than 20 % more iterations or none at all (65 %). The row sums avoid a loss between steps, not one within a step: where two labels exchange water softly while their sum is stiff, a block has a condition beyond $10^7$. For the blocks of 16 the same, a little less (55 %).
 
+*First outcome (job 4179859):* coarse chain factored *and* kept in single: 89 iterations, right answer, no block needed help. **My prediction was wrong.** Blocks in single: no answer, whether factored in double or single. **Also wrong,** but there is no control yet: the same code for the blocks' rings in double was not run.
+
+**Second run, written 2026-12-28, 11:30, before it.** Arms: the blocks' rings in double (control); matrices in single with vectors in double; the *difference form* (33 §33.4) in double, with matrices in single, and all in single. *Predictions:* control 88 iterations within 1, so it is the precision and not a fault (80 %). Present form, only the matrices in single: fails too (70 %). Difference form with the matrices in single and the vectors in double: at most 92 iterations (65 %). All in single: fails or needs 20 % more (75 %).
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
