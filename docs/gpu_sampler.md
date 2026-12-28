@@ -180,4 +180,23 @@ Theory/33 §33.7 and §33.8 (Lemma 118: stores act on a step through one number 
 - **Fails:** `test/coarse.jl` in one step of the synthetic 3 h data (1.6 times the allowed, as before), and with the new setting at 1 730 daily in one step (9.9 times; 4183430; the code before this work gives the same, 4183445): the random vectors do not object there. Iterations are the same as with full answers. Full answers for all steps would also be faster there (167 ms against 221): the choice between the two ways has to look at the number of steps, too.
 - *Next:* that choice; coarse energies from the groups' half solves; products with S by groups.
 
+## Twice the digits in all factors, products with S by groups (2026-12-28, night)
+| | s per round | iterations | GB | jobs |
+|---|---|---|---|---|
+| **1 730 hourly\*, new setting** | 7.98 → **5.96** | 40.2 → 36.2 | 46.0 → **45.5** | 4183585 |
+| 1 730 hourly\*, 32 zones | 10.01 → 7.95 | 76.8 → 68.8 | 47.1 → 46.6 | 4183504 |
+| 1 730 × 3 h\*, new setting | 3.02 → 2.37 | 38.1 → 35.3 | 16.9 | 4183537 |
+| 1 730 daily, new setting | 0.585 → 0.495 | 24.7 → 24.3 | 6.2 | 4183502 |
+| 256 × 3 h, new setting; 64 zones | 0.436 → 0.404; 0.827 → 0.726 | 53; 93 | 8.7; 12.1 | 4183536, 4183533 |
+| 40 hourly, new setting; 16 zones | 0.249 → 0.246; 0.329 → 0.307 | 17; 63 | 7.2; 6.7 | 4183500, 4183534 |
+
+- *Marks met:* at most 6.5 s and 47 GB hourly, no size slower.
+- *Hourly\*, new setting, ms:* solve 1 674, coarse energies 1 438, factors 1 298, block energies 1 030, products of the layers 237, coarse chain 171.
+- *Why a third of the steps failed the random check:* their factors had ordinary digits. A pivot near the bound leaves errors that the half solves of the coarse vectors show: up to 1e5 times what is allowed. All steps are now factored with twice the digits, at no measurable cost. Of the rest most had one label with all wrong entries; the 8 labels with the most energy held get their own answers in the check's solves. Hourly 148 instead of 3 388 of 8 760 steps go on to full answers.
+- *Correction:* the check had not missed the wrong entry at 1 730 daily (9.9 times the allowed, section before). It objected to the half solves; what was wrong were the squares after three solves, which nothing checks. With the new factors the largest error in that state is 0.22 of the allowed (4183496). The squares after three solves stay unchecked, for the few steps with too much round-off.
+- *The check* also objects when a single vector shows more than 4 times the allowed (theory session); in ten states that sent no further step to full answers.
+- *Half or full answers:* by (labels − 80) × steps ≥ 30 000 (`worth_half`, fitted on this card), no longer by the size of the factor.
+- *Not built:* coarse energies as sums of the groups' half solves: these alone cost 354 ms, the present forward half 529 ms, so at most 0.15 s of 6 s.
+- *Checks:* `check.jl` 21/21 at 40 nodes and 256 × 3 h, daily 20/21 (one known failure less); `rounds.jl` passes on four states, `coarse.jl` on 1 730 daily and × 3 h (synthetic) and 256 × 3 h, `chain.sh` 8/8. A chain by itself differs from the CPU's in one decision of 20 at 256 × 3 h with `thin` and at 1 730 daily, both within 0.02 of the limit in the logarithm; the two solves are equally good answers within the tolerance.
+
 **Several weather years** (the user's question, 2026-12-28; no such runs before mixing at a fixed year is shown). If each year closes its own storage balance, the years meet only in the capacities. Either one card per year, or years in turn on one card: then only the state of each year (x, z, u) has to be kept, about 5 GB at full size hourly (estimate from the counts at 3 h: 26.9 M coordinates, 95.8 M limits), while matrices and work arrays are reused. So what must persist between rounds multiplies with the years, the peak within a round does not; every variant states both. A set-up kept over several rounds suits one card per year only.

@@ -832,6 +832,14 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
             g = BR.random_weights(V, r.w; key=2); q = BR.weighted_centre(V, g, r.x, r.u, r.p; tol=0.1); @test q.ok && all(abs.(q.p .* q.u .- g) .< 0.11 .* max.(g, 0.1)); push!(out, (r.x[invperm(pl.S.perm)], g[invperm(pl.lperm)]))
         end
         @test out[1] == out[2] && out[3] == out[4]; @test out[1][1] ≈ out[3][1] rtol = 1e-5; @test out[1][2] ≈ out[3][2] rtol = 1e-4       # threads change nothing; both solves, one centre
+        # a coarse space in the solves, blocks and own labels chosen on the way: the same centre, threads change nothing, and the slow direction is that of the dense matrix
+        for nt in (1, 2)
+            C = BR.Chain(BR.LocalPlan(sys, P), x0; k=1, ntask=nt); V = BR.Centring(C, sys; region=1, tol=1e-6, rel=0.0, lag=2, zones=1, own=2, above=1); pl = C.pl; r = BR.volumetric(V, x0[pl.S.perm]; tol=1e-6, dual=1e-8); push!(out, (r.x[invperm(pl.S.perm)], V.pick.log))
+            @test V.pick.times == 2 && V.gave == 0 && !V.pick.due && V.K.coarse.r > 2; its = length(V.its); h = 1 ./ r.u .^ 2; V.pick.own = 0; V.K = BR.coarse_cheap(C, V.pick, 1); BR.matrix!(V, h); q = BR.slow_shares(V, h; below=1.5); @test length(V.its) == its && sort(q.stores) == 1:length(sys.lines) && sum(q.shares) ≈ 1
+            n = length(r.x); A = Matrix(P.A)[pl.lperm, pl.S.perm]; S = A' * (h .* A); z = zeros(n); M = zeros(n, n); for j in 1:n; e = zeros(n); e[j] = 1; BR.first_guess!(z, V, e); y = copy(z); BR.approx!(z, V, e .- S * y); M[:, j] .= y .+ z; end      # the solver's whole step, start and blocks
+            low = minimum(real, eigvals(M * S)); @printf("   search: slow direction %.6g, by dense algebra %.6g\n", q.least, low); @test abs(q.least / low - 1) < 1e-2
+        end
+        @test out[5][1] == out[6][1] && isequal(out[5][2], out[6][2]); @test out[5][1] ≈ out[3][1] rtol = 1e-5
         # limits that others imply: the solver says so over the whole polytope, and with weight 1e-9 the leverages of the rest add up to the coordinates
         on = BR.implied(R); lim(k) = findall(==(k), sys.kind); @test count(!, on) > 0
         for k in unique(sys.kind), a in lim(k)[1:(k in (:dump, :shed) ? end : min(2, end))]; keep = [b for b in eachindex(on) if on[b] && b != a]; push!(keep, a); rest = BR.Polytope(P.A[keep, :], [P.a0[keep[1:end-1]]; P.a0[a] + sys.width[a]], P.c, P.b[keep], P.beta)

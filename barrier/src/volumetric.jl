@@ -12,6 +12,11 @@
 
 first_guess!(z, V, R) = false                             # see capacity.jl
 abstract type Centre end                                 # what `solve` and `weighted_centre` work on: `Centring`, and with free capacities `Joint` (capacity.jl)
+"The coarse space of the solves of a `Centring` (theory/33 §33.10): how its preconditioner is chosen on the way. It changes the work, not the centre."
+mutable struct Picking{S}
+    sys::S; zones::Int; own::Int; most::Int; least::Float64; above::Int      # parts of the grid; stores with a label of their own; stores per block and `least` of `merge_blocks`; the blocks are chosen the first time that a solve needs more iterations than this
+    due::Bool; times::Int; seconds::Float64; log::Vector{NamedTuple}      # choose at the next matrix; choices made, their time, what they gave
+end
 mutable struct Centring <: Centre
     C::Chain; K::Union{Nothing,Cheap}; B::Union{Matrix2,Year}; n::Int
     tol::Float64; rel::Float64; lag::Int; most::Int       # error of a solve in the norm of its matrix; in the steps also relative to the solution; iterations the estimate looks back; most iterations
@@ -20,22 +25,60 @@ mutable struct Centring <: Centre
     its::Vector{Int}; gave::Int; lost::Int; matrices::Int      # iterations of every solve, solves that ended without the accuracy, pivots lost, matrices
     range::NTuple{2,Float64}                              # smallest and largest weight h of the last matrix
     time::Vector{Float64}                                 # seconds: matrices, solves
+    pick::Union{Nothing,Picking}
 end
-function Centring(C::Chain, sys; region=4, tol=C.loc === nothing ? 1e-3 : 1e-2, rel=0.1, lag=C.loc === nothing ? 1 : 3, most=1000, on=ones(Bool, length(C.u)))
+"zones > 0 (chain on a LocalPlan): a coarse space of so many parts of the grid from the first matrix on, added to blocks of `region` stores' nodes; blocks by coupling and `own` labels for single stores as `Picking` says"
+function Centring(C::Chain, sys; region=4, tol=C.loc === nothing ? 1e-3 : 1e-2, rel=0.1, lag=C.loc === nothing ? 1 : 3, most=1000, on=ones(Bool, length(C.u)), zones=0, own=64, above=30)
     all(s -> s.kink == 0, sys.lines) || error("Centring: a form with kinks is not log-concave")
-    n, m = length(C.x), length(C.u); return Centring(C, C.loc === nothing ? nothing : Cheap(C, sys, region), product(C.pl), C.ntask, tol, rel, lag, most, on, zeros(n), zeros(n), zeros(n), zeros(m), zeros(m), Int[], 0, 0, 0, (NaN, NaN), zeros(2))
+    zones == 0 || C.loc !== nothing || error("Centring: zones need a chain on a LocalPlan"); pick = zones == 0 ? nothing : Picking(sys, zones, min(own, length(sys.lines)), 16, 0.002, above, false, 0, 0.0, NamedTuple[])
+    n, m = length(C.x), length(C.u); return Centring(C, C.loc === nothing ? nothing : pick === nothing ? Cheap(C, sys, region) : coarse_cheap(C, pick, region), product(C.pl), C.ntask, tol, rel, lag, most, on, zeros(n), zeros(n), zeros(n), zeros(m), zeros(m), Int[], 0, 0, 0, (NaN, NaN), zeros(2), pick)
 end
 plan(V::Centring) = V.C.pl
+coarse_cheap(C, p::Picking, region; kw...) = Cheap(C, p.sys, region; zones=p.zones, dense=48, split=true, few=16, sums=true, zsums=true, forces=true, kw...)
+"""
+Blocks by coupling at the matrix with weights h, from at most 100 steps spread over the year, a stride that meets every hour of the day, then the stores of the slow directions (`slow_shares`) with labels of their own. A preconditioner may depend on anything that is fixed while a solve runs, and the
+search for a centre is no part of the chain's law, so this may be done anywhere on the way.
+"""
+function choose!(V::Centring, h)
+    p = V.pick; p.due = false; C = V.C; T = C.loc.lp.T; first_ = V.K; s = cld(T, 100); while s > 1 && gcd(s, 24) > 1; s += 1; end; lists = Vector{Int}[]; q = (; stores=Int[], shares=Float64[], seen=0, least=NaN)
+    p.seconds += @elapsed begin
+        matrix!(V, h); lists = merge_blocks(coupling(V.K, C, NOTHING, 1:s:T; half=true), p.most; least=p.least); V.K = coarse_cheap(C, p, lists; like=first_)
+        if p.own > 0; matrix!(V, h); q = slow_shares(V, h; key=p.times + 1); V.K = coarse_cheap(C, p, lists; like=first_, alone=q.stores[1:p.own]); end
+    end
+    p.times += 1; push!(p.log, (; solves=length(V.its), blocks=length.(lists), q...)); return
+end
+"""
+The stores by their share in the slow directions of the solver with the present matrix, weights h (as `slow_stores` in cg.jl for a round): n iterations with one random right side A'sqrt(h) z; for every Ritz vector w with a value below `below`, at most `most`,
+a store's share is sum_t F_qq(t) (w_qt - w_q,t+1)^2 over the same sum of all stores. Returns the stores (numbers in sys.lines) by falling share, the shares, the number of vectors, the smallest value.
+"""
+function slow_shares(V::Centring, h; n=90, below=0.1, most=40, key=1, seed=1)
+    K = V.K; lp = K.lp; T = lp.T; ns = length(K.stores); al, be = Float64[], Float64[]; Z = Matrix{Float32}[]; b = zeros(length(V.R)); columns!(b, V.B, sqrt.(h) .* randn(keyed(seed, key, 1 << 27, 0), length(h))[V.C.pl.lperm], V.n)
+    function watch(z, new, b_, a); push!(al, a); push!(be, b_); push!(Z, Float32[z[level_at(lp, q, t)] / sqrt(new) for q in K.stores, t in 1:T]); end
+    keep = (length(V.its), V.gave, V.most); V.most = n; solve(V, b; tol=0.0, rel=0.0, watch); resize!(V.its, keep[1]); V.gave, V.most = keep[2:3]
+    m = something(findnext(==(0), be, 2), length(al) + 1) - 1; J = zeros(ns); m < 2 && return (; stores=copy(K.stores), shares=J, seen=0, least=NaN)      # up to a start anew
+    e = eigen(SymTridiagonal([1 / al[i] + (i > 1 ? be[i] / al[i-1] : 0.0) for i in 1:m], [sqrt(be[i+1]) / al[i] for i in 1:m-1])); own = own_energies(K); nt = min(V.n, ns); seen = min(most, max(1, count(<(below), e.values)))
+    for v in 1:seen
+        part = zeros(ns)
+        run_chunks(nt, ns) do q, _; w = zeros(T); for i in 1:m; c = (-1)^i * e.vectors[i, v]; z = Z[i]; @inbounds @simd for t in 1:T; w[t] += c * z[q, t]; end; end; part[q] = sum(own[q, t] * (w[t] - w[t == T ? 1 : t + 1])^2 for t in 1:T); end
+        J .+= part ./ sum(part) ./ seen
+    end
+    o = sortperm(J; rev=true); return (; stores=K.stores[o], shares=J[o], seen, least=e.values[1])
+end
 "A'diag(h) A and what the solves need of it"
 function matrix!(V::Centring, h)
+    V.pick !== nothing && V.pick.due && choose!(V, h)
     V.time[1] += @elapsed begin
         C = V.C; V.h .= h; C.r .= sqrt.(C.q .* h); V.range = extrema(h); V.matrices += 1
         V.lost += V.K === nothing ? factor!(C) : setup!(V.K, C, zeros(0, 0))
     end
 end
-approx!(z, V::Centring, R) = V.K === nothing ? (z .= R; forward!(z, V.C); backward!(z, V.C)) : precondition!(z, V.K, V.C, R)
-"y with A'diag(h) A y = b, from 0; ends when the last `lag` iterations together moved y by less than tol, or rel times all of them, in the norm of the matrix. gains: filled with the squares of these moves, one per iteration"
-function solve(V::Centre, b; tol=V.tol, rel=V.rel, gains=Float64[])
+approx!(z, V::Centring, R; start=false) = V.K === nothing ? (z .= R; forward!(z, V.C); backward!(z, V.C)) : precondition!(z, V.K, V.C, R; start)
+first_guess!(z, V::Centring, R) = V.K !== nothing && V.K.coarse !== nothing && (approx!(z, V, R; start=true); true)      # with a coarse space the preconditioner is symmetric only for residuals that the coarse space has answered
+"after the steps' solves: too many iterations for the first time?"
+watch_iterations!(V::Centre) = nothing
+watch_iterations!(V::Centring) = (p = V.pick; p !== nothing && p.times == 0 && V.its[end] > p.above && (p.due = true); nothing)
+"y with A'diag(h) A y = b, from 0; ends when the last `lag` iterations together moved y by less than tol, or rel times all of them, in the norm of the matrix. gains: filled with the squares of these moves, one per iteration. watch(z, z'R, b, a): called in every iteration"
+function solve(V::Centre, b; tol=V.tol, rel=V.rel, gains=Float64[], watch=(_...) -> nothing)
     y = zeros(length(b)); R, z, q, Aq, h, nt = V.R, V.z, V.q, V.Aq, V.h, V.n; R .= b; rz = 0.0; done = false; tries = 0; e0 = 0.0
     guess!() = first_guess!(z, V, R) && (e0 += psum(j -> z[j] * R[j], nt, length(y)); y .+= z; rows!(Aq, V.B, z, nt); Aq .*= h; columns!(q, V.B, Aq, nt); R .-= q); V.time[2] += @elapsed guess!()      # e0: its energy, part of the solution's
     V.time[2] += @elapsed while length(gains) < V.most
@@ -44,7 +87,7 @@ function solve(V::Centre, b; tol=V.tol, rel=V.rel, gains=Float64[])
             (tries += 1) > 3 && break; rows!(Aq, V.B, y, nt); Aq .*= h; columns!(R, V.B, Aq, nt); R .= b .- R; rz = 0.0; guess!(); approx!(z, V, R); new = psum(j -> z[j] * R[j], nt, length(y)); new > 0 || break
         end
         b_ = rz == 0 ? 0.0 : new / rz; rz = new; q .= z .+ b_ .* q; rows!(Aq, V.B, q, nt); al = rz / psum(a -> h[a] * Aq[a]^2, nt, length(Aq)); isfinite(al) || break
-        y .+= al .* q; push!(gains, al * rz); Aq .*= h; columns!(z, V.B, Aq, nt); R .-= al .* z
+        watch(z, rz, b_, al); y .+= al .* q; push!(gains, al * rz); Aq .*= h; columns!(z, V.B, Aq, nt); R .-= al .* z
         length(gains) >= V.lag && sum(@view gains[end-V.lag+1:end]) < max(tol^2, rel^2 * (e0 + sum(gains))) && (done = true; break)
     end
     push!(V.its, length(gains)); V.gave += !done; return y
@@ -62,7 +105,7 @@ function weighted_centre(V::Centre, g, x, s, p; tol=0.3, dual=0.01, hot=10.0, mo
     for step in 1:most
         columns!(e_, V.B, p, nt); rd = pl.bc .- e_; rp = u .- s; h = p ./ s; matrix!(V, h); mu = min(hot, max(1.0, maximum(a -> abs(rp[a] / s[a]), 1:m))); tc = mu .* g .- s .* p
         function direction(tc)
-            e .= tc ./ s .- h .* rp; columns!(dx, V.B, e, nt); b = dx .- rd; y = solve(V, b); ds = zeros(m); rows!(ds, V.B, y, nt); ds .+= rp; return y, ds, (tc .- p .* ds) ./ s
+            e .= tc ./ s .- h .* rp; columns!(dx, V.B, e, nt); b = dx .- rd; y = solve(V, b); ds = zeros(m); rows!(ds, V.B, y, nt); ds .+= rp; watch_iterations!(V); return y, ds, (tc .- p .* ds) ./ s
         end
         d = direction(tc); ap, ad = long(s, d[2]), long(p, d[3]); m1 = mu .* max.(g, 0.1)
         d1 = direction(tc .- clamp.((s .+ d[2]) .* (p .+ d[3]) .- mu .* g, -0.9 .* m1, 3 .* m1)); bp, bd = long(s, d1[2]), long(p, d1[3]); bp + bd > ap + ad && ((d, ap, ad) = (d1, bp, bd))
@@ -85,7 +128,7 @@ function plain_centre(V::Centre, x, s; tol=0.3, dual=0.01, most=600, show=(_...)
     for step in 1:most
         columns!(e_, V.B, p, nt); rd = pl.bc .- e_; rp = u .- s; h = p ./ s; matrix!(V, h); now = dot(s, p) / m
         function direction(tc)
-            e .= tc ./ s .- h .* rp; columns!(dx, V.B, e, nt); y = solve(V, dx .- rd); ds = zeros(m); rows!(ds, V.B, y, nt); ds .+= rp; return y, ds, (tc .- p .* ds) ./ s
+            e .= tc ./ s .- h .* rp; columns!(dx, V.B, e, nt); y = solve(V, dx .- rd); ds = zeros(m); rows!(ds, V.B, y, nt); ds .+= rp; watch_iterations!(V); return y, ds, (tc .- p .* ds) ./ s
         end
         d = direction(.-s .* p); aim = mean_product(s, d[2], long(s, d[2], 1.0), p, d[3], long(p, d[3], 1.0)); mu = max(1.0, clamp((aim / now)^3, 1e-3, 1.0) * now)
         d = direction(mu .- s .* p .- clamp.(d[2] .* d[3], -10mu, 10mu)); ap, ad = long(s, d[2], 0.95), long(p, d[3], 0.95); x .+= ap .* d[1]; s .+= ap .* d[2]; p .+= ad .* d[3]; u_!(); show(step, (; x, u, s, p, ap, ad, dual=left!()))
@@ -116,7 +159,7 @@ Returns (; x, u, p, w, plain, steps per pass, change of the weights in the last 
 """
 function volumetric(V::Centring, x; passes=8, probes=8, geo=3, e=0.0, tol=0.3, dual=0.01, seed=1, low=1e-3, most=600, step=(_...) -> nothing, show=(_...) -> nothing)
     pl = V.C.pl; m = length(pl.a0); s = zeros(m); rows!(s, V.B, x, V.n); s .+= pl.a0; all(>(0), s) || error("volumetric: the start is not inside")
-    off(w) = (w[.!V.on] .= 1e-9; w); w = off(ones(m)); y = plain = all(V.on) ? plain_centre(V, x, s; tol, dual, most, show=step) : weighted_centre(V, w, x, s, w ./ s; tol, dual, most, show=step); y.ok || error("the plain centre was not reached: $(y.steps) steps"); steps = [y.steps]; change = zeros(m); show(0, y, w, change)
+    off(w) = (w[.!V.on] .= 1e-9; w); w = off(ones(m)); y = plain = all(V.on) ? plain_centre(V, x, s; tol, dual, most, show=step) : weighted_centre(V, w, x, s, w ./ s; tol, dual, most, show=step); y.ok || error("the plain centre was not reached: $(y.steps) steps"); steps = [y.steps]; change = zeros(m); show(0, y, w, change); V.pick !== nothing && passes > 0 && (V.pick.due = true)      # the matrix of the first leverages: chosen anew, for the passes
     for i in 1:passes
         new = off(max.(leverages(V, y.u, w; e, probes, key=i, seed), low)); old = w; w = i == 1 ? new : i <= geo ? sqrt.(w .* new) : w .+ (new .- w) ./ (i - geo); change = w .- old
         y = weighted_centre(V, w, y.x, y.u, y.p; tol, dual, most, show=step); push!(steps, y.steps); y.ok || error("pass $i: no centre after $(y.steps) steps"); show(i, y, w, change)
@@ -143,16 +186,17 @@ The start of a chain without line draws (X27, theory/29 §29.8): the centre of R
 else the weights with exponent e after `passes` passes. Kinks and walls do not enter. A system without burning: own = false:
 solved in the form with burning, the result brought over by `unburnt`; own = true: solved in its own polytope, the kinks left out of the cost (`straight`), so inside as it is.
 acc: accuracy of a solve relative to its solution (28 §28.3: 0.1 stalls in the cold). Every far start gives the same centre, up to the tolerance of the steps.
+zones > 0: a coarse space in the solves (`Picking`), own_labels: its labels for single stores; the same centre, up to that tolerance.
 side = 1 or -1: the centre of the cost tilted to that side (`tilted` in gauss.jl, tilt: its factors for stores and gas), for far-apart starts. cost: this cost in place of c (`pushed`).
 """
-function centre_start(R, far; side=0, tilt=(1.0, 1.0), cost=nothing, e=nothing, own=false, acc=1e-3, passes=8, region=4, ntask=Threads.nthreads(), step=(_...) -> nothing)
+function centre_start(R, far; side=0, tilt=(1.0, 1.0), cost=nothing, e=nothing, own=false, acc=1e-3, passes=8, region=4, zones=0, own_labels=64, ntask=Threads.nthreads(), step=(_...) -> nothing)
     seconds = @elapsed begin
         R0 = R.net && !own ? real_system(R.d) : R; sys = straight(R0.sys); P = weigh(sys, "zero"); cost !== nothing && R0 !== R && error("centre_start: a cost of one's own needs own = true")
         side == 0 && cost === nothing || (P = Polytope(P.A, P.a0, cost !== nothing ? cost : tilted(R0, side; store=tilt[1], gas=tilt[2]), P.b, P.beta))
-        C = Chain(LocalPlan(sys, P), from_device(R0, R0.d.states[1], far; inner=0.02); k=1, ntask); V = Centring(C, sys; region, rel=acc, lag=5)
+        C = Chain(LocalPlan(sys, P), from_device(R0, R0.d.states[1], far; inner=0.02); k=1, ntask); V = Centring(C, sys; region, rel=acc, lag=zones > 0 ? 2 : 5, zones, own=own_labels)
         r = volumetric(V, copy(C.x); e=something(e, 0.0), passes=e === nothing ? 0 : passes, step); x = r.x[invperm(V.C.pl.S.perm)]
     end
-    return (; x=R0 !== R ? unburnt(R, R0, x) : x, steps=r.steps, solves=length(V.its), iterations=sum(V.its), gave=V.gave, lost=V.lost, seconds)
+    return (; x=R0 !== R ? unburnt(R, R0, x) : x, steps=r.steps, solves=length(V.its), iterations=sum(V.its), gave=V.gave, lost=V.lost, seconds, chosen=V.pick === nothing ? NamedTuple[] : V.pick.log, each=V.its)
 end
 
 "Random weights with mean w: gamma, shape min(1, 2 w), never below 1e-6 (theory/29 §29.3). key: the draw; the numbers belong to the limits of the polytope."

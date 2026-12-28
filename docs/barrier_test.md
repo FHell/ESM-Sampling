@@ -2042,3 +2042,23 @@ Seen on the way: single answers lie up to 10 tol from today's (task 0: 9.6, one 
 No round was left to today's solver, no log factor beyond 1; further starts not more than today's. **All three ways meet the rule; the smallest mean has a quarter of the zones with $M=64$: this is the default** (`single=auto`: 64 with `blocks=coupling`, `split` and `levels`; `zones` stays an argument: 4 at 40 nodes, 16 at 256). At 256 nodes the gain is in the set-up and in the coarse chain (163 vectors in place of 228 or 240).
 *Theory's predictions:* 40 hourly $M=16$ 0.54 and 0.59 (0.55 to 0.75: one just below, one right), $M=32$ 0.32 and 0.28 (right); 256 × 3 h $M=32$ 0.32 and 0.33 (0.6 to 0.8: better).
 Together with E80 a round at 40 nodes hourly takes about a quarter of the time of this morning (0.49 × 0.54), at 256 × 3 h about a third (0.58 × 0.54), products of ratios from different states. *Open:* does the list still serve after 1 000 rounds; the count at 1 730 × 3 h; the card.
+
+### A coarse space in the solves of the search for the centre (E83, theory/33 §33.10; 2026-12-28)
+**Occasion.** The first start at 1 730 nodes × 3 hours (H87b) spends hours in the last steps before the plain centre, 300 s per step: the solves had blocks of four neighbouring nodes and no coarse space.
+
+**Build** (`Picking` in `volumetric.jl`, `centre_start(...; zones)`; `stage_c.jl` uses the zones of the rounds where `split` is on, `search=hops` is the old way). Zones from the first step on; the first time that a solve needs more than 30 iterations, and once more at the plain centre for the passes, blocks by coupling (at most 100 steps of the year, a stride that meets every hour of the day) and 64 labels of their own from the slow directions of one solve with a random right side. A solve ends after 2 quiet iterations in place of 5. The preconditioner does not change the centre, and the start is no part of the chain's law.
+
+**Check.** The slowest direction equals that of the dense matrix at the small system; the same centre to 1e-5 there; threads change nothing. Suite 28 of 28.
+
+**Result** (`scripts/search_test.jl`, job 4183558, 32 cores, whole search with 8 passes, 5 % solves; this run looked at strides that miss some hours of the day, changed since):
+
+| | steps | iterations | largest solve in the passes | seconds |
+|---|---|---|---|---|
+| 256 nodes daily, before | 94 | 4 115 | 95 | 80 |
+| 16 zones | 83 | **710** | 5 | 54 |
+| 40 nodes hourly, before | running | | | |
+| 4 zones | 101 | **999** | 8 | 315 |
+| 1 730 nodes daily, before | running | | | |
+| 16 zones | 148 | **1 538** | 18 | 502 |
+
+The choice made at the plain centre serves to the end of the passes, so it is not repeated there. The centres of both ways agree to 0.3 % in the distances to the limits (1 % to 99 % of them, 256 nodes daily). 256 nodes × 3 h is running.
