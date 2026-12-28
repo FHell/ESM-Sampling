@@ -312,3 +312,12 @@ The product $Fd$ by groups has the same digits as today's (against 200 bits; lar
 | hydro, rating | 0.22 | 7 |
 
 So "the same law" means here: *no difference in a score above 0.05 to 0.3 annual capital costs, node by node.* Smaller errors of the card would pass, and the three comparisons share chains. It is one system at one size and says nothing about 1 730 nodes.
+
+## 33.10 The solves of the search for the centre
+2026-12-28, 17:15. *Occasion:* the first start at 1 730 nodes × 3 h (H87b) spends most of its time in the last 50 of 330 steps, 15 s per step at the beginning and 300 s at the end. The implementing session asks for a cheap improvement of these solves. They use blocks of about four neighbouring nodes and no coarse space (`Centring` in `barrier/src/volumetric.jl`).
+
+*Why it should help.* The matrix is $A^\top hA$ with $h_a=p_a/s_a$. As the products $s_ap_a$ go to 1 it becomes $A^\top U^{-2}A$, the mean matrix of a round, whose slow directions the coarse space was built for. Early on, with products of 50 and more and hardly a limit felt, the blocks alone need one or two iterations. So the coarse space matters just where the search is slow. The preconditioner of the free capacities already works this way (`Joint`, `project`).
+
+*First look, 40 nodes daily* (`scripts/check_centre_coarse.jl`): iterations to 1 % at the plain centre 28 with blocks of neighbours, 11 with four zones on top, 19 with blocks by coupling, **3 with both**; an iteration costs 1.3 to 1.4 times as much. The whole search with one pass: 620 → 223 iterations, the same steps (20 and 13), the same centre within 0.4 %. Part of this is the end of a solve: it waits for 5 quiet iterations, a good solver can do with 2.
+
+*Predictions, before the larger runs* (jobs `cc`, 256 × 1 d, 40 × 1 h, 256 × 3 h, 1 730 × 1 d): at the plain centre of 256 × 3 h blocks by coupling and 16 zones need at most a quarter of the iterations of today's blocks (65 %); own labels take away another third (50 %); an iteration costs at most 1.8 times as much (65 %); the whole search with one pass takes at most half the time at 256 × 3 h (60 %) and at 1 730 daily (50 %); the steps stay within 10 % (75 %).
