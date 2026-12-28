@@ -1,7 +1,8 @@
 # X46 (theory/NEXT_EXPERIMENTS.md), Lemma 112: the solve of a round by conjugate gradients on the levels alone, against the present one, on a recorded state.
+# BARRIER_CODE: the folder of a fixed version (git archive 3b4e180 barrier/src), since `stiffness!` changes with the option `levels`.
 #   ESM_REACTANT_VARIANT=cpu; julia --project=. -t 32 theory/scripts/check_level_solver.jl PROBLEM.jls RECORD.jls [zones=64] [solves=3]
 # Everything up to the solve as in gpu_trial/export.jl. Nothing is written but the output.
-include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, LinearAlgebra, Printf, Statistics; const BR = Barrier; BLAS.set_num_threads(1)
+include(joinpath(get(ENV, "BARRIER_CODE", joinpath(@__DIR__, "..", "..")), "barrier", "src", "Barrier.jl")); using Serialization, LinearAlgebra, Printf, Statistics; const BR = Barrier; BLAS.set_num_threads(1)
 function gauss(lp, sys, PM, s, zones)
     g = s.gauss; g.thin == 0 || error("the record has thin = $(g.thin)"); x0 = similar(s.x); x0[lp.pl.S.perm] .= s.x; C = BR.Chain(lp, x0; k=s.k, seed=2, ntask=Threads.nthreads(), shifts=BR.level_shifts(sys))
     cg(region) = (; g.cg.tol, region, zones, tiny=true, anew=5, soft=true, sums=true, zsums=true, forces=true, split=true, few=get(g.cg, :few, 16))

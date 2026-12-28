@@ -977,6 +977,20 @@ None of the others is within 5 % or twice its error, so (3) does not apply. *The
 
 *Seconds, 2026-12-27, 23:35 (4172204), before any score of the pair:* 14.52 against 11.62 s per round, **ratio 1.25**, single pairs of turns 1.07 to 1.35. My prediction (0.95 to 1.15) is **wrong**. So (2) asks for a 90 % quantile of at most 28.1 rounds. *What is behind it:* a multiplication takes the same time in both arms (24.9 and 24.4 ms, preconditioner 61.4 and 62.0 ms), so the 19 % more iterations (122.5 against 103.1) belong to the option. The set-up is 1.17 s longer (coarse chain 3.35 against 2.28 s) although there are fewer coarse vectors (226 against 240) and fewer blocks; nobody can explain that yet, and three jobs of mine ran on the node for two minutes. Without this part the ratio would be 1.15. *Settled now, before the scores:* quantile at most 28.1: (2) holds. Above $35.1/1.15=30.5$: missed. In between the 50 rounds are timed once more on a node with nothing else on it, and that ratio counts, whichever way it goes.
 
+**Outcome of X39c, 2026-12-28 (H83; read again here from `scores_ends`, `scores_lag`, `stores`, `refusals`): it mixes, the option stays off at 3-hour steps.**
+
+| | with `thin` | without (X39) | rule |
+|---|---|---|---|
+| (1) hydrogen, slowest direction, median | 72 rounds, 3.1 times faster | 226 | at most 75, but 2.7 to 3.3 times faster is *undecided* |
+| (2) scores, 90 % quantile (`ends`) | 29.0 ± 0.5 (`lag` 30.2 ± 2.3) | 23.4 ± 0.5 | at most 28.1; above 30.5 missed; so *undecided* |
+| (3) starts | 0.2 % of 1 143 beyond 3 errors, none beyond 5, no contrast beyond 3 | | met |
+
+*Consequence.* With (1) undecided the option is on only if the scores in seconds are at most 1.2 times those without. They are $29.0/23.4\cdot1.25=1.55$ times; a ratio of the seconds of 0.97 would be needed, and even without the unexplained part of the set-up it is 1.15. So the repeated timing, which (2) asks for, cannot change the consequence and is left out. For 1 730 nodes × 3 h: **off**. *Where it still pays:* if the storage pattern itself is the question, hydrogen is 2.5 times faster in seconds. Hourly steps are a separate matter (6.4 times fewer rounds at 40 nodes), to be judged with the new solver.
+
+*Refused* 12.0 and 11.4 %; a limit without a variable below 0 in 25 and 20 of 2 500 rounds, only such limits in 17 and 13, 0.6 %. At 1 730 nodes, seven times the stores, that would be some 4 % of the rounds.
+
+*Predictions:* hydrogen 50 to 90 right, at least 3 times faster right (just); scores 24 to 30 right; seconds **wrong**; (2) not held, **wrong**; (3) right; rule met (55 %) **wrong**; refused right; batteries (39 rounds against 35) and pumped storage (84 against 77) right. *For §31.42:* hydrogen went three times faster after most of its level limits lost their variable, as the theory says.
+
 ### X44. Cheaper energies for the coarse chain
 (Designed, coded and run by the implementing session, H81; rule in `campaigns/H81/x44.sbatch`. Here: check of its bound and predictions, written 2026-12-26 before any output of it was seen.)
 **Idea.** $E=(gZ)'WU$ in place of $U'WU$, $U=gZ+Ax$ the change left after the step's answer. Equal if the answer is exact, since then $A'WU=0$; the first needs only the few limits that the labels change. A step where $\frac\varepsilon2(gZ_j)'W(gZ_j)$ exceeds 0.01 of a label's own energy keeps the full products. The law is not touched.

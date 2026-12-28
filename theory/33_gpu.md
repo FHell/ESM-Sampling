@@ -1,0 +1,60 @@
+# 33. The round on a GPU: counts and choices
+
+2026-12-28. The owner, this day: *"Go ahead with the full GPU work, your own judgement on implementation details and library usage. Eventually we will need every bit of speed and memory we can get."* The implementing session builds ([../docs/gpu_sampler.md](../docs/gpu_sampler.md), stages G0 to G5). Here: what the algorithm needs at full size, and answers to its five questions. Counted from the matrices or measured where it says so; the rest is estimate.
+
+## 33.1 Sizes
+Per time step, from the matrices (`LocalPlan`):
+
+| nodes | own coordinates | stores | limits, with coordinates | factor $L$, numbers | height of the tree |
+|---|---|---|---|---|---|
+| 256 | 904 | 631 | 4 466, 3 204 | 9 474 | 75 |
+| 1 730 | 5 548 | 3 664 | 25 465, 18 137 | 62 690 | **201** |
+
+From 256 nodes × 3 h to 1 730 hourly the steps' factors grow 20 times (6.6 × 3), a coarse chain with fixed $r$ only 3 times.
+
+## 33.2 What an iteration costs at full size
+On the levels alone (X46), $r=240$ coarse vectors, blocks of 16 stores, chains in single precision:
+
+| part | read per iteration | at 2.5 TB/s | at the speed measured at 256 nodes |
+|---|---|---|---|
+| two step solves | 17.6 GB | 7 ms | **about 70 ms** |
+| coarse chain | 10 GB | 4 ms | 4.5 ms |
+| blocks | 10 GB | 4 ms | about 5 ms |
+
+**At full size the step solves decide, not the coarse chain.** At 256 nodes they run ten times below the memory speed of the card. (My first answer after X45, that a better tree is not worth it, holds for 256 nodes only and is withdrawn for the full grid.)
+
+*Why they wait, and the way out.* A lower tree is not to be had: the uppermost separator has 127 coordinates, a dense triangle, and above it every level is one coordinate. In the upper 115 of the 201 levels sit some 250 coordinates and a quarter of the numbers. **So take the top of the tree as dense blocks of about 64 coordinates, with the inverses of their diagonal blocks:** a few matrix products in place of 115 waits, at the price of a few thousand numbers. Below that most levels have 20 to 150 coordinates and are wide enough. cuDSS groups columns by itself; whether it does so well here is quickly measured: its solve at 1 730 nodes with a batch of 8 760 (any values). *Do this before G2,* because it decides between library and own kernel.
+
+*Prediction before that measurement:* cuDSS 15 to 40 ms per solve there (65 %).
+
+## 33.3 The five questions
+**1. Set-up of the coarse chain: keep the split by steps.** Full products for all steps are 3.2 TFlop at 256 × 3 h, some 0.15 s on the card: do it that way in the first version. At full size they are 55 TFlop, 2 to 3 s per round. There: one batch with the cheap energies for all steps and the check of X44, then a second batch with the list of the steps that fail. Both in pieces of some 100 steps: $U$ alone is 70 MB per step.
+
+**2. Single precision:** measured, see 33.4.
+
+**3. Which limits to cap, from $\rho$ alone, without pivots: no safe rule.** A pivot is $\det H_j/\det H_{j-1}$, and by Cauchy and Binet each determinant is a sum over sets of $j$ limits of the product of their weights times a squared minor. It is small when the heavy limits depend on each other, and to see that one has to eliminate. A bound from each coordinate's own limits exists, but some flows have none (31 §31.17). So use the pivots. cuDSS can return the diagonal of the factor (`CUDSS_DATA_DIAG`; by a report in NVIDIA's forum the squares of the diagonal of $L$); whether for a uniform batch, and in which order, has to be tried on a known matrix. If not: an own factorisation kernel. It is cheap (62 690 numbers per step), gives the pivots, can cap in the same pass, and can work with twice the digits at all steps without a branch.
+
+**4. Memory at 1 730 × 8 760:**
+
+| kept through the round | GB |
+|---|---|
+| state $x$, centre, answer $f$ | 1.9 |
+| rooms $u$, variables $\rho$ (all limits, double) | 3.6 |
+| scores $z$ of the slow refresh (in single 0.9) | 1.8 |
+| factors of the steps | 4.4 |
+| coarse chain, $r=240$, single | 6.1 |
+| blocks of 16, single | 6.2 |
+| some 14 vectors of levels | 3.6 |
+| answers of capped limits (guess) | 1 to 6 |
+| work for set-up in pieces | 5 to 8 |
+| **together** | **34 to 42** |
+
+What makes the difference to 38 GB for state, limits and factors: *no vector over the limits lives through the solve except the weights.* $U$, the residual, the noise and the new rooms are made in pieces of the year in one pass at the start and one at the end; the noise comes again from its counter instead of being stored; a refused draw needs no copy, because an accepted one is applied in a second pass. The upper triangle of the diagonal blocks saves another 1 GB each in coarse chain and blocks.
+*During the factorisation of the chains in double* only the half of the blocks that remains has to be in double; each eliminated half goes to single at once.
+
+*Number of coarse vectors and size of blocks.* Rule: a change pays if (iterations) × (time per iteration) falls. Going from 240 to 480 vectors adds some 13 ms and 18 GB. If the step solves stay at 70 ms together, that pays from 15 % fewer iterations on; if they come down to 15 ms, only from about 35 %. So first the step solves, then this choice, at 1 730 nodes × 3 h with 64 and 128 zones. The iterations can be counted on the CPU.
+
+**5. Four cards.** The year can be split with the same answer to round-off, so without more iterations: every card eliminates the inside of its quarter by cyclic reduction and keeps one block as separator; four blocks remain, solved on every card. Exchanged per iteration: the levels at the borders, four short right-hand sides, the scalar products; small beside the rest. It is the same elimination in another order, so `rounds` in `DenseRing` should be an input, not built in. **But first use four cards for four chains.** That gives four times the samples without any exchange, as long as a chain fits on one card. Splitting helps where one chain has to go fast: the way to the first centre, the burn-in, steps of the capacities.
+
+## 33.4 Single precision in the chains
+(to be filled from job 4179832)
