@@ -112,7 +112,8 @@ function main(args)
     end
     if centred && !isfile(out)
         cost = isempty(pushG) ? nothing : BR.pushed(R, side, pushG, push.sd; D=push.D, push.signs)
-        q = BR.centre_start(R, start == "A" ? 1 : 3; side, cost, tilt=tilts, e=ew, own, acc, passes, region); x0 = q.x; centre = (; init, side, tilt=tilts, push=isempty(pushG) ? nothing : (; push..., start=pushG' * q.x), e=ew, own, acc, passes, q.steps, q.solves, q.iterations, q.gave, q.lost, q.seconds); GC.gc()
+        t1 = time(); step_(i, z) = i % 10 == 0 && (@printf("   centre, step %d: way %.2g %.2g, A'p = c to %.1e, limits to %.1e, largest product %.3g; %.0f s\n", i, z.ap, z.ad, z.dual, maximum(a -> abs(z.u[a] / z.s[a] - 1), eachindex(z.u)), maximum(a -> z.s[a] * z.p[a], eachindex(z.u)), time() - t1); flush(stdout))
+        q = BR.centre_start(R, start == "A" ? 1 : 3; side, cost, tilt=tilts, e=ew, own, acc, passes, region, step=step_); x0 = q.x; centre = (; init, side, tilt=tilts, push=isempty(pushG) ? nothing : (; push..., start=pushG' * q.x), e=ew, own, acc, passes, q.steps, q.solves, q.iterations, q.gave, q.lost, q.seconds); GC.gc()
         @printf("start %s: %d steps (%s), %d solves, %d iterations, %d given up, pivots lost %d; %.1f s\n", init, sum(q.steps), join(q.steps, " "), q.solves, q.iterations, q.gave, q.lost, q.seconds); flush(stdout)
         isempty(pushG) || println("start in spreads from the mean of $(push.m) states of $(push.file): ", join(("$n $(round((v - m) / z; digits=1))" for (n, v, m, z) in zip(push.names, centre.push.start, push.mean, push.sd)), " ")); flush(stdout)
     end

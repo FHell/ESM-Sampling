@@ -89,15 +89,15 @@ end
 """
 The volumetric centre from the interior point x (positions): the plain centre (all weights 1), then `passes` times the leverages where it stands and the centre with them as weights. The
 new weights: as they come in the first pass, their geometric mean with the old ones in the passes up to `geo`, then a running average that starts afresh (the geometric means are
-too small, and the weights have to add up to the number of coordinates); never below 1e-3. e: `leverages`. show: called after every pass.
+too small, and the weights have to add up to the number of coordinates); never below 1e-3. e: `leverages`. show: called after every pass. most: steps allowed per centre; step: called after every step of the solver (`show` of `weighted_centre`).
 Returns (; x, u, p, w, plain, steps per pass, change of the weights in the last pass).
 """
-function volumetric(V::Centring, x; passes=8, probes=8, geo=3, e=0.0, tol=0.3, dual=0.01, seed=1, low=1e-3, show=(_...) -> nothing)
+function volumetric(V::Centring, x; passes=8, probes=8, geo=3, e=0.0, tol=0.3, dual=0.01, seed=1, low=1e-3, most=600, step=(_...) -> nothing, show=(_...) -> nothing)
     pl = V.C.pl; m = length(pl.a0); s = zeros(m); rows!(s, V.B, x, V.n); s .+= pl.a0; all(>(0), s) || error("volumetric: the start is not inside")
-    off(w) = (w[.!V.on] .= 1e-9; w); w = off(ones(m)); y = plain = weighted_centre(V, w, x, s, w ./ s; tol, dual); y.ok || error("the plain centre was not reached: $(y.steps) steps"); steps = [y.steps]; change = zeros(m); show(0, y, w, change)
+    off(w) = (w[.!V.on] .= 1e-9; w); w = off(ones(m)); y = plain = weighted_centre(V, w, x, s, w ./ s; tol, dual, most, show=step); y.ok || error("the plain centre was not reached: $(y.steps) steps"); steps = [y.steps]; change = zeros(m); show(0, y, w, change)
     for i in 1:passes
         new = off(max.(leverages(V, y.u, w; e, probes, key=i, seed), low)); old = w; w = i == 1 ? new : i <= geo ? sqrt.(w .* new) : w .+ (new .- w) ./ (i - geo); change = w .- old
-        y = weighted_centre(V, w, y.x, y.u, y.p; tol, dual); push!(steps, y.steps); y.ok || error("pass $i: no centre after $(y.steps) steps"); show(i, y, w, change)
+        y = weighted_centre(V, w, y.x, y.u, y.p; tol, dual, most, show=step); push!(steps, y.steps); y.ok || error("pass $i: no centre after $(y.steps) steps"); show(i, y, w, change)
     end
     return (; y.x, y.u, y.p, w, y.dual, plain, steps, change)
 end
@@ -123,12 +123,12 @@ solved in the form with burning, the result brought over by `unburnt`; own = tru
 acc: accuracy of a solve relative to its solution (28 §28.3: 0.1 stalls in the cold). Every far start gives the same centre, up to the tolerance of the steps.
 side = 1 or -1: the centre of the cost tilted to that side (`tilted` in gauss.jl, tilt: its factors for stores and gas), for far-apart starts. cost: this cost in place of c (`pushed`).
 """
-function centre_start(R, far; side=0, tilt=(1.0, 1.0), cost=nothing, e=nothing, own=false, acc=1e-3, passes=8, region=4, ntask=Threads.nthreads())
+function centre_start(R, far; side=0, tilt=(1.0, 1.0), cost=nothing, e=nothing, own=false, acc=1e-3, passes=8, region=4, ntask=Threads.nthreads(), step=(_...) -> nothing)
     seconds = @elapsed begin
         R0 = R.net && !own ? real_system(R.d) : R; sys = straight(R0.sys); P = weigh(sys, "zero"); cost !== nothing && R0 !== R && error("centre_start: a cost of one's own needs own = true")
         side == 0 && cost === nothing || (P = Polytope(P.A, P.a0, cost !== nothing ? cost : tilted(R0, side; store=tilt[1], gas=tilt[2]), P.b, P.beta))
         C = Chain(LocalPlan(sys, P), from_device(R0, R0.d.states[1], far; inner=0.02); k=1, ntask); V = Centring(C, sys; region, rel=acc, lag=5)
-        r = volumetric(V, copy(C.x); e=something(e, 0.0), passes=e === nothing ? 0 : passes); x = r.x[invperm(V.C.pl.S.perm)]
+        r = volumetric(V, copy(C.x); e=something(e, 0.0), passes=e === nothing ? 0 : passes, step); x = r.x[invperm(V.C.pl.S.perm)]
     end
     return (; x=R0 !== R ? unburnt(R, R0, x) : x, steps=r.steps, solves=length(V.its), iterations=sum(V.its), gave=V.gave, lost=V.lost, seconds)
 end
