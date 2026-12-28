@@ -47,7 +47,38 @@ If G1 misses its time by more than a factor of 2, the coarse chain is redesigned
 
 **Before 1 730 nodes:** the factor kernel needs 89 KB of shared memory (48 allowed); the coarse energies three arrays of 4 GB in double; energies of blocks and coarse vectors are the largest part of the set-up. Estimate hourly: 35 ms for the two step solves and 6 ms for the coarse chain per iteration.
 
-**Set-up, next steps** (theory session, not measured on the card): coarse energies from the stores' answers of the block energies, summed as rooms of the limits before the energies are formed, never as sums of the stores' energies; the coarse chain in single with triangular solves in place of explicit inverses (89 iterations on the CPU), or in double with only the blocks that stay in double, about a third of the arrays.
+## G2: the whole round on one H100 (2026-12-28)
+`barrier/gpu/src/round.jl`: shifts, auxiliaries, limits left out, walls, noise, set-up, solve, test, update. The state stays on the card; the noise is made from its counter (Philox 4x32, key the seed, counter index, step, round, stream) and not stored. Jobs 4181055 to 4181079, coarse chain in double:
+
+| | 256 × 3 h | the same, `thin` | 40 hourly, `thin` |
+|---|---|---|---|
+| seconds per round, median of 60 | **1.10** (mark 1.5) | 1.11 | 0.44 |
+| today's solver on 32 cores (E80, mean) | 11.6 | 13.1 | 9.2 |
+| set-up, solve, ms | 443, 661 | 486, 592 | 125, 249 |
+| taken from the card, GB | 21.0 | 22.1 | 4.4 |
+| 20 rounds from the CPU's state and numbers, own solves: other decisions | 0 | 1 | 0 |
+| the same with the CPU's answer of the solve: other decisions | 0 | 0 | 0 |
+
+- The one other decision: log ratio −0.0037 against +0.0007 with the limit at −0.0028, the two solves within the tolerance: a draw at the edge, not an error. Left to themselves over 20 rounds the chains take the same decisions, but for one such draw with `thin`, after which they are different chains.
+- Iterations wander as on the CPU from the same states (tens of rounds with means of 94 to 123, CPU 94 to 116; largest 141 and 146).
+- A restart gives the same bits if the distances u are saved beside x and z.
+- *Coarse chain:* factored in double, kept as the difference form with matrices in single, vectors in double (`mixed`): **the default**. Same iterations as in double (104.8 against 104.7 at 256 × 3 h, 69.6 against 69.4 at 40 hourly), 4 to 9 % less time, 1.8 GB less.
+- *Set-up:* the coarse energies are made from the stores' answers of the block energies, summed as rooms of the limits before the energies are formed (theory session); largest relative difference 5e-9 per step.
+- A fault of G1 found and removed: the block chains hung on the card when their number of rows was no multiple of 32.
+- An unfinished solve has no second solver behind it on the card; it is tested as it is and counted. None in 180 rounds.
+
+**In the way of G3:** records need u; observables, shares of `thin` and `unseen` are not written; choice of blocks and start stay on the CPU. Pairs in time are not ported (`pairs=off` in all present runs).
+
+## G3: a chain on the card against the CPU's (H88; rule stated before any data, 2026-12-28)
+40 nodes hourly, `thin=6 kw=72`, k = 38, as H72: starts A and B made on the CPU (`campaigns/H88/starts.sbatch`: centre, settling, choice of blocks, 1 round), then 2 500 rounds each on one H100 with its own random numbers, 300 of them burn-in, every 2nd state kept.
+
+**Rule.**
+1. *The starts agree* by the mixing rule of H72: at most 2 % of the scores beyond 3 errors, none beyond 5, no contrast beyond 3 (`tau=ends`).
+2. *The same law as on the CPU:* the same comparison of GPU A with H72 A, and of GPU B with H72 B.
+3. *As fast in rounds:* 90 % quantile of the times of the scores within 2 joint errors of H72's, or at most 1.2 times it.
+4. Refused rounds at most 2 points more than today's solver from the same kind of state (E80, tasks 0 and 1: 3 and 10 %), or no more than H72's; no more than 5 unfinished solves per chain.
+5. A stopped and restarted chain gives the same bits.
+Seconds per round are reported (0.40 to 0.44 expected, so about 18 minutes per chain).
 
 ## Memory at 1 730 nodes hourly (estimate from E79, to be replaced by measurements)
 About 38 GB grow with nodes × steps (state, limits, steps' factors), the coarse chain with 240 vectors 12 GB in double and 6 in single, blocks of at most 16 stores 12 GB in double and 6 in single; blocks of 256 stores would need 200 GB and are out. So about 50 to 63 GB. Levers, in order: single precision in chains and blocks; limits left out (`thin`) not stored; work arrays shared; the year split over the four cards of a node, since only the chains couple the steps.

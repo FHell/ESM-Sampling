@@ -1,4 +1,4 @@
-# The solve of a Gaussian round (barrier/src/cg.jl) on one GPU: set-up of the preconditioner and conjugate gradients on the levels alone (`solve_levels!` there), from the round's variables. The CPU code is the reference; everything here equals
+# The Gaussian round (`step!` of a `Gauss` in barrier/src/gauss.jl, with the solve of cg.jl on the levels alone) on one GPU. The state stays there between the rounds. The CPU code is the reference; everything here equals
 # it to round-off, but for the ways named below. Layout: matrices with the time step as the last index; levels in the order of `Cheap.stores`.
 #   passes.jl   the order of the work with a step's factor: tables, made once on the CPU
 #   problem.jl  the fixed data of a problem on the GPU, the state of a round, vectors between the CPU's order and this one
@@ -6,6 +6,9 @@
 #   energies.jl answers of the steps to many right-hand sides: energies of the blocks and of the coarse vectors
 #   rings.jl    cyclic chains with row sums: factorisation and solve
 #   levels.jl   `setup!`, `solve!`
+#   numbers.jl  random numbers from (seed, round, stream, index)
+#   thin.jl     which level limits get a variable
+#   round.jl    the round: `round!`
 # Other ways than the CPU's, same matrices: all energies from full answers, as sums of squares (there: half solves or forces where the digits allow it); small blocks as rings with row sums (there: sparse factors); rings by inverses of their
 # blocks; the capped factors in double precision (there: rounded from twice the digits).
 module BarrierGPU
@@ -16,4 +19,7 @@ include("steps.jl")
 include("energies.jl")
 include("rings.jl")
 include("levels.jl")
+include("numbers.jl")
+include("thin.jl")
+include("round.jl")
 end

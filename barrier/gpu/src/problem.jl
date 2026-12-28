@@ -34,13 +34,13 @@ end
 
 """
 The fixed data of a problem on the GPU. d: what scripts/export.jl writes (dims, rows, stores, g, step, blocks, zone, bc, a0, ref, k, kap, tol, lag, most). piece: steps whose answers to many right-hand sides are held at a time, ring_piece: matrices of the coarse chain
-that are eliminated at a time; both bound the memory. Tc: precision in which the coarse chain is kept and used, Tf: in which it is factored; its energies are made in double, the chains of the blocks are factored in double. diff: they are kept in the difference form with single matrices (`diff_down!`), else in double (single without that form gives no answer). rounds: the order of the elimination of the chains, `ring_rounds`.
+that are eliminated at a time; both bound the memory. Tc: precision in which the coarse chain is kept and used, Tf: in which it is factored; Tc single is not safe at hourly steps (the solve may need several times the iterations); its energies are made in double, the chains of the blocks are factored in double. mixed: the coarse chain in the difference form with single matrices and double vectors, factored in Tf, whatever Tc. diff: the chains of the blocks are kept in the difference form with single matrices (`diff_down!`), else in double (single without that form gives no answer). rounds: the order of the elimination of the chains, `ring_rounds`. sums: the coarse vectors' energies from the stores' answers (`coarse_sums!`), else from answers of their own.
 """
 struct Problem{S,M,C,G,V}
     dims::NamedTuple; S::S; M::M; C::C; G::G; V::V         # S: pattern of a step and its tables; M: merged rows; C: columns of right-hand sides; G: products with the limits; V: vectors
     host::NamedTuple; opts::NamedTuple
 end
-function Problem(d; piece=512, ring_piece=512, Tc=Float32, Tf=Float64, diff=true, rounds=ring_rounds(d.dims.T), blocks=true)
+function Problem(d; piece=512, ring_piece=512, Tc=Float64, Tf=Float64, mixed=true, diff=true, rounds=ring_rounds(d.dims.T), blocks=true, sums=true)
     (; T, nx, mx, ns, m0, r) = d.dims; st = d.step; back = invperm(d.stores); nnz_ = length(st.Li); F, B, lists = passes(st; blocks); starts = block_starts(lists); tf, ff = tables(F, starts); tb, fb = tables(B, starts)
     isdiag = falses(nnz_); isdiag[st.Lp[1:nx]] .= true; code(from) = [f == ONE ? 0 : isdiag[f] ? -f : f for f in from]      # 0: the number 1, negative: 1 / L
     asm = [Tuple{Int,Float64}[] for _ in 1:nnz_]; for a in 1:m0; z = st.asm_ptr[a]; for i in st.Ap[a]:st.Ap[a+1]-1, p in i:st.Ap[a+1]-1; push!(asm[st.asm[z]], (a, st.Av[i] * st.Av[p])); z += 1; end; end
@@ -54,7 +54,7 @@ function Problem(d; piece=512, ring_piece=512, Tc=Float32, Tf=Float64, diff=true
     here(i) = i <= nx ? i : i <= nx + ns ? nx + back[i-nx] : nx + ns + back[i-nx-ns]; rows = (; d.rows.p, i=here.(d.rows.i), d.rows.v); At = transposed(rows, nx + 2ns); G = (; rows, cols=pick(At, 1:nx+ns), next=pick(At, nx+ns+1:nx+2ns))
     dims = (; T, nx, mx, ns, m0, r, ml=mx + 3ns, R.b, R.nb, R.n1, nr=length(R.who)); host = (; d.stores, back, gone=rounds.gone, keep=rounds.keep, rest=rounds.rest, G=d.g, d.zone, lists)
     vec_(x) = [reshape(x[1:nx*T], nx, T); permutedims(reshape(x[nx*T+1:end], T, ns))[d.stores, :]]; V = (; bc=vec_(d.bc), ref=vec_(d.ref))
-    return Problem(dims, gpu(S), gpu(M_), gpu(C), gpu(G), gpu(V), host, (; piece=min(piece, T), ring_piece, Tc, Tf, diff, d.tol, d.lag, d.most, c=1 + 1 / d.kap, d.kap, d.k))
+    return Problem(dims, gpu(S), gpu(M_), gpu(C), gpu(G), gpu(V), host, (; piece=min(piece, T), ring_piece, Tc, Tf, mixed, diff, sums, d.tol, d.lag, d.most, c=1 + 1 / d.kap, d.kap, d.k))
 end
 columns_of(A, n) = (l = [Int[] for _ in 1:n]; for a in 1:length(A.p)-1, p in A.p[a]:A.p[a+1]-1; push!(l[A.i[p]], a); end; l)
 "a vector of the CPU (coordinates step by step, then levels store by store) as (coordinate or store, step), and back"

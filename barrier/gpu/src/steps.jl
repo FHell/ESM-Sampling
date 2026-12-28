@@ -92,14 +92,14 @@ end
 end
 "v <- (L L')^-1 v; K: the factors along the lanes (Fv, Bv, W)"
 @inline solve_step!(v, S, K, t) = (run!(v, S.F, K.Fv, K.W, t); run!(v, S.B, K.Bv, K.W, t))
-"y <- (L L')^-1 y (both), or L^-1 y; n <= NL, L from place o of all"
+"y <- (L L')^-1 y (both), or L^-1 y; L (n, n) from place o of all"
 @inline function small!(y, all, o, n, both=true)
     l = Int(threadIdx().x)
-    @inbounds for k in 1:n; l == k && (y[k] /= all[o+(k-1)*n+k]); sync_threads(); k < l <= n && (y[l] -= all[o+(k-1)*n+l] * y[k]); sync_threads(); end
-    both && @inbounds for k in n:-1:1; l == k && (y[k] /= all[o+(k-1)*n+k]); sync_threads(); l < k && (y[l] -= all[o+(l-1)*n+k] * y[k]); sync_threads(); end
+    @inbounds for k in 1:n; l == 1 && (y[k] /= all[o+(k-1)*n+k]); sync_threads(); e = y[k]; @mine i k + 1 n NL (y[i] -= all[o+(k-1)*n+i] * e); sync_threads(); end
+    both && @inbounds for k in n:-1:1; l == 1 && (y[k] /= all[o+(k-1)*n+k]); sync_threads(); e = y[k]; @mine i k - 1 NL (y[i] -= all[o+(i-1)*n+k] * e); sync_threads(); end
 end
 
-# ---- capped limits (`Tiny` of barrier/src/cg.jl). Y: per step their number n, the place at of the first in the lists over all steps, lat in L; per limit a, step, Di = 1 / D, U (coordinate, limit), X (store, limit)
+# ---- capped limits (`Tiny` of barrier/src/cg.jl). Y: most: the largest number in a step; per step their number n, the place at of the first in the lists over all steps, lat in L; per limit a, step, Di = 1 / D, U (coordinate, limit), X (store, limit)
 function cap_list!(a, step, Di, w, wc, at, m0)
     t = Int(blockIdx().x); o = Int(at[t]); @inbounds for i in 1:m0; w[i, t] > wc[i, t] || continue; o += 1; a[o] = i; step[o] = t; Di[o] = 1 / (w[i, t] - wc[i, t]); end; return
 end
@@ -109,13 +109,13 @@ function cap_answers!(U, S, K, Y)
 end
 "L: factor of M = D^-1 + b U; X = L^-1 J, J = g_b - U'Gc; bad: pivots of M raised to 1e-14 of their diagonal"
 function cap_matrix!(L, X, bad, wm, S, M, Y)
-    l = Int(threadIdx().x); t = Int(blockIdx().x); n = Int(Y.n[t]); n == 0 && return; o = Int(Y.at[t]); ol = Int(Y.lat[t]); no = M.on; ns = size(X, 1); u = shared(no, 0); d = shared(NL, no); lost = 0
+    l = Int(threadIdx().x); t = Int(blockIdx().x); n = Int(Y.n[t]); n == 0 && return; o = Int(Y.at[t]); ol = Int(Y.lat[t]); no = M.on; ns = size(X, 1); u = shared(no, 0); d = shared(Y.most, no); lost = 0
     @inbounds begin
         times(i, k) = (s = 0.0; for p in S.A.p[Y.a[o+i]]:S.A.p[Y.a[o+i]+1]-1; s = muladd(S.A.v[p], Y.U[S.A.i[p], o+k], s); end; s)
-        @mine z n * n NL begin; k = (z - 1) ÷ n + 1; i = z - (k - 1) * n; L[ol+z] = i < k ? 0.0 : (times(i, k) + times(k, i)) / 2 + (i == k ? Y.Di[o+k] : 0.0); end; sync_threads(); l <= n && (d[l] = L[ol+(l-1)*n+l]); sync_threads()
+        @mine z n * n NL begin; k = (z - 1) ÷ n + 1; i = z - (k - 1) * n; L[ol+z] = i < k ? 0.0 : (times(i, k) + times(k, i)) / 2 + (i == k ? Y.Di[o+k] : 0.0); end; sync_threads(); @mine i n NL (d[i] = L[ol+(i-1)*n+i]); sync_threads()
         for k in 1:n
-            if l == 1; p = L[ol+(k-1)*n+k]; p > 1e-14 * d[k] || (lost += 1; p = 1e-14 * d[k]); L[ol+(k-1)*n+k] = CUDA.sqrt(p); end; sync_threads(); k < l <= n && (L[ol+(k-1)*n+l] /= L[ol+(k-1)*n+k]); sync_threads()
-            k < l <= n && for j in k+1:l; L[ol+(j-1)*n+l] -= L[ol+(k-1)*n+l] * L[ol+(k-1)*n+j]; end; sync_threads()
+            if l == 1; p = L[ol+(k-1)*n+k]; p > 1e-14 * d[k] || (lost += 1; p = 1e-14 * d[k]); L[ol+(k-1)*n+k] = CUDA.sqrt(p); end; sync_threads(); @mine i k + 1 n NL (L[ol+(k-1)*n+i] /= L[ol+(k-1)*n+k]); sync_threads()
+            @mine i k + 1 n NL (for j in k+1:i; L[ol+(j-1)*n+i] -= L[ol+(k-1)*n+i] * L[ol+(k-1)*n+j]; end); sync_threads()
         end
         for i in 1:n
             @mine k no NL begin; s = 0.0; for p in M.con.p[k]:M.con.p[k+1]-1; s = muladd(M.con.v[p], Y.U[M.con.i[p], o+i], s); end; u[k] = -wm[k, t] * s; end; sync_threads(); @mine q ns NL (X[q, o+i] = row(M.q, q, u)); sync_threads(); add_row!(X, S.users, Y.a[o+i], 1.0, o + i)
@@ -132,7 +132,7 @@ end
 # ---- the parts of an iteration
 "z = H^-1 R on the steps' coordinates, c = G'W A z (what the levels feel of it)"
 function first_kernel!(z, c, R, wm, S, M, K, Y)
-    l = Int(threadIdx().x); t = Int(blockIdx().x); nx, no, ns = S.nx, M.on, size(c, 1); nv = nx + NL + 1; v = shared(nv, 0); u = shared(no, nv); buf = shared(NL, nv + no); y = shared(NL, nv + no + NL); e = shared(NL, nv + no + 2NL)
+    l = Int(threadIdx().x); t = Int(blockIdx().x); nx, no, ns = S.nx, M.on, size(c, 1); nv = nx + NL + 1; v = shared(nv, 0); u = shared(no, nv); buf = shared(NL, nv + no); y = shared(Y.most, nv + no + NL); e = shared(Y.most, nv + no + NL + Y.most)
     @inbounds begin
         @mine i nv NL (v[i] = i <= nx ? R[i, t] : 0.0); sync_threads(); n = Int(Y.n[t]); o = Int(Y.at[t]); ol = Int(Y.lat[t])
         if n > 0
@@ -142,7 +142,7 @@ function first_kernel!(z, c, R, wm, S, M, K, Y)
         solve_step!(v, S, K, t); @mine a no NL (u[a] = wm[a, t] * row(M.con, a, v)); sync_threads(); @mine q ns NL (c[q, t] = row(M.q, q, u)); sync_threads()
         if n > 0
             for j in 1:n; add_row!(c, S.users, Y.a[o+j], y[j], t); end
-            l <= n && (e[l] = Y.Di[o+l] * y[l] - row(S.A, Y.a[o+l], v)); sync_threads(); small!(e, Y.L, ol, n); @mine i nx NL begin; s = 0.0; for j in 1:n; s = muladd(Y.U[i, o+j], e[j], s); end; v[i] += s; end; sync_threads()
+            @mine j n NL (e[j] = Y.Di[o+j] * y[j] - row(S.A, Y.a[o+j], v)); sync_threads(); small!(e, Y.L, ol, n); @mine i nx NL begin; s = 0.0; for j in 1:n; s = muladd(Y.U[i, o+j], e[j], s); end; v[i] += s; end; sync_threads()
         end
         @mine i nx NL (z[i, t] = v[i])
     end
@@ -150,7 +150,7 @@ function first_kernel!(z, c, R, wm, S, M, K, Y)
 end
 "h = F_t (y_t - y_(t+1)): the limits' changes, the step's answer to their forces, what is left of the changes, its forces on the stores. own: a store's energy at limits that it alone changes, and its wall"
 function stiffness_kernel!(h, y, wm, own, S, M, K, Y)
-    l = Int(threadIdx().x); t = Int(blockIdx().x); t2 = after(t, size(y, 2)); nx, no, ns = S.nx, M.on, size(y, 1); nv = max(nx + NL + 1, ns); v = shared(nv, 0); u = shared(no, nv); buf = shared(NL, nv + no); e = shared(NL, nv + no + NL)
+    l = Int(threadIdx().x); t = Int(blockIdx().x); t2 = after(t, size(y, 2)); nx, no, ns = S.nx, M.on, size(y, 1); nv = max(nx + NL + 1, ns); v = shared(nv, 0); u = shared(no, nv); buf = shared(NL, nv + no); e = shared(Y.most, nv + no + NL)
     @inbounds begin
         @mine q ns NL (v[q] = y[q, t] - y[q, t2]); sync_threads(); @mine a no NL (u[a] = row(M.son, a, v)); n = Int(Y.n[t]); o = Int(Y.at[t])
         for j in 1:n; s = 0.0; @mine q ns NL (s = muladd(Y.X[q, o+j], v[q], s)); s = lane_sum(s, buf); l == 1 && (e[j] = s); end; sync_threads()
@@ -162,12 +162,12 @@ function stiffness_kernel!(h, y, wm, own, S, M, K, Y)
 end
 "z <- z - (the steps' answer to the levels y)"
 function last_kernel!(z, y, wm, S, M, K, Y)
-    l = Int(threadIdx().x); t = Int(blockIdx().x); t2 = after(t, size(y, 2)); nx, no, ns = S.nx, M.on, size(y, 1); nv = max(nx + NL + 1, ns); v = shared(nv, 0); u = shared(no, nv); e = shared(NL, nv + no)
+    l = Int(threadIdx().x); t = Int(blockIdx().x); t2 = after(t, size(y, 2)); nx, no, ns = S.nx, M.on, size(y, 1); nv = max(nx + NL + 1, ns); v = shared(nv, 0); u = shared(no, nv); e = shared(Y.most, nv + no)
     @inbounds begin
-        @mine q ns NL (v[q] = y[q, t] - y[q, t2]); sync_threads(); @mine a no NL (u[a] = wm[a, t] * row(M.son, a, v)); n = Int(Y.n[t]); o = Int(Y.at[t]); l <= n && (e[l] = row(S.users, Y.a[o+l], v)); sync_threads()
+        @mine q ns NL (v[q] = y[q, t] - y[q, t2]); sync_threads(); @mine a no NL (u[a] = wm[a, t] * row(M.son, a, v)); n = Int(Y.n[t]); o = Int(Y.at[t]); @mine j n NL (e[j] = row(S.users, Y.a[o+j], v)); sync_threads()
         @mine i nx + NL + 1 NL (v[i] = i <= nx ? row(M.col, i, u) : 0.0); sync_threads(); solve_step!(v, S, K, t)
         if n > 0
-            l <= n && (e[l] -= row(S.A, Y.a[o+l], v)); sync_threads(); small!(e, Y.L, Int(Y.lat[t]), n)
+            @mine j n NL (e[j] -= row(S.A, Y.a[o+j], v)); sync_threads(); small!(e, Y.L, Int(Y.lat[t]), n)
         end
         @mine i nx NL begin; s = v[i]; for j in 1:n; s = muladd(Y.U[i, o+j], e[j], s); end; z[i, t] -= s; end
     end
@@ -175,14 +175,27 @@ function last_kernel!(z, y, wm, S, M, K, Y)
 end
 "row a of the products with the limits times the vector f of a step; coordinates after nx + ns: the levels at the end of the step"
 @inline row_at(M, a, f, t, t2, n, ns) = (s = 0.0; @inbounds for p in M.p[a]:M.p[a+1]-1; i = Int(M.i[p]); s = muladd(M.v[p], i <= n ? f[i, t] : f[i-ns, t2], s); end; s)
+"s + v y, every operation rounded by itself (the compiler fuses them otherwise): at rooms near the round-off of A x every bit counts, and these are the CPU's bits"
+@inline dot_on(s, v, y) = CUDA.add_rn(s, CUDA.mul_rn(v, y))
+"row a of the grid's limits times x at step t, from s on, in the CPU's order"
+@inline plain(M, a, x, t, t2, n, ns, s) = (@inbounds for p in M.p[a]:M.p[a+1]-1; i = Int(M.i[p]); s = dot_on(s, M.v[p], i <= n ? x[i, t] : x[i-ns, t2]); end; s)
+"""
+U = A f + 2 a0 and the force e = g (b - c g U), g = sqrt(w), of one limit, from f itself. The only place where they are made: the residual (`fresh!`) and the test of the round (`test_kernel!`) take them from here.
+"""
+@inline function force_of(f, w, b, a0, G, c, nx, ns, mx, a, t, t2)
+    k = (a - mx - 1) ÷ ns; q = a - mx - k * ns; @inbounds u = a <= mx ? plain(G.rows, a, f, t, t2, nx + ns, ns, 0.0) : k == 0 ? f[nx+q, t] : k == 1 ? -f[nx+q, t] : f[nx+q, t2] - f[nx+q, t]
+    U = u + 2far_off(a0, a, t); g = CUDA.sqrt(@inbounds w[a, t]); return U, g * (side(b, w, a, t) - c * g * U)
+end
 """
 The residual R = A'e - 2 beta c, e = g (b - c g U), U = A f + 2 a0, g = sqrt(w), from f itself, for the steps o + 1, ...: first the forces of their limits, e (limit, place), then R from them; e holds a piece of the year, nothing over the limits is kept.
 up: what a step gives the levels at its end (`residual_ends!` adds it).
 """
 function forces_kernel!(e, f, w, b, a0, G, c, nx, ns, mx, o)
     a = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); t = o + s_; t2 = after(t, size(f, 2)); a <= size(e, 1) || return
-    @inbounds begin; k = (a - mx - 1) ÷ ns; q = a - mx - k * ns; u = a <= mx ? row_at(G.rows, a, f, t, t2, nx + ns, ns) : k == 0 ? f[nx+q, t] : k == 1 ? -f[nx+q, t] : f[nx+q, t2] - f[nx+q, t]; e[a, s_] = muladd(-c * w[a, t], u + 2a0[a, t], CUDA.sqrt(w[a, t]) * b[a, t]); end; return
+    @inbounds e[a, s_] = w[a, t] == 0 ? 0.0 : force_of(f, w, b, a0, G, c, nx, ns, mx, a, t, t2)[2]; return
 end
+@inline side(b::AbstractMatrix, w, a, t) = @inbounds b[a, t]          # b and a0 as arrays, or made where they are used (round.jl)
+@inline far_off(a0::AbstractMatrix, a, t) = @inbounds a0[a, t]
 function residual_kernel!(R, up, e, bc, G, nx, ns, mx, o)
     i = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); t = o + s_; i <= nx + ns || return; sum_(M, j) = (local r_ = 0.0; for p in M.p[j]:M.p[j+1]-1; r_ = muladd(M.v[p], e[M.i[p], s_], r_); end; r_)
     @inbounds begin; s = sum_(G.cols, i) - 2bc[i, t]; if i > nx; q = i - nx; x = e[mx+2ns+q, s_]; s += e[mx+q, s_] - e[mx+ns+q, s_] - x; up[q, t] = sum_(G.next, q) + x; end; R[i, t] = s; end; return

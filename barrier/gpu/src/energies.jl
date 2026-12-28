@@ -35,17 +35,28 @@ function singles_kernel!(H1, U, steps, o)
     c = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); @inbounds if c <= size(H1, 1); s = 0.0; for k in axes(U, 2); s = muladd(U[o+c, k, s_], U[o+c, k, s_], s); end; H1[c, steps[s_]] = s; end; return
 end
 "after the products: nothing between blocks that share a bin, the stores' own energies on the diagonal; own2: the whole energy of every store alone"
-function bins_kernel!(H, own2, own, who, part)
-    b = size(H, 1); x = Int(threadIdx().x); i = (x - 1) % b + 1; j = (x - 1) ÷ b + 1; k = Int(blockIdx().x); t = Int(blockIdx().y); @inbounds if j <= b; ri = (k - 1) * b + i; rj = (k - 1) * b + j; e = part[ri] == part[rj] && who[ri] > 0 ? H[i, j, k, t] : 0.0; if i == j && who[ri] > 0; q = who[ri]; e += own[q, t]; own2[q, t] = e; end; H[i, j, k, t] = e; end; return
+function bins_kernel!(H, own2, own, who, part, o)      # o: steps before the first
+    b = size(H, 1); x = Int(threadIdx().x); i = (x - 1) % b + 1; j = (x - 1) ÷ b + 1; k = Int(blockIdx().x); t = o + Int(blockIdx().y); @inbounds if j <= b; ri = (k - 1) * b + i; rj = (k - 1) * b + j; e = part[ri] == part[rj] && who[ri] > 0 ? H[i, j, k, t] : 0.0; if i == j && who[ri] > 0; q = who[ri]; e += own[q, t]; own2[q, t] = e; end; H[i, j, k, t] = e; end; return
 end
-function singles_own!(H1, own2, own, who, o); c = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; t = Int(blockIdx().y); @inbounds if c <= size(H1, 1); q = who[o+c]; e = H1[c, t] + own[q, t]; H1[c, t] = e; own2[q, t] = e; end; return; end
+function singles_own!(H1, own2, own, who, o, o2); c = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; t = o2 + Int(blockIdx().y); @inbounds if c <= size(H1, 1); q = who[o+c]; e = H1[c, t] + own[q, t]; H1[c, t] = e; own2[q, t] = e; end; return; end
 "own <- energy of a store at limits that it alone changes, and its wall"
 function own_kernel!(own, w, alone, o); q = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; t = Int(blockIdx().y); @inbounds if q <= size(own, 1); s = w[o+q, t]; for p in alone.p[q]:alone.p[q+1]-1; s = muladd(w[alone.i[p], t], alone.v[p], s); end; own[q, t] = s; end; return; end
 
-"Z <- 1 / (F_ii(t) + F_ii(t-1) + Lambda_i(t)), the largest of a label and step 1. One lane per label"
-function weights_kernel!(Z, own2, lam, labels)
-    j = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; t = Int(blockIdx().y); t0 = before(t, size(Z, 2)); 2j <= length(labels.p) - 1 || return
+"Z <- 1 / (F_ii(t) + F_ii(t-1) + Lambda_i(t)), the largest of a label and step 1. One lane per label; o: steps before the first"
+function weights_kernel!(Z, own2, lam, labels, o)
+    j = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; t = o + Int(blockIdx().y); t0 = before(t, size(Z, 2)); 2j <= length(labels.p) - 1 || return
     @inbounds begin; top = 0.0; for p in labels.p[j]:labels.p[j+1]-1; q = labels.i[p]; z = 1 / (own2[q, t] + own2[q, t0] + lam[q, t]); Z[q, t] = z; top = max(top, z); end; for p in labels.p[j]:labels.p[j+1]-1; Z[labels.i[p], t] /= top; end; end; return
+end
+"""
+What the steps leave of the changes that the coarse vectors ask for, C (columns 1:r Z_t, r+1:2r Z_t - Z_(t+1); row; place), from the stores' answers U of the same steps (`answers_kernel!`): the changes of the limits are added up over the stores of a label, and the energies are
+made of the sums. Not the same as adding up energies between stores: at stiff exchanges those cancel. o: steps before the first of C, o2: places before it in U.
+"""
+function label_sums!(C, U, Z, labels, slot, o, o2, ::Val{H}) where H
+    x_ = Int(threadIdx().x); n = Int(blockDim().x); s_ = Int(blockIdx().y); t = o + s_; t2 = after(t, size(Z, 2)); r = size(C, 1) ÷ 2; nr = size(U, 1); w = CuDynamicSharedArray(Float64, H ? nr : 1)
+    @inbounds for k in Int(blockIdx().x):Int(gridDim().x):size(C, 2)
+        if H; sync_threads(); for i in x_:n:nr; w[i] = U[i, k, o2+s_]; end; sync_threads(); end
+        for j in x_:n:r; x = y = 0.0; for p in labels.p[j]:labels.p[j+1]-1; q = labels.i[p]; e = H ? w[slot[q]] : U[slot[q], k, o2+s_]; z = Z[q, t]; x = muladd(z, e, x); y = muladd(z - Z[q, t2], e, y); end; C[j, k, s_] = x; C[r+j, k, s_] = y; end
+    end; return
 end
 "per label and step: the stores' own level limits, sum lam Z^2"
 function label_own!(g, Z, lam, labels); j = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; t = Int(blockIdx().y); @inbounds if j <= size(g, 1); s = 0.0; for p in labels.p[j]:labels.p[j+1]-1; q = labels.i[p]; s = muladd(lam[q, t], Z[q, t]^2, s); end; g[j, t] = s; end; return; end

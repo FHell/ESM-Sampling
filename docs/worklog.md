@@ -13,6 +13,9 @@ concrete next steps. Update it at the end of every work session.
 - H82b stopped without arriving, its capacities taken for tests; H87: first state at 1 730 nodes × 3 h.
 - E80, first pairs: no round lost, 0.50 to 0.85 of the time, but 9.1 % more iterations at 40 nodes hourly: not the default yet.
 - E81, G1 (`barrier/gpu/`): set-up and solve of a round on one H100 in 1.01 s; own kernels for the steps, cuDSS measured at full size (gpu_sampler.md).
+- E81, G2: the whole round on the card, 1.1 s at 256 nodes × 3 h, 0.44 s at 40 nodes hourly; same decisions as the CPU from the same numbers.
+- H87 ended after the 200 steps allowed for the plain centre; H87b with 600 and progress in the log.
+- E80: only the coarse chain in single precision broke rounds at 40 nodes hourly (theory session); in double the solve holds.
 
 ## 2026-12-27 (login01): hourly steps
 - H71: 40 nodes × 8 760 hours mixes from two starts; 1.28 ± 0.12 times the rounds of daily steps. X39 start A (256 nodes × 3 h, 64 zones) done in 8.4 h without a lost round; start B running.

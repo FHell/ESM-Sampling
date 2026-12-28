@@ -1,5 +1,5 @@
 # The GPU against the CPU, part by part and as a whole, from one exported state (scripts/export.jl); every part is fed with the CPU's numbers where it can be.
-#   run.sh 4 test/check.jl FILE [piece=512] [ring_piece=512] [Tc=Float32] [Tf=Float64] [diff=true] [parts=1] (parts of the ring that are eliminated by themselves)
+#   run.sh 4 test/check.jl FILE [piece=512] [ring_piece=512] [Tc=Float64] [Tf=Float64] [mixed=true] [diff=true] [parts=1] (parts of the ring that are eliminated by themselves)
 # Deterministic; tolerances: what round-off and the capped limits do (docs/barrier_test.md, E79: stores differ by up to 1e-3 in steps with small pivots, where the CPU is off, too), the whole by the solver's own tolerance.
 include("../src/BarrierGPU.jl"); using .BarrierGPU, CUDA, LinearAlgebra, Serialization, Printf, Statistics, Test; const BG = BarrierGPU
 "difference per step in units of the largest number of the step; prints, and returns median and largest"
@@ -9,7 +9,7 @@ function compare(name, X, Y; scale=nothing)
 end
 function main(a)
     o = Dict(split(z, "="; limit=2) for z in a[2:end]); int(k, v) = parse(Int, get(o, k, v)); F(k, v) = Dict("Float64" => Float64, "Float32" => Float32)[get(o, k, v)]; d = deserialize(a[1]); r_ = d.parts; c = d.cpu; (; T, nx, ns, m0, r) = d.dims
-    println(CUDA.name(CUDA.device()), " on ", gethostname(), "; ", basename(a[1])); P = BG.Problem(d; piece=int("piece", "512"), ring_piece=int("ring_piece", "512"), Tc=F("Tc", "Float32"), Tf=F("Tf", "Float64"), diff=get(o, "diff", "true") == "true", rounds=BG.ring_rounds(T; parts=int("parts", "1")))
+    println(CUDA.name(CUDA.device()), " on ", gethostname(), "; ", basename(a[1])); P = BG.Problem(d; piece=int("piece", "512"), ring_piece=int("ring_piece", "512"), Tc=F("Tc", "Float64"), Tf=F("Tf", "Float64"), mixed=get(o, "mixed", "true") == "true", diff=get(o, "diff", "true") == "true", rounds=BG.ring_rounds(T; parts=int("parts", "1")))
     S = BG.Solver(P); st = BG.round_state(P, d); println("merged rows $(P.M.n) of $m0, $(P.M.on) shared with stores; blocks of the solves $(length.(P.host.lists)); $(P.S.F.n) and $(P.S.B.n) passes; rounds of the chains $(length(P.host.gone))")
     @testset "$(basename(a[1]))" begin
         BG.factor_steps!(S, st.w); n = S.notes[:capped]; println(n); L = Array(S.L); wc = Array(S.wc); nc = [count(>(0), Array(S.info)[2, t]) for t in 1:T]; @test n.steps == length(r_.tiny)
@@ -25,7 +25,7 @@ function main(a)
         left(answer, R, b_, y_) = (answer(y, lv(R)); sqrt(abs(sum(Array(y) .* R)) / sum(b_ .* y_))); by_ring(y, b) = BG.block_answers!(S, y, b); BG.block_answers!(S, y, lv(r_.b)); Y = Array(y); e = left(by_ring, r_.b .- by_blocks(Y), r_.b, Y); ec = left(by_ring, r_.b .- by_blocks(r_.by), r_.b, Y)
         @printf("answer of the blocks, error left: %.1e (the CPU's %.1e); apart, stores by their stiffness %.1e\n", e, ec, nl(Y, r_.by)); @test e < 1e-6
         by_coarse(y, b) = BG.coarse_answer!(S, y, b, nothing); by_coarse(y, lv(r_.b)); Y = Array(y); w_ = similar(y); through_S(X) = (BG.stiffness!(S, h_, lv(X)); BG.levels_(BG.apply_S!, S, w_, lv(X), h_, S.lam); Array(w_)); e = left(by_coarse, r_.b .- through_S(Y), r_.b, Y); ec = left(by_coarse, r_.b .- through_S(r_.bw), r_.b, Y)
-        @printf("answer of the coarse chain, error left: %.1e (the CPU's %.1e); apart %.1e\n", e, ec, nl(Y, r_.bw)); @test e < (P.opts.Tc == Float32 ? ec : 1e-4)      # in single: round-off, which the solver only has to stand; no worse than the CPU's
+        @printf("answer of the coarse chain, error left: %.1e (the CPU's %.1e); apart %.1e\n", e, ec, nl(Y, r_.bw)); @test e < (P.opts.Tc == Float32 || P.opts.mixed ? ec : 1e-4)      # in single: round-off, which the solver only has to stand; no worse than the CPU's
         S.v.f .= CuArray(BG.to_here(P, r_.f0)); BG.fresh!(S, st); R = BG.to_here(P, r_.R); g = Array(S.v.R); @printf("residual, as a whole: %.1e\n", norm(g .- R) / norm(R)); @test norm(g .- R) / norm(R) < 1e-9
         R_ = CuArray(R); BG.steps_first!(S, z, R_); m, _ = compare("H^-1 R", Array(z)[1:nx, :], BG.to_here(P, r_.x)[1:nx, :]); @test m < 1e-6; m, _ = compare("G'H^-1 R", Array(S.v.c), r_.c1); @test m < 1e-6
         for (name, q, start) in (("start", r_.z0, true), ("preconditioner", r_.z1, false)); BG.precondition!(S, z, R_; start); Y = BG.to_here(P, q); a_, b_ = sum(Array(z) .* R), sum(Y .* R); @printf("%s: z.R relative difference %.1e\n", name, a_ / b_ - 1); @test abs(a_ / b_ - 1) < 1e-4; end

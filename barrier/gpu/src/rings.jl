@@ -107,28 +107,37 @@ function ring_rest!(V::CuDeviceMatrix{T}, A, k) where T
     i = Int(threadIdx().x); b = A.b; m = b * A.nb; z = shared(T, m + A.n1, 0)
     @inbounds begin; z[i] = V[i, k]; sync_threads(); if i <= m; r = (i - 1) ÷ b; j = i - r * b; s = zero(T); for c in 1:b; s = muladd(A.H[c, j, r+1, k], z[r*b+c], s); end; V[i, k] = s; else; V[i, k] = A.H1[i-m, k] * z[i]; end; end; return
 end
+"row and team (from 0) of a lane in one of G teams: the teams share the columns of the matrices"
+@inline team(n, ::Val{G}) where G = (l = Int(threadIdx().x); G == 1 ? (l, 0) : ((l - 1) % n + 1, (l - 1) ÷ n))
+"teams in blocks of n rows: as many as the registers allow"
+teams(n) = clamp(768 ÷ n, 1, 4)
 """
 The difference form (theory/33 par. 33.4). With row sums a step p that goes has c_p = A_l c_l + A_r c_r + H^-1 f_p, A_l + A_r + A_g = 1, A_g = H^-1 g_p. Every row takes the level of the neighbour it is tied to more stiffly (`left`: S = 1) and a small change:
 c_p = u + B (c_l - c_r) - A_g u + H^-1 f_p, u = S c_l + (1 - S) c_r, B = A_l (1 - S) - A_r S. Rounded matrices then cost digits of the differences only, so they may be single while the vectors are double. Down: the transpose of the same map.
 P, Q <- what the steps that go leave to the one before and to the one after them
 """
-function diff_down!(V::CuDeviceMatrix{T}, P, Q, left, A, list) where T
-    i = Int(threadIdx().x); b = A.b; m = b * A.nb; x = shared(T, m + A.n1, 0)
+function diff_down!(V::CuDeviceMatrix{T}, P, Q, left, A, list, ::Val{G}) where {T,G}
+    b = A.b; m = b * A.nb; n = m + A.n1; i, o = team(n, Val(G)); x = shared(T, n, 0); a = shared(T, n * G, n); d = shared(T, n * G, n + n * G)
     @inbounds begin
-        p = Int(list[1, blockIdx().x]); e = x[i] = V[i, p]; sync_threads()
-        if i <= m; r = (i - 1) ÷ b; j = i - r * b; s = zero(T); for c in 1:b; s = muladd(T(A.E[c, j, r+1, p]), x[r*b+c], s); e = muladd(-T(A.F[c, j, r+1, p]), x[r*b+c], e); end; l = left[i, p]; P[i, p] = l ? s + e : s; Q[i, p] = l ? -s : e - s
+        p = Int(list[1, blockIdx().x]); e = V[i, p]; o == 0 ? (x[i] = e) : (e = zero(T)); sync_threads(); s = zero(T)
+        if i <= m; r = (i - 1) ÷ b; j = i - r * b; c = 1 + o; while c <= b; s = muladd(T(A.E[c, j, r+1, p]), x[r*b+c], s); e = muladd(-T(A.F[c, j, r+1, p]), x[r*b+c], e); c += G; end; end
+        if G > 1; a[i+o*n] = s; d[i+o*n] = e; sync_threads(); o == 0 && for q in 1:G-1; s += a[i+q*n]; e += d[i+q*n]; end; end
+        if o != 0; elseif i <= m; l = left[i, p]; P[i, p] = l ? s + e : s; Q[i, p] = l ? -s : e - s
         else; P[i, p] = A.F1[i-m, p] * e; Q[i, p] = A.E1[i-m, p] * e; end
     end
     return
 end
 function diff_keep!(V, P, Q, list); i = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; q = Int(blockIdx().y); @inbounds if i <= size(V, 1); k, p, r = Int(list[1, q]), Int(list[2, q]), Int(list[3, q]); s = V[i, k]; p > 0 && (s += Q[i, p]); r > 0 && (s += P[i, r]); V[i, k] = s; end; return; end
-function diff_up!(V::CuDeviceMatrix{T}, left, A, list) where T
-    i = Int(threadIdx().x); b = A.b; m = b * A.nb; n = m + A.n1; d = shared(T, n, 0); u = shared(T, n, n); z = shared(T, n, 2n)
+function diff_up!(V::CuDeviceMatrix{T}, left, A, list, ::Val{G}) where {T,G}
+    b = A.b; m = b * A.nb; n = m + A.n1; i, o = team(n, Val(G)); d = shared(T, n, 0); u = shared(T, n, n); z = shared(T, n, 2n); a = shared(T, n * G, 3n)
     @inbounds begin
         B = blockIdx().x; k = Int(list[1, B]); x, y, f = V[i, Int(list[2, B])], V[i, Int(list[3, B])], V[i, k]
-        if i <= m; r = (i - 1) ÷ b; j = i - r * b; d[i] = x - y; v = u[i] = left[i, k] ? x : y; z[i] = f; sync_threads(); s = zero(T)
-            for c in 1:b; s = muladd(T(A.E[j, c, r+1, k]), d[r*b+c], s); end; for c in 1:b; s = muladd(-T(A.F[j, c, r+1, k]), u[r*b+c], s); end; for c in 1:b; s = muladd(T(A.H[c, j, r+1, k]), z[r*b+c], s); end; V[i, k] = v + s
-        else; sync_threads(); V[i, k] = A.F1[i-m, k] * x + A.E1[i-m, k] * y + A.H1[i-m, k] * f; end
+        v = left[i, k] ? x : y; if i <= m && o == 0; d[i] = x - y; u[i] = v; z[i] = f; end; sync_threads(); s = zero(T)      # one barrier for all lanes: a barrier in each branch hangs where a warp is split between them
+        if i <= m; r = (i - 1) ÷ b; j = i - r * b
+            c = 1 + o; while c <= b; s = muladd(T(A.E[j, c, r+1, k]), d[r*b+c], s); c += G; end; c = 1 + o; while c <= b; s = muladd(-T(A.F[j, c, r+1, k]), u[r*b+c], s); c += G; end; c = 1 + o; while c <= b; s = muladd(T(A.H[c, j, r+1, k]), z[r*b+c], s); c += G; end; end
+        if G > 1; a[i+o*n] = s; sync_threads(); o == 0 && for q in 1:G-1; s += a[i+q*n]; end; end
+        if o != 0; elseif i <= m; V[i, k] = v + s
+        else; V[i, k] = A.F1[i-m, k] * x + A.E1[i-m, k] * y + A.H1[i-m, k] * f; end
     end
     return
 end
@@ -139,8 +148,8 @@ function solve!(R::Ring{F,N}) where {F,N}
     if R.lists === nothing
         n = b * R.nb + R.n1; A = (; b, R.nb, R.n1, R.H, R.E, R.F, R.H1, R.E1, R.F1)
         if !isempty(R.left)
-            for (g, k) in zip(R.gone, R.keep); @cuda threads=n blocks=size(g, 2) shmem=8n diff_down!(R.V, R.P, R.Q, R.left, A, g); @cuda threads=NL blocks=(cld(n, NL), size(k, 2)) diff_keep!(R.V, R.P, R.Q, k); end; @cuda threads=n shmem=8n ring_rest!(R.V, A, rest)
-            for g in Iterators.reverse(R.gone); @cuda threads=n blocks=size(g, 2) shmem=24n diff_up!(R.V, R.left, A, g); end; return R.V
+            t = teams(n); for (g, k) in zip(R.gone, R.keep); @cuda threads=n*t blocks=size(g, 2) shmem=8n*(1+2t) diff_down!(R.V, R.P, R.Q, R.left, A, g, Val(t)); @cuda threads=NL blocks=(cld(n, NL), size(k, 2)) diff_keep!(R.V, R.P, R.Q, k); end; @cuda threads=n shmem=8n ring_rest!(R.V, A, rest)
+            for g in Iterators.reverse(R.gone); @cuda threads=n*t blocks=size(g, 2) shmem=8n*(3+t) diff_up!(R.V, R.left, A, g, Val(t)); end; return R.V
         end
         for k in R.keep; @cuda threads=n blocks=size(k, 2) shmem=16n ring_down!(R.V, A, k); end; @cuda threads=n shmem=8n ring_rest!(R.V, A, rest)
         for g in Iterators.reverse(R.gone); @cuda threads=n blocks=size(g, 2) shmem=24n ring_up!(R.V, A, g); end; return R.V
