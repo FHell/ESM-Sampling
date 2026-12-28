@@ -70,6 +70,7 @@ The other files are working notes, not a description of the system; where they a
   move_scaling.md) and campaign H15 (experiment E34, 2026-11-18).
 - [move_ladder.md](move_ladder.md): the move ladder (E48): test systems from flat slots to the real dispatch at fixed
   weather, the tilt moves, their theory, predictions and results.
+- [gpu_sampler.md](gpu_sampler.md): plan for the sampler of the Gaussian rounds on a GPU (E81): choices, stages with pass marks, memory.
 - [barrier_test.md](barrier_test.md): test of a dispatch density that vanishes at the limits (E51): method, rules stated
   before the data, results.
 - [st_hierarchy.md](st_hierarchy.md): a space–time transport hierarchy of moves (cells of the

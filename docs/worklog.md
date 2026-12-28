@@ -7,7 +7,7 @@ concrete next steps. Update it at the end of every work session.
 
 ## 2026-12-28 (login01): capacity steps at 256 nodes, first GPU test
 - H86 (capacity steps at 256 nodes) runs calmly after two false starts (H84, H85: widths from the model law far too large for units that earn nothing).
-- E79: one solver iteration on an H100 is 7.9 (libraries only) to 9.0 times as fast as on 32 cores (`gpu_trial/`, barrier_test.md). To do, only if the user agrees: set-up on the GPU, a full round.
+- E79: one solver iteration on an H100 is 7.9 (libraries only) to 9.0 times as fast as on 32 cores (`gpu_trial/`, barrier_test.md). The user approved the full GPU work the same day: plan in gpu_sampler.md (E81).
 
 ## 2026-12-27 (login01): hourly steps
 - H71: 40 nodes × 8 760 hours mixes from two starts; 1.28 ± 0.12 times the rounds of daily steps. X39 start A (256 nodes × 3 h, 64 zones) done in 8.4 h without a lost round; start B running.
