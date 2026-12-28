@@ -33,6 +33,7 @@
 - *"I accept the modified density."* (superseded by the line above) Before it was known that $b=2$ on every level limit pins the stores (11 §11.2); the recommendation of $2/T$ on level limits that followed has failed in E51 (11 §11.4, Outcome).
 - The test **E51** ([../docs/barrier_test.md](../docs/barrier_test.md)) shall also run the new method with the present density ($b=0$), on the small systems and at 40 nodes ("I think yes", 2026-12-23).
 - *"PyPSA with capacity optimisation is not possible at the largest sizes using sota generic solvers like Gurobi. Our work might well produce a novel custom optimizer that will enable solving PyPSA."* (2026-12-24) So write "generic solvers", and treat the optimiser as a wanted outcome (P7 in the ledger, note 16).
+- Scope since 2026-12-28 (decided with the measuring session, docs/system/roadmap.md, "Scope"): electricity only until a full-resolution hourly system has been sampled. No theory on other sectors for now.
 - Theory first: few numerical checks, small and deterministic; nothing on the real model without asking.
 
 ## 3. How firm the results are

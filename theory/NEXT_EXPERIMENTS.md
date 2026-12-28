@@ -1288,7 +1288,7 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 **When to doubt the whole ladder:** if X25 shows rounds growing with coldness, or X29 a growth above 4. Then the first thing is the slowest score and the place where it sits, as for the pumped stores, not a larger machine.
 
 ### X49. Is it only the larger error? HiGHS allowed the same one
-*28 December, 19:25, written before the runs. Question of the project owner: HiGHS fails at sizes where our capacity solver arrives; if the advantage is only that we accept a larger error, could HiGHS do that too?*
+*28 December, about 19:22, written before the runs. Question of the project owner: HiGHS fails at sizes where our capacity solver arrives; if the advantage is only that we accept a larger error, could HiGHS do that too?*
 
 **What the old records say.** The failed runs of H2 were silent, and each was two attempts: HiGHS's interior-point method ended with `OTHER_ERROR`, then a fallback (IPX without presolve) ran into its limit of 240 000 s. The time beyond that limit is what the first attempt took at most: 3.3 to 3.8 h at 40 nodes hourly (four years), 7.9 h at 256 nodes × 6 h. A comment in `src/lp.jl` calls this error a failed check "at a near-optimal point"; how near is not recorded. So "70 hours without an answer" says little about HiGHS.
 
