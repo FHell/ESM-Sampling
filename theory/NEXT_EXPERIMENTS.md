@@ -1228,6 +1228,12 @@ No answer was lost, in 210 and 208 rounds two were judged differently from today
 
 *Where the growth sits:* the prices fulfil the equations to a few per cent after 10 to 20 steps at every size. The rest is the way of the aim down to 1, a third per step, because single limits with a small product stop each step. At 1 730 nodes that is 33 of 59 steps. One could look for more there, but the start is needed once per run and then takes minutes.
 
+### X48. Labels of their own for the stores of the slow directions
+2026-12-28, 33 §33.7. *Question:* does the gain seen on the CPU (iterations 0.63 at 40 nodes hourly with 16 labels, 0.26 with 32; 0.79 and 0.69 at 256 × 3 h) hold in long runs, on the card, and at 1 730 nodes × 3 h, where nobody has counted iterations yet?
+*Set-up, for the implementing session:* `split_labels` gets a list of stores that each have a label of their own. The list is made once in the settling, after the choice of blocks: four rounds, Ritz vectors with values below 0.1, shares as in `scripts/check_own_labels.jl`, first $M$ stores; saved in the record, then fixed. Pairs of today against $M$ = 16 and 32, and with a quarter of the zones and $M$ = 64, same seeds, 60 rounds each: 40 nodes hourly, 256 × 3 h; then one state at 1 730 × 3 h.
+*Rule:* build in if iterations times the time per iteration falls by at least 15 % at 40 hourly and 256 × 3 h, no more refusals (2 points), no answer lost.
+*Predictions, before any of these runs:* 40 hourly with 16 labels 0.55 to 0.75 (70 %), with 32 0.2 to 0.4 (70 %); 256 × 3 h with 32 labels 0.6 to 0.8 (70 %); the list still serves after 1 000 rounds, iterations of the last 100 rounds at most 1.15 times those of the first 100 (65 %). 1 730 × 3 h: 60 to 200 iterations today (60 %), with 32 labels 0.5 to 0.85 of them (55 %).
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
@@ -1322,9 +1328,3 @@ No answer was lost, in 210 and 208 rounds two were judged differently from today
 - **Pitfalls of the recorded states:** stores have another order in the state than in the model file (`load_case` in `scripts/check_pairs.py`); battery capacities are fitted in `check_needed.py`; discharge beyond a hydro store's rating is spill; a "binding" line of a solver's solution is not always one with a price.
 - τ estimators: `device/scripts/lagtau.jl` (pooled lags) and `barrier/scripts/batch_tau.jl` (batch means); use both.
 - Results go below the predictions here or, for campaigns, into the ledger with a link from here.
-
-### X48. Labels of their own for the stores of the slow directions
-2026-12-28, 33 §33.7. *Question:* does the gain seen on the CPU (iterations 0.63 at 40 nodes hourly with 16 labels, 0.26 with 32; 0.79 and 0.69 at 256 × 3 h) hold in long runs, on the card, and at 1 730 nodes × 3 h, where nobody has counted iterations yet?
-*Set-up, for the implementing session:* `split_labels` gets a list of stores that each have a label of their own. The list is made once in the settling, after the choice of blocks: four rounds, Ritz vectors with values below 0.1, shares as in `scripts/check_own_labels.jl`, first $M$ stores; saved in the record, then fixed. Pairs of today against $M$ = 16 and 32, and with a quarter of the zones and $M$ = 64, same seeds, 60 rounds each: 40 nodes hourly, 256 × 3 h; then one state at 1 730 × 3 h.
-*Rule:* build in if iterations times the time per iteration falls by at least 15 % at 40 hourly and 256 × 3 h, no more refusals (2 points), no answer lost.
-*Predictions, before any of these runs:* 40 hourly with 16 labels 0.55 to 0.75 (70 %), with 32 0.2 to 0.4 (70 %); 256 × 3 h with 32 labels 0.6 to 0.8 (70 %); the list still serves after 1 000 rounds, iterations of the last 100 rounds at most 1.15 times those of the first 100 (65 %). 1 730 × 3 h: 60 to 200 iterations today (60 %), with 32 labels 0.5 to 0.85 of them (55 %).
