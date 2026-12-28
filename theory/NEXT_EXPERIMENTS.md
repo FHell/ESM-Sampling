@@ -995,6 +995,35 @@ None of the others is within 5 % or twice its error, so (3) does not apply. *The
 
 *Predictions:* (1) right; (2) right; **(3) wrong,** 128 zones stay slower than 64; (4) right. *Why (3) failed:* I had counted the products as gone, but 47 to 48 % of the steps fall back to them at 128 zones (24 to 40 % at 64, last round each). The measured check and the threshold $\frac1{2r}$ are mine. The threshold holds in the worst case, where all errors in a block add up; if their signs are independent, $0.25/\sqrt r$ would do (0.016 at 230 labels). *Not pursued:* at 64 zones it could save at most part of 2.2 of 10.7 s.
 
+### X45. One iteration of the round's solver on a GPU
+(Written 2026-12-28, before any code or data. Approved by the project owner the same day: asked "Shall I ask the parallel session to build this speed test with CUDA.jl, in a separate folder and using only preemptible GPU jobs?", they answered "Yes please." It departs from the rule "device code uses Reactant" for this folder only.)
+
+**Question.** How much faster is one iteration of the conjugate gradients of a round on one H100 than on 32 cores? A full round at hourly steps on the full grid is estimated at 4 to 10 minutes on the CPU; with a factor of 10 the estimate falls below one minute.
+
+**What to build.** A folder and a project environment of its own, plain CUDA.jl, nothing in `device/` or the existing Manifests. Input: one real state at 256 nodes × 3 h with its drawn variables and the same blocks and 64 zones as the CPU run (`barrier/src/cg.jl`). On the GPU, double precision:
+1. product with $M=A'WA$,
+2. preconditioner: solves with the steps' factors, block rings (`DenseRing`), coarse chain,
+3. dot products and updates.
+
+All time steps have the same network structure, so the kernels run over all steps at once. The set-up (factors of the steps, blocks, coarse chain) may stay on the CPU in the first version and is then copied; its time is reported separately, because a round needs it once.
+
+**Not part of it.** Capacity steps, the starting-point solver, adaptation, a full port.
+
+**Checks before any timing.** On the same input as the CPU code: (a) product and (b) preconditioner equal to round-off; steps that lose digits (tiny rooms) listed separately, since there the CPU itself is uncertain; (c) a whole solve ends at the same tolerance with iterations within 5 %. login03's A40 will do for these, not for timings (weak in double precision).
+
+**Report.** Median time per iteration after warm-up, GPU synchronised, split into product, step solves, rings, coarse chain, dot products; the CPU on the same state and node type as before (about 25 ms product + 62 ms preconditioner on 32 cores); set-up time on CPU and copy time; peak GPU memory, and its extrapolation to 1 730 nodes hourly. If a 1 730-node state is at hand (daily, or 3 h once H82b has finished), the same for it: it shows whether the factor grows with the size.
+
+**Rule.** Factor = CPU time per iteration (32 cores) over GPU time per iteration (one H100), same state.
+- **≥ 10:** a full round on the GPU next, set-up included.
+- **< 5:** no port of this preconditioner; first one made for the GPU (theory session).
+- **between:** name the slowest part first, then decide.
+
+**Predictions** (theory session). Product 20 to 60 times faster (65 %). Preconditioner 8 to 25 times (60 %); its slowest part are the triangular solves of the steps, because their depth is sequential (65 %). Whole iteration ≥ 10 times (60 %), < 5 times (12 %). GPU memory at 256 × 3 h at most 10 GB (70 %). Iterations within 5 % of the CPU (90 %). *Where this comes from:* counted memory traffic of about 2.5 GB per iteration, 1.2 ms at 2 TB/s. That is a lower bound for the time, not an estimate; the predictions allow 3 to 7 times as much.
+
+**If the step solves are the bottleneck**, two exits that do not change the law: inverses of the diagonal blocks of the factor computed once per round (solves become products), or a lower tree at the price of more fill (`order.jl` already takes the lower of minimum degree and dissection and lists the levels, so the kernels can run level by level). Lost digits: factor every step with twice the digits rather than branch on the data (22 §22.6, 30 §30.6).
+
+**Jobs.** `gpupreempt` only, never the QOS `priority`; short jobs, one GPU. Packages are fetched on a login node, since the compute nodes are offline.
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
