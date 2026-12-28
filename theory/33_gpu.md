@@ -354,7 +354,7 @@ An iteration costs 1.2 to 1.3 times as much. At the end of the search zones alon
 - *Cooling is what makes it work:* at the final temperature the same rounds move by $10^{-4}$ of their step.
 - *It does not save the way in.* The cost starts 155 spreads too high either way, as at the centre ($0.6\sqrt n$, X27), and takes some 50 rounds to come down. That time is the logarithm of the excess times the relaxation time, whatever came before.
 - *The factor does not matter.* 45 of the 90 rounds pass at $T=55$, getting away from the limits of the far start.
-- *256 nodes daily, factor 0.5:* not ended after 200 rounds (400 solves; $T=1$ only just reached, 36 rounds refused), against 34 steps (68 solves) of the search. 110 of these rounds pass at $T=100$ near the far start. Then 0.75 accepted in the first 20 exact rounds, against 0.95 from the centre.
+- *256 nodes daily* (most 200 rounds allowed; the search takes 34 steps, 68 solves): factor 0.5 ended just at round 200, 400 solves; factor 0.3 had not ended there (its last rounds were not yet calm). Some 110 of these rounds pass at $T=100$ near the far start, 36 are refused. The cost at the first exact round is 336 spreads too high from the centre, 455 and 465 after cooling, and within 2 spreads after 93, 153 and 103 exact rounds. So cooling is the worse start here in every respect.
 - One run each.
 
 **For guaranteed overlap of one temperature with the next** the factor would have to be $1-O(1/\sqrt n)$, thousands of temperatures at $10^7$ coordinates. The damped rounds do without it, since the rounds pull the state in from outside.
