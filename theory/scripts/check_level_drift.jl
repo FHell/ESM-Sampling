@@ -1,6 +1,6 @@
 # X46 (theory/NEXT_EXPERIMENTS.md): where the solve on the levels loses digits. The chain of a pair of E80 is followed with the solve on the levels (follow=on; the other solve does not enter it), and in the rounds named by at=
 # the same system is solved in several ways, each from the same state with the same numbers, the noise perturbed by 1e-13 of itself. Arguments as barrier/scripts/pair_levels.jl, then at=5,6 tries=3 chain=recursion|direct (the form the chain goes on with).
-# BARRIER_CODE: a copy of the code whose cg.jl has the switches REFINE (more solves with the step's factor in a product), DIRECT (the second product of the whole direction), REPLACE (residual made of f every n-th iteration), FLUX = 2 (own part and flows of the residual apart). ways=1,8,9: only these.
+# BARRIER_CODE: a copy of the code whose cg.jl has the switches REFINE (more solves with the step's factor in a product), DIRECT (the second product of the whole direction), REPLACE (residual made of f every n-th iteration), FLUX = 2 (own part and flows of the residual apart), TWO (today's solver with two solves in place of three). ways=1,8,9: only these.
 include(joinpath(ENV["BARRIER_CODE"], "barrier", "src", "Barrier.jl")); using Serialization, LinearAlgebra, Printf, Statistics, Random; const BR = Barrier; BLAS.set_num_threads(1)
 function main(a)
     o = Dict(split(z, "="; limit=2) for z in a[4:end]); all(in(("follow", "seed", "zones", "blocks", "solver", "thin", "at", "tries", "chain", "ways")), keys(o)) || error("options: $(join(keys(o), " "))"); N = parse(Int, a[3]); follow = Dict("off" => 1, "on" => 2)[get(o, "follow", "off")]; way = get(o, "solver", "record"); way in ("record", "now", "daily") || error("solver"); now = way != "record"; fine = way != "daily"; zones = parse(Int, get(o, "zones", "16"))
@@ -17,7 +17,7 @@ function main(a)
     BR.ON[] = BitSet(L.on)
     set(d, r, n, x=0) = (BR.DIRECT[] = d; BR.REFINE[] = r; BR.REPLACE[] = n; isdefined(BR, :FLUX) && (BR.FLUX[] = x))
     gap(f, g, Y) = (Y.z .= f .- g; BR.rowsw!(Y.d, Y, G.W, Y.z, C.ntask); sqrt(c * BR.energy(Y, C.r, C.q, Y.d, C.ntask)) / Y.tol)
-    ways = ["recursion" => (false, 0, 0), "direct" => (true, 0, 0), "recursion, refined" => (false, 1, 0), "direct, refined" => (true, 1, 0), "recursion, residual from f every 10" => (false, 0, 10), "every 25" => (false, 0, 25), "refined, every 25" => (false, 1, 25), "flows apart" => (false, 0, 0, 2), "flows apart, refined" => (false, 1, 0, 2)]
+    ways = ["recursion" => (false, 0, 0), "direct" => (true, 0, 0), "recursion, refined" => (false, 1, 0), "direct, refined" => (true, 1, 0), "recursion, residual from f every 10" => (false, 0, 10), "every 25" => (false, 0, 25), "refined, every 25" => (false, 1, 25), "flows apart" => (false, 0, 0, 2), "flows apart, refined" => (false, 1, 0, 2), "today with two solves" => (false, 0, 0, 3)]
     haskey(o, "ways") && (ways = ways[parse.(Int, split(o["ways"], ","))])
     for i in 1:maximum(at)
         set(get(o, "chain", "recursion") == "direct", 0, 0); b = keep(); BR.step!(G); after = keep(); @printf("round %d: %d iterations, again %d, accepted %d\n", i, X.its, L.again, G.last.ok); flush(stdout); i in at || continue
@@ -26,7 +26,7 @@ function main(a)
         back!(b); G.cg = X; BR.step!(G)                   # the factors and weights of this round in X as well
         for (name, w) in ways
             set(w...); n = Int[]; e = Float64[]; again = L.again; why = Symbol[]; BR.FOLDS[] = 0; tm = 0.0
-            for k in 1:tries; X.s .= s0 .* (1 .+ 1e-13 .* randn(Xoshiro(k), length(s0))); tm += @elapsed (r = BR.solve_levels!(X, L, C, G.W, G.S.k, kap)); push!(why, r); push!(n, X.its); push!(e, gap(X.f, exact, X)); end
+            for k in 1:tries; X.s .= s0 .* (1 .+ 1e-13 .* randn(Xoshiro(k), length(s0))); tm += @elapsed (r = length(w) == 4 && w[4] == 3 ? (BR.TWO[] = true; g = BR.solve!(X, C, G.W, G.S.k, kap); BR.TWO[] = false; g ? :none : :number) : BR.solve_levels!(X, L, C, G.W, G.S.k, kap)); push!(why, r); push!(n, X.its); push!(e, gap(X.f, exact, X)); end
             name == "flows apart" && @printf("  (flows: the residual made of them differs by %.1e at most, largest %.1e)\n", BR.SEEN[1], BR.SEEN[2])
             @printf("  %-36s iterations %s, error / tol %s, again %d, ended %s, %.1f s\n", name, string(n), join((@sprintf("%.2g", v) for v in e), " "), L.again - again, join(why, " "), tm); flush(stdout)
         end
