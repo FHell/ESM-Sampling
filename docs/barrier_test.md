@@ -1929,3 +1929,24 @@ Three stretches of 1 300 steps out of H67 pass all four points (rms 1.13 to 1.16
 *Predictions* (theory session, before the data): no capacity above 3 (85 %); mean squared velocity 0.95 to 1.05 (80 %); 90 % quantile 15 to 40 steps (70 %); widths within a factor of 2 of the run's spreads for at least 90 % of the capacities (75 %); all six points (60 %).
 
 *Fallback, fixed before any data of H86* (theory session): on the model law ε 0.1 is calm (largest v² of a capacity 1.08) but 0.13 is too hot, so there is little margin. If a capacity stays above about 3 around steps 150 to 200: on with ε 0.07 from there, same widths (`go=`), judged from 200 steps after the change; the model then gives a 90 % quantile of 27 steps in place of 19. First suspects: solar 247, 165, 29 and 8, onshore wind 242, gas units near zero.
+
+### One iteration of the round's solver on a GPU (E79, X45, 2026-12-28)
+**Question, rule and theory's predictions:** theory/NEXT_EXPERIMENTS.md, X45. Libraries before own kernels (the user). Code: `gpu_trial/` with a project of its own (CUDA.jl 6.5.1, CUDSS.jl 1.0.0), nothing else touched. State: 256 nodes × 3 h (last record of H80 A), 2 920 steps, 240 coarse vectors, without `thin`, 1 739 steps with capped limits (`tiny`). One H100 (job 4179672) against 32 cores (4179597).
+
+| version | product + vectors | steps | blocks | coarse chain | whole iteration, ms | factor |
+|---|---|---|---|---|---|---|
+| CPU, 32 cores | 26.8 | – | – | 46.4 with the second step solve | 95.1 | 1 |
+| own kernels, triangular solves | 1.50 | 5.59 | 1.07 | 7.60 | 15.6 | 6.1 |
+| **libraries for every part**: cuSPARSE, cuDSS, cuBLAS gemv with inverses | 1.65 | 6.60 | 1.08 | 3.00 | 12.0 | **7.9** |
+| cuDSS and cuBLAS (coarse chain), the rest own | 1.50 | 6.56 | 0.61 | 2.99 | 11.5 | 8.3 |
+| cuBLAS (coarse chain), the rest own | 1.53 | 5.60 | 0.62 | 3.00 | 10.6 | **9.0** |
+
+(cuBLAS trsm for the chains: 5.8; own kernels with inverses: 7.8.) The CPU's node was shared; with its earlier time of 87 ms the factors are 7.3 and 8.2. **Verdict: between 5 and 10 either way, so name the slowest part, then decide.**
+
+- **Slowest: the three solves with the steps' factors**, half of an iteration. Probably the sequential depth of the triangular solves (tree of height 75), not measured on its own. The coarse chain (3 ms) is at the limit of the card's memory traffic.
+- **Checks.** Product equal to round-off. Preconditioner: z·R agrees to 1e-11 to 3e-8; the differences sit in soft stores and in steps with small pivots, where the CPU itself is off (stores compared at 256 bits: GPU 1e-8 to 3e-7, CPU 1e-3). *88 iterations on the CPU and in every version.*
+- **cuDSS holds up:** all 2 920 steps in one batch, no NaN in 200 repeats, 1.66 ms per solve; batches of 128 take 9.8 ms. The capped matrices with the correction around the solve needed nothing more; twice the digits were not missed. New factors for all steps in 6.8 ms (CPU 160 ms).
+- **Whole solve:** 0.95 to 1.07 s against about 8.4 s. But the set-up is still made on the CPU: 2.75 s, 2.5 of it for the coarse chain, plus 6 s for the inverses. *A round gains only once the set-up runs on the GPU too.*
+- **Memory:** 7.7 GB, with libraries 9.5. Extrapolated to 1 730 nodes hourly: about 63 GB with groups of 16 stores and 240 coarse vectors, so just within one card of 80 GB; groups of 256 stores would take some 200 GB for the blocks alone. Not measured.
+
+*Predictions.* Theory: product 20 to 60 times (18, just wrong), preconditioner 8 to 25 (7.3, just wrong), at least 10 in all (wrong), slowest part, memory and iterations right. Implementing session: product wrong, preconditioner 5 to 12 right, slowest part right, at least 10 (40 %) wrong, iterations right.
