@@ -203,6 +203,7 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | [check_kept_vectors.jl](scripts/check_kept_vectors.jl) | 33 §33.7: slow directions of an earlier solve taken out of the search (does not help); `look=1` describes them |
 | [check_old_setup.jl](scripts/check_old_setup.jl) | 33 §33.7: block and coarse chains one round old (fails), looser tolerance, 16 bits in the coarse chain, blocks and coarse answer side by side |
 | [check_passes.jl](scripts/check_passes.jl), [check_passes_error.jl](scripts/check_passes_error.jl) | 33 §33.7, Lemma 116: how few passes a step's solve needs, best cut by dynamic programming, operations of the set-up; its digits against 160 bits |
+| [check_node_form.jl](scripts/check_node_form.jl) | 33 §33.8, Lemma 118: the stores act on a step through one number per node; counts, half solves per node in place of per store, digits against 200 bits |
 | [check_forces_twice.jl](scripts/check_forces_twice.jl) | 33 §33.7: cheap coarse energies with a second solve, steps that still need full products |
 | [check_one_sweep.jl](scripts/check_one_sweep.jl), [check_gpu_counts.jl](scripts/check_gpu_counts.jl) | 33 §33.7, Lemma 115: digits and size of one sweep up and one down per iteration; counts at full size |
 | [coarse_difference.jl](scripts/coarse_difference.jl) | X46, 33 §33.4: the coarse chain in the difference form as measured, a prototype for `barrier/src` |

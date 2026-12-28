@@ -256,3 +256,40 @@ The variants that would multiply with the years are just those that do not work.
 Hourly the set-up takes 13.1 s (coarse energies 7.0, block energies 4.0, steps' factors 1.4) and the solve 7.6 s for 66 iterations. *My 20 s for the block energies alone was wrong:* it scaled full answers, and the card had half solves by then. That the set-up decides at full size is right. *An iteration takes 115 ms hourly (7.6 s over 66), where §33.2 and the budget below have 47:* some 70 ms are not explained by the two step solves of 17.6 ms, the chains and the blocks; asked for the split. Half solves for the coarse vectors were tried there too: 5.5 times faster, but wrong by up to $10^4$ times the allowed in steps that no cheap bound showed; so forces with the check. *Which steps the second solve helps:* only those that fail the comparison of the energies. The 3 118 steps left at 40 hourly are the same number after a third solve: so they are probably those that fail the bound on the round-off, which is known before any solve (not counted separately).
 
 *Rough budget per round at full size, estimate before G4:* now about 47 ms per iteration and 20 s or more of set-up if scaled up; with a to d 25 to 30 ms and 1 to 3 s. The number of iterations there is not known.
+
+## 33.8 The stores act on a step through one number per node
+2026-12-28, 15:40. *Occasion:* the implementing session's first numbers with the few passes and its question for a cheaper way to the block energies. *Its numbers, hourly at 1 730 nodes (docs/gpu_sampler.md):* the step solves in layers take **7.9 ms in place of 17.6** (my estimate of 5 to 9 holds), best with 8 to 10 layers and not with 5, because rows of unequal length are padded. An iteration there: two products with $S$ 77 ms (each: step solve 20 to 24, products with the limits 14, capped limits 2 to 4), coarse chain 13, blocks 7, vectors 4. The set-up: half solves for the block energies 3.5 s, coarse energies 3.0 to 4.2 s.
+
+**Lemma 118.** *Let the limits $a\in K$ of a step have rows $s_a\,o^\top$ over its coordinates $x$, all multiples of one vector $o$, and changes $g_a$ by the stores, with weights $W_a$. Put $\beta=\sum W_as_a^2$ and $\bar a=\sum W_as_ag_a/\beta$. Then for all $x$ and all changes $d$ of the stores*
+$$\sum_{a\in K}W_a(s_ao^\top x+g_a^\top d)^2=\beta\,(o^\top x+\bar a^\top d)^2+d^\top R\,d,\qquad R=\sum_{a\in K}W_a(g_a-s_a\bar a)(g_a-s_a\bar a)^\top\ge0 .$$
+*So with $O$ the matrix of the vectors $o$ of all groups, $B=\mathrm{diag}(\beta)$ and $\hat A$ the matrix of the $\bar a$, the energy of a step is*
+$$F=\Lambda+R+\hat A\,N\hat A^\top,\qquad N=B-BO^\top M^{-1}OB,$$
+*with $\Lambda$ from the limits of single stores. $N$ has one row per group.*
+
+*Proof.* As a function of $\xi=o^\top x$ the left side is a parabola with curvature $\beta$ and minimum at $-\bar a^\top d$; its value there is $\sum W_a((g_a-s_a\bar a)^\top d)^2$. The coordinates see the stores only through the forces $-OB\hat A^\top d$. Eliminate them. $\square$
+
+*What it means here.* All dump limits of a node (one for every way in which its stores can charge or release) have the same row: what the grid, the units and the shedding bring to the node. So a group is a node, found from the pattern and not from a name. A unit type that acts on two rows gets two groups.
+
+*Counted and checked* (`scripts/check_node_form.jl`):
+
+| | 40 nodes | 256 | 1 730 |
+|---|---|---|---|
+| limits that stores and coordinates share, their numbers | 260; 2 132 | 1 200; 8 784 | **7 120; 44 016** |
+| groups, their numbers | 40; 324 | 256; 1 862 | **1 721; 10 605** |
+| half solves of a year of 8 760 steps, GFlop: per store | | 18 | **586** |
+| per group | | 7 | **276**, of these 250 in the uppermost 256 coordinates |
+| coarse vectors by half solves of their own | | 13 (218) | 64 (157) |
+| as sums of the groups' half solves | | 1.2 | **13** |
+
+The product $Fd$ by groups has the same digits as today's (against 200 bits; largest error $2\cdot10^{-8}$, $2\cdot10^{-7}$, $8\cdot10^{-5}$ of its scale in both ways, the last in one step without caps at 1 730 daily). That needs $g_a-s_a\bar a$ formed as $\frac1\beta\sum_bW_bs_b(s_bg_a-s_ag_b)$, a mean of differences.
+
+**What to do with it.**
+1. *Block energies:* half solves $y_n=L^{-1}o_n\sqrt{\cdot}$ for the groups, 1 721 in place of 3 664 right-hand sides; $F_{ij}=\Lambda+R_{ij}+\bar a_i\bar a_j(\beta_n[n=m]-\beta_n\beta_my_n^\top y_m)$.
+2. *The top of the tree as a product:* nine tenths of the operations sit in the uppermost 256 coordinates. With the inverse of that triangle (the last layers of §33.7 b) they are one batched dense product per piece of steps, by the library.
+3. *Coarse energies without solves of their own:* the half solves of the coarse vectors are sums of the groups', $L^{-1}OB\hat A^\top Z=\sum_n\beta_ny_n(\hat A^\top Z)_n$. What remains is the product $Y^\top Y$ and the check.
+4. *The product with $S$:* $v=\hat A^\top d$, one solve, $u=v+o^\top x$, forces $\Lambda d+Rd+\hat A(\beta u)$. The rows it goes through fall from 44 016 to 10 605 numbers, twice per product, and the work vector over the limits from 7 120 to 1 721 numbers (57 to 14 KB), so that more steps fit side by side in the shared memory. *Kept per round:* $\beta,\bar a,R$, some 13 000 numbers per step in place of 7 120 weights.
+5. The capped limits stay as they are: the lemma holds for the capped weights, and $X^\top X$ is added as before.
+
+*Estimates, before anything is built:* block energies hourly 3.8 → 0.6 to 1.8 s (65 %); coarse energies 3.0 → 0.8 to 2 s (55 %); products with the limits 14 → 3 to 7 ms (60 %). With the layers in use the hourly round then comes to 8 to 11 s from 16.8 (60 %), at the same iterations.
+
+**Checking energies with random signs.** The implementing session tests a step's matrix of coarse energies on 16 vectors of $\pm1$. *If an entry is wrong by $\Delta_{ij}$, then for a random sign vector $s$ the $i$-th entry of $\Delta s$ is at least $|\Delta_{ij}|$ with probability at least 1/2* (turning $s_j$ alone moves it by $2\Delta_{ij}$, so one of the two values is as large as that). Sixteen vectors, compared entry by entry, miss it with probability at most $2^{-16}$. The diagonal alone, as in `same_energies`, does not hold the others: the error of an energy by the forces is $x_i^\top\varrho_j$, the answer to one vector times what is left of another. Errors of 3 to 18 times the allowed were found there. In the sum over the labels $f$ times the allowed is at most $f/2$ of the own energies, and $f/(2\sqrt r)$ if the signs are random, 0.1 to 0.7 for $r=157$. It touches only the preconditioner. The iterations show no loss, so it can stay.
