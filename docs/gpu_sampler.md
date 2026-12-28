@@ -223,7 +223,7 @@ The small sizes hold 25 to 35 s of compiling; all but 256 × 3 h are from versio
 **First real rounds at 1 730 nodes × 3 h** (2026-12-28, 200 rounds from A's centre, no settling; job 4184026).
 - *The search's 64 labels are not enough for the rounds:* 12 of 20 solves were unfinished at 400 iterations. They were chosen for the matrices of the search's steps, and a round has others. `scripts/learn.jl` finds 64 more in four rounds on the card (thrown away, before the chain): 372 iterations before, 75 after. The labels do not touch the law.
 - *Rounds 41 to 200:* **7.7 s** in the median (set-up 4.7, solve 3.0), 111 iterations (largest 148), refused 0.094, a limit below 0 in 0.050, no unfinished solve, 14 further starts, 29.2 GB.
-- *Slower than the 2.4 s of the synthetic state:* 2.9 s go to the energies of the coarse vectors, because two thirds of the steps need them from full answers; and three times the iterations. Next place to save time.
+- *Slower than the 2.4 s of the synthetic state:* 2.9 s go to the energies of the coarse vectors, and three times the iterations. Of 2 920 steps (round 91, job 4184070) 602 have too much round-off, 683 more fail the random test, so 1 285 (44 %) get full answers, 603 of them three solves; 2 691 steps have capped limits. The half energies save nothing here: 2.90 s with full answers in every step. Next place to save time.
 - 64 more labels again (192): 69 iterations, but a dearer set-up, no gain in time.
 
 ## H90: does the full grid mix at 3-hour steps? (stated before the data, 2026-12-28, 20:45)
