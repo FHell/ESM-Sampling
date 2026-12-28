@@ -342,8 +342,29 @@ So "the same law" means here: *no difference in a score above 0.05 to 0.3 annual
 - *Cooling is what makes it work:* at the final temperature the same rounds move by $10^{-4}$ of their step.
 - *It does not save the way in.* The cost starts 155 spreads too high either way, as at the centre ($0.6\sqrt n$, X27), and takes some 50 rounds to come down. That time is the logarithm of the excess times the relaxation time, whatever came before.
 - *The factor does not matter.* 45 of the 90 rounds pass at $T=55$, getting away from the limits of the far start.
-- One run each, one size; 256 nodes daily still running.
+- *256 nodes daily, factor 0.5:* not ended after 200 rounds (400 solves; $T=1$ only just reached, 36 rounds refused), against 34 steps (68 solves) of the search. 110 of these rounds pass at $T=100$ near the far start. Then 0.75 accepted in the first 20 exact rounds, against 0.95 from the centre.
+- One run each.
 
 **For guaranteed overlap of one temperature with the next** the factor would have to be $1-O(1/\sqrt n)$, thousands of temperatures at $10^7$ coordinates. The damped rounds do without it, since the rounds pull the state in from outside.
 
-**What speaks for it all the same:** it needs only what the card already has, a round with two solves. The search for the centre exists on the processor only. At full size the start could then be made on the card. Rounds needed there: not known.
+**What seemed to speak for it all the same** was that it needs only what the card already has. But the search needs hardly more, see §33.12. So cooling is not pursued.
+
+## 33.12 One engine for the search and the rounds
+2026-12-28, 17:30. *Question of the project owner:* can both run on the same code on the card? **Yes.** Read off `barrier/gpu/src`; nothing built.
+
+Both solve $A^\top hA\,y=A^\top g-\text{const}\cdot\beta c$, one positive weight $h_a$ and one number $g_a$ per limit:
+
+| | round | step of the search |
+|---|---|---|
+| weights $h$ | $q(t/u)^2$, drawn | $p/s$ |
+| numbers $g$ | from the noise | from $s,p$ and the aim; $A^\top p$ goes into $g$ too, so no other right side occurs |
+| solves per matrix | 1 | 2 (8 more in a pass, for the leverages, with $g=\sqrt h\,z$ and no cost) |
+| afterwards | the test, all or nothing | the longest step that stays inside, for $s$ and $p$ |
+| random numbers, kinks, limits without a variable | yes | no: these weights are 0 or the rule is off |
+
+`setup!(S, w)` already takes nothing but the weights, and the solve is separate from the round. So sizes, step factors, layers, block and coarse energies, chains, products and the iteration are shared.
+
+*To be written:* the step itself (a smallest ratio over the limits, three updates), a solve from the start 0 with a right side from an array and an accuracy relative to the solution, and the passes.
+*To be watched:* the weights of the search have other extremes than those of the rounds, so the caps and checks have to be tried there. The blocks and own labels are chosen on the processor, once at the plain centre.
+*Memory:* about five more arrays over the limits (distances, prices, two directions, right side), 0.77 GB each hourly at 1 730 nodes: some 4 GB beside 46.
+*With free capacities* the same steps with the aim going on below 1 are the optimiser. That needs one more piece on the card, the capacities, which touch all steps (`Joint`).
