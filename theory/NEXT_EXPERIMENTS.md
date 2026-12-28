@@ -1024,6 +1024,10 @@ All time steps have the same network structure, so the kernels run over all step
 
 **Jobs.** `gpupreempt` only, never the QOS `priority`; short jobs, one GPU. Packages are fetched on a login node, since the compute nodes are offline.
 
+*Added 2026-12-28, before any data (rule and predictions above unchanged).* The implementing session reports that the owner confirmed the test there and wrote *"Prioritize using existing libraries"*: so cuDSS for the steps' systems, cuBLAS and cuSOLVER for rings and coarse chain, cuSPARSE for the products, own kernels only where these fail. Its own predictions are in the ledger, E79. My predictions were made for own kernels as well.
+
+*Steps that lose digits, with a library that has no safeguard for them:* the correction of Lemma 55 (31 §31.17) needs nothing inside the factorisation. Hand the library the matrix with the few largest weights capped, $H_c$; keep per capped limit the row $X=bH_c^{-1}$ and the small matrix $S=(D^{-1}+N)^{-1}$; after each solve $z\leftarrow z-X'S\,X r$. On the 40-node state that was 1.2 limits per affected step, at most 4, in 47 of 2 920 steps, so padded with zeros to one small size it is one batched product. The energies of the blocks get $J'SJ$ (`add_tiny!`). Which limits to cap can be read from the weights before the factorisation (`soft=true`), without looking at pivots, so all steps take the same path. Capping without the correction broke off every time: not an option.
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
