@@ -125,3 +125,122 @@ The same holds for the two sums that make the step length. $z^\top b$ and $p^\to
 **Third prediction, 14:12, before its data** (`check_old_setup.jl` with `only=sum`): blocks and coarse answer side by side from the same residual, so one product with $S$ per iteration in place of two. Iterations over today's 1.25 to 1.5 (60 %). At full size it would pay below about 1.55 as long as a step solve takes 17.6 ms, below about 1.3 once the solves run at the speed of the memory; so I expect that it does not pay in the end (65 %).
 
 **Fourth prediction, 14:21, before its data** (`scripts/check_own_labels.jl`). What the slow directions are (`check_kept_vectors.jl` with `look`): long stretches of time in which a few large reservoirs stand higher and others lower; nearly all of their energy sits in the one to thirty steps where a stretch begins or ends. There the stores exchange energy cheaply together, but each alone would run into something stiff. At 256 nodes × 3 h one store has 0.9 of it. *Idea:* give the stores that take part a label of their own in the coarse space, as many as 16, found once in the warm-up by their share in the jumps; their weights are new in every round, so nothing ages. Iterations over today's with 16 more labels: 40 nodes hourly 0.65 to 0.85 (55 %), 256 × 3 h with the blocks of the record 0.75 to 0.95 (50 %), with newly chosen blocks (they needed twice the iterations, 106 to 151 against 67 to 72) 0.5 to 0.75 (55 %).
+
+### Outcome, 2026-12-28, 14:35
+All on the CPU, whole rounds of real states, every variant from the same state with the same random numbers; times on the card are estimates unless marked.
+
+| | variant | iterations over today's | verdict |
+|---|---|---|---|
+| **a** | **labels of their own for 16 / 32 stores, learned once** | 40 hourly **0.63 / 0.26**; 256 × 3 h 0.79 / 0.69; with newly chosen blocks 0.62 / 0.65 (four rounds) | build first |
+| b | a step's solve in 5 passes in place of 235 | same | build first (card) |
+| c | cheap energies in the set-up, a second solve where the check fails | same | needed at full size |
+| d | coarse chain's $B$, $G$ in 16 bits | 1.012, 1.005, 1.000 | yes, saves a third of its memory |
+| e | tolerance 3 / 10 times as large | 0.87 to 0.91 / 0.73 to 0.74 | 3: small gain; 10: no |
+| f | block chains one round old | not solved in 800 | no |
+| g | coarse chain one round old | 1.24 and 1.10; with a further product 1.07 and 1.08 | no |
+| h | 10 to 40 slow directions of the round before taken out | 0.87 to 1.4, often not solved | no |
+| i | blocks and coarse answer side by side | 1.9 to 3.6, at 256 nodes mostly not solved | no |
+
+*Predictions.* 1 wrong (1.10 to 1.25 expected). 2: the first range is right for the coarse chain alone; with old blocks nothing works. 3: right for three times (0.865 and 0.905; log factor 0.07 and 0.05), ten times a little better than expected. 4: right about the number (3 to 10 below 0.03) and the missing gap; right that keeping does not pay, but for another reason. Second: the ten slowest of the same round gave 0.48 to 0.84, about as expected; those of the round before more than 0.9 or not solved, right but for one case of 0.87. Third wrong in size, right in the verdict. Fourth: 40 nodes 0.63, just below the range; 256 nodes 0.79 and 0.62, right.
+
+**Why an old set-up fails.** The first steps of a round (shifts, pairs) draw a point anywhere between the walls. A room may become $s$ times smaller or larger with a probability of about $1/s$, so its weight $1/u^2$ changes by more than $R$ with probability about $R^{-1/2}$. Among $n$ limits the largest change is about $n^2$, and of a million limits some thirty thousand change by more than a thousand. A preconditioner that is wrong by such factors in so many places needs hundreds of iterations. (An estimate, not a theorem; it fits what was seen, and the same reason ages the directions in h.) There is a second objection: $f$ would depend on earlier $\rho$, and Theorem 30 allows only $(\rho,s)$ and fixed data. *What is learned in the warm-up and then fixed is allowed.*
+
+### a. Labels of their own
+**What makes the solve slow.** The lowest Ritz values are 0.001 to 0.01 (largest 2.5). Their directions are stretches of hundreds to thousands of steps in which some stores stand higher and others lower. Nearly all of the energy sits in the 1 to 30 steps where the stretches begin or end: there the stores exchange energy cheaply *together*, while each block alone would have to push something stiff. Which steps these are changes from round to round. *Which stores take part does not:* few, and the same ones.
+
+**Rule.** In the warm-up, for every Ritz vector $w$ with value below 0.1: share of store $q$ $=\sum_tF_{qq}(t)(w_{qt}-w_{q,t+1})^2$ over the same sum for all stores. Mean over the vectors of four rounds. The first $M$ stores get a label each in the coarse space; blocks stay. The weights are new in every round, so nothing ages; the choice is fixed, so the round stays exact; no unit type is named. It costs no new code in the solve, only another list of labels.
+
+**Lemma 117.** *Let $V\subseteq V'$ be the coarse spaces of the solver (coarse answer exact, blocks unchanged). Then with $V'$ the smallest eigenvalue of the preconditioned matrix outside the coarse space is at least as large, and the largest at most as large, as with $V$. Own labels enlarge the space.*
+*Proof.* Let $M^{-1}$ be the blocks' answer and $\Pi=1-QS$, the projection onto the complement of $V$ that is orthogonal in the norm of $S$. One iteration applies $\Pi M^{-1}$; on the complement, where the residual stays from the first coarse answer on, the operator is $\Pi M^{-1}S\Pi$, symmetric in the inner product of $S$, with Rayleigh quotient $x^\top SM^{-1}Sx/x^\top Sx$ over $x\perp_SV$. A larger $V$ leaves fewer $x$: the minimum can only rise, the maximum only fall. The old vector of a zone is $\sum_qZ_qe_q$; the new space has the sum without the store and $e_q$ itself, so it contains the old one. $\square$
+(The comparison is known from the literature on deflation, Nabben and Vuik; quoted from memory.)
+
+**Fewer zones and own labels in their place** are better still:
+
+| system | zones | coarse vectors | iterations today | with own labels: vectors, iterations |
+|---|---|---|---|---|
+| 40 hourly | 16 | 61 | 79 | 74: 50; **83: 20** |
+| 40 hourly | 4 | 21 | 241 | 36: 90; 51: 82 |
+| 256 × 3 h | 64 | 218 | 73 | 233: 57; 246: 50 |
+| 256 × 3 h | 16 | 95 | 130 | **127: 64**; 158: 55 |
+| 256 × 3 h | 4 | 44 | 216 | 108: 70; **140: 54** |
+
+Means of 6 to 12 rounds. With 140 vectors in place of 218 the coarse chain has 0.41 of the memory and work, and the solve 0.75 of the iterations. *It also repairs a bad choice of blocks:* the blocks chosen anew from one state needed 78 iterations here (106 to 151 with another seed), with 4 own labels 59, with 16 forty-eight. **Not known:** 1 730 nodes at 3 h or 1 h. At daily steps the solve there has 14 to 20 iterations and no slow direction. The learning can be repeated with the new labels in place; not tried.
+
+### b. A step's solve in few passes
+Today the card's kernels need 234 and 235 passes with a barrier each at 1 730 nodes (57 and 55 at 256), and a lane reads 4 219 numbers one after the other where 66 600 numbers for 64 lanes would be 2 080 for both directions.
+
+**Lemma 116.** *Cut the nodes of the elimination tree into layers by height above the leaves. Let $P_l$ be the product of the elimination steps of layer $l$, so $L^{-1}=P_s\cdots P_1$. If $k$ is the uppermost node of layer $l$ on the path from $j$ to the root and $h$ the number of nodes from $j$ to $k$ without $j$, then column $j$ of $P_l$ has at most $h+|L_{\cdot k}|$ numbers.*
+*Proof.* Eliminating $j$ and then its ancestors up to $k$ touches the rows of $L_{\cdot j},\dots,L_{\cdot k}$. The rows of a column below the diagonal lie in the column of its parent or are the parent. So all of them are on the path up to $k$ or in $L_{\cdot k}$. $\square$
+
+$P_l$ is one sparse product: every row by itself, no waits inside a layer. Fewest numbers for a given number of passes, by dynamic programming (`scripts/check_passes.jl`), over those of $L$:
+
+| passes | 2 | 3 | 4 | 5 | 6 | 8 | 10 |
+|---|---|---|---|---|---|---|---|
+| 40 nodes | 1.24 | 1.09 | 1.05 | 1.02 | 1.01 | 1.00 | |
+| 256 nodes | 1.77 | 1.31 | 1.19 | 1.12 | 1.09 | 1.04 | 1.02 |
+| 1 730 nodes | 2.74 | 1.83 | 1.49 | **1.34** | 1.25 | 1.14 | 1.08 |
+
+At 1 730 nodes with 5 passes the layers have 3 452, 1 137, 443, 254 and 262 coordinates. Cut by depth from the root, as the blocks of today are, the same 5 passes need 3.00 times the numbers: *the height is the right measure*, because the leaves of all depths go together. *Right to the last digits?* (`check_passes_error.jl`, against 160 bits, error in the energy norm, largest over the steps): 40 nodes $5\cdot10^{-13}$ (substitution $6\cdot10^{-13}$), 256 nodes $6\cdot10^{-12}$ ($1\cdot10^{-12}$), 1 730 daily $3\cdot10^{-10}$ ($3\cdot10^{-11}$), with diagonals of $L$ up to $10^9$ apart. Good enough.
+
+*Why this should bring the solves to the speed of the memory.* A card moves what is on the way at one time divided by the time a number takes. For 2.5 TB/s at about 0.5 µs (assumed) that is 1.2 MB, 9 KB per processor. Two steps per processor with 64 lanes, each waiting for one number, are 2 KB: a fifth, and a fifth of the memory's speed is what was measured. Layers allow 256 lanes per step with rows of equal length, and several numbers asked for at once. *Estimate:* 11.8 GB per solve, 5 to 9 ms in place of 17.6 (60 %). To be measured on one kernel before anything is rebuilt. The set-up of the layers is small: triangles of at most 262, and columns with a few ancestors.
+
+**Lemma 115 (one sweep up and one down per iteration), kept in reserve.** With $X=L^{-1}A^\top WG$ and $Y_t=XZ$ kept for both sides of the step, the coarse right-hand side is $Z^\top Sy$ with $Sy=D^\top F D y$ and $F=G^\top WG-X^\top X$: it needs the forward sweep $q=XDy$ only, as $Z^\top D^\top(G^\top WG\,Dy)-Y^\top q$. After the coarse solve one backward sweep from $q+Y\Delta c$ gives the steps' answer to both, and the products from the rooms as today. *Proof:* insert. *Digits* (`check_one_sweep.jl`): with $Y$ in double the coarse right-hand side is wrong by at most $2\cdot10^{-7}$ of its scale at three systems; in single it fails in up to a fifth of the steps. *Price at 1 730 × 8 760 with 284 vectors:* $Y$ has 8.4 GB, and an iteration reads 25.6 GB in place of 17.6. It pays only while the sweeps wait for passes. With b it does not.
+
+### c. The set-up at full size
+On the card today all energies come from full answers. That is 0.37 s at 256 × 3 h, but the work grows faster than the grid:
+
+| operations of the year | 256 × 3 h | 1 730 × 8 760 |
+|---|---|---|
+| full answers of all stores (today) | 70 GFlop | 8 100 GFlop, **115 times** |
+| half solves of all stores | 6 GFlop | 590 GFlop |
+| coarse energies from full products | 1 800 GFlop | 53 000 GFlop (284 vectors), 13 000 (140) |
+| coarse energies by the forces, one solve | 48 GFlop | 1 250 GFlop (284), 620 (140) |
+
+At today's speed the block energies alone would take some 20 s per round at full size, more than the whole solve. So the CPU's way has to come to the card: half solves and forces with the check. *How often the check fails:* blocks 4 of 403 000 (40 hourly), 21 of 823 000, 24 of 716 000 (1 730 daily). Coarse energies:
+
+| steps that need full products | one solve | **a second solve for what the first has left** |
+|---|---|---|
+| 40 hourly, `thin` | 7 045 of 8 760 | 3 118 |
+| 256 × 3 h | 567 of 2 920 | **18** |
+| 1 730 daily | 46 of 365 | **2** |
+
+(`check_forces_twice.jl`; iterations the same.) The reason: the error of an energy by the forces is of first order in the error of the answer, which one refinement makes negligible. So: one solve for all steps, the check, a second solve for the steps that fail, full products for the rest. Useful on the CPU as well. *Further, not tried:* the block energies need entries of the step's inverse only between coordinates of the same block. Computed from the root down on the pattern of $L$ (selected inversion) that is about 5 MFlop per step in place of 67, if the pattern is enlarged by the blocks' coordinates.
+
+### Memory: what multiplies with weather years
+Between two rounds a year needs its state and nothing else. At 1 730 × 8 760:
+
+| | GB | |
+|---|---|---|
+| **kept per year** | | |
+| $x$ | 0.65 | |
+| $z$ of the slow refresh | 2.3, in single 1.15 | |
+| rooms $u$ | 2.3 | can be made from $x$, but then small rooms are only right to the round-off of $Ax$, and a restart is not the same bit by bit |
+| fixed start of the solver | 0.3 to 0.65 | |
+| constants of the limits | 1 to 2 | or made where they are needed from availability and load, then 0.2 or less |
+| **kept once** | | patterns, tables, costs, blocks, labels (a, fixed), widths of the capacities |
+| **only within a round** | 30 to 40 | factors or layers, block and coarse chains, work |
+
+So 2 to 5 GB per year, and it can live in the computer's memory: 5 GB each way are about 0.2 s at 50 GB/s, against rounds of several seconds.
+
+| variant | peak within a round | kept between rounds |
+|---|---|---|
+| a, with fewer zones | **−5 GB** if 180 vectors do in place of 284 | nothing (one list of stores) |
+| b | +1.5 GB per copy of the factor | nothing |
+| c | smaller work space | nothing |
+| d | −2.8 GB of 8.5 at 284 vectors | nothing |
+| f, g | | **10 to 15 GB per year** |
+| h | 0.5 GB per direction | the same **per year** |
+| Lemma 115 | +8.4 GB | nothing |
+
+The variants that would multiply with the years are just those that do not work. *Labels learned from one year* should be learned from several, if years are run together: a list that suits one year may miss a store of another.
+
+**Do years meet only in the capacities?** Yes, if every year closes its own storage balance. Given the capacities the years are independent (30 §30.9). The present capacity step (27 §27.1) moves the capacities by the sum over all steps of the prices, so each year hands over *one number per capacity*, and gets back the new capacities. Widths and stiff directions are sums over the years as well (one matrix of capacities if one wants the metric in full, 28). Two things are not free: all years have to follow the capacities before the next step, so the slowest decides; and an exact test for the common step would add the log ratios of all years, so its steps would have to shrink with their number. The present step has no such test.
+
+### Order
+1. **a** on the CPU at once (a list of labels; then fewer zones), and on the card without a new kernel. At 40 hourly and 256 × 3 h that alone should save a quarter to two thirds of the solve.
+2. **c** before the first run at 1 730 × 3 h: without it the set-up decides.
+3. **b**: one kernel by itself first, 1 730 nodes, 8 760 steps, 5 or 6 layers, 256 lanes, against 17.6 ms.
+4. **d**, then **e** with factor 3 (saves about a tenth of the iterations; by the size of the log factors refusals rise by some one to three in a hundred, and a refused round costs its set-up too).
+5. *Not worth it now:* several right-hand sides (with $\rho$ fixed a second draw moves $x$ by only $1/\sqrt k$ of a room), a dense end of the cyclic reduction (0.1 to 0.2 ms of 5.8).
+
+*Rough budget per round at full size, estimate:* now about 47 ms per iteration and 20 s or more of set-up if scaled up; with a to d 25 to 30 ms and 1 to 3 s. The number of iterations there is not known.
