@@ -1234,6 +1234,17 @@ No answer was lost, in 210 and 208 rounds two were judged differently from today
 *Rule:* build in if iterations times the time per iteration falls by at least 15 % at 40 hourly and 256 × 3 h, no more refusals (2 points), no answer lost.
 *Predictions, before any of these runs:* 40 hourly with 16 labels 0.55 to 0.75 (70 %), with 32 0.2 to 0.4 (70 %); 256 × 3 h with 32 labels 0.6 to 0.8 (70 %); the list still serves after 1 000 rounds, iterations of the last 100 rounds at most 1.15 times those of the first 100 (65 %). 1 730 × 3 h: 60 to 200 iterations today (60 %), with 32 labels 0.5 to 0.85 of them (55 %).
 
+**Outcome, 2026-12-28 (E82, job 4182358, 60 rounds per run, `tiny=on`, by the implementing session; table in docs/barrier_test.md): the rule is met in all four tasks. A quarter of the zones with 64 labels is the fastest and now the default.** Iterations / seconds per round over today's:
+
+| | today | 16 labels | 32 labels | a quarter of the zones, 64 labels |
+|---|---|---|---|---|
+| 40 hourly, A | 81.0, 3.57 s | 0.54 / 0.73 | 0.32 / 0.60 | **0.26 / 0.52** |
+| 40 hourly, B | | 0.59 / 0.78 | 0.28 / 0.61 | **0.25 / 0.56** |
+| 256 × 3 h, A, blocks chosen anew | 124.3, 7.42 s | 0.39 / 0.76 | 0.32 / 0.74 | **0.43 / 0.52** |
+| 256 × 3 h, B, recorded blocks | | 0.47 / 0.83 | 0.33 / 0.78 | **0.60 / 0.57** |
+
+Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 labels 0.55 to 0.75: B right, A just below; with 32 right. 256 × 3 h with 32 labels 0.6 to 0.8: wrong, too careful by a factor of two (my test had 0.69 and 0.62 over 8 rounds). *Open:* whether the list serves after 1 000 rounds, and 1 730 × 3 h.
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
