@@ -98,6 +98,7 @@ Seconds per round are reported (0.40 to 0.44 expected, so about 18 minutes per c
 | 4. refused; unfinished solves | A 10.0 % (H72 11.1), B 9.0 % (10.8); none | met |
 | 5. restart | the same bits (G3) | met |
 
+- **What this shows** (theory session, theory/33 §33.9): no difference between card and CPU above the resolution of 1 100 states per chain. Three errors of a difference are 0.37 of a score's own spread in the median and 0.48 at the 90 % quantile; in annual capital costs per node (medians) 0.05 for gas, 0.06 for the node price, 0.1 for battery and pumped hydro, 0.22 for hydro, 0.30 and 0.17 for hydrogen (rating, energy). The three comparisons share chains. Smaller differences are not excluded by these data; that the law is the same rests on the acceptance test, and H88 checks that test, draws and pattern were built right. Not covered: 1 730 nodes.
 - **0.42 s per round** (mean with everything 0.43 and 0.45) against 16.2 and 15.7 s in H72 on 32 cores; about 18 minutes per chain, 4 GB on the card. H72 had the solver of that time; today's on the CPU takes about 1.9 s (E80, E82).
 - Shares of the level limits with a variable as in H72 to 0.001. Limits without a variable below 0 in 1 and 3 rounds, handled as on the CPU.
 - Further starts of the solver in 7 % of A's rounds, one each, spread over the chain with no trend: as many as `levels` needs on the CPU (E80: 20 and 34 in 100 rounds).
