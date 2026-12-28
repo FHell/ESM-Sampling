@@ -322,6 +322,18 @@ So "the same law" means here: *no difference in a score above 0.05 to 0.3 annual
 
 *Predictions, before the larger runs* (jobs `cc`, 256 × 1 d, 40 × 1 h, 256 × 3 h, 1 730 × 1 d): at the plain centre of 256 × 3 h blocks by coupling and 16 zones need at most a quarter of the iterations of today's blocks (65 %); own labels take away another third (50 %); an iteration costs at most 1.8 times as much (65 %); the whole search with one pass takes at most half the time at 256 × 3 h (60 %) and at 1 730 daily (50 %); the steps stay within 10 % (75 %).
 
+*First results, 17:17* (one solve, iterations to 1 %; 256 nodes daily complete, 1 730 daily still running):
+
+| | 256 daily, search step 30 | its pass, step 20 | 1 730 daily, step 45 | step 60, near the plain centre | its pass, step 2 |
+|---|---|---|---|---|---|
+| blocks of neighbours, as built | 23 | 27 | 13 | **175** | 25 |
+| the same and 16 zones | 6 | 9 | 7 | 100 | 13 |
+| the same and 64 zones | | | 7 | 91 | 11 |
+| blocks by coupling and zones (16; 64) | 4 | 5 | 2 | 12 | 5 |
+| and 64 labels of their own | 1 | 1 | 1 | **3** | 2 |
+
+An iteration costs 1.2 to 1.3 times as much. At the end of the search zones alone are not enough, so the blocks have to be chosen before the plain centre is reached, for instance when a solve first needs more than 30 iterations (a guess, not tested).
+
 ## 33.11 The start by cooling with the sampler
 2026-12-28, 17:15. *Question of the project owner:* can the starting state be made by annealing with the sampler itself?
 
