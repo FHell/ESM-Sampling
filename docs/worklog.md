@@ -11,6 +11,8 @@ concrete next steps. Update it at the end of every work session.
 - E79: one solver iteration on an H100 is 7.9 (libraries only) to 9.0 times as fast as on 32 cores (`gpu_trial/`, barrier_test.md). The user approved the full GPU work the same day: plan in gpu_sampler.md (E81).
 - E80 (X46): option `levels` in `barrier/src/cg.jl` and `stage_c.jl`, the solve on the levels alone, off by default (ea67bfe); paired runs 4179849, 4179866.
 - H82b stopped without arriving, its capacities taken for tests; H87: first state at 1 730 nodes × 3 h.
+- E80, first pairs: no round lost, 0.50 to 0.85 of the time, but 9.1 % more iterations at 40 nodes hourly: not the default yet.
+- E81, G1 (`barrier/gpu/`): set-up and solve of a round on one H100 in 1.01 s; own kernels for the steps, cuDSS measured at full size (gpu_sampler.md).
 
 ## 2026-12-27 (login01): hourly steps
 - H71: 40 nodes × 8 760 hours mixes from two starts; 1.28 ± 0.12 times the rounds of daily steps. X39 start A (256 nodes × 3 h, 64 zones) done in 8.4 h without a lost round; start B running.

@@ -28,5 +28,24 @@ Starting point, 256 nodes × 3 h, one round, 32 cores: 11.3 s, of it set-up 2.6,
 
 If G1 misses its time by more than a factor of 2, the coarse chain is redesigned with the theory session before G2.
 
+## G1: set-up and solve on one H100 (2026-12-28, `barrier/gpu/`)
+256 nodes × 3 h, the state of E79, medians of 5 after compilation; logs in `/p/tmp/hellmann/esm/runs/E81/`.
+
+| | mark | measured | CPU, 32 threads |
+|---|---|---|---|
+| iterations | within 5 % | 89 | 89 |
+| answers apart | ≤ 1 tol | 0.82 tol | – |
+| set-up | ≤ 0.5 s | 0.493 to 0.504 s in four runs: **on the mark, no margin** | 2.63 s |
+| set-up and solve | ≤ 1.2 s | 1.006 s | 7.13 s |
+
+- *Set-up, ms:* block energies 189, coarse energies 181, coarse chain 92, steps' factors 23, block chains 12. *Iteration, 5.8 ms:* products with S 2.8, coarse chain 2.0, blocks 0.5, vectors 0.2.
+- *Memory:* 4.3 GB kept, 18.8 GB taken with pieces of 512 steps (11.6 GB with 128: set-up 0.615 s).
+- *Precision:* blocks factored in double, kept as the difference form in single, vectors in double: 89 iterations. Coarse chain factored in double and kept in single: 89, one more repair step. Factored in single: 95 iterations, answers 1.2 tol apart, 4 of 21 checks fail; theory's test had 89, with triangular factors in place of explicit inverses. So double for that factorisation.
+- *Checks:* `barrier/gpu/test/check.jl`, GPU against CPU part by part, 21 of 21 at 40 nodes and at 256 × 3 h. Two bounds were loosened for the coarse chain in single (its error no larger than the CPU's own; first gain to 1e-4 instead of 1e-6).
+
+**cuDSS at the full grid** (1 730 nodes, one H100): solve 32.7 ms, refactorisation 129 ms with 8 760 steps; 12.0 and 45 ms with 2 920 (theory's prediction for the solve: 15 to 40 ms). Own kernels with the top of the tree as dense blocks: 17.6 ms (67 without these blocks), 142 + 31 ms; 6.4 ms with 2 920. `CUDSS_DATA_DIAG` returns the first matrix's diagonal only, so a batch gives no pivots, and the caps need them. **Own kernels for the steps**, at the price of about 10 GB hourly for copies in the order of the lanes.
+
+**Before 1 730 nodes:** the factor kernel needs 89 KB of shared memory (48 allowed); the coarse energies three arrays of 4 GB in double; energies of blocks and coarse vectors are the largest part of the set-up. Estimate hourly: 35 ms for the two step solves and 6 ms for the coarse chain per iteration.
+
 ## Memory at 1 730 nodes hourly (estimate from E79, to be replaced by measurements)
 About 38 GB grow with nodes × steps (state, limits, steps' factors), the coarse chain with 240 vectors 12 GB in double and 6 in single, blocks of at most 16 stores 12 GB in double and 6 in single; blocks of 256 stores would need 200 GB and are out. So about 50 to 63 GB. Levers, in order: single precision in chains and blocks; limits left out (`thin`) not stored; work arrays shared; the year split over the four cards of a node, since only the chains couple the steps.
