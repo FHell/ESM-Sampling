@@ -208,7 +208,7 @@ Theory/33 §33.7 and §33.8 (Lemma 118: stores act on a step through one number 
 | 40 nodes hourly | 61 | 315, 3 616 | 0.9993 to 1.0005 |
 | 256 nodes × 3 h | 85 | 634, 3 567 | 0.9986 to 1.0010 |
 | 1 730 nodes daily | about 90 | 502, 1 240 | 0.9996 to 1.0004 |
-| **1 730 nodes × 3 h** (real capacities) | **703**, 30.1 GB | H87d, running | open |
+| **1 730 nodes × 3 h** (real capacities) | **703**, 30.1 GB | 9 896 (H87d) | not compared: H87d kept only its state after 80 rounds |
 
 The small sizes hold 25 to 35 s of compiling; all but 256 × 3 h are from versions shortly before the last. The random numbers of the leverages were the CPU's, at 1 730 × 3 h the card's own.
 
