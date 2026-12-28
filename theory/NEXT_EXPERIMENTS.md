@@ -1287,6 +1287,21 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 
 **When to doubt the whole ladder:** if X25 shows rounds growing with coldness, or X29 a growth above 4. Then the first thing is the slowest score and the place where it sits, as for the pumped stores, not a larger machine.
 
+### X49. Is it only the larger error? HiGHS allowed the same one
+*28 December, 19:25, written before the runs. Question of the project owner: HiGHS fails at sizes where our capacity solver arrives; if the advantage is only that we accept a larger error, could HiGHS do that too?*
+
+**What the old records say.** The failed runs of H2 were silent, and each was two attempts: HiGHS's interior-point method ended with `OTHER_ERROR`, then a fallback (IPX without presolve) ran into its limit of 240 000 s. The time beyond that limit is what the first attempt took at most: 3.3 to 3.8 h at 40 nodes hourly (four years), 7.9 h at 256 nodes × 6 h. A comment in `src/lp.jl` calls this error a failed check "at a near-optimal point"; how near is not recorded. So "70 hours without an answer" says little about HiGHS.
+
+**Runs.** `scripts/check_highs_gap.jl`, `/p/tmp/hellmann/esm/theory/highs.sbatch`: the natural form of the program (`src/lp.jl`), the data files our solver had (`model*_series.h5`, 2013), no crossover, HiGHS's log on. Tolerance as it comes and at $3\cdot10^{-2}$ (our runs stand 3.9 to 4.3 % above their own lower bound); interior point (HiPO) and the first-order method PDLP. 40 and 256 nodes daily, 40 hourly, 256 × 3 h, 1 730 daily. 16 threads daily, 32 otherwise.
+
+**To compare with** (our solver, seconds without set-up): 40 daily 42 s (H58); 256 daily 273 s; 40 hourly 4 337 s (H69, with the older, slower solves); 256 × 3 h 3 382 s; 1 730 daily 9 202 s.
+
+*Known before:* one trial at 40 nodes daily on 4 threads: gap 6.3 % after 60 s, 14 s of them analysis, infeasibilities $3\cdot10^{-8}$ and $4\cdot10^{-7}$.
+
+**Predictions.** (1) At $3\cdot10^{-2}$ HiGHS ends "optimal" at 40 and 256 nodes daily and at 40 hourly (75 %). (2) It saves at most half of the time of the full solve there (70 %). (3) At 40 hourly the first attempt of old stood below a gap of $10^{-4}$ when it gave up (65 %). (4) Seconds to 3 %: 40 daily within a factor 2 of ours (80 %), 256 daily 3 to 8 times ours (60 %), 256 × 3 h more than 5 times ours or not at all (65 %), 1 730 daily not within 80 000 s, or out of memory at 400 GB (55 %). (5) PDLP reaches $3\cdot10^{-2}$ at 40 daily (75 %), at 40 hourly within 25 000 s (45 %).
+
+**Reading, fixed before the data.** If HiGHS reaches 3 % at all sizes within 3 times our seconds, the advantage is only the error allowed. If its factor over ours grows from 40 to 256 to 1 730 nodes, there is a real one in the scaling, and the factor at the largest size is its measure. If it fails with $3\cdot10^{-2}$ allowed where we arrive, that is the strong form.
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
