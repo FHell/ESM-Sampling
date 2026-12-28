@@ -1,37 +1,115 @@
 # Energies of the levels' changes, for many right-hand sides per step: one block of NL lanes per step of a piece and NL right-hand sides, every lane its own; all lanes read the same numbers of the factor, so no barriers.
 # From the forward half of the solves (`half_kernel!`), as `half_blocks!` of barrier/src/cg.jl: a tenth of the numbers, but digits are lost where the step answers with nearly the whole energy; or from full answers as sums of squares (`answers_kernel!`, `changes_kernel!`).
-# The coarse vectors have full answers in every step: their half energies were off by up to 1e4 of what is allowed in steps where neither the pivots nor the round-off of the energy held show it.
+# The coarse vectors have full answers in every step: their half energies were off by up to 1e4 of what is allowed in steps where neither the pivots nor the round-off of the energy held show it. Theirs are half energies with a test of their own (`probe_kernel!`), full answers where it fails.
 "right-hand side c at a place s: its stores are which(cols, p), p in those(cols, c, s). cols: (p, i), sums of stores, the same at every place; or (who, first): the store in row first[s] + c of the blocks' chains, if there is one"
 @inline those(cols, c, s) = @inbounds haskey(cols, :first) ? (r = cols.first[s] + c; r <= length(cols.who) && cols.who[r] > 0 ? (Int(cols.who[r]):Int(cols.who[r])) : (1:0)) : Int(cols.p[c]):Int(cols.p[c+1])-1
 @inline which(cols, p) = haskey(cols, :first) ? p : @inbounds Int(cols.i[p])
 """
-V (right-hand side, coordinate, place in the piece) <- the step's answer to the changes that the right-hand sides ask for: a unit of e(t) - e(t+1) of a store (Z = nothing), or a sum of stores with the coarse space's weights: columns 1:r Z_t, r+1:2r Z_t - Z_(t+1).
+V (right-hand side, coordinate, place in the list `steps`) <- the step's answer to the changes that the right-hand sides ask for: a unit of e(t) - e(t+1) of a store (Z = nothing), or a sum of stores with the coarse space's weights: columns 1:r Z_t, r+1:2r Z_t - Z_(t+1).
+given: to the forces that V holds already. J: the factor by groups of columns (`column_groups`), its numbers for these steps.
 """
-function answers_kernel!(V, steps, cols, Z, L, wm, S, M, r)
-    c = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); c <= size(V, 1) || return; nx = S.nx
-    @inbounds begin
-        t = Int(steps[s_]); for i in 1:nx; V[c, i, s_] = 0.0; end
-        for p in those(cols, c, s_); q = which(cols, p); z = weight(Z, q, c, r, t); for e in M.fp[q]:M.fp[q+1]-1; V[c, M.fi[e], s_] -= wm[M.fk[e], t] * M.fv[e] * z; end; end
-        for j in 1:nx; s = V[c, j, s_]; s == 0 && continue; a = Int(S.Lp[j]); s /= L[a, t]; V[c, j, s_] = s; long_column!(s, p -> L[p, t], p -> S.Li[p], V, c, s_, a + 1, Int(S.Lp[j+1]) - 1); end      # only the few coordinates between the stores and the root
-        for j in nx:-1:1; a = Int(S.Lp[j]); V[c, j, s_] = (V[c, j, s_] - long_row(p -> L[p, t], p -> S.Li[p], V, c, s_, a + 1, Int(S.Lp[j+1]) - 1)) / L[a, t]; end
+function answers_kernel!(V, given, steps, cols, Z, J, wm, S, M, r)
+    c = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); c <= size(V, 1) || return; given || asked!(V, c, s_, Int(@inbounds steps[s_]), cols, Z, wm, M, r); down_all!(V, c, s_, J, S.G); up_all!(V, c, s_, J, S.G); return
+end
+"V <- the forces of the changes U that are left, on the coordinates: for a second solve, or for right-hand sides in which all stores change (`all_change_kernel!`). A block makes ROWS rows, as in `changes_kernel!`"
+function left_kernel!(V, U, roots, M)
+    c = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; g = Int(blockIdx().y); s_ = Int(blockIdx().z); c <= size(V, 1) || return; @inbounds for i in ROWS*(g-1)+1:min(ROWS * g, size(V, 2)); V[c, i, s_] = -long_row(p -> M.all.v[p] * roots[M.all.i[p], s_], p -> M.all.i[p], U, c, s_, Int(M.all.p[i]), Int(M.all.p[i+1]) - 1); end; return
+end
+"roots of the weights of the merged rows for a list of steps"
+function roots_kernel!(R, wm, steps); k = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); @inbounds k <= size(R, 1) && (R[k, s_] = CUDA.sqrt(wm[k, steps[s_]])); return; end
+"U <- the changes at the merged rows that the right-hand sides ask for, all stores in each, times the roots of the weights"
+function all_change_kernel!(U, steps, Z, wm, M, r)
+    c = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; g = Int(blockIdx().y); s_ = Int(blockIdx().z); c <= size(U, 1) || return; @inbounds begin; t = Int(steps[s_]); for k in ROWS*(g-1)+1:min(ROWS * g, M.n); x = 0.0; if k <= M.on; for p in M.son.p[k]:M.son.p[k+1]-1; x = muladd(M.son.v[p], weight(Z, Int(M.son.i[p]), c, r, t), x); end; end; U[c, k, s_] = x * CUDA.sqrt(wm[k, t]); end; end; return
+end
+"only the forward half, L^-1 of the forces, so that V V' is what the steps' answers take from the energies"
+function forward_kernel!(V, steps, cols, Z, J, wm, S, M, r); c = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); c <= size(V, 1) || return; asked!(V, c, s_, Int(@inbounds steps[s_]), cols, Z, wm, M, r); down_all!(V, c, s_, J, S.G); return; end
+"V <- the forces on the coordinates that hold them while the levels change"
+@inline function asked!(V, c, s_, t, cols, Z, wm, M, r); @inbounds for i in axes(V, 2); V[c, i, s_] = 0.0; end; @inbounds for p in those(cols, c, s_); q = which(cols, p); z = weight(Z, q, c, r, t); for e in M.fp[q]:M.fp[q+1]-1; V[c, M.fi[e], s_] -= wm[M.fk[e], t] * M.fv[e] * z; end; end; return; end
+@inline down_all!(V, c, s_, J, G) = (@inbounds for g in 1:G.n; w = Int(G.w[g]); w == 1 ? down_!(Val(1), V, c, s_, J, G, g) : w == 2 ? down_!(Val(2), V, c, s_, J, G, g) : w == 4 ? down_!(Val(4), V, c, s_, J, G, g) : down_!(Val(8), V, c, s_, J, G, g); end; nothing)
+@inline up_all!(V, c, s_, J, G) = (@inbounds for g in G.n:-1:1; w = Int(G.w[g]); w == 1 ? up_!(Val(1), V, c, s_, J, G, g) : w == 2 ? up_!(Val(2), V, c, s_, J, G, g) : w == 4 ? up_!(Val(4), V, c, s_, J, G, g) : up_!(Val(8), V, c, s_, J, G, g); end; nothing)
+"""
+The factor by groups of 1, 2, 4 or 8 columns, each a path of the elimination tree upwards: together they have hardly more rows than the lowest alone, so a lane reads and writes a row's number once for all of them (1 730 nodes: 0.4 of the traffic of column after column).
+Per group (from the leaves to the root): width w, first of its columns, first of its rows, first of its numbers: the triangle row by row with inverse diagonals, then w per row. code: place in L, 0: no entry, negative: inverse of a diagonal.
+"""
+function column_groups(st)
+    nx = length(st.Lp) - 1; rows(j) = view(st.Li, st.Lp[j]+1:st.Lp[j+1]-1); up(j) = isempty(rows(j)) ? 0 : Int(first(rows(j))); done = falses(nx); sets = Vector{Int}[]
+    for j in 1:nx
+        done[j] && continue; I = [j]; R = Set{Int}(rows(j)); best = 1; while length(I) < 8; k = up(I[end]); (k == 0 || done[k]) && break; own = length(rows(k)); left = length(setdiff(R, k)); push!(I, k); union!(R, rows(k)); delete!(R, k); length(R) < left + own || (pop!(I); break); end
+        w = 2^floor(Int, log2(length(I))); push!(sets, I[1:w]); done[I[1:w]] .= true
     end
-    return
+    sort!(sets; by=last); place(i, j) = (p = searchsortedfirst(rows(j), i); p <= length(rows(j)) && rows(j)[p] == i ? st.Lp[j] + p : 0); w = Int[]; cols = Int[]; row = Int[]; code = Int[]; cp = Int[]; rp = [1]; vp = Int[]
+    for I in sets; push!(w, length(I)); push!(cp, length(cols)); push!(vp, length(code)); append!(cols, I); for (a, i) in enumerate(I), b in 1:a; push!(code, a == b ? -st.Lp[i] : place(i, I[b])); end; for i in setdiff(sort!(unique(reduce(vcat, rows.(I)))), I); push!(row, i); append!(code, place.(i, I)); end; push!(rp, length(row) + 1); end
+    return (; n=length(sets), w, cols, row, code, cp, rp, vp)
+end
+"the numbers of these groups for the steps of a list"
+function groups_kernel!(J, L, code, steps); i = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); @inbounds if i <= length(code); c = Int(code[i]); t = Int(steps[s_]); J[i, s_] = c == 0 ? 0.0 : c > 0 ? L[c, t] : 1 / L[-c, t]; end; return; end
+"one group of W columns of  v <- L^-1 v  (down_!) and  v <- L^-T v  (up_!): the triangle in registers, the rows four at a time"
+@generated function down_!(::Val{W}, V, c, s_, J, G, g) where W
+    y(k) = Symbol(:y, k); n = W * (W + 1) ÷ 2; tri = Expr(:block); for k in 1:W; e = y(k); for l in 1:k-1; e = :(muladd(-J[o+$(k * (k - 1) ÷ 2 + l), s_], $(y(l)), $e)); end; push!(tri.args, :($(y(k)) = $e * J[o+$(k * (k + 1) ÷ 2), s_]), :(V[c, G.cols[q+$k], s_] = $(y(k)))); end
+    some_rows(m) = (b = Expr(:block); for u in 1:m; push!(b.args, :($(Symbol(:i, u)) = Int(G.row[p+$(u - 1)]))); end; for u in 1:m, k in 1:W; push!(b.args, :($(Symbol(:f, u, :_, k)) = J[a+$((u - 1) * W + k), s_])); end; for u in 1:m; push!(b.args, :($(Symbol(:v, u)) = V[c, $(Symbol(:i, u)), s_])); end;
+        for u in 1:m; e = Symbol(:v, u); for k in 1:W; e = :(muladd(-$(Symbol(:f, u, :_, k)), $(y(k)), $e)); end; push!(b.args, :(V[c, $(Symbol(:i, u)), s_] = $e)); end; b)
+    return quote
+        @inbounds begin
+            o = Int(G.vp[g]); q = Int(G.cp[g]); $((:($(y(k)) = V[c, G.cols[q+$k], s_]) for k in 1:W)...); $(foldl((a, b) -> :($a & $b), (:($(y(k)) == 0) for k in 1:W))) && return; $tri; a = o + $n; p = Int(G.rp[g]); z = Int(G.rp[g+1]) - 1      # nothing here: only the few coordinates between the stores and the root have any
+            while p + 3 <= z; $(some_rows(4)); p += 4; a += $(4W); end; while p <= z; $(some_rows(1)); p += 1; a += $W; end
+        end
+        return
+    end
+end
+@generated function up_!(::Val{W}, V, c, s_, J, G, g) where W
+    y(k) = Symbol(:y, k); n = W * (W + 1) ÷ 2; tri = Expr(:block); for k in W:-1:1; e = y(k); for l in k+1:W; e = :(muladd(-J[o+$(l * (l - 1) ÷ 2 + k), s_], $(y(l)), $e)); end; push!(tri.args, :($(y(k)) = $e * J[o+$(k * (k + 1) ÷ 2), s_]), :(V[c, G.cols[q+$k], s_] = $(y(k)))); end
+    some_rows(m) = (b = Expr(:block); for u in 1:m; push!(b.args, :($(Symbol(:i, u)) = Int(G.row[p+$(u - 1)]))); end; for u in 1:m, k in 1:W; push!(b.args, :($(Symbol(:f, u, :_, k)) = J[a+$((u - 1) * W + k), s_])); end; for u in 1:m; push!(b.args, :($(Symbol(:v, u)) = V[c, $(Symbol(:i, u)), s_])); end;
+        for u in 1:m, k in 1:W; push!(b.args, :($(y(k)) = muladd(-$(Symbol(:f, u, :_, k)), $(Symbol(:v, u)), $(y(k))))); end; b)
+    return quote
+        @inbounds begin
+            o = Int(G.vp[g]); q = Int(G.cp[g]); $((:($(y(k)) = V[c, G.cols[q+$k], s_]) for k in 1:W)...); a = o + $n; p = Int(G.rp[g]); z = Int(G.rp[g+1]) - 1
+            while p + 3 <= z; $(some_rows(4)); p += 4; a += $(4W); end; while p <= z; $(some_rows(1)); p += 1; a += $W; end; $tri
+        end
+        return
+    end
 end
 @inline weight(::Nothing, q, c, r, t) = 1.0
 @inline weight(Z, q, c, r, t) = @inbounds c <= r ? Z[q, t] : Z[q, t] - Z[q, after(t, size(Z, 2))]
+@inline weight(P::NamedTuple, q, c, r, t) = (Z = P.Z; @inbounds (j = Int(P.zone[q]); x = Z[q, t]; muladd(P.signs[c, j], x, P.signs[c, r+j] * (x - Z[q, after(t, size(Z, 2))]))))      # a probe: all labels at once
 const ROWS = 256                                           # rows that a block of lanes makes one after the other: a lane waits for memory most of the time, so many blocks side by side
 """
-U (right-hand side, row, place) <- what these answers leave of the changes, for the merged rows times the roots of their weights, then the rows X of the capped limits; so the energies are U U'.
+U (right-hand side, row, place) <- what these answers leave of the changes, for the merged rows times the roots of their weights, then the rows X of the capped limits; so the energies are U U'. more: V are second answers, added to U.
 """
-function changes_kernel!(U, V, steps, cols, Z, wm, M, Y, r)
+function changes_kernel!(U, V, steps, cols, Z, wm, M, Y, r, more)
     c = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; g = Int(blockIdx().y); s_ = Int(blockIdx().z); c <= size(U, 1) || return; k0 = ROWS * (g - 1) + 1; k1 = min(ROWS * g, M.n); t = Int(steps[s_]); mine_ = those(cols, c, s_)
     @inbounds begin
-        for k in k0:k1; U[c, k, s_] = long_row(p -> M.c.v[p], p -> M.c.i[p], V, c, s_, Int(M.c.p[k]), Int(M.c.p[k+1]) - 1); end
-        k0 <= M.on && for p in mine_; q = which(cols, p); z = weight(Z, q, c, r, t); for e in M.q.p[q]:M.q.p[q+1]-1; k0 <= M.q.i[e] <= k1 && (U[c, M.q.i[e], s_] += M.q.v[e] * z); end; end
-        for k in k0:k1; U[c, k, s_] *= CUDA.sqrt(wm[k, t]); end
+        if more; for k in k0:k1; U[c, k, s_] = muladd(CUDA.sqrt(wm[k, t]), long_row(p -> M.c.v[p], p -> M.c.i[p], V, c, s_, Int(M.c.p[k]), Int(M.c.p[k+1]) - 1), U[c, k, s_]); end; return; end
+        for k in k0:min(k1, M.on); U[c, k, s_] = 0.0; end; k0 <= M.on && for p in mine_; q = which(cols, p); z = weight(Z, q, c, r, t); for e in M.q.p[q]:M.q.p[q+1]-1; k0 <= M.q.i[e] <= k1 && (U[c, M.q.i[e], s_] += M.q.v[e] * z); end; end
+        for k in k0:k1; x = long_row(p -> M.c.v[p], p -> M.c.i[p], V, c, s_, Int(M.c.p[k]), Int(M.c.p[k+1]) - 1); k <= M.on && (x += U[c, k, s_]); U[c, k, s_] = x * CUDA.sqrt(wm[k, t]); end
         g == 1 || return; n = Int(Y.n[t]); o = Int(Y.at[t]); for j in 1:size(U, 2)-M.n; s = 0.0; if j <= n; for p in mine_; q = which(cols, p); s = muladd(Y.X[q, o+j], weight(Z, q, c, r, t), s); end; end; U[c, M.n+j, s_] = s; end
     end
     return
+end
+"W (label, j-th capped limit, place) <- X'(changes that the labels ask for), 0 beyond the step's own number of them"
+function caps_kernel!(W, steps, cols, Z, Y, r); c = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); c <= size(W, 1) || return; @inbounds begin; t = Int(steps[s_]); n = Int(Y.n[t]); o = Int(Y.at[t]); for j in axes(W, 2); s = 0.0; if j <= n; for p in those(cols, c, s_); q = which(cols, p); s = muladd(Y.X[q, o+j], weight(Z, q, c, r, t), s); end; end; W[c, j, s_] = s; end; end; return; end
+# The energies of the coarse vectors from the forward half: what the labels' changes cost with the coordinates held, less V V'. The error is of first order in that of the factor, in some steps 1e4 times what is allowed, and no bound on single numbers shows it. So the matrix F (2r, 2r) of a step is tried
+# on PROBES vectors with entries +-1 / sqrt(own energy of the label): F times them must be what their own answers (two solves) say by the forces, as in `same_energies!` of barrier/src/cg.jl, but for the whole matrix and not its diagonal alone. If one entry of F is off by more than is allowed, each
+# probe shows it with probability 1/2 or more (of two vectors that differ in one sign one shows it at least), fewer than SEEN of them with 0.03 % at most, and an entry off the diagonal stands in two rows. One probe alone in SEEN's place would find many steps whose errors are only
+# many, each below what is allowed.
+const PROBES = 16; const SEEN = 2
+"""
+F: per label j (p) the merged rows that it changes (row), of each its stores (e.i) and their changes (e.v). And per pair of labels that change a row together (at: i + r (j - 1)) the places of the two in this list, for all such rows (pp, z1, z2).
+"""
+function label_rows(M, zone, r)
+    l = [Dict{Int,Vector{Tuple{Int,Float64}}}() for _ in 1:r]; for k in 1:M.on, p in M.s.p[k]:M.s.p[k+1]-1; push!(get!(() -> Tuple{Int,Float64}[], l[zone[M.s.i[p]]], k), (M.s.i[p], M.s.v[p])); end; o = [(k, d[k]) for d in l for k in sort!(collect(keys(d)))]; p = cumsum([1; length.(l)])
+    here = [Tuple{Int,Int}[] for _ in 1:M.on]; for j in 1:r, z in p[j]:p[j+1]-1; push!(here[first(o[z])], (j, z)); end; D = Dict{Int,Vector{Tuple{Int,Int}}}(); for h in here, (j, z2) in h, (i, z1) in h; push!(get!(() -> Tuple{Int,Int}[], D, i + r * (j - 1)), (z1, z2)); end; at = sort!(collect(keys(D))); w = [D[a] for a in at]
+    return (; p, row=first.(o), e=rows_of(last.(o)), at, pp=cumsum([1; length.(w)]), z1=Int[x[1] for v in w for x in v], z2=Int[x[2] for v in w for x in v])
+end
+"X (1: Z_t, 2: Z_t - Z_(t+1); row of a label; place) <- the changes that the labels ask for, times the roots of the weights"
+function rows_kernel!(X, steps, F, Z, wm); z = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); z <= size(X, 2) || return; @inbounds begin; t = Int(steps[s_]); t2 = after(t, size(Z, 2)); a = b = 0.0; for p in F.e.p[z]:F.e.p[z+1]-1; x = Z[F.e.i[p], t]; a = muladd(F.e.v[p], x, a); b = muladd(F.e.v[p], x - Z[F.e.i[p], t2], b); end; g = CUDA.sqrt(wm[F.row[z], t]); X[1, z, s_] = g * a; X[2, z, s_] = g * b; end; return; end
+"bad <- 1: the round-off of these energies is above `most` for some label (`small_roundoff`): known before any answer"
+function rough_kernel!(bad, X, F, most); j = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); @inbounds if j <= length(most); a = b = 0.0; for z in F.p[j]:F.p[j+1]-1; a = muladd(X[1, z, s_], X[1, z, s_], a); b = muladd(X[2, z, s_], X[2, z, s_], b); end; max(a, b) * eps() / 2 <= most[j] || (bad[s_] = Int32(1)); end; return; end
+"A, B, C += what the labels' changes cost with the coordinates held, X X' over the rows that two labels share"
+function held_kernel!(A, B, C, X, steps, F); n = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); n <= length(F.at) || return; @inbounds begin; r = size(A, 1); t = Int(steps[s_]); x = Int(F.at[n]); j = (x - 1) ÷ r + 1; i = x - (j - 1) * r; a = b = c = 0.0; for p in F.pp[n]:F.pp[n+1]-1; z, y = F.z1[p], F.z2[p]; a = muladd(X[1, z, s_], X[1, y, s_], a); b = muladd(X[1, z, s_], X[2, y, s_], b); c = muladd(X[2, z, s_], X[2, y, s_], c); end; A[i, j, t] += a; B[i, j, t] += b; C[i, j, t] += c; end; return; end
+"bad <- 2: for SEEN probes F times the probe, Y (label, probe, place), is further from the forces that its answer U leaves than `least` times the root of the label's own energy (signs: its inverse). One lane per probe, one block per label"
+function probe_kernel!(bad, Y, U, X, F, signs, least)
+    c = Int(threadIdx().x); j = Int(blockIdx().x); s_ = Int(blockIdx().y); r = size(Y, 1) ÷ 2; a = b = 0.0
+    @inbounds begin; for z in F.p[j]:F.p[j+1]-1; u = U[c, F.row[z], s_]; a = muladd(X[1, z, s_], u, a); b = muladd(X[2, z, s_], u, b); end; g = abs(signs[c, j]); n = max(CUDA.sync_threads_count(abs(a - Y[j, c, s_]) * g > least), CUDA.sync_threads_count(abs(b - Y[r+j, c, s_]) * g > least)); c == 1 && n >= SEEN && (bad[s_] = Int32(2)); end; return
 end
 "V (row of the blocks' chains, place, step - o) <- L^-1 of the force of every store on the coordinates; the places: those coordinates that the store's block reaches (tables H, `reached`), the same for all its stores"
 function half_kernel!(V, L, wm, M, H, C, o)
@@ -76,18 +154,6 @@ function reached(st, blocks, fp, fi)
         for l in rows; reverse!(@view l[2:end]); push!(start, n); n += length(l); push!(pos, first.(l)); push!(from, last.(l)); end; push!(p, length(start) + 1)
     end
     most = maximum(diff(p)); return (; p, start=[start; n], pos=reduce(vcat, pos), from=reduce(vcat, from) .+ most, force=force .+ most, most)
-end
-"V[c, to(p), s] -= f(p) x for p in a:b, all places different; four at a time as in `long_row`"
-@inline function long_column!(x, f, to, V, c, s, a, b)
-    p = a
-    @inbounds begin
-        while p + 3 <= b
-            i1, i2, i3, i4 = to(p), to(p + 1), to(p + 2), to(p + 3); f1, f2, f3, f4 = f(p), f(p + 1), f(p + 2), f(p + 3); v1, v2, v3, v4 = V[c, i1, s], V[c, i2, s], V[c, i3, s], V[c, i4, s]
-            V[c, i1, s] = muladd(-f1, x, v1); V[c, i2, s] = muladd(-f2, x, v2); V[c, i3, s] = muladd(-f3, x, v3); V[c, i4, s] = muladd(-f4, x, v4); p += 4
-        end
-        while p <= b; V[c, to(p), s] -= f(p) * x; p += 1; end
-    end
-    return
 end
 "sum of f(p) V[c, idx(p), s] over p in a:b, eight or four at a time: the lane waits for memory once in place of eight times"
 @inline function long_row(f, idx, V, c, s, a, b)

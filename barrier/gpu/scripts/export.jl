@@ -1,10 +1,10 @@
 # One round's solve for the GPU's code: a chain goes on from a saved record up to the solve; what set-up and solve read goes into one file of plain arrays (the environment of barrier/gpu needs neither the package nor its types),
 # with the CPU's answers part by part and its times. In the repository's own environment:
-#   ESM_REACTANT_VARIANT=cpu; julia --project=. -t 32 barrier/gpu/scripts/export.jl PROBLEM.jls RECORD.jls OUT.jls [zones=64] [blocks=new|record|FILE] [solves=3]
+#   ESM_REACTANT_VARIANT=cpu; julia --project=. -t 32 barrier/gpu/scripts/export.jl PROBLEM.jls RECORD.jls OUT.jls [zones=64] [blocks=new|record|FILE] [solves=3] [alone=N,N,...: stores with labels of their own; default: the record's]
 include("cpu_side.jl")
 function main(a)
     o = Dict(split(z, "="; limit=2) for z in a[4:end]); d, s = deserialize(a[1]), deserialize(a[2]); sys = BR.real_system(d; burn=false).sys; lp = BR.LocalPlan(sys, BR.weigh(sys, "zero")); PM = BR.PairMoves(lp.pl, sys.lines)
-    G = gauss(lp, sys, PM, s, parse(Int, get(o, "zones", "64")), get(o, "blocks", "new")); C = G.C; S = G.cg; K = S.P; B = K.coarse; L = S.levels; W = G.W; k = G.S.k; kap = (1 + G.alpha) / (1 - G.alpha)
+    G = gauss(lp, sys, PM, s, parse(Int, get(o, "zones", "64")), get(o, "blocks", "new"); alone=haskey(o, "alone") ? parse.(Int, split(o["alone"], ",")) : nothing); C = G.C; S = G.cg; K = S.P; B = K.coarse; L = S.levels; W = G.W; k = G.S.k; kap = (1 + G.alpha) / (1 - G.alpha)
     BR.step!(G); @printf("one round first (compilation): %d iterations\n", S.its); flush(stdout)
     C.round += 1; C.pass = 1; BR.refresh!(C); foreach(i -> BR.shift!(C, i), eachindex(C.shifts)); BR.auxiliaries!(G)      # `step!` up to the solve
     setup = @elapsed (BR.wall_energies!(S, C, W, k); lost = BR.setup!(K, C, S.walls)); BR.right_side!(G); all(isempty, K.Y) || error("steps with full answers kept")

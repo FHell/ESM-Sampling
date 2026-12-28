@@ -14,11 +14,11 @@ end
 mutable struct Taker{A}; a::A; at::Int; end
 function (q::Taker)(F, d...); o = q.at; q.at += cld(prod(d) * sizeof(F), 8); q.a === nothing && return nothing; q.at <= length(q.a) || error("memory of the work arrays"); return unsafe_wrap(CuArray, reinterpret(CuPtr{F}, pointer(q.a) + 8o), d); end
 function Solver(P::Problem)
-    (; T, nx, mx, ns, m0, r, ml, b, nb, n1, nr) = P.dims; o = P.opts; z(n...) = CUDA.zeros(Float64, n...); S = P.S; order = (; P.host.gone, P.host.keep, P.host.rest); D = Float64; ownC = o.Tf === o.Tc && !o.mixed; m = P.M.n + NL + nx
+    (; T, nx, mx, ns, m0, r, ml, b, nb, n1, nr) = P.dims; o = P.opts; z(n...) = CUDA.zeros(Float64, n...); S = P.S; order = (; P.host.gone, P.host.keep, P.host.rest); D = Float64; ownC = o.Tf === o.Tc && !o.mixed; m = P.M.n + NL + nx; w = length(S.G.code) + P.M.n + 2length(P.C.rows.row) + 8
     forblocks(q) = (; K=o.diff ? q(D, b, b, nb, T) : nothing, g=o.diff ? q(D, b, b, nb, T) : nothing, K1=q(D, n1, T), g1=q(D, n1, T)); forcoarse(q) = (; K=q(D, r, r, T), g=q(D, r, r, T), C=q(D, r, r, T)); first_ = maximum(f -> (q = Taker(nothing, 0); f(q); q.at), (forblocks, forcoarse))
     far = 8 * (max(nx + NL + 1, ns) + P.M.on + 5NL) > 48 * 1024; forsolve(q) = (; v=(; (k => q(D, ns, T) for k in (:b, :y, :Sy, :w, :h, :p, :Sp, :l, :c, :up))..., (k => q(D, nx + ns, T) for k in (:f, :R, :z))..., e=q(D, ml, min(T, 2048))), u=far ? q(D, max(P.M.on, nx), T) : nothing)
     chains(q) = (Ring{o.diff ? Float32 : D,D}(b, nb, n1, T, order, q; library=false, o.diff), o.mixed ? Ring{Float32,D}(r, 1, 0, T, order, q; library=false, diff=true) : Ring{o.Tc,o.Tc}(r, 1, 0, T, order, q; library=true)); q = Taker(nothing, 0); forsolve(q)
-    room = max(ceil(Int, o.room * 1e9 / 8), max(b, 2r) * m); q.at += 3T * (b * nb + n1 + r) + 64; pool = CuVector{D}(undef, max(first_ + room, q.at)); q = Taker(pool, 0); (; v, u) = forsolve(q); blocks, coarse = chains(q)
+    room = max(ceil(Int, o.room * 1e9 / 8), max(b, 2r) * m + w); q.at += 3T * (b * nb + n1 + r) + 64; pool = CuVector{D}(undef, max(first_ + room, q.at)); q = Taker(pool, 0); (; v, u) = forsolve(q); blocks, coarse = chains(q)
     room_ = view(pool, first_+1:length(pool)); B = forblocks(Taker(pool, 0)); C = forcoarse(Taker(pool, 0)); ng = cld(n1, b)
     mk = (; C..., B.K1, B.g1, coarse=ownC ? RingWork(coarse, room_) : RingWork(coarse, room_, reshape(C.K, r, r, 1, T), reshape(C.g, r, r, 1, T)), blocks=o.diff ? RingWork(blocks, room_, B.K, B.g) : RingWork(blocks, room_), room=room_, bad=CUDA.zeros(Bool, nb + ng, T), diag=z(r, 3, T), glam=z(r, T), stiff=CUDA.zeros(Int32, T), sums=z(ns))
     return Solver(P, z(S.nnz, T), z(nx, T), z(m0, T), z(P.M.n, T), CUDA.zeros(Int32, 3, T), (; Fv=z(length(S.Fc), T), Bv=z(length(S.Bc), T), W=z(Int(S.nw), T)), (;), z(ns, T), z(ns, T), z(ns, T), z(ns, T), blocks, coarse, pool, mk, v, u, z(T), zeros(T), Dict{String,Float64}(), Dict{Symbol,Any}())
@@ -47,14 +47,20 @@ function factor_steps!(S::Solver, w)
 end
 "at most so many steps (or bins of a step) at a time as fit into the room, n numbers each"
 pieces(S::Solver, m, n) = chunks(m, clamp(length(S.mk.room) ÷ n, 1, S.P.opts.piece))
-"U <- what the steps (a list) leave of the changes, for k right-hand sides each; `changes_kernel!`"
-function answers!(S::Solver, steps, k, cols, Z)
-    P = S.P; (; nx, r) = P.dims; n = length(steps); extra = maximum(S.notes[:caps][steps]); q = Taker(S.mk.room, 0); U = q(Float64, k, P.M.n + extra, n); V = q(Float64, k, nx, n)
-    st = CuArray(Int32.(steps)); @cuda threads=NL blocks=(grid(k), n) answers_kernel!(V, st, cols, Z, S.L, S.wm, P.S, P.M, r); @cuda threads=NL blocks=(grid(k), cld(P.M.n, ROWS), n) changes_kernel!(U, V, st, cols, Z, S.wm, P.M, S.Y, r); return U
+"the factor by groups of columns for the steps of a list on the card; n: numbers"
+groups!(S::Solver, q, st) = (code = S.P.S.G.code; J = q(Float64, length(code), length(st)); @cuda threads=NL blocks=(grid(length(code)), length(st)) groups_kernel!(J, S.L, code, st); J)
+"U <- what the steps (a list) leave of the changes, for k right-hand sides each; `changes_kernel!`. solves: 1, or more, each for what the ones before have left. caps: with the rows of the capped limits. cols nothing: all stores change, by the weights Z. q: where the memory is taken"
+function answers!(S::Solver, steps, k, cols, Z; solves=1, caps=true, q=Taker(S.mk.room, 0))
+    P = S.P; (; nx, r) = P.dims; n = length(steps); extra = caps ? maximum(S.notes[:caps][steps]) : 0; U = q(Float64, k, P.M.n + extra, n); V = q(Float64, k, nx, n); st = CuArray(Int32.(steps)); J = groups!(S, q, st); lanes = min(k, NL); all_ = cols === nothing; R = all_ || solves > 1 ? q(Float64, P.M.n, n) : nothing; R === nothing || @cuda threads=NL blocks=(grid(P.M.n), n) roots_kernel!(R, S.wm, st)
+    all_ && @cuda threads=lanes blocks=(grid(k), cld(P.M.n, ROWS), n) all_change_kernel!(U, st, Z, S.wm, P.M, r)
+    for l in 1:solves
+        given = all_ || l > 1; given && @cuda threads=lanes blocks=(grid(k), cld(nx, ROWS), n) left_kernel!(V, U, R, P.M); c = something(cols, P.C.coarse)
+        @cuda threads=lanes blocks=(grid(k), n) answers_kernel!(V, given, st, c, Z, J, S.wm, P.S, P.M, r); @cuda threads=lanes blocks=(grid(k), cld(P.M.n, ROWS), n) changes_kernel!(U, V, st, c, Z, S.wm, P.M, S.Y, r, given)
+    end; return U
 end
-answer_size(S::Solver, k) = k * (S.P.M.n + S.Y.most + S.P.dims.nx)
-"H (b, b, place) <- X X' for the places of X (rows, m, place): lists of addresses"
-square!(b, m, X, Y, lda, H, n) = (cuBLAS.cublasDgemmBatched_64(cuBLAS.handle(), 'N', 'T', b, b, m, 1.0, X, lda, Y, lda, 0.0, H, b, n); nothing)
+answer_size(S::Solver, k) = k * (S.P.M.n + S.Y.most + S.P.dims.nx) + length(S.P.S.G.code) + S.P.M.n
+"H (b, b, place) <- alpha X X' (+ beta H) for the places of X (rows, m, place): lists of addresses"
+square!(b, m, X, Y, lda, H, n; alpha=1.0, beta=0.0) = (cuBLAS.cublasDgemmBatched_64(cuBLAS.handle(), 'N', 'T', b, b, m, alpha, X, lda, Y, lda, beta, H, b, n); nothing)
 """
 The energies of the blocks (in the place of the couplings of their chains), of the single stores (K1), and of every store alone (own2). First from the forward half of the solves; a bin of blocks (or a group of b single stores) with a pivot that has lost its digits again
 from full answers: `bad`.
@@ -76,28 +82,57 @@ end
 function lams!(gb, g1, lam, who)                           # row sums of the blocks: the stores' own level limits; rows without a store: 1
     t = Int(blockIdx().x); b = size(gb, 1); nb = size(gb, 3); @inbounds begin; @mine z b * b * nb NL begin; k = (z - 1) ÷ (b * b) + 1; x = z - (k - 1) * b * b; j = (x - 1) ÷ b + 1; i = x - (j - 1) * b; q = who[(k-1)*b+i]; gb[i, j, k, t] = i != j ? 0.0 : q == 0 ? 1.0 : lam[q, t]; end; @mine i size(g1, 1) NL (g1[i, t] = lam[who[b*nb+i], t]); end; return
 end
-"the energies of the coarse vectors in the steps `todo` (Z'F Z in K, Z'F D in g, D'F D in C) from answers of their own, all products in full"
-function coarse_energies!(S::Solver, todo)
-    P = S.P; r = P.dims.r; mk = S.mk
-    for J in pieces(S, length(todo), answer_size(S, 2r))
-        s = todo[J]; n = length(s); U = answers!(S, s, 2r, P.C.coarse, S.Z); m = size(U, 2); u(o) = addresses(U, [o + 2r * m * (i - 1) for i in 1:n]); to(A) = addresses(A, [r * r * (t - 1) for t in s]); U0, U1 = u(0), u(r)
-        for (X, Y, A) in ((U0, U0, mk.K), (U0, U1, mk.g), (U1, U1, mk.C)); square!(r, m, X, Y, 2r, to(A), n); end; @cuda threads=NL blocks=(grid(r), n) coarse_own!(mk.K, mk.g, mk.C, mk.diag, CuArray(Int32.(s)), S.Z, S.own, P.C.coarse)
-    end
+"addresses of the rows o + 1:o + r of X (2r, m, place), and of a step's matrix"
+halves(X, r, n) = (u(o) = addresses(X, [o + size(X, 1) * size(X, 2) * (i - 1) for i in 1:n]); (u(0), u(r))); steps_of(A, r, s) = addresses(A, [r * r * (t - 1) for t in s])
+"A, B, C <- alpha U U' (+ beta ...) for the steps s, U0 the rows of U with Z_t, U1 those with the differences. Whole products: the upper halves of A and C alone, in smaller ones, took longer"
+three!(mk, U, r, m, s; k...) = ((U0, U1) = halves(U, r, length(s)); for (X, Y, A) in ((U0, U0, mk.K), (U0, U1, mk.g), (U1, U1, mk.C)); square!(r, m, X, Y, 2r, steps_of(A, r, s), length(s); k...); end)
+"""
+The energies of the coarse vectors in the steps `todo`, Z'F Z in K, Z'F D in g, D'F D in C. From the forward half of the solves where their round-off is small enough (`rough_kernel!`) and the probes agree (`probe_kernel!`), else as squares from full answers; where the probes show errors in these too, or the round-off is too large for probes, after three solves (each takes the error of the squares down by a factor of 30 or more; at 1 730 nodes one solve leaves up to 2 000 times what is allowed, two 40).
+own: the labels' own energies (`usual`). Counted in notes: steps, those with too much round-off, squares, squares after three solves.
+"""
+function coarse_energies!(S::Solver, todo, own; half=S.P.opts.half)
+    P = S.P; r = P.dims.r; mk = S.mk; rough = Int[]; bad = todo; worse = Int[]
+    if half; rough = coarse_half!(S, todo, own); good = setdiff(todo, rough); bad = probe!(S, good, own, 2); end; coarse_squares!(S, bad, 1); half && (worse = sort([rough; probe!(S, bad, own, 3)]); coarse_squares!(S, worse, 3)); coarse_caps!(S, todo)
+    st = CuArray(Int32.(todo)); @cuda threads=NL blocks=(grid(r), length(todo)) coarse_own!(mk.K, mk.g, mk.C, mk.diag, st, S.Z, S.own, P.C.coarse); S.notes[:coarse] = get(S.notes, :coarse, zeros(Int, 4)) .+ (length(todo), length(rough), length(rough) + length(bad), length(worse)); return S
 end
+coarse_squares!(S::Solver, steps, solves) = (r = S.P.dims.r; for J in pieces(S, length(steps), answer_size(S, 2r)); s = steps[J]; U = answers!(S, s, 2r, S.P.C.coarse, S.Z; solves, caps=false); three!(S.mk, U, r, S.P.M.n, s); end)
+"what the capped limits add"
+function coarse_caps!(S::Solver, steps)
+    P = S.P; r = P.dims.r; n = S.notes[:caps]; steps = sort(filter(t -> n[t] > 0, steps); by=t -> n[t], alg=MergeSort); for J in pieces(S, length(steps), 2r * S.Y.most); s = steps[J]; m = Int(maximum(n[s])); W = Taker(S.mk.room, 0)(Float64, 2r, m, length(s)); st = CuArray(Int32.(s)); @cuda threads=NL blocks=(grid(2r), length(s)) caps_kernel!(W, st, P.C.coarse, S.Z, S.Y, r); three!(S.mk, W, r, m, s; beta=1.0); end; return
+end
+"from the forward half, without the capped limits; returns the steps with too much round-off, which are not made"
+function coarse_half!(S::Solver, todo, own)
+    P = S.P; (; r, nx) = P.dims; mk = S.mk; F = P.C.rows; nz = length(F.row); most = CuArray(min(0.01, 1 / 2r) .* own); rough = Int[]; x_(q, s) = (st = CuArray(Int32.(s)); X = q(Float64, 2, nz, length(s)); @cuda threads=NL blocks=(grid(nz), length(s)) rows_kernel!(X, st, F, S.Z, S.wm); (st, X))
+    for J in pieces(S, length(todo), 2nz); s = todo[J]; st, X = x_(Taker(mk.room, 0), s); bad = CUDA.zeros(Int32, length(s)); @cuda threads=NL blocks=(grid(r), length(s)) rough_kernel!(bad, X, F, most); append!(rough, s[Array(bad).>0]); end; todo = setdiff(todo, rough)
+    for J in pieces(S, length(todo), 2nz + 2r * nx + length(P.S.G.code))
+        s = todo[J]; n = length(s); q = Taker(mk.room, 0); st, X = x_(q, s); V = q(Float64, 2r, nx, n); G = groups!(S, q, st); @cuda threads=NL blocks=(grid(2r), n) forward_kernel!(V, st, P.C.coarse, S.Z, G, S.wm, P.S, P.M, r); three!(mk, V, r, nx, s; alpha=-1.0); @cuda threads=NL blocks=(grid(length(F.at)), n) held_kernel!(mk.K, mk.g, mk.C, X, st, F)
+    end; return rough
+end
+"the steps of the list whose energies the probes do not find right (before the capped limits are added). solves: for the probes' own answers. The forces of two solves are off by the same as the squares of one, both of second order, so squares need three"
+function probe!(S::Solver, steps, own, solves)
+    P = S.P; r = P.dims.r; mk = S.mk; F = P.C.rows; nz = length(F.row); p = PROBES; rng = Xoshiro(1); e = [x > 0 ? 1 / sqrt(x) : 0.0 for x in own]; signs = CuArray(rand(rng, (-1.0, 1.0), p, 2r) .* [e; e]'); turned = permutedims(signs); found = Int[]; probes = (; S.Z, zone=P.C.zone, signs)
+    for J in pieces(S, length(steps), answer_size(S, p) + 2nz + 2r * p)
+        s = steps[J]; n = length(s); q = Taker(mk.room, 0); U = answers!(S, s, p, nothing, probes; solves, caps=false, q); X = q(Float64, 2, nz, n); Y = q(Float64, 2r, p, n); st = CuArray(Int32.(s)); @cuda threads=NL blocks=(grid(nz), n) rows_kernel!(X, st, F, S.Z, S.wm); y0, y1 = halves(Y, r, n); w(o) = addresses(turned, fill(o, n))
+        for (tr, A, x, y, beta) in (('N', mk.K, 0, y0, 0.0), ('N', mk.g, r, y0, 1.0), ('T', mk.g, 0, y1, 0.0), ('N', mk.C, r, y1, 1.0)); cuBLAS.cublasDgemmBatched_64(cuBLAS.handle(), tr, 'N', r, p, r, 1.0, steps_of(A, r, s), r, w(x), 2r, beta, y, 2r, n); end
+        bad = CUDA.zeros(Int32, n); @cuda threads=p blocks=(r, n) probe_kernel!(bad, Y, U, X, F, signs, min(0.01, 1 / 2r)); append!(found, s[Array(bad).>0])
+    end; return found
+end
+"`usual` of barrier/src/cg.jl per label: the median of the own energies over the steps that have any, times their share"
+function usual(g); E = permutedims(Array(g)); own = zeros(size(E, 2)); Threads.@threads for j in eachindex(own); e = filter(>(0), view(E, :, j)); own[j] = isempty(e) ? 0.0 : median!(e) * (length(e) / size(E, 1)); end; return own; end
 "the coarse space of this round: weights Z, energies, equal weights at both ends of stiff steps; then K (couplings) and g (row sums) of its chain"
-function coarse_matrix!(S::Solver)
-    P = S.P; (; T, r) = P.dims; mk = S.mk; lab = P.C.coarse; @cuda threads=NL blocks=(grid(r), T) weights_kernel!(S.Z, S.own2, S.lam, lab); stiff = zeros(Bool, T); todo = collect(1:T)
+function coarse_matrix!(S::Solver; half=S.P.opts.half)
+    P = S.P; (; T, r) = P.dims; mk = S.mk; lab = P.C.coarse; @cuda threads=NL blocks=(grid(r), T) weights_kernel!(S.Z, S.own2, S.lam, lab); stiff = zeros(Bool, T); todo = collect(1:T); delete!(S.notes, :coarse)
     while true
-        part(() -> coarse_energies!(S, todo), S, "energies of the coarse vectors"); @cuda threads=NL blocks=(grid(r), T) label_own!(mk.glam, S.Z, S.lam, lab); @cuda threads=1 blocks=T heavy_kernel!(mk.stiff, mk.diag, vec(sum(mk.glam; dims=2)) ./ T)
+        @cuda threads=NL blocks=(grid(r), T) label_own!(mk.glam, S.Z, S.lam, lab); part(() -> coarse_energies!(S, todo, half ? usual(mk.glam) : nothing; half), S, "energies of the coarse vectors"); @cuda threads=1 blocks=T heavy_kernel!(mk.stiff, mk.diag, vec(sum(mk.glam; dims=2)) ./ T)
         new = Array(mk.stiff) .> 0; any(new .& .!stiff) || break; stiff .|= new; Z = Array(S.Z); todo = even!(Z, stiff, P.host.zone, r); copyto!(S.Z, Z); isempty(todo) && break
     end
     S.notes[:stiff] = count(stiff); w = mk.coarse; @cuda threads=NL blocks=(grid(r * r), T) coarse_couple!(w.K, mk.K, mk.g, mk.C); @cuda threads=NL blocks=(grid(r * r), T) coarse_rows!(w.g, mk.g, mk.C, mk.glam); return S
 end
 "The preconditioner of a round, from the energies w of its limits alone"
-function setup!(S::Solver, w)
+function setup!(S::Solver, w; half=S.P.opts.half)
     P = S.P; mk = S.mk; T = P.dims.T; part(() -> factor_steps!(S, w), S, "steps' factors"); part(() -> block_energies!(S, w), S, "energies of the blocks")
     part(S, "chains of the blocks") do; @cuda threads=NL blocks=T lams!(mk.blocks.g, mk.g1, S.lam, P.C.who); factor!(S.blocks, mk.blocks, mk.K1, mk.g1); end
-    coarse_matrix!(S); part(() -> factor!(S.coarse, mk.coarse, mk.K1, mk.g1), S, "coarse chain"); return S
+    coarse_matrix!(S; half); part(() -> factor!(S.coarse, mk.coarse, mk.K1, mk.g1), S, "coarse chain"); return S
 end
 
 # ---- the solve

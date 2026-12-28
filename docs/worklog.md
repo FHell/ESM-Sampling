@@ -21,6 +21,8 @@ concrete next steps. Update it at the end of every work session.
 - Code checkouts of H71, H72, H79, H80, H82, H82b, H83 and E80 removed (records and data stay).
 - E81, G4: the full grid on one card, daily 1.01 s per round, hourly (synthetic) 20 s and 64 GB; smaller sizes 15 % faster.
 - E82: labels of their own for few stores (theory's X48) meet the rule, 0.54 of the time per round: default `single=auto`. `levels` now needs `tiny` (E80 had not tested it without).
+- E81: coarse energies on the card 0.5 to 0.6 of before at 1 730 nodes (hourly round 16.8 s, synthetic); own labels read from records; a kernel for step solves in few layers 2.2 times faster, not in use yet.
+- H88: chain A done, 2 500 rounds in 18 minutes.
 - E81, G3: chains on the card with records and restarts, 0.43 s per round with output at 40 nodes hourly; rule 4 of H88 made precise before its first round (gpu_sampler.md).
 - The plain centre is searched with a falling aim (`plain_centre` in `volumetric.jl`; theory, X47): 20 instead of 51 steps at 40 nodes daily; theory measured 59 instead of 180 at 1 730 daily. Same centre within the tolerance.
 

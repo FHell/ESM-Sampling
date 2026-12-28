@@ -122,4 +122,24 @@ Half solves for the coarse vectors were 5.5 times faster, but with errors up to 
 **What saves most next:** (1) coarse energies by forces and a second solve, up to 7 of 21 s; (2) labels of their own for few stores (E82): fewer iterations, and fewer zones, so less of (1) and up to 15 GB; (3) step solves in 5 or 6 passes, theory's estimate 5 to 9 ms in place of 17.6; (4) block energies: only the failing block again, not its bin; (5) capped limits (12 GB hourly) and factors by position (6 GB).
 **Open:** the tiled runs start again once in every round, daily none or a few: to be looked at on the first real state at 3 h.
 
+## Cheaper coarse energies, own labels, the step solves in few passes (2026-12-28)
+Two states of the code at the same rounds; 3 h and hourly at 1 730 nodes synthetic as in G4. ms per round, before → after (jobs 4182930 to 4182936):
+
+| | round | set-up | coarse energies | block energies | solve |
+|---|---|---|---|---|---|
+| 40 hourly, `thin` | 363 → 362 | 96 → 96 | 31 → 28 | 14 → 14 | 191 → 192 |
+| 256 × 3 h | 929 → 921 | 362 → 352 | 177 → 172 | 38 → 33 | 562 → 562 |
+| 1 730 daily, blocks of 16, 64 zones | 1 151 → 1 073 | 714 → 632 | 299 → 244 | 217 → 191 | 436 → 435 |
+| 1 730 × 3 h, the same | 6 940 → 5 911 | 4 503 → 3 466 | 2 347 → **1 425** | 1 347 → 1 288 | 2 477 → 2 464 |
+| 1 730 hourly, 64 zones | 20 814 → **17 675** | 13 088 → 10 015 | 7 030 → 4 169 | 4 026 → 3 855 | 7 616 → 7 612 |
+| 1 730 hourly, 32 zones | 19 970 → **16 797** | 11 621 → 8 546 | 5 901 → 3 045 | 3 948 → 3 789 | 8 166 → 8 183 |
+
+- **Mark missed:** half of 2.35 s for the coarse energies at 3 h was asked, 1.42 s is reached. Iterations are identical everywhere, no size is slower.
+- *Way taken:* the forward half of the solve, tested on the whole matrix of the energies with 16 random vectors of ±1; a step that fails, or has too much round-off, gets full products after up to three solves. From a size on (labels × numbers of a step's factor ≥ 2e6, `HALF`), full answers below. The CPU's way (forces, check, second solve) was built first and dropped: slower on the card (567 ms against 226 daily, 262 against 150 at 256 × 3 h), since the products are only 22 % of the cost, and its check on the diagonal lets errors off the diagonal through, 3 to 18 times the allowed (4182273 to 4182275).
+- *Errors against five solves* (`test/coarse.jl`): within `allowed` in every step at 256 × 3 h and 1 730 daily, six states each. **Not everywhere:** one step of 11 680 at 1.6 times in the synthetic 3 h data (4182834), and at 40 hourly, with full answers as before, 1.1 and 1.8 times in two of six states (4182577); these two tests fail and are left so. The energies are part of the preconditioner only.
+- *Own labels (E82):* read from the record (`chosen.single`), nothing on the card had to change; tested with labels made by hand (116 iterations as on the CPU; 4183024, 4183029), not yet with a record of `single=M`.
+- *One iteration hourly, ms* (4182521, 4182523): two products with S 77.3 (each: step solve 20 to 24, products with the limits 14, capped limits 2 to 4), coarse chain 12.8, blocks 6.9, vectors 4.0; start, end and repairs 960 per solve with one further start. At 3 h 28.3, 4.9, 2.4, 0.7; 350.
+- *Step solves in few passes* (theory/33 §33.7; `scripts/layer_solves.jl`, not in use yet; 4182957, 4183004, 4183020): the tree cut by height into 8 to 10 layers, each one sparse product. Hourly **7.9 ms in place of 17.6**, tables 169 ms in place of 30 per round, 13.0 GB in place of 10.1; 2.7 for 6.35 at 3 h. Answers apart by 5e-11 at most; steps with capped limits not compared.
+- *Next:* these solves in use; the forward half (`half_kernel!`), 90 % of the block energies, 3.5 s hourly.
+
 **Several weather years** (the user's question, 2026-12-28; no such runs before mixing at a fixed year is shown). If each year closes its own storage balance, the years meet only in the capacities. Either one card per year, or years in turn on one card: then only the state of each year (x, z, u) has to be kept, about 5 GB at full size hourly (estimate from the counts at 3 h: 26.9 M coordinates, 95.8 M limits), while matrices and work arrays are reused. So what must persist between rounds multiplies with the years, the peak within a round does not; every variant states both. A set-up kept over several rounds suits one card per year only.

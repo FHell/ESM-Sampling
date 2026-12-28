@@ -22,4 +22,4 @@ function main(a)
         @printf("batch %d, dense blocks %s: %d and %d passes; factorisation %.1f ms, blocks and tables %.1f ms, one solve %.2f ms; factors along the lanes %.2f GB (by position %.2f GB); residual %.0e; steps that need caps %d\n", N, length.(lists), length(F), length(B), t..., y, BG.bytes(K) / 1e9, sizeof(L) / 1e9, worst, sum(Array(bad))); flush(stdout)
     end
 end
-main(ARGS)
+abspath(PROGRAM_FILE) == @__FILE__() && main(ARGS)
