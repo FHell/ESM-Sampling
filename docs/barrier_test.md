@@ -1913,3 +1913,17 @@ Three stretches of 1 300 steps out of H67 pass all four points (rms 1.13 to 1.16
 
 - Rule, points 1, 2 and 4 as above. Point 3: the error of a sum at least its spread times √(time / steps). New: (5) squared velocity of every capacity at most 3, at most 1 % of them above 2; (6) prices too high by at most 2 % of the capital cost in every kind and run (side checks from step 201 on): an error both starts share is invisible to points 1 to 4. A pass in (4) means "at most doubled", not "no growth". H67 passes all six (`campaigns/H85/judge.jl`, steps 701 to 3 000: largest v² of a capacity 1.5, prices at most 1.1 %).
 
+**H85 stopped too (step 103, 02:00), before any judged step; again as H86.** The mean squared velocity settled at 1.14 and 1.16, but five onshore wind units (1, 11, 29, 33, 142) stayed at 16 to 40 in both runs. *Cause* (theory session, from the records): away from zero the pull on them (force times width) is constant at −61 to −72, spread 1, just −D/w. They earn 1 to 5 % of their capital cost, so their law is an exponential of mean w = 34 MW, and their widths of 2 200 to 2 500 MW were 35 times too large. The model law had taken the net cost of every capacity as zero at the solver's centre; wrong where a capacity is held there by its own lower wall. The centre knows the missing part, so no learning run is needed.
+
+*New widths* (`curvature_256_widths_1_r0.000293_net.txt`, ρ 0.0511). Against the real spreads of H67 at 40 nodes the same recipe is within a factor of 1.5 for 98 % of the capacities, within 2 for all. New before every such campaign: `check_widths.jl`, the widths against recorded forces.
+
+| widths | records | largest spread of the pull | capacities with mean or spread above 5 |
+|---|---|---|---|
+| H67 | H67 | 3.1 | 0 of 219 |
+| H84 | H85 | 100 | 88 of 1 344 |
+| H85 | H85 | 47 | 81 |
+| **H86** | H85 | 8.8 | 14 |
+
+(The records of H85 are from hot runs, so the last line is rather too high.) *H86:* ε 0.05 for 100 steps, then 0.1, 1 500 steps, the two starts of H84, solves at 5e-2, rule in all six points as for H85 with steps 201 to 1 500 judged. A look at the single capacities at about step 150, outside the rule.
+
+*Predictions* (theory session, before the data): no capacity above 3 (85 %); mean squared velocity 0.95 to 1.05 (80 %); 90 % quantile 15 to 40 steps (70 %); widths within a factor of 2 of the run's spreads for at least 90 % of the capacities (75 %); all six points (60 %).
