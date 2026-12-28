@@ -487,6 +487,21 @@ Up to 7 % of a carrier, solar the most. (From daily to 3-hour steps at 1 730 nod
 
 *Predictions (before any hourly real state):* with today's labels and numbers it does not fit (75 %); plain centre after 95 to 130 steps (65 %); iterations of the rounds 1.0 to 1.6 times those at 3 hours (60 %); 14 to 22 s per round (60 %); shed energy below $10^{-5}$ of the load (70 %).
 
+**The hourly centre is found** (implementing session, H91, 28 December, 23:57; one search, one seed): 80.7 million coordinates, 287 million limits, one card, 1 485 s, 56.1 GB; 124 steps to the plain centre; shed $9.7\cdot10^{-6}$ of the load. *Predictions:* 95 to 130 steps right; shed below $10^{-5}$ right, just; "does not fit with today's labels" by its estimates right for the search (93 GB), wrong for a round once one matrix shares its memory (70 GB). With 2 zones and 160 own labels the estimate is 53 GB.
+
+*What the rents say* (rent from the centre's prices over annual cost, weighted with the capacity):
+
+| | wind on land | solar | gas | battery | H$_2$ |
+|---|---|---|---|---|---|
+| 3 h | 1.11 | 1.02 | 1.54 | 1.03 | 0.68 |
+| hourly, same capacities | 1.15 | 1.01 | 2.24 | 1.19 | 0.78 |
+
+- *For a test of the sampler that is enough:* the law at fixed capacities is a valid target whatever they are, and hours that are short of gas make it rather harder (a guess, not shown).
+- **1 is not the mark yet.** The prices are those of a centre at a third of $\beta$, that is, warmer than the capacity run, and warmer prices may pay more for what stands near its limit in few hours. So part of the 1.54 may be the measure and not a shortage; the cost of that run had settled to five digits. *Control that is missing:* the same table where a capacity run has converged (40 nodes hourly, 256 × 3 h). Until then compare the two rows: gas 1.45 times, batteries 1.16 times, H$_2$ 1.15 times, wind and solar within 5 %.
+- *What it costs:* the value is convex in the capacities, so with $\Delta$ missing the loss is at most the excess rent times $\Delta$, about half of it if the rent falls evenly. For gas at some 45 000 EUR/MW a year (from memory), excess at most 1.24 and $\Delta=5$ GW of 70 (a guess): some 0.15 billion EUR of 70, 0.2 %. The capacities are off by more than the cost.
+- **A cheap way to better hourly capacities, without a capacity run:** multiply each free capacity by $(\text{rent}/\text{mark})^\eta$, search the centre again, read the rents again. This is mirror descent on a convex function whose gradient is cost minus rent, so it goes downhill for small $\eta$. Rents of plants that run in few hours react strongly to capacity, so $\eta=0.05$ at first (gas +2 to 4 %), then per kind from the measured change. No rule names a kind. Perhaps three to five searches of 25 minutes. *Not tried.*
+
+*Predictions for the 60 hourly rounds* (29 December, 00:01, before the job has started; k = 45, `thin=6 kw=72`, 2 zones, 160 own labels; 3 h with these labels: 111 to 114 iterations, 3.84 s, 20.5 GB), over rounds 21 to 60: 110 to 180 iterations on average (65 %); 10 to 15 s per round (70 %; the 14 to 22 s above were for the older code); peak 50 to 60 GB (75 %); 5 to 20 % refused (70 %); at most 3 solves unfinished in all 60 (60 %).
 
 ## 33.16 Labels learned from the chain itself, and when
 *28 and 29 December.* *Question of the implementing session:* own labels are learned from a state of the chain. No label enters the law of a round; may the *choice* depend on the state, and when should one learn?
@@ -517,4 +532,6 @@ $$\mathbb E_L\big\|\mathrm{Law}(X_t\,|\,L)-\pi\big\|_{TV}\le\beta(K):=\int\pi(dx
 - An iteration costs 0.024 s. The whole episode cost about a minute of three hours. New labels at intervals would save next to nothing; labels cannot foresee which stores will be slow in the next episode.
 - *Point 3 of H90's rule* (the last 100 rounds at most 1.15 times the first 100) hangs on whether an episode falls into the last 100, and on a first 100 that are cheap because the chain has just left the centre: of the 14 full hundreds after the first, 4 are above 115. It is judged as written. *For later campaigns, said after seeing these numbers:* medians, rounds 301 to 800 against the last 500.
 
-**Recommendation:** learn once, at a preset round in the middle of the burn-in (150 of 300), then keep.
+**New labels have to be added, not exchanged.** Tried by the implementing session at 1 730 × 3 h: the best 128 of a new learning in place of the old 128 had all 10 rounds refused and 12 solves unfinished; 32 more on top of them helped. *Why, as I read it:* the learning looks at the slow directions that are left over *with* the present labels in the solver. Stores that the old labels take care of are not slow any more, so they do not come up in the new list. A list from scratch would have to be learned without own labels, where the solves do not finish. So the number grows with each learning, and the memory of the coarse chain with its square; one more reason to learn once.
+
+**Recommendation:** learn once, at a preset round in the middle of the burn-in (150 of 300), add to the labels of the search, then keep.
