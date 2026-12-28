@@ -1187,6 +1187,19 @@ At round 79 on the chain of the recursion (4180433_2, two runs, today 96, 95): r
 **The difference form for the coarse chain** (written 12:35, before the pairs). 33 §33.4 has the cure: matrices in single, vectors in double, everything as differences to the neighbour with the stiffer tie. *Small ring against exact arithmetic* (20 labels, 13 steps, ties $10^{10}$ beside own energies $10^{-4}$), error in the norm of the matrix: today's form in double $8\cdot10^{-9}$, in single 0.44, that is useless; difference form in double $3\cdot10^{-10}$, matrices in single and vectors in double $4\cdot10^{-8}$, all in single $3\cdot10^{-6}$.
 *Pairs of E80 with the same seeds* (0: 100 rounds, 1: 60, 4: 30, 9: 20), the solve on the levels as built with the coarse chain (a) in double, (b) in the difference form with matrices in single. *Predictions:* iterations within 1.5 % of today's in all eight (75 %), no round left to today's solver (80 %); seconds per round over today's: (a) 0.82 to 0.90 at 40 nodes hourly, 0.66 to 0.76 at 256 × 3 h (60 %); (b) not slower than (a) by more than 5 % although its loops are plain (50 %).
 
+**Outcome** (13:10; ratios to today's solver in the same rounds, 32 cores; in (b) the last round is missing at 40 and 256 nodes, because the script stopped while measuring memory, after the rounds):
+
+| pair | rounds | iterations (a) | (b) | seconds per round, today | (a) | (b) | refused today, (a) | today, (b) |
+|---|---|---|---|---|---|---|---|---|
+| 0, 40 × 1 h | 100 | 1.000 | 1.005 | 8.9 | 0.78 | **0.46** | 8, 9 | 8, 9 |
+| 1, 40 × 1 h, hard state | 60 | 1.020 | 1.028 | 10.2 | 0.82 | **0.42** | 7, 7 | 7, 7 |
+| 4, 256 × 3 h | 30 | 0.998 | 1.001 | 13.6 | 0.73 | **0.66** | 1, 1 | 4, 4 |
+| 9, 1 730 daily | 20 | 1.008 | 1.008 | 3.0 | 0.86 | 0.86 | 0, 0 | 0, 0 |
+
+No answer was lost, in 210 and 208 rounds two were judged differently from today's solver, no round took more than 1.3 times today's iterations. *Predictions:* iterations within 1.5 % in all eight **wrong**, pair 1 has 2.0 and 2.8 %, all of it in three or four hard rounds (155 → 191); no round left to today's solver right for (a), and for (b) no line reports one; seconds of (a) at 40 hourly **wrong**, better by a little; at 256 × 3 h right; (b) not slower right, and far too cautious.
+
+*Against the rule of E80* (iterations at most 5 % more, refused at most 2 points more, no answer lost, time at most 0.85): both forms pass at 40 and 256 nodes. At 1 730 daily the time misses it by one point, where the coarse chain takes 1 % of a round and its form does not matter. These are the seeds the cause was found on, so the implementing session judges on new ones. **Recommendation: (b), for the processor as well.** At 40 nodes hourly the chain is half of a round, and (b) reads half the bytes and solves no triangles. The code as measured: [scripts/coarse_difference.jl](scripts/coarse_difference.jl).
+
 ### X47. Fewer steps to the plain centre
 **Why.** The first full grid run at 3-hour steps (H87, 2026-12-28) did not reach its start: 200 steps were not enough. Steps to the plain centre in earlier runs, all from a far start: 40 nodes daily 51, 256 daily 97, 1 730 daily 181; 40 × 3 h 137, 40 hourly 168, 256 × 3 h 156. So about 1.9 times as many for 6.5 times the nodes. At 1 730 hourly that would be 400 to 600 steps with two solves each.
 **A likely reason.** The search aims at products $s\,p=1$ from the first step on, though at the start the prices $p=1/s$ are far too small for the costs. An interior point method starts with large products, as the costs ask for, and lets the target fall as fast as the last step allows (Mehrotra: $\sigma=(\mu_{\text{after a pure Newton step}}/\mu)^3$). In practice that takes 20 to 60 steps at any size. Same matrix, two solves per step as now.
@@ -1195,14 +1208,18 @@ At round 79 on the chain of the recursion (4180433_2, two runs, today 96, 95): r
 
 **First version, wrong.** At 40 nodes daily the equations $A'p=c$ held after 20 steps, but then the search hung for more than 70 steps with products between 0.8 and 11. The second-order correction was taken from a pure Newton step, which aims at 0, and near the end that is no small correction. Now, once the aim has reached 1, the search as built takes over from there; its first direction aims at 1.
 
-**At 40 nodes daily** (second version, 2026-12-28, login node, 4 threads):
+**Second version** (2026-12-28; far start, same start for both; the centres agree within 1 % in 98 % of the distances everywhere):
 
-| | steps | solves | iterations | seconds |
-|---|---|---|---|---|
-| as built | 51 | 102 | 1 011 | 21 |
-| falling aim (from 55 to 1 in 17 steps) | 20 | 40 | 341 | 11 |
+| | steps as built | falling aim | of these until the aim is 1 | iterations as built | falling aim |
+|---|---|---|---|---|---|
+| 40 nodes daily | 51 | **20** | 17 | 1 011 | 341 |
+| 256 daily | 97 | **34** | 30 | 2 798 | 757 |
+| 1 730 daily | 180 | **59** | 53 | 6 102 | 1 907 |
+| 40 × 1 h, 256 × 3 h | running (job 4181086) | | | | |
 
-Same centre: distances to the limits agree within 1 % for 98 % of the limits. Prediction (25 to 45 steps): wrong, better than that. In the run as built the ways of the first 45 steps are 0.0005 to 0.35, so nearly all of its time goes into the creeping that the reason above describes. The larger systems (256 daily, 40 hourly, 256 × 3 h, 1 730 daily) run as job 4181086.
+*Predictions:* 25 to 45 steps at 40 daily wrong (better); at most 60 at 256 right; growth below 1.4 **wrong**, 1.7, and 1.7 again to 1 730 nodes, hardly less than as built (1.9 each); iterations not more right, they are a third. So the falling aim takes away a factor of three, not the growth. In the search as built the ways of nearly all steps are 0.0002 to 0.3: the creeping described above.
+
+*Variants tried at 40 and 256 daily* (steps; as above 20 and 34): correction cut at 1 or 3 times the aim instead of 10: 26, 51 and 24, 42; no correction 32, 66; 0.99 instead of 0.95 of the way to the wall 21, 35; a third solve that brings outliers back (Gondzio) 19, 32 with more iterations; square instead of cube 22, 37; first aim 10 instead of 55 and 100: 25, 45. None is better in iterations; the simple version stays.
 
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)

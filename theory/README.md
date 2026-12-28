@@ -197,7 +197,8 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | `scripts/check_level_solver.jl` (`.sbatch`) | NEXT_EXPERIMENTS X46, Lemma 112: the solve of a round on the levels alone against today's, on a real state; same 88 iterations, 1.8 times faster with the coarse chain in single precision, which is **not safe** at hourly steps (33 §33.4) |
 | `scripts/check_level_drift.jl` | X46: why the solve on the levels broke at 40 nodes hourly; one round solved in several forms (coarse chain in double or single, residual in parts, further solves), the product with $S$ against 256 bits |
 | `scripts/check_residual_roundoff.py` | 33 §33.6, Lemma 114: the residual of a chain carried as one number or in parts, against 60 digits |
-| [check_centre_steps.jl](scripts/check_centre_steps.jl) | X47: steps of the search for the plain centre, as built and with a falling aim for the products $s\,p$; 20 instead of 51 at 40 nodes daily, same centre |
+| [check_centre_steps.jl](scripts/check_centre_steps.jl) | X47: steps of the search for the plain centre, as built and with a falling aim for the products $s\,p$, with variants; a third of the steps and iterations, same centre |
+| [coarse_difference.jl](scripts/coarse_difference.jl) | X46, 33 §33.4: the coarse chain in the difference form as measured, a prototype for `barrier/src` |
 | `scripts/check_plane_energy.py [CASES [GRID]]` | 31 §31.43: mixed derivative of a convolution as a difference of two energies, the folded field | 30 s |
 | `scripts/check_losses.py net NODES LIMITS SEED SECONDS [lossless]`, `… parts M1 M2 SEED SECONDS` | 31 §31.43: two resources never rise together with losses and conversion; exact volumes on three and four nodes; two parts in parallel | 1 min |
 | `scripts/check_cycles.py`, `check_journey.py SEED NODES BOX SECONDS …` | 31 §31.42: covariance of all flows as a sum over cycles (open); size and circles of the mean answer | 1 min |
