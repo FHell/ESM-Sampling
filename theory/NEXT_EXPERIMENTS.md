@@ -1035,6 +1035,29 @@ All time steps have the same network structure, so the kernels run over all step
 
 (*Corrected the same morning:* a first version of this note said the limits can be chosen without looking at pivots. Wrong: `soft` makes the threshold depend on the weights, the pivots are still compared with it.)
 
+**Outcome of X45, 2026-12-28 (E79; write-up in docs/barrier_test.md):** 7.9 times faster per iteration with libraries for every part, 9.0 with the best mix, so *between*. Product 18 times (predicted 20 to 60, wrong), preconditioner 7.3 (8 to 25, wrong), at least 10 in all wrong; slowest part, memory (at most 9.5 GB) and iterations right. Three step solves take half of an iteration, the coarse chain 28 %. *Count from the sizes* (904 coordinates, 9 474 numbers in a step's factor, 240 coarse vectors): one step solve reads some 0.45 GB, 0.2 ms at the card's memory speed, measured 1.8; so it waits for the order of the tree, not for memory. The coarse chain is at the memory limit. Next: X46.
+
+### X46. The solve on the levels alone
+(Written 2026-12-28, before any data. Theory session, own test on the CPU; follows from the outcome of X45.)
+
+**Lemma 112.** *Let $M=\begin{pmatrix}H&G\\G'&E\end{pmatrix}$ with the steps' own coordinates $x$ and the levels $l$, $S=E-G'H^{-1}G$, and let the preconditioner solve with $H$ exactly and use any map $Q$ on the levels: $P^{-1}(R_x,R_l)=(H^{-1}(R_x-Gy),\,y)$, $y=Q(R_l-G'H^{-1}R_x)$. If $R_x=0$ at the start, conjugate gradients on $M$ with $P$ give the same levels, the same step lengths and the same gains as conjugate gradients on $S$ with $Q$, and $R_x=0$ always.*
+
+*Proof.* From $R=(0,b)$: $z=(-H^{-1}Gy,\,y)$, $y=Qb$, and $Mz=(0,Sy)$. So $z'R=y'b$; the search direction has the form $(-H^{-1}Gp,\,p)$, its energy is $p'Sp$, and the new residual is again $(0,\cdot)$. Induction. $\square$
+
+$R_x=0$ holds after the coarse start that `solve!` makes. One product with $S$ needs one solve with $H$.
+
+**What it saves.** Today an iteration has the product with $M$ and three solves with $H$: before the levels, inside the coarse correction ($Sy$ of the blocks' answer $y$), after the levels. On the levels alone: $Sy$ as today, and $S(Zc)$ of the coarse answer; the sum of both is the product that the iteration needs. **Two solves, no product with $M$, vectors of the length of the levels.** The dispatch follows once at the end. From the split of E79 (95 ms on the CPU: product 27, coarse chain without its solve 27, a solve about 12) about 56 ms; on the GPU 10.6 → about 7.3 ms.
+
+**What can go wrong.** The solves with $H$ are not exact in steps that lose digits; today the product with the true $M$ repairs that in the following iterations, here nothing does. The law is safe in any case: the test of the round uses the true residual. So: after the solve compute the residual with $M$, and if it is too large go on with a few iterations of today's kind.
+
+**Two further arms.** (c) *Additive:* $z=y+ZE_c^{-1}Z'b$ needs only one solve with $H$, but more iterations. (d) *Coarse chain in single precision:* half the memory traffic of the part that is at the memory limit, on both machines.
+
+**Test.** The state of E79 (256 nodes × 3 h, 88 iterations), 32 cores, `scripts/check_level_solver.jl`: iterations, time per iteration in turn with today's solver, distance to a solution at a hundredth of the tolerance in the norm of $M$, log factor of the test of the round.
+
+**Predictions.** (1) Iterations within 2 of today's (85 %). (2) Time per iteration 0.55 to 0.70 of today's (65 %). (3) Distance to the solution at most 1.5 times today's without any repair (55 %). (4) Additive: 15 to 50 % more iterations (65 %) and not faster in seconds (70 %). (5) Single precision: iterations within 5 % (60 %), time per iteration 10 to 15 ms less (60 %).
+
+**Rule.** To the implementing session as an option if (1) holds and the solve is at least 1.3 times faster with an error of at most 1.5 times today's, repairs included.
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
