@@ -13,8 +13,9 @@ function main(a)
     # the parts, each for its own right-hand side. levels: (store, step) in the order of K.stores
     rng = Xoshiro(1); v = randn(rng, ns, T) ./ sqrt.(BR.own_energies(K) .+ B.lam); b = randn(rng, ns, T) .* sqrt.(BR.own_energies(K) .+ B.lam); Sv, by, bw, zero_ = zeros(ns, T), zeros(ns, T), zeros(ns, T), zeros(ns, T); BR.times_S!(Sv, v, L, S, C)
     BR.block_answers!((q, t, x) -> (@inbounds by[q, t] = x), (q, t) -> (@inbounds b[q, t]), K, C); BR.coarse_answer!(bw, B, L.ring, C, b, zero_); f0 = 2 .* S.ref; S.f .= f0; BR.fresh!(S, C, W, k, kap); R = copy(S.R); z1, z0, x = zeros(n), zeros(n), zeros(n)
-    BR.precondition!(z0, K, C, R; start=true); BR.steps_first!(x, K, C, R); c1 = copy(K.c); BR.precondition!(z1, K, C, R); own = BR.own_energies(K); H = [copy(Q.H) for Q in K.regions]; rw = reduce(hcat, [copy(BR.weights(K, C, t)) for t in 1:T])
+    BR.precondition!(z0, K, C, R; start=true); BR.steps_first!(x, K, C, R); c1 = copy(K.c); BR.precondition!(z1, K, C, R); own = BR.own_energies(K); rw = reduce(hcat, [copy(BR.weights(K, C, t)) for t in 1:T])
     walls = wall_arrays(G)
+    Z, V = zeros(mx, ns), zeros(BR.NB, nx); for t in 1:T; BR.blocks!(Z, V, K, C, t); for Q in K.regions, i in 1:Q.tree.b; isempty(S.walls) || (Q.H[i, i, t] += S.walls[K.stores[Q.o+i], t]); end; end; H = [copy(Q.H) for Q in K.regions]      # made again: large blocks are factored in their place
     tiny = [(; t, a=X.a, X.Di, X.U, X.L, X.X, X.lost) for (t, X) in enumerate(K.tiny) if X !== nothing]
     out = (; fixed(G)..., r=copy(C.r), q=copy(C.q), s=S.s[1:m], walls, wallk=copy(S.walls),      # what the round gives: r, q, s, walls, wallk
              cpu=(; node=gethostname(), threads=nt, its, more, again, gains, f, error=L.error, setup_s=setup, setup_parts=copy(K.time), setup_coarse=B.time[1], solve_s=ms[1], solve_parts=ms[2:6], lost, stiff=B.lost[2], need=K.need[]),

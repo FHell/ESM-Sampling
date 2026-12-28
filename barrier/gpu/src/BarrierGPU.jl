@@ -10,8 +10,8 @@
 #   thin.jl     which level limits get a variable
 #   round.jl    the round: `round!`
 #   record.jl   what a chain leaves on disk: observables of every round, kept states, the record from which it goes on
-# Other ways than the CPU's, same matrices: all energies from full answers, as sums of squares (there: half solves or forces where the digits allow it); small blocks as rings with row sums (there: sparse factors); rings by inverses of their
-# blocks; the capped factors in double precision (there: rounded from twice the digits).
+# Other ways than the CPU's, same matrices: the energies of the coarse vectors always from full answers, as sums of squares (there: the forces where the digits allow it); small blocks as rings with row sums (there: sparse factors); rings by
+# inverses of their blocks.
 module BarrierGPU
 using CUDA, LinearAlgebra, Printf, Random, Serialization, SparseArrays, Statistics
 include("passes.jl")

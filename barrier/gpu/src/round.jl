@@ -125,9 +125,9 @@ shift!(C::Chain, K) = ((; nx, mx, ns) = C.S.P.dims; @cuda threads=NL blocks=ns s
 function auxiliaries!(C::Chain, K)
     (; T, nx, mx, ns) = C.S.P.dims; m = mx + 2ns; @cuda threads=NL blocks=(grid(m), T) scores_kernel!(C.w, C.z, C.u, C.F, K, mx); @cuda threads=NL blocks=(grid(ns), T) walls_kernel!(C.w, C.wt, C.wa, C.x, C.F, K, nx, m); C.F.thin === nothing || thin!(C, K); return C
 end
-"the rule for all stores; work: in the memory of the set-up, which is free here"
+"the rule for all stores; work: in the memory that is free between the parts"
 function thin!(C::Chain, K)
-    (; T, mx, ns) = C.S.P.dims; n = 4 * (T + 1) * ns; A = C.S.mk.U; length(A) >= n + T * ns || (A = CUDA.zeros(Float64, n + T * ns)); at(F, o, d...) = unsafe_wrap(CuArray, reinterpret(CuPtr{F}, pointer(A) + 8o), d)
+    (; T, mx, ns) = C.S.P.dims; n = 4 * (T + 1) * ns; A = C.S.pool; length(A) >= n + T * ns || (A = CUDA.zeros(Float64, n + T * ns)); at(F, o, d...) = unsafe_wrap(CuArray, reinterpret(CuPtr{F}, pointer(A) + 8o), d)
     @cuda threads=TL blocks=ns shmem=8 * (cld(T, 32) + 2TL) thin_kernel!(C.w, C.count, at(Float64, 0, 4, T + 1, ns), at(Int32, n, 2, T, ns), C.F.a0, C.F.thin, K, mx); CUDA.synchronize(); return C
 end
 "The test of y = f - x, f = S.v.f. fine: the solve left numbers"

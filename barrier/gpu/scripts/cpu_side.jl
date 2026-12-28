@@ -1,12 +1,12 @@
 # What export.jl and rounds.jl share, in the repository's own environment: a chain with the solver options of new runs from a saved record, and the fixed data of its problem as plain arrays (`Problem` and `Chain` of src/ read them).
 include(joinpath(@__DIR__, "..", "..", "src", "Barrier.jl")); using Serialization, LinearAlgebra, Printf, Statistics, Random; const BR = Barrier; BLAS.set_num_threads(1)
-"thin, kw: nothing: as the record has them"
-function gauss(lp, sys, PM, s, zones, bl; thin=nothing, kw=nothing, walls=true, seed=2)
+"thin, kw, most (stores of a block, for blocks chosen anew): nothing: as the record has them"
+function gauss(lp, sys, PM, s, zones, bl; most=nothing, thin=nothing, kw=nothing, walls=true, seed=2)
     g = s.gauss; q = g.cg; thin = something(thin, Float64(get(g, :thin, 0.0))); kw = something(kw, Float64(get(g, :kw, 50.0))); C = BR.Chain(lp, (x0 = similar(s.x); x0[lp.pl.S.perm] .= s.x; x0); k=s.k, seed, ntask=Threads.nthreads(), shifts=BR.level_shifts(sys))
     cg(region) = (; q.tol, region, zones, tiny=true, anew=5, soft=true, sums=true, zsums=true, forces=true, split=true, few=get(q, :few, 16), levels=true)      # as stage_c.jl has them for new runs
     G = BR.Gauss(C; alpha=g.alpha, lines=reduce(vcat, PM.groups), sys, thin, kw, walls, cg=cg(bl in ("new", "record") ? (haskey(q, :chosen) ? q.chosen.blocks : q.region) : deserialize(bl))); G.z .= g.z; G.cg.ref .= q.ref
     if bl == "new"                                         # the choice moves the chain's variables: back to the record after it
-        b = (copy(C.x), copy(C.u), copy(G.z), C.round, copy(C.r), copy(G.t), G.done); lists = BR.choose_blocks(G, q.chosen.most; every=:pick, least=get(q.chosen, :least, 0.02), sys)
+        b = (copy(C.x), copy(C.u), copy(G.z), C.round, copy(C.r), copy(G.t), G.done); lists = BR.choose_blocks(G, something(most, q.chosen.most); every=:pick, least=get(q.chosen, :least, 0.02), sys)
         C.x .= b[1]; C.u .= b[2]; G.z .= b[3]; C.round = b[4]; C.r .= b[5]; G.t .= b[6]; G.done = b[7]; G.cg = BR.CG(C, G.W, sys; cg(lists)...); G.cg.ref .= q.ref
     end
     return G

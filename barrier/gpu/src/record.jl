@@ -45,7 +45,7 @@ sharekinds(d) = d.thin === nothing ? String[] : unique(d.kinds[d.thin.order])
 "out: file of the record; states: that of the kept states, open for appending (it stays open: opening and closing it for every state takes about a second each on the parallel file system)"
 function Record(P::Problem, d, old, n, out, states; gpu)
     O = Observables(P, d.observables); g = old.gauss; c = g.cg; p = get(g, :gpu, nothing); m = old.passes; wide(v, x) = (w = fill(x, n); w[1:m] .= v; w); (; T, mx, ns) = P.dims; X = zeros(size(old.X, 1), n + 1); X[:, 1:m+1] .= old.X; sk = sharekinds(d); sk == g.sharekind || error("kinds of the level limits")
-    share = zeros(Float32, length(sk), n); share[:, 1:m] .= g.share; tm = zeros(Float32, 4, n); tm[:, 1:m] .= c.time; kinds = [findall(==(k), d.kinds[P.host.stores]) for k in sk]; same(f, x) = wide(p === nothing ? fill(x, m) : getfield(p, f), x)
+    share = zeros(Float32, length(sk), n); share[:, 1:m] .= g.share; tm = zeros(Float32, 4, n); tm[:, 1:m] .= c.time; kinds = Vector{Int}[findall(==(k), d.kinds[P.host.stores]) for k in sk]; same(f, x) = wide(p === nothing ? fill(x, m) : getfield(p, f), x)
     return Record(P, O, old, out, states, m, p === nothing ? m : p.first, old.kept, gpu, X, resize!(copy(g.tests), n), wide(g.unseen, 0), share, wide(c.its, Int32(0)), wide(c.fix, 0f0), tm, same(:again, 0), same(:more, 0), same(:why, :none), same(:wall, NaN32), kinds, copy(old.tm), copy(old.tpass),
         zeros(mx + 2ns, T), zeros(mx + 2ns, T), Threads.Atomic{Int}(m), zeros(Float32, length(O.x)), 0.0)
 end

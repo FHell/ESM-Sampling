@@ -88,7 +88,38 @@ Seconds per round are reported (0.40 to 0.44 expected, so about 18 minutes per c
 - Open: `unseen` has been checked only at zero. In the test chains A needed 49 further starts of the solver in 400 rounds, B one; none stayed unfinished, but A is to be looked at in H88. Nothing stops two jobs from writing to one chain: never submit a chain twice.
 - `gauss.cg.time` is coarser than the CPU's: set-up, whole solve, test and move.
 
-## Memory at 1 730 nodes hourly (estimate from E79, to be replaced by measurements)
-About 38 GB grow with nodes × steps (state, limits, steps' factors), the coarse chain with 240 vectors 12 GB in double and 6 in single, blocks of at most 16 stores 12 GB in double and 6 in single; blocks of 256 stores would need 200 GB and are out. So about 50 to 63 GB. Levers, in order: single precision in chains and blocks; limits left out (`thin`) not stored; work arrays shared; the year split over the four cards of a node, since only the chains couple the steps.
+## G4: the full grid on one H100 (2026-12-28)
+Daily from a real state (last of H70). **3 h and hourly are synthetic:** the daily problem and state repeated 8 or 24 times as a ring (`scripts/tiled.jl`), valid but every year the same; time and memory are meant, not iterations or refusals. No real state exists there yet (H87b). Largest block / zones; ms per round:
+
+| | daily, 256 / 16 | daily, 16 / 64 | 3 h*, 256 / 16 | 3 h*, 16 / 64 | hourly*, 16 / 64 | hourly*, 16 / 32 |
+|---|---|---|---|---|---|---|
+| job | 4182170 | 4182171 | 4182077 | 4182076 | 4182078 | 4182133 |
+| **round, s** | **1.01** | 1.15 | 6.91 | **6.94** | **20.8** | 20.0 |
+| iterations | 20 | 40 | 32 | 58 | 66 | 77 |
+| solve | 300 | 436 | 2 355 | 2 477 | 7 616 | 8 166 |
+| set-up | 720 | 714 | 4 502 | 4 503 | 13 088 | 11 621 |
+| – steps' factors | 163 | 162 | 548 | 599 | 1 410 | 1 410 |
+| – block energies | 298 | 217 | 2 202 | 1 347 | 4 026 | 3 948 |
+| – block chains | 185 | 5 | 1 253 | 28 | 80 | 90 |
+| – coarse energies | 72 | 299 | 488 | 2 347 | 7 030 | 5 901 |
+| – coarse chain | 2 | 30 | 6 | 175 | 516 | 255 |
+| **GB taken** | 13.2 | 7.8 | 72.8 | **29.4** | **78.5** | **63.9** |
+| state, round, constants | 0.4 | 0.4 | 3.4 | 3.4 | 10.1 | 10.1 |
+| steps' factors, by position and by lane | 0.7 | 0.7 | 5.4 | 5.4 | 16.2 | 16.2 |
+| capped limits | 0.55 | 0.51 | 4.5 | 4.1 | 12.3 | 12.3 |
+| blocks / coarse chain | 2.9 / 0.01 | 0.1 / 0.4 | 23.1 / 0.1 | 0.9 / 3.2 | 2.6 / 9.7 | 2.6 / 4.9 |
+| work memory | 7.8 | 4.8 | 34.7 | 10.5 | 23.4 | 13.7 |
+
+**The full grid hourly fits one card** (about 84.5 GB): 64 GB with 32 zones; 78.5 with 64 zones, which leaves little for a real year with more capped limits. At 3 h blocks of 16: the same time as 256 and 29 GB in place of 73. CPU daily: 2.7 to 3.0 s per round on 32 cores.
+
+**Same as the CPU, daily:** 344 of 344 checks over 20 rounds (4182116), iterations 21 and 21, one other decision, a draw at the edge (log ratio 0.0027 against −0.0037, limit −0.0028). `check.jl` on daily data: 19 pass, **2 fail** (4182073), bounds left as they are: the blocks' answer has an error of 1.55e-5 left (bound 1e-6; the CPU's own, 1.6e-6, misses it too), the coarse chain 1.15e-5 against the CPU's 8.4e-6. Probably energies that differ from the CPU's by up to 4e-3 in a few stiff steps; not followed further, since the preconditioner does not enter the law and the iterations agree.
+**Smaller sizes got faster:** 256 × 3 h 0.93 s per round (was 1.10), 40 hourly 0.36 (was 0.44); all earlier checks pass (4182113, 4182114, 4182208 to 4182213).
+
+**What changed.** Steps with capped limits are factored in twice the digits, as on the CPU (without: 25 iterations for 21). Block energies by half solves with the CPU's check on the pivots, full answers for the bins that fail (1 to 3 %). One pool of work memory for set-up and solve; option `room=4` (GB) in place of `piece` and `ring_piece`. Blocks of any size. A chain without `thin` could not start (fault of G3, fixed; H88's pinned copy runs with `thin` and is not concerned). `test/coarse_sums.jl` is gone with the function it tested.
+Half solves for the coarse vectors were 5.5 times faster, but with errors up to 1e4 times the allowed in steps that no cheap bound flagged (4181986): taken out. The way there is the CPU's forces with their check, and a second solve (theory/33 §33.7).
+**Output, daily:** 1.2 ms per round for handing over, 0.11 s of writing beside it. At 3 h scaled, not measured: 1 s beside a round of 7. The random directions of the record take about 9 GB of the computer's memory at 3 h, 26 hourly.
+
+**What saves most next:** (1) coarse energies by forces and a second solve, up to 7 of 21 s; (2) labels of their own for few stores (E82): fewer iterations, and fewer zones, so less of (1) and up to 15 GB; (3) step solves in 5 or 6 passes, theory's estimate 5 to 9 ms in place of 17.6; (4) block energies: only the failing block again, not its bin; (5) capped limits (12 GB hourly) and factors by position (6 GB).
+**Open:** the tiled runs start again once in every round, daily none or a few: to be looked at on the first real state at 3 h.
 
 **Several weather years** (the user's question, 2026-12-28; no such runs before mixing at a fixed year is shown). If each year closes its own storage balance, the years meet only in the capacities. Either one card per year, or years in turn on one card: then only the state of each year (x, z, u) has to be kept, about 5 GB at full size hourly (estimate from the counts at 3 h: 26.9 M coordinates, 95.8 M limits), while matrices and work arrays are reused. So what must persist between rounds multiplies with the years, the peak within a round does not; every variant states both. A set-up kept over several rounds suits one card per year only.
