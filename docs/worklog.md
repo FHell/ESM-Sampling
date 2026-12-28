@@ -9,6 +9,8 @@ concrete next steps. Update it at the end of every work session.
 - H86 (capacity steps at 256 nodes) runs calmly after two false starts (H84, H85: widths from the model law far too large for units that earn nothing).
 - X39c (H83) judged: with `thin=6 kw=72` at 256 nodes × 3 h the starts agree and hydrogen levels are 3 times faster, but the scores 1.55 times slower in seconds: off at 3-hour steps.
 - E79: one solver iteration on an H100 is 7.9 (libraries only) to 9.0 times as fast as on 32 cores (`gpu_trial/`, barrier_test.md). The user approved the full GPU work the same day: plan in gpu_sampler.md (E81).
+- E80 (X46): option `levels` in `barrier/src/cg.jl` and `stage_c.jl`, the solve on the levels alone, off by default (ea67bfe); paired runs 4179849, 4179866.
+- H82b stopped without arriving, its capacities taken for tests; H87: first state at 1 730 nodes × 3 h.
 
 ## 2026-12-27 (login01): hourly steps
 - H71: 40 nodes × 8 760 hours mixes from two starts; 1.28 ± 0.12 times the rounds of daily steps. X39 start A (256 nodes × 3 h, 64 zones) done in 8.4 h without a lost round; start B running.

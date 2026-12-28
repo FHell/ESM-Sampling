@@ -12,6 +12,8 @@ Starting point, 256 nodes × 3 h, one round, 32 cores: 11.3 s, of it set-up 2.6,
 - **The solve on the levels alone** (X46, E80) is the algorithm to port, not today's.
 - **Precision:** double in the state, the products, the test of the round and the steps' factors; single in the coarse chain, tried in the block rings. The test uses the true residual in double, so the law does not depend on it.
 - **One source of truth:** the CPU code in `barrier/src` stays the reference; the GPU code has to equal it to round-off from the same state and the same random numbers. It lives in `barrier/gpu/` with an environment of its own.
+- **From theory/33:** the coarse chain's set-up with full products for all steps at 256 nodes × 3 h, at full size cheap energies first and a second batch for the steps that fail the check, in pieces of about 100 steps; capping by the pivots, never from the weights alone; between set-up and end no vector over the limits but the weights, noise again from its counter; the rounds of the cyclic reduction an input. Several cards: first one chain per card, the year split only where one chain does not fit or has to be fast.
+- **At full size the step solves decide** (two about 70 ms per iteration at the efficiency measured in E79, coarse chain 4.5, blocks 5): cuDSS is measured at 1 730 nodes with a batch of 8 760 before G2; if it is too slow, an own kernel with the top of the elimination tree as dense blocks of about 64.
 - **On the CPU for good:** reading and building problems, the choice of blocks (rare), records.
 
 ## Stages

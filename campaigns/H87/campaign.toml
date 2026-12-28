@@ -1,0 +1,10 @@
+# Campaign H87 (docs/campaigns.md, row H87; docs/system/hpc.md)
+id = "H87"
+question = "The first state of the full grid at 3-hour steps (1 730 nodes, 26.9 million coordinates, fixed capacities): which zones and blocks does the solver need there, and what does a round cost in seconds and memory? No claim on mixing."
+design = "Start A of H83 without thin, at 1 730 nodes x 3 h: the centre (solves to 5e-2, as accurate as 1e-3 at 256 nodes), 50 rounds of settling with the choice of blocks, 30 rounds. k = 43, between 39 (daily steps) and 45 (hourly, estimated) by the logarithm of the number of limits. Capacities: state of H82b after step 1092, stopped without arriving (gap 2.71 variables / beta, cost unchanged in five digits); good enough for tests at fixed capacities (theory session, 2026-12-28)."
+rules = "theory/NEXT_EXPERIMENTS.md, X38, end: check_group_coarse.jl with z:1:16 sz:1:16:16 sz:1:64:16 on the state; the choice with the least seconds per round goes into the long runs."
+list = "campaigns/H87/list.txt"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H87"
+submit = "In the pinned code: sbatch --array=1 -c 32 --mem=400G --time=48:00:00 hpc/jobs/cpu_array.sbatch H87 campaigns/H87/list.txt"
+estimates = "Centre 3 to 10 h (0.6 h at 256 nodes with 1e-3), rounds of 2 to 4 minutes, together under a day."
+collect = "bash hpc/collect.sh H87"
