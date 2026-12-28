@@ -1221,6 +1221,10 @@ No answer was lost, in 210 and 208 rounds two were judged differently from today
 
 *Variants tried at 40 and 256 daily* (steps; as above 20 and 34): correction cut at 1 or 3 times the aim instead of 10: 26, 51 and 24, 42; no correction 32, 66; 0.99 instead of 0.95 of the way to the wall 21, 35; a third solve that brings outliers back (Gondzio) 19, 32 with more iterations; square instead of cube 22, 37; first aim 10 instead of 55 and 100: 25, 45. None is better in iterations; the simple version stays. *First aim far too large:* 300, 1 000, 3 000, 10 000, 100 000 give 18 to 20 steps at 40 nodes and 34 to 36 at 256, so nothing has to be tuned there; only one that is too small costs steps.
 
+*Built in* (implementing session, commit c02b9f4): `plain_centre` in `barrier/src/volumetric.jl`, used by `centre_start`; again 20 steps at 40 nodes daily. H87b was already in its first centre with the old search and stays there.
+
+*Prediction for H87b* (old search, 1 730 nodes × 3 h; written 2026-12-28, 13:21, its log read up to step 80): 250 to 350 steps (65 %), from 180 daily times the 1.6 between daily and 3-hour steps at 256 nodes. With the new search about 95 there, a guess.
+
 *Where the growth sits:* the prices fulfil the equations to a few per cent after 10 to 20 steps at every size. The rest is the way of the aim down to 1, a third per step, because single limits with a small product stop each step. At 1 730 nodes that is 33 of 59 steps. One could look for more there, but the start is needed once per run and then takes minutes.
 
 ### X36. Tiny rooms as a correction in the step's matrix
