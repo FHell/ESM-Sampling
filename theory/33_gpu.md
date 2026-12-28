@@ -243,4 +243,14 @@ The variants that would multiply with the years are just those that do not work.
 4. **d**, then **e** with factor 3 (saves about a tenth of the iterations; by the size of the log factors refusals rise by some one to three in a hundred, and a refused round costs its set-up too).
 5. *Not worth it now:* several right-hand sides (with $\rho$ fixed a second draw moves $x$ by only $1/\sqrt k$ of a room), a dense end of the cyclic reduction (0.1 to 0.2 ms of 5.8).
 
-*Rough budget per round at full size, estimate:* now about 47 ms per iteration and 20 s or more of set-up if scaled up; with a to d 25 to 30 ms and 1 to 3 s. The number of iterations there is not known.
+*Measured by the implementing session the same afternoon (G4, docs/gpu_sampler.md; one H100, whole rounds; 3 h and hourly made by repeating the daily state, so time and memory only, not iterations):*
+
+| 1 730 nodes | seconds per round | GB |
+|---|---|---|
+| daily | 1.01 | 13 |
+| 3 h, 64 zones | 6.9 | 29 |
+| hourly | 20 | 64 with 32 zones, 78.5 with 64 |
+
+Hourly the set-up takes 13.1 s (coarse energies 7.0, block energies 4.0, steps' factors 1.4) and the solve 7.6 s for 66 iterations. *My 20 s for the block energies alone was wrong:* it scaled full answers, and the card had half solves by then. That the set-up decides at full size is right. Half solves for the coarse vectors were tried there too: 5.5 times faster, but wrong by up to $10^4$ times the allowed in steps that no cheap bound showed; so forces with the check. *Which steps the second solve helps:* only those that fail the comparison of the energies. The 3 118 steps left at 40 hourly are the same number after a third solve: they fail the bound on the round-off, which is known before any solve.
+
+*Rough budget per round at full size, estimate before G4:* now about 47 ms per iteration and 20 s or more of set-up if scaled up; with a to d 25 to 30 ms and 1 to 3 s. The number of iterations there is not known.
