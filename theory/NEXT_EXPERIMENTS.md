@@ -1120,6 +1120,9 @@ $R_x=0$ holds after the coarse start that `solve!` makes. One product with $S$ n
 
 *Outcome of the third run (4180137, 4180138):* blocks 89 iterations, coarse chain 89, both with the right answer and the usual error (0.025 and 0.026). *Predictions:* both right. (The time of the coarse chain, 126 ms, is that of plain loops on one thread and says nothing.) *Limits of all three runs:* one state. A harder one, `pair_on_113` at 1 730 nodes, should be tried before 16 bits are used.
 
+**The product on the levels made fresh in every iteration** (written 2026-12-28 after I had seen the pairs of E80, before the run). *Seen there:* 9 and 3 % more iterations at 40 nodes hourly, in some rounds 90 → 106; about 1 % or less elsewhere with the present options; 84 % more, with 18 of 40 rounds left to today's solver, at 1 730 nodes with the old options of H70. *Guess at the cause:* today's solver computes $Mp$ anew in every iteration; on the levels $Sp=Sz+\beta Sp_{old}$ is a recursion, whose round-off adds up where a step is stiff. *Change without cost:* $\beta$ needs only $z'b$, and that is known before the second product. So make the second product of $w+\beta p_{old}$ ($w$ the coarse answer) instead of $w$: $Sp=Sy+S(w+\beta p_{old})$, still two solves. *Test:* the first 20 rounds of pair 0 and of pair 6 again with a patched copy; today's solver as control must repeat its numbers.
+*Predictions:* pair 0 at most 3 % more iterations than today's in place of 9 (60 %); pair 6 fewer than half as many rounds left to today's solver (45 %).
+
 ### X36. Tiny rooms as a correction in the step's matrix
 **Question.** Do the solves that end at 400 iterations disappear if the few limits that act as equations enter the step's factor by Lemma 55 (31 §31.17)? And can the dense answers (`Cheap.Y`) and the second factor in twice the digits go? (Added 2026-12-25.)
 
