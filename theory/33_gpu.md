@@ -334,6 +334,28 @@ So "the same law" means here: *no difference in a score above 0.05 to 0.3 annual
 
 An iteration costs 1.2 to 1.3 times as much. At the end of the search zones alone are not enough, so the blocks have to be chosen before the plain centre is reached, for instance when a solve first needs more than 30 iterations (a guess, not tested).
 
+*The two systems with many steps, 17:53* (iterations to 1 %):
+
+| | 40 × 1 h, step 45, near the plain centre | its pass, step 30 | 256 × 3 h, step 45 | its pass, step 30 |
+|---|---|---|---|---|
+| blocks of neighbours, as built | **1 618** | 85 | **665** | 166 |
+| the same and zones (4; 16) | 399 | 22 | 125 | 31 |
+| blocks by coupling and zones | 15 | 17 | 49 | 15 |
+| and 64 labels of their own | **1** | 2 | **4** | 5 |
+
+*Whole search with one pass, 32 cores* (blocks chosen at the plain centre only):
+
+| | steps, centre + pass | iterations | seconds | distances against the old way, 1 % to 99 % |
+|---|---|---|---|---|
+| 256 × 1 d | 34 + 20 → 34 + 19 | → 355 | → 26 | 0.996 to 1.005 |
+| 40 × 1 h | 46 + 32 → 46 + 21 | 16 998 → 1 020 | **1 700 → 230** | 0.987 to 1.017 |
+| 256 × 3 h | 59 + 39 → 55 + 27 | 23 915 → 1 890 | **1 911 → 371** | 0.979 to 1.020 |
+| 1 730 × 1 d | 62 + 49 → 64 + 38 | 5 798 → 914 | 396 → 259 | 0.995 to 1.007 |
+
+*Predictions:* a quarter of the iterations at the plain centre of 256 × 3 h right (0.07); own labels another third right (49 → 4); an iteration at most 1.8 times as dear right (1.35); half the time at 256 × 3 h right (0.19), at 1 730 daily **wrong** (0.65: solves 297 → 63 s, but matrices 28 → 103 s and the choice 33 s); steps within 10 % right for the centre, the passes are 22 to 34 % shorter. The old solves ran into their limit of 1 000 iterations in the passes, which probably cost those steps.
+*Other prices at the start of a pass* ($w/u$, $\sqrt w/u$, $\max(w,0.1)/u$) take 1.3 to 2.8 times the steps, the way over $\sqrt w$ about as many: the old prices stay.
+*Built by the implementing session* (E83, `Picking`; the blocks when a solve first needs more than 30 iterations, and once more at the plain centre): 8 passes at 256 daily 80 → 54 s, at 1 730 daily 148 steps, 1 538 iterations, 502 s. The choice made at the plain centre serves to the end of all passes.
+
 ## 33.11 The start by cooling with the sampler
 2026-12-28, 17:15. *Question of the project owner:* can the starting state be made by annealing with the sampler itself?
 
@@ -381,9 +403,22 @@ Both solve $A^\top hA\,y=A^\top g-\text{const}\cdot\beta c$, one positive weight
 *Memory:* about five more arrays over the limits (distances, prices, two directions, right side), 0.77 GB each hourly at 1 730 nodes: some 4 GB beside 46.
 *With free capacities* the same steps with the aim going on below 1 are the optimiser. That needs one more piece on the card, the capacities, which touch all steps (`Joint`).
 
-**The marks of §33.10, first scores** (17:38; 1 730 × 1 d complete, the two others still running). *Whole search with one pass, 1 730 daily:* 396 → 259 s (0.65), 5 798 → 914 iterations, steps 62 + 49 → 64 + 38, distances within 0.7 %. At most half the time: **wrong**. The solves fell from 297 to 63 s, but the matrices rose from 28 to 103 s, and choosing took 33. Steps within 10 %: right for the centre, the pass was 22 % shorter. *Built by the implementing session* (E83, `Picking`): 8 passes at 256 daily 80 → 54 s, at 1 730 daily 148 steps, 1 538 iterations, 502 s. The choice made at the plain centre serves to the end of all passes.
-
 ## 33.13 More solves per matrix
 2026-12-28, 17:41. With the coarse space a solve of the search takes 2 to 5 iterations, 0.1 to 0.3 s at 1 730 daily on 32 cores; a matrix takes 1 s and the rest of a step more than that. So the trade of 28 §28.8 is turned round: there correctors halved the steps, but each cost up to 100 iterations. On the card the set-up of an hourly round takes some 4 s and an iteration 0.05 s, so there it holds even more.
 
 *Test* (`scripts/check_centre_correctors.jl`): up to 2, 4, 8 further correctors per step, plain centre and first pass. *Predictions* (jobs started, no output seen): with 4 correctors the plain centre at 1 730 daily takes 35 to 45 steps in place of 62 (55 %), the first pass at most two thirds of its steps (50 %); fewer seconds by a quarter or more on 32 cores (50 %).
+
+**Outcome** (18:10; steps, solves, iterations; seconds on 32 cores):
+
+| | centre, two solves | up to 4 correctors, 0.3 longer | first pass, two solves | up to 4 correctors, 0.3 longer |
+|---|---|---|---|---|
+| 40 × 1 d | 20, 40, 121; 4 s | 18, 66, 205; 3 s | 13, 26, 78; 2 s | 7, 36, 108; 2 s |
+| 256 × 1 d | 34, 68, 217; 10 s | 29, 117, 382; 12 s | 19, 38, 114; 7 s | 11, 50, 150; 7 s |
+| 40 × 1 h | 46, 92, 432; 126 s | 36, 147, 866; 178 s | 21, 42, 126; 48 s | 11, 58, 174; 47 s |
+| 256 × 3 h | 55, 110, 684; 147 s | 43, 174, 1 113; 190 s | 27, 54, 265; 111 s | 14, 68, 376; 96 s |
+| 1 730 × 1 d | 64, 128, 604; 111 s | 49, 219, 1 036; 179 s | 39, 78, 251; 122 s | 19, 87, 315; 93 s |
+
+*Predictions:* centre at 1 730 daily 35 to 45 steps **wrong** (49); the pass at most two thirds of its steps right (half, at every size); a quarter fewer seconds **wrong** for both together (233 → 272), right for the pass alone (−24 %).
+
+*So:* **in the passes yes, on the way to the plain centre no.** A pass changes the weights by up to a factor of a thousand and its steps are cut short by a few limits, which a corrector brings back. On the way to the centre it saves a quarter of the steps for nearly twice the iterations. Up to 8 correctors, 0.5 longer, is no better.
+*For the card, an estimate* at 1 730 nodes hourly with the counts of 1 730 daily (set-up 4.2 s, 0.05 s per iteration, 0.3 s around a solve, the last a guess): first pass 200 → 120 s; centre 335 → 320 s.
