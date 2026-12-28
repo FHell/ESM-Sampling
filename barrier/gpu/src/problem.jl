@@ -1,5 +1,7 @@
 # lists of (number, value) by rows: p, i, v
 rows_of(l) = (; p=cumsum([1; length.(l)]), i=Int[x[1] for r in l for x in r], v=Float64[x[2] for r in l for x in r])
+"lists of pairs of whole numbers by rows: p, i, j"
+pairs_of(l) = (; p=cumsum([1; length.(l)]), i=Int[x[1] for r in l for x in r], j=Int[x[2] for r in l for x in r])
 transposed(M, n) = (l = [Tuple{Int,Float64}[] for _ in 1:n]; for a in 1:length(M.p)-1, p in M.p[a]:M.p[a+1]-1; push!(l[M.i[p]], (a, M.v[p])); end; rows_of(l))
 pick(M, which) = rows_of([[(M.i[p], M.v[p]) for p in M.p[a]:M.p[a+1]-1] for a in which])
 gpu(M::NamedTuple) = map(gpu, M); gpu(x::AbstractArray{<:Integer}) = CuArray(Int32.(x)); gpu(x::Array{<:AbstractFloat}) = CuArray(x); gpu(x) = x
@@ -29,13 +31,13 @@ beta (rows beta), abar (a: per number its rows and their g), R (r: per number th
 function groups_of(M, ns)
     D = Dict{Any,Int}(); rows = Vector{Int}[]; for k in 1:M.on; P = M.c.p[k]:M.c.p[k+1]-1; n = get!(() -> (push!(rows, Int[]); length(rows)), D, (M.c.i[P], round.(M.c.v[P]; sigdigits=11))); push!(rows[n], k); end
     ng = length(rows); g = [Dict(M.s.i[p] => M.s.v[p] for p in M.s.p[k]:M.s.p[k+1]-1) for k in 1:M.on]; who = [sort!(unique(i for k in K for i in keys(g[k]))) for K in rows]; of = Int[]; a = Vector{Tuple{Int,Float64}}[]; r = Vector{Tuple{Int,Int,Float64}}[]
-    bygroup = [Tuple{Int,Float64}[] for _ in 1:ng]; bystore = [Tuple{Int,Float64}[] for _ in 1:ns]; pairs = [Tuple{Int,Float64}[] for _ in 1:ns]      # (place, number) in the end
+    bygroup = [Tuple{Int,Int}[] for _ in 1:ng]; bystore = [Tuple{Int,Int}[] for _ in 1:ns]; pairs = [Tuple{Int,Int}[] for _ in 1:ns]
     for (n, I) in enumerate(who), i in I; push!(a, [(k, g[k][i]) for k in rows[n] if haskey(g[k], i)]); push!(of, n); push!(bygroup[n], (ng + length(a), i)); push!(bystore[i], (ng + length(a), n)); end
     for (n, I) in enumerate(who), (x, i) in enumerate(I), j in I[x:end]
         c(k, l, i) = get(g[k], i, 0.0) - get(g[l], i, 0.0); l = [(k, l, c(k, l, i) * c(k, l, j)) for (y, k) in enumerate(rows[n]) for l in rows[n][y+1:end] if c(k, l, i) * c(k, l, j) != 0]; isempty(l) && continue; push!(r, l); push!(of, n); z = ng + length(a) + length(r); push!(pairs[i], (z, j)); i == j || push!(pairs[j], (z, i))
     end
     o = pick(M.c, first.(rows)); ends(l) = cumsum([1; length.(l)]); flat(l, k) = [x[k] for v in l for x in v]
-    return (; ng, na=length(a), n=ng + length(a) + length(r), of, o, col=transposed(o, maximum(M.c.i)), beta=rows_of([[(k, 1.0) for k in K] for K in rows]), a=rows_of(a), r=(; p=ends(r), k=Int.(flat(r, 1)), l=Int.(flat(r, 2)), v=Float64.(flat(r, 3))), bygroup=rows_of(bygroup), bystore=rows_of(bystore), pairs=rows_of(pairs))
+    return (; ng, na=length(a), n=ng + length(a) + length(r), of, o, col=transposed(o, maximum(M.c.i)), beta=rows_of([[(k, 1.0) for k in K] for K in rows]), a=rows_of(a), r=(; p=ends(r), k=Int.(flat(r, 1)), l=Int.(flat(r, 2)), v=Float64.(flat(r, 3))), bygroup=pairs_of(bygroup), bystore=pairs_of(bystore), pairs=pairs_of(pairs))
 end
 "uppermost coordinates of the elimination tree whose part of the half solves is one dense product with all right-hand sides: up to so many and an eighth of all; none where these are fewer than 32 (40 nodes: 164 coordinates), not worth the call"
 const TOP = 256
@@ -47,10 +49,10 @@ at: the triangle of the top in L.
 """
 function half_rows(st, N, R, nx, most_top=TOP)
     up = [st.Lp[j+1] - st.Lp[j] > 1 ? Int(st.Li[st.Lp[j]+1]) : 0 for j in 1:nx]; high = ones(Int, nx); for j in 1:nx; up[j] == 0 || (high[up[j]] = max(high[up[j]], high[j] + 1)); end; K = min(most_top, nx ÷ 8); K >= 32 || (K = 0); top = sort!(sortperm(high; rev=true, alg=MergeSort)[1:K]); intop = zeros(Int, nx); intop[top] .= 1:K
-    mine(q) = q == 0 ? Int[] : [Int(N.bystore.v[p]) for p in N.bystore.p[q]:N.bystore.p[q+1]-1]; bins = [unique(reduce(vcat, mine.(R.who[(k-1)*R.b+1:k*R.b]); init=Int[])) for k in 1:R.nb]; w = maximum(length, bins; init=0); who = zeros(Int, w * R.nb); for (k, l) in enumerate(bins); who[(k-1)*w+1:(k-1)*w+length(l)] .= l; end
+    mine(q) = q == 0 ? Int[] : [N.bystore.j[p] for p in N.bystore.p[q]:N.bystore.p[q+1]-1]; bins = [unique(reduce(vcat, mine.(R.who[(k-1)*R.b+1:k*R.b]); init=Int[])) for k in 1:R.nb]; w = maximum(length, bins; init=0); who = zeros(Int, w * R.nb); for (k, l) in enumerate(bins); who[(k-1)*w+1:(k-1)*w+length(l)] .= l; end
     unit = [cld(z, w) for z in eachindex(who)]; row = zeros(Int, N.ng); for (z, n) in enumerate(who); n > 0 && row[n] == 0 && (row[n] = z); end
     own = Dict{Int,Int}(); for q in R.who[R.b*R.nb+1:end]; l = mine(q); if length(l) == 1; row[l[1]] == 0 && (push!(who, l[1]); push!(unit, unit_(unit)); row[l[1]] = length(who)); else; own[q] = length(who); u = unit_(unit); append!(who, l); append!(unit, fill(u, length(l))); end; end
-    ent = [q == 0 ? Tuple{Int,Int,Int}[] : [(N.bystore.i[p], Int(N.bystore.v[p]), c <= R.b * R.nb ? (k = (c - 1) ÷ R.b + 1; (k - 1) * w + findfirst(==(Int(N.bystore.v[p])), bins[k])) : haskey(own, q) ? own[q] + p - N.bystore.p[q] + 1 : row[Int(N.bystore.v[p])]) for p in N.bystore.p[q]:N.bystore.p[q+1]-1] for (c, q) in enumerate(R.who)]
+    ent = [q == 0 ? Tuple{Int,Int,Int}[] : [(N.bystore.i[p], N.bystore.j[p], c <= R.b * R.nb ? (k = (c - 1) ÷ R.b + 1; (k - 1) * w + findfirst(==(N.bystore.j[p]), bins[k])) : haskey(own, q) ? own[q] + p - N.bystore.p[q] + 1 : row[N.bystore.j[p]]) for p in N.bystore.p[q]:N.bystore.p[q+1]-1] for (c, q) in enumerate(R.who)]
     low = [begin on = Set{Int}(); if n > 0; for p in N.o.p[n]:N.o.p[n+1]-1; j = N.o.i[p]; while j != 0 && intop[j] == 0; push!(on, j); j = up[j]; end; end; end; sort!(collect(on)); end for n in who]; common = [Int[] for _ in 1:unit_(unit)-1]; for (z, l) in enumerate(low); union!(common[unit[z]], l); end; foreach(sort!, common); m = K + maximum(length, common; init=0)
     p = [1]; to = Int[]; start = [1]; pos = Int[]; from = Int[]; b = Float64[]; tp = [1]; T = Int[]; tb = Float64[]; ts = [1]; tpos = Int[]; tfrom = Int[]
     for (z, n) in enumerate(who)
@@ -73,16 +75,20 @@ function block_rows(b)
     return (; b=B, nb, n1=single, slot, who, part)
 end
 
-"labels times numbers of a step's factor from which on the energies of the coarse vectors are first made from half solves: below, full answers cost less than the probes that these need (H100: 80 000 at 40 nodes, 2.3e6 at 256, 19e6 at 1 730)"
-const HALF = 2_000_000
 """
-The fixed data of a problem on the GPU. d: what scripts/export.jl writes (dims, rows, stores, g, step, blocks, zone, bc, a0, ref, k, kap, tol, lag, most). room: GB for what the set-up makes in pieces of the year (answers to many right-hand sides, blocks of the chains that are eliminated): less memory for more time; piece: steps at a time at most. loss: energies of a block that lost more digits than this come from full answers (`LOSS` of cg.jl; 1: all). Tc: precision in which the coarse chain is kept and used, Tf: in which it is factored; Tc single is not safe at hourly steps (the solve may need several times the iterations); its energies are made in double, the chains of the blocks are factored in double. mixed: the coarse chain in the difference form with single matrices and double vectors, factored in Tf, whatever Tc. diff: the chains of the blocks are kept in the difference form with single matrices (`diff_down!`), else in double (single without that form gives no answer). rounds: the order of the elimination of the chains, `ring_rounds`. half: energies of the coarse vectors from the forward half of the solves where their test allows it, else all from full answers. top: `TOP`.
+Energies of the coarse vectors for n steps, r labels: from half solves with probes, or from full answers (nothing: the cheaper, by this estimate)? Both go through the numbers g of a step's factor. Half solves save a part of a solve for each of 2r right-hand sides, but add two solves of the probes and picked labels, whose
+right-hand sides are too few to fill a block: worth nothing below about 80 labels; and the longest chain of kernels one after the other is longer, by a time that grows with g alone. So g drops out. Measured on an H100 (ms for full, half): 1 730 nodes, 181 labels: 74, 94 with 182 steps, 167, 119 with 365, 2 623, 1 416 with 8 760;
+256 nodes, 159 labels: 14, 29 with 365, 107, 86 with 2 920; 240 labels 153, 97; 40 nodes, 62 labels, 8 760 steps: 22, 34.
+"""
+worth_half(n, r) = n * (r - 80) >= 30_000
+"""
+The fixed data of a problem on the GPU. d: what scripts/export.jl writes (dims, rows, stores, g, step, blocks, zone, bc, a0, ref, k, kap, tol, lag, most). room: GB for what the set-up makes in pieces of the year (answers to many right-hand sides, blocks of the chains that are eliminated): less memory for more time; piece: steps at a time at most. loss: energies of a block that lost more digits than this come from full answers (`LOSS` of cg.jl; 1: all). Tc: precision in which the coarse chain is kept and used, Tf: in which it is factored; Tc single is not safe at hourly steps (the solve may need several times the iterations); its energies are made in double, the chains of the blocks are factored in double. mixed: the coarse chain in the difference form with single matrices and double vectors, factored in Tf, whatever Tc. diff: the chains of the blocks are kept in the difference form with single matrices (`diff_down!`), else in double (single without that form gives no answer). rounds: the order of the elimination of the chains, `ring_rounds`. half: energies of the coarse vectors from the forward half of the solves where their test allows it (true), all from full answers (false), or the cheaper of the two (nothing: `worth_half`). top: `TOP`. shared: KB of shared memory up to which a step's solve keeps the forces of the groups there.
 """
 struct Problem{S,M,N,E,C,G,V}
     dims::NamedTuple; S::S; M::M; N::N; E::E; C::C; G::G; V::V         # S: pattern of a step and its tables; M: merged rows; N: their groups; E: half solves of the groups; C: columns of right-hand sides; G: products with the limits; V: vectors
     host::NamedTuple; opts::NamedTuple
 end
-function Problem(d; room=4.0, piece=typemax(Int), loss=1e-9, Tc=Float64, Tf=Float64, mixed=true, diff=true, rounds=ring_rounds(d.dims.T), half=d.dims.r * length(d.step.Li) >= HALF, top=TOP)
+function Problem(d; room=4.0, piece=typemax(Int), loss=1e-9, Tc=Float64, Tf=Float64, mixed=true, diff=true, rounds=ring_rounds(d.dims.T), half=nothing, top=TOP, shared=80)
     (; T, nx, mx, ns, m0, r) = d.dims; st = d.step; back = invperm(d.stores); nnz_ = length(st.Li); lanes = lanes_of(nx)
     asm = [Tuple{Int,Float64}[] for _ in 1:nnz_]; asmlo = [Float64[] for _ in 1:nnz_]; for a in 1:m0; z = st.asm_ptr[a]; for i in st.Ap[a]:st.Ap[a+1]-1, p in i:st.Ap[a+1]-1; x, y = st.Av[i], st.Av[p]; push!(asm[st.asm[z]], (a, x * y)); push!(asmlo[st.asm[z]], fma(x, y, -(x * y))); z += 1; end; end
     A = (; p=st.Ap, i=st.Ai, v=st.Av); several = [st.Ap[a+1] - st.Ap[a] >= 2 for a in 1:m0]; M = merge_rows(st, d.g, m0, mx, ns); on = 1:M.on; users = transposed(d.g, mx)
@@ -94,7 +100,7 @@ function Problem(d; room=4.0, piece=typemax(Int), loss=1e-9, Tc=Float64, Tf=Floa
     here(i) = i <= nx ? i : i <= nx + ns ? nx + back[i-nx] : nx + ns + back[i-nx-ns]; rows = (; d.rows.p, i=here.(d.rows.i), d.rows.v); At = transposed(rows, nx + 2ns); G = (; rows, cols=pick(At, 1:nx+ns), next=pick(At, nx+ns+1:nx+2ns))
     dims = (; T, nx, mx, ns, m0, r, ml=mx + 3ns, R.b, R.nb, R.n1, nr=length(R.who)); host = (; d.stores, back, gone=rounds.gone, keep=rounds.keep, rest=rounds.rest, G=d.g, d.zone, layers=X.sizes)
     vec_(x) = [reshape(x[1:nx*T], nx, T); permutedims(reshape(x[nx*T+1:end], T, ns))[d.stores, :]]; V = (; bc=vec_(d.bc), ref=vec_(d.ref))
-    return Problem(dims, gpu(S), gpu(M_), gpu(N), gpu(E), gpu(C), gpu(G), gpu(V), host, (; lanes=Val(lanes), room, piece=min(piece, T), loss, Tc, Tf, mixed, diff, half, d.tol, d.lag, d.most, c=1 + 1 / d.kap, d.kap, d.k))
+    return Problem(dims, gpu(S), gpu(M_), gpu(N), gpu(E), gpu(C), gpu(G), gpu(V), host, (; lanes=Val(lanes), shared, room, piece=min(piece, T), loss, Tc, Tf, mixed, diff, half, d.tol, d.lag, d.most, c=1 + 1 / d.kap, d.kap, d.k))
 end
 columns_of(A, n) = (l = [Int[] for _ in 1:n]; for a in 1:length(A.p)-1, p in A.p[a]:A.p[a+1]-1; push!(l[A.i[p]], a); end; l)
 "a vector of the CPU (coordinates step by step, then levels store by store) as (coordinate or store, step), and back"

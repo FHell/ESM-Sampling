@@ -70,7 +70,7 @@ end
 @inline times(x::Twice, y::Twice) = (p = x.hi * y.hi; tidy(p, fma(x.hi, y.hi, -p) + (x.hi * y.lo + x.lo * y.hi)))
 @inline over(x::Twice, y::Twice) = (a = x.hi / y.hi; r = plus(x, minus(times(y, Twice(a, 0.0)))); b = r.hi / y.hi; r = plus(r, minus(times(y, Twice(b, 0.0)))); plus(tidy(a, b), Twice(r.hi / y.hi, 0.0)))
 @inline root(x::Twice) = (a = CUDA.sqrt(x.hi); r = plus(x, minus(times(Twice(a, 0.0), Twice(a, 0.0)))); tidy(a, r.hi / 2a))
-"the factors of the steps with capped limits (a list) again with twice the digits, from the weights wc that `factor_kernel!` left; L gets them rounded, lo: work, the second halves (place in L, place in the list)"
+"the factors of the steps of a list again with twice the digits (all steps: with ordinary digits a pivot near `need_` leaves errors that the half solves of the coarse vectors show), from the weights wc that `factor_kernel!` left; L gets them rounded, lo: work, the second halves (place in L, place in the list)"
 function twice_kernel!(L, lo, info, wc, S, list)
     k = Int(blockIdx().x); t = Int(list[k]); nx = S.nx; f = S.f; buf = shared(NL, 0); full(e) = @inbounds Twice(L[e, t], lo[e, k]); put(e, x) = (@inbounds L[e, t] = x.hi; @inbounds lo[e, k] = x.lo; nothing); n = 0.0
     @inbounds begin
@@ -154,16 +154,21 @@ function merge_kernel!(wm, wc, member)
 end
 
 # ---- the parts of an iteration
+# The stores act on a step by the groups of limits (Lemma 118, `groups_of`): N, numbers Q of a step: beta, abar, R
+"sum over the groups of store q (abar u), over the stores of group n (abar v), over the stores that share R with q (R v)"
+@inline by_store(N, Q, q, t, u) = (s = 0.0; @inbounds for p in N.bystore.p[q]:N.bystore.p[q+1]-1; s = muladd(Q[N.bystore.i[p], t], u[N.bystore.j[p]], s); end; s)
+@inline by_group(N, Q, n, t, v) = (s = 0.0; @inbounds for p in N.bygroup.p[n]:N.bygroup.p[n+1]-1; s = muladd(Q[N.ng+p, t], v[N.bygroup.j[p]], s); end; s)      # the numbers abar stand group by group
+@inline by_pair(N, Q, q, t, v) = (s = 0.0; @inbounds for p in N.pairs.p[q]:N.pairs.p[q+1]-1; s = muladd(Q[N.pairs.i[p], t], v[N.pairs.j[p]], s); end; s)
 "z = H^-1 R on the steps' coordinates, c = G'W A z (what the levels feel of it)"
-function first_kernel!(z, c, R, wm, S, M, K, Y, W, ::Val{m}) where m
-    t = Int(blockIdx().x); nx, no, ns = S.nx, M.on, size(c, 1); nv = Int(S.X.nv); v = shared(nv, 0); u = place(W, no, nv, t); nv += apart(W, no); y = shared(Y.most, nv); e = shared(Y.most, nv + Y.most)
+function first_kernel!(z, c, R, Q, S, N, K, Y, W, ::Val{m}) where m
+    t = Int(blockIdx().x); nx, ng, ns = S.nx, N.ng, size(c, 1); nv = Int(S.X.nv); v = shared(nv, 0); u = place(W, ng, nv, t); nv += apart(W, ng); y = shared(Y.most, nv); e = shared(Y.most, nv + Y.most)
     @inbounds begin
         n = Int(Y.n[t]); o = Int(Y.at[t]); ol = Int(Y.lat[t]); @mine i nx m (v[i] = R[i, t]); sync_threads()
         if n > 0
             solve_step!(v, S, K, t, m); @mine j n m (y[j] = row(S.A, Y.a[o+j], v)); sync_threads(); small!(y, Y.L, ol, n, m)      # y: the forces of the capped limits
             @mine i nx m (v[i] = R[i, t]); sync_threads(); for j in 1:n; add_row!(v, S.A, Y.a[o+j], -y[j], m); end
         end
-        solve_step!(v, S, K, t, m); @mine a no m (u[a] = wm[a, t] * row(M.con, a, v)); sync_threads(); @mine q ns m (c[q, t] = row(M.q, q, u)); @mine i nx m (z[i, t] = v[i]); sync_threads()
+        solve_step!(v, S, K, t, m); @mine n_ ng m (u[n_] = Q[n_, t] * row(N.o, n_, v)); sync_threads(); @mine q ns m (c[q, t] = by_store(N, Q, q, t, u)); @mine i nx m (z[i, t] = v[i]); sync_threads()
         if n > 0
             for j in 1:n; add_row!(c, S.users, Y.a[o+j], y[j], m, t); end
             @mine j n m (e[j] = Y.Di[o+j] * y[j] - row(S.A, Y.a[o+j], v)); sync_threads(); add_caps!(z, v, e, S, K, Y, n, o, ol, t, m, 1.0)
@@ -176,24 +181,24 @@ end
     nx = S.nx; small!(e, Y.L, ol, n, m); @inbounds @mine i nx m (v[i] = 0.0); sync_threads(); for j in 1:n; add_row!(v, S.A, (@inbounds Y.a[o+j]), (@inbounds e[j]), m); end
     solve_step!(v, S, K, t, m); @inbounds @mine i nx m (z[i, t] += f * v[i]); return
 end
-"h = F_t (y_t - y_(t+1)): the limits' changes, the step's answer to their forces, what is left of the changes, its forces on the stores. own: a store's energy at limits that it alone changes, and its wall"
-function stiffness_kernel!(h, y, wm, own, S, M, K, Y, W, ::Val{m}) where m
-    l = Int(threadIdx().x); t = Int(blockIdx().x); t2 = after(t, size(y, 2)); nx, no, ns = S.nx, M.on, size(y, 1); nv = max(Int(S.X.nv), ns); v = shared(nv, 0); u = place(W, no, nv, t); nv += apart(W, no); buf = shared(m, nv); e = shared(Y.most, nv + m)
+"h = F_t (y_t - y_(t+1)) = own d + R d + X X'd + abar beta (abar'd + o'x), x the step's answer to the forces -o beta abar'd. own: a store's energy at limits that it alone changes, and its wall"
+function stiffness_kernel!(h, y, Q, own, S, N, K, Y, W, ::Val{m}) where m
+    l = Int(threadIdx().x); t = Int(blockIdx().x); t2 = after(t, size(y, 2)); nx, ng, ns = S.nx, N.ng, size(y, 1); nv = max(Int(S.X.nv), ns); v = shared(nv, 0); u = place(W, ng, nv, t); nv += apart(W, ng); buf = shared(m, nv); e = shared(Y.most, nv + m)
     @inbounds begin
-        @mine q ns m (v[q] = y[q, t] - y[q, t2]); sync_threads(); @mine a no m (u[a] = row(M.son, a, v)); n = Int(Y.n[t]); o = Int(Y.at[t])
+        @mine q ns m (v[q] = y[q, t] - y[q, t2]); sync_threads(); @mine n_ ng m (u[n_] = by_group(N, Q, n_, t, v)); n = Int(Y.n[t]); o = Int(Y.at[t])
         for j in 1:n; s = 0.0; @mine q ns m (s = muladd(Y.X[q, o+j], v[q], s)); s = lane_sum(s, buf, Val(m)); l == 1 && (e[j] = s); end; sync_threads()
-        @mine i nx m begin; s = 0.0; for p in M.col.p[i]:M.col.p[i+1]-1; a = M.col.i[p]; s = muladd(-M.col.v[p], wm[a, t] * u[a], s); end; v[i] = s; end; sync_threads()
-        solve_step!(v, S, K, t, m); @mine a no m (u[a] = wm[a, t] * (u[a] + row(M.con, a, v))); sync_threads()
-        @mine q ns m begin; s = muladd(own[q, t], y[q, t] - y[q, t2], row(M.q, q, u)); for j in 1:n; s = muladd(Y.X[q, o+j], e[j], s); end; h[q, t] = s; end
+        @mine q ns m begin; s = muladd(own[q, t], v[q], by_pair(N, Q, q, t, v)); for j in 1:n; s = muladd(Y.X[q, o+j], e[j], s); end; h[q, t] = s; end; sync_threads()
+        @mine i nx m begin; s = 0.0; for p in N.col.p[i]:N.col.p[i+1]-1; k = N.col.i[p]; s = muladd(-N.col.v[p], Q[k, t] * u[k], s); end; v[i] = s; end; sync_threads()
+        solve_step!(v, S, K, t, m); @mine n_ ng m (u[n_] = Q[n_, t] * (u[n_] + row(N.o, n_, v))); sync_threads(); @mine q ns m (h[q, t] += by_store(N, Q, q, t, u))
     end
     return
 end
 "z <- z - (the steps' answer to the levels y)"
-function last_kernel!(z, y, wm, S, M, K, Y, W, ::Val{m}) where m
-    t = Int(blockIdx().x); t2 = after(t, size(y, 2)); nx, no, ns = S.nx, M.on, size(y, 1); nv = max(Int(S.X.nv), ns); v = shared(nv, 0); u = place(W, no, nv, t); e = shared(Y.most, nv + apart(W, no))
+function last_kernel!(z, y, Q, S, N, K, Y, W, ::Val{m}) where m
+    t = Int(blockIdx().x); t2 = after(t, size(y, 2)); nx, ng, ns = S.nx, N.ng, size(y, 1); nv = max(Int(S.X.nv), ns); v = shared(nv, 0); u = place(W, ng, nv, t); e = shared(Y.most, nv + apart(W, ng))
     @inbounds begin
-        @mine q ns m (v[q] = y[q, t] - y[q, t2]); sync_threads(); @mine a no m (u[a] = wm[a, t] * row(M.son, a, v)); n = Int(Y.n[t]); o = Int(Y.at[t]); @mine j n m (e[j] = row(S.users, Y.a[o+j], v)); sync_threads()
-        @mine i nx m (v[i] = row(M.col, i, u)); sync_threads(); solve_step!(v, S, K, t, m); @mine i nx m (z[i, t] -= v[i])
+        @mine q ns m (v[q] = y[q, t] - y[q, t2]); sync_threads(); @mine n_ ng m (u[n_] = Q[n_, t] * by_group(N, Q, n_, t, v)); n = Int(Y.n[t]); o = Int(Y.at[t]); @mine j n m (e[j] = row(S.users, Y.a[o+j], v)); sync_threads()
+        @mine i nx m (v[i] = row(N.col, i, u)); sync_threads(); solve_step!(v, S, K, t, m); @mine i nx m (z[i, t] -= v[i])
         if n > 0; @mine j n m (e[j] -= row(S.A, Y.a[o+j], v)); sync_threads(); add_caps!(z, v, e, S, K, Y, n, Int(Y.at[t]), Int(Y.lat[t]), t, m, -1.0); end
     end
     return

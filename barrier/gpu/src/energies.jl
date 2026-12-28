@@ -1,6 +1,6 @@
 # Energies of the levels' changes, for many right-hand sides per step: one block of NL lanes per step of a piece and NL right-hand sides, every lane its own; all lanes read the same numbers of the factor, so no barriers.
 # The blocks: from the half solves of the groups of limits (`groups_of`, `half_rows` of problem.jl; theory/33_gpu.md, Lemma 118), where `half_blocks!` of barrier/src/cg.jl has one per store; digits are lost where the step answers with nearly the whole energy: then from full answers as sums of squares (`answers_kernel!`, `changes_kernel!`).
-# The coarse vectors have full answers in every step: their half energies were off by up to 1e4 of what is allowed in steps where neither the pivots nor the round-off of the energy held show it. Theirs are half energies with a test of their own (`probe_kernel!`), full answers where it fails.
+# The coarse vectors: half energies with a test of their own (`probe_kernel!`), because neither the pivots nor the round-off of the energy held show every error; full answers where it fails, or everywhere where that is cheaper (`worth_half`).
 "right-hand side c at a place s: its stores are which(cols, p), p in those(cols, c, s). cols: (p, i), sums of stores, the same at every place; or (who, first): the store in row first[s] + c of the blocks' chains, if there is one"
 @inline those(cols, c, s) = @inbounds haskey(cols, :first) ? (r = cols.first[s] + c; r <= length(cols.who) && cols.who[r] > 0 ? (Int(cols.who[r]):Int(cols.who[r])) : (1:0)) : Int(cols.p[c]):Int(cols.p[c+1])-1
 @inline which(cols, p) = haskey(cols, :first) ? p : @inbounds Int(cols.i[p])
@@ -70,7 +70,7 @@ end
 end
 @inline weight(::Nothing, q, c, r, t) = 1.0
 @inline weight(Z, q, c, r, t) = @inbounds c <= r ? Z[q, t] : Z[q, t] - Z[q, after(t, size(Z, 2))]
-@inline weight(P::NamedTuple, q, c, r, t) = (Z = P.Z; @inbounds (j = Int(P.zone[q]); x = Z[q, t]; muladd(P.signs[c, j], x, P.signs[c, r+j] * (x - Z[q, after(t, size(Z, 2))]))))      # a probe: all labels at once
+@inline weight(P::NamedTuple, q, c, r, t) = (Z = P.Z; @inbounds (j = Int(P.zone[q]); x = Z[q, t]; y = x - Z[q, after(t, size(Z, 2))]; c <= P.p && return muladd(P.signs[c, j], x, P.signs[c, r+j] * y); k = size(P.pick, 1); c -= P.p; c <= k ? (P.pick[c, t] == j ? x : 0.0) : P.pick[c-k, t] == j ? y : 0.0))      # a probe: all labels at once; after the p probes the labels picked, Z_t, then Z_t - Z_(t+1)
 const ROWS = 256                                           # rows that a block of lanes makes one after the other: a lane waits for memory most of the time, so many blocks side by side
 """
 U (right-hand side, row, place) <- what these answers leave of the changes, for the merged rows times the roots of their weights, then the rows X of the capped limits; so the energies are U U'. more: V are second answers, added to U.
@@ -87,11 +87,28 @@ function changes_kernel!(U, V, steps, cols, Z, wm, M, Y, r, more)
 end
 "W (label, j-th capped limit, place) <- X'(changes that the labels ask for), 0 beyond the step's own number of them"
 function caps_kernel!(W, steps, cols, Z, Y, r); c = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); c <= size(W, 1) || return; @inbounds begin; t = Int(steps[s_]); n = Int(Y.n[t]); o = Int(Y.at[t]); for j in axes(W, 2); s = 0.0; if j <= n; for p in those(cols, c, s_); q = which(cols, p); s = muladd(Y.X[q, o+j], weight(Z, q, c, r, t), s); end; end; W[c, j, s_] = s; end; end; return; end
-# The energies of the coarse vectors from the forward half: what the labels' changes cost with the coordinates held, less V V'. The error is of first order in that of the factor, in some steps 1e4 times what is allowed, and no bound on single numbers shows it. So the matrix F (2r, 2r) of a step is tried
+# The energies of the coarse vectors from the forward half: what the labels' changes cost with the coordinates held, less V V'. The error is of first order in that of the factor, where the factor was made with ordinary digits up to 1e5 times what is allowed (so all steps are factored with twice the digits), and no bound on single numbers shows it. So the matrix F (2r, 2r) of a step is tried
 # on PROBES vectors with entries +-1 / sqrt(own energy of the label): F times them must be what their own answers (two solves) say by the forces, as in `same_energies!` of barrier/src/cg.jl, but for the whole matrix and not its diagonal alone. If one entry of F is off by more than is allowed, each
 # probe shows it with probability 1/2 or more (of two vectors that differ in one sign one shows it at least), fewer than SEEN of them with 0.03 % at most, and an entry off the diagonal stands in two rows. One probe alone in SEEN's place would find many steps whose errors are only
 # many, each below what is allowed.
-const PROBES = 16; const SEEN = 2
+const PROBES = 16; const SEEN = 2; const LARGE = 4             # one probe is enough where it shows more than LARGE times what is allowed: such an error is missed with probability 2^-16 at most
+# Where the half energies are wrong (factors with twice the digits), all wrong entries mostly stand in the row of one label: one that has so much with the coordinates held that its round-off comes near what is allowed. So the rows of the PICKS labels with the most of it are made from their own answers, in the same solves
+# as the probes: with the other labels by the forces, among themselves as squares (the forces on such a label have its round-off again).
+const PICKS = 8
+"E (label, 1, place) <- what a label has with the coordinates held in parts of its own energy (scale: 1 / that, 0: none)"
+function share_kernel!(E, X, F, scale); j = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); @inbounds if j <= length(scale); a = b = 0.0; for z in F.p[j]:F.p[j+1]-1; a = muladd(X[1, z, s_], X[1, z, s_], a); b = muladd(X[2, z, s_], X[2, z, s_], b); end; E[j, 1, s_] = max(a, b) * scale[j]; end; return; end
+"pick (rank, step) <- the labels with the largest of these"
+function pick_kernel!(pick, steps, E, r)
+    s_ = Int(blockIdx().x); t = Int(steps[s_]); @inbounds for i in 1:size(pick, 1); k = 0; for j in 1:r; new = true; for x in 1:i-1; new &= pick[x, t] != j; end; new && (k == 0 || E[j, 1, s_] > E[k, 1, s_]) && (k = j); end; pick[i, t] = k; end; return
+end
+"rows and columns of the picked labels in A, B, C from their answers U (after the p probes); H: the products of these. One block per label, one lane per right-hand side"
+function own_rows!(A, B, C, U, H, X, F, steps, pick, p)
+    c = Int(threadIdx().x); i = Int(blockIdx().x); s_ = Int(blockIdx().y); k = size(pick, 1); @inbounds begin; t = Int(steps[s_]); one_ = c <= k; j = Int(pick[one_ ? c : c-k, t]); z = 0; for x in 1:k; pick[x, t] == i && (z = x); end
+        if z > 0; z1, z2 = H[z, c, s_], H[k+z, c, s_]      # both picked
+        else; z1 = z2 = 0.0; for y in F.p[i]:F.p[i+1]-1; u = U[p+c, F.row[y], s_]; z1 = muladd(X[1, y, s_], u, z1); z2 = muladd(X[2, y, s_], u, z2); end; end
+        if one_; A[i, j, t] = z1; z > 0 || (A[j, i, t] = z1; B[j, i, t] = z2); else; B[i, j, t] = z1; C[i, j, t] = z2; z > 0 || (C[j, i, t] = z2); end
+    end; return
+end
 """
 F: per label j (p) the merged rows that it changes (row), of each its stores (e.i) and their changes (e.v). And per pair of labels that change a row together (at: i + r (j - 1)) the places of the two in this list, for all such rows (pp, z1, z2).
 """
@@ -106,10 +123,10 @@ function rows_kernel!(X, steps, F, Z, wm); z = Int(threadIdx().x) + (Int(blockId
 function rough_kernel!(bad, X, F, most); j = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); @inbounds if j <= length(most); a = b = 0.0; for z in F.p[j]:F.p[j+1]-1; a = muladd(X[1, z, s_], X[1, z, s_], a); b = muladd(X[2, z, s_], X[2, z, s_], b); end; max(a, b) * eps() / 2 <= most[j] || (bad[s_] = Int32(1)); end; return; end
 "A, B, C += what the labels' changes cost with the coordinates held, X X' over the rows that two labels share"
 function held_kernel!(A, B, C, X, steps, F); n = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); n <= length(F.at) || return; @inbounds begin; r = size(A, 1); t = Int(steps[s_]); x = Int(F.at[n]); j = (x - 1) ÷ r + 1; i = x - (j - 1) * r; a = b = c = 0.0; for p in F.pp[n]:F.pp[n+1]-1; z, y = F.z1[p], F.z2[p]; a = muladd(X[1, z, s_], X[1, y, s_], a); b = muladd(X[1, z, s_], X[2, y, s_], b); c = muladd(X[2, z, s_], X[2, y, s_], c); end; A[i, j, t] += a; B[i, j, t] += b; C[i, j, t] += c; end; return; end
-"bad <- 2: for SEEN probes F times the probe, Y (label, probe, place), is further from the forces that its answer U leaves than `least` times the root of the label's own energy (signs: its inverse). One lane per probe, one block per label"
+"bad <- 2: for SEEN probes (or for one, LARGE times as far) F times the probe, Y (label, probe, place), is further from the forces that its answer U leaves than `least` times the root of the label's own energy (signs: its inverse). One lane per probe, one block per label"
 function probe_kernel!(bad, Y, U, X, F, signs, least)
     c = Int(threadIdx().x); j = Int(blockIdx().x); s_ = Int(blockIdx().y); r = size(Y, 1) ÷ 2; a = b = 0.0
-    @inbounds begin; for z in F.p[j]:F.p[j+1]-1; u = U[c, F.row[z], s_]; a = muladd(X[1, z, s_], u, a); b = muladd(X[2, z, s_], u, b); end; g = abs(signs[c, j]); n = max(CUDA.sync_threads_count(abs(a - Y[j, c, s_]) * g > least), CUDA.sync_threads_count(abs(b - Y[r+j, c, s_]) * g > least)); c == 1 && n >= SEEN && (bad[s_] = Int32(2)); end; return
+    @inbounds begin; for z in F.p[j]:F.p[j+1]-1; u = U[c, F.row[z], s_]; a = muladd(X[1, z, s_], u, a); b = muladd(X[2, z, s_], u, b); end; g = abs(signs[c, j]); n = max(CUDA.sync_threads_count(abs(a - Y[j, c, s_]) * g > least), CUDA.sync_threads_count(abs(b - Y[r+j, c, s_]) * g > least)); f = CUDA.sync_threads_count(max(abs(a - Y[j, c, s_]), abs(b - Y[r+j, c, s_])) * g > LARGE * least); c == 1 && (n >= SEEN || f > 0) && (bad[s_] = Int32(2)); end; return
 end
 "Q (number, step) <- the numbers of the groups: beta, abar, R"
 function group_numbers!(Q, wm, N)
@@ -133,7 +150,7 @@ end
 "D <- the triangle of the top"
 function top_kernel!(D, L, at, o); i = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); @inbounds i <= length(at) && (p = Int(at[i]); D[i, s_] = p == 0 ? 0.0 : L[p, o+s_]); return; end
 "R of two stores, and what a store has with the coordinates held"
-@inline rest(Q, N, p, q, t) = (s = 0.0; @inbounds (for z in N.pairs.p[p]:N.pairs.p[p+1]-1; N.pairs.v[z] == q && (s += Q[N.pairs.i[z], t]); end); s)
+@inline rest(Q, N, p, q, t) = (s = 0.0; @inbounds (for z in N.pairs.p[p]:N.pairs.p[p+1]-1; N.pairs.j[z] == q && (s += Q[N.pairs.i[z], t]); end); s)
 @inline held(Q, N, ent, r, q, t) = (s = rest(Q, N, q, q, t); @inbounds (for e in ent.p[r]:ent.p[r+1]-1; s = muladd(Q[ent.n[e], t], Q[ent.e[e], t]^2, s); end); s)
 "H <- the energies of the pairs of a bin from the half solves' products B (row, row, bin, place): R + abar_n abar_m (beta_n [n = m] - beta_n beta_m y_n'y_m); A: H scaled by what the stores have with the coordinates held, for the test of the pivots"
 function bins_groups!(H, A, Q, B, N, E, C, o)
