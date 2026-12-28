@@ -244,6 +244,31 @@ Theory/33 §33.14, Lemma 119. The former test held every entry against the label
 - `digits=0.1`: a third of the limits capped, same iterations and decisions. The search for the centre keeps 0.01, `check.jl` 1.
 - *Not shown:* long chains with this code (20 rounds at most at this size). H90 runs with the code before it. `check.jl` at 1 730 daily 20/21, the known failure; all else passes.
 
+## The full grid at hourly steps on one card (H91, 2026-12-28, 23:57)
+80.7 million coordinates, 287 million limits; capacities near-optimal at 3 h (`fix_capacities.jl of=`), beta in proportion to the coordinates (0.0324). **The centre is found: 1 485 s, 56.1 GB**, 124 steps to the plain centre, 840 solves (2 given up), 8 275 iterations; least distance 0.00225, A'p = c to 0.0017 (`search.jl zones=4`; one search, one seed). At 3 h the same search takes 428 s and 21 GB with 4 zones, 517 s and 25.5 GB with 16.
+
+**Memory of a round.** One matrix of the coarse energies now stands where the coarse chain is made later: 29.4 to 25.8 GB at 3 h, same numbers. Then fewer zones, more labels of their own. 1 730 nodes × 3 h, 10 rounds from round 200 of the trial chain, 8 of 10 taken in each:
+
+| labels | iterations | s per round | GB |
+|---|---|---|---|
+| 394: 16 zones, 128 own | 111 | 5.24 | 25.8 |
+| 340, 260: 8 or 2 zones, the same own | 151, 165 | 4.66, 4.28 | 22.6, 18.6 |
+| **292: 2 zones, 160 own** (`prepare.jl zones=2`, `learn.jl more=32`) | **111 to 114** | **3.84** | **20.5** |
+| 279: 1 zone, 160 own | 114 | 3.88 | 19.9 |
+
+New labels have to be added: replacing the 128 by the best 128 of a new learning had all rounds refused. Set-up in smaller pieces: `room=2` 7 % and `room=1` 22 % more time for 2 and 3 GB less. Estimate for a round at hourly steps: 70 GB with 394 labels, **53 GB with 292**. `chain.jl` and `search.jl` print what they need and stop if it does not fit (26.0 GB said, 25.8 measured at 3 h).
+
+**Do the 3-hourly capacities serve?** (`scripts/rents.jl`; rent over annual cost, weighted with the capacity; prices of the centre, at a third of beta.)
+
+| | offshore | onshore | solar | gas | battery | H2 | shed / load |
+|---|---|---|---|---|---|---|---|
+| hourly | 1.07 | 1.15 | 1.01 | **2.24** | 1.19 | 0.78 | 9.7e-6 |
+| 3 h | 1.03 | 1.11 | 1.02 | 1.54 | 1.03 | 0.68 | 3.8e-7 |
+
+Wind and solar hardly change; hourly steps want more gas (above 1 at 3 h already, where the capacity run had not arrived) and somewhat more batteries. Good enough to test the sampler; not near-optimal capacities of the hourly system.
+
+*Not shown:* a round at hourly steps. Trial: `campaigns/H91/{prepare,trial}.sbatch`, k 45, `thin=6 kw=72`, 2 zones, 160 own labels, 60 rounds.
+
 ## H90: does the full grid mix at 3-hour steps? (stated before the data, 2026-12-28, 20:45)
 1 730 nodes × 2 920 steps, 26.9 million coordinates, 95.8 million limits, fixed weather, fixed near-optimal capacities (H82b after step 1092), k = 43, constant coldness, without `thin`. Two far-apart starts of 2 500 rounds (300 burn-in, a state every 5 rounds), one H100 each: A the centre, B the centre of a cost pushed along the slow contrasts by A's states (as H70, H80, H88). `campaigns/H90/`. Seen before: only the 200 rounds above, of A.
 

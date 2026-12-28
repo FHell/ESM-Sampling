@@ -32,6 +32,8 @@ function Chain(S::Solver, d; x, z, u=nothing, seed, round=0)
         thin=d.thin === nothing ? nothing : thin_tables(d, T)); z_(n...) = CUDA.zeros(Float64, n...)
     C = Chain(S, F, UInt64(seed), round, z_(nx + ns, T), z_(mx + 2ns, T), z_(mx + 2ns, T), z_(ml, T), z_(ns, T), z_(ns, T), CUDA.zeros(Int32, ns), z_(8, T), zeros(8, T), (;), (;), 0, 0, 0, 0, Dict(:again => 0, :more => 0, :unfinished => 0)); put_state!(C; x, z, u); return C
 end
+"GB on the card that a chain takes beside its solver; passing: one array of the limits on its way there"
+function needs_chain(P::Problem); (; T, nx, mx, ns, ml) = P.dims; g(n) = 8n * T / 1e9; m = mx + 2ns; return (; state=g(nx + ns + 2m), weights_of_the_round=g(ml + 2ns), distances_at_0=g(mx), passing=g(m)); end
 function put_state!(C::Chain; x, z, u=nothing)
     P = C.S.P; C.x .= CuArray(to_here(P, x)); C.z .= CuArray(limits_here(P, z)); u === nothing ? (C.u .= 0) : (C.u .= CuArray(limits_here(P, u))); return C
 end

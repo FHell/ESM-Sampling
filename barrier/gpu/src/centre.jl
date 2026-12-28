@@ -17,6 +17,8 @@ function Centre(S::Solver, d; x, s=nothing, p=nothing, g=nothing, tol=1e-2, rel=
     C = Centre(S, a0_, CuArray(to_here(P, x)), z_(m, T), z_(m, T), z_(m, T), CUDA.ones(Float64, m, T), z_(ml, T), z_(m, T), z_(m, T), z_(nx + ns, T), z_(8, T), zeros(8, T), tol, rel, lag, most, (; own=min(own, ns), most=16, least=0.002, few=16, above, d.base, warm), false, NamedTuple[], something(lists, d.lists), copy(zone), Int[], 0, 0, 0.0, 0, 0, S.time, correctors, longer, 0, correctors > 0 ? z_(m, T) : z_(0, 0), true)
     distances!(C); s === nothing ? (C.s .= C.u) : (C.s .= here(s)); p === nothing || (C.p .= here(p)); g === nothing || (C.g .= here(g)); return C
 end
+"GB on the card that a search takes beside its solver; passing: one array of the limits on its way there (the vectors for the slow directions stay on the card only where there is room for them: `keeper`)"
+function needs_centre(P::Problem; correctors=4); (; T, nx, mx, ns, ml) = P.dims; g(n) = 8n * T / 1e9; m = mx + 2ns; return (; state=g(nx + ns + 5m), weights_of_a_step=g(ml), changes=g(2m + nx + ns), kept=correctors > 0 ? g(m) : 0.0, distances_at_0=g(mx), passing=g(m)); end
 "sums or largest values over the steps, made on the CPU"
 parts!(C::Centre) = copyto!(C.host, C.part)
 highest(C::Centre, i) = maximum(@view C.host[i, :]); summed(C::Centre, i) = sum(@view C.host[i, :])
@@ -202,26 +204,28 @@ end
 The stores by their share in the slow directions of the solver with the present set-up (`slow_shares` in volumetric.jl): n iterations with a random right side; for every Ritz vector w with a value below `below`, at most `most`, a store's share of sum_t F_qq(t) (w_qt - w_q,t+1)^2.
 """
 function slow_shares(C::Centre, K; n=90, below=0.1, most=40)
-    S = C.S; (; T, ns) = S.P.dims; Z = CuMatrix{Float32}[]; al, be = Float64[], Float64[]; keep = (C.lag, length(C.its), C.gave); C.lag = n + 1
-    answer!(C, numbers(C; K), Val(:noise); tol=0.0, rel=0.0, most=n, watch=(y, new, b, a) -> (push!(al, a); push!(be, b); push!(Z, Float32.(y .* (1 / sqrt(new)))))); C.lag = keep[1]; resize!(C.its, keep[2]); C.gave = keep[3]
+    S = C.S; Z = []; al, be = Float64[], Float64[]; hold = keeper(S, n); keep = (C.lag, length(C.its), C.gave); C.lag = n + 1
+    answer!(C, numbers(C; K), Val(:noise); tol=0.0, rel=0.0, most=n, watch=(y, new, b, a) -> (push!(al, a); push!(be, b); push!(Z, hold(Float32.(y .* (1 / sqrt(new))))))); C.lag = keep[1]; resize!(C.its, keep[2]); C.gave = keep[3]
     q = shares_of(S, Z, al, be; below, most); o = sortperm(q.shares; rev=true); return (; stores=o, shares=q.shares[o], q.seen, q.least)
 end
+"where n vectors of a solve in single precision are kept: on the card if they take at most half of what is free there, else in main memory (90 vectors, 1 730 nodes, 8 760 steps: 11.6 GB)"
+keeper(S::Solver, n) = ((; T, ns) = S.P.dims; CUDA.reclaim(); 4 * n * ns * T < CUDA.free_memory() / 2 ? identity : x -> (y = Array(x); CUDA.unsafe_free!(x); y))
 "the shares of the stores in the slow directions, from the vectors Z and the numbers al, be of a solve (`watch` of `descend!`); Z is given back"
 function shares_of(S::Solver, Z, al, be; below, most)
-    (; T, ns) = S.P.dims; m = length(al); J = zeros(ns); m < 2 && return (; shares=J, seen=0, least=NaN); e = eigen(SymTridiagonal([1 / al[i] + (i > 1 ? be[i] / al[i-1] : 0.0) for i in 1:m], [sqrt(be[i+1]) / al[i] for i in 1:m-1])); seen = min(most, max(1, count(<(below), e.values))); w = CUDA.zeros(Float32, ns, T)
-    for v in 1:seen; w .= 0; for i in 1:m; w .+= Float32((-1)^i * e.vectors[i, v]) .* Z[i]; end; part_ = Array(sum(S.own2 .* Float64.(w .- circshift(w, (0, -1))) .^ 2; dims=2))[:]; J .+= part_ ./ sum(part_) ./ seen; end
-    foreach(CUDA.unsafe_free!, Z); CUDA.unsafe_free!(w); CUDA.reclaim(); return (; shares=J, seen, least=e.values[1])
+    (; T, ns) = S.P.dims; m = length(al); J = zeros(ns); m < 2 && return (; shares=J, seen=0, least=NaN); e = eigen(SymTridiagonal([1 / al[i] + (i > 1 ? be[i] / al[i-1] : 0.0) for i in 1:m], [sqrt(be[i+1]) / al[i] for i in 1:m-1])); seen = min(most, max(1, count(<(below), e.values))); together = Z[1] isa CuArray ? 1 : 8
+    for V in chunks(seen, together); W = [CUDA.zeros(Float32, ns, T) for _ in V]; for i in 1:m; z = Z[i] isa CuArray ? Z[i] : CuArray(Z[i]); for (w, v) in zip(W, V); w .+= Float32((-1)^i * e.vectors[i, v]) .* z; end; z === Z[i] || CUDA.unsafe_free!(z); end; for w in W; part_ = Array(sum(S.own2 .* Float64.(w .- circshift(w, (0, -1))) .^ 2; dims=2))[:]; J .+= part_ ./ sum(part_) ./ seen; CUDA.unsafe_free!(w); end; end
+    foreach(z -> z isa CuArray && CUDA.unsafe_free!(z), Z); CUDA.reclaim(); return (; shares=J, seen, least=e.values[1])
 end
 "The same for the rounds of a chain: `rounds` of them, the mean of their shares; a solve that begins again counts up to there"
 function slow_shares(C::Chain; rounds=4, below=0.1, most=40)
     J = zeros(C.S.P.dims.ns); seen = 0; least = Inf; its = Int[]
     for _ in 1:rounds
-        Z = CuMatrix{Float32}[]; al, be = Float64[], Float64[]; on = true; round!(C; watch=(y, new, b, a) -> (on &= b != 0 || isempty(al); on && (push!(al, a); push!(be, b); push!(Z, Float32.(y .* (1 / sqrt(new)))))))
+        Z = []; al, be = Float64[], Float64[]; on = true; hold = keeper(C.S, 200); round!(C; watch=(y, new, b, a) -> (on &= b != 0 || isempty(al); on && (push!(al, a); push!(be, b); push!(Z, hold(Float32.(y .* (1 / sqrt(new))))))))
         q = shares_of(C.S, Z, al, be; below, most); J .+= q.shares ./ rounds; seen += q.seen; least = min(least, q.least); push!(its, C.solved.its)
     end; o = sortperm(J; rev=true); return (; stores=o, shares=J[o], seen, least, its)
 end
 function change!(C::Centre, lists, alone=Int[])
-    P = C.S.P; old = C.S; block = zeros(Int, P.dims.ns); for (i, l) in enumerate(lists); block[l] .= i; end; C.lists = lists; C.zone = labels(block, C.pick.base, C.pick.few, alone); time = old.time; release!(old); C.S = Solver(Problem(P, lists, C.zone)); C.S.time = time; return C
+    P = C.S.P; old = C.S; block = zeros(Int, P.dims.ns); for (i, l) in enumerate(lists); block[l] .= i; end; C.lists = lists; C.zone = labels(block, C.pick.base, C.pick.few, alone); time = old.time; release!(old); P = Problem(P, lists, C.zone); fits(P, (; needs_centre(P).passing)); C.S = Solver(P); C.S.time = time; return C
 end
 "the memory of a solver back to the card, but for its problem's"
 function release!(S::Solver)

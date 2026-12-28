@@ -21,9 +21,9 @@ struct Ring{F,G,L}
     b::Int; nb::Int; n1::Int; T::Int; H::CuArray{F,4}; E::CuArray{F,4}; F::CuArray{F,4}; H1::CuMatrix{G}; E1::CuMatrix{G}; F1::CuMatrix{G}; V::CuMatrix{G}; X::CuMatrix{G}; left::CuMatrix{Bool}; P::CuMatrix{G}; Q::CuMatrix{G}
     gone::Vector{CuMatrix{Int32}}; keep::Vector{CuMatrix{Int32}}; order::NamedTuple; lists::L; bad::Base.RefValue{Int}
 end
-"take: memory of V, X, P, Q, which hold nothing between the solves"
+"take: memory of V, X, P, Q, which hold nothing between the solves. E and F stand in one piece of memory, one after the other: `lent`"
 function Ring{F,N}(b, nb, n1, T, order, take; library, diff=false) where {F,N}
-    z(n...) = CUDA.zeros(F, n...); v_(n...) = CUDA.zeros(N, n...); H, E, G = z(b, b, nb, T), z(b, b, nb, T), z(b, b, nb, T); n = b * nb + n1; V = take(N, n, T); X = take(N, library ? n : 0, T); d_ = diff ? n : 0; m(k, p) = b * b * ((k - 1) + nb * (p - 1)); v(k, p) = b * (k - 1) + n * (p - 1)
+    z(n...) = CUDA.zeros(F, n...); v_(n...) = CUDA.zeros(N, n...); H = z(b, b, nb, T); both = z(b, b, nb, 2T); E, G = view(both, :, :, :, 1:T), view(both, :, :, :, T+1:2T); CUDA.unsafe_free!(both); n = b * nb + n1; V = take(N, n, T); X = take(N, library ? n : 0, T); d_ = diff ? n : 0; m(k, p) = b * b * ((k - 1) + nb * (p - 1)); v(k, p) = b * (k - 1) + n * (p - 1)
     lists = !library ? nothing : (at(M, f, ps) = addresses(M, [f(k, p) for k in 1:nb for p in ps]); (;
         down=[(e = [(q[1], q[2]) for q in eachcol(K) if q[2] > 0]; f = [(q[1], q[3]) for q in eachcol(K) if q[3] > 0]; two(M, l) = (; n=nb * length(l), M=at(M, m, last.(l)), x=at(V, v, last.(l)), y=at(V, v, first.(l))); (; E=two(E, e), F=two(G, f))) for K in order.keep],
         up=[(; n=nb * size(g, 2), H=at(H, m, g[1, :]), F=at(G, m, g[1, :]), E=at(E, m, g[1, :]), v=at(V, v, g[1, :]), l=at(X, v, g[2, :]), r=at(X, v, g[3, :]), y=at(X, v, g[1, :])) for g in order.gone],
@@ -32,6 +32,10 @@ function Ring{F,N}(b, nb, n1, T, order, take; library, diff=false) where {F,N}
 end
 
 # ---- factorisation, in place if the chain has the same precision: a step that goes leaves its K and g to its factors, one that stays has them until its turn
+"GB of a chain with such numbers, without what it takes from others"
+ring_gb(F, N, b, nb, n1, T) = (3sizeof(F) * b^2 * nb + 3sizeof(N) * n1 + b * nb + n1) * T / 1e9
+"the memory of E and F of a single chain as matrices (r, r, step) in double, for use before `factor!`"
+lent(R::Ring{Float32}) = (r = R.b; A = CUDA.unsafe_wrap(CuArray, reinterpret(CuPtr{Float64}, pointer(R.E)), (r, r, R.T)); A)
 "Work of the factorisation, in its precision F: couplings K and row sums g (the arrays E and F of the chain, if that has the same precision), matrices S (b, b) and right-hand sides W (b, 3b; difference form: 4b) for as many eliminated blocks at a time as fit into `room` (and into one launch: 65535), the scales; lists of addresses per round and piece"
 struct RingWork{F}; K::CuArray{F,4}; g::CuArray{F,4}; S::CuArray{F,3}; W::CuArray{F,3}; s::CuMatrix{F}; info::CuVector{Int32}; jobs::Vector{Any}; end
 function RingWork(R::Ring, room, K::CuArray{F,4}=R.E, g::CuArray{F,4}=R.F) where F

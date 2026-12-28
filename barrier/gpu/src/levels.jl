@@ -16,17 +16,41 @@ end
 mutable struct Taker{A}; a::A; at::Int; end
 function (q::Taker)(F, d...); o = q.at; q.at += cld(prod(d) * sizeof(F), 8); q.a === nothing && return nothing; q.at <= length(q.a) || error("memory of the work arrays"); return unsafe_wrap(CuArray, reinterpret(CuPtr{F}, pointer(q.a) + 8o), d); end
 const TABLES = 128                                         # steps at a time whose products of the layers are made
-function Solver(P::Problem)
-    (; T, nx, mx, ns, m0, r, ml, b, nb, n1, nr) = P.dims; o = P.opts; z(n...) = CUDA.zeros(Float64, n...); S = P.S; X = S.X; order = (; P.host.gone, P.host.keep, P.host.rest); D = Float64; ownC = o.Tf === o.Tc && !o.mixed; m = P.M.n + NL + nx; w = length(S.G.code) + P.M.n + 2length(P.C.rows.row) + 8
+"What stands where in the pool, by functions of a `Taker`, and its size: after the factors (l numbers) one after the other what `factor_steps!`, `block_energies!`, `coarse_matrix!` need, up to first_, then `room`; the solve's vectors up to after_, then the products of the layers. With the coarse chain in single its matrices, idle until its own factorisation, hold a third of the energies (C)"
+function layout(P::Problem)
+    (; T, nx, mx, ns, m0, r, ml, b, nb, n1) = P.dims; o = P.opts; S = P.S; X = S.X; D = Float64; m = P.M.n + NL + nx; w = length(S.G.code) + P.M.n + 2length(P.C.rows.row) + 8
     count_(f...) = (q = Taker(nothing, 0); foreach(g -> g(q), f); q.at); most = 256                      # most: capped limits of a step for which the shared memory below is counted
-    forfactor(q) = (; wc=q(D, m0, T), D=q(D, nx, T), low=8 * (NL + nx) + 4nx > 48 * 1024 ? q(D, nx, T) : nothing); forblocks(q) = (; K=o.diff ? q(D, b, b, nb, T) : nothing, g=o.diff ? q(D, b, b, nb, T) : nothing, K1=q(D, n1, T), g1=q(D, n1, T)); forcoarse(q) = (; K=q(D, r, r, T), g=q(D, r, r, T), C=q(D, r, r, T))
+    forfactor(q) = (; wc=q(D, m0, T), D=q(D, nx, T), low=8 * (NL + nx) + 4nx > 48 * 1024 ? q(D, nx, T) : nothing); forblocks(q) = (; K=o.diff ? q(D, b, b, nb, T) : nothing, g=o.diff ? q(D, b, b, nb, T) : nothing, K1=q(D, n1, T), g1=q(D, n1, T)); forcoarse(q) = (; K=q(D, r, r, T), g=q(D, r, r, T), C=o.mixed ? nothing : q(D, r, r, T))
     far = 8 * (max(X.nv, ns) + P.N.ng + 256 + 2most) > o.shared * 1024; forsolve(q) = (; v=(; (k => q(D, ns, T) for k in (:b, :y, :Sy, :w, :h, :p, :Sp, :l, :c, :up))..., (k => q(D, nx + ns, T) for k in (:f, :R, :z))..., e=q(D, ml, min(T, 2048))), u=far ? q(D, P.N.ng, T) : nothing); fortables(q) = (; F=q(D, length(X.F.from), T), B=q(D, length(X.B.from), T), x=q(D, nx, T))
-    chains(q) = (Ring{o.diff ? Float32 : D,D}(b, nb, n1, T, order, q; library=false, o.diff), o.mixed ? Ring{Float32,D}(r, 1, 0, T, order, q; library=false, diff=true) : Ring{o.Tc,o.Tc}(r, 1, 0, T, order, q; library=true)); l = S.nnz * T; first_ = l + maximum(count_, (forfactor, forblocks, forcoarse))
-    room = max(ceil(Int, o.room * 1e9 / 8), max(b, 2r) * m + w); after_ = max(count_(forsolve) + 3T * (b * nb + n1 + r) + 64, l + X.n * min(T, TABLES)); pool = CuVector{D}(undef, max(first_ + room, after_ + count_(fortables))); q = Taker(pool, 0); (; v, u) = forsolve(q); blocks, coarse = chains(q); q.at <= after_ || error("vectors of the solve")
-    room_ = unsafe_wrap(CuArray, pointer(pool, first_ + 1), length(pool) - first_); A = forfactor(Taker(pool, l)); B = forblocks(Taker(pool, l)); C = forcoarse(Taker(pool, l)); ng = cld(n1, b)
-    mk = (; A.D, A.low, C..., B.K1, B.g1, coarse=ownC ? RingWork(coarse, room_) : RingWork(coarse, room_, reshape(C.K, r, r, 1, T), reshape(C.g, r, r, 1, T)), blocks=o.diff ? RingWork(blocks, room_, B.K, B.g) : RingWork(blocks, room_), room=room_, bad=CUDA.zeros(Bool, nb + ng, T), diag=z(r, 3, T), glam=z(r, T), stiff=CUDA.zeros(Int32, T), sums=z(ns))
-    return Solver(P, Taker(pool, 0)(D, S.nnz, T), A.wc, z(P.M.n, T), z(P.N.n, T), CUDA.zeros(Int32, 3, T), fortables(Taker(pool, after_)), (;), z(ns, T), z(ns, T), z(ns, T), z(ns, T), blocks, coarse, pool, mk, v, u, z(T), zeros(T), Dict{String,Float64}(), Dict{Symbol,Any}())
+    l = S.nnz * T; first_ = l + maximum(count_, (forfactor, forblocks, forcoarse)); room = max(ceil(Int, o.room * 1e9 / 8), max(b, 2r) * m + w); after_ = max(count_(forsolve) + 3T * (b * nb + n1 + r) + 64, l + X.n * min(T, TABLES)); solve = after_ + count_(fortables)
+    return (; forfactor, forblocks, forcoarse, forsolve, fortables, l, first_, after_, setup=first_ + room, solve, n=max(first_ + room, solve))
 end
+function Solver(P::Problem)
+    (; T, nx, mx, ns, m0, r, b, nb, n1) = P.dims; o = P.opts; z(n...) = CUDA.zeros(Float64, n...); S = P.S; order = (; P.host.gone, P.host.keep, P.host.rest); D = Float64; ownC = o.Tf === o.Tc && !o.mixed; Q = layout(P); (; l, first_, after_) = Q
+    chains(q) = (Ring{o.diff ? Float32 : D,D}(b, nb, n1, T, order, q; library=false, o.diff), o.mixed ? Ring{Float32,D}(r, 1, 0, T, order, q; library=false, diff=true) : Ring{o.Tc,o.Tc}(r, 1, 0, T, order, q; library=true))
+    pool = CuVector{D}(undef, Q.n); q = Taker(pool, 0); (; v, u) = Q.forsolve(q); blocks, coarse = chains(q); q.at <= after_ || error("vectors of the solve")
+    room_ = unsafe_wrap(CuArray, pointer(pool, first_ + 1), length(pool) - first_); A = Q.forfactor(Taker(pool, l)); B = Q.forblocks(Taker(pool, l)); C = Q.forcoarse(Taker(pool, l)); o.mixed && (C = merge(C, (; C=lent(coarse)))); ng = cld(n1, b)
+    mk = (; A.D, A.low, C..., B.K1, B.g1, coarse=ownC ? RingWork(coarse, room_) : RingWork(coarse, room_, reshape(C.K, r, r, 1, T), reshape(C.g, r, r, 1, T)), blocks=o.diff ? RingWork(blocks, room_, B.K, B.g) : RingWork(blocks, room_), room=room_, bad=CUDA.zeros(Bool, nb + ng, T), diag=z(r, 3, T), glam=z(r, T), stiff=CUDA.zeros(Int32, T), sums=z(ns))
+    return Solver(P, Taker(pool, 0)(D, S.nnz, T), A.wc, z(P.M.n, T), z(P.N.n, T), CUDA.zeros(Int32, 3, T), Q.fortables(Taker(pool, after_)), (;), z(ns, T), z(ns, T), z(ns, T), z(ns, T), blocks, coarse, pool, mk, v, u, z(T), zeros(T), Dict{String,Float64}(), Dict{Symbol,Any}())
+end
+"""
+GB on the card, by array, that a solver of the problem will take, before it is made. capped: capped limits per step (known only when the weights are; 10: a state of a chain at 1 730 nodes, 2 920 steps). The pool counts once: the larger of what set-up and solve need.
+"""
+function needs(P::Problem; capped=10)
+    (; T, ns, r, b, nb, n1) = P.dims; o = P.opts; Q = layout(P); g(n) = 8n * T / 1e9; D = Float64
+    return (; tables=bytes((P.S, P.M, P.N, P.E, P.C, P.G, P.V)) / 1e9, weights=g(P.M.n + P.N.n), levels=g(4ns + 4r + 5), capped=1.2g((ns + capped) * capped), blocks=ring_gb(o.diff ? Float32 : D, D, b, nb, n1, T), coarse=o.mixed ? ring_gb(Float32, D, r, 1, 0, T) : ring_gb(o.Tc, o.Tc, r, 1, 0, T), pool=8Q.n / 1e9),
+           (; setup=8Q.setup / 1e9, factors=8Q.l / 1e9, energies=8(Q.first_ - Q.l) / 1e9, room=8(Q.setup - Q.first_) / 1e9, solve=8Q.solve / 1e9, vectors=8Q.after_ / 1e9, products=8(Q.solve - Q.after_) / 1e9)
+end
+"""
+Prints what a problem with `more` GB beside its solver (a chain or a search: `needs_chain`, `needs_centre`) will take, and the largest number of labels that would still fit; an error if it does not fit into `free` GB. The problem's own tables are on the card already.
+"""
+function fits(P::Problem, more; free=(CUDA.reclaim(); CUDA.free_memory() / 1e9), stop=true)
+    a, q = needs(P); s = sum(a) + sum(more); left = free + a.tables; line(x) = join((@sprintf("%s %.2f", replace(String(k), "_" => " "), v) for (k, v) in pairs(x)), ", "); total_(r) = (Z = relabelled(P, r); sum(needs(Z)[1]) + sum(more)); most = P.dims.r; if s < left; while total_(most + 1) < left && most < P.dims.ns; most += 1; end; end
+    @printf("GB needed on the card: %.1f of %.1f; solver: %s; beside it: %s\n   the pool: set-up %.2f (factors %.2f, energies %.2f, room %.2f), solve %.2f (vectors %.2f, products of the layers %.2f); %d labels, %s\n", s, left, line(a), line(more), q..., P.dims.r, s < left ? "up to $most fit" : "too many"); flush(stdout)
+    s < left || !stop || error(@sprintf("does not fit: %.1f GB needed, %.1f there. Fewer labels (zones), or a smaller room", s, left)); return s
+end
+"P with another number of labels, for counting alone"
+relabelled(P::Problem, r) = Problem(merge(P.dims, (; r)), P.S, P.M, P.N, P.E, P.C, P.G, P.V, P.host, P.opts)
 "GB of the parts; the pool holds in turn what the set-up and what the solve needs"
 function sizes(S::Solver)
     gb(x) = round(bytes(x) / 1e9; digits=2); R(X) = (X.H, X.E, X.F, X.H1, X.E1, X.F1); P = S.P; f = CUDA.free_memory() / 1e9; e = (length(S.pool) - length(S.mk.room) - length(S.L)) * 8e-9

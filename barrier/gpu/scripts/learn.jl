@@ -2,6 +2,7 @@
 #   run.sh 16 scripts/learn.jl FIXED.jls RECORD.jls DIR [more=64] [rounds=4] [settle=0] [most=1000]       FIXED: prepare.jl's of RECORD
 # Writes into DIR a RECORD with N<all labels> in its name and FIXED for it, <START>.fixed.jls, and coordinates.h5; the state stays that of RECORD (the rounds here are thrown away; settle: so many of them before the learning). The law does not depend on the labels.
 # At 1 730 nodes and 3 h from the centre: 372 iterations before (12 of 20 solves not finished within 400), 75 after; 128 more or a second learning after 90 rounds save iterations but no time.
+# Fewer parts of the grid (zones of prepare.jl) need less memory, but the old labels of their own then are too few: at 1 730 nodes and 3 h, 128 of their own, 16 zones: 111 iterations, 5.2 s a round, 26 GB; 2 zones: 165, 4.3 s, 19 GB; 2 zones and more=32: 111 to 114, 3.8 s, 20.5 GB. Learned anew in place of the old ones: 139 to 152.
 include("../src/BarrierGPU.jl"); using .BarrierGPU, CUDA, Serialization, Printf; const BG = BarrierGPU
 put(file, x) = (serialize(file * ".tmp", x); mv(file * ".tmp", file; force=true))
 function main(a)
