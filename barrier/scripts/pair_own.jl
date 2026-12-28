@@ -1,13 +1,14 @@
 # Every round solved from the same state with the same random numbers by several coarse spaces of the solver: labels of their own for the first M of `slow_stores` (src/cg.jl; theory/NEXT_EXPERIMENTS.md, X48), other numbers of zones.
 #   julia --project=. -t 32 barrier/scripts/pair_own.jl PROBLEM.jls RECORD.jls ROUNDS ways=16:0,16:16,16:32,4:64 [seed=2] [blocks=record|new] [thin=Z,KW] [learn=4]
 # ways: zones:M; the first is today's, by whose result the chain goes on. The stores are learned in `learn` rounds for every number of zones in use, without own labels, from which the state goes back. The order of the ways turns by one from round to round. One round of each first, not counted.
+# The other options as in the chains at 3 hours and finer (tiny=on).
 # Per round and way: iterations, seconds, accepted (1 or 0), log factor. "*": started again, "!": left to today's solver on all coordinates.
 include(joinpath(@__DIR__, "..", "src", "Barrier.jl")); using Serialization, LinearAlgebra, Printf, Statistics; const BR = Barrier; BLAS.set_num_threads(1)
 function main(a)
     o = Dict(split(z, "="; limit=2) for z in a[4:end]); all(in(("ways", "seed", "blocks", "thin", "learn")), keys(o)) || error("options: $(join(keys(o), " "))"); N = parse(Int, a[3]); ways = [Tuple(parse.(Int, split(w, ":"))) for w in split(o["ways"], ",")]; ways[1][2] == 0 || error("ways: first today's, ZONES:0")
     d, s = deserialize(a[1]), deserialize(a[2]); g = s.gauss; q = g.cg; R = BR.real_system(d; burn=false); sys = R.sys; lp = BR.LocalPlan(sys, BR.weigh(sys, "zero")); PM = BR.PairMoves(lp.pl, sys.lines); x0 = similar(s.x); x0[lp.pl.S.perm] .= s.x
-    thin, kw = haskey(o, "thin") ? parse.(Float64, split(o["thin"], ",")) : (Float64(get(g, :thin, 0.0)), Float64(get(g, :kw, 50.0))); fine = d.dt <= 3; tiny = d.N >= 1000
-    cg(region, zones, alone=Int[]) = (; q.tol, region, zones, tiny, anew=tiny ? 5 : 0, soft=tiny, sums=true, zsums=fine || !isempty(alone), forces=fine || !isempty(alone), split=fine || !isempty(alone), few=get(q, :few, 16), levels=true, alone)
+    thin, kw = haskey(o, "thin") ? parse.(Float64, split(o["thin"], ",")) : (Float64(get(g, :thin, 0.0)), Float64(get(g, :kw, 50.0))); fine = d.dt <= 3
+    cg(region, zones, alone=Int[]) = (; q.tol, region, zones, tiny=true, anew=5, soft=true, sums=true, zsums=fine || !isempty(alone), forces=fine || !isempty(alone), split=fine || !isempty(alone), few=get(q, :few, 16), levels=true, alone)
     C = BR.Chain(lp, x0; k=s.k, seed=parse(Int, get(o, "seed", "2")), ntask=Threads.nthreads(), shifts=BR.level_shifts(sys)); blocks = haskey(q, :chosen) ? q.chosen.blocks : q.region
     G = BR.Gauss(C; alpha=g.alpha, lines=reduce(vcat, PM.groups), sys, thin, kw, cg=cg(blocks, ways[1][1])); G.z .= g.z; G.cg.ref .= q.ref
     keep() = (; x=copy(C.x), u=copy(C.u), z=copy(G.z), C.round, r=copy(C.r), t=copy(G.t), G.done); back!(b) = (C.x .= b.x; C.u .= b.u; G.z .= b.z; C.round = b.round; C.r .= b.r; G.t .= b.t; G.done = b.done); b = keep()
