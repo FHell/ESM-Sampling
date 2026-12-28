@@ -203,6 +203,8 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | [check_kept_vectors.jl](scripts/check_kept_vectors.jl) | 33 §33.7: slow directions of an earlier solve taken out of the search (does not help); `look=1` describes them |
 | [check_old_setup.jl](scripts/check_old_setup.jl) | 33 §33.7: block and coarse chains one round old (fails), looser tolerance, 16 bits in the coarse chain, blocks and coarse answer side by side |
 | [check_passes.jl](scripts/check_passes.jl), [check_passes_error.jl](scripts/check_passes_error.jl) | 33 §33.7, Lemma 116: how few passes a step's solve needs, best cut by dynamic programming, operations of the set-up; its digits against 160 bits |
+| [check_energy_metric.jl](scripts/check_energy_metric.jl) | 33 §33.14, Lemma 119: errors of the coarse energies against 200 bits, by the present tests and in the metric that the solve feels |
+| [check_highs_gap.jl](scripts/check_highs_gap.jl) | X49: HiGHS on our capacity-expansion program with a larger error allowed, with its log |
 | [check_node_form.jl](scripts/check_node_form.jl) | 33 §33.8, Lemma 118: the stores act on a step through one number per node; counts, half solves per node in place of per store, digits against 200 bits |
 | `scripts/check_centre_coarse.jl PROBLEM [arms=…] [whole=Z+M]` | 33 §33.10: the solves of the search for the centre with the coarse space of the rounds; the whole search with it | job, 5 min to 2 h |
 | `scripts/check_centre_correctors.jl PROBLEM [arms=0,4:0.3] [zones=16]` | 33 §33.13: several solves per matrix in the search for the centre | job, 1 to 20 min |

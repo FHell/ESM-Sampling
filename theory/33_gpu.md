@@ -438,4 +438,13 @@ So $\varepsilon=0.02$ changes the coarse part of the preconditioner by a tenth a
 
 **Checked** (`scripts/check_energy_metric.jl`: factor with twice the digits, then rounded, half energies in ordinary numbers, against 200 bits).
 
+| real state | labels, of these single stores | steps | largest error, in parts of what is allowed today | largest error in the metric of $F+\Lambda$ | $F_{jj}/\Lambda_j$, largest |
+|---|---|---|---|---|---|
+| 40 daily | 19, 8 | 8 | $8\cdot10^{-6}$ | $3\cdot10^{-10}$ | $7\cdot10^{7}$ |
+| 256 × 3 h | 143, 64 | 32 | **0.36** | $2\cdot10^{-7}$ | $1.4\cdot10^{11}$ |
+| 1 730 daily | 117, 64 | 16 | 0.03 | $3\cdot10^{-7}$ | $1.5\cdot10^{5}$ |
+| 1 730 daily | 180, 128 | 16 | 0.05 | $3\cdot10^{-7}$ | $1.5\cdot10^{5}$ |
+
+At 256 nodes × 3 h one step stands at a third of the present limit and is right to seven digits where it counts. In these three states the present tests would send none of the steps looked at to full answers.
+
 *Prediction for the start of H90, 1 730 nodes × 3 h with its 128 own labels, 32 steps, written at 20:45 before any of its numbers* (seen: 256 nodes × 3 h): the present tests send 40 to 90 % of the steps to full answers (70 %); the error in the metric is below $10^{-3}$ in every step (75 %), below $10^{-2}$ in every step (88 %).

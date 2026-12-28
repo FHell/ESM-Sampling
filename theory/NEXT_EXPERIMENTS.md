@@ -1302,6 +1302,19 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 
 **Reading, fixed before the data.** If HiGHS reaches 3 % at all sizes within 3 times our seconds, the advantage is only the error allowed. If its factor over ours grows from 40 to 256 to 1 730 nodes, there is a real one in the scaling, and the factor at the largest size is its measure. If it fails with $3\cdot10^{-2}$ allowed where we arrive, that is the strong form.
 
+**Results so far** (28 December, 20:43; jobs 4183831 to 4183834; 256 × 3 h and 1 730 daily still running). "Ours": cost and seconds with set-up on the same data.
+
+| | ours | HiGHS, interior point | HiGHS, PDLP at 3 % |
+|---|---|---|---|
+| 40 daily, 16 threads; optimum 5.9775e10 | 54 s, 2.7 % above | 57 s to a gap of 3 %, 73 s to its end at 3 % (0.1 % above), 111 s to the optimum | 17 s, single limits missed by up to 1.6 GW |
+| 256 daily, 16 threads; optimum 6.1686e10 | 696 s (H58), some 300 s with the later solves (H82), 3.0 % above | 2 073 s to a cost as low as ours, 2 685 s to its end at 3 % (0.2 % above), 4 735 s to the optimum | 102 s, 11.7 % above the optimum while it reports 2.9 %, limits missed by up to 0.8 GW |
+| 40 hourly, 32 threads; optimum not known, above 6.640e10 | 4 384 s, 6.9015e10, at most 3.9 % above | **stalls** at 2 650 s: 7.528e10, 9 % dearer than ours, own gap 20 %. With 3 % allowed HiGHS calls it "Optimal"; with its usual tolerance the fallback starts | 1 533 s, 6.830e10, limits missed by up to 1.3 GW |
+
+- **40 hourly: HiGHS's interior point does not get there, whatever error is allowed.** The old failures (H2) were no lost answers near the optimum. *Prediction (3), below $10^{-4}$ when it gave up (65 %): wrong by a factor of 2 000.* (1) holds at 40 and 256 daily only, at 40 hourly by HiGHS's word alone. (2), at most half of the time saved: right (34 and 43 %). (4): 40 daily right (1.1), 256 daily right (3 against H58, 7 against the later solves). (5): right twice, by PDLP's own measure.
+- **The interior point's factor over ours grows from 1 at 40 to between 3 and 7 at 256 nodes daily (H58's solves, the later ones).** Two sizes, one run each.
+- **PDLP is fast and what it returns is no plan yet:** balances and limits are missed by up to a GW, and at 256 nodes its own error of 2.9 % stands for 11.7 %. What a repair would cost was not looked at.
+- One limit of this comparison: HiGHS as it comes. No other scaling, no other formulation, one version (1.15.1).
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
