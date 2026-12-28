@@ -90,6 +90,8 @@ $$\hat S=S+X^\top\Delta\hat X,\qquad |d^\top(\hat S-S)d|\le\frac{\delta}{1-\delt
 
 *Reading.* The error counts against $E-S$, the energy of a change of the levels to which the step does *not* answer. For a common move of many stores, which the step passes on without effort, $d^\top Ed$ can be $10^{10}$ times $d^\top Sd$. *An example:* then $\delta=10^{-7}$ changes $S$ by a factor of 1 000 in that direction, but the preconditioner only by $\rho=10^{-4}$: the preconditioner feels $\delta^2$, the product on the levels $\delta$. The further solve of (c) brings the product to the same $\delta^2$. The iterations then solve another system, well, and the check at the stop finds it. The code's limit for pivots, $10^{-9}$ of the diagonal ("about seven digits are left, plenty for a preconditioner"), was chosen for (a).
 
+*Seen in the runs (2026-12-28, first submission of H89, by the implementing session):* at 256 nodes × 3 h without the capped limits (`tiny=off`) the solve on the levels starts again in every round. Likely this lemma: steps with pivots between $10^{-12}$ and $10^{-9}$ then have a factor in double with all weights in it and one solve per product. **So the solve on the levels needs `tiny`** (31, Lemma 55), at every size. Not tested step by step.
+
 ## 33.6 The residual on the levels has to be carried in parts
 A store's levels $y_t$ with own energies $g_ty_t^2$ and ties $K_t(y_t-y_{t+1})^2$: $S=\mathrm{diag}(g)+D^\top KD$, $(Dy)_t=y_t-y_{t+1}$. The residual is $b=a+D^\top h$, own part and flows: a tie adds $h_t$ to one level and takes it from the next. Let $\delta$ be what a carried residual has lost by round-off. The answer is then wrong by $\delta^\top S^{-1}\delta$ (squared, in the norm of $S$), and no later iteration sees it.
 
