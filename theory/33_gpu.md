@@ -457,7 +457,7 @@ At 256 nodes × 3 h one step stands at a third of the present limit and is right
 
 | 32 steps | |
 |---|---|
-| round-off known before, above what is allowed today | 10 steps |
+| round-off known before, above what is allowed today | 11 steps |
 | $\hat Fe$ against the forces, above what is allowed today | 28 steps, up to 1 500 times |
 | the forces themselves against 200 bits, above it | 5 steps, up to 26 times |
 | **error of the half energies in the metric of $F+\Lambda$** | **at most $5\cdot10^{-6}$**, median some $3\cdot10^{-7}$ |
