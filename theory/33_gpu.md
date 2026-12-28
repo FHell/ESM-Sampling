@@ -293,3 +293,22 @@ The product $Fd$ by groups has the same digits as today's (against 200 bits; lar
 *Estimates, before anything is built:* block energies hourly 3.8 → 0.6 to 1.8 s (65 %); coarse energies 3.0 → 0.8 to 2 s (55 %); products with the limits 14 → 3 to 7 ms (60 %). With the layers in use the hourly round then comes to 8 to 11 s from 16.8 (60 %), at the same iterations.
 
 **Checking energies with random signs.** The implementing session tests a step's matrix of coarse energies on 16 vectors of $\pm1$. *If an entry is wrong by $\Delta_{ij}$, then for a random sign vector $s$ the $i$-th entry of $\Delta s$ is at least $|\Delta_{ij}|$ with probability at least 1/2* (turning $s_j$ alone moves it by $2\Delta_{ij}$, so one of the two values is as large as that). Sixteen vectors, compared entry by entry, miss it with probability at most $2^{-16}$. The diagonal alone, as in `same_energies`, does not hold the others: the error of an energy by the forces is $x_i^\top\varrho_j$, the answer to one vector times what is left of another. Errors of 3 to 18 times the allowed were found there. In the sum over the labels $f$ times the allowed is at most $f/2$ of the own energies, and $f/(2\sqrt r)$ if the signs are random, 0.1 to 0.7 for $r=157$. It touches only the preconditioner. The iterations show no loss, so it can stay.
+
+## 33.9 What the first chains on the card show, and what they cannot
+2026-12-28, 16:20. The implementing session ran two chains of 2 499 rounds on the card at 40 nodes hourly and compared them with each other and with those of H72 on the CPU (H88, `docs/gpu_sampler.md` G3, verdict in `campaigns/H88/verdict.txt`; rule set before the data). Nothing differs by more than 3 errors: none of 209 scores, none of 22 contrasts, in all three comparisons. Times 25.7 ± 2.2 rounds (90 % quantile), H72 28.4 ± 2.4; refused 10.0 and 9.0 % (H72 11.1 and 10.8); 0.42 s per round.
+
+*Why this was to be expected.* The law is fixed by the acceptance test, not by the solver: whatever the card does in the chains of the preconditioner changes only the number of iterations (33.4 to 33.6). What H88 tests is that the test, the draws and the pattern are built right.
+
+*What it could have seen.* With 1 100 states per chain and a time $\tau$ a difference of two chains has the error $\sigma\sqrt{\tau/1100}$ (states two rounds apart). So 3 errors are 0.37 of a score's own spread at the median time (16.7 rounds) and 0.48 at the 90 % quantile (28). Medians over the nodes, from `scores_ends.txt` of the pair GPU A, H72 A:
+
+| score | 3 errors, in annual capital costs | in per cent of the mean score |
+|---|---|---|
+| gas | 0.05 | 2 |
+| price of a node | 0.06 | 0.4 |
+| battery, rating and energy | 0.10 | 7 to 9 |
+| hydrogen, rating | 0.30 | 5 |
+| hydrogen, energy | 0.17 | 70 |
+| pumped hydro, rating and energy | 0.09 | 7 to 11 |
+| hydro, rating | 0.22 | 7 |
+
+So "the same law" means here: *no difference in a score above 0.05 to 0.3 annual capital costs, node by node.* Smaller errors of the card would pass, and the three comparisons share chains. It is one system at one size and says nothing about 1 730 nodes.
