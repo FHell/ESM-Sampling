@@ -1975,3 +1975,22 @@ Three stretches of 1 300 steps out of H67 pass all four points (rms 1.13 to 1.16
 **Runs.** Pairs from the same saved states with the same random numbers, the two solvers in turn on one node: 40 nodes hourly (with `thin=6 kw=72`), 256 nodes daily and × 3 h (with and without `thin`), 1 730 nodes daily; at least 30 rounds each, 100 at 40 nodes.
 
 **Rule.** The option becomes the default of `stage_c.jl` where, at every size: mean iterations at most 5 % above today's; refused rounds at most 2 percentage points more, or within 2 standard errors; no round lost for want of an answer that today's solver finds; time per round at most 0.85 of today's. A size that misses only the time keeps today's solver. Beforehand the full test suite, and on small problems the same answer as today's solver within the tolerance. Running campaigns keep the code they started with.
+
+**Result of the first build** (ea67bfe, 2026-12-28; jobs 4179849, 4179866; levels against today, same rounds):
+
+| task | rounds | iterations | seconds per round | refused, today / levels | started again, rounds | left to today's solver |
+|---|---|---|---|---|---|---|
+| 0: 40 nodes hourly, `thin`, H72 A | 100 | **1.091** | 0.824 | 3 / 3 | 6 | 1 |
+| 1: the same, hard state pair_off_45 | 100 | 1.031 | 0.775 | 10 / 10 | 17 | 0 |
+| 2: 256 daily, solver as recorded (no coarse chain) | 100 | 1.046 | 0.496 | 15 / 14 | 24 further starts in all | 0 |
+| 3: 256 daily, all present options | 100 | 1.001 | 0.674 | 10 / 10 | 0 | 0 |
+| 4: 256 × 3 h | 60 | 1.002 | 0.591 | 3 / 4 | 1 | 0 |
+| 5: 256 × 3 h, `thin` | 60 | 1.009 | 0.592 | 8 / 6 | 2 | 0 |
+| 7: 1 730 daily, all present options, hard state | 40 | 1.022 | 0.851 | same | – | 0 |
+| 8: 1 730 daily, present defaults, H70 B | 40 | 1.014 | 0.812 | 3 / 3 | 5 | 0 |
+| 9: 1 730 daily, present defaults, hard state | 40 | 1.011 | 0.840 | 2 / 2 | 4 | 0 |
+| 6: 1 730 daily, solver as recorded in H70 (no `soft`, `anew`, row sums; no longer in use) | 40 | 1.844 | 1.440 | one fewer with levels | 41 further starts in all | 18 |
+
+Tasks 8 and 9 were added after the first rounds of 6, which has a solver setting no longer in use. A test job of the theory session shared the node of 6 and 7 for their first minutes.
+
+**Verdict as the rule stands: not the default yet.** At 40 nodes hourly the iterations are 9.1 % above today's (5 % allowed). Nearly all of it comes from rounds 79 (96 → 282) and 81 (92 → 492, left to today's solver). No round was lost in any task. Every other point is met at every size in use, except the time of task 7 (0.851 against 0.85). The theory session suspects the recursion for S times the direction, whose round-off adds up at stiff steps, and tests a form that makes the product anew at the same cost. If that is built, all tasks in use are run again **with new seeds** and judged by the same rule.
