@@ -290,7 +290,7 @@ The product $Fd$ by groups has the same digits as today's (against 200 bits; lar
 4. *The product with $S$:* $v=\hat A^\top d$, one solve, $u=v+o^\top x$, forces $\Lambda d+Rd+\hat A(\beta u)$. The rows it goes through fall from 44 016 to 10 605 numbers, twice per product, and the work vector over the limits from 7 120 to 1 721 numbers (57 to 14 KB), so that more steps fit side by side in the shared memory. *Kept per round:* $\beta,\bar a,R$, some 13 000 numbers per step in place of 7 120 weights.
 5. The capped limits stay as they are: the lemma holds for the capped weights, and $X^\top X$ is added as before.
 
-*Estimates, before anything is built:* block energies hourly 3.8 → 0.6 to 1.8 s (65 %); coarse energies 3.0 → 0.8 to 2 s (55 %); products with the limits 14 → 3 to 7 ms (60 %). With the layers in use the hourly round then comes to 8 to 11 s from 16.8 (60 %), at the same iterations.
+*Estimates, before anything is built:* block energies hourly 3.8 → 0.6 to 1.8 s (65 %); coarse energies 3.0 → 0.8 to 2 s (55 %); products with the limits 14 → 3 to 7 ms (60 %). With the layers in use the hourly round then comes to 8 to 11 s from 16.8 (60 %), at the same iterations. *Built so far (points 1 and 2, same evening, docs/gpu_sampler.md):* block energies 3.87 → **1.04 s**, right; hourly round with 32 zones 16.8 → **10.0 s**, right; with 16 zones and own labels 8.0 s (tiled data).
 
 **Checking energies with random signs.** The implementing session tests a step's matrix of coarse energies on 16 vectors of $\pm1$. *If an entry is wrong by $\Delta_{ij}$, then for a random sign vector $s$ the $i$-th entry of $\Delta s$ is at least $|\Delta_{ij}|$ with probability at least 1/2* (turning $s_j$ alone moves it by $2\Delta_{ij}$, so one of the two values is as large as that). Sixteen vectors, compared entry by entry, miss it with probability at most $2^{-16}$. The diagonal alone, as in `same_energies`, does not hold the others: the error of an energy by the forces is $x_i^\top\varrho_j$, the answer to one vector times what is left of another. Errors of 3 to 18 times the allowed were found there. In the sum over the labels $f$ times the allowed is at most $f/2$ of the own energies, and $f/(2\sqrt r)$ if the signs are random, 0.1 to 0.7 for $r=157$. It touches only the preconditioner. The iterations show no loss, so it can stay.
 
@@ -321,3 +321,29 @@ So "the same law" means here: *no difference in a score above 0.05 to 0.3 annual
 *First look, 40 nodes daily* (`scripts/check_centre_coarse.jl`): iterations to 1 % at the plain centre 28 with blocks of neighbours, 11 with four zones on top, 19 with blocks by coupling, **3 with both**; an iteration costs 1.3 to 1.4 times as much. The whole search with one pass: 620 → 223 iterations, the same steps (20 and 13), the same centre within 0.4 %. Part of this is the end of a solve: it waits for 5 quiet iterations, a good solver can do with 2.
 
 *Predictions, before the larger runs* (jobs `cc`, 256 × 1 d, 40 × 1 h, 256 × 3 h, 1 730 × 1 d): at the plain centre of 256 × 3 h blocks by coupling and 16 zones need at most a quarter of the iterations of today's blocks (65 %); own labels take away another third (50 %); an iteration costs at most 1.8 times as much (65 %); the whole search with one pass takes at most half the time at 256 × 3 h (60 %) and at 1 730 daily (50 %); the steps stay within 10 % (75 %).
+
+## 33.11 The start by cooling with the sampler
+2026-12-28, 17:15. *Question of the project owner:* can the starting state be made by annealing with the sampler itself?
+
+**What is done now is annealing without noise.** The search with a falling aim (X47) follows the centres of the cost $\beta c/\mu$ while $\mu$ falls from what the costs ask for (55 to 480) to 1. So $\mu$ is a temperature.
+
+**Why not with exact rounds.** A round is refused as soon as one limit is crossed. The force of the cost moves the mean at a limit of distance $u$ by $fu^2/k$; with $fu>k$ it lies beyond the limit (22 §22.5), and from a far start that holds somewhere among $10^5$ to $10^8$ limits. A temperature $T\ge fu/k$ removes this cause, but the noise alone uses up the room already ($k$ is chosen so that 10 % are refused). So the step of the mean has to be shortened, which is a damped round: no accept test, only a start. The exact rounds after it are not affected.
+
+**Test** (`scripts/check_annealing.jl`, 40 nodes daily, far start, $k=38$, then 250 exact rounds; two solves per damped round and per step of the search):
+
+| | rounds or steps | solves | cost at the first exact round, in spreads too high | within 2 spreads after |
+|---|---|---|---|---|
+| search as built | 20 | 40 | 161 | 58 exact rounds |
+| cooling from $T=55$, factor 0.7 per calm round | 90 | 180 | 155 | 51 |
+| factor 0.5 | 91 | 182 | 152 | 50 |
+| factor 0.3 | 91 | 182 | 158 | 51 |
+| the same rounds at $T=1$ throughout | 200, not ended | 400 | 7 000 | never: every exact round refused |
+
+- *Cooling is what makes it work:* at the final temperature the same rounds move by $10^{-4}$ of their step.
+- *It does not save the way in.* The cost starts 155 spreads too high either way, as at the centre ($0.6\sqrt n$, X27), and takes some 50 rounds to come down. That time is the logarithm of the excess times the relaxation time, whatever came before.
+- *The factor does not matter.* 45 of the 90 rounds pass at $T=55$, getting away from the limits of the far start.
+- One run each, one size; 256 nodes daily still running.
+
+**For guaranteed overlap of one temperature with the next** the factor would have to be $1-O(1/\sqrt n)$, thousands of temperatures at $10^7$ coordinates. The damped rounds do without it, since the rounds pull the state in from outside.
+
+**What speaks for it all the same:** it needs only what the card already has, a round with two solves. The search for the centre exists on the processor only. At full size the start could then be made on the card. Rounds needed there: not known.

@@ -204,6 +204,8 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | [check_old_setup.jl](scripts/check_old_setup.jl) | 33 §33.7: block and coarse chains one round old (fails), looser tolerance, 16 bits in the coarse chain, blocks and coarse answer side by side |
 | [check_passes.jl](scripts/check_passes.jl), [check_passes_error.jl](scripts/check_passes_error.jl) | 33 §33.7, Lemma 116: how few passes a step's solve needs, best cut by dynamic programming, operations of the set-up; its digits against 160 bits |
 | [check_node_form.jl](scripts/check_node_form.jl) | 33 §33.8, Lemma 118: the stores act on a step through one number per node; counts, half solves per node in place of per store, digits against 200 bits |
+| `scripts/check_centre_coarse.jl PROBLEM [arms=…] [whole=Z+M]` | 33 §33.10: the solves of the search for the centre with the coarse space of the rounds; the whole search with it | job, 5 min to 2 h |
+| `scripts/check_annealing.jl PROBLEM [arms=centre,cool:0.5,cold] [zones=4]` | 33 §33.11: a start by cooling with damped rounds, against the search for the centre | job, 5 min |
 | [check_forces_twice.jl](scripts/check_forces_twice.jl) | 33 §33.7: cheap coarse energies with a second solve, steps that still need full products |
 | [check_one_sweep.jl](scripts/check_one_sweep.jl), [check_gpu_counts.jl](scripts/check_gpu_counts.jl) | 33 §33.7, Lemma 115: digits and size of one sweep up and one down per iteration; counts at full size |
 | [coarse_difference.jl](scripts/coarse_difference.jl) | X46, 33 §33.4: the coarse chain in the difference form as measured, a prototype for `barrier/src` |
