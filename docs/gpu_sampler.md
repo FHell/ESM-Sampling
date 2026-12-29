@@ -319,6 +319,17 @@ Solves started again 29 times in 44 rounds. **So the full unaggregated grid at h
 
 **Predictions of the theory session** (2026-12-28, before the data): 90 % quantile 20 to 35 rounds (70 %), above 51 with 10 %; at most 2 % beyond 3 errors 80 %, the whole of point 1 65 %; refused 8 to 14 % (70 %); point 3 65 %; 2.4 to 4 s per accepted round (65 %, already wrong in the 200 rounds: 8.5).
 
+## Setting of new chains: k, alpha, no `thin` (2026-12-29)
+Both changes leave the law as it is. Rules and predictions before the data in theory/NEXT_EXPERIMENTS.md (X50, X51); two starts, 2 500 rounds each time.
+
+| ratio of the scores' correlation times | 40 nodes hourly | 256 nodes × 3 h | refused | iterations |
+|---|---|---|---|---|
+| larger k (42 for 38, 43 for 39) | 0.826 ± 0.052 (H93) | 0.777 ± 0.021 (H94) | 9 to 11 % → 1.6 to 2 % | 1.01, 1.02 |
+| then alpha 0.93 for 0.85 | 0.747 ± 0.013 (H95) | 0.745 ± 0.014 (H97) | unchanged | 0.99, 1.00 |
+
+90 % quantile of the scores at 256 nodes × 3 h: 23.4, 18.3, 14.3 rounds. k from 0.22 m √k e^(−k/2) = 0.01, m the number of limits. Without `thin` at 40 nodes hourly (H99): 0.96 of the rounds, 0.66 of the iterations, 0.235 instead of 0.327 s per round; hydrogen and reservoir levels were not compared.
+*Start-up:* a chain from the centre may refuse every other round at first (one limit in the way, the motion turns back each time): H90 A for 25 rounds, H98 from round 9 on. It belongs to the burn-in.
+
 ## Memory: ways to need less
 **Less memory** (the user's question, 2026-12-28; nothing built, estimates from the 45.5 GB of 4183585; transfer assumed at 50 GB/s, not measured). The nodes have 1.45 TB of main memory for four cards.
 - *Once per round, to main memory:* scores z, distances u, distances at 0, the state (7 GB): about 0.3 s of 6 s.

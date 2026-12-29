@@ -37,6 +37,7 @@ concrete next steps. Update it at the end of every work session.
 - H93 (X50): k 42 instead of 38 at 40 nodes hourly: correlation times 0.83 of before, rule met; H94 repeats it at 256 nodes × 3 h.
 - New threshold for capped limits on the card (theory/33 §33.17): the full grid hourly runs 60 rounds with at most 12 a step instead of 116; the iterations still rise (to 254); `thin` makes over half of that (H96).
 - X50 confirmed at 256 nodes × 3 h (H94), X51 (alpha 0.93) holds at 40 nodes hourly (H95): together 0.6 of the old correlation times there. H97: X51 at 256 × 3 h; H98: the full grid hourly without `thin`, k 49.
+- X51 confirmed at 256 nodes × 3 h (H97): with X50 the correlation times are 0.58 of H80's, the scores' 90 % quantile 14.3 instead of 23.4 rounds. H99, the control of X52: 15.5 rounds at 40 nodes hourly; without `thin` a round takes 0.72 of the time there with the GPU solver, so `thin` is not used in new chains.
 
 ## 2026-12-27 (login01): hourly steps
 - H71: 40 nodes × 8 760 hours mixes from two starts; 1.28 ± 0.12 times the rounds of daily steps. X39 start A (256 nodes × 3 h, 64 zones) done in 8.4 h without a lost round; start B running.
