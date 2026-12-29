@@ -1530,6 +1530,16 @@ The control must hold itself, else nothing is judged. *If 0.15 holds* it is conf
 1. **Widths of the daily system for the hourly one.** 40 nodes, daily and hourly, each with the curvature at its own centre at the coldness of its runs (`check_capacity_curvature.sbatch` 10 and 50), widths by the model law, in units of $w$, which does not depend on the steps. *Predictions:* within a factor 1.5 for 70 % of the 219 capacities (55 %); the median of every kind within 1.5 (65 %); batteries narrower at hourly steps (60 %).
 2. **Few columns at 1 730 nodes:** 64 + 160 and 64 + 600 in place of 8 688, against the widths used in X53 (`check_large_law.py few=`). *Prediction of 10:01 for 64 + 160:* at least 75 % within 1.5: 30 %. *For 64 + 600:* the same, 60 %.
 
+**Outcome of 1 (29 December, 19:50): the widths of the daily system do not do for the hourly one.** 40 nodes, 211 capacities in both; widths in units of $w$, hourly over daily: within 1.5 for 58 % (I had said 70 %: wrong), within 2 for 77 %; for 15 % the daily width is more than twice too large. Medians by kind 0.67 (offshore wind) to 1.25 (batteries), all within 1.5 (right); batteries are wider at hourly steps, not narrower (wrong).
+| step in the law of the hourly matrix, 40 nodes | $\epsilon=0.05$ | 0.1 | 0.12, 0.15 |
+|---|---|---|---|
+| hourly widths, all 217 columns | not tried | 90 % of the times below 18 steps | runs away |
+| **hourly widths from 32 + 80 columns** (96 % within 1.5) | not tried | **21 steps** | runs away |
+| daily widths, matched by name, with the daily or with the hourly direction | 84, 88 steps | runs away | runs away |
+| half the daily widths | 341 steps | 153 steps | 0.15: 119 steps |
+
+*So the hourly system gets its own widths, from few columns (part 2);* daily ones at half their size and a short step do for a start only. **The step is shorter at hourly steps:** $\epsilon=0.12$ runs away for all widths and with 3 stiff directions, too, where the daily 40 nodes stand 0.15. The stiffest frequency is 46 in place of 27, and its direction turns when gas units come near zero; a direction off by an angle $\theta$ leaves a frequency of $46\sin\theta$ to the full step (a reading, not tested). On the full grid it is 11.5 at daily steps, 36 at 256 nodes, where 0.15 runs. So $\epsilon=0.1$ first at hourly steps, as planned.
+
 **Outcome of 2 (15:29): 224 columns are enough.**
 | widths from | within 1.5 of those from all columns | within 2 | too wide, too narrow at most | first direction, overlap | in the law of the full matrix at $\epsilon=0.15$: squared velocity 99 %, largest; 90 % of the times |
 |---|---|---|---|---|---|

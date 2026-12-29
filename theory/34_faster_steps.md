@@ -20,6 +20,8 @@
 
 So 80 to 260 s a step and 2 300 to 7 500 steps a week; still 2 to 6 times today's.
 
+**19:50, with the early end and the stopping rule of 27 §27.14:** 40 nodes hourly 9 set-ups and 305 iterations, way 45 s, step 90 s, 6 700 steps a week; 256 nodes at 3-hour steps, four ways with the hard one, 12 and 1 070, 90 s, 135 s, 4 500 steps. *The set-ups are now half of the way or more, the rounds a third to a half of the step.* Rounds in every tenth step (X58) are not decided yet; with rounds in every step it is 350 to 400 s.
+
 *Measured:* the two savings at 40 and 256 nodes daily, on the processor. *Not measured:* either at hourly steps, at 1 730 nodes, or in a running chain. H86 needed 28 steps per independent value (90 % quantile) and 200 of burn-in at 256 nodes; if that holds, a week gives 140 to 200 independent systems per card in place of 35.
 
 ## 34.2 The ideas, sorted
