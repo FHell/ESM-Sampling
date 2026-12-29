@@ -1946,6 +1946,19 @@ Three stretches of 1 300 steps out of H67 pass all four points (rms 1.13 to 1.16
 
 *Fallback, fixed before any data of H86* (theory session): on the model law ε 0.1 is calm (largest v² of a capacity 1.08) but 0.13 is too hot, so there is little margin. If a capacity stays above about 3 around steps 150 to 200: on with ε 0.07 from there, same widths (`go=`), judged from 200 steps after the change; the model then gives a 90 % quantile of 27 steps in place of 19. First suspects: solar 247, 165, 29 and 8, onshore wind 242, gas units near zero.
 
+**Result (H86, 2026-12-29): all six points hold. At a fixed weather year the capacities mix at 256 nodes, in no more steps than at 40.** Steps 201 to 1 500 of two starts, the near-optimal capacities and 1.5 times these; `campaigns/H86/judge.jl`.
+
+| point | seen (two starts) | allowed |
+|---|---|---|
+| 1. squared velocity | 0.995, 0.997 | 1.15 |
+| 2. starts, all 1 344 capacities | rms 1.14; 0.82 % beyond 3 errors; largest 3.8 | 1.3; 3 %; 7 |
+| 3. sums per kind, in errors | −1.7 to 2.5 | 4 |
+| 4. times of log κ, 90 % quantile; growth of the median | 27.9, 26.6 steps; 1.08, 1.07 | 78; 1.35 |
+| 5. squared velocity of a capacity | largest 1.71, none above 2 | 3; 1 % above 2 |
+| 6. prices too high, % of the capital cost | at most 0.46 (gas), others 0.31 | 2 |
+
+Median time 11.6 steps (H67 at 40 nodes: 12; 90 % quantile 39). Slowest sums: gas 94 steps in one start and 11 in the other, batteries 26 and 39. Widths 0.84 to 1.05 of the run's own spreads (median per kind), from the solver's centre alone. Cost: 65 s per step on 32 cores (34 to 39 s for the centre, 25 s for 23 rounds). All of theory's predictions hold. *Not shown:* full time resolution (daily steps here), sizes beyond 256, and point 4 says "at most doubled", not "no growth".
+
 ### One iteration of the round's solver on a GPU (E79, X45, 2026-12-28)
 **Question, rule and theory's predictions:** theory/NEXT_EXPERIMENTS.md, X45. Libraries before own kernels (the user). Code: `gpu_trial/` with a project of its own (CUDA.jl 6.5.1, CUDSS.jl 1.0.0), nothing else touched. State: 256 nodes × 3 h (last record of H80 A), 2 920 steps, 240 coarse vectors, without `thin`, 1 739 steps with capped limits (`tiny`). One H100 (job 4179672) against 32 cores (4179597).
 
