@@ -12,5 +12,5 @@ sd(X)=vec(std(X;dims=2))
 new(p,u)=sqrt.(sd(place(p.kap[:,u]))./sd(p.force[:,u]))
 A=new(Q[1],201:size(Q[1].kap,2)); B=new(Q[2],201:size(Q[2].kap,2)); C=new(Q[1],201:500); R=sqrt.(A.*B)./D
 println("D_run / D: quantiles 1 10 50 90 99: ",round.(quantile(R,[.01,.1,.5,.9,.99]);digits=2),"; two seeds differ rms ",round(sqrt(mean(abs2,log.(A./B)));digits=3),", 300 steps against all ",round(sqrt(mean(abs2,log.(C./A)));digits=3))
-sp=(sd(place(Q[1].kap[:,201:end])).+sd(place(Q[2].kap[:,201:end])))./2 ./D; fD=(sd(Q[1].force[:,201:end]).+sd(Q[2].force[:,201:end]))./2 .*D
-for (a,b) in ((0,1),(1,1.4),(1.4,2),(2,99)); i=findall(u->a<=u<b,sp); @printf(" spread/D %.1f-%4.1f n %4d: force spread x D median %.2f 90%% %.2f, D_run/D median %.2f, new spread/D median %.2f, D_run x force spread %.2f\n",a,b,length(i),median(fD[i]),quantile(fD[i],.9),median(R[i]),median(sp[i]./R[i]),median(fD[i].*R[i])); end
+rel=(sd(place(Q[1].kap[:,201:end])).+sd(place(Q[2].kap[:,201:end])))./2 ./D; fD=(sd(Q[1].force[:,201:end]).+sd(Q[2].force[:,201:end]))./2 .*D
+for (a,b) in ((0,1),(1,1.4),(1.4,2),(2,99)); i=findall(u->a<=u<b,rel); @printf(" spread/D %.1f-%4.1f n %4d: force spread x D median %.2f 90%% %.2f, D_run/D median %.2f, new spread/D median %.2f, D_run x force spread %.2f\n",a,b,length(i),median(fD[i]),quantile(fD[i],.9),median(R[i]),median(rel[i]./R[i]),median(fD[i].*R[i])); end
