@@ -1,0 +1,8 @@
+# Campaign H93 (docs/campaigns.md, row H93; docs/system/hpc.md)
+id = "H93"
+question = "X50: does a larger k (fewer limits below 0) shorten the correlation times of the scores?"
+design = "The two chains of H88 (40 nodes hourly, thin, 2 500 rounds, one H100 each) with k = 42 in place of 38, same starts, all else the same but the code of the preconditioner (new test of the coarse energies, digits=0.1)."
+rules = "theory/NEXT_EXPERIMENTS.md, X50, stated before the data; campaigns/H93/rule.jl"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H93"
+submit = "In the pinned code: prepare.sbatch, chains.sbatch (array 1-2), judge.sbatch, each after the one before."
+estimates = "3 min, 20 min per chain, some 30 min for the judging."
