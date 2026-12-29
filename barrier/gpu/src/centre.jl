@@ -47,6 +47,7 @@ cost(::Val) = 1.0; cost(::Val{:noise}) = 0.0
 numbers(C::Centre; more...) = (; C.s, C.p, C.u, C.g, C.d1, C.h, C.kept, more...)
 
 # ---- the solve
+const LOST = "the solve lost its numbers"
 "e = pull - h A f of the steps o + 1, ...; `residual_kernel!` makes R of it"
 function pull_kernel!(e, f, h, q, kind, G, nx, ns, mx, o)
     a = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); t = o + s_; a <= size(e, 1) || return; @inbounds e[a, s_] = a > mx + 2ns ? 0.0 : pull(q, kind, a, t) - h[a, t] * along(G, f, nx, mx, ns, a, t, after(t, size(f, 2))); return
@@ -61,10 +62,10 @@ off by more than was asked goes on. warm: from the last answer with the same mat
 """
 function answer!(C::Centre, q, kind; tol=C.tol, rel=C.rel, most=C.most, watch=nothing, warm=false)
     S = C.S; v = S.v; (; f, R, z, l) = v; gains = Float64[]; all_ = 0.0; asked() = max(tol^2, rel^2 * (all_ + sum(gains))); fine = false
-    warm || (f .= 0); before_ = warm ? energy(S, f, C.h) : 0.0; left!(C, q, kind); precondition!(S, z, R; start=true); all_ = dot_(S, z, R) + before_; isfinite(all_) || error("the solve lost its numbers"); add!(f, 1.0, z)
+    warm || (f .= 0); before_ = warm ? energy(S, f, C.h) : 0.0; left!(C, q, kind); precondition!(S, z, R; start=true); all_ = dot_(S, z, R) + before_; isfinite(all_) || error(LOST); add!(f, 1.0, z)
     for go in 0:AGAIN
-        left!(C, q, kind); steps_first!(S, z, R); why = descend!((n, _) -> n >= C.lag && sum(@view gains[end-C.lag+1:end]) < asked(), S, gains, 1.0; most, watch); why === :number && error("the solve lost its numbers"); put!(S, z, l); steps_last!(S, z, l); add!(f, 1.0, z); watch === nothing || break
-        warm && (all_ = energy(S, f, C.h) - sum(gains)); left!(C, q, kind); precondition!(S, z, R); err = dot_(S, z, R); isfinite(err) || error("the solve lost its numbers"); C.error = max(C.error, err / asked()); err > 0 && (add!(f, err / energy(S, z, C.h), z); all_ += err); fine = 0 <= err <= 4asked(); (fine || why === :most) && break; C.more += go < AGAIN
+        left!(C, q, kind); steps_first!(S, z, R); why = descend!((n, _) -> n >= C.lag && sum(@view gains[end-C.lag+1:end]) < asked(), S, gains, 1.0; most, watch); why === :number && error(LOST); put!(S, z, l); steps_last!(S, z, l); add!(f, 1.0, z); watch === nothing || break
+        warm && (all_ = energy(S, f, C.h) - sum(gains)); left!(C, q, kind); precondition!(S, z, R); err = dot_(S, z, R); isfinite(err) || error(LOST); C.error = max(C.error, err / asked()); err > 0 && (add!(f, err / energy(S, z, C.h), z); all_ += err); fine = 0 <= err <= 4asked(); (fine || why === :most) && break; C.more += go < AGAIN
     end
     push!(C.its, length(gains)); C.gave += !fine; return C
 end

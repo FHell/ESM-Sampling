@@ -66,11 +66,11 @@ function fresh_kernel!(z, K); a = Int(threadIdx().x) + (Int(blockIdx().x) - 1) *
 
 """
 The chain of the capacities. C: the search, its x, u, p the last centre at the capacities kap; R: the chain of the rounds in C's arrays; Pc, Pr: the problem with the options of the one and of the other. centre: the last centre on the CPU, for a way that does not arrive and for the record. v, force: of the coordinate (w empty: log kappa; else z = w log(exp(kappa / w) - 1)).
-stop, most, correctors, acc: of the way to a centre (`weighted_centre!`). short, short_most: first the way of `short_way!`, up to so many steps. quiet: the first so many rounds of every step with alpha = 0 (`to_centre!`). info: the last step's numbers, as those of longstep.jl; besides seconds by part.
+stop, most, correctors, acc: of the way to a centre (`weighted_centre!`). short, short_most: first the way of `short_way!`, up to so many steps, its solves to short_acc. quiet: the first so many rounds of every step with alpha = 0 (`to_centre!`). info: the last step's numbers, as those of longstep.jl; besides seconds by part.
 """
 mutable struct LongSteps{R,H}
     C::Centre; R::R; Pc::Problem; Pr::Problem; H::H; host::NamedTuple; out::CuMatrix{Float64}
-    r::Float64; eps::Float64; gamma::Float64; relax::Int; calm::Int; stop::Float64; most::Int; short::Bool; short_most::Int; quiet::Int; seed::Int; big::Float64; small::Float64
+    r::Float64; eps::Float64; gamma::Float64; relax::Int; calm::Int; stop::Float64; most::Int; short::Bool; short_most::Int; short_acc::Float64; quiet::Int; seed::Int; big::Float64; small::Float64
     lo::Vector{Float64}; hi::Vector{Float64}; w::Vector{Float64}; W::Widths; kap::Vector{Float64}; v::Vector{Float64}; force::Vector{Float64}
     centre::NamedTuple; step::Int; info::NamedTuple
 end
@@ -79,11 +79,11 @@ function needs_steps(P::Problem, q; correctors=0); (; T, ns) = P.dims; return (;
 """
 d: the file of scripts/prepare_steps.jl; s: a state in the CPU's order (`state` of longstep.jl); set: its options (r, eps, gamma, relax, calm, stop, acc, seed, k). P: the problem with the rounds' options; digits, lag: those of the way to a centre.
 """
-function LongSteps(S::Solver, d, s; set, w, W, digits=1.0, lag=2, correctors=0, warm=true, most=80, short=false, short_most=60, quiet=0)
+function LongSteps(S::Solver, d, s; set, w, W, digits=1.0, lag=2, correctors=0, warm=true, most=80, short=false, short_most=60, short_acc=0.05, quiet=0)
     P = S.P; q = d.steps; d.thin === nothing || error("thin: the rule knows the size of a store, which moves here"); set.relax > 0 && !set.along || error("relax > 0, from=centre only"); (; T, ns) = P.dims
     C = Centre(S, d; s.x, s=s.u, s.p, tol=0.0, rel=set.acc, lag, most=2000, own=0, above=typemax(Int), correctors, warm); C.u .= C.s; z_(n...) = CUDA.zeros(Float64, n...)
     R = Chain(S, d; x=nothing, z=nothing, set.seed, s.round, arrays=(; x=C.y1, u=C.d1, z=C.d2, w=C.h, a0=C.a0)); H, more = moved_limits(P, q); Pc = Problem(P.dims, P.S, P.M, P.N, P.E, P.C, P.G, P.V, P.host, merge(P.opts, (; digits)))
-    L = LongSteps(C, R, Pc, P, H, (; more..., q.K, q.const_, q.beta), z_(3, length(q.part_cap)), set.r, set.eps, set.gamma, set.relax, set.calm, set.stop, most, short, short_most, quiet, Int(set.seed), q.big, 10 * sqrt(d.k), max.(q.lo, 0.1), copy(q.hi), copy(w), W, copy(s.kap), copy(s.v), copy(s.force), map(Array, (; C.x, C.u, C.p)), s.step, (;))
+    L = LongSteps(C, R, Pc, P, H, (; more..., q.K, q.const_, q.beta), z_(3, length(q.part_cap)), set.r, set.eps, set.gamma, set.relax, set.calm, set.stop, most, short, short_most, short_acc, quiet, Int(set.seed), q.big, 10 * sqrt(d.k), max.(q.lo, 0.1), copy(q.hi), copy(w), W, copy(s.kap), copy(s.v), copy(s.force), map(Array, (; C.x, C.u, C.p)), s.step, (;))
     constants!(L, L.kap); R.x .= CuArray(to_here(P, s.cx)); R.u .= CuArray(limits_here(P, s.cu)); return L
 end
 "the distances at x = 0 at the capacities c"
@@ -103,16 +103,17 @@ function curve_kernel!(s, p, ds, g)
 end
 """
 From x, s, p to the centre with the weights g by Newton's method on the curves s p = g of the limits (theory/27 §27.13; `curve` of theory/scripts/curve.jl): one solve a step, the full step for x always, no lengths; s and p stay positive with s p = g, u = A x + a0 may lie outside until the end. Not proved to arrive from everywhere.
-Returns arrived, steps, why not (nothing, :steps, or what failed). A solve or a set-up that loses its numbers ends the way: the state is then of no use.
+It gives up after `most` steps (:steps), if the balance has never been below `worst` after `patience` steps (:balance; what does not arrive stands above it for long and then explodes), at a number that is not finite (:numbers), and where the set-up fails (:setup) or finds no room for its capped limits (:room): the state is then of no use.
+Returns arrived, steps, why not.
 """
-function short_way!(C::Centre; dual=0.01, most=60, on=(_...) -> nothing)
-    (; T, mx, ns) = C.S.P.dims; d = distances!(C); n = 0
+function short_way!(C::Centre; dual=0.01, most=60, patience=15, worst=0.5, on=(_...) -> nothing)
+    (; T, mx, ns) = C.S.P.dims; d = distances!(C); n = 0; least = Inf
     try
         for i in 1:most
             n = i; prices!(C); q = numbers(C; mu=1.0); direction!(C, C.d1, q, Val(:given); warm=false); add!(C.x, 1.0, C.S.v.f); @cuda threads=NL blocks=(grid(mx + 2ns), T) curve_kernel!(C.s, C.p, C.d1, C.g); d = distances!(C); r = balance!(C)
-            on((; d..., dual=r)); isfinite(d.off) && isfinite(d.mean) && isfinite(r) || return (; ok=false, steps=n, why=:numbers); d.low > 0 && d.off < 0.01 && r < dual && return (; ok=true, steps=n, why=nothing)
+            on((; d..., dual=r)); isfinite(d.off) && isfinite(d.mean) && isfinite(r) || return (; ok=false, steps=n, why=:numbers); d.low > 0 && d.off < 0.01 && r < dual && return (; ok=true, steps=n, why=nothing); least = min(least, r); n >= patience && least >= worst && return (; ok=false, steps=n, why=:balance)
         end
-    catch e; e isa ErrorException || rethrow(); return (; ok=false, steps=n, why=Symbol(e.msg)); end
+    catch e; e isa Union{ErrorException,Outgrown} || rethrow(); return (; ok=false, steps=n, why=e isa Outgrown ? :room : e.msg == LOST ? :numbers : :setup); end
     return (; ok=false, steps=n, why=:steps)
 end
 """
@@ -123,7 +124,7 @@ The chain's arrays are used, so its state is lost.
 function jump!(L::LongSteps, c; depth=4, short=L.short)
     C = L.C; S = C.S; S.P = L.Pc; (; mx, ns, ml) = S.P.dims; view(C.h, mx+2ns+1:ml, :) .= 0; C.half = true; C.due = false; empty!(C.its); C.gave = 0; C.g .= 1; C.s .= C.u; constants!(L, c); steps = Ref(0); fell = nothing
     if short
-        q = short_way!(C; dual=min(0.01, L.stop), most=L.short_most); its, gave = sum(C.its), C.gave; if q.ok; L.kap = copy(c); keep_centre!(L); return (; q.steps, its, halved=0, gave, fell); end
+        rel, C.rel = C.rel, L.short_acc; q = short_way!(C; dual=min(0.01, L.stop), most=L.short_most); C.rel = rel; its, gave = sum(C.its), C.gave; if q.ok; L.kap = copy(c); keep_centre!(L); return (; q.steps, its, halved=0, gave, fell); end
         fell = (; q.steps, q.why); steps[] = q.steps; last_centre!(L); C.s .= C.u; C.half = true; C.due = false
     end
     ok = weighted_centre!(C; tol=L.stop, dual=min(0.01, L.stop), L.most, on=_ -> (steps[] += 1)); its, gave = sum(C.its), C.gave; if ok; L.kap = copy(c); keep_centre!(L); return (; steps=steps[], its, halved=0, gave, fell); end
