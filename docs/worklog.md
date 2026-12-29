@@ -42,6 +42,7 @@ concrete next steps. Update it at the end of every work session.
 - H98: 300 rounds of the full grid hourly at 15 to 19 s; 38 solves off their tolerance, a condition dropped afterwards because it had no ground (gpu_sampler.md); goes on as chain A.
 - Blocks from nodes tested, no gain (theory/33 §33.21); start B of X52 to be pushed by the 3-hour states of H90 A (`push_problem=`). 07:55: H90 B (round 1 870), H98 A (about 540) and the search for start B preempted, submitted again.
 - **H90: the full grid (1 730 nodes) mixes at 3-hour steps at fixed weather and capacities, 24.8 ± 0.4 rounds for the slowest tenth, no more than with daily steps** (gpu_sampler.md).
+- **G5: the capacity steps run on the GPU**, 3.7 s a step at 256 nodes daily instead of 57 s on 32 cores (gpu_sampler.md); merged from branch g5.
 - Start B of X52 too near A (11.9 of its spreads, 18.2 asked), not used; H100 pushes harder, with A's own states. `quiet=` (alpha = 0 in the first rounds) for later chains.
 
 ## 2026-12-27 (login01): hourly steps

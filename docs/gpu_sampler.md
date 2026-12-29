@@ -365,6 +365,23 @@ The cut nodes disappear, the iterations stay: blocks from nodes pull some 1 300 
 
 The slowest tenth of the scores takes 24.8 rounds, 200 s on one card. The levels of the hydrogen stores (second goal) are slower: about 230 rounds in the median (theory/scripts/check_crowding.jl), as at 256 nodes (226, H80). Chains with k 43 and alpha 0.85; the later setting (k 47, alpha 0.93) took 0.58 of the times at 256 nodes. Predictions: all four on the law and the solver right, the seconds wrong.
 
+## G5: capacity steps on the GPU (2026-12-29)
+A step is that of `barrier/src/longstep.jl` (`src/capacity.jl`): momentum move of the capacities on the CPU, the way from the last centre to the new one, `calm` rounds thrown away, `relax` rounds for the prices, the force. The capacities move only distances at x = 0 (rows of `a0`, upper limits of levels) and `ref`; nothing is rebuilt on the host. The search and the rounds share one solver and their arrays, so the steps need little beyond the search. Price sums are taken after the test and before the move. Directions: a matrix Q with orthonormal columns in units of the widths and one rho per column; one column gives the CPU's numbers to the bit.
+
+*Use:* `capacity_steps.jl START 0 ...` (CPU), `prepare_steps.jl RECORD OUT` (CPU), `run.sh 16 scripts/capacity_chain.jl FIXED RECORD STEPS dir=DIR`; the same call goes on from its record bit by bit. For rounds from a fixed centre: `to_centre!(L; seed, round, quiet)`, `price_round!(L)`.
+
+*Checks* (`test/capacity.jl` with CPU files of `capacity_side.jl`, `test/capacity.sh`): 40 nodes daily 33/33, 256 nodes daily with H86's inputs 36/36; killed and restarted: the same bits. With the run's own tolerances 1 to 6 of 23 rounds are decided differently, with 1e-6 none; then the median price sum equals the CPU's to 1e-9 of the capital cost. A limit nearly met (5e-7 MW) has a price known only to about 1e-3. The bounds of the test were set again after failures (per capacity, 10 times round-off and tolerance; a decision within twice the tolerance of the turning point): the evidence is how the differences shrink with the tolerance, not that the bounds hold.
+
+| 256 nodes daily, 52 steps from H86's start | H100 | 32 cores (H86) |
+|---|---|---|
+| step | 3.73 s | 57.1 s |
+| way to the centre | 2.38 s, 62 steps | 36.4 s, 63 steps |
+| 23 rounds | 1.35 s, 28 iterations each | 20.6 s, 99 iterations |
+| rounds accepted | 0.927 | 0.872 |
+| side check of 60 rounds | 5.2 s | 69 s |
+
+5 GB on the card, 4 of them work room. With `correctors=4` the way takes 33 steps and a step 3.1 s; off by default, as H86 had none. Not ported: `from=moved`, `thin`, learned widths, log coordinate. Not run yet: finer than daily, more than 256 nodes, a way that has to be halved, too little memory on the card.
+
 ## Setting of new chains: k, alpha, no `thin` (2026-12-29)
 Both changes leave the law as it is. Rules and predictions before the data in theory/NEXT_EXPERIMENTS.md (X50, X51); two starts, 2 500 rounds each time.
 
