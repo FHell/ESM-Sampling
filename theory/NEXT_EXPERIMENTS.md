@@ -1570,6 +1570,18 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 **Taken if** (steps 201 on, against the share arm of H104): the six points of H86 hold; the sums of all kinds within 2.8 errors of the difference or 0.1 spreads; the capacities with $\epsilon D/w>2$ have a mean squared velocity of at most 1.03.
 **Predictions:** taken (90 %). Share of $\lvert v\rvert>4$ in that class below 1.2e-4 (3e-4 in H101). 90 % quantile of the times of $\log\kappa$ 13 steps (11.5 to 14.5) in place of 16. Sums of the kinds unchanged within the errors.
 
+**Outcome (H106, 22:15): the wall is cured, no steps are saved.** Seeds 505 / 606:
+| | old wall (H104) | thick wall | rule or prediction |
+|---|---|---|---|
+| squared velocity, $\epsilon D/w>2$ | 1.066, 1.041 (mean 1.053 ± 0.010) | **1.033**, 1.009 (mean 1.021 ± 0.009) | at most 1.03 |
+| share of $\lvert v\rvert>4$ there | 5.4e-4, 5.2e-4 | 1.5e-4, 0.9e-4 | below 1.2e-4: only in the mean |
+| sums of the kinds | | within 0.5 errors, at most 0.035 spreads | hold |
+| six points of H86 | | hold | hold |
+| times of $\log\kappa$, 90 % | 16.1, 16.9 | 16.2, 16.1 | 13: **wrong** |
+
+*The rule.* It does not say whether each run or the mean of both has to stay below 1.03; that is my omission, noticed only with the data. Read strictly it is **missed**, by 0.003 with an error of 0.015. It is not called passed here. *Used all the same* on the full grid: the law of $\kappa$ does not depend on $W$, the sums agree, and the excess is 60 % smaller. *What is left is the coin's:* $\epsilon/(2\gamma)\cdot(1-p)/p$ times the squared residual of X58 in this class, 0.016, gives 0.022 against the 0.021 measured. My limit had not left room for it.
+*Why no steps are saved:* a capacity is slow where its spread is more than 1.4 of its width, 140 of 1 344, half of the slowest tenth. The widths come from the curvature at one centre and are too small for these; the thin wall was only found in the same capacities.
+
 **For H102, which runs with the old wall** (looked at up to step 225 of the first and 212 of the second start, velocities and forces only): it goes on unchanged as the run with rounds in every step. *Prediction:* point 5 (mean squared velocity of every capacity at most 3) fails by one to five capacities, all onshore wind or solar with $D/w>10$ (60 %); this then speaks of the wall, not of the mixing. The other points are not affected.
 **A side question:** in H102 16 of 391 ways to the new centre took more than 20 s and together 26 % of the time of all ways (median 4.5 and 3.5 s; `scripts/check_way_moves.jl`). The seconds go with the largest single move (rank correlation 0.48 and 0.61), and in the six slowest of each run that is always a solar plant with $D/w>20$. Whether the thick wall makes them rarer is open: it stops the heating, not the wide steps. With rounds in every tenth step this decides part of the time.
 **Test of the slow ways** (20:20, before its data; `scripts/check_failed_ways.jl`, the five slowest ways of each start made again on a CPU node). The card reports why it gave up: the balance of the prices never fell below 0.5 in 30 steps. The 3-hour steps failed in the same way because their solves ended too early, and the newer end cured it (27 §27.14); H102 has the old one. *Prediction:* with the old end at least 6 of the 10 fail again or need more than 30 steps; with the newer one ($\eta=0.3$) at least 9 arrive, in at most 25 steps (75 %). Then nothing else has to be built for them.
@@ -1586,6 +1598,13 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 
 **What to build:** the end by Corollary 124 with $\eta=0.3$, up to 80 steps, no giving up on the balance (it falls below 0.5 only after 18 to 26 steps, without the guard after up to 36), and the guard: 23 % fewer iterations over these five, never noticeably worse, no work of its own. The long way stays behind it for what still fails. *Estimate for the card* (0.22 s a step and 1.4 ms an iteration, from 95 short ways of H102, missing by 1 s): these ten ways in 97 s together in place of 377. More steps for a way of 60 capacity steps' length (25 to 37) are not needed than for these: the length is not what makes a way hard; what does is open.
 **Next run on the full grid at daily steps:** rounds in every tenth step (share as H105 decides) and the thick wall, 2 × 1 500 steps. *Estimate:* 6 to 10 s a step in place of 40, so 3 to 4 hours in place of 17.
+
+### X61. Widths from the steps that are thrown away (optional)
+
+*29 December 2026, 22:15, before any run with it.* The first 200 to 300 steps of a run are not used. They tell the widths: $D_i'=\sqrt{{\rm sd}(z_i)/{\rm sd}(F_i)}$, coordinate and force on it as recorded (the rule `widths!` has for $\log\kappa$). On H106 (`scripts/check_run_widths.jl`): 300 steps give them to 10 %, as two seeds agree with each other (9 %). Median $D'/D=1.04$; 0.8 to 1.24 for the middle 80 %; for the slow capacities 1.2 to 1.5.
+**Change:** at step 300 $D\leftarrow D'$, within a factor 2 of $D$, $W$ anew, $q$ and $\rho$ kept, then nothing is learned any more; steps count from 500.
+**Runs:** 256 nodes daily as H106, 2 × 1 500 steps after the change. *Prediction:* 90 % quantile of the times of $\log\kappa$ 13.5 (12 to 15) in place of 16; six points hold (80 %).
+**Worth it for** the hourly grid: there the widths come from few solves (X59: 4 % off by more than 1.5), and these steps are thrown away in any case. It does not replace those solves: with widths far off the first steps run away.
 
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
