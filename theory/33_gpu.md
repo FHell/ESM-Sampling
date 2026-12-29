@@ -595,3 +595,37 @@ $f_q$ is at least about $k$ over the square of the store's power, so it knows ne
 - **So the new yardstick protects, but the 1 % of the lemma has little to spare:** a threshold ten times lower loses a round. At 1 730 × 3 h a threshold of $4\cdot10^{-13}$ (`digits=0.01` there) had 8 solves started again in 10 rounds, $4\cdot10^{-12}$ (0.1) none (docs/gpu_sampler.md).
 - **Recommendation: the new yardstick with ten times the threshold,** $\tau=10^{-4}\min f$, about $5\cdot10^{-12}$ at every size and step length here (levels counted in MW times steps, as the code does). At 3 hours that is what runs today; hourly with `thin` it is some 200 times less than what ran out of memory. A higher threshold is always the safe side; it costs memory only.
 - *Expected hourly:* capped limits per step about as at 3 hours, 5 to 20 (70 %). *Not shown:* the hourly full grid itself, and many rounds.
+
+**The hourly trial, rounds 21 to 60** (H91, `digits=0.001` with the old yardstick, 4185993). *Predictions of §33.15:* iterations 110 to 180 **wrong, 245**; 10 to 15 s per round **wrong, 17.9**; 50 to 60 GB right (50.2); 5 to 20 % refused wrong, 1 of 40 (but see §33.18: 1 of 40 is no evidence against 9 %); at most 3 unfinished right, none. I had taken the iterations of the 3-hour chain, whose labels were learned nearer to its states; here they stem from the centre and the iterations rise with the distance from it (150, 180, 248, 232, 256, 241 per ten rounds).
+
+## 33.18 Which k: refusals turn the motion back
+*29 December, 02:02.* *Question of the implementing session:* 1 of 40 refused at $k=45$ is few; is a smaller $k$ worth a look?
+
+**What is refused, in the long runs** (rounds from 101 on; solver data only, no scores):
+
+| | limits $m$ | $k$ | a limit below 0 | refused without one | $c$ in $c\,m\sqrt k\,e^{-k/2}$ |
+|---|---|---|---|---|---|
+| 40 hourly, `thin`, H88 A, B | 1.0e7 | 38 | 0.075, 0.068 | 0.025, 0.023 | 0.22, 0.20 |
+| 1 730 daily, H70 | 1.2e7 | 39 | 0.060 | 0.021 | 0.24 |
+| 256 × 3 h, H80 A, B | 1.7e7 | 39 | 0.072, 0.077 | 0.023, 0.029 | 0.21, 0.23 |
+| 1 730 × 3 h, H90 A (2 053 rounds) | 9.6e7 | 43 | 0.059 | 0.029 | 0.21 |
+
+So the formula of 22 §22.3 holds with **one constant, $c=0.22$, over a factor of ten in the limits**, and the solve costs 2 to 3 % of the rounds on top. At 1 730 hourly and $k=45$ that makes some 0.07 + 0.025; to see at most 1 of 40 has then a probability of about 0.1. No sign that anything is different there.
+
+**A smaller $k$ makes it worse, a larger one better.** With $\alpha=0.85$ a direction keeps its motion for about $1/(1-\alpha)=7$ rounds, and a refusal turns it back. *Model* (`scripts/check_k_refusals.py`): one slow direction $x$ and what the limits say of it, $z$, as a Gaussian pair with $1-c_{xz}^2=\frac1{1+sJ}$, $J=0.93\,k$; refusals independent of the state. The means then obey a $2\times2$ matrix, and the correlation time follows exactly (checked against simulated chains: 56.4 and 56.8). Fixed at the present $k$ to 30 rounds, 2 % refused for other reasons:
+
+| 1 730 × 3 h | $k=39$ | 41 | **43** | 45 | 47 | 49 | 52 |
+|---|---|---|---|---|---|---|---|
+| refused | 0.41 | 0.19 | 0.088 | 0.046 | 0.030 | 0.024 | 0.021 |
+| correlation time | 94 | 45 | **30** | 25 | 24 | 24 | 25 |
+
+| 1 730 hourly | 41 | 43 | **45** | 47 | 49 | 51 | 54 |
+|---|---|---|---|---|---|---|---|
+| refused | 0.45 | 0.21 | 0.097 | 0.050 | 0.031 | 0.024 | 0.021 |
+| correlation time | 103 | 47 | **30** | 25 | 23 | 23 | 24 |
+
+The ratios are the same for correlation times of 10 and 100. **So $k$ should be about 4 higher than today, for some 20 % fewer rounds at the same cost per round** (all weights grow alike, so the solve should not notice; not measured). The optimum is flat above and steep below. *Rule without a size in it:* $k$ such that $0.22\,m\sqrt k\,e^{-k/2}=0.01$: 42 for $10^7$ limits, 47 for $9.6\cdot10^7$, 49 for $2.9\cdot10^8$. The earlier choice of some 7 % did not count the turning back.
+
+*Honest limits:* a model with one direction; the shifts of the levels are not in it, nor that refused draws lie where states are tight. Whether real scores gain the 20 % is X50.
+
+**Labels or more zones for the hourly chains?** Labels of single stores. At 1 730 × 3 h (docs/gpu_sampler.md) 80 more labels by zones (2 → 8) took the iterations from 165 to 151, 32 more by single stores to 111 to 114. Nothing in the theory asks for more zones at finer steps: a slow direction is the seasonal motion of a store or a group of them, and their number does not grow with the steps (18 §18.8). *What would speak for zones:* slow directions spread evenly over many stores. The learning shows it: at the hourly centre 160 labels held 0.68 of the slow directions' energy. If at round 150, with 64 to 96 more, this share stays below 0.6, try 8 zones as well. *Prediction:* with 64 more, learned at round 150, 110 to 170 iterations over the next 50 rounds (65 %), 13 to 17 s per round (60 %).

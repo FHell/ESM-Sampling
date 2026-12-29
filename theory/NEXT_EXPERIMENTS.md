@@ -1326,6 +1326,12 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 - By the reading fixed beforehand this is **the strong form at two sizes: with 3 % allowed it fails where we arrive.** As HiGHS comes.
 - **One more try, for fairness** (29 December, 01:53, before the runs): at the top of every log HiGHS itself advises another scaling (`user_bound_scale` −3 at 40 and 256 nodes, −1 at 1 730). Tasks 12 and 13: 40 hourly and 1 730 daily with that, all else the same. *Predictions:* a gap of 3 % is reached at 40 hourly (30 %), at 1 730 daily (25 %).
 
+### X50. A larger k: fewer refusals, fewer rounds?
+*29 December 2026, 02:02, 33 §33.18.* *Question:* does raising $k$ until about 1 % of the draws have a limit below 0 shorten the correlation times by some 20 %, as a model of one direction says?
+*Set-up, for the implementing session:* as H88 (40 nodes hourly, `thin`, GPU) from the same two starts, 2 500 rounds each, $k=42$ in place of 38, everything else the same (`kw=72` too). To compare: the scores' correlation times of H88 at $k=38$, score by score. If it holds, the same once at 256 × 3 h ($k=43$ against 39, H80).
+*Rule:* $k$ from $0.22\,m\sqrt k\,e^{-k/2}=0.01$ becomes the default if the median over the scores of the ratio of correlation times is at most 0.95, iterations per round rise by at most 5 %, and the means of the scores agree within 3 errors as in H88. Between 0.95 and 1.05: the larger $k$ all the same if the second size says so too. *H90 stays as it is.*
+*Predictions, before the data:* a limit below 0 in 0.7 to 1.5 % of the draws (80 %); refused in all 2.5 to 4.5 % (75 %); median ratio 0.70 to 0.90 (60 %); iterations within 3 % (75 %).
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 

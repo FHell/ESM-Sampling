@@ -205,6 +205,7 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | [check_passes.jl](scripts/check_passes.jl), [check_passes_error.jl](scripts/check_passes_error.jl) | 33 §33.7, Lemma 116: how few passes a step's solve needs, best cut by dynamic programming, operations of the set-up; its digits against 160 bits |
 | [check_energy_metric.jl](scripts/check_energy_metric.jl) | 33 §33.14, Lemma 119: errors of the coarse energies against 200 bits, by the present tests and in the metric that the solve feels |
 | [check_threshold_thin.jl](scripts/check_threshold_thin.jl) | 33 §33.17, Lemma 121: from which pivot on limits are capped, by the levels' or the power limits' own energies; hourly state with `thin`, and the kept hard rounds (2 to 3 min at 40 nodes hourly; 5 min at 1 730 daily (16 threads)) |
+| [check_k_refusals.py](scripts/check_k_refusals.py) | 33 §33.18: the best k when refusals turn the motion back, one slow direction, exact (1 s) |
 | [check_highs_gap.jl](scripts/check_highs_gap.jl) | X49: HiGHS on our capacity-expansion program with a larger error allowed, with its log |
 | [check_node_form.jl](scripts/check_node_form.jl) | 33 §33.8, Lemma 118: the stores act on a step through one number per node; counts, half solves per node in place of per store, digits against 200 bits |
 | `scripts/check_centre_coarse.jl PROBLEM [arms=…] [whole=Z+M]` | 33 §33.10: the solves of the search for the centre with the coarse space of the rounds; the whole search with it | job, 5 min to 2 h |
