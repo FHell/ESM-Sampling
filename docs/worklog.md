@@ -34,6 +34,7 @@ concrete next steps. Update it at the end of every work session.
 - H91: the full grid at hourly steps: problem file, centre on one card in 1 485 s and 56 GB; fewer zones and more own labels: 3.8 s and 20.5 GB per round at 3 h.
 - H91: 60 rounds of the full grid at hourly steps on one H100: 17.9 s per round, 50 GB.
 - H92: capacities corrected by their rents at 40 nodes hourly: one swing, not settled after 6 corrections; not used on the full grid (8591753).
+- H93 (X50): k 42 instead of 38 at 40 nodes hourly: correlation times 0.83 of before, rule met; H94 repeats it at 256 nodes × 3 h.
 
 ## 2026-12-27 (login01): hourly steps
 - H71: 40 nodes × 8 760 hours mixes from two starts; 1.28 ± 0.12 times the rounds of daily steps. X39 start A (256 nodes × 3 h, 64 zones) done in 8.4 h without a lost round; start B running.
