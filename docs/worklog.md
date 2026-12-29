@@ -44,6 +44,7 @@ concrete next steps. Update it at the end of every work session.
 - **H90: the full grid (1 730 nodes) mixes at 3-hour steps at fixed weather and capacities, 24.8 ± 0.4 rounds for the slowest tenth, no more than with daily steps** (gpu_sampler.md).
 - **G5: the capacity steps run on the GPU**, 3.7 s a step at 256 nodes daily instead of 57 s on 32 cores (gpu_sampler.md); merged from branch g5.
 - X56: capacity steps 1.5 times as long hold at 256 nodes daily with H86's widths (300 steps), twice as long do not.
+- H105: the hydrogen shift of X58 is only in part calm 9 (0.05 of 0.12 spreads); the full grid starts with `share=0.2`.
 - X60: a thicker wall at zero for wide capacities (`wall=0.25`, H106): less heat, same sums, no fewer steps; used from the next full-grid run on. To do, optional: X61, widths once from the first 300 steps.
 - **To do after X58:** the stopping rule of theory/27 par. 27.14 (eta 0.3) for the solves of the short way, first at 256 nodes x 3 h on the card; shortened first rounds after a centre (par. 27.15) for later runs, first measured on the full grid. The short way may end earlier: once every u > 0 and the price sums change by less than 0.02 widths (par. 27.14).
 - X58 built and tested at 256 nodes (H103): rounds in one step of ten, 0.58 s a step; one point missed (hydrogen, a matter of the seed). H104 with four pairs of seeds: X58 is taken, `share=0.1 calm=20 relax=5` is the setting for new capacity runs at 256 nodes daily; hydrogen is shifted by 0.1 of its spread.
