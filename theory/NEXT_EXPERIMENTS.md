@@ -1325,6 +1325,7 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 
 - By the reading fixed beforehand this is **the strong form at two sizes: with 3 % allowed it fails where we arrive.** As HiGHS comes.
 - **One more try, for fairness** (29 December, 01:53, before the runs): at the top of every log HiGHS itself advises another scaling (`user_bound_scale` −3 at 40 and 256 nodes, −1 at 1 730). Tasks 12 and 13: 40 hourly and 1 730 daily with that, all else the same. *Predictions:* a gap of 3 % is reached at 40 hourly (30 %), at 1 730 daily (25 %).
+- *40 hourly with the advised scaling* (4186011, 02:39): **stalls again**, after 2 699 s at $7.633\cdot10^{10}$, 10.6 % dearer than ours, own error 7 %; back in the old units single limits are missed by up to 3 MW. So the scaling was not the reason. 1 730 daily runs.
 
 ### X50. A larger k: fewer refusals, fewer rounds?
 *29 December 2026, 02:02, 33 §33.18.* *Question:* does raising $k$ until about 1 % of the draws have a limit below 0 shorten the correlation times by some 20 %, as a model of one direction says?
