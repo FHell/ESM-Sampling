@@ -166,8 +166,8 @@ function force!(L::LongSteps, c; given=nothing, on=(_...) -> nothing)
     end
     price = s; share = nothing
     if Q !== nothing
-        g = Moves.on_place(L.w, c, ones(n)) .- Moves.on_place(L.w, c, zeros(n)); base = sc[1] .+ learned(Q, g); res = ran ? s .- base : nothing; price = priced_(Q, L.step, base, res); ran || ((s, cut, hit) = (base, sc[2], sc[3])); share = (; ran, p=chance(Q, L.step), centre=sc[1], base, res, wide=nothing, beyond=NaN, scatter=NaN, doubled=false)
-        ran && (wide = L.W.D .* g .* L.r .* res; share = merge(share, (; wide), learn!(Q, L.step, g, s .- sc[1], wide)))      # the force is fixed: only now
+        u = L.W.D .* L.r .* (Moves.on_place(L.w, c, ones(n)) .- Moves.on_place(L.w, c, zeros(n))); z = Moves.place(L.w, c) ./ L.W.D; base = sc[1] .+ expected(Q, z) ./ u; res = ran ? s .- base : nothing; price = priced_(Q, L.step, base, res); ran || ((s, cut, hit) = (base, sc[2], sc[3])); share = (; ran, p=chance(Q, L.step), centre=sc[1], base, res, wide=nothing, beyond=NaN, scatter=NaN, doubled=false)
+        ran && (wide = u .* res; share = merge(share, (; wide), learn!(Q, L.step, z, u .* (s .- sc[1]), wide)))      # the force is fixed: only now
     end
     L.force = Moves.on_place(L.w, c, L.r .* (price .- L.host.beta .* L.host.K)); noise = ran && L.relax > 1 ? sqrt.(max.(s2 .- s .^ 2, 0.0) .* (L.relax / (L.relax - 1))) : fill(NaN, n)      # of one round
     L.info = (; theta=0.0, q.steps, drag=q.its, q.halved, its, ok, fix, s, noise, cut, hit, cost=total_cost(L), seconds=(t1, t2), q.gave, q.fell, unfinished=count(!=(:none), why), again, capped, way, rounds=copy(S.time), share); return L.force
