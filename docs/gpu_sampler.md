@@ -352,6 +352,19 @@ The cut nodes disappear, the iterations stay: blocks from nodes pull some 1 300 
 
 **Predictions of the theory session** (2026-12-28, before the data): 90 % quantile 20 to 35 rounds (70 %), above 51 with 10 %; at most 2 % beyond 3 errors 80 %, the whole of point 1 65 %; refused 8 to 14 % (70 %); point 3 65 %; 2.4 to 4 s per accepted round (65 %, already wrong in the 200 rounds: 8.5).
 
+**Result (2026-12-29): the full grid mixes at 3-hour steps, fixed weather and capacities, and the rounds do not grow from daily steps.** Points 1 to 3 met, point 4 missed by start B.
+1. *Met:* 0.1 % of 7 106 scores more than 3 errors apart, the largest 4.1 (energy of one hydrogen store); no contrast of 26 beyond 3 (largest 1.7).
+2. *Compatible with at most logarithmic growth:* 90 % quantile 24.8 ± 0.4 rounds, median 16.2 (daily steps, H70: 26.4 ± 0.5). Hydrogen is slowest: 30.4 (rating), 32.6 (energy).
+3. *Met:* iterations of the last 100 rounds 1.08 (A) and 1.06 (B) of the first 100. Of the medians, rounds 301 to 800 against the last 500 (the measure for later campaigns): 0.98 and 0.99.
+4. *A met (5), B not (31 of 2 500 solves unfinished).* This concerns the solver: an unfinished answer is used and the test corrects for it, so the law is the same (theory/22, Prop. 19). What it can cost is refusals, and those with no limit below 0 are 2.6 % (A) and 3.2 % (B) after the burn-in, where X52 allows 4 %; that measure replaced the count for X52 before H90 was judged, not in H90's own rule.
+
+| start | refused | iterations | s per round | card |
+|---|---|---|---|---|
+| A | 0.092 | 114 | 7.98 | 31.6 GB |
+| B | 0.099 | 119 | 8.32 | 31.7 GB |
+
+The slowest tenth of the scores takes 24.8 rounds, 200 s on one card. The levels of the hydrogen stores (second goal) are slower: about 230 rounds in the median (theory/scripts/check_crowding.jl), as at 256 nodes (226, H80). Chains with k 43 and alpha 0.85; the later setting (k 47, alpha 0.93) took 0.58 of the times at 256 nodes. Predictions: all four on the law and the solver right, the seconds wrong.
+
 ## Setting of new chains: k, alpha, no `thin` (2026-12-29)
 Both changes leave the law as it is. Rules and predictions before the data in theory/NEXT_EXPERIMENTS.md (X50, X51); two starts, 2 500 rounds each time.
 
