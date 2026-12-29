@@ -242,31 +242,39 @@ function precondition!(S::Solver, z, R; start=false)
     if start; coarse_answer!(S, v.y, v.b, nothing); else; block_answers!(S, v.y, v.b); stiffness!(S, v.h, v.y); levels_(apply_S!, S, v.Sy, v.y, v.h, S.lam); coarse_answer!(S, v.w, v.b, v.Sy); add!(v.y, 1.0, v.w); end
     put!(S, z, v.y); steps_last!(S, z, v.y); return z
 end
+"""
+What the solver knows of its slow directions from the numbers of a solve alone: the smallest Ritz value of the preconditioned matrix (1: the preconditioner is right) and how many are below `below`, of the recursion with the most iterations (a further start begins another). NaN and 0 without an iteration.
+They are values of the iterations made: a direction the right side hardly holds is missing, one found long ago may be counted twice.
+"""
+function ritz(numbers; below=0.1)
+    isempty(numbers) && return (; least=NaN, slow=0); from = findall(q -> q[1] == 0, numbers); to = [from[2:end] .- 1; length(numbers)]; i = argmax(to .- from); q = @view numbers[from[i]:to[i]]; m = length(q)
+    e = eigvals(SymTridiagonal([1 / q[j][2] + (j > 1 ? q[j][1] / q[j-1][2] : 0.0) for j in 1:m], [sqrt(q[j+1][1]) / q[j][2] for j in 1:m-1])); return (; least=e[1], slow=count(<(below), e))
+end
 const AGAIN = 3; const REPAIRS = 3                         # as in barrier/src/cg.jl
 """
 Conjugate gradients on the levels: S l = what `steps_first!` (just done) left of the residual R for them, the matrix c times that of the set-up; the answer in S.v.l. Adds the gain of every iteration to `gains`, until done(iterations here, z'R of the last) or `most` of them. Returns why it ended (:none: done).
-watch(y, new, be, al): called in every iteration with the preconditioned residual y, its z'R and the two numbers of the recursion.
+watch(y, new, be, al): called in every iteration with the preconditioned residual y, its z'R and the two numbers of the recursion. numbers: gets (be, al) of every iteration; be = 0 where a recursion starts.
 """
-function descend!(done, S::Solver, gains, c; most, clock=false, watch=nothing)
+function descend!(done, S::Solver, gains, c; most, clock=false, watch=nothing, numbers=nothing)
     P = S.P; v = S.v; (; R, b, y, Sy, w, h, p, Sp, l) = v; T = P.dims.T; pt(g, name) = clock ? part(g, S, name) : g(); levels_(side!, S, b, R, v.c, P.dims.nx); l .= 0; rz = 0.0; base = length(gains)
     while true
         pt(() -> block_answers!(S, y, b), "blocks"); pt(() -> (stiffness!(S, h, y); levels_(apply_S!, S, Sy, y, h, S.lam)), "S"); pt(() -> coarse_answer!(S, w, b, Sy), "coarse"); pt(() -> stiffness!(S, h, w), "S")
         new = pt(() -> (@cuda threads=NL blocks=T shmem=8NL join!(S.part, y, Sy, w, h, S.lam, b); total(S) / c), "vectors"); new == 0 && return :none; isfinite(new) || return :number; new > 0 || return :lost
         be = rz == 0 ? 0.0 : new / rz; al = pt(() -> (@cuda threads=NL blocks=T shmem=8NL turn!(S.part, p, Sp, y, Sy, be); new / total(S)), "vectors"); rz = new; isfinite(al) || return :number; al > 0 || return :lost
-        watch === nothing || watch(y, new, be, al); push!(gains, al * rz); pt(() -> levels_(advance!, S, l, b, p, Sp, al, c * al), "vectors"); done(length(gains) - base, new) && return :none; length(gains) >= most && return :most
+        watch === nothing || watch(y, new, be, al); push!(gains, al * rz); numbers === nothing || push!(numbers, (be, al)); pt(() -> levels_(advance!, S, l, b, p, Sp, al, c * al), "vectors"); done(length(gains) - base, new) && return :none; length(gains) >= most && return :most
     end
 end
 """
 In: st = (; w, b, a0), the weights, noise and constants of the round (`inputs`; b and a0 may be made where they are used), and the start 2 ref; the preconditioner of `setup!`. Out: f in S.v.f, its residual, made from f, in S.v.R, and the returned numbers. The round reads nothing else of the solve, so
 another solver may stand here.
-`solve_levels!` of barrier/src/cg.jl: the answer in S.v.f, its residual in S.v.R. Returns why (:none: finished; else the reason), iterations, gains, repair steps after the first, further starts, the squared error z.R / c that the last repair step saw.
+`solve_levels!` of barrier/src/cg.jl: the answer in S.v.f, its residual in S.v.R. Returns why (:none: finished; else the reason), iterations, gains, repair steps after the first, further starts, the squared error z.R / c that the last repair step saw, the numbers of the recursions (for `ritz`).
 clock: the parts of an iteration by themselves, the GPU synchronised around them (slower).
 """
 function solve!(S::Solver, st; clock=false, watch=nothing)
-    P = S.P; (; c, tol, lag, most) = P.opts; v = S.v; (; f, R, z, l) = v; tol2 = tol^2; gains = Float64[]; more = 0; err = 0.0; out(why, again) = (; why, its=length(gains), gains, more, again, error=err)
+    P = S.P; (; c, tol, lag, most) = P.opts; v = S.v; (; f, R, z, l) = v; tol2 = tol^2; gains = Float64[]; more = 0; err = 0.0; numbers = NTuple{2,Float64}[]; out(why, again) = (; why, its=length(gains), gains, more, again, error=err, numbers)
     f .= 2 .* P.V.ref; fresh!(S, st); precondition!(S, z, R; start=true); add!(f, 1 / c, z); fresh!(S, st)
     for go in 0:AGAIN
-        steps_first!(S, z, R); base = length(gains); why = descend!((n, new) -> lag == 0 ? new < tol2 : n > lag && sum(@view gains[end-lag+1:end]) < tol2, S, gains, c; most, clock, watch)
+        steps_first!(S, z, R); base = length(gains); why = descend!((n, new) -> lag == 0 ? new < tol2 : n > lag && sum(@view gains[end-lag+1:end]) < tol2, S, gains, c; most, clock, watch, numbers)
         (why === :number || why === :most) && return out(why, go); put!(S, z, l, 1 / c); steps_last!(S, z, l); add!(f, 1.0, z); fresh!(S, st); near = false
         for step in 1:REPAIRS
             precondition!(S, z, R); err = dot_(S, z, R) / c; isfinite(err) || return out(:number, go); err < 0 && break; step > 1 && (more += 1); near = err <= tol2; err == 0 && break; add!(f, err / energy(S, z, st.w), z); fresh!(S, st); near && break

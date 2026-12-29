@@ -27,7 +27,7 @@ function main(a)
     @printf("start %s k %g seed %d: %d coordinates, %d limits, T %d; %s on %s, %d threads; made in %.1f s; the start's observables equal the record's to %.1e\n", s.start, s.k, s.seed, length(s.x), length(s.u), P.dims.T, R.gpu.card, R.gpu.node, Threads.nthreads(), time() - t0, off); flush(stdout)
     show_ = [findfirst(==(nm), s.names) for nm in ("Khyd", "Kphs", "Kh2", "exph", "op", "gas_TWh", "dump_TWh", "shed_TWh", "burnt_TWh")]
     capped = fill((0.0, 0.0, 0), n)                       # by round: the threshold, capped limits per step, most in one
-    say(R, i) = (i <= 20 || i % 10 == 0) && (@printf("round %5d | %s | %d iterations, %.3f s | need %.1e, capped limits a step %.2f, at most %d\n", i, join((@sprintf("%s %.6g", s.names[j], R.X[j, i+1]) for j in show_ if j !== nothing), " "), R.its[i], R.wall[i], capped[i]...); flush(stdout))
+    say(R, i) = (i <= 20 || i % 10 == 0) && (@printf("round %5d | %s | %d iterations, smallest Ritz value %.2g, %d below 0.1, %.3f s | need %.1e, capped limits a step %.2f, at most %d\n", i, join((@sprintf("%s %.6g", s.names[j], R.X[j, i+1]) for j in show_ if j !== nothing), " "), R.its[i], R.least[i], R.slow[i], R.wall[i], capped[i]...); flush(stdout))
     W = BG.writer(R, opt("depth", 4), say); done = first_ = s.passes; t0 = t1 = ts = time(); waits = 0.0; ended = false; full = ""
     while !ended
         empty!(S.time)
