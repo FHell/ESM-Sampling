@@ -641,3 +641,21 @@ The ratios are the same for correlation times of 10 and 100. **So $k$ should be 
 *Honest limits:* a model with one direction; the shifts of the levels are not in it, nor that refused draws lie where states are tight. Whether real scores gain the 20 % is X50.
 
 **Labels or more zones for the hourly chains?** Labels of single stores. At 1 730 × 3 h (docs/gpu_sampler.md) 80 more labels by zones (2 → 8) took the iterations from 165 to 151, 32 more by single stores to 111 to 114. Nothing in the theory asks for more zones at finer steps: a slow direction is the seasonal motion of a store or a group of them, and their number does not grow with the steps (18 §18.8). *What would speak for zones:* slow directions spread evenly over many stores. The learning shows it: at the hourly centre 160 labels held 0.68 of the slow directions' energy. If at round 150, with 64 to 96 more, this share stays below 0.6, try 8 zones as well. *Prediction:* with 64 more, learned at round 150, 110 to 170 iterations over the next 50 rounds (65 %), 13 to 17 s per round (60 %).
+
+**Tested (H93, 29 December, 03:10): holds at 40 nodes hourly.** $k=42$ against 38, two starts, 2 500 rounds, 209 scores: correlation times 0.83 ± 0.05 of the old ones, 90 % quantile 21.4 against 25.7 rounds; refused 0.020 against 0.095, iterations 1.01, means equal. *The model had been too hopeful:* with the refusals as they came out it says 0.74.
+
+## 33.19 And alpha
+*29 December, 03:17.* $\alpha=0.85$ was chosen among 0, 0.7 and 0.85 at 40 nodes daily; more has never been tried on a real system, since refusals turn the motion back and there were 5 to 10 % of them. Now there are 2 %.
+
+*The same model* (`scripts/check_alpha_refusals.py`, 2 % refused; correlation time / rounds until the mean has relaxed by 1/e):
+
+| speed: correlation time at 0.85 | 0.80 | **0.85** | 0.90 | 0.93 | 0.96 |
+|---|---|---|---|---|---|
+| 8 | 10.6 / 4 | **8 / 5** | 5.5 / 8 | 4.1 / 11 | 2.7 / 16 |
+| 21 | 28 / 12 | **21 / 5** | 14.5 / 8 | 10.7 / 11 | 7.0 / 16 |
+| 40 | 53 / 24 | **40 / 17** | 27.5 / 8 | 20 / 11 | 13 / 16 |
+| 100 | 133 / 64 | **100 / 47** | 69 / 30 | 51 / 18 | 34 / 16 |
+
+- *Two things are bought and one is paid.* Means become exact faster at every speed, and slow directions relax faster. Fast ones forget later: nothing relaxes faster than $\alpha$ per round. So $\alpha$ pays until $1/(1-\alpha)$ is about the relaxation of the slowest directions of interest; 0.93 serves up to a correlation time of some 40.
+- *What the model leaves out:* the shifts, limits that bend the way, and any refusals that come *because* of longer steps. In H93 it promised 0.74 and 0.83 came. So half of the promised gain would be a success.
+- *The law does not change,* and with the solve's error absolute neither do its refusals (31 §31.14: they fall slightly with $\alpha$).

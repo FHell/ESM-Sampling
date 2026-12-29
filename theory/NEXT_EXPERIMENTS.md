@@ -1333,6 +1333,14 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 *Rule:* $k$ from $0.22\,m\sqrt k\,e^{-k/2}=0.01$ becomes the default if the median over the scores of the ratio of correlation times is at most 0.95, iterations per round rise by at most 5 %, and the means of the scores agree within 3 errors as in H88. Between 0.95 and 1.05: the larger $k$ all the same if the second size says so too. *H90 stays as it is.*
 *Predictions, before the data:* a limit below 0 in 0.7 to 1.5 % of the draws (80 %); refused in all 2.5 to 4.5 % (75 %); median ratio 0.70 to 0.90 (60 %); iterations within 3 % (75 %).
 
+**Outcome at 40 nodes hourly (H93, 29 December, judged by the implementing session): rule met.** Ratio 0.826 ± 0.052 (by lags 0.829 ± 0.039), 90 % quantile 21.4 instead of 25.7 rounds; refused 2.0 % both; a limit below 0 in 0.84 and 1.12 %; iterations 1.012; no mean of 231 beyond 3 errors. *Predictions:* below 0 right, refused 2.5 to 4.5 % wrong (fewer), ratio right, iterations right. Next 256 × 3 h.
+
+### X51. A larger alpha, now that hardly anything is refused
+*29 December 2026, 03:17, 33 §33.19.* *Question:* does $\alpha=0.93$ in place of 0.85 shorten the correlation times once more?
+*Set-up, for the implementing session:* as H93 at $k=42$, same two starts, 2 500 rounds, $\alpha=0.93$; compared with H93's $k=42$ chains, score by score. After X50 at 256 × 3 h, or beside it.
+*Rule:* taken as default if the median ratio is at most 0.90, the 90 % quantile not longer, iterations per round at most 1.10, refused at most 1.5 points more, the two starts agree and the means agree with H93 within 3 errors, all as in X50. If taken, the same at 256 × 3 h. If not, 0.90 is not tried after it: then the model is no guide here.
+*Predictions, before the data:* median ratio 0.55 to 0.85 (60 %; the model says 0.51); rule met 60 %; iterations 0.98 to 1.08 (70 %); refused 1.5 to 3.5 % (75 %). *Report also* the ratio for the slowest tenth of the scores.
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
