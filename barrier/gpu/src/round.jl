@@ -14,28 +14,35 @@ end
 
 """
 A chain on the GPU: the solver, the fixed data F of the round, the state (x: coordinates and levels, u: distances, z: scores of the t), and of the running round the weights w with the walls' energies last, their t with the sign of the change (wt; 0: no wall) and the
-constants of their rows (wa). (seed, round) is the key of the random numbers. last: the test of the last round by its parts, `gauss.jl`; solved: how its solve ended. solves: further starts, repair steps after the first and solves that did not finish, in all rounds; the last also by reason.
+constants of their rows (wa). quiet: the rounds with a number up to this one keep nothing of the old scores, alpha = 0; F.alpha then alpha, `keeping` (`schedule!`). (seed, round) is the key of the random numbers. last: the test of the last round by its parts, `gauss.jl`; solved: how its solve ended. solves: further starts, repair steps after the first and solves that did not finish, in all rounds; the last also by reason.
 """
 mutable struct Chain{S,N}
     S::S; F::N; seed::UInt64; round::Int
     x::CuMatrix{Float64}; u::CuMatrix{Float64}; z::CuMatrix{Float64}
     w::CuMatrix{Float64}; wt::CuMatrix{Float64}; wa::CuMatrix{Float64}; count::CuVector{Int32}; part::CuMatrix{Float64}; host::Matrix{Float64}
-    last::NamedTuple; solved::NamedTuple; done::Int; accepted::Int; outside::Int; kept::Int; solves::Dict{Symbol,Int}
+    keeping::Float64; quiet::Int; last::NamedTuple; solved::NamedTuple; done::Int; accepted::Int; outside::Int; kept::Int; solves::Dict{Symbol,Int}
 end
 "limits in the CPU's order (step by step, then the levels' two, store by store) as (row, step), and back"
 limits_here(P::Problem, v) = ((; T, mx, ns) = P.dims; y = reshape(v[mx*T+1:end], 2, T, ns); o = P.host.stores; [reshape(v[1:mx*T], mx, T); permutedims(y[1, :, o]); permutedims(y[2, :, o])])
 function limits_back(P::Problem, X); (; T, mx, ns) = P.dims; Y = Array(X); o = P.host.back; y = zeros(2, T, ns); y[1, :, :] .= permutedims(Y[mx+1:mx+ns, :][o, :]); y[2, :, :] .= permutedims(Y[mx+ns+1:mx+2ns, :][o, :]); return [vec(Y[1:mx, :]); vec(y)]; end
-"d: what scripts/rounds.jl writes; x, z: a state in the CPU's order; u: its distances, nothing: made from x. round: rounds done"
-function Chain(S::Solver, d; x, z, u=nothing, seed, round=0)
+"d: what scripts/rounds.jl writes; x, z: a state in the CPU's order; u: its distances, nothing: made from x. round: rounds done; quiet: `Chain`"
+function Chain(S::Solver, d; x, z, u=nothing, seed, round=0, quiet=0)
     P = S.P; (; T, nx, mx, ns, ml) = P.dims; o = P.host.stores; a0 = limits_here(P, d.a0); lo, up = a0[mx+1:mx+ns, 1], a0[mx+ns+1:mx+2ns, 1]; a0[mx+1:mx+ns, :] == repeat(lo, 1, T) && a0[mx+ns+1:mx+2ns, :] == repeat(up, 1, T) || error("the limits of a level change over the year")
     tab(q) = (; q.z0, q.hz, y=CuArray(q.y), q.y0, q.hy, z=CuArray(q.z)); st = tab(d.scores); F = (; a0=CuArray(a0[1:mx, :]), lo=CuArray(lo), up=CuArray(up), d.alpha, d.kap, d.k, d.kw, tab=st, tabw=d.scoresw === nothing ? st : tab(d.scoresw), kink=CuArray(d.kink[o]), inflow=CuArray(d.inflow[o]), slope=CuArray(d.slope[o]), walls=d.wall,
         thin=d.thin === nothing ? nothing : thin_tables(d, T)); z_(n...) = CUDA.zeros(Float64, n...)
-    C = Chain(S, F, UInt64(seed), round, z_(nx + ns, T), z_(mx + 2ns, T), z_(mx + 2ns, T), z_(ml, T), z_(ns, T), z_(ns, T), CUDA.zeros(Int32, ns), z_(8, T), zeros(8, T), (;), (;), 0, 0, 0, 0, Dict(:again => 0, :more => 0, :unfinished => 0)); put_state!(C; x, z, u); return C
+    C = Chain(S, F, UInt64(seed), round, z_(nx + ns, T), z_(mx + 2ns, T), z_(mx + 2ns, T), z_(ml, T), z_(ns, T), z_(ns, T), CUDA.zeros(Int32, ns), z_(8, T), zeros(8, T), d.alpha, quiet, (;), (;), 0, 0, 0, 0, Dict(:again => 0, :more => 0, :unfinished => 0)); put_state!(C; x, z, u); return C
 end
 "GB on the card that a chain takes beside its solver; passing: one array of the limits on its way there"
 function needs_chain(P::Problem); (; T, nx, mx, ns, ml) = P.dims; g(n) = 8n * T / 1e9; m = mx + 2ns; return (; state=g(nx + ns + 2m), weights_of_the_round=g(ml + 2ns), distances_at_0=g(mx), passing=g(m)); end
 function put_state!(C::Chain; x, z, u=nothing)
     P = C.S.P; C.x .= CuArray(to_here(P, x)); C.z .= CuArray(limits_here(P, z)); u === nothing ? (C.u .= 0) : (C.u .= CuArray(limits_here(P, u))); return C
+end
+"""
+alpha and kap = (1 + alpha) / (1 - alpha) of the running round, from its number alone, never from the state: alpha = 0 up to round number `quiet`. The two stand in F (scores, noise and right side, test) and, as kap and c = 1 + 1 / kap, in the options of the solver's problem (the solve); every array on the card is free of them
+(tables of the scores: k; `ref`: a fixed start of the solve). A chain that never has alpha = 0 keeps the numbers of its fixed data to the bit.
+"""
+function schedule!(C::Chain)
+    C.quiet > 0 || return C; alpha = C.round <= C.quiet ? 0.0 : C.keeping; alpha == C.F.alpha && return C; kap = (1 + alpha) / (1 - alpha); C.F = merge(C.F, (; alpha, kap)); P = C.S.P; C.S.P = Problem(P.dims, P.S, P.M, P.N, P.E, P.C, P.G, P.V, P.host, merge(P.opts, (; kap, c=1 + 1 / kap))); return C
 end
 "the state in the CPU's order"
 state(C::Chain) = (P = C.S.P; (; x=to_cpu(P, C.x), u=limits_back(P, C.u), z=limits_back(P, C.z), C.round, C.seed))
@@ -146,7 +153,7 @@ One round: refresh, shifts, auxiliaries, set-up, solve, test, move. given: rando
 the noise) and counted in `solves`; one that left no numbers is refused. Returns whether y was taken.
 """
 function round!(C::Chain; given=nothing, watch=nothing)
-    S = C.S; C.round += 1; K = given === nothing ? Keys(C.seed, C.round) : given; q = inputs(C, K)
+    S = C.S; C.round += 1; schedule!(C); K = given === nothing ? Keys(C.seed, C.round) : given; q = inputs(C, K)
     part(() -> refresh!(C), S, "distances"); part(() -> shift!(C, K), S, "shifts"); part(() -> auxiliaries!(C, K), S, "variables"); part(() -> setup!(S, C.w), S, "set-up"); C.solved = part(() -> solve!(S, q; watch), S, "solve"); tally!(C.solves, C.solved)
     ok = part(() -> test!(C, K, C.solved.why !== :number), S, "test"); ok && part(() -> take!(C), S, "move"); C.done += 1; C.accepted += ok; C.outside += !(C.last.low > 0); return ok
 end
