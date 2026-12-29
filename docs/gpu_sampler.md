@@ -382,6 +382,18 @@ A step is that of `barrier/src/longstep.jl` (`src/capacity.jl`): momentum move o
 
 5 GB on the card, 4 of them work room. With `correctors=4` the way takes 33 steps and a step 3.1 s; off by default, as H86 had none. Not ported: `from=moved`, `thin`, learned widths, log coordinate. Not run yet: finer than daily, more than 256 nodes, a way that has to be halved, too little memory on the card.
 
+**X54: how many rounds until the prices are right** (E88, 2026-12-29; `scripts/arrival.jl`, `arrival_judge.jl`; rule in theory/NEXT_EXPERIMENTS.md; files in `runs/G5/x54`). 256 nodes daily, five capacity states of H86, 24 to 52 seeds of 60 rounds from each centre (more than the 8 planned, until every error was below 0.1), price sums of every round. c* is the number of discarded rounds from which on every kind's sum is shifted by at most 0.25 of its own spreads.
+
+| setting | c* | set by | accepted, rounds 1 to 5 |
+|---|---|---|---|
+| as H86 | 6 | gas | 0.920 |
+| alpha = 0 in the first 3 rounds | 10 | gas | 0.909 |
+| alpha = 0 in the first 8 rounds | 12 | solar, gas | 0.917 |
+| alpha 0.93, k 39 | 9 | solar | 0.960 |
+
+*By the rule:* nothing replaces the present setting, whose `calm` may fall from 20 to c* + 3 = 9 at this size. At larger grids the same error counts for more (as the root of the number of capacities), so X53 sets its own. alpha = 0 at first slows the arrival; alpha 0.93 overshoots. Small stores are still far off at c = 6 (batteries below 0.1 w by 24 % of their cost), which hardly enters the sums. The low acceptance of H86's first rounds (0.68, 0.69, 0.77) hardly appears on the card (0.90, 0.88, 0.91); the cause was not looked for.
+*`correctors=4`:* 33 to 42 steps to the centre instead of 62 to 69. The shifts stay within 0.25 from c = 6 on; the products distance times price end within 0.863 to 1.184 over the five states (0.768 to 1.291 on the present way), but at three states one end lies further from 1. With `stop` 0.1: 35 to 42 steps, 0.928 to 1.057.
+
 ## Setting of new chains: k, alpha, no `thin` (2026-12-29)
 Both changes leave the law as it is. Rules and predictions before the data in theory/NEXT_EXPERIMENTS.md (X50, X51); two starts, 2 500 rounds each time.
 
