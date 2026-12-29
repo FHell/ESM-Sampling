@@ -1337,11 +1337,32 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 
 *At 256 × 3 h (H94, $k=43$ against 39; no number of it seen).* H80 ran on the CPU with an older solver, so the iterations are compared with a control on the card, and up to 1.05 the larger $k$ is taken all the same. *Predictions:* median ratio 0.78 to 0.92 (60 %), a limit below 0 in 0.8 to 1.6 % of the draws (75 %), refused 2 to 4 % (75 %; H80 had 10). The slowest tenth of the scores gained a little less at 40 nodes (0.87), which the model does not say; here 0.80 to 0.97 (55 %).
 
+**Outcome at 256 × 3 h (H94, judged by the implementing session, 29 December, 04:06): rule met; the larger $k$ is the default.** 1 143 scores: ratio 0.777 ± 0.021 (`ends`), 0.781 ± 0.019 (`lag`); 90 % quantile 18.3 instead of 23.4 rounds; refused 1.6 and 1.8 % instead of 9.3 and 10.9; iterations 1.024 of the control; starts 0.3 % beyond 3 errors, largest 3.4; means 0.5 % beyond 3, largest 4.0. *Predictions:* ratio 0.78 to 0.92: missed by a hair (better); refused 2 to 4 %: wrong (fewer). Limits below 0 and the slowest tenth were not in the message.
+
 ### X51. A larger alpha, now that hardly anything is refused
 *29 December 2026, 03:17, 33 §33.19.* *Question:* does $\alpha=0.93$ in place of 0.85 shorten the correlation times once more?
 *Set-up, for the implementing session:* as H93 at $k=42$, same two starts, 2 500 rounds, $\alpha=0.93$; compared with H93's $k=42$ chains, score by score. After X50 at 256 × 3 h, or beside it.
 *Rule:* taken as default if the median ratio is at most 0.90, the 90 % quantile not longer, iterations per round at most 1.10, refused at most 1.5 points more, the two starts agree and the means agree with H93 within 3 errors, all as in X50. If taken, the same at 256 × 3 h. If not, 0.90 is not tried after it: then the model is no guide here.
 *Predictions, before the data:* median ratio 0.55 to 0.85 (60 %; the model says 0.51); rule met 60 %; iterations 0.98 to 1.08 (70 %); refused 1.5 to 3.5 % (75 %). *Report also* the ratio for the slowest tenth of the scores.
+
+**Outcome at 40 nodes hourly (H95, judged by the implementing session, 29 December, 04:06): rule met.** Ratio 0.747 ± 0.013 (`ends`), 0.754 ± 0.018 (`lag`); 90 % quantile 15.8 instead of 21.4 rounds; slowest tenth 0.878 (`ends`), 0.728 (`lag`); refused 1.8 and 2.2 % instead of 2.0 and 2.0; iterations 0.987; no mean beyond 3 errors. *Predictions:* all four right. With X50 the two changes took the rounds at this size from 25.7 to 15.8 at no cost per round. Next 256 × 3 h, $k=43$, against H94.
+*Predictions there, 29 December, 04:06, before the data:* median ratio 0.68 to 0.85 (70 %); rule met 80 %; iterations 0.96 to 1.05 (70 %); refused 1.3 to 2.6 % (75 %).
+
+### X52. Does the full grid mix at hourly steps?
+*29 December 2026, stated before round 300 of the trial and before H90 is judged. 1 730 nodes × 8 760 steps, fixed weather, fixed capacities of the 3-hour system (not near-optimal at hourly steps), $k=49$, $\alpha=0.93$, no `thin`, two far-apart starts, 2 500 rounds, 300 burn-in.*
+
+**When the trial becomes chain A** (seen so far: nothing of it). Judged on its first 300 rounds, solver data only, no scores: median iterations of rounds 201 to 300 at most 250 and at most 1.15 times those of 101 to 200; refused at most 8 % and a limit below 0 at most 3 % over rounds 101 to 300; at most 3 unfinished solves in rounds 201 to 300; memory leaves 5 GB. $k$, $\alpha$, blocks and labels are fixed from round 300 on (blocks and labels may be exchanged before: they do not touch the law). If one fails, it is repaired and the chain begins anew; its rounds do not count.
+
+**Rule for the chains** (as H90 where possible, `ends` decides):
+1. *Mixing shown:* at most 2 % of the capacity scores more than 3 errors apart, no contrast beyond 3, nothing beyond 5.
+2. *Rounds:* 90 % quantile of the scores against a **control**: 40 nodes hourly with the same $\alpha$, the same rule for $k$ and no `thin` (two chains of 2 500 rounds, not run yet; H95 has `thin`, 15.8). At most 1.5 times: compatible with at most logarithmic growth in the grid; above 2.5 times: fails; between: undecided. Without the control 15.8 / 1.16 = 13.6 stands in (H72 against H71).
+3. *Iterations last:* median of rounds 301 to 800 against the last 500, at most 1.15 (announced in 33 §33.16 after H90 A, for later campaigns).
+4. *Solver:* at most 1 % of the solves unfinished. (H90: 5 of 2 500. Loosened because an unfinished solve is only a refused round and cannot bias the law.)
+5. *Reported:* seconds per round, seconds per independent draw of the slowest tenth, storage levels (second goal), memory.
+
+**What a success would and would not say:** the whole grid at hourly steps can be sampled at a fixed weather year with fixed capacities, for electricity. Not: free capacities, near-optimal hourly capacities, one seed more.
+
+**Predictions:** the trial is accepted as chain A 60 %. Rule 1 whole 70 %, its first part 85 %. 90 % quantile 12 to 24 rounds (70 %), above 2.5 times the control 5 %. Refused 2 to 5 % (75 %). Median iterations after round 300: 130 to 210 (65 %) with the present blocks, 90 to 150 (60 %) with blocks merged from nodes and up to 32 stores (33 §33.21). Rule 3 70 %. A round 8 to 13 s (65 %).
 
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.

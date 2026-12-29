@@ -688,3 +688,35 @@ The third remedy names no unit: a store is thinned if its size is more than $x$ 
 *Predictions:* the smallest values belong to directions with participation above 20 (60 %); without `thin` at least 25 % fewer iterations at the same state (60 %); 16 zones instead of 2 with the same single labels: at least 30 % fewer (55 %); batteries carry the largest share (50 %), pumped storage and hydrogen less.
 
 *Cheap quantity to follow in every run:* the smallest Ritz value and the number below 0.1, from the coefficients conjugate gradients compute anyway (the Lanczos matrix); no extra solve.
+
+## 33.21 What the slow directions are: swaps between stores that the blocks cut apart
+*29 December, 04:08. Data: H96 of the implementing session (the state of round 60 and the centre; two draws each). Scripts on its files: `scripts/check_cut_nodes.jl`, `scripts/check_block_labels.jl`.*
+
+**Outcome of the test of 33.20.** Iterations at the state of round 60: as it is 225 and 244, without `thin` 160 and 165, 16 zones 190 and 229, both 148 and 153. At the centre 118 and 133; without `thin` 113 and 121. *Predictions:* without `thin` at least 25 % fewer: right. 16 zones at least 30 % fewer: **wrong** (11 %). Batteries the largest share: right (0.81). Participation above 20: mixed (23 and 16 in the ten smallest). *My picture of long waves was wrong too:* the swaps change sign every 2 to 3 steps, as 18 §18.8 had found: one store empties, another fills, for 1 to 4 steps.
+
+`thin` explains some 60 of the 110 more iterations. The rest:
+
+**1. The blocks cut nodes apart.** 238 nodes have two or more stores in blocks of several stores (pumped storage, reservoir, battery). **At 205 of them these stores sit in different blocks.** Stores at one node see the same price at every step, whatever the lines do; so a swap between them costs nothing but their own terms, and the block solver, which sees each half alone, thinks it dear. This is Prop. 61 (c) in its purest form.
+
+| | swaps inside nodes, share of the slow directions (weight 1/value) | by chance |
+|---|---|---|
+| centre | 0.03 | 0.01 |
+| round 60, with `thin` | 0.24, 0.18 | 0.01 |
+| round 60, without | 0.20, 0.26 | 0.01 |
+
+At round 60 without `thin` the *smallest* direction of all is such a swap to 0.73 and 0.90: pumped storage against reservoir at node 907, in blocks 46 and 47. Block 46 was full with 16 when its partner came. At the centre these swaps do not show; they come as the state leaves it, when two stores of a node are in the middle of their ranges at a time. So they belong to the rise.
+
+**2. Groups of batteries at neighbouring nodes** in different blocks (345, 1421, 79: 5 to 10 stores each). Neighbours have one price while no line between them is full. The cap of 16 cuts such areas.
+
+**3. Labels of single stores do not follow the state.** Share of the slow directions held by the best 32 stores to be added, on top of 0.32 held by the 160 there are: 0.39 if chosen at the same state, **0.04 if chosen at the centre**, 60 rounds before. Which store of an area is in the middle of its range changes; the areas do not (32 whole blocks chosen at the centre: 0.55). This is why 64 more labels gave no gain, and why the iterations rise again after learning. *Corrected before sending:* I first took this for a case for labels of whole blocks; these exist already (one per zone and block of 16). They do not catch the swaps, since 1 to 10 of a block's 16 stores take part.
+
+**Proposal: blocks that respect nodes, and larger ones.**
+- *Start the merging from nodes, not from stores* (`merge_blocks` in `barrier/src/cg.jl`): the stores of a node that would be merged with anything at all are one piece from the beginning. No memory, no new code on the card, no unit named: "same node" is the rule. Blocks and labels do not touch the law.
+- *Up to 32 stores per block:* about 3.7 GB more for the blocks, but half as many labels of blocks (some 60 instead of 120), and the coarse chain goes with the square: 9 → about 6 GB. So about even in memory. The rejection of 32 (E71) was for seconds on the CPU at 40 nodes.
+- *Choose them at a state that has left the centre,* not at the centre.
+
+*Test, same state and random numbers, without `thin`* (now 160 and 165): (a) merging from nodes, at most 16; (b) the same, at most 32; (c) as today, but chosen at the state of round 60. *Predictions:* (a) at most 140 (60 %); (b) at most 115 (50 %); at the centre (a) changes less than 7 % (75 %); (a) removes the swaps inside nodes (share below 0.03, 90 %).
+
+*Honest limits:* one state and the centre, two draws; shares are not iterations.
+
+**A long chain without `thin`: agreed.** At hourly steps on the card it saves 30 % of the solve, needs no rule about stores, and the scores relax 1.16 times faster per round (H71 against H72). The price are the hydrogen levels, 5 to 6 times slower: the second goal, to be reported.
