@@ -9,12 +9,12 @@ pick: how the blocks are chosen (`Picking` in volumetric.jl): labels of their ow
 mutable struct Centre
     S::Solver; a0::NamedTuple; x::CuMatrix{Float64}; s::CuMatrix{Float64}; p::CuMatrix{Float64}; u::CuMatrix{Float64}; g::CuMatrix{Float64}; h::CuMatrix{Float64}; d1::CuMatrix{Float64}; d2::CuMatrix{Float64}; y1::CuMatrix{Float64}; part::CuMatrix{Float64}; host::Matrix{Float64}
     tol::Float64; rel::Float64; lag::Int; most::Int; pick::NamedTuple; due::Bool; chosen::Vector{NamedTuple}; lists::Vector{Vector{Int}}; zone::Vector{Int}
-    its::Vector{Int}; more::Int; gave::Int; error::Float64; matrices::Int; capped::Int; time::Dict{String,Float64}; correctors::Int; longer::Float64; further::Int; kept::CuMatrix{Float64}; half::Bool       # iterations of every solve; further starts; solves without the accuracy; largest error a check found, relative to what was asked; set-ups, the largest number of capped limits, seconds; correctors tried; may the coarse vectors' energies come from half solves?
+    its::Vector{Int}; more::Int; gave::Int; error::Float64; matrices::Int; capped::Int; time::Dict{String,Float64}; correctors::Int; longer::Float64; further::Int; kept::CuMatrix{Float64}; half::Bool; gain::Float64       # iterations of every solve; further starts; solves without the accuracy; largest error a check found, relative to what was asked; set-ups, the largest number of capped limits, seconds; correctors tried; may the coarse vectors' energies come from half solves?; the first sum of `gain!` for the last answer looked at, NaN: none
 end
 "d: the fixed data (scripts/centre_host.jl); x, s: a start in the CPU's order, s its distances (nothing: made from x), p: prices (nothing: 0). zone, lists: the present choice"
 function Centre(S::Solver, d; x, s=nothing, p=nothing, g=nothing, tol=1e-2, rel=5e-2, lag=2, most=1000, own=64, above=30, lists=nothing, zone=S.P.host.zone, correctors=0, longer=0.3, warm=true, cap=16, nodes=nothing)
     P = S.P; (; T, nx, mx, ns, ml) = P.dims; m = mx + 2ns; a0 = limits_here(P, d.a0); here(v) = CuArray(limits_here(P, v)); z_(n...) = CUDA.zeros(Float64, n...); a0_ = (; a0=CuArray(a0[1:mx, :]), lo=CuArray(a0[mx+1:mx+ns, 1]), up=CuArray(a0[mx+ns+1:m, 1]))
-    C = Centre(S, a0_, CuArray(to_here(P, x)), z_(m, T), z_(m, T), z_(m, T), CUDA.ones(Float64, m, T), z_(ml, T), z_(m, T), z_(m, T), z_(nx + ns, T), z_(8, T), zeros(8, T), tol, rel, lag, most, (; own=min(own, ns), most=cap, least=0.002, few=16, above, d.base, warm, nodes), false, NamedTuple[], something(lists, d.lists), copy(zone), Int[], 0, 0, 0.0, 0, 0, S.time, correctors, longer, 0, correctors > 0 ? z_(m, T) : z_(0, 0), true)
+    C = Centre(S, a0_, CuArray(to_here(P, x)), z_(m, T), z_(m, T), z_(m, T), CUDA.ones(Float64, m, T), z_(ml, T), z_(m, T), z_(m, T), z_(nx + ns, T), z_(8, T), zeros(8, T), tol, rel, lag, most, (; own=min(own, ns), most=cap, least=0.002, few=16, above, d.base, warm, nodes), false, NamedTuple[], something(lists, d.lists), copy(zone), Int[], 0, 0, 0.0, 0, 0, S.time, correctors, longer, 0, correctors > 0 ? z_(m, T) : z_(0, 0), true, NaN)
     distances!(C); s === nothing ? (C.s .= C.u) : (C.s .= here(s)); p === nothing || (C.p .= here(p)); g === nothing || (C.g .= here(g)); return C
 end
 "GB on the card that a search takes beside its solver; passing: one array of the limits on its way there (the vectors for the slow directions stay on the card only where there is room for them: `keeper`)"
@@ -47,6 +47,14 @@ cost(::Val) = 1.0; cost(::Val{:noise}) = 0.0
 numbers(C::Centre; more...) = (; C.s, C.p, C.u, C.g, C.d1, C.h, C.kept, more...)
 
 # ---- the solve
+"With r = ds / s, ds = A x + u - s the change that the direction x brings, per step the sums of g r^2 / (1 + |r|) and of g r^2"
+function gain_kernel!(part, x, q, G, nx, mx, ns)
+    l = Int(threadIdx().x); t = Int(blockIdx().x); t2 = after(t, size(x, 2)); buf = shared(NL, 0); w = d = 0.0
+    @inbounds begin; @mine a mx + 2ns NL begin; r = abs((along(G, x, nx, mx, ns, a, t, t2) + (q.u[a, t] - q.s[a, t])) / q.s[a, t]); y = q.g[a, t] * r^2; d += y; w += y / (1 + r); end; w = lane_sum(w, buf); d = lane_sum(d, buf); l == 1 && (part[1, t] = w; part[2, t] = d); end; return
+end
+"the square of (first sum) / root(second sum): to this, times a share, the error of a solve may add up"
+function gain!(C::Centre, q, x); P = C.S.P; (; T, nx, mx, ns) = P.dims; @cuda threads=NL blocks=T shmem=8NL gain_kernel!(C.part, x, q, P.G, nx, mx, ns); parts!(C); w, d = summed(C, 1), summed(C, 2); isfinite(d) || error(LOST); C.gain = w; return d == 0 ? 0.0 : w^2 / d; end
+const EVERY = 5      # iterations between two looks at `gain!`
 const LOST = "the solve lost its numbers"
 "e = pull - h A f of the steps o + 1, ...; `residual_kernel!` makes R of it"
 function pull_kernel!(e, f, h, q, kind, G, nx, ns, mx, o)
@@ -59,12 +67,15 @@ end
 """
 y with A'h A y = b, from 0, in S.v.f; b by `pull`. The coarse guess, then `descend!` until the last `lag` iterations gained less than max(tol^2, rel^2 times all), as `solve` of volumetric.jl. Then the residual from y itself and one step more along its answer: that shows what the solver believed of itself wrongly, and a solve that is
 off by more than was asked goes on. warm: from the last answer with the same matrix, in S.v.f, in place of 0: near a centre the directions of a step differ little.
+even > 0 (first direction of a step with the aim mu g only): in place of rel the share `even` of what the step itself brings nearer to the centre (`gain!`; theory/27 §27.14, Corollary 124). A few limits that go over hundreds of their distances lead the length of the whole step, but not this. C.y1 is used.
 """
-function answer!(C::Centre, q, kind; tol=C.tol, rel=C.rel, most=C.most, watch=nothing, warm=false)
-    S = C.S; v = S.v; (; f, R, z, l) = v; gains = Float64[]; all_ = 0.0; asked() = max(tol^2, rel^2 * (all_ + sum(gains))); fine = false
+function answer!(C::Centre, q, kind; tol=C.tol, rel=C.rel, most=C.most, watch=nothing, warm=false, even=0.0)
+    S = C.S; v = S.v; (; f, R, z, l) = v; gains = Float64[]; all_ = 0.0; goal = Inf; C.gain = NaN; asked() = even > 0 ? goal : max(tol^2, rel^2 * (all_ + sum(gains))); fine = false
+    aimed(x) = (goal = max(tol^2, even^2 * gain!(C, q, x))); so_far() = (y = C.y1; copyto!(y, z); put!(S, y, l); steps_last!(S, y, l); add!(y, 1.0, f); aimed(y))      # the answer as the descent has it
+    enough(n) = n >= C.lag && (last_ = sum(@view gains[end-C.lag+1:end]); even > 0 && (n % EVERY == 0 || last_ < goal) && so_far(); last_ < asked())
     warm || (f .= 0); before_ = warm ? energy(S, f, C.h) : 0.0; left!(C, q, kind); precondition!(S, z, R; start=true); all_ = dot_(S, z, R) + before_; isfinite(all_) || error(LOST); add!(f, 1.0, z)
     for go in 0:AGAIN
-        left!(C, q, kind); steps_first!(S, z, R); why = descend!((n, _) -> n >= C.lag && sum(@view gains[end-C.lag+1:end]) < asked(), S, gains, 1.0; most, watch); why === :number && error(LOST); put!(S, z, l); steps_last!(S, z, l); add!(f, 1.0, z); watch === nothing || break
+        left!(C, q, kind); steps_first!(S, z, R); why = descend!((n, _) -> enough(n), S, gains, 1.0; most, watch); why === :number && error(LOST); put!(S, z, l); steps_last!(S, z, l); add!(f, 1.0, z); watch === nothing || break; even > 0 && aimed(f)
         warm && (all_ = energy(S, f, C.h) - sum(gains)); left!(C, q, kind); precondition!(S, z, R); err = dot_(S, z, R); isfinite(err) || error(LOST); C.error = max(C.error, err / asked()); err > 0 && (add!(f, err / energy(S, z, C.h), z); all_ += err); fine = 0 <= err <= 4asked(); (fine || why === :most) && break; C.more += go < AGAIN
     end
     push!(C.its, length(gains)); C.gave += !fine; return C
@@ -100,8 +111,8 @@ function move_limits!(s, p, ds, q, kind, ap, ad)
     a = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; t = Int(blockIdx().y); @inbounds if a <= size(s, 1); v = ds[a, t]; w = priced(q, a, t, v, aim(q, kind, a, t)); s[a, t] += ap * v; p[a, t] += ad * w; end; return
 end
 "A direction with the present set-up: the change of x in S.v.f, that of s in ds; returns the largest -ds / s and -dp / p"
-function direction!(C::Centre, ds, q, kind; warm=C.pick.warm && ds !== C.d1)
-    part(() -> answer!(C, q, kind; warm), C.S, "solves"); P = C.S.P; (; T, nx, mx, ns) = P.dims; C.pick.above < C.its[end] && isempty(C.chosen) && (C.due = true); @cuda threads=NL blocks=T shmem=8NL change_kernel!(C.part, ds, C.S.v.f, q, kind, P.G, nx, mx, ns); parts!(C); return highest(C, 1), highest(C, 2)
+function direction!(C::Centre, ds, q, kind; warm=C.pick.warm && ds !== C.d1, even=0.0)
+    part(() -> answer!(C, q, kind; warm, even), C.S, "solves"); P = C.S.P; (; T, nx, mx, ns) = P.dims; C.pick.above < C.its[end] && isempty(C.chosen) && (C.due = true); @cuda threads=NL blocks=T shmem=8NL change_kernel!(C.part, ds, C.S.v.f, q, kind, P.G, nx, mx, ns); parts!(C); return highest(C, 1), highest(C, 2)
 end
 lengths(r, f=0.95) = min.(1.0, f ./ max.(1e-9, r))
 function move!(C::Centre, dx, ds, q, kind, ap, ad)
