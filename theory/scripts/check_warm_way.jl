@@ -5,7 +5,7 @@
 # skip: ways to the capacities so many steps of the record further on.
 # near, state: a problem in finer steps, without a record of its own: from the capacities `near` (near_optimal.jl) and a state there (stage_c.jl) steps of random signs, each as long as the record's for that kind in units of w; start: the same from a record of capacity_steps.jl at its first step (its state, blocks, w).
 # cor: centrality correctors per step of the cooling. keep (review 21, P1): of the preconditioner only the factors of the steps are new in every step, block energies, block chains and coarse chain in every keep-th or after a solve of more than `above` iterations.
-#   julia --project=. -t 4 theory/scripts/check_warm_way.jl DATA.jls RECORD.jls [factor=1] [first=701] [ways=4] [skip=1] [warm=30,300, or no] [stop=0.1] [acc=5e-2] [loose=1.0] [cor=0] [keep=1] [above=40] [few=0,1e-4] [old=400]       40 nodes daily: about 1 minute
+#   julia --project=. -t 4 theory/scripts/check_warm_way.jl DATA.jls RECORD.jls [factor=1] [first=701] [ways=4] [skip=1] [warm=30,300, or no] [stop=0.1] [acc=5e-2] [loose=1.0] [cor=0] [keep=1] [above=40] [few=0,1e-4] [old=400] [tries=5e-2,1e-3]       40 nodes daily: about 1 minute
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, Printf, Statistics, LinearAlgebra; const BR = Barrier; BLAS.set_num_threads(1)
 include(joinpath(@__DIR__, "curve.jl"))      # `curve`
 o = Dict(split(z, "="; limit=2) for z in ARGS if occursin("=", z)); a = filter(z -> !occursin("=", z), ARGS); num(k, v) = parse(Float64, get(o, k, v)); int(k, v) = parse(Int, get(o, k, v))
@@ -77,6 +77,10 @@ function today!(c)
     empty!(V.its); at!(c); w = @elapsed z = curve(V, ones(m), L.x, L.u, L.p; tol=stop, dual, show=true); @printf("   curve first: %d steps, %d iterations, %.1f s, %s\n", z.steps, sum(V.its), w, z.ok ? "there" : "NOT THERE"); flush(stdout); empty!(V.its)
     y = BR.weighted_centre(V, ones(m), L.x, L.u, L.p; tol=L.stop, dual=min(0.01, L.stop), most=int("old", "400")); y.ok || println("   today's way: not there after $(y.steps) steps"); k_ = y.ok ? y : z; k_.ok || error("neither way arrived")
     L.x, L.u, L.p, L.kap = k_.x, k_.u, k_.p, copy(c); flush(stdout); return (; y.steps, its=sum(V.its), halved=0)
+end
+if haskey(o, "tries")      # only the first way, by `curve` with each accuracy of the solves
+    c1 = q.kap[:, n0+1]; at!(c1); jumps = abs.(BR.rows!(zeros(m), V.B, L.x, V.n) .+ pl.a0 .- L.u) ./ L.u; println("changes of the constants over the distances: ", join([string(count(>(z), jumps), " above ", z) for z in (1, 10, 100, 1000)], ", "), "; root of the sum of squares ", round(norm(jumps); sigdigits=3), ", of the number of limits ", round(sqrt(m); sigdigits=3))
+    for z in split(o["tries"], ","); V.rel = parse(Float64, z); empty!(V.its); w = @elapsed y = curve(V, ones(m), L.x, L.u, L.p; tol=stop, dual, most=40, show=get(o, "show", "0") == "1"); println("accuracy $z: $(y.steps) steps, $(sum(V.its)) iterations (first ten solves: $(join(V.its[1:min(end, 10)], " "))), $(round(w; digits=1)) s, $(y.ok ? "there" : "NOT THERE")"); flush(stdout); end; exit()
 end
 for n in n0 .+ int("skip", "1") .* (1:int("ways", "4"))
     global c1 = q.kap[:, n]; before = (; x=copy(L.x), u=copy(L.u), p=copy(L.p)); t0 = @elapsed (global j = today!(c1)); s0 = sums(L.p, c1); @printf("%d: today %3d steps, %5d iterations, halved %d, %.1f s\n", n, j.steps, j.its, j.halved, t0); at!(c1)

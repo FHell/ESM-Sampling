@@ -553,8 +553,10 @@ End: $|u_a/s_a-1|<0.01$ for all limits, balance within 0.01, as today. *Why this
 | 256 nodes, 26 steps of the record in one | 219 (halved once), 4 500, 103 s | 20 to 34, 410 to 750, 7 to 12 s |
 | 256 nodes, 100 steps in one | 225 (halved once), 4 400, 104 s | 22 to 48, 420 to 940, 8 to 17 s |
 | **40 nodes hourly**, $\epsilon=0.1$, 3 ways (10.0 M limits) | 66, 131, 2 920, 214 | **9.7, 9.7, 880, 50** |
-FINE
-At 256 nodes in 3-hour steps the first try ended without a result (15:28): *today's* way did not arrive within its 80 steps, even with the way halved five times. The implementing session meets the same limit at 1 730 nodes daily (68 to 80 steps, 2 of 24 over it). Run again with 400 steps allowed and `curve` first.
+| **1 730 nodes daily** (full grid, 12.0 M limits), 3 ways; today with 400 steps allowed | 131, 262, 4 210, 416 | **10.7, 10.7, 750, 44** |
+| 256 nodes in 3-hour steps (16.7 M limits), 1 way | not within 80, also halved five times | **does not arrive**, runs away after 30 steps |
+
+**The failure at 3-hour steps (15:55).** There the balance never comes below 0.6 of its terms, for 30 steps some thousand limits are passed in each, then the numbers explode. *Suspected:* the solves are too loose. They stop after 7 to 20 iterations because their error is measured against the whole step, and with a few limits jumping by hundreds of their distances that whole is large. By Theorem 123 (§27.14) what counts is the error against the root of $\sum\delta_a^2$. Tested next with accuracies $10^{-2}$ to $10^{-4}$ (`tries=`). *Prediction:* arrives with one of them, in at most 25 steps (60 %).
 
 All ends have the same price sums as today's to four digits. (Seconds on 32 cores, at 40 nodes on 4.)
 

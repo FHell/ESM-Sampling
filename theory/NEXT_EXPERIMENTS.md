@@ -1420,7 +1420,7 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 
 *Not shown by a success:* finer steps than daily; a second weather year.
 
-**Settled before the first step (15:20): $m=1$; $\epsilon=0.15$ if H101 passes, else 0.1.** From the curvature of the chain's own form at the first start's centre with its own prices, widths up to $25w$ (`scripts/check_large_law.py`; file `direction_1730_own_w25.jls`, 207 of 8 688 widths at the bound):
+**Settled before the first step (15:20): $m=1$; $\epsilon=0.15$ if H101 passes (it has, 15:45), else 0.1.** From the curvature of the chain's own form at the first start's centre with its own prices, widths up to $25w$ (`scripts/check_large_law.py`; file `direction_1730_own_w25.jls`, 207 of 8 688 widths at the bound):
 
 | model law, 48 chains, 120 units of time | squared velocity: mean, 99 %, largest | times in steps: median, 90 % |
 |---|---|---|
@@ -1488,6 +1488,9 @@ The same form works between two step lengths in time: $s_c$ from the 3-hour or d
 
 The control must hold itself, else nothing is judged. *If 0.15 holds* it is confirmed by a full run at this size with the six points of H86 before it becomes the default; for X53 it counts as evidence on how far the model law is too strict. If only (b) holds, the widths were the reason.
 **Predictions:** 0.15 holds with H86's widths 35 %, with the own form's 45 %; 0.2 holds 10 %; where it fails, it is by few wide wind or solar units near zero (75 %).
+
+**Outcome (300 steps, about 14:10; full run H101, 15:45): $\epsilon=0.15$ is the setting,** with the chain's own form and widths up to $25w$. In the 300 steps 0.15 held with H86's widths, failed with the own form's (one solar unit of very large width), 0.2 failed. H101, two starts of 1 500 steps, passes all six points: squared velocity 0.996 and 0.989, largest single 2.0; 90 % quantile of the times 17.5 and 16.2 steps (H86: 27.9 at $\epsilon=0.1$, the same in units of time). *Predictions:* 0.15 with H86's widths (35 %) held; own form (45 %) only with the bound on the widths; 0.2 right; reason of the failure right.
+*Hydrogen totals differ by 3.9 of the errors given,* 3.72 against 3.64 GW. By blocks of 50 steps the error is 0.029, the difference 2.8 errors. H86 shows the same difference (2.4 errors), and capacity by capacity the two pairs of runs are correlated by 0.55 to 0.82. **That is no memory of the start: both pairs used the same seeds, 101 for one start and 202 for the other,** and the noise of the capacity step depends on seed and step number only. So start and seed are not separated yet. X58 runs with the seeds exchanged. *Prediction (15:51):* the difference follows the seed, 85 %.
 
 ### X57. The way to the new centre by full Newton steps on the curves
 *29 December 2026, 14:42. Written after the tests at 40 and 256 nodes daily (27 §27.13), before those below.*
