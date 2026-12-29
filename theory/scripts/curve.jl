@@ -18,7 +18,7 @@ function solve_even(V, b, share, g, s, ds; tol=V.tol)
 end
 """
 Newton's method on the curve s p = g of every limit, without any step length: of the full step the limit takes the part of that one of s and p that grows, the other is g over it. So both stay positive and the product exact;
-what is wrong on the way are s = u and the balance A'p = beta c only. One solve per step (twice: a second one, no use so far). 27 §27.13. len(step) < 1: a shortened step, the same rule for the shortened change (27 §27.14). shrink: no s falls below s / (1 + shrink) in one step. even: the solves end by `solve_even` at that share (0: by `solve`), at `tail` once every |u / s - 1| is below 1. watch(step, s, p, largest |u / s - 1|, balance): called after every step.
+what is wrong on the way are s = u and the balance A'p = beta c only. One solve per step (twice: a second one, no use so far). 27 §27.13. len(step) < 1: a shortened step, the same rule for the shortened change (27 §27.14). shrink: no s falls below s / (1 + shrink) in one step. even: the solves end by `solve_even` at that share (0: by `solve`), at `tail` once every |u / s - 1| is below 1. watch(step, s, p, largest |u / s - 1|, balance): called after every step; true: the end, if x is inside.
 """
 function curve(V, g, x, s, p; tol, dual, most=60, twice=false, show=false, len=k -> 1.0, shrink=Inf, even=0.0, tail=even, watch=(_...) -> nothing)
     pl = V.C.pl; nt = V.n; m, n = length(s), length(x); x, s, p = copy(x), copy(s), copy(p); u, e, dx, D, e_, ds = zeros(m), zeros(m), zeros(n), zeros(n), zeros(n), zeros(m); B1 = BR.absolute(V.B); u_!() = (BR.rows!(u, V.B, x, nt); u .+= pl.a0); u_!(); off = Inf
@@ -32,7 +32,7 @@ function curve(V, g, x, s, p; tol, dual, most=60, twice=false, show=false, len=k
         @inbounds for a in 1:m; if ds[a] > 0; s[a] += ds[a]; p[a] = g[a] / s[a]; else; turned += ds[a] < -s[a]; ds[a] = max(ds[a], -shrink * s[a]); p[a] = (g[a] - p[a] * ds[a]) / s[a]; s[a] = g[a] / p[a]; end; end
         u_!(); BR.columns!(e_, V.B, p, nt); BR.columns!(D, B1, p, nt); r = maximum(j -> abs(pl.bc[j] - e_[j]) / (abs(pl.bc[j]) + D[j]), 1:n); off = maximum(a -> abs(u[a] / s[a] - 1), 1:m)
         show && (@printf("      %2d  past the limit %d, outside %d, s against u %.1e, balance %.1e, %d iterations\n", step, turned, count(<=(0), u), off, r, V.its[end]); flush(stdout))
-        watch(step, s, p, off, r); off < 0.01 && r < dual && return (; x, u, p, steps=step, ok=true)
+        (watch(step, s, p, off, r) === true && off < 1 || off < 0.01 && r < dual) && return (; x, u, p, steps=step, ok=true)
     end
     return (; x, u, p, steps=most, ok=false)
 end

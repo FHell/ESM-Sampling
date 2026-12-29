@@ -618,7 +618,19 @@ The same numbers for 3 744, 15 000, 60 000 and 120 000 limits (6 or 24 nodes, 48
 | $\boldsymbol{\eta=0.3}$ | **25, 2 860, 229** | **12, 438, 39** |
 | $\eta=1$ | not within 40 | 35, 355, 44 |
 
-So one $\eta$ serves the daily and the 3-hour system, and where the old end worked the new one halves the iterations. A later way of the same 3-hour system arrived with 0.05, too (12 steps, 1 660 iterations, 144 s): the old end fails sometimes, not always. *Small so far: one way per size, no hourly system.*
+So one $\eta$ serves the daily and the 3-hour system, and where the old end worked the new one halves the iterations.
+
+**The first way at 3-hour steps is a hard one.** It leaves the start of the test, the near-optimal capacities of the optimiser. Once two ways away from there, the next three arrive with the old end, too: 12, 9 and 9 steps, **10.0 on average, 1 240 iterations, 107 s, against 95 steps, 5 820 iterations, 730 s of today's way** (`check_warm_way.sbatch` 24). *So the typical way at 3-hour steps costs a seventh of today's, and the stopping rule is the insurance for hard ones.*
+
+**The way can end earlier.** The prices are settled long before every limit agrees with its distance to 1 % (`sums=1`; error of the price sums in widths, root mean square over the capacities, largest):
+
+| | first step with all of $x$ inside | error there | steps to the full end |
+|---|---|---|---|
+| 1 730 daily, $\eta=0.3$ | 8 | 0.001, 0.09 | 12 |
+| 256 × 3 h, first way, $\eta=0.3$ | 16 | 0.007, 0.07 | 25 |
+| 40 daily | 2 | 0.42, 6 (step 3: 0.11, 1.7; step 4: 0.008, 0.1) | 5 |
+
+At 40 nodes being inside is not enough. So the end has two conditions: $x$ inside all limits, and the price sums changed in the last step by less than 0.02 widths (root mean square; 0.2 for every single capacity). At 40 nodes daily, six ways in a row: 3.8 steps in place of 4.5, 26 iterations in place of 32, prices off by at most 0.001 widths. *Larger systems are running (`row=`, 30 to 33). Predictions (18:02):* a fifth to a third fewer steps at each of them (65 %), 35 to 60 % fewer iterations on the full grid (60 %), prices off by less than 0.02 widths everywhere (80 %), and every way of the row arrives (75 %). Tighter solves for the last steps only ($\eta=0.1$ once all $|u/s-1|<1$) save a step or two and cost more iterations: no gain.
 
 *Inexact solves (Corollary 124)* on a ring with 2 500 limits, from centres at a tenth, a hundredth, a thousandth of the costs: what a solve adds is 0.02 to 0.41 of its bound, in every step. Ended at a share of the gain it arrives even with $\eta=1$ (10, 11, 17 steps); ended at a share of the step it runs away with $\eta=1$. With 0.3 both arrive (5, 7, 13 steps against 6, 7, 16). No limit goes over ten distances there, so the ring does not show the failure of the 3-hour steps.
 
@@ -668,7 +680,7 @@ One to three rounds per seed are shortened. *The prices are where they belong si
 Predictions of 15:41 for $M=0.3$: "halves the error of wind and solar in rounds 1 to 6" (60 %) wrong; "the round from which all kinds are settled falls by less than a third" (65 %) right, it grows.
 
 ## 27.16 Rounds in every tenth step: does the shared coin heat the sums?
-*29 December 2026, 17:57. The implementing session built X58 and stopped after a pilot (256 nodes daily, 200 steps, $p=1/10$): along the mean residual of each kind the squared velocity was 3 to 7, not 1. `scripts/check_coin_heat.py`, `check_centre_sums.py`, `check_rounds_schedule.py`; seconds each.*
+*29 December 2026, 17:55. The implementing session built X58 and stopped after a pilot (256 nodes daily, 200 steps, $p=1/10$): along the mean residual of each kind the squared velocity was 3 to 7, not 1. `scripts/check_coin_heat.py`, `check_centre_sums.py`, `check_rounds_schedule.py`; seconds each.*
 
 **The worry is right in principle.** In a step with rounds *all* capacities get their correction $e_j/p$ at once, $e$ being what the prediction misses. This adds $\frac{\epsilon}{2\gamma}\frac{1-p}{p}\,E[(u\cdot e)^2]$ to the squared velocity along a unit direction $u$, for $p=1/10$, $\epsilon=0.15$, $\gamma=\frac12$: 1.35 $E[(u\cdot e)^2]$. §27.12 looked at single capacities and the stiff direction only, not at sums. That was a gap.
 

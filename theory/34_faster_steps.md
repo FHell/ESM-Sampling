@@ -15,7 +15,7 @@
 |---|---|---|---|---|
 | itself at daily steps, the seconds of the card × 24 | 6 | 35 | 80 | 7 500 |
 | 40 nodes hourly | 10, 880 | 75 | 120 | 5 000 |
-| 256 nodes at 3-hour steps, a later way | 12, 1 660 | 115 | 160 | 3 800 |
+| 256 nodes at 3-hour steps, the mean of three later ways | 10, 1 240 | 90 | 135 | 4 500 |
 | the same, the hardest way so far, solves by Corollary 124 | 25, 2 860 | 215 | 260 | 2 300 |
 
 So 80 to 260 s a step and 2 300 to 7 500 steps a week; still 2 to 6 times today's.
