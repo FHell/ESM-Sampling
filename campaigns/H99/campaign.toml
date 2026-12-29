@@ -1,0 +1,8 @@
+# Campaign H99 (docs/campaigns.md, row H99; docs/system/hpc.md)
+id = "H99"
+question = "Control of X52: the correlation times of the scores at 40 nodes hourly with the setting of the full grid (no skipped level limits, alpha = 0.93, k by the same rule)."
+design = "40 nodes x 8 760 hours, k = 42, two starts made anew on the card, 2 500 rounds, a state every 2 rounds, as H88/H93/H95 otherwise."
+rules = "theory/NEXT_EXPERIMENTS.md, X52, point 2: the full grid's 90 % quantile at most 1.5 times this one: compatible with logarithmic growth; above 2.5 times: fails."
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H99"
+submit = "In the pinned code: starts.sbatch (array 1-2), chains.sbatch (array 1-2), judge.sbatch, each after the one before."
+estimates = "10 min per start, 20 min per chain, 12 min for the judging."
