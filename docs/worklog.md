@@ -44,6 +44,7 @@ concrete next steps. Update it at the end of every work session.
 - **H90: the full grid (1 730 nodes) mixes at 3-hour steps at fixed weather and capacities, 24.8 ± 0.4 rounds for the slowest tenth, no more than with daily steps** (gpu_sampler.md).
 - **G5: the capacity steps run on the GPU**, 3.7 s a step at 256 nodes daily instead of 57 s on 32 cores (gpu_sampler.md); merged from branch g5.
 - X56: capacity steps 1.5 times as long hold at 256 nodes daily with H86's widths (300 steps), twice as long do not.
+- To do at the end of H102: the spread of the gas sum over all judged steps against 29 to 40 (sum of capacity over w; gpu_sampler.md, X53); the hydrogen sum beside that of the next full-grid run (H107).
 - To do before the hourly grid: relax 8 or 10 in the steps with rounds in place of a larger share (three quarters of the squared hydrogen residual are the noise of the five rounds).
 - H105: the hydrogen shift of X58 is only in part calm 9 (0.05 of 0.12 spreads); the full grid starts with `share=0.2`.
 - X60: a thicker wall at zero for wide capacities (`wall=0.25`, H106): less heat, same sums, no fewer steps; used from the next full-grid run on. To do, optional: X61, widths once from the first 300 steps.
