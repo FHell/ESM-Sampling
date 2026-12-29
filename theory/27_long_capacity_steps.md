@@ -723,3 +723,37 @@ $\delta$ as a force and $z$ in widths, means over all earlier steps with rounds.
 **Other schedules are no better.** Rounds in exactly every $n$-th step, or in one drawn step of every $n$, are quieter than the coin only where a direction is slow, $\omega n\epsilon\ll\pi$. At $\omega n\epsilon\approx\pi$ the fixed schedule resonates, and the full grid has directions with $\omega\approx6$ in units of the widths: every fifth step at $\omega^2=18$ is six times too wide where the coin is 1.14. The coin has no such place, so it stays.
 
 **A guard by the largest eigenvalue of the last 20 residuals cannot work:** 20 vectors in 1 344 dimensions have a largest eigenvalue of at least their mean square length over 20, 0.6 for the constant, whatever the true matrix.
+
+### 27.17 The wall at zero is too thin for wide capacities (29 December 2026, 20:14)
+
+**Seen** in H102 (1 730 nodes daily, $\epsilon=0.15$, steps 101 to about 220, both starts; `scripts/check_wall_heat.jl`): the mean squared velocity is right for the kinds (0.97 to 1.07), but single onshore wind and solar capacities reach 4 to 8.5. All that matters is the width of a capacity over the thickness of its wall, /w$ (the recipe caps it at 25):
+
+| $\epsilon D/w$ | 0.1–0.3 | 0.3–1 | 1–2 | 2–4 |
+|---|---|---|---|---|
+| capacities (of 8 688) | 3 960 | 3 372 | 813 | 535 |
+| squared velocity, start 1 / start 2 | 0.99 / 0.99 | 1.01 / 1.01 | 1.03 / 1.04 | **1.14 / 1.11** |
+| share with $\lvert v\rvert>4$ (normal: 0.6e-4) | 0.7e-4 / 0.6e-4 | 0.7e-4 / 0.9e-4 | 2.5e-4 / 1.6e-4 | **23e-4 / 21e-4** |
+
+At 256 nodes (H101, 1 300 steps) the last class has 1.01 and 3e-4.
+
+**Why.** In $z=\kappa+w\log(1-e^{-\kappa/w})$ the wall is a slope of $1/w$ over the stretch from $z=0$ down to the floor of 0.1 MW, 79 MW for the worst solar plant. Its step is 300 MW. So it crosses the whole slope in one step without being slowed, turns round at the floor, and is then pushed outwards by the slope (kick $\epsilon D/w=3.75$): every bounce heats. The prices have no part in it (their kicks on wind and solar are 0.13 rms).
+
+**Remedy: the thickness in the coordinate is free.** For every $W>0$, $z=\kappa+W\log(1-e^{-\kappa/W})$ with the force $g f+(1-g)/W$, $g=1-e^{-\kappa/W}$, has the same law of $\kappa$; $w$ was a choice of scale, not part of the target. Take
+$$W_i=\max(w_i,\ D_i/4),$$
+the widths $D$ as they are. No kick of a wall is then larger than $4\epsilon=0.6$. No unit type is named, nothing is learned.
+
+**Check on one capacity** (`scripts/check_wall_thickness.py`: the same integrator, exact law by quadrature; noise 0.003, flat laws up to 0.008; times in steps, of $\kappa$):
+
+| law, $D/w=25$ | wall | squared velocity | mean off, spreads | spread off | time |
+|---|---|---|---|---|---|
+| bell of width $D$ centred at zero | $w$ | 1.38 | **+0.18** | **+28 %** | 25 |
+| | $D/8$ | 0.98 | +0.002 | +0.1 % | 8.5 |
+| | $D/4$ | 0.99 | +0.002 | +0.1 % | **3.5** |
+| bell centred at 1.5 $D$ | $w$ | 1.05 | +0.017 | +2 % | 5.8 |
+| | $D/4$ | 1.00 | 0.000 | +0.2 % | 4.8 |
+| flat up to 3.7 $D$ | $w$ | 1.12 | +0.018 | −0.4 % | 22 |
+| | $D/4$ | 1.00 | 0.000 | −0.1 % | 19 |
+
+At $D/w=10$ the old wall is right to the noise, but takes 11 steps in place of 3.6 in the first law: above the thin wall the coordinate has a long tail below zero, in which a capacity at zero wanders about.
+
+**What it is worth** (H101, 256 nodes, both starts, `scripts/check_wall_times.jl`): the 31 % of the capacities with $D/w>4$ are 70 % of the slowest tenth. With times like those of the others the 90 % quantile of the times of $\log\kappa$ would be 12.8 in place of 16.2 steps. *Limits:* one capacity alone; the stiff direction and the widths were learned with the old wall and are kept.

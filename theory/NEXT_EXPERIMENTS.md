@@ -1560,6 +1560,19 @@ The control must hold itself, else nothing is judged. *If 0.15 holds* it is conf
 
 Better than at 256 nodes against the run's own spreads (82 %), and my prediction (30 %) was too gloomy. The stiff part does grow (125 eigenvalues above 4), but the widths of most capacities are set by the capacity itself and the bound at zero; only the diagonal of a third of the capacities comes out wrong, where it does not matter. **So on the full grid at hourly steps the widths cost some 40 minutes on the card, not a day.** At hourly steps the matrix itself is not known, so there $\epsilon$ starts at 0.1.
 
+### X60. A thicker wall at zero for wide capacities
+
+*29 December 2026, 20:14, before any run with it. Reason, table and single-capacity check: [27 §27.17](27_long_capacity_steps.md).* Capacities whose width $D$ is many times the thickness $w$ of their wall at zero are heated at every bounce. The thickness in the coordinate is free, the target does not change.
+
+**Change:** after the widths are set, $W_i=\max(w_i,D_i/4)$ takes the place of $w_i$ in the coordinate, its inverse, the force on it, the bounds and in X58's correction ($g$ and the slope's $z$). Widths, stiff direction and everything else stay. State and velocities go over as they are ($\kappa$ and $v$).
+**Check first:** the force on the coordinate against differences of the potential at a few capacities, $W=w$ giving the old step bit by bit.
+**Runs:** 256 nodes daily, 2 × 1 500 steps with rounds in every tenth step from the starts of H104's share arm, seeds 505 and 606 (about 15 minutes each).
+**Taken if** (steps 201 on, against the share arm of H104): the six points of H86 hold; the sums of all kinds within 2.8 errors of the difference or 0.1 spreads; the capacities with $\epsilon D/w>2$ have a mean squared velocity of at most 1.03.
+**Predictions:** taken (90 %). Share of $\lvert v\rvert>4$ in that class below 1.2e-4 (3e-4 in H101). 90 % quantile of the times of $\log\kappa$ 13 steps (11.5 to 14.5) in place of 16. Sums of the kinds unchanged within the errors.
+
+**For H102, which runs with the old wall** (looked at up to step 225 of the first and 212 of the second start, velocities and forces only): it goes on unchanged as the run with rounds in every step. *Prediction:* point 5 (mean squared velocity of every capacity at most 3) fails by one to five capacities, all onshore wind or solar with $D/w>10$ (60 %); this then speaks of the wall, not of the mixing. The other points are not affected.
+**Next run on the full grid at daily steps:** rounds in every tenth step (share as H105 decides) and the thick wall, 2 × 1 500 steps. *Estimate:* 6 to 10 s a step in place of 40, so 3 to 4 hours in place of 17.
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
