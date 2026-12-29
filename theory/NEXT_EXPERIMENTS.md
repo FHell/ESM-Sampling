@@ -1571,6 +1571,7 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 **Predictions:** taken (90 %). Share of $\lvert v\rvert>4$ in that class below 1.2e-4 (3e-4 in H101). 90 % quantile of the times of $\log\kappa$ 13 steps (11.5 to 14.5) in place of 16. Sums of the kinds unchanged within the errors.
 
 **For H102, which runs with the old wall** (looked at up to step 225 of the first and 212 of the second start, velocities and forces only): it goes on unchanged as the run with rounds in every step. *Prediction:* point 5 (mean squared velocity of every capacity at most 3) fails by one to five capacities, all onshore wind or solar with $D/w>10$ (60 %); this then speaks of the wall, not of the mixing. The other points are not affected.
+**A side question:** in H102 16 of 391 ways to the new centre took more than 20 s and together 26 % of the time of all ways (median 4.5 and 3.5 s; `scripts/check_way_moves.jl`). The seconds go with the largest single move (rank correlation 0.48 and 0.61), and in the six slowest of each run that is always a solar plant with $D/w>20$. Whether the thick wall makes them rarer is open: it stops the heating, not the wide steps. With rounds in every tenth step this decides part of the time.
 **Next run on the full grid at daily steps:** rounds in every tenth step (share as H105 decides) and the thick wall, 2 × 1 500 steps. *Estimate:* 6 to 10 s a step in place of 40, so 3 to 4 hours in place of 17.
 
 ## 4. Order
