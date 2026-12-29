@@ -407,6 +407,16 @@ Limits: 1.05 for all, 1.15 per group, no single one above 4. What fails are sing
 
 **H101: the full run with eps 0.15** (2026-12-29; two starts, 1 500 steps each, widths and direction of the chain's own form with no width above 25 w, calm 9; `campaigns/H101/`). All six points of H86 hold: squared velocity 0.996 and 0.989, largest of a single unit 2.0; 90 % quantile of the times of log capacity 17.5 and 16.2 steps (52 allowed), median 7.2; single capacities 0.6 % beyond 3 errors. Two points are close to their limits: the hydrogen sums of the two starts differ by 0.08 of 3.7 GW, 3.9 errors (4 allowed); with errors from block means of 50 steps, which later judgements use, 2.8, and gas prices are 1.7 and 1.5 % of the capital cost too high (2 allowed; the sum of gas shifts by 0.14 of its spread). H86 shows the same sign and size, but H86 and H101 used the same seed per start (E68 101, big 202) and the noise of a step depends on seed and step alone: start and seed are not told apart. X58 therefore runs with the seeds swapped. A step takes 2.6 to 2.7 s, a run some 70 minutes and 5 GB.
 
+**X57: the short way to the new centre** (E91, 2026-12-29; `short_way!` in `src/capacity.jl`, theory/27 par. 27.13; `scripts/short_way.jl`, `curve_side.jl`, `test/short_way.jl`; files in `runs/G5/x57`). Full Newton steps along the curves distance x price = 1 of the limits, one solve a step. If it does not arrive the old ("long") way follows from the last centre, counted by reason.
+
+| daily | long way (`correctors=4`, `stop` 0.1) | short way | largest difference of a kind's price sum, in spreads |
+|---|---|---|---|
+| 40 nodes | 0.448 s, 19 steps | 0.046 s, 3.8 | 0.002 |
+| 256 | 1.80 s, 37 | 0.33 s, 9.4 | 0.008 |
+| 1 730 | 17.6 s, 70.5 | 1.45 s, 6.0 | 0.001 |
+
+Fallbacks: none in 2 x 200 steps at 256 nodes with `patience=30` (give up if the balance was never below 0.5 in so many steps); with 15 steps 3 of 400, all needless; none of 24 at 1 730. A step at 256 nodes takes 1.1 s instead of 2.6. The rule (theory/NEXT_EXPERIMENTS.md) holds in all three points. *Use* `way=short patience=30`; the defaults of the script are still the long way. Not for 3-hour steps yet: there the CPU's version arrives only with solves to 0.01 (theory session), not tried on the card.
+
 **X53, preparation: the full grid daily with moving capacities** (2026-12-29; files in `runs/G5/start1730`, `runs/G5/curvature`, `runs/G5/time1730`, `runs/G5/k1730`). 1 730 nodes x 365 days, 8 688 capacities.
 - *Starts:* the CPU's `capacity_steps.jl START 0` finds no first centre in 80 steps here; `prepare_first.jl` and `first_centre.jl` find it on the card.
 - *Curvature* of the chain's own form (without burning) from 8 688 solves to 1e-8 (1e-4 is not enough); from it the widths, up to 25 w, and one slow direction, the sum of gas (theory session).

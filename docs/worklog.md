@@ -44,6 +44,7 @@ concrete next steps. Update it at the end of every work session.
 - **H90: the full grid (1 730 nodes) mixes at 3-hour steps at fixed weather and capacities, 24.8 ± 0.4 rounds for the slowest tenth, no more than with daily steps** (gpu_sampler.md).
 - **G5: the capacity steps run on the GPU**, 3.7 s a step at 256 nodes daily instead of 57 s on 32 cores (gpu_sampler.md); merged from branch g5.
 - X56: capacity steps 1.5 times as long hold at 256 nodes daily with H86's widths (300 steps), twice as long do not.
+- X57: the short way to the new centre on the GPU, 6 steps and 1.5 s instead of 70 and 17.6 s on the full grid daily; in H102 (X53, full grid daily with moving capacities, running).
 - H101: eps 0.15 with the chain's own widths up to 25 w passes the six points at 256 nodes daily; default from now on.
 - X53 prepared (starts, curvature, timing at 1 730 nodes daily); held back because the prices need more than 15 discarded rounds there (`quiet_calm.jl`).
 - X54: 6 discarded rounds are enough after a capacity step at 256 nodes daily, not 20; alpha = 0 at first or alpha 0.93 do not help. H100: third search for start B far enough (19.7), chain B running.
