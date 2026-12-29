@@ -598,6 +598,8 @@ For $\delta_a\ge0$: $z^+-z=\alpha\delta z$ and $\frac1{z^+}-\frac1z=\frac1z\big(
 
 $\hat V$ is what the step removes: if every limit just arrives, $z_a=(1+\delta_a)^{\mp1}$ and $\hat V=V$. *So this is the reason for the failure at 3-hour steps:* a jump of $J$ distances enters $|\delta|_g^2$ with $J^2$, but $V$ with $J$ only. With a few jumps of 100 distances leading the sum, a share of 0.05 of the step is several times all there is to gain. Without long jumps both rules are the same. All three sums are at hand in every iteration (the change of the distances comes along at one more vector operation, and the sums are taken every fifth). `solve_even` in `scripts/curve.jl`, $\eta$ is the only number, no size and no unit type in it.
 
+**A guard for full steps** *(29 December, 21:47).* Full steps may raise $V$ when many limits stop short of their goal. $\hat V$ shows it one step later: where it has risen, this step is shortened to $\alpha=\max(\frac14,\hat V_{\rm old}/\hat V)$, which by the theorem weighs the error with $\alpha$ twice and the gain once. No proof that this arrives, as $\hat V$ is not $V$ and nothing is taken back. On the five hardest ways of the full grid at daily steps: 13 400 iterations in place of 17 400, all there (NEXT_EXPERIMENTS X60; `guard` in `scripts/curve.jl`).
+
 **Tests.** The identity holds to all 7 digits printed for distances off by random factors $e^{0.05}$ to $e^2$, $\alpha=1$ and $\frac12$. Steps on the ring with exact solves:
 
 | | full steps | $\alpha=0.7$ | 0.5 |
@@ -756,4 +758,4 @@ the widths $D$ as they are. No kick of a wall is then larger than $4\epsilon=0.6
 
 At $D/w=10$ the old wall is right to the noise, but takes 11 steps in place of 3.6 in the first law: above the thin wall the coordinate has a long tail below zero, in which a capacity at zero wanders about.
 
-**What it is worth** (H101, 256 nodes, both starts, `scripts/check_wall_times.jl`): the 31 % of the capacities with $D/w>4$ are 70 % of the slowest tenth. With times like those of the others the 90 % quantile of the times of $\log\kappa$ would be 12.8 in place of 16.2 steps. *Limits:* one capacity alone; the stiff direction and the widths were learned with the old wall and are kept.
+**What it is worth** (H101, 256 nodes, both starts, `scripts/check_wall_times.jl`): the 31 % of the capacities with $D/w>4$ are 70 % of the slowest tenth. With times like those of the others the 90 % quantile of the times of $\log\kappa$ would be 12.8 in place of 16.2 steps. *Not so (H106, 22:15):* 16.2 and 16.1 with the thick wall. They are slow because their widths are too small for their spread (X61), not because of the wall. The heat did go: 1.021 ± 0.009 in place of 1.053 ± 0.010 in the last class, and the rest is the coin's of X58. *Limits:* one capacity alone; the stiff direction and the widths were learned with the old wall and are kept.
