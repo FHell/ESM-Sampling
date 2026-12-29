@@ -1321,6 +1321,11 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 - **PDLP is fast and what it returns is no plan yet:** balances and limits are missed by up to a GW, and at 256 nodes its own error of 2.9 % stands for 11.7 %. What a repair would cost was not looked at.
 - One limit of this comparison: HiGHS as it comes. No other scaling, no other formulation, one version (1.15.1).
 
+**1 730 nodes daily: HiGHS stalls here too** (job 4183834_11, 75 threads, 29 December, 00:01). After 16 608 s and 45 steps its interior point reports "stagnated": cost $8.816\cdot10^{10}$, **35 % above ours** ($6.526\cdot10^{10}$ in 9 202 s on 32 threads, at most 3.9 % above the optimum), own gap 44 %. With 3 % allowed HiGHS calls that "Optimal" and warns that its own error is 12 %. *Prediction (4), not within 80 000 s or out of memory (55 %):* 3 % were not reached, as said, but for another reason: neither time nor memory (46 GB), it stops by itself. **40 hourly with the usual tolerance** (4183833_7): the fallback got no further in 15 000 s either, $7.520\cdot10^{10}$, 9 % dearer than ours. **256 × 3 h** (4183834_10) still runs: after 23 010 s, 6.8 times our time, gap 34 %, cost $8.55\cdot10^{10}$ against our $6.947\cdot10^{10}$; "more than 5 times ours or not at all" is right already.
+
+- By the reading fixed beforehand this is **the strong form at two sizes: with 3 % allowed it fails where we arrive.** As HiGHS comes.
+- **One more try, for fairness** (29 December, 01:53, before the runs): at the top of every log HiGHS itself advises another scaling (`user_bound_scale` −3 at 40 and 256 nodes, −1 at 1 730). Tasks 12 and 13: 40 hourly and 1 730 daily with that, all else the same. *Predictions:* a gap of 3 % is reached at 40 hourly (30 %), at 1 730 daily (25 %).
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
