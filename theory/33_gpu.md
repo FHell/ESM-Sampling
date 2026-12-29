@@ -719,6 +719,20 @@ At round 60 without `thin` the *smallest* direction of all is such a swap to 0.7
 
 *Honest limits:* one state and the centre, two draws; shares are not iterations.
 
+**Outcome (H96, tables of the implementing session's test, 29 December, 06:40): blocks that respect nodes do not help. Predictions (a) and (b) wrong, by far.**
+
+| state of round 60, without `thin` | iterations | seconds of the solve |
+|---|---|---|
+| as today | 160, 165 | 8.0, 8.2 |
+| merged from nodes, at most 16; at most 32 | 400 (unfinished) each | 21, 23 |
+| the same, at most 32, single labels learned anew | 153, 157 | 9.2, 9.6 |
+| today's blocks, single labels learned anew | **153, 154** | **7.6, 7.8** |
+| today's blocks, 64 single labels more, learned here | 130, 133 | 7.0, 7.3 (10 GB more) |
+
+At the centre merging from nodes gives 174 and 178 instead of 113 and 121 (less than 7 % predicted: wrong), at 40 nodes 123 and 134 instead of 77 and 84. The swaps inside nodes are gone, as predicted, and others are there instead. *My mistake:* I counted what the blocks cut and not what they would have to give up. A block holds 16 stores; filling it with all stores of its nodes (hydrogen among them, which never swaps) pushes out the neighbours it was made for. The smallest direction being such a swap says where the last iterations go, not that another partition does better.
+
+*What is left of 33.21:* `thin` costs iterations and is dropped; labels of single stores age within some tens of rounds; today's blocks are as good as those tried. In the trial (H98) the iterations stand at about 255 from round 150 on. **So no further work on blocks before the long chains:** at 17 to 19 s a round 2 500 rounds take 12 to 13 hours on one card.
+
 **A long chain without `thin`: agreed.** At hourly steps on the card it saves 30 % of the solve, needs no rule about stores, and the scores relax 1.16 times faster per round (H71 against H72). The price are the hydrogen levels, 5 to 6 times slower: the second goal, to be reported.
 
 ## 33.22 The first rounds on the full grid: every other one refused

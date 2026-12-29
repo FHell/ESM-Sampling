@@ -412,3 +412,16 @@ Times of $\log\kappa$ at friction 0.5, $\epsilon=0.1$: typical 10, 90 % 34, larg
 - *Growth of the frequencies* at equal $k/\beta_\kappa$, ranks 1, 2, 3, 10: 18.9, 3.6, 3.4, 2.0 at 40 nodes, 45.4, 12.1, 10.8, 4.0 at 256. By (i) one direction will not carry 1 730 nodes at $\epsilon=0.1$ if this goes on; whether several do is open because of (ii).
 
 *Predictions for the real run H86* (256 nodes, these widths, $\epsilon=0.1$; sent before its data, committed there as 3ba3ac2): no capacity above 3 in squared velocity (85 %); mean 0.95 to 1.05 (80 %); 90 % quantile of the times 15 to 40 steps (70 %); widths within a factor 2 of the run's spreads for at least 90 % of the capacities (75 %); wind on land, median ratio 0.7 to 1.4 (75 %); all six points of the rule (60 %). H85 (capped widths) was stopped at step 103, nothing judged: its predictions above are void; its five hot units show that the first of them would have failed.
+
+**Outcome (H86, judged by the implementing session, 29 December, 06:40): all six points hold. At a fixed weather year the capacities mix at 256 nodes, in no more steps than at 40.** Two starts (near-optimal and 1.5 times that), steps 201 to 1 500, 1 344 capacities; [../docs/barrier_test.md](../docs/barrier_test.md), section on H86.
+
+| | predicted | H86, two starts | 40 nodes (H67) |
+|---|---|---|---|
+| squared velocity, mean | 0.95 to 1.05 | 0.995, 0.997 | |
+| largest of one capacity | below 3 | 1.71 | |
+| 90 % quantile of the times, steps | 15 to 40 (model law 19) | 27.9, 26.6 | 39 |
+| median time | (model law 9) | 11.6, 11.5 | 12 |
+| widths over the run's spreads, medians per kind | wind on land 0.7 to 1.4 | 0.84 to 1.05 | |
+| starts beyond 3 errors | | 0.82 %, largest 3.8 | |
+
+All predictions right as far as reported. **So widths and the one stiff direction can be had from the solver's centre alone, without a learning run, on a new grid.** The model law is too fast by a factor of 1.3 to 1.5. The slowest sum is gas, 94 steps in one start and 11 in the other: with 1 300 steps such a time is hardly measured. *Not shown:* finer steps than daily, 1 730 nodes; there one direction will probably not be enough at $\epsilon=0.1$ (frequencies above).
