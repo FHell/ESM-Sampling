@@ -857,6 +857,8 @@ The solver compares that with the energy a level has by itself, $\Lambda_s$ (its
 $$\frac pd\ \ge\ \max\Big(10^{-9},\ g\,\varepsilon\sqrt{d/\tau}\Big),\qquad \tau=\tfrac1{100}\min_s\overline{\Lambda_s}\ \text{(mean over the year)},\quad g=\max|\text{change of a limit per unit of level}|.$$
 Below it, weights of limits with several coordinates are capped as in 31.17 and brought back exactly, so the energies stay right. No unit types; reads $\rho$ and fixed data only, so the law stays.
 
+*Added 2026-12-29:* with skipped level limits (`thin`) this $\tau$ is next to nothing and caps far too much. The energy of the stores' own power limits is the better yardstick (33 §33.17, Lemma 121).
+
 **Six kept rounds** (1 730 nodes, daily; the same state, variables and noise both ways):
 
 | round | $10^{-9}$: iterations, log factor | by weight: iterations, log factor |

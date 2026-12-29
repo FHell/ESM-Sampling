@@ -544,3 +544,54 @@ $$\mathbb E_L\big\|\mathrm{Law}(X_t\,|\,L)-\pi\big\|_{TV}\le\beta(K):=\int\pi(dx
 **New labels have to be added, not exchanged.** Tried by the implementing session at 1 730 × 3 h: the best 128 of a new learning in place of the old 128 had all 10 rounds refused and 12 solves unfinished; 32 more on top of them helped. *Why, as I read it:* the learning looks at the slow directions that are left over *with* the present labels in the solver. Stores that the old labels take care of are not slow any more, so they do not come up in the new list. A list from scratch would have to be learned without own labels, where the solves do not finish. So the number grows with each learning, and the memory of the coarse chain with its square; one more reason to learn once.
 
 **Recommendation:** learn once, at a preset round in the middle of the burn-in (150 of 300), add to the labels of the search, then keep.
+
+## 33.17 Why hourly steps cap a hundred limits each: the yardstick was the wrong one
+*29 December, 01:43.* *The fault* (implementing session, H91): 20 of 60 hourly rounds at 1 730 nodes, then out of memory. Some 116 capped limits per step where the runs at 3 hours have 7, and the card keeps one number per store for each.
+
+**The cause is the rule of 31 §31.20, mine.** A limit is capped where a pivot $p$ falls below $g\varepsilon\sqrt{d/\tau}$ of its diagonal $d$, with $\tau$ = 1 % of the softest store's own *level* energy, mean over the year. The hourly run skips level limits that others imply (`thin`, 26). A large reservoir then keeps one or two in the whole year, so the mean falls by a factor of some $T$. Estimate for the largest reservoir ($1.07\cdot10^6$ MWh, level in the middle, `digits=0.1`):
+
+| | threshold over $\sqrt d$ | above $10^{-9}$ for rooms below |
+|---|---|---|
+| 3 h, every level limit has a variable (H90) | $4\cdot10^{-12}$ | 0.03 MW |
+| hourly, every one | $1.3\cdot10^{-11}$ | 0.08 MW |
+| hourly, `thin` (H91) | $9\cdot10^{-10}$ | 8 MW |
+
+So a factor of 3 comes from the finer steps and 70 from `thin`. *Not* a single odd store, but the large reservoirs as such.
+
+**The right yardstick.** An error of the step's answer costs nothing as long as no level changes over the step: the products are formed from $\Delta=e_t-e_{t+1}$, and the chains carry their row sums. So it has to be measured against the energy that a *change* costs, not a level.
+
+**Lemma 121.** *Let the step have the energy $Q(y,\Delta)=\sum_aw_a(A_a\cdot y+G_a\cdot\Delta)^2$, $F$ its minimum over the dispatch $y$, and $f_q=\sum w_aG_{aq}^2$ over the limits that contain no dispatch and no store but $q$ (its largest charge and release). Then $F\succeq\mathrm{diag}(f)$. If the computed answer to a unit of change is off by $g\varepsilon d/p$ in the coordinate of a pivot, that adds the energy $g^2\varepsilon^2d^3/p^2$, and this is at most $\theta\,\Delta^\top F\Delta$ if*
+$$\frac pd\ge g\,\varepsilon\sqrt{d/\tau},\qquad\tau=\theta\min_{q,t}f_q(t).$$
+
+*Proof.* Leave out all other limits; every term is at least 0. At the minimum the energy is a parabola in the error of $y$, with $d$ as its curvature along that coordinate. $\square$ (Per pivot; for many bad pivots at once it is an estimate.)
+
+$f_q$ is at least about $k$ over the square of the store's power, so it knows neither the size of a reservoir nor the length of the year, and `thin` never skips these limits. No rule names a kind of store.
+
+**Test at 40 nodes hourly** (`scripts/check_threshold_thin.jl`, state of H88 A, `thin=6`; the same variables and noise for every way; two rounds):
+
+| $\tau$ from | `digits` | threshold over $\sqrt d$ | capped limits | iterations | log factor |
+|---|---|---|---|---|---|
+| levels (as built) | 1 | 5 to $9\cdot10^{-9}$ | 10 771; 8 510 | 89; 79 | −0.018; 0.008 |
+| levels | 0.1 | 5 to $9\cdot10^{-10}$ | 3 713; 3 001 | 89; 79 | −0.019; 0.007 |
+| **own power limits** | 1 | $4\cdot10^{-12}$ | **436; 425** | 89; 79 | −0.020; 0.006 |
+| own power limits | 0.1 | $4\cdot10^{-13}$ | 227; 225 | 89; 79 | −0.019; 0.016 |
+| the floor $10^{-9}$ alone | – | 0 | 207; 209 | 89; 79 | −0.019; 0.018 |
+
+7 to 25 times fewer, and the solver does not notice. *But here the floor alone does as well, so this state cannot show that the new rule still protects.*
+
+**The control that decides:** the kept rounds at 1 730 nodes daily for which the rule by weight was made, and which the floor alone does not solve (31 §31.20: X38 round 79, X36 rounds 7, 8, 38). *Predictions, before the data (01:43):* the new yardstick with `digits=1` solves all four, log factor below 0.1 in size (75 %), with 0.1 as well (60 %); the floor alone fails on round 79 (85 %) and on at least one more (70 %).
+
+**Outcome, 01:52** (job 4185994, 16 cores; the solver as it is today, `thin` off, the same variables and noise for every way). Iterations / capped limits; **bold:** not solved.
+
+| kept round | levels, `digits=1` | levels, 0.1 | own power, 1 | own power, 0.1 | floor alone |
+|---|---|---|---|---|---|
+| X38, 79 | 24 / 4 723 | 28 / 2 160 | 28 / 2 699 | 28 / 2 078 | 46 / 2 114 |
+| X36, 7 | 20 / 6 004 | 24 / 2 322 | 24 / 2 875 | 24 / 2 053 | 157 / 2 039 |
+| X36, 8 | 21 / 5 629 | 25 / 2 387 | 21 / 2 920 | 25 / 2 121 | **broke off, −1 100** / 2 206 |
+| X36, 38 | 22 / 5 229 | 27 / 2 338 | 26 / 2 806 | **400** / 2 190 | **400** / 2 121 |
+| threshold over $\sqrt d$ | $2\cdot10^{-12}$ | $2\cdot10^{-13}$ | $5\cdot10^{-13}$ | $5\cdot10^{-14}$ | 0 |
+
+- *Predictions:* all four solved with `digits=1` right; with 0.1 wrong, round 38 is not; the floor fails on round 79 wrong (46 iterations, today's solver has learned since), on at least one more right (8 and 38).
+- **So the new yardstick protects, but the 1 % of the lemma has little to spare:** a threshold ten times lower loses a round. At 1 730 × 3 h a threshold of $4\cdot10^{-13}$ (`digits=0.01` there) had 8 solves started again in 10 rounds, $4\cdot10^{-12}$ (0.1) none (docs/gpu_sampler.md).
+- **Recommendation: the new yardstick with ten times the threshold,** $\tau=10^{-4}\min f$, about $5\cdot10^{-12}$ at every size and step length here (levels counted in MW times steps, as the code does). At 3 hours that is what runs today; hourly with `thin` it is some 200 times less than what ran out of memory. A higher threshold is always the safe side; it costs memory only.
+- *Expected hourly:* capped limits per step about as at 3 hours, 5 to 20 (70 %). *Not shown:* the hourly full grid itself, and many rounds.
