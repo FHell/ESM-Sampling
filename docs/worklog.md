@@ -33,6 +33,7 @@ concrete next steps. Update it at the end of every work session.
 - E81: new test of the coarse energies (theory/33 §33.14) and `digits=0.1`: a round at 1 730 nodes × 3 h 5.2 instead of 7.9 s, same iterations and decisions.
 - H91: the full grid at hourly steps: problem file, centre on one card in 1 485 s and 56 GB; fewer zones and more own labels: 3.8 s and 20.5 GB per round at 3 h.
 - H91: 60 rounds of the full grid at hourly steps on one H100: 17.9 s per round, 50 GB.
+- H92: capacities corrected by their rents at 40 nodes hourly: one swing, not settled after 6 corrections; not used on the full grid (8591753).
 
 ## 2026-12-27 (login01): hourly steps
 - H71: 40 nodes × 8 760 hours mixes from two starts; 1.28 ± 0.12 times the rounds of daily steps. X39 start A (256 nodes × 3 h, 64 zones) done in 8.4 h without a lost round; start B running.
