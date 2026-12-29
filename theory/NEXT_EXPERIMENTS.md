@@ -1420,6 +1420,19 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 
 *Not shown by a success:* finer steps than daily; a second weather year.
 
+**Settled before the first step (15:20): $m=1$; $\epsilon=0.15$ if H101 passes, else 0.1.** From the curvature of the chain's own form at the first start's centre with its own prices, widths up to $25w$ (`scripts/check_large_law.py`; file `direction_1730_own_w25.jls`, 207 of 8 688 widths at the bound):
+
+| model law, 48 chains, 120 units of time | squared velocity: mean, 99 %, largest | times in steps: median, 90 % |
+|---|---|---|
+| $m=1$, $\epsilon=0.1$ | 0.996, 1.07, 1.11 | 9, 24 |
+| $m=1$, $\epsilon=0.15$ | 0.993, 1.07, 1.19 | 6, 16 |
+| $m=3$ and 8 | the same | the same |
+
+The stiff direction is the sum of gas (91 %, some 110 units): 11.5 in units of the widths, 36 at 256 nodes. The next are at most 6, which is also the noise of the estimate (48 chains for 8 688 capacities). At 256 nodes the model law is hot at 0.15 (gas), the real chain of H101 is not: the model erred on the safe side there.
+*Predictions scored:* one direction not enough: **wrong**. $m$ between 2 and 12: **wrong**. $\epsilon=0.1$ possible: right. *Of the matrix with burning* (27 §27.11): largest eigenvalue 1 133 (600 to 1 300: right), 93 above 4 (70 to 160: right). Own form: 589, 125 above 4. So the stiff part does grow with the grid, but the widths take it up, all but one direction.
+*New prediction, for $\epsilon=0.15$:* 90 % quantile 20 to 35 steps (65 %; the model law was too fast by 1.3 to 1.5 at 256 nodes).
+*Open before the start:* only 61 to 64 % of the rounds after a capacity step are accepted there, though 0.06 refusals a round are expected at $k=39$ of a settled state. Suspected: the reflection at a start from the centre, as in H98. The implementing session tests $\alpha=0$ in the first 3, 6, 10 calm rounds. *My guess:* 3 to 6 of them with $k=43$ give 0.85 to 0.95 (55 %).
+
 ### X54. Fewer rounds between two capacity steps?
 *29 December 2026, 09:53, before any data; rule and measure written anew at 09:55, still before any data and before it was sent (the first version judged percent of the capital cost, which weighs small stores wrongly, 27 §27.8). At 256 nodes daily, after the port's checks.*
 
@@ -1482,6 +1495,8 @@ The control must hold itself, else nothing is judged. *If 0.15 holds* it is conf
 **Question.** At 40 and 256 nodes daily `curve` needs 5 and 8 steps with one solve each, where today's way needs 28 and 65 with two. Does that hold at finer steps and on the full grid, and what does it save on the card?
 **Theory's part** (CPU, standby, `check_warm_way.sbatch` 17 to 19): three ways each at 40 nodes hourly, 256 nodes in 3-hour steps, 1 730 nodes daily, from a centre at near-optimal capacities, by steps as long as those of H67 or H86.
 **Predictions:** all nine arrive (80 %). Steps: 6 to 12 at 40 nodes hourly (60 %), 9 to 18 at 256 × 3 h (60 %), 9 to 18 at 1 730 daily (60 %). At most a quarter of the iterations of today's way at every size (65 %).
+
+**Small addition (15:01, before the runs; `check_warm_way.sbatch` 20 to 22):** solves less accurate, `acc` 0.2 and 0.5 in place of 0.05, and 0.01 for comparison, 256 nodes daily, the same five ways (8 steps, 290 iterations). *Predictions:* 0.2: 8 or 9 steps, a fifth fewer iterations (60 %). 0.5: 9 to 12 steps, no gain in seconds (55 %). 0.01: 8 steps, a fifth more iterations (65 %). **Outcome (15:12):** 0.2: 10.2 steps, 26 % fewer iterations, no gain in seconds (steps wrong). 0.5: 12.4 steps, 153 iterations, no gain (steps just outside). 0.01: 8.4 steps, 43 % more iterations (iterations wrong). 0.05 stays.
 
 **On the card** (implementing session): `curve` as in 27 §27.13, one solve per step, no correctors, aim 1 from the first step, same end test. *If a way has not arrived after 60 steps, or a number is not finite, it goes back to the last centre and takes today's way* (with half ways if that fails, too); counted and reported.
 **Rule, use it as the default if** (a) over 200 capacity steps from the last states of H86 (256 nodes daily, $\epsilon=0.15$) and 20 at 1 730 daily at most one in a hundred falls back; (b) the price sums at the centre differ from those of today's way at the same capacities by at most 0.02 spreads in every kind, on ten ways; (c) seconds of the way at most half of today's with correctors, at both sizes.
