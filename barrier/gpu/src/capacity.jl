@@ -90,6 +90,10 @@ end
 "C.x, u, p to the CPU, or back"
 keep_centre!(L::LongSteps) = (for k in (:x, :u, :p); copyto!(getfield(L.centre, k), getfield(L.C, k)); end; CUDA.synchronize())
 last_centre!(L::LongSteps) = for k in (:x, :u, :p); copyto!(getfield(L.C, k), getfield(L.centre, k)); end
+"the centre y = (; x, u, p), as `keep_centre!` leaves it on the CPU, at the capacities c in place of the last one: the chain's state is lost"
+at_centre!(L::LongSteps, c, y) = (foreach(k -> copyto!(getfield(L.centre, k), getfield(y, k)), (:x, :u, :p)); last_centre!(L); constants!(L, c); L.kap = copy(c); L)
+"the smallest and the largest product distance x price of the last centre, whose weights are 1: how far from the exact centre it stands"
+products(L::LongSteps) = extrema(L.centre.u .* L.centre.p)
 """
 The capacities become c and the centre that of the new polytope, by the steps of `weighted_centre!` (weights 1) from the last centre with its distances and prices. If they do not arrive, half the way first. Returns steps, iterations of their solves, how often the way was halved, solves without their accuracy.
 The chain's arrays are used, so its state is lost.
