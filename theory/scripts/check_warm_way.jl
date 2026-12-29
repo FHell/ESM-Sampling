@@ -5,7 +5,7 @@
 # skip: ways to the capacities so many steps of the record further on.
 # near, state: a problem in finer steps, without a record of its own: from the capacities `near` (near_optimal.jl) and a state there (stage_c.jl) steps of random signs, each as long as the record's for that kind in units of w; start: the same from a record of capacity_steps.jl at its first step (its state, blocks, w).
 # cor: centrality correctors per step of the cooling. keep (review 21, P1): of the preconditioner only the factors of the steps are new in every step, block energies, block chains and coarse chain in every keep-th or after a solve of more than `above` iterations.
-#   julia --project=. -t 4 theory/scripts/check_warm_way.jl DATA.jls RECORD.jls [factor=1] [first=701] [ways=4] [skip=1] [warm=30,300, or no] [stop=0.1] [acc=5e-2] [loose=1.0] [cor=0] [keep=1] [above=40] [few=0,1e-4]       40 nodes daily: about 1 minute
+#   julia --project=. -t 4 theory/scripts/check_warm_way.jl DATA.jls RECORD.jls [factor=1] [first=701] [ways=4] [skip=1] [warm=30,300, or no] [stop=0.1] [acc=5e-2] [loose=1.0] [cor=0] [keep=1] [above=40] [few=0,1e-4] [old=400]       40 nodes daily: about 1 minute
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, Printf, Statistics, LinearAlgebra; const BR = Barrier; BLAS.set_num_threads(1)
 include(joinpath(@__DIR__, "curve.jl"))      # `curve`
 o = Dict(split(z, "="; limit=2) for z in ARGS if occursin("=", z)); a = filter(z -> !occursin("=", z), ARGS); num(k, v) = parse(Float64, get(o, k, v)); int(k, v) = parse(Int, get(o, k, v))
@@ -13,7 +13,7 @@ d = deserialize(a[1]); d = merge(d, (; beta=num("factor", "1") .* d.beta)); q = 
 x0 = (z = S !== nothing ? S.state.x : fine ? deserialize(o["state"]).x : q.state.x; y = similar(z); y[pl0.S.perm] .= z; y); stop = num("stop", "0.1"); L = BR.LongSteps(F, c0, x0; merge(q.set, (; stop, acc=num("acc", "5e-2")))..., w=fine ? median(q.law.w .* [z.cost for z in q.caps]) ./ [z.cost for z in F.caps] : q.law.w, region=S !== nothing ? S.blocks : fine ? deserialize(o["state"]).gauss.cg.chosen.blocks : q.blocks); fine || BR.restore!(L, q.state); S === nothing || BR.restore!(L, S.state)
 if fine      # a way of its own through the capacities
     of_step(j) = BR.place(q.law.w, q.kap[:, j]) ./ q.law.w; far = mean(abs.(of_step(j + 1) .- of_step(j)) for j in 701:20:size(q.kap, 2)-1); by = Dict(k => sqrt(mean(abs2, far[[i for i in eachindex(q.caps) if q.caps[i].carrier == k]])) for k in unique(z.carrier for z in q.caps)); K = copy(L.kap); y = BR.place(L.w, L.kap)
-    for j in 1:int("ways", "4"); y .+= L.w .* [by[z.carrier] for z in F.caps] .* BR.randn(BR.keyed(1, j, 1 << 26, 1), length(y)); global K = hcat(K, clamp.(BR.capacity(L.w, y), L.lo, L.hi)); end; global q = (; kap=K); println("steps in units of w: ", by)
+    for j in 1:int("ways", "4"); y .+= L.w .* [by[z.carrier] for z in F.caps] .* BR.randn(BR.keyed(1, j, 1 << 26, 1), length(y)); global K = hcat(K, clamp.(BR.capacity(L.w, y), L.lo, L.hi)); end; global q = (; kap=K); println("steps in units of w: ", by); flush(stdout)
 end
 const V = L.V; const pl = L.G.C.pl; m = length(L.u); dual = min(0.01, stop)
 const KEEP, ABOVE, AGE, FULL, ALL = int("keep", "1"), int("above", "40"), Ref(0), Ref(0), Ref(0)
@@ -68,11 +68,18 @@ function cool(V, x, s, p; tol, dual, most=200, cor=int("cor", "0"))
     error("not cooled")
 end
 n0 = fine ? 1 : int("first", "701"); warm = get(o, "warm", "30,300") == "no" ? Float64[] : parse.(Float64, split(get(o, "warm", "30,300"), ",")); loose = num("loose", "1.0")
-c = q.kap[:, n0]; t = @elapsed j = BR.jump!(L, c); println(round(t), " s"); @printf("%d limits, start: %d steps\n", m, j.steps); H = Dict{Float64,Any}()
+c = q.kap[:, n0]; t = @elapsed j = BR.jump!(L, c); println(round(t), " s"); @printf("%d limits, start: %d steps\n", m, j.steps); flush(stdout); H = Dict{Float64,Any}()
 for M in warm; empty!(V.its); local y = BR.weighted_centre(V, fill(M, m), L.x, L.u, L.p; tol=0.1, dual=0.05, most=200); H[M] = y; @printf("centre at %g: %d steps, %s\n", M, y.steps, y.ok ? "there" : "not there"); end
 few = parse.(Float64, split(get(o, "few", "0"), ",")); tot = Dict((M, f) => NTuple{3,Int}[] for M in [0.0; warm], f in few)
+# old=N: today's way with a limit of N steps in place of 80 and never halved; `curve` is run before it, and takes over if it does not arrive
+function today!(c)
+    "old" in keys(o) || return BR.jump!(L, c)
+    empty!(V.its); at!(c); w = @elapsed z = curve(V, ones(m), L.x, L.u, L.p; tol=stop, dual, show=true); @printf("   curve first: %d steps, %d iterations, %.1f s, %s\n", z.steps, sum(V.its), w, z.ok ? "there" : "NOT THERE"); flush(stdout); empty!(V.its)
+    y = BR.weighted_centre(V, ones(m), L.x, L.u, L.p; tol=L.stop, dual=min(0.01, L.stop), most=int("old", "400")); y.ok || println("   today's way: not there after $(y.steps) steps"); k_ = y.ok ? y : z; k_.ok || error("neither way arrived")
+    L.x, L.u, L.p, L.kap = k_.x, k_.u, k_.p, copy(c); flush(stdout); return (; y.steps, its=sum(V.its), halved=0)
+end
 for n in n0 .+ int("skip", "1") .* (1:int("ways", "4"))
-    global c1 = q.kap[:, n]; before = (; x=copy(L.x), u=copy(L.u), p=copy(L.p)); t0 = @elapsed (global j = BR.jump!(L, c1)); s0 = sums(L.p, c1); @printf("%d: today %3d steps, %5d iterations, halved %d, %.1f s\n", n, j.steps, j.its, j.halved, t0); at!(c1)
+    global c1 = q.kap[:, n]; before = (; x=copy(L.x), u=copy(L.u), p=copy(L.p)); t0 = @elapsed (global j = today!(c1)); s0 = sums(L.p, c1); @printf("%d: today %3d steps, %5d iterations, halved %d, %.1f s\n", n, j.steps, j.its, j.halved, t0); at!(c1)
     for f in few, M in [0.0; warm]
         CLIP[] = max(f, 0); empty!(V.its); ALL[] = FULL[] = AGE[] = 0; local y, z; first_ = 0
         t = @elapsed if M == 0; z = f == -2 ? curve(V, ones(m), before.x, before.u, before.p; tol=stop, dual, twice=true, show=get(o, "show", "0") == "1") : f < 0 ? curve(V, ones(m), before.x, before.u, before.p; tol=stop, dual, show=get(o, "show", "0") == "1") : straight(V, ones(m), before.x, before.u, before.p; tol=stop, dual)

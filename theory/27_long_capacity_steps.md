@@ -463,7 +463,7 @@ The recipe takes one solve per capacity: 1 344 at 256 nodes, 8 688 on the full g
 
   So the stiff part is not a few Europe-wide sums but about one group per 10 to 20 nodes. *Predictions for the full matrix at 1 730 nodes, before it exists:* largest eigenvalue 600 to 1 300 (65 %); 70 to 160 of them above 4 (65 %); 64 + 160 solves put at least 75 % of the widths within 1.5 of those from all columns: 30 %. If the number does grow like the nodes, few random solves are no way to large grids; right sides that are local, one per kind at nodes far apart, plus a few for the Europe-wide part, would be (their number need not grow). *One direction in the step was still enough at 256 nodes:* the widths take up most of this, so $m$ need not grow as fast.
 
-**So for the full grid at daily steps: all 8 688 columns once.** It is a preemptible job of hours, it gives $m$ and $\epsilon$, and it tells whether 220 solves are still enough there. I doubt it (above). *Done, 15:31: they are enough, my doubt was wrong* (X59: 95 % of the widths within 1.5 of those from all columns, and a chain with them holds $\epsilon=0.15$ in the law of the full matrix).
+**So for the full grid at daily steps: all 8 688 columns once.** It is a preemptible job of hours, it gives $m$ and $\epsilon$, and it tells whether 220 solves are still enough there. I doubt it (above). *Done, 15:29: they are enough, my doubt was wrong* (X59: 95 % of the widths within 1.5 of those from all columns, and a chain with them holds $\epsilon=0.15$ in the law of the full matrix).
 
 ### The curvature of the chain's own form is the better one
 *29 December 2026, 13:28. The implementing session noticed that the recipe takes centre and curvature from the capacity solver's form, in which charge and release of a store are apart (with burning), while the chain samples the form without. No prediction was written before the test.* Its card code makes the full matrix in either form (`barrier/gpu/scripts/curvature.jl`; 14 s at 256 nodes). $H_{jj}$ without over with burning, own bounds taken off, at equal capacities, medians: gas 0.59, batteries 0.69, solar 0.77, hydrogen 0.82, wind on land 0.86.
@@ -554,6 +554,8 @@ End: $|u_a/s_a-1|<0.01$ for all limits, balance within 0.01, as today. *Why this
 | 256 nodes, 100 steps in one | 225 (halved once), 4 400, 104 s | 22 to 48, 420 to 940, 8 to 17 s |
 | **40 nodes hourly**, $\epsilon=0.1$, 3 ways (10.0 M limits) | 66, 131, 2 920, 214 | **9.7, 9.7, 880, 50** |
 FINE
+At 256 nodes in 3-hour steps the first try ended without a result (15:28): *today's* way did not arrive within its 80 steps, even with the way halved five times. The implementing session meets the same limit at 1 730 nodes daily (68 to 80 steps, 2 of 24 over it). Run again with 400 steps allowed and `curve` first.
+
 All ends have the same price sums as today's to four digits. (Seconds on 32 cores, at 40 nodes on 4.)
 
 **Tried beside it.**

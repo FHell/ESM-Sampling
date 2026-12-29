@@ -1517,7 +1517,7 @@ The control must hold itself, else nothing is judged. *If 0.15 holds* it is conf
 1. **Widths of the daily system for the hourly one.** 40 nodes, daily and hourly, each with the curvature at its own centre at the coldness of its runs (`check_capacity_curvature.sbatch` 10 and 50), widths by the model law, in units of $w$, which does not depend on the steps. *Predictions:* within a factor 1.5 for 70 % of the 219 capacities (55 %); the median of every kind within 1.5 (65 %); batteries narrower at hourly steps (60 %).
 2. **Few columns at 1 730 nodes:** 64 + 160 and 64 + 600 in place of 8 688, against the widths used in X53 (`check_large_law.py few=`). *Prediction of 10:01 for 64 + 160:* at least 75 % within 1.5: 30 %. *For 64 + 600:* the same, 60 %.
 
-**Outcome of 2 (15:31): 224 columns are enough.**
+**Outcome of 2 (15:29): 224 columns are enough.**
 | widths from | within 1.5 of those from all columns | within 2 | too wide, too narrow at most | first direction, overlap | in the law of the full matrix at $\epsilon=0.15$: squared velocity 99 %, largest; 90 % of the times |
 |---|---|---|---|---|---|
 | all 8 688 | | | | | 1.07, 1.19; 16 steps |
