@@ -1323,13 +1323,27 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 
 **1 730 nodes daily: HiGHS stalls here too** (job 4183834_11, 75 threads, 29 December, 00:01). After 16 608 s and 45 steps its interior point reports "stagnated": cost $8.816\cdot10^{10}$, **35 % above ours** ($6.526\cdot10^{10}$ in 9 202 s on 32 threads, at most 3.9 % above the optimum), own gap 44 %. With 3 % allowed HiGHS calls that "Optimal" and warns that its own error is 12 %. *Prediction (4), not within 80 000 s or out of memory (55 %):* 3 % were not reached, as said, but for another reason: neither time nor memory (46 GB), it stops by itself. **40 hourly with the usual tolerance** (4183833_7): the fallback got no further in 15 000 s either, $7.520\cdot10^{10}$, 9 % dearer than ours. **256 × 3 h** (4183834_10) still runs: after 23 010 s, 6.8 times our time, gap 34 %, cost $8.55\cdot10^{10}$ against our $6.947\cdot10^{10}$; "more than 5 times ours or not at all" is right already.
 
-- By the reading fixed beforehand this is **the strong form at two sizes: with 3 % allowed it fails where we arrive.** As HiGHS comes.
+- By the reading fixed beforehand this is **the strong form at two sizes: with 3 % allowed it fails where we arrive.** As HiGHS comes. *(Corrected below on 29 December: at 1 730 daily not with the advised scaling.)*
 - **One more try, for fairness** (29 December, 01:53, before the runs): at the top of every log HiGHS itself advises another scaling (`user_bound_scale` −3 at 40 and 256 nodes, −1 at 1 730). Tasks 12 and 13: 40 hourly and 1 730 daily with that, all else the same. *Predictions:* a gap of 3 % is reached at 40 hourly (30 %), at 1 730 daily (25 %).
 - *40 hourly with the advised scaling* (4186011, 02:39): **stalls again**, after 2 699 s at $7.633\cdot10^{10}$, 10.6 % dearer than ours, own error 7 %; back in the old units single limits are missed by up to 3 MW. So the scaling was not the reason. 1 730 daily runs.
 
 **256 × 3 h: HiGHS ends, late and dear** (4183834_10, ended 29 December, 05:06). With 3 % allowed it calls its answer optimal after 34 957 s, **10.3 times our 3 382 s, at $7.417\cdot10^{10}$, 6.8 % dearer than ours** ($6.947\cdot10^{10}$). It never came as low as ours. Its own error of 4.5 % is $(p-d)/(p+d)$, so the gap between its two values is 8.5 %; single dual conditions are missed by up to 3 400. 121 GB. *Prediction (4), more than 5 times ours (65 %): right.*
 
-*1 730 daily with the advised scaling* (4186012_13, still running, looked at 29 December, 06:41): after 16 751 s gap 23 %, cost $7.14\cdot10^{10}$ in the old units, 9.5 % dearer than ours. So it has passed the point where the first run stopped (44 %, 35 % dearer): **here the scaling does help**, and "stalls at 1 730 daily" is true of HiGHS as it comes only.
+**1 730 daily with the scaling HiGHS advises: it gets there, nearly** (4186012_13, ended 29 December, 07:37; recorded 29 December, 08:23). After 20 465 s it stops again by itself ("stagnated"), now at $6.799\cdot10^{10}$, **4.2 % dearer than ours, in 2.2 times our 9 202 s**, on more than twice the threads (75 against 32). The plan is usable: limits kept to $10^{-6}$. Its own error 3.2 % is $(p-d)/(p+d)$, so its two values are 6.1 % apart (13.7 % in the last line of its iterations); single dual conditions are missed by up to 37 %, so its lower bound is not one to rely on. *Prediction, 3 % reached (25 %):* not reached.
+
+**Verdict on X49.**
+
+| | ours | HiGHS, best of what was tried | |
+|---|---|---|---|
+| 40 daily | 54 s, 2.7 % above the optimum | 73 s, 0.1 % above | HiGHS better |
+| 256 daily | 300 to 696 s, 3.0 % above | 2 685 s, 0.2 % above | 4 to 9 times slower, more exact |
+| 40 hourly | 4 384 s | stops at 2 650 s, 9 % dearer than ours; no better with the scaling | does not get there |
+| 256 × 3 h | 3 382 s | 34 957 s, 6.8 % dearer | 10 times slower, dearer |
+| 1 730 daily | 9 202 s | 20 465 s, 4.2 % dearer; without the scaling 35 % dearer | 2.2 times slower, dearer |
+
+- *By the reading fixed beforehand:* HiGHS does not reach 3 % at all sizes within 3 times our seconds, so the advantage is not the larger error alone. **The strong form ("fails where we arrive") holds at 40 hourly only.** At 1 730 daily it held for HiGHS as it comes and falls with one setting changed, and the factor in time does not grow steadily with the grid (1.4, 4 to 9, 2.2). What grows is the trouble with many time steps.
+- *Threads:* ours 32 at the three larger systems, HiGHS 32 at 40 hourly and 75 at the last two. So the factors there are rather kind to HiGHS.
+- *Not tried:* the advised scaling at 256 × 3 h (−3 there), other settings, commercial solvers, our solver at 0.1 %, and nothing at full grid with 3-hour or hourly steps, where ours took a run of its own and HiGHS was not started.
 
 ### X50. A larger k: fewer refusals, fewer rounds?
 *29 December 2026, 02:02, 33 §33.18.* *Question:* does raising $k$ until about 1 % of the draws have a limit below 0 shorten the correlation times by some 20 %, as a model of one direction says?
