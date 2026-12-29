@@ -1512,6 +1512,20 @@ The control must hold itself, else nothing is judged. *If 0.15 holds* it is conf
 **Predictions:** passes 70 %; mean squared velocity 0.98 to 1.03 (75 %); $p$ stays at 1/10 (80 %). If it fails, by gas (60 %).
 **What it is for** (estimates, no such run yet): a step on the full grid at hourly steps falls from 520 s to 50 to 110 s for the way (X57) and 45 s for rounds on average, 95 to 155 s in all, 4 000 to 6 000 steps in a week in place of 1 150.
 
+### X59. Can the widths of the capacity step be taken from a coarser year?
+*29 December 2026, 15:23, before the data.* At daily steps all 8 688 columns of the curvature took the card an hour at most. At hourly steps on the full grid a solve is about 10 s: a day for the matrix alone. Two ways around it, both small tests:
+1. **Widths of the daily system for the hourly one.** 40 nodes, daily and hourly, each with the curvature at its own centre at the coldness of its runs (`check_capacity_curvature.sbatch` 10 and 50), widths by the model law, in units of $w$, which does not depend on the steps. *Predictions:* within a factor 1.5 for 70 % of the 219 capacities (55 %); the median of every kind within 1.5 (65 %); batteries narrower at hourly steps (60 %).
+2. **Few columns at 1 730 nodes:** 64 + 160 and 64 + 600 in place of 8 688, against the widths used in X53 (`check_large_law.py few=`). *Prediction of 10:01 for 64 + 160:* at least 75 % within 1.5: 30 %. *For 64 + 600:* the same, 60 %.
+
+**Outcome of 2 (15:31): 224 columns are enough.**
+| widths from | within 1.5 of those from all columns | within 2 | too wide, too narrow at most | first direction, overlap | in the law of the full matrix at $\epsilon=0.15$: squared velocity 99 %, largest; 90 % of the times |
+|---|---|---|---|---|---|
+| all 8 688 | | | | | 1.07, 1.19; 16 steps |
+| 64 + 600 | 97 % | 100 % | 2.9, 3.7 | 0.91 | not tried |
+| **64 + 160** | **95 %** | 99 % | 7.0 (one solar unit of nearly no capacity), 5.1 | 0.89 | **1.07, 1.24; 19 steps** |
+
+Better than at 256 nodes against the run's own spreads (82 %), and my prediction (30 %) was too gloomy. The stiff part does grow (125 eigenvalues above 4), but the widths of most capacities are set by the capacity itself and the bound at zero; only the diagonal of a third of the capacities comes out wrong, where it does not matter. **So on the full grid at hourly steps the widths cost some 40 minutes on the card, not a day.** At hourly steps the matrix itself is not known, so there $\epsilon$ starts at 0.1.
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
