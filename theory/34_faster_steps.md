@@ -9,7 +9,7 @@
 | **sum** | **520 s** | 360 to 420 s | **95 to 155 s** |
 | steps in a week on one card | 1 150 | 1 450 to 1 650 | 4 000 to 6 000 |
 
-**Corrected 17:20 for the way.** On the card the way now takes 1.45 s on the full grid daily (6 set-ups, X57). At finer steps the count depends on the system, and one estimate for all was too narrow:
+**Corrected 17:17 for the way.** On the card the way now takes 1.45 s on the full grid daily (6 set-ups, X57). At finer steps the count depends on the system, and one estimate for all was too narrow:
 
 | if the hourly full grid behaves like | set-ups, iterations | way, s | step with rounds in every tenth, s | steps in a week |
 |---|---|---|---|---|
