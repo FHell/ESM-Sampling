@@ -1416,6 +1416,8 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 
 *Point 6 at this size:* in place of 2 % of the capital cost: the shift of a kind's sum by the errors of the prices at most 0.25 of its own spreads (`theory/scripts/check_price_bias.jl` on the side checks). Reason in 27 §27.8: at the same percentage it grows like the root of the number of capacities. At 256 nodes the largest is 0.13; with unchanged errors 0.34 would be expected for gas here. So `calm` may have to be a few rounds longer, not shorter (55 % that 20 is too few by this measure).
 
+*To be reported as well:* the times along the flat directions (`theory/scripts/check_flat_directions.jl`; at 256 nodes median 23, 90 % 59, largest 135 steps for the 60 flattest). *Prediction, 13:30:* the 90 % quantile at most twice that, times $0.1/\epsilon$ (65 %).
+
 *Not shown by a success:* finer steps than daily; a second weather year.
 
 ### X54. Fewer rounds between two capacity steps?

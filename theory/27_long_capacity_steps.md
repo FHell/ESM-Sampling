@@ -478,3 +478,19 @@ The recipe takes one solve per capacity: 1 344 at 256 nodes, 8 688 on the full g
 - **Used from now on: the form without.** A small gain everywhere, and the frequency nearer to the recorded one (still 1.6 times too high).
 - *The prices must come from the same centre* (`scripts/check_centre_prices.jl`). In the solver's form what a capacity does not earn is known from its own bounds, $1/(\kappa-lo)-1/(hi-\kappa)$. In the other form, or where a start lifts capacities to 1 MW (four fifths of the wind units), it is not, and the widths of wind come out up to 44 times too large: the fault of H84 and H85 again.
 - *Along the stiff direction* the run of H86 moves by 0.03 from step to step and wanders slowly by 0.2 (unit: widths). The valley is bent: its floor along a fixed direction depends on the other capacities. No harm at this size; a reason to look at it again if $m>1$ is needed.
+
+### How fast the chain moves along flat directions, and whether there are other valleys
+*29 December 2026, 13:30; question of the project owner. `scripts/check_flat_directions.jl` on the two starts of H86 (256 nodes daily, steps 201 to 1 500 each), in annual capital cost.*
+
+| | times, steps |
+|---|---|
+| the 60 directions of largest spread (87 % of the variance) | median 23, 90 % 59, largest 135 |
+| the five flattest: wind and solar moved between places | 20 to 63 |
+| swaps of two places, by kind | median 18 to 30, 90 % 31 to 59 |
+| total of a kind | 6 to 39; gas 11 in one start, 90 in the other |
+
+- Two independent systems have 30 % of their capital cost in other places or kinds, at 47.8 ± 0.3 billion EUR a year in both. Ranges seen: wind on land 146 to 159 GW, solar 524 to 568, gas 67 to 83, batteries 23 to 32, hydrogen 3.2 to 4.5. Wind and solar replace each other (correlation of the totals −0.57).
+- The starts agree in 59 of the 60 directions within 3 errors, the last is 3.8 apart. One slow direction is therefore not well settled, like the gas sum.
+- *Flat directions are slower than single capacities, by a factor of 2* (median 23 against 12), not by orders of magnitude: a direction is as slow as its spread is wide in units of the step, and the widths are the spreads.
+- **Other valleys:** the cost of a system as a function of its capacities is convex for a linear program with fixed lines, so all systems below a given cost form one connected, convex set. There are no valleys apart from each other, only long ones, and mixing two good systems gives a good one. *This is about the set, not quite about the law:* without burning the law has a small extra factor (29 §29.10) and is not strictly log-concave, so two maxima are not excluded by proof; nothing in the runs looks like them. Unit sizes in whole numbers, falling unit costs or line expansion with the voltage law would break convexity.
+- *Unknown at 1 730 nodes.* X53 reports the same table.
