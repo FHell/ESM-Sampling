@@ -412,7 +412,17 @@ Limits: 1.05 for all, 1.15 per group, no single one above 4. What fails are sing
 - *Curvature* of the chain's own form (without burning) from 8 688 solves to 1e-8 (1e-4 is not enough); from it the widths, up to 25 w, and one slow direction, the sum of gas (theory session).
 - *Time:* about 25 s a step with calm 15, relax 3, 64 zones and 64 labels of single stores: way to the centre 17 s, 18 rounds 7 s; 6.5 GB. Some ways need more than the 80 steps allowed, so `most=200`.
 - *Refused rounds:* with k 39 only 0.61 of the rounds in a chain are accepted, with 43 0.77, with 47 0.74. From one fixed centre 0.72 (k 39) and 0.82 (k 43), of settled rounds 0.91 and 0.97. Refusals come from one to three limits that leave the polytope, not from unfinished solves. alpha = 0 in the first three rounds cures rounds 1 to 3 only (0.87 at k 43).
-- *Prices:* after 15 rounds batteries, hydrogen and gas are still 1 to 4 % of the capital cost too dear, whatever `quiet` and k. `calm` is set by the rule of X54 from the measurement of every round (`scripts/quiet_calm.jl`).
+- *Prices:* after 15 rounds batteries, hydrogen and gas are still 1 to 4 % of the capital cost too dear, whatever `quiet` and k. Measured round by round (`scripts/quiet_calm.jl`; one state, 12 seeds of 80 rounds, k 43; shift of a kind's sum in its spreads, these taken from H86 times the root of the number of capacities):
+
+| rounds discarded | alpha 0.85: solar, gas, battery, H2 | alpha 0.93 |
+|---|---|---|
+| 15 | 0.62, 0.73, 1.43, 1.41 | 1.12, 2.96, 3.04, 2.92 |
+| 24 | 0.14, -0.25, 0.44, 0.64 | 0.85, 1.81, 2.16, 1.91 |
+| 33 | -0.08, -0.22, 0.17, 0.24 | 0.75, 1.07, 1.46, 1.38 |
+| 39 | -0.12, -0.10, 0.09, 0.19 | 0.54, 0.45, 0.84, 0.83 |
+
+By the rule of X54 (at most 0.25) c* is 33, so `calm` 36, with alpha 0.85 and no `quiet` (with it 36; no gain). The error of the slow kinds falls by about 0.07 per round. Errors by the seeds about 0.02 to 0.1 at c = 33.
+- *Rounds get dearer as the state settles:* 0.3 s in the first ten rounds from a centre, 0.4 in the second, 0.9, 1.5, and 1.8 s from the 60th on, at 27 to 48 iterations: more and more steps have to be factored with twice the digits ("steps' factors" 0.1 to 1.5 s). 39 rounds take about 30 s, a step about 46 s.
 
 ## Setting of new chains: k, alpha, no `thin` (2026-12-29)
 Both changes leave the law as it is. Rules and predictions before the data in theory/NEXT_EXPERIMENTS.md (X50, X51); two starts, 2 500 rounds each time.
