@@ -1,0 +1,14 @@
+# Campaign H105 (docs/campaigns.md, row H105; docs/system/hpc.md)
+id = "H105"
+commit = "b64d3a17bccf96a2f12252d944daf9620a704843"
+created = "2026-12-29T20:10:18+01:00"
+code = "/p/projects/coen/esm/campaigns/H105/code"
+runs = "/p/tmp/hellmann/esm/runs/H105"
+archive = "/p/projects/coen/esm/archive/H105"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Which method does the hydrogen shift of H104 (+0.105 spreads) belong to: rounds in every step with calm 9, or the coin of X58? (E92)"
+design = "256 nodes daily, start E68 of H101, seeds 505 and 606; rounds in every step as in H104 but calm 20, relax 5; short way; 1 500 steps."
+inputs = "runs/H101/start1, runs/H104/start1 and start3, the records of H101 and H104, theory/direction_256_own_w25.jls"
+analysis = "julia campaigns/H105/judge.jl /p/tmp/hellmann/esm/runs"
+estimates = "about 55 min per run on one H100, 5 GB."
+rules = "Asked for by the theory session, before the data (docs/experiments.md, E92, commit b64d3a1). Mean hydrogen sum from step 201 on, in spreads of the sum in H101, pairs by seed: nearer to H104's share arm: calm 9 was off, X58 goes on with share 0.1; nearer to H104's arm with rounds in every step (calm 9): the coin does it, the full grid starts with share 0.2. The other kinds are reported only."
