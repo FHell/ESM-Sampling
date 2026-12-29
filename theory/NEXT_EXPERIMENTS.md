@@ -1335,6 +1335,8 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 
 **Outcome at 40 nodes hourly (H93, 29 December, judged by the implementing session): rule met.** Ratio 0.826 ± 0.052 (by lags 0.829 ± 0.039), 90 % quantile 21.4 instead of 25.7 rounds; refused 2.0 % both; a limit below 0 in 0.84 and 1.12 %; iterations 1.012; no mean of 231 beyond 3 errors. *Predictions:* below 0 right, refused 2.5 to 4.5 % wrong (fewer), ratio right, iterations right. Next 256 × 3 h.
 
+*At 256 × 3 h (H94, $k=43$ against 39; no number of it seen).* H80 ran on the CPU with an older solver, so the iterations are compared with a control on the card, and up to 1.05 the larger $k$ is taken all the same. *Predictions:* median ratio 0.78 to 0.92 (60 %), a limit below 0 in 0.8 to 1.6 % of the draws (75 %), refused 2 to 4 % (75 %; H80 had 10). The slowest tenth of the scores gained a little less at 40 nodes (0.87), which the model does not say; here 0.80 to 0.97 (55 %).
+
 ### X51. A larger alpha, now that hardly anything is refused
 *29 December 2026, 03:17, 33 §33.19.* *Question:* does $\alpha=0.93$ in place of 0.85 shorten the correlation times once more?
 *Set-up, for the implementing session:* as H93 at $k=42$, same two starts, 2 500 rounds, $\alpha=0.93$; compared with H93's $k=42$ chains, score by score. After X50 at 256 × 3 h, or beside it.
