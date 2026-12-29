@@ -66,24 +66,24 @@ function fresh_kernel!(z, K); a = Int(threadIdx().x) + (Int(blockIdx().x) - 1) *
 
 """
 The chain of the capacities. C: the search, its x, u, p the last centre at the capacities kap; R: the chain of the rounds in C's arrays; Pc, Pr: the problem with the options of the one and of the other. centre: the last centre on the CPU, for a way that does not arrive and for the record. v, force: of the coordinate (w empty: log kappa; else z = w log(exp(kappa / w) - 1)).
-stop, most, correctors, acc: of the way to a centre (`weighted_centre!`). short, short_most: first the way of `short_way!`, up to so many steps, its solves to short_acc, given up after `patience` steps if the balance is bad. quiet: the first so many rounds of every step with alpha = 0 (`to_centre!`). info: the last step's numbers, as those of longstep.jl; besides seconds by part.
+stop, most, correctors, acc: of the way to a centre (`weighted_centre!`). short, short_most: first the way of `short_way!`, up to so many steps, its solves to short_acc, given up after `patience` steps if the balance is bad. quiet: the first so many rounds of every step with alpha = 0 (`to_centre!`). shorten: in the first so many of the rounds thrown away a refused one goes a part of its way (`shorten!`). shares: nothing: rounds in every step; else `Shares`. info: the last step's numbers, as those of longstep.jl; besides seconds by part.
 """
 mutable struct LongSteps{R,H}
     C::Centre; R::R; Pc::Problem; Pr::Problem; H::H; host::NamedTuple; out::CuMatrix{Float64}
-    r::Float64; eps::Float64; gamma::Float64; relax::Int; calm::Int; stop::Float64; most::Int; short::Bool; short_most::Int; short_acc::Float64; patience::Int; quiet::Int; seed::Int; big::Float64; small::Float64
+    r::Float64; eps::Float64; gamma::Float64; relax::Int; calm::Int; stop::Float64; most::Int; short::Bool; short_most::Int; short_acc::Float64; patience::Int; quiet::Int; shorten::Int; seed::Int; big::Float64; small::Float64
     lo::Vector{Float64}; hi::Vector{Float64}; w::Vector{Float64}; W::Widths; kap::Vector{Float64}; v::Vector{Float64}; force::Vector{Float64}
-    centre::NamedTuple; step::Int; info::NamedTuple
+    centre::NamedTuple; step::Int; info::NamedTuple; shares::Union{Nothing,Shares}
 end
 "GB beside the solver"
 function needs_steps(P::Problem, q; correctors=0); (; T, ns) = P.dims; return (; needs_centre(P; correctors)..., walls=16ns * T / 1e9, moved_limits=8 * (length(q.base) + length(q.prof)) / 1e9); end
 """
 d: the file of scripts/prepare_steps.jl; s: a state in the CPU's order (`state` of longstep.jl); set: its options (r, eps, gamma, relax, calm, stop, acc, seed, k). P: the problem with the rounds' options; digits, lag: those of the way to a centre.
 """
-function LongSteps(S::Solver, d, s; set, w, W, digits=1.0, lag=2, correctors=0, warm=true, most=80, short=false, short_most=60, short_acc=0.05, patience=15, quiet=0)
+function LongSteps(S::Solver, d, s; set, w, W, digits=1.0, lag=2, correctors=0, warm=true, most=80, short=false, short_most=60, short_acc=0.05, patience=15, quiet=0, shorten=0, shares=nothing)
     P = S.P; q = d.steps; d.thin === nothing || error("thin: the rule knows the size of a store, which moves here"); set.relax > 0 && !set.along || error("relax > 0, from=centre only"); (; T, ns) = P.dims
     C = Centre(S, d; s.x, s=s.u, s.p, tol=0.0, rel=set.acc, lag, most=2000, own=0, above=typemax(Int), correctors, warm); C.u .= C.s; z_(n...) = CUDA.zeros(Float64, n...)
     R = Chain(S, d; x=nothing, z=nothing, set.seed, s.round, arrays=(; x=C.y1, u=C.d1, z=C.d2, w=C.h, a0=C.a0)); H, more = moved_limits(P, q); Pc = Problem(P.dims, P.S, P.M, P.N, P.E, P.C, P.G, P.V, P.host, merge(P.opts, (; digits)))
-    L = LongSteps(C, R, Pc, P, H, (; more..., q.K, q.const_, q.beta), z_(3, length(q.part_cap)), set.r, set.eps, set.gamma, set.relax, set.calm, set.stop, most, short, short_most, short_acc, patience, quiet, Int(set.seed), q.big, 10 * sqrt(d.k), max.(q.lo, 0.1), copy(q.hi), copy(w), W, copy(s.kap), copy(s.v), copy(s.force), map(Array, (; C.x, C.u, C.p)), s.step, (;))
+    L = LongSteps(C, R, Pc, P, H, (; more..., q.K, q.const_, q.beta), z_(3, length(q.part_cap)), set.r, set.eps, set.gamma, set.relax, set.calm, set.stop, most, short, short_most, short_acc, patience, quiet, shorten, Int(set.seed), q.big, 10 * sqrt(d.k), max.(q.lo, 0.1), copy(q.hi), copy(w), W, copy(s.kap), copy(s.v), copy(s.force), map(Array, (; C.x, C.u, C.p)), s.step, (;), shares)
     constants!(L, L.kap); R.x .= CuArray(to_here(P, s.cx)); R.u .= CuArray(limits_here(P, s.cu)); return L
 end
 "the distances at x = 0 at the capacities c"
@@ -148,23 +148,29 @@ price_sums(L::LongSteps, K) = (R = L.R; P = R.S.P; (; nx, ns, mx) = P.dims; q = 
 "the same from the prices of the last centre (`relax=0` of longstep.jl): no round is needed, none is disturbed"
 centre_sums(L::LongSteps) = sums_of(L, (; L.C.p), Val(:centre))
 "one round and its price sums per capacity: s, the part cut off, prices clipped"
-price_round!(L::LongSteps; given=nothing) = (p = Ref{Any}(nothing); round!(L.R; given, between=K -> (p[] = price_sums(L, K))); p[])
+price_round!(L::LongSteps; given=nothing, shorten=false) = (p = Ref{Any}(nothing); round!(L.R; given, shorten, between=K -> (p[] = price_sums(L, K))); p[])
 "operation and capital, EUR/a, at the state of the rounds"
 function total_cost(L::LongSteps); R = L.R; S = R.S; (; T, nx, ns) = S.P.dims; @cuda threads=NL blocks=T shmem=8NL cost_kernel!(S.part, R.x, S.P.V.bc, R.F, nx, ns); return total(S) / L.host.beta + dot(L.host.K, L.kap) + L.host.const_; end
 """
 The centre at the capacities c, the rounds from there, the force on the coordinate from the mean of the price sums. given(i): random numbers in place of the chain's own, i = 0: the fresh scores, then those of round i. on(i, prices): called after the centre (0) and after every round (tests). Fills L.info.
+With L.shares a step may have no rounds: then the dispatch, and with it the cost, is that of the centre. info.s: the mean of the rounds, without them s_c + d; info.share: ran, p (the chance this step had), centre (s_c), base (s_c + d), res (s - s_c - d, or nothing), wide (that in units of the widths: what it is as a force on the velocity, before the directions), beyond, scatter, doubled (`learn!`).
 """
 function force!(L::LongSteps, c; given=nothing, on=(_...) -> nothing)
-    R = L.R; S = R.S; at_(f) = (CUDA.synchronize(); @elapsed (f(); CUDA.synchronize())); empty!(S.time); q = nothing; t1 = at_(() -> (q = jump!(L, c))); way = copy(S.time); empty!(S.time); n = length(c); s2, s, cut, hit = zeros(n), zeros(n), zeros(n), zeros(Int, n)
+    R = L.R; S = R.S; at_(f) = (CUDA.synchronize(); @elapsed (f(); CUDA.synchronize())); empty!(S.time); q = nothing; Q = L.shares; ran = Q === nothing || due(Q, L.step, rand(CpuSums.keyed(L.seed, L.step, (1 << 25) + 1, 1))); sc = nothing; t1 = at_(() -> (q = jump!(L, c); Q === nothing || (sc = centre_sums(L)))); way = copy(S.time); empty!(S.time); n = length(c); s2, s, cut, hit = zeros(n), zeros(n), zeros(n), zeros(Int, n)
     its = Int[]; ok = Bool[]; why = Symbol[]; again = 0; fix = 0.0; capped = 0; t2 = at_() do
         to_centre!(L; L.quiet, z=given === nothing ? nothing : given(0)); on(0, nothing)
-        for i in 1:L.calm+L.relax
-            G = given === nothing ? nothing : given(i); a = nothing; i > L.calm ? (a = price_round!(L; given=G)) : round!(R; given=G); push!(its, R.solved.its); push!(ok, R.last.ok); push!(why, R.solved.why); again += R.solved.again; fix = max(fix, abs(R.last.fix)); capped = max(capped, S.notes[:capped].limits); on(i, a)
+        for i in 1:(ran ? L.calm + L.relax : 0)
+            G = given === nothing ? nothing : given(i); a = nothing; i > L.calm ? (a = price_round!(L; given=G)) : round!(R; given=G, shorten=i <= L.shorten); push!(its, R.solved.its); push!(ok, R.last.ok); push!(why, R.solved.why); again += R.solved.again; fix = max(fix, abs(R.last.fix)); capped = max(capped, S.notes[:capped].limits); on(i, a)
             a === nothing || (s .+= a[1] ./ L.relax; s2 .+= a[1] .^ 2 ./ L.relax; cut .+= a[2] ./ L.relax; hit .+= a[3])
         end
     end
-    L.force = Moves.on_place(L.w, c, L.r .* (s .- L.host.beta .* L.host.K)); noise = L.relax > 1 ? sqrt.(max.(s2 .- s .^ 2, 0.0) .* (L.relax / (L.relax - 1))) : fill(NaN, n)      # of one round
-    L.info = (; theta=0.0, q.steps, drag=q.its, q.halved, its, ok, fix, s, noise, cut, hit, cost=total_cost(L), seconds=(t1, t2), q.gave, q.fell, unfinished=count(!=(:none), why), again, capped, way, rounds=copy(S.time)); return L.force
+    price = s; share = nothing
+    if Q !== nothing
+        u = L.W.D .* L.r .* (Moves.on_place(L.w, c, ones(n)) .- Moves.on_place(L.w, c, zeros(n))); z = Moves.place(L.w, c) ./ L.W.D; base = sc[1] .+ expected(Q, z) ./ u; res = ran ? s .- base : nothing; price = priced_(Q, L.step, base, res); ran || ((s, cut, hit) = (base, sc[2], sc[3])); share = (; ran, p=chance(Q, L.step), centre=sc[1], base, res, wide=nothing, beyond=NaN, scatter=NaN, doubled=false)
+        ran && (wide = u .* res; share = merge(share, (; wide), learn!(Q, L.step, z, u .* (s .- sc[1]), wide)))      # the force is fixed: only now
+    end
+    L.force = Moves.on_place(L.w, c, L.r .* (price .- L.host.beta .* L.host.K)); noise = ran && L.relax > 1 ? sqrt.(max.(s2 .- s .^ 2, 0.0) .* (L.relax / (L.relax - 1))) : fill(NaN, n)      # of one round
+    L.info = (; theta=0.0, q.steps, drag=q.its, q.halved, its, ok, fix, s, noise, cut, hit, cost=total_cost(L), seconds=(t1, t2), q.gave, q.fell, unfinished=count(!=(:none), why), again, capped, way, rounds=copy(S.time), share); return L.force
 end
 "One capacity step: half kick, half way, friction and noise, half way, centre and prices at the new capacities, half kick (`capacity_step!` of longstep.jl). noise = false: neither friction nor noise"
 function capacity_step!(L::LongSteps; noise=true, more...)
@@ -175,11 +181,14 @@ end
 const BESIDE = 2^31                                        # numbers of rounds beyond those of any step: side checks, trials
 """
 How wrong the prices of the last step are: `rounds` more rounds at the same capacities from where its rounds ended, random numbers of their own; b per capacity: (price sum of the step - mean over the later half) / (beta x capital cost), se: the error of that mean from batches of 5 (`side_check!` of longstep.jl). The chain is put back.
+After a step without rounds they start from the centre, and the price sum of the step is that of its force, s_c + d. Their first half has to be longer than the prices need to arrive.
+With L.shares also ran, base (the error of s_c + d, in every step) and tens (the mean of every ten rounds less that of the later half: how they arrive).
 """
 function side_check!(L::LongSteps, cost; rounds=60)
-    R = L.R; w = rounds ÷ 2; 20 <= rounds < 1000 && rounds % 10 == 0 || error("side_check!: 20, 30, ... rounds"); ref = L.host.beta .* cost; own = L.info.s; kept = map(Array, (R.x, R.u, R.z)); C0 = (R.round, R.last, R.solved, R.done, R.accepted, R.outside, R.kept, copy(R.solves))
-    R.round = BESIDE + L.step * 2^10; S = zeros(length(ref), rounds); for i in 1:rounds; S[:, i] .= price_round!(L)[1]; end; ok = R.accepted - C0[5]; copyto!.((R.x, R.u, R.z), kept); R.round, R.last, R.solved, R.done, R.accepted, R.outside, R.kept, R.solves = C0
-    late = @view S[:, w+1:end]; batch = reduce(hcat, [mean(late[:, i:i+4]; dims=2) for i in 1:5:w]); return (; b=(own .- vec(mean(late; dims=2))) ./ ref, se=vec(std(batch; dims=2)) ./ sqrt(size(batch, 2)) ./ ref, ok)
+    R = L.R; w = rounds ÷ 2; 20 <= rounds < 1000 && rounds % 10 == 0 || error("side_check!: 20, 30, ... rounds"); ref = L.host.beta .* cost; own = L.info.s; kept = map(Array, (R.x, R.u, R.z)); q = L.info.share; quiet = R.quiet; C0 = (R.round, R.last, R.solved, R.done, R.accepted, R.outside, R.kept, copy(R.solves))
+    at_ = BESIDE + L.step * 2^10; q === nothing || q.ran ? (R.round = at_) : to_centre!(L; round=at_, L.quiet); S = zeros(length(ref), rounds); for i in 1:rounds; S[:, i] .= price_round!(L)[1]; end; ok = R.accepted - C0[5]; copyto!.((R.x, R.u, R.z), kept); R.round, R.last, R.solved, R.done, R.accepted, R.outside, R.kept, R.solves = C0; R.quiet = quiet
+    late = @view S[:, w+1:end]; batch = reduce(hcat, [mean(late[:, i:i+4]; dims=2) for i in 1:5:w]); m = vec(mean(late; dims=2)); z = (; b=(own .- m) ./ ref, se=vec(std(batch; dims=2)) ./ sqrt(size(batch, 2)) ./ ref, ok); q === nothing && return z
+    return (; z..., q.ran, base=(q.base .- m) ./ ref, tens=reduce(hcat, [(vec(mean(@view(S[:, i:i+9]); dims=2)) .- m) ./ ref for i in 1:10:rounds]))
 end
 "what a chain needs to go on bit by bit, in the CPU's order (`state` of longstep.jl, but for the capacities and forces of all steps); cx, cu: the dispatch after the last round, for the reader alone"
 state(L::LongSteps) = (P = L.R.S.P; (; cx=to_cpu(P, L.R.x), cu=limits_back(P, L.R.u), L.kap, v=copy(L.v), sig=copy(L.W.D), L.force, x=to_cpu(P, L.centre.x), u=limits_back(P, L.centre.u), p=limits_back(P, L.centre.p), L.step, L.R.round))

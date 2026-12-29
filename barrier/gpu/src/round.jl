@@ -147,13 +147,26 @@ end
 function take!(C::Chain)
     P = C.S.P; (; T, nx, mx, ns) = P.dims; f = C.S.v.f; @cuda threads=NL blocks=(grid(mx + 2ns), T) take_kernel!(C.u, C.z, C.w, f, C.x, C.F, P.G, nx, mx, ns); @cuda threads=NL blocks=grid(length(C.x)) move_kernel!(C.x, f); return C
 end
+"part: the largest share of its distance that a limit loses on the way f - 2x (0: none)"
+function lost_kernel!(part, f, x, u, G, nx, mx, ns)
+    l = Int(threadIdx().x); t = Int(blockIdx().x); t2 = after(t, size(x, 2)); buf = shared(NL, 0); m = 0.0; n = nx + ns; D(i, t) = @inbounds f[i, t] - 2x[i, t]
+    @inbounds begin
+        @mine a mx + 2ns NL begin
+            if a <= mx; d = 0.0; for p in G.rows.p[a]:G.rows.p[a+1]-1; i = Int(G.rows.i[p]); d = dot_on(d, G.rows.v[p], i <= n ? D(i, t) : D(i - ns, t2)); end; else; d = a <= mx + ns ? D(nx + a - mx, t) : -D(nx + a - mx - ns, t); end; m = max(m, -d / u[a, t])
+        end; m = lane_max(m, buf); l == 1 && (part[1, t] = m)
+    end; return
+end
+"after a refused round: the same way, but only so far that every limit keeps a tenth of its distance, the scores along with it (theory/27 §27.15). No exact round: only for rounds that are thrown away, well before those that count. Returns the share of the way, 0 where it is not a number and nothing moves"
+function shorten!(C::Chain)
+    P = C.S.P; (; T, nx, mx, ns) = P.dims; f = C.S.v.f; @cuda threads=NL blocks=T shmem=8NL lost_kernel!(C.part, f, C.x, C.u, P.G, nx, mx, ns); h = steps_parts!(C); m = maximum(@view h[1, :]); isfinite(m) || return 0.0; th = min(1.0, 0.9 / m); th < 1 && (f .= 2 .* C.x .+ th .* (f .- 2 .* C.x)); take!(C); return th
+end
 tally!(n, q) = (n[:again] += q.again; n[:more] += q.more; q.why === :none || (n[:unfinished] += 1; n[q.why] = get(n, q.why, 0) + 1); n)
 """
 One round: refresh, shifts, auxiliaries, set-up, solve, test, move. given: random numbers in place of the chain's own (`Given`). Seconds by part in S.time. A solve that did not finish is tested as it is (the law holds for every f that is a function of rho and
-the noise) and counted in `solves`; one that left no numbers is refused. between(K): called after the test, before the move. Returns whether y was taken.
+the noise) and counted in `solves`; one that left no numbers is refused. between(K): called after the test, before the move. shorten: a refused round goes a part of its way (`shorten!`; it stays refused in all counts, C.last.part tells the share). Returns whether y was taken.
 """
-function round!(C::Chain; given=nothing, watch=nothing, between=nothing)
+function round!(C::Chain; given=nothing, watch=nothing, between=nothing, shorten=false)
     S = C.S; C.round += 1; schedule!(C); K = given === nothing ? Keys(C.seed, C.round) : given; q = inputs(C, K)
     part(() -> refresh!(C), S, "distances"); part(() -> shift!(C, K), S, "shifts"); part(() -> auxiliaries!(C, K), S, "variables"); part(() -> setup!(S, C.w), S, "set-up"); C.solved = part(() -> solve!(S, q; watch), S, "solve"); tally!(C.solves, C.solved)
-    ok = part(() -> test!(C, K, C.solved.why !== :number), S, "test"); between === nothing || part(() -> between(K), S, "prices"); ok && part(() -> take!(C), S, "move"); C.done += 1; C.accepted += ok; C.outside += !(C.last.low > 0); return ok
+    ok = part(() -> test!(C, K, C.solved.why !== :number), S, "test"); between === nothing || part(() -> between(K), S, "prices"); ok && part(() -> take!(C), S, "move"); !ok && shorten && C.solved.why !== :number && (C.last = (; C.last..., part=part(() -> shorten!(C), S, "move"))); C.done += 1; C.accepted += ok; C.outside += !(C.last.low > 0); return ok
 end
