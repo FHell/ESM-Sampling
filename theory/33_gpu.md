@@ -642,6 +642,8 @@ The ratios are the same for correlation times of 10 and 100. **So $k$ should be 
 
 **Labels or more zones for the hourly chains?** Labels of single stores. At 1 730 × 3 h (docs/gpu_sampler.md) 80 more labels by zones (2 → 8) took the iterations from 165 to 151, 32 more by single stores to 111 to 114. Nothing in the theory asks for more zones at finer steps: a slow direction is the seasonal motion of a store or a group of them, and their number does not grow with the steps (18 §18.8). *What would speak for zones:* slow directions spread evenly over many stores. The learning shows it: at the hourly centre 160 labels held 0.68 of the slow directions' energy. If at round 150, with 64 to 96 more, this share stays below 0.6, try 8 zones as well. *Prediction:* with 64 more, learned at round 150, 110 to 170 iterations over the next 50 rounds (65 %), 13 to 17 s per round (60 %).
 
+*Outcome (29 December, 03:23): wrong.* 64 more labels, learned at round 60 instead of 150 (356 in all): 209 iterations and 18.3 s over rounds 61 to 90, one solve unfinished, 275 again in round 90. The case for labels rested on 3-hour steps without `thin`; see 33.20.
+
 **Tested (H93, 29 December, 03:10): holds at 40 nodes hourly.** $k=42$ against 38, two starts, 2 500 rounds, 209 scores: correlation times 0.83 ± 0.05 of the old ones, 90 % quantile 21.4 against 25.7 rounds; refused 0.020 against 0.095, iterations 1.01, means equal. *The model had been too hopeful:* with the refusals as they came out it says 0.74.
 
 ## 33.19 And alpha
@@ -659,3 +661,30 @@ The ratios are the same for correlation times of 10 and 100. **So $k$ should be 
 - *Two things are bought and one is paid.* Means become exact faster at every speed, and slow directions relax faster. Fast ones forget later: nothing relaxes faster than $\alpha$ per round. So $\alpha$ pays until $1/(1-\alpha)$ is about the relaxation of the slowest directions of interest; 0.93 serves up to a correlation time of some 40.
 - *What the model leaves out:* the shifts, limits that bend the way, and any refusals that come *because* of longer steps. In H93 it promised 0.74 and 0.83 came. So half of the promised gain would be a success.
 - *The law does not change,* and with the solve's error absolute neither do its refusals (31 §31.14: they fall slightly with $\alpha$).
+
+## 33.20 Why the iterations rise at hourly steps
+*29 December, 03:23. Written before the test; a hypothesis, nothing measured by me.*
+
+**What is known** (implementing session, 1 730 nodes hourly, $k=45$, `thin=6 kw=72`, 2 zones, 160 labels of single stores): 148 iterations in rounds 1 to 16, 204 in 17 to 40, 254 in 41 to 60. Other thresholds for capping give 215 to 230 at round 60, so the capped limits are not the cause. 64 more single labels do not help. For comparison: 1 730 × 3 h (16 zones, 128 single, no `thin`) 75 at the start, 107 to 122 later, flat over 2 500 rounds; 40 nodes hourly (16 zones, with `thin`) 78, flat.
+
+**Long stretches in time by themselves are not missed.** Every label is a chain over the whole year, solved exactly, and so is every block. A slow direction needs *several blocks* that move against each other, in a pattern no label has (Prop. 61).
+
+**What `thin` may do.** The quantity in Prop. 61 (c) is $g\,s_k$: stiffness of the price times softness of a block. For a slow pattern a store's softness is limited by its own level energies $\Lambda$. `thin` removes most of them: a variable remains at 0.15 of the battery's level limits, 0.23 of the pumped storage's, 0.003 of hydrogen's and of the reservoirs'. A store without $\Lambda$ is soft for every slow pattern of its power, and many such stores in different blocks can swap energy at no cost but the price's. This is then a motion of *many* stores, each with a small share. Labels of single stores cannot catch it; labels by block kind and zone can, if a zone has one price. At 40 nodes 16 zones have 2 or 3 nodes each; at 1 730 nodes 2 zones have 865.
+
+*So the advice of 33.18 (single labels, not zones) may be wrong with `thin`*, and 18 §18.8 (zones so small that a zone has one price) right.
+
+**Why it rises.** At the centre all weights are even. As the chain forgets it, stores drift from their limits and the smallest $\Lambda$ fall. This should end after some correlation times (25 to 50 rounds), as at 3 h, where the factor was 1.5. Hourly it is 1.7 so far, and not shown to be flat.
+
+**The test** (the other session's: one state at round 60, slowest directions, `thin` on and off, *the same state and the same number of iterations*). For every slow direction $w$: its value; its share by kind of store; the *participation number* $1/\sum_q p_q^2$ of the stores' shares $p_q$; its share by zone; the length in time over which it keeps its sign. Reading:
+
+| found | means | remedy |
+|---|---|---|
+| few stores (participation below some 10) | single stores | labels, learned later in the burn-in |
+| many stores, one kind, spread over the grid | cooperative swaps | 8 or 16 zones, same single labels |
+| many, and gone without `thin` | `thin` took away what held them | `thin` only for stores with a large energy-to-power ratio |
+
+The third remedy names no unit: a store is thinned if its size is more than $x$ steps at full power. Which limits get a variable may depend on fixed data, not on the state (26), so the law stays.
+
+*Predictions:* the smallest values belong to directions with participation above 20 (60 %); without `thin` at least 25 % fewer iterations at the same state (60 %); 16 zones instead of 2 with the same single labels: at least 30 % fewer (55 %); batteries carry the largest share (50 %), pumped storage and hydrogen less.
+
+*Cheap quantity to follow in every run:* the smallest Ritz value and the number below 0.1, from the coefficients conjugate gradients compute anyway (the Lanczos matrix); no extra solve.
