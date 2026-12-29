@@ -354,7 +354,7 @@ The cut nodes disappear, the iterations stay: blocks from nodes pull some 1 300 
 
 **Result (2026-12-29): the full grid mixes at 3-hour steps, fixed weather and capacities, and the rounds do not grow from daily steps.** Points 1 to 3 met, point 4 missed by start B.
 1. *Met:* 0.1 % of 7 106 scores more than 3 errors apart, the largest 4.1 (energy of one hydrogen store); no contrast of 26 beyond 3 (largest 1.7).
-2. *Compatible with at most logarithmic growth:* 90 % quantile 24.8 ± 0.4 rounds, median 16.2 (daily steps, H70: 26.4 ± 0.5). Hydrogen is slowest: 30.4 (rating), 32.6 (energy).
+2. *Compatible with at most logarithmic growth:* 90 % quantile 24.8 ± 0.4 rounds, median 16.2 (daily steps, H70: 26.4 ± 0.5). The second estimate (`lag`): 25.6 ± 1.3, 0.2 % beyond 3 errors, the same verdict. Hydrogen is slowest: 30.4 (rating), 32.6 (energy).
 3. *Met:* iterations of the last 100 rounds 1.08 (A) and 1.06 (B) of the first 100. Of the medians, rounds 301 to 800 against the last 500 (the measure for later campaigns): 0.98 and 0.99.
 4. *A met (5), B not (31 of 2 500 solves unfinished).* This concerns the solver: an unfinished answer is used and the test corrects for it, so the law is the same (theory/22, Prop. 19). What it can cost is refusals, and those with no limit below 0 are 2.6 % (A) and 3.2 % (B) after the burn-in, where X52 allows 4 %; that measure replaced the count for X52 before H90 was judged, not in H90's own rule.
 
