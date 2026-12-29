@@ -630,7 +630,18 @@ So one $\eta$ serves the daily and the 3-hour system, and where the old end work
 | 256 × 3 h, first way, $\eta=0.3$ | 16 | 0.007, 0.07 | 25 |
 | 40 daily | 2 | 0.42, 6 (step 3: 0.11, 1.7; step 4: 0.008, 0.1) | 5 |
 
-At 40 nodes being inside is not enough. So the end has two conditions: $x$ inside all limits, and the price sums changed in the last step by less than 0.02 widths (root mean square; 0.2 for every single capacity). At 40 nodes daily, six ways in a row: 3.8 steps in place of 4.5, 26 iterations in place of 32, prices off by at most 0.001 widths. *Larger systems are running (`row=`, 30 to 33). Predictions (17:58):* a fifth to a third fewer steps at each of them (65 %), 35 to 60 % fewer iterations on the full grid (60 %), prices off by less than 0.02 widths everywhere (80 %), and every way of the row arrives (75 %). Tighter solves for the last steps only ($\eta=0.1$ once all $|u/s-1|<1$) save a step or two and cost more iterations: no gain.
+At 40 nodes being inside is not enough. So the end has two conditions: $x$ inside all limits, and the price sums changed in the last step by less than 0.02 widths (root mean square; 0.2 for every single capacity). At 40 nodes daily, six ways in a row: 3.8 steps in place of 4.5, 26 iterations in place of 32, prices off by at most 0.001 widths. *Larger systems (`row=`, 30 to 33). Predictions (17:58):* a fifth to a third fewer steps at each of them (65 %), 35 to 60 % fewer iterations on the full grid (60 %), prices off by less than 0.02 widths everywhere (80 %), and every way of the row arrives (75 %). 
+
+| ways in a row, each from the end of the last; steps, iterations, seconds | full end, 0.05 of the step | full end, $\eta=0.3$ | early end, 0.05 | **early end, $\eta=0.3$** | prices off, widths (root mean square; single) |
+|---|---|---|---|---|---|
+| 256 daily, 8 ways | 8.5, 312, 5.5 | 8.8, 217, 5.3 | 6.8, 198, 3.6 | **6.4, 143, 3.5** | 0.001; 0.01 |
+| 1 730 daily, 5 ways | 11.6, 789, 44 | 12.4, 364, 26 | 9.8, 448, 27 | **9.6, 230, 18** | 0.001; 0.06 |
+| 40 hourly, 3 ways | 9.7, 879, 51 | 11.3, 433, 31 | 9.0, 643, 38 | **9.0, 305, 22** | 0.032 in one way, else 0.004; 0.08 |
+| 256 × 3 h, 4 ways, the first the hard one | runs away in the first | 25, 21, 16, 9 steps, 1 490, 151 | | running | |
+
+*Outcome so far (19:02):* every way arrived. A fifth to a third fewer steps: right at 256 daily (27 %), 1 730 daily (23 %) and 40 hourly (21 %). Iterations on the full grid: 37 % fewer (right). Prices: one way of three at 40 nodes hourly 0.032 off (wrong by the letter, harmless in size). **Both together: a third of the seconds of the first version on the full grid, 1/23 of the old way.**
+
+Tighter solves for the last steps only ($\eta=0.1$ once all $|u/s-1|<1$) save a step or two and cost more iterations: no gain.
 
 *Inexact solves (Corollary 124)* on a ring with 2 500 limits, from centres at a tenth, a hundredth, a thousandth of the costs: what a solve adds is 0.02 to 0.41 of its bound, in every step. Ended at a share of the gain it arrives even with $\eta=1$ (10, 11, 17 steps); ended at a share of the step it runs away with $\eta=1$. With 0.3 both arrive (5, 7, 13 steps against 6, 7, 16). No limit goes over ten distances there, so the ring does not show the failure of the 3-hour steps.
 
