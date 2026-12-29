@@ -1603,7 +1603,18 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 | 201 | 29, 2 475 | 30, 2 084 | 31, 3 308 | 40, 2 072 |
 
 **What to build:** the end by Corollary 124 with $\eta=0.3$, up to 80 steps, no giving up on the balance (it falls below 0.5 only after 18 to 26 steps, without the guard after up to 36), and the guard: 23 % fewer iterations over these five, never noticeably worse, no work of its own. The long way stays behind it for what still fails. *Estimate for the card* (0.22 s a step and 1.4 ms an iteration, from 95 short ways of H102, missing by 1 s): these ten ways in 97 s together in place of 377. More steps for a way of 60 capacity steps' length (25 to 37) are not needed than for these: the length is not what makes a way hard; what does is open.
+**On the card** (implementing session, 23:24): all ten arrive. Seconds together: 377 with the old end and its fallback, 88.4 with $\eta=0.3$, 88.1 with the guard as well, **81.7** with the early end (estimate: 97). *The guard saves nothing there* (one way 47 to 32 steps, two others 33 to 42 and 37 to 44), so the 23 % of the CPU test do not carry over; it stays as harmless. Early end: sums off by at most 0.009 widths, a single price once by 0.23. Ordinary ways at 1 730 nodes daily 0.79 s in place of 1.21, at 256 × 3 h 3.9 in place of 4.8.
 **Next run on the full grid at daily steps:** rounds in every tenth step (share as H105 decides) and the thick wall, 2 × 1 500 steps. *Estimate:* 6 to 10 s a step in place of 40, so 3 to 4 hours in place of 17 (with the share of 1/5 of H105: about 12 s, 5 hours).
+
+### H107: the full grid at daily steps with everything new
+
+*Predictions, 23:24, before its start.* Share 1/5, thick wall, new way, first rounds shortened; two starts × 1 500 steps, judged by the points of X53 from step 201.
+1. The two starts agree in all six sums by the rule of X53 (85 %).
+2. 90 % quantile of the times of $\log\kappa$ 17 steps (14 to 22), as at 256 nodes (70 %).
+3. Mean squared velocity of every capacity at most 3, of the class $\epsilon D/w>2$ at most 1.03 in the mean of the starts (75 %).
+4. Against H102: all sums within 2.8 errors (85 %); hydrogen not resolved.
+5. Spread of the gas sum over the judged steps 29 to 45 in units of $w$ (65 %).
+6. 9 to 12 s a step in the mean on one card of its own (75 %).
 
 ### X61. Widths from the steps that are thrown away (optional)
 
