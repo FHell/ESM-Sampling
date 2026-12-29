@@ -598,3 +598,20 @@ For $\delta_a\ge0$: $z^+-z=\alpha\delta z$ and $\frac1{z^+}-\frac1z=\frac1z\big(
 The same numbers for 3 744, 15 000, 60 000 and 120 000 limits (6 or 24 nodes, 48 to 1 536 hours): *no growth with the size.*
 
 **Not explained:** the start from the interior point of the real 40 nodes (products 3 900 at first) runs away, with full and half steps, with solves of accuracy $10^{-5}$, with products 1 from the start, and with a bound on how far a distance may fall in one step (a factor 4, 31, 301). Today's search needs 52 steps there. On the ring even distances 1 000 times too large are no trouble (42 steps). For the ways between neighbouring capacities this does not matter. For the search of a start, and for a solver of the capacity problem without a sampler, it would be worth knowing.
+
+## 27.15 The first rounds after a centre: refusals and slow prices on the full grid
+*29 December 2026, 15:44. Question of the implementing session: at 1 730 nodes daily only 0.72 of the 18 rounds after a centre are accepted at $k=39$ (0.82 at 43), of settled rounds 0.91 (0.97); after 15 rounds gas, batteries and hydrogen still cost 1 to 4 % too much.*
+
+**What pushes.** A round samples the flat law and knows no barrier. At the centre the barrier just holds the cost, $c=A^\top(1/u)$; in the first round nothing does. Its middle moves by $-M^{-1}c/k$ with $M=A^\top{\rm diag}(u^{-2})A$, reflected by $1+\alpha$ times that: limit $a$ loses the share $(1+\alpha)d_a/k$ of its distance, $d=(AM^{-1}c)/u$. The round is refused if a share comes near 1; the noise of the round takes up to 3 deviations, $3/\sqrt k$, of it. One solve gives $d$ (`scripts/check_centre_drift.jl`):
+
+| | $d$: root mean square, 99.99 % | largest | mark $k/(1+\alpha)$, and with 3 deviations | limits beyond the latter |
+|---|---|---|---|---|
+| 40 nodes daily, $k=32$ | 0.5, 3.6 | 6 | 17, 8 | 0 |
+| 256 daily, $k=35$ | 0.5, 3.0 | 8 | 19, 9 | 0 |
+| **1 730 daily, $k=43$** | 0.6, 2.9 | **16** (lower level limit of a pumped store) | 23, 13 | **2** |
+
+The bulk is the same at every size; the largest of all limits grows with their number. *So a few single limits refuse the first rounds of a large grid.* With $\alpha=0$ the mark is $k$ itself: rounds 1 and 2 are then all accepted, as measured. *Not explained:* the refusals of rounds 3 to 10, which $\alpha=0$ does not cure.
+
+**A colder centre as the start?** (products $M<1$, `scripts/check_cold_start.jl`; at $M=0.5$ the prices are nearer to those of the rounds, §27.12.) At 40 nodes, 3 seeds, $M=0.3$ against 1: wind and solar are right from the first rounds instead of the 15th on, gas, batteries and hydrogen are as slow as before (some 20 to 30 rounds), and fewer rounds are accepted (0.87 against 0.95). These slow ones are the relaxation of the dispatch itself, which no start removes. *256 nodes with 12 seeds are running. Predictions (15:42):* $M=0.3$ halves the error of wind and solar in rounds 1 to 6 (60 %); the round from which all kinds are settled falls by less than a third (65 %).
+
+**So on the full grid the rounds have to be longer, not cleverer**, and rounds in every tenth step only (X58) matter more there than at 256 nodes.
