@@ -753,3 +753,21 @@ At the centre merging from nodes gives 174 and 178 instead of 113 and 121 (less 
 *Worth a remedy?* Not for the running pair: 15 rounds of a burn-in of 300, 3 minutes, and A and B should be treated alike. For later chains from a centre: $\alpha=0$ in the first 15 rounds, a schedule fixed beforehand, keeps the law and costs nothing. *Tested on the card by the implementing session (29 December, 09:48):* from the trial's start 2 of the first 20 rounds refused and no limit below 0, instead of 11 of 20. At most 2 predicted (75 %): right. An option for later chains (`quiet=`).
 
 **Fewer checks in the solve (`AGAIN`), tested the same day:** 30 rounds from round 300. With 3 or 1 further starts allowed the same (each round needs exactly one), 18.27 s, chance of a refusal 1.9 %; with none 17.55 s and 20.3 %. So the check earns its 4 %, and my proposal falls by its own rule.
+
+## 33.23 The full grid mixes at 3-hour steps (H90)
+*29 December 2026, 10:49. Judged by the implementing session (docs/gpu_sampler.md, "H90"); I read the scores with `ends` in its file, `lag` was still being computed.* 1 730 nodes × 2 920 steps, 26.9 million coordinates, fixed weather, fixed near-optimal capacities, $k=43$, $\alpha=0.85$, two far starts of 2 500 rounds.
+
+| 90 % quantile of the capacity scores, rounds | 40 nodes | 256 nodes | 1 730 nodes |
+|---|---|---|---|
+| daily | 19.1 ± 1.6 | 23.6 ± 0.9 | 26.4 ± 0.5 |
+| 3 h | | 23.4 ± 0.5 | **24.8 ± 0.4** |
+
+($k$ from 32 to 43, chosen at every size so that about a tenth of the rounds is refused. The new rule for $k$ and $\alpha=0.93$ are in none of these numbers; at 256 × 3 h they give 14.3 in place of 23.4.)
+
+- **No growth with the steps on the full grid either**, and from 256 to 1 730 nodes at 3 h a factor of 1.06 ± 0.03 for 6 times the coordinates. 0.1 % of 7 106 scores lie beyond 3 errors, no contrast of 26.
+- *Cost:* 8.0 and 8.3 s per round on one card, 112 to 118 iterations, no rise after round 300 (medians 0.98 and 0.99). An independent draw of the slowest tenth takes 25 rounds, about 200 s; one start took 5.6 hours of rounds. With daily steps a round is 1.0 to 1.15 s: 8 times the steps cost 7 to 8 times as much.
+- *Slowest:* hydrogen, 30 and 33 rounds; the largest single score 125. The seasonal levels of hydrogen (second goal) 230 rounds in the median, as at 256 nodes (226).
+- **One point of the rule is missed:** 31 unfinished solves of start B, 5 allowed (A: 5). It is recorded as missed. It does not touch the law (Prop. 19); rounds refused with no limit below 0 are 2.6 and 3.2 %. The point was a wrong measure; X52 has the better one, changed before H90 was judged, but H90 keeps its own.
+- *My predictions* (28 December, before the data): 20 to 35 rounds (70 %) right; at most 2 % beyond 3 errors (80 %) and point 1 whole (65 %) right; refused 8 to 14 % (70 %) right, 9.2 and 9.9; point 3 (65 %) right; 2.4 to 4 s per round (65 %) **wrong**, twice as long.
+
+*Not shown:* hourly steps (X52, running), moving capacities on this grid (X53), other weather years. One seed per start.

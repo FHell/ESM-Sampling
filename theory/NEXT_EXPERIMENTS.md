@@ -1386,6 +1386,8 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 *First B, 29 December, 09:48: too near, not used, no round run from it.* Median 11.9 of A's spreads where 18.2 were asked: it was pushed by the 3-hour spreads, which are 1.4 to 1.9 times the hourly ones. The search is repeated (H100), pushed by A's own first 100 states after round 300. The gas contrast that differs by 348 spreads is a real shift of 2.5 % against a spread of 0.007 %, spread over many units: with hourly steps gas and nuclear produce 2.3 and 1.9 TWh more and 2.8 TWh more are dumped, at the same capacities.
 *Predictions scored so far:* accepted as chain A (60 %): not as written. Refused 2 to 5 %: right in the trial. Iterations 130 to 210: wrong (250). A round 8 to 13 s: wrong (17 to 19).
 
+*The 3-hour grid (H90) is judged, 29 December, 10:44:* mixes, 24.8 ± 0.4 rounds, no growth from daily steps; point 4 missed by start B (33 §33.23). Nothing in X52 is changed after it.
+
 **What a success would and would not say:** the whole grid at hourly steps can be sampled at a fixed weather year with fixed capacities, for electricity. Not: free capacities, near-optimal hourly capacities, one seed more.
 
 **Predictions:** the trial is accepted as chain A 60 %. Rule 1 whole 70 %, its first part 85 %. 90 % quantile 12 to 24 rounds (70 %), above 2.5 times the control 5 %. Refused 2 to 5 % (75 %). Median iterations after round 300: 130 to 210 (65 %) with the present blocks, 90 to 150 (60 %) with blocks merged from nodes and up to 32 stores (33 §33.21). Rule 3 70 %. A round 8 to 13 s (65 %).
