@@ -394,6 +394,17 @@ A step is that of `barrier/src/longstep.jl` (`src/capacity.jl`): momentum move o
 *By the rule:* nothing replaces the present setting, whose `calm` may fall from 20 to c* + 3 = 9 at this size. At larger grids the same error counts for more (as the root of the number of capacities), so X53 sets its own. alpha = 0 at first slows the arrival; alpha 0.93 overshoots. Small stores are still far off at c = 6 (batteries below 0.1 w by 24 % of their cost), which hardly enters the sums. The low acceptance of H86's first rounds (0.68, 0.69, 0.77) hardly appears on the card (0.90, 0.88, 0.91); the cause was not looked for.
 *`correctors=4`:* 33 to 42 steps to the centre instead of 62 to 69. The shifts stay within 0.25 from c = 6 on; the products distance times price end within 0.863 to 1.184 over the five states (0.768 to 1.291 on the present way), but at three states one end lies further from 1. With `stop` 0.1: 35 to 42 steps, 0.928 to 1.057.
 
+**X56: longer capacity steps** (E90, 2026-12-29; `campaigns/X56/`, rule in theory/NEXT_EXPERIMENTS.md). 256 nodes daily, 300 steps each from H86's last state of E68, calm 9, relax 3, `correctors=4`, `stop` 0.1; judged by the squared velocities of steps 51 to 300 (1 if the step is not too long).
+
+| eps | widths, direction | all | widest 100 | largest single one | verdict |
+|---|---|---|---|---|---|
+| 0.1 (control) | H86's | 0.988 | 0.948 | 3.9 | holds |
+| 0.15 | H86's | 0.991 | 0.996 | 2.4 | **holds** |
+| 0.2 | H86's | 1.007 | 1.253 | 5.2 (solar, 31 w wide) | does not hold |
+| 0.15 | from the chain's own form | 1.004 | 1.141 | 5.7 (solar, 40 w wide) | does not hold, by this one unit |
+
+Limits: 1.05 for all, 1.15 per group, no single one above 4. What fails are single units with very wide steps, far from zero (capacity some 50 w), not those near zero as predicted. One run of 300 steps per arm, single values are noisy (spread about 0.35). 0.15 becomes the default only after a full run at this size. A step takes 2.55 s with these settings (H86's on the card: 3.73 s): centre 1.84 s (37 steps, 72 %), 12 rounds 0.72 s.
+
 ## Setting of new chains: k, alpha, no `thin` (2026-12-29)
 Both changes leave the law as it is. Rules and predictions before the data in theory/NEXT_EXPERIMENTS.md (X50, X51); two starts, 2 500 rounds each time.
 

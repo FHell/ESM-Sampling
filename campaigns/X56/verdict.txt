@@ -1,0 +1,24 @@
+a0.1 (eps 0.1): HOLDS
+   1. mean squared velocity 0.988: true
+   2. groups widest 100 (D/w) 0.948, smallest 100 (kappa/w) 1.023, onwind 0.997, solar 0.971, offwind 0.974, gas 0.992, battery 1.015, H2 0.967: true
+   3. above 4: 0 (largest 3.9, solar); above 2: 1.7 % (control 1.7): true
+   4. steps 201 to 300 less 51 to 150: -0.021: true
+   reported: 2.55 s a step, centre 1.84 s and 37.1 steps; accepted 0.948; largest single values: solar n196 3.9 (D/w 4.6, kappa/w 18); battery n18 3.0 (D/w 1.8, kappa/w 2.8); onwind n235 2.7 (D/w 3.7, kappa/w 14); H2 n174 2.6 (D/w 1.5, kappa/w 0.87); solar n168 2.5 (D/w 5.5, kappa/w 8)
+a0.15 (eps 0.15): HOLDS
+   1. mean squared velocity 0.991: true
+   2. groups widest 100 (D/w) 0.996, smallest 100 (kappa/w) 0.947, onwind 1.023, solar 0.969, offwind 1.020, gas 0.991, battery 0.987, H2 0.981: true
+   3. above 4: 0 (largest 2.4, H2); above 2: 0.8 % (control 1.7): true
+   4. steps 201 to 300 less 51 to 150: +0.025: true
+   reported: 2.55 s a step, centre 1.84 s and 37.5 steps; accepted 0.950; largest single values: H2 n126 2.4 (D/w 1.7, kappa/w 1.3); gas n150 2.3 (D/w 1.4, kappa/w 0.63); solar n12 2.3 (D/w 9.1, kappa/w 13); offwind n256 2.3 (D/w 2.8, kappa/w 2.1); battery n243 2.2 (D/w 1.9, kappa/w 2.2)
+a0.2 (eps 0.2): does not hold
+   1. mean squared velocity 1.007: true
+   2. groups widest 100 (D/w) 1.253, smallest 100 (kappa/w) 0.948, onwind 1.037, solar 1.037, offwind 1.021, gas 0.989, battery 0.999, H2 0.971: false
+   3. above 4: 1 (largest 5.2, solar); above 2: 0.8 % (control 1.7): false
+   4. steps 201 to 300 less 51 to 150: +0.003: true
+   reported: 2.60 s a step, centre 1.88 s and 38.2 steps; accepted 0.947; largest single values: solar n217 5.2 (D/w 31, kappa/w 57); onwind n129 3.6 (D/w 50, kappa/w 1.1e+02); solar n33 3.0 (D/w 35, kappa/w 57); onwind n76 3.0 (D/w 45, kappa/w 1e+02); solar n59 2.5 (D/w 29, kappa/w 41)
+b0.15 (eps 0.15): does not hold
+   1. mean squared velocity 1.004: true
+   2. groups widest 100 (D/w) 1.141, smallest 100 (kappa/w) 0.936, onwind 1.028, solar 1.027, offwind 1.006, gas 0.994, battery 0.990, H2 0.981: true
+   3. above 4: 1 (largest 5.7, solar); above 2: 1.4 % (control 1.7): false
+   4. steps 201 to 300 less 51 to 150: +0.027: true
+   reported: 2.56 s a step, centre 1.85 s and 37.6 steps; accepted 0.951; largest single values: solar n59 5.7 (D/w 40, kappa/w 51); gas n16 2.9 (D/w 3.4, kappa/w 2.2); onwind n76 2.9 (D/w 47, kappa/w 1.5e+02); solar n67 2.6 (D/w 38, kappa/w 92); gas n150 2.3 (D/w 1.4, kappa/w 0.63)
