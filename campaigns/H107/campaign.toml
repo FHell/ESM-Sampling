@@ -1,0 +1,14 @@
+# Campaign H107 (docs/campaigns.md, row H107; docs/system/hpc.md)
+id = "H107"
+commit = "cd107ccde54542c154d1d817c67282f408420847"
+created = "2026-12-29T23:26:34+01:00"
+code = "/p/projects/coen/esm/campaigns/H107/code"
+runs = "/p/tmp/hellmann/esm/runs/H107"
+archive = "/p/projects/coen/esm/archive/H107"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do the capacities mix on the full grid (1 730 nodes) at daily steps, fixed weather, with rounds in one step of five, the thick wall and the newer short way? (E94)"
+design = "H102's two starts and seeds (303, 404), 8 688 capacities, eps 0.15 (first 100 steps 0.05), k 43, alpha 0.85; share 0.2 after 30 steps, calm 33 of which the first 10 shortened, relax 8, wall 0.25, short way with shorteta 0.3, shortguard 0.25, shortearly 0.02, at most 80 steps; side checks of 80 rounds every 25 steps; 1 500 steps."
+rules = "The points of X53 (theory/NEXT_EXPERIMENTS.md), steps 201 to 1500, as for H102; point 6 (0.25 spreads) apart for steps with and without rounds. Reports, no rules: predictions before X61 there, sums beside those of H102."
+inputs = "runs/H102/start1 and start2, theory/direction_1730_own_w25.jls"
+analysis = "bash campaigns/H107/judge.sh"
+estimates = "9 to 12 s a step and 60 side checks of some 2 min: about 7 h per run on one H100, 7 GB."
