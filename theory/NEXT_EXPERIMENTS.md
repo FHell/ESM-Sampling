@@ -1460,6 +1460,8 @@ The same form works between two step lengths in time: $s_c$ from the 3-hour or d
 **Worth building** if at 256 nodes the variance of the residual, noise taken off, is at most 0.2 in the mean over the capacities and at most 1 for 99 % of them (heating at $p=1/5$: 0.08 and 0.4), and along the stiff direction at most 0.2 in units of its own width.
 **Predictions:** worth building 60 %; mean residual with a constant 0.05 to 0.5 (60 %), with a slope below 0.1 (55 %); the largest residuals sit in small batteries and hydrogen stores (70 %).
 
+**Outcome (14:49; 40 nodes 2 × 100 states, 256 nodes 85 and 100): worth building.** At 256 nodes a constant per capacity leaves 0.007 in the mean and 0.03 for 99 % (allowed 0.2 and 1), 0.006 along the stiff direction in its own width (allowed 0.2); a slope adds little. Table and what a share $p$ costs: 27 §27.12. *Predictions:* worth building (60 %) right; mean residual with a constant 0.05 to 0.5 wrong, it is 7 times smaller than the lower end; with a slope below 0.1 right; the largest residuals in batteries and hydrogen wrong at 256 nodes (gas and solar), right at 40 (hydrogen). Next: X58.
+
 ### X56. Longer capacity steps
 *29 December 2026, 13:42, before any data. 256 nodes daily on the card, after X53's preparation.*
 
@@ -1484,6 +1486,16 @@ The control must hold itself, else nothing is judged. *If 0.15 holds* it is conf
 **On the card** (implementing session): `curve` as in 27 §27.13, one solve per step, no correctors, aim 1 from the first step, same end test. *If a way has not arrived after 60 steps, or a number is not finite, it goes back to the last centre and takes today's way* (with half ways if that fails, too); counted and reported.
 **Rule, use it as the default if** (a) over 200 capacity steps from the last states of H86 (256 nodes daily, $\epsilon=0.15$) and 20 at 1 730 daily at most one in a hundred falls back; (b) the price sums at the centre differ from those of today's way at the same capacities by at most 0.02 spreads in every kind, on ten ways; (c) seconds of the way at most half of today's with correctors, at both sizes.
 **Predictions:** all three (75 %). Seconds of the way at 256 nodes 0.35 to 0.7 in place of 1.84 (60 %); set-ups 7 to 11 in place of 37 (75 %). For the full grid hourly, once it runs: 10 to 20 steps, 50 to 110 s in place of the 210 s estimated in X55 (55 %).
+
+### X58. Rounds in every tenth capacity step
+*29 December 2026, 14:50, written before any such run.*
+
+**The step.** After the way to the centre the price sums $s_c$ of the centre are taken. In the first 30 steps, and then with probability $p=1/10$ (a coin from the run's own random numbers), rounds follow as today, 20 thrown away and 5 used, with mean $s$. $\hat\delta_j$: the mean of $s-s_c$ of capacity $j$ over all earlier steps with rounds, the first 10 left out once there are 20 later ones. Force from $s_c+\hat\delta$, in a step with rounds past the 30th $s_c+\hat\delta+10\,(s-s_c-\hat\delta)$; only afterwards is this $\delta$ added to the mean. The coin and $\hat\delta$ must not know the outcome of the rounds of the step itself. Everything per capacity, no unit type named.
+**Watched in every step with rounds:** $s-s_c-\hat\delta$ in units of the widths, before it enters the mean. *If the variance of the last 20 is above 1 for more than 1 % of the capacities, $p$ is doubled* (up to 1, which is today's step).
+**Run:** 256 nodes daily, both starts of H101 with its widths and $\epsilon$, if H101 has passed, else H86's; 1 500 steps. On the card a step is then 1.0 to 1.4 s, a run half an hour.
+**Rule, use it as the default if** the six points of H86 hold, and the kinds' sums agree with those of H101 (H86) within 3 errors of both.
+**Predictions:** passes 70 %; mean squared velocity 0.98 to 1.03 (75 %); $p$ stays at 1/10 (80 %). If it fails, by gas (60 %).
+**What it is for** (estimates, no such run yet): a step on the full grid at hourly steps falls from 520 s to 50 to 110 s for the way (X57) and 45 s for rounds on average, 95 to 155 s in all, 4 000 to 6 000 steps in a week in place of 1 150.
 
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.

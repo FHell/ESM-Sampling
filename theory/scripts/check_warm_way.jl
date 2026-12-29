@@ -7,6 +7,7 @@
 # cor: centrality correctors per step of the cooling. keep (review 21, P1): of the preconditioner only the factors of the steps are new in every step, block energies, block chains and coarse chain in every keep-th or after a solve of more than `above` iterations.
 #   julia --project=. -t 4 theory/scripts/check_warm_way.jl DATA.jls RECORD.jls [factor=1] [first=701] [ways=4] [skip=1] [warm=30,300, or no] [stop=0.1] [acc=5e-2] [loose=1.0] [cor=0] [keep=1] [above=40] [few=0,1e-4]       40 nodes daily: about 1 minute
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, Printf, Statistics, LinearAlgebra; const BR = Barrier; BLAS.set_num_threads(1)
+include(joinpath(@__DIR__, "curve.jl"))      # `curve`
 o = Dict(split(z, "="; limit=2) for z in ARGS if occursin("=", z)); a = filter(z -> !occursin("=", z), ARGS); num(k, v) = parse(Float64, get(o, k, v)); int(k, v) = parse(Int, get(o, k, v))
 d = deserialize(a[1]); d = merge(d, (; beta=num("factor", "1") .* d.beta)); q = deserialize(a[2]); fine = haskey(o, "near") || haskey(o, "start"); S = haskey(o, "start") ? deserialize(o["start"]) : nothing; c0 = S !== nothing ? max.(S.state.kap, 2e-3) : fine ? BR.inside(deserialize(o["near"]).c, [Float64(z.lo) for z in BR.free_caps(d)], [Float64(z.hi) for z in BR.free_caps(d)]) : max.(q.state.kap, 2e-3); F = BR.free_dispatch(d, c0); pl0 = BR.LocalPlan(F.R.sys, BR.weigh(F.R.sys, "zero")).pl
 x0 = (z = S !== nothing ? S.state.x : fine ? deserialize(o["state"]).x : q.state.x; y = similar(z); y[pl0.S.perm] .= z; y); stop = num("stop", "0.1"); L = BR.LongSteps(F, c0, x0; merge(q.set, (; stop, acc=num("acc", "5e-2")))..., w=fine ? median(q.law.w .* [z.cost for z in q.caps]) ./ [z.cost for z in F.caps] : q.law.w, region=S !== nothing ? S.blocks : fine ? deserialize(o["state"]).gauss.cg.chosen.blocks : q.blocks); fine || BR.restore!(L, q.state); S === nothing || BR.restore!(L, S.state)
@@ -48,26 +49,6 @@ function straight(V, g, x, s, p; tol, dual, most=60, hot=10.0)
     end
     return (; x, u, p, steps=most, ok=false)
 end
-"""
-Newton's method on the curve s p = g of every limit, without any step length: of the full step the limit takes the part of that one of s and p that grows, the other is g over it. So both stay positive and the product exact;
-what is wrong on the way are s = u and the balance A'p = beta c only. One solve per step.
-"""
-function curve(V, g, x, s, p; tol, dual, most=60, twice=false)
-    nt = V.n; m, n = length(s), length(x); x, s, p = copy(x), copy(s), copy(p); u, e, dx, D, e_, ds = zeros(m), zeros(m), zeros(n), zeros(n), zeros(n), zeros(m); B1 = BR.absolute(V.B); u_!() = (BR.rows!(u, V.B, x, nt); u .+= pl.a0); u_!()
-    for step in 1:most
-        BR.columns!(e_, V.B, p, nt); rd = pl.bc .- e_; rp = u .- s; h = p ./ s; BR.matrix!(V, h); function direction(tc); e .= tc ./ s .- h .* rp; BR.columns!(dx, V.B, e, nt); y = BR.solve(V, dx .- rd); BR.rows!(ds, V.B, y, nt); ds .+= rp; BR.watch_iterations!(V); return y; end
-        tc = g .- s .* p; y = direction(tc)
-        if twice      # what the straight step misses of the curve, asked for in a second solve with the same matrix
-            @inbounds for a in 1:m; dp = (tc[a] - p[a] * ds[a]) / s[a]; if ds[a] > 0; miss = s[a] * (g[a] / (s[a] + ds[a]) - p[a] - dp); else; miss = p[a] * (g[a] / (p[a] + dp) - s[a] - ds[a]); end; tc[a] += clamp(miss, -3g[a], 3g[a]); end; y = direction(tc)
-        end
-        x .+= y; turned = 0
-        @inbounds for a in 1:m; if ds[a] > 0; s[a] += ds[a]; p[a] = g[a] / s[a]; else; p[a] = (g[a] - p[a] * ds[a]) / s[a]; turned += ds[a] < -s[a]; s[a] = g[a] / p[a]; end; end
-        u_!(); BR.columns!(e_, V.B, p, nt); BR.columns!(D, B1, p, nt); r = maximum(j -> abs(pl.bc[j] - e_[j]) / (abs(pl.bc[j]) + D[j]), 1:n); off = maximum(a -> abs(u[a] / s[a] - 1), 1:m)
-        get(o, "show", "0") == "1" && (@printf("      %2d  past the limit %d, outside %d, s against u %.1e, balance %.1e, %d iterations\n", step, turned, count(<=(0), u), off, r, V.its[end]); flush(stdout))
-        off < 0.01 && r < dual && return (; x, u, p, steps=step, ok=true)
-    end
-    return (; x, u, p, steps=most, ok=false)
-end
 "from products s p well above 1 down to 1: `plain_centre` from given prices, the constants possibly violated"
 function cool(V, x, s, p; tol, dual, most=200, cor=int("cor", "0"))
     nt = V.n; m, n = length(s), length(x); x, s, p = copy(x), copy(s), copy(p); u, e, dx, e_ = zeros(m), zeros(m), zeros(n), zeros(n); u_!() = (BR.rows!(u, V.B, x, nt); u .+= pl.a0); u_!()
@@ -94,7 +75,7 @@ for n in n0 .+ int("skip", "1") .* (1:int("ways", "4"))
     global c1 = q.kap[:, n]; before = (; x=copy(L.x), u=copy(L.u), p=copy(L.p)); t0 = @elapsed (global j = BR.jump!(L, c1)); s0 = sums(L.p, c1); @printf("%d: today %3d steps, %5d iterations, halved %d, %.1f s\n", n, j.steps, j.its, j.halved, t0); at!(c1)
     for f in few, M in [0.0; warm]
         CLIP[] = max(f, 0); empty!(V.its); ALL[] = FULL[] = AGE[] = 0; local y, z; first_ = 0
-        t = @elapsed if M == 0; z = f == -2 ? curve(V, ones(m), before.x, before.u, before.p; tol=stop, dual, twice=true) : (f < 0 ? curve : straight)(V, ones(m), before.x, before.u, before.p; tol=stop, dual)
+        t = @elapsed if M == 0; z = f == -2 ? curve(V, ones(m), before.x, before.u, before.p; tol=stop, dual, twice=true, show=get(o, "show", "0") == "1") : f < 0 ? curve(V, ones(m), before.x, before.u, before.p; tol=stop, dual, show=get(o, "show", "0") == "1") : straight(V, ones(m), before.x, before.u, before.p; tol=stop, dual)
         else h = H[M]; y = straight(V, fill(M, m), h.x, h.u, h.p; tol=loose, dual=0.05); y.ok || (println("   $M: no warm centre"); continue); first_ = y.steps; z = cool(V, y.x, y.u, y.p; tol=stop, dual); f == few[end] && (H[M] = y); end
         z.ok || (println("   $M, few $f: not there"); continue); push!(tot[(M, f)], (first_, z.steps, sum(V.its))); @printf("   few %.0e, from %4g: %2d + %2d steps (%d full), %5d iterations, %.1f s, prices %.4f\n", f, M, first_, z.steps, FULL[], sum(V.its), t, norm(sums(z.p, c1) .- s0) / norm(s0)); flush(stdout)
     end

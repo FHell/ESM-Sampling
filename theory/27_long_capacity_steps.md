@@ -495,8 +495,46 @@ The recipe takes one solve per capacity: 1 344 at 256 nodes, 8 688 on the full g
 - **Other valleys:** the cost of a system as a function of its capacities is convex for a linear program with fixed lines, so all systems below a given cost form one connected, convex set. There are no valleys apart from each other, only long ones, and mixing two good systems gives a good one. *This is about the set, not quite about the law:* without burning the law has a small extra factor (29 §29.10) and is not strictly log-concave, so two maxima are not excluded by proof; nothing in the runs looks like them. Unit sizes in whole numbers, falling unit costs or line expansion with the voltage law would break convexity.
 - *Unknown at 1 730 nodes.* X53 reports the same table.
 
+## 27.12 What the rounds add to the price at the centre is nearly a constant
+*29 December 2026, 14:49. Rule and predictions: X55, written before the data. `scripts/check_centre_force.jl`, `.py`, `check_centre_share.py`.*
+
+At 100 states each of both runs of H67 (40 nodes) and 85 and 100 of H86 (256 nodes) the centre was found again and its price sums $s_c$ set beside those the chain had used, the mean of three rounds. $\delta=s_{\rm rounds}-s_c$, in units of the widths, noise taken off. The fit is made on one run and tried on the other, which began elsewhere.
+
+| variance of what is left | 40 nodes: mean, 99 % | **256 nodes: mean, 99 %, largest** | 256, stiff direction in its own width | allowed |
+|---|---|---|---|---|
+| nothing fitted | 1.44, 8.9 | 0.11, 0.86, 3.6 | 0.07 | |
+| **a constant per capacity** | 0.20, 2.6 | **0.007, 0.03, 0.08** | **0.006** | 0.2, 1, –; 0.2 |
+| constant and slope | 0.05, 1.1 | 0.002, 0.02, 0.06 | 0.006 | |
+
+- **The rule is met at 256 nodes, by a factor of 30.** At 40 nodes the constant alone would do for a share of one half; there $r$ is 3.4 times larger, and $\delta$ goes with $r$.
+- *Why it is so small:* $\delta$ is the difference between the most likely and the mean dispatch. In the capacities it varies over the scale on which the set of binding hours changes, which is that of the widths, and in the force it carries the factor $r$, once for every limit that binds. The larger the system at a given slack per capacity, the smaller $r$ times the hours of one capacity.
+- *Three calibrations give the constant* to 0.010 to 0.014, ten to 0.008 to 0.010, thirty to 0.008.
+
+**What a share $p$ of the steps with rounds costs** (constant only, 256 nodes; $f=s_c+\hat\delta+\frac Ip(s_{\rm rounds}-s_c-\hat\delta)$, unbiased at every $p$):
+
+| $p$ | variance added to the force: mean, 99 %, largest | squared velocity above 1: mean, 99 %, largest |
+|---|---|---|
+| 1 (today) | 0.003, 0.03, 0.10 | 0.0003, 0.003, 0.01 |
+| 1/5 | 0.045, 0.24, 0.54 | 0.005, 0.02, 0.05 |
+| **1/10** | 0.10, 0.51, 1.2 | **0.01, 0.05, 0.12** |
+| 1/20 | 0.20, 1.0, 2.4 | 0.02, 0.10, 0.24 |
+
+So rounds in every tenth step are enough. The rounds that remain can be more careful, 20 thrown away and 5 used: the error of arrival (§27.8) falls and the cost does not count.
+
+**Warmer centres are worse, a colder one is better** (`check_centre_levels.jl`, 40 nodes, 50 states of each run, all products $M$ in place of 1; run without a prediction, in the hope that a warmer centre, which is reached sooner, would do):
+
+| $M$ | 0.5 | 1 | 2 | 4 | 32 |
+|---|---|---|---|---|---|
+| root mean square of $\delta$, nothing fitted | 0.48 | 1.2 | 2.7 | 5.5 | 45 |
+| variance left with a constant: mean, 99 % | **0.04, 0.5** | 0.20, 2.8 | 1.1, 12 | 4.9, 53 | 330 |
+| with a slope | 0.02, 0.2 | 0.05, 1.1 | 0.3, 4.6 | 1.5, 20 | 85 |
+
+$\delta$ is close to linear in $M$ and would vanish near $M=0.2$. *Reading:* at a centre every limit has a price $M/u$, also the many that are far from binding, and all hours in which a unit is not at its limit together pay for spare capacity. In the law itself a limit out of reach pays nothing. A colder centre has less of that. It costs more steps (45 against 34 with today's way). Not needed at 256 nodes, where the constant is enough at $M=1$; a reserve where $\delta$ turns out to be large, for instance near the edge of shortage.
+
+**Can a cheaper centre carry the force in between?** *No* (on the recorded forces of H86; a quick test, script not kept). The force along the stiff direction changes by 200 to 1 000 times its unit variance within 1 to 5 steps, and neither the model matrix nor a response learned in 12 directions predicts more than half of that. All other directions are nearly constant. So every step needs its true centre; §27.13 makes that cheap instead.
+
 ## 27.13 The way to the new centre in eight steps
-*29 December 2026, 14:00 to 15:00. Question of the project owner: can every step be made faster now? `scripts/check_warm_way.jl`; no predictions were written before it. (§27.12 is kept for X55.)*
+*29 December 2026, 13:50 to 14:40. Question of the project owner: can every step be made faster now? `scripts/check_warm_way.jl`; no predictions were written before it. (§27.12 is kept for X55.)*
 
 **Why the way is long.** Today's search takes the Newton direction for distances $s$ and prices $p$ of all limits and shortens it until none of them falls by more than 95 %. *One* limit in two millions sets the length for all: at 40 nodes the first steps have lengths of 0.02 to 0.1, with the aim held ten times too warm on the way.
 
