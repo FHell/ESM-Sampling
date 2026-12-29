@@ -213,6 +213,8 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | [check_two_cycle.py](scripts/check_two_cycle.py) | 33 §33.22: one limit whose distance in the start is far too large, with kept and with fresh scores (15 s) |
 | [check_price_bias.jl](scripts/check_price_bias.jl) | 27 §27.8: error of the prices after a jump by the size of the capacity, and how far it moves the sum of a kind, from the side checks of a record (1 min) |
 | [check_few_solves.py](scripts/check_few_solves.py) | 27 §27.11: widths and stiff directions of the capacities from some 200 solves instead of one per capacity, against the spreads of H86 (15 s per arm) |
+| [make_direction.jl](scripts/make_direction.jl) | 27 §27.11: the file for `direction=` of the capacity steps, with several stiff directions, from the model law |
+| [check_centre_force.jl](scripts/check_centre_force.jl), `_dump.jl`, `.py`, `.sbatch` | X55: price sums at the centre against those after the rounds, over the states of a run (cluster, under an hour at 256 nodes) |
 | [check_stiff_count.py](scripts/check_stiff_count.py) | 27 §27.11: number of stiff directions of the capacities at 40 and 256 nodes (seconds) |
 | [check_centre_prices.jl](scripts/check_centre_prices.jl) | 27 §27.11: what each capacity does not earn at the last centre of a record, in the form without burning; for `net=` of check_few_solves.py (under a minute at 256 nodes) |
 | [check_flat_directions.jl](scripts/check_flat_directions.jl) | 27 §27.11: how fast a capacity chain moves along the flat directions, from two records (half a minute at 256 nodes) |

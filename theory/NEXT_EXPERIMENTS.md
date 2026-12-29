@@ -1460,6 +1460,20 @@ The same form works between two step lengths in time: $s_c$ from the 3-hour or d
 **Worth building** if at 256 nodes the variance of the residual, noise taken off, is at most 0.2 in the mean over the capacities and at most 1 for 99 % of them (heating at $p=1/5$: 0.08 and 0.4), and along the stiff direction at most 0.2 in units of its own width.
 **Predictions:** worth building 60 %; mean residual with a constant 0.05 to 0.5 (60 %), with a slope below 0.1 (55 %); the largest residuals sit in small batteries and hydrogen stores (70 %).
 
+### X56. Longer capacity steps
+*29 December 2026, 13:42, before any data. 256 nodes daily on the card, after X53's preparation.*
+
+**Question.** Does $\epsilon=0.15$ or 0.2 hold? Then every capacity run is a third or a half shorter. The model law says no already at 0.15 (mean squared velocity 6, single wide units near zero several hundred), with 1, 3 or 12 directions alike; but its frequencies are 1.6 to 2.5 times too high (27 §27.11).
+**Runs,** 300 steps each from H86's last state of start E68, `calm` 9, `relax` 3, `correctors=4`, `stop` 0.1: (a) $\epsilon=0.1$, 0.15, 0.2 with H86's widths and direction; (b) 0.15 with the widths and direction of the chain's own form (`direction_256_own.jls`), what X53 will use.
+**What counts.** Steps 51 to 300. The squared velocity of one capacity then has some 15 independent values, a spread of about 0.35; so groups decide. *An $\epsilon$ holds* if
+1. the mean over all capacities is at most 1.05;
+2. the mean of each of these groups is at most 1.15: the 100 capacities with the largest $D/w$; the 100 with the smallest median of $\kappa/w$ over the run; each kind;
+3. no capacity is above 4, and the share above 2 is at most 2 points more than in the control;
+4. the mean of steps 201 to 300 is at most 0.05 above that of 51 to 150 (it does not heat up).
+
+The control must hold itself, else nothing is judged. *If 0.15 holds* it is confirmed by a full run at this size with the six points of H86 before it becomes the default; for X53 it counts as evidence on how far the model law is too strict. If only (b) holds, the widths were the reason.
+**Predictions:** 0.15 holds with H86's widths 35 %, with the own form's 45 %; 0.2 holds 10 %; where it fails, it is by few wide wind or solar units near zero (75 %).
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 

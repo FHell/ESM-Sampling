@@ -1,5 +1,5 @@
 """27 §27.11: widths and stiff directions of the capacities from few solves instead of one per capacity? On the full curvature of check_capacity_curvature.jl, against the spreads of real runs. 15 s per arm.
-  check_few_solves.py CENTRE.bin WIDTHS.txt ARM SEED KAP.f64 [KAP.f64 …] [r=2.93e-4] [beta=8.36e-4] [first=201] [net=FILE]
+  check_few_solves.py CENTRE.bin WIDTHS.txt ARM SEED KAP.f64 [KAP.f64 …] [r=2.93e-4] [beta=8.36e-4] [first=201] [net=FILE] [out=FILE.f64]
 ARM: exact (every column) or M1+M2: H times M1 random signs in units of kappa0 + w for a first diagonal, then times M2 in units of that diagonal: a Nystroem form F F' and the rest of the diagonal by leaving
 one probe out at a time (XDiag). Shared part P = F F' + diag(rest), rest from the largest correlation of a capacity with any other, local part nu / kappa^2 = what is left of the diagonal; then the model law as in
 check_capacity_step.py widths. WIDTHS: those of the run, for w, its direction and a first line to compare with. KAP: capacities x columns, Float64, `kap` of the records of capacity_steps.jl."""
@@ -30,4 +30,5 @@ for turn in range(7):
         v = v+eps/2*low_(D*f_); z = z+eps/2*D*low_(v); v = o*v+np.sqrt(1-o*o)*rng.standard_normal(v.shape); z = z+eps/2*D*low_(v); hit = z > zhi; z = np.where(hit, 2*zhi-z, z); v = np.where(hit, -v, v); f_ = force(z); v = v+eps/2*low_(D*f_)
         if i > ns//3 and i % 5 == 0: Z.append(z.copy()); G.append(f_.copy())
     Z, G = np.concatenate(Z), np.concatenate(G); D = Z.std(0); ev, V = np.linalg.eigh(np.cov((G*D).T)); Q = V[:,::-1][:,:12]; fr = np.sqrt(ev[::-1][:12]); rho = np.minimum(1, np.sqrt((Z/D@Q).std(0)/fr))
+if 'out' in opt: open(opt['out'], 'wb').write(np.array([k, Q.shape[1]], np.int64).tobytes()+D.tobytes()+w.tobytes()+rho.tobytes()+Q.T.tobytes())      # for make_direction.jl
 show('used in the run', used); show(f'{arm}, seed {seed}', D); print(f"  first direction: overlap with the run's {abs(Q[:,0]@qu):.3f}, rho {rho[0]:.3f}; frequencies 1, 2, 3, 4, 6, 10:", fr[[0, 1, 2, 3, 5, 9]].round(1), f"; squared velocity {(v**2).mean():.2f}, {time.time()-t0:.0f} s")
