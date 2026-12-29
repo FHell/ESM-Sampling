@@ -1,0 +1,4 @@
+# X53: does the sum of a kind still drift? Each start by itself, means of 50 steps less its last 50, in spreads of 256 nodes x 2.54. run: julia --project=. check_sum_drift.jl RUN.jls...
+using Serialization, Statistics, Printf
+for f in ARGS; q=deserialize(f); car=[c.carrier for c in q.caps]; w=q.law.w; n=size(q.kap,2)-1; while n>1 && all(iszero,@view q.vel[:,n]); n-=1; end; println("== ",basename(f)," to step ",n," (each start by itself: means of 50 steps less the last 50, in spreads as expected: 256 nodes x 2.54)")
+ for (k,s) in (("gas",11.5),("battery",23.5),("H2",20.0),("onwind",71.0),("solar",64.0),("offwind",21.0)); i=findall(==(k),car); x=vec(sum(q.kap[i,1:n]./w[i];dims=1)); L=mean(x[n-49:n]); @printf("  %-8s %s | sd of the last 100: %.1f (%.0f)\n",k,join([@sprintf("%+.1f",(mean(x[a:a+49])-L)/(2.54s)) for a in 1:50:n-49]," "),std(x[n-99:n]),2.54s); end; end
