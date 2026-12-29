@@ -598,6 +598,8 @@ For $\delta_a\ge0$: $z^+-z=\alpha\delta z$ and $\frac1{z^+}-\frac1z=\frac1z\big(
 
 $\hat V$ is what the step removes: if every limit just arrives, $z_a=(1+\delta_a)^{\mp1}$ and $\hat V=V$. *So this is the reason for the failure at 3-hour steps:* a jump of $J$ distances enters $|\delta|_g^2$ with $J^2$, but $V$ with $J$ only. With a few jumps of 100 distances leading the sum, a share of 0.05 of the step is several times all there is to gain. Without long jumps both rules are the same. All three sums are at hand in every iteration (the change of the distances comes along at one more vector operation, and the sums are taken every fifth). `solve_even` in `scripts/curve.jl`, $\eta$ is the only number, no size and no unit type in it.
 
+**A guard for full steps** *(29 December, 21:47).* Full steps may raise $V$ when many limits stop short of their goal. $\hat V$ shows it one step later: where it has risen, this step is shortened to $\alpha=\max(\frac14,\hat V_{\rm old}/\hat V)$, which by the theorem weighs the error with $\alpha$ twice and the gain once. No proof that this arrives, as $\hat V$ is not $V$ and nothing is taken back. On the five hardest ways of the full grid at daily steps: 13 400 iterations in place of 17 400, all there (NEXT_EXPERIMENTS X60; `guard` in `scripts/curve.jl`).
+
 **Tests.** The identity holds to all 7 digits printed for distances off by random factors $e^{0.05}$ to $e^2$, $\alpha=1$ and $\frac12$. Steps on the ring with exact solves:
 
 | | full steps | $\alpha=0.7$ | 0.5 |

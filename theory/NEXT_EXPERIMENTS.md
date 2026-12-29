@@ -1575,6 +1575,16 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 **Test of the slow ways** (20:20, before its data; `scripts/check_failed_ways.jl`, the five slowest ways of each start made again on a CPU node). The card reports why it gave up: the balance of the prices never fell below 0.5 in 30 steps. The 3-hour steps failed in the same way because their solves ended too early, and the newer end cured it (27 §27.14); H102 has the old one. *Prediction:* with the old end at least 6 of the 10 fail again or need more than 30 steps; with the newer one ($\eta=0.3$) at least 9 arrive, in at most 25 steps (75 %). Then nothing else has to be built for them.
 *Outcome (21:20): half right.* Old end: 8 of 10 do not arrive. Newer end: **7 of 10 arrive, in 18 to 40 steps** (59 to 160 s on the CPU); three gave up after 30 steps, one of them arrives with the old end. So the end of the solves is part of it, not all; the ways of 60 steps' distance before them arrived all ten, in 25 to 37 steps.
 *Next (21:22, before its data):* Theorem 123 lets short enough steps arrive from everywhere. A guard with what is at hand: $\hat V=\sum g\delta^2/(1+|\delta|)$ stands for $V$; as long as it falls, full steps, where it has risen, this step shortened to the old over the new $\hat V$, at least 0.25. On the three that failed and two that did not (149, 201), up to 60 steps, beside $\eta=0.1$ and half the way first. *Prediction:* with the guard all five arrive (55 %); $\eta=0.1$ makes at least two of the three arrive, at more iterations than the guard (60 %).
+*Outcome (21:47): both predictions right, but the guard is not what makes them arrive.* With $\eta=0.3$ and up to 60 steps all five arrive without it as well; the three had only been cut off at 30.
+| way | $\eta=0.3$: steps, iterations | with guard | $\eta=0.1$ | half the way first |
+|---|---|---|---|---|
+| 170 | 51, 4 456 | 42, 3 794 | 48, 6 120 | 62, 4 370 |
+| 164 | 43, 3 818 | 36, 3 329 | 34, 4 921 | 55, 3 643 |
+| 125 | 49, 4 276 | **23, 1 742** | 30, 3 713 | 38, 2 507 |
+| 149 | 40, 2 408 | 40, 2 430 | 38, 3 920 | 48, 3 042 |
+| 201 | 29, 2 475 | 30, 2 084 | 31, 3 308 | 40, 2 072 |
+
+**What to build:** the end by Corollary 124 with $\eta=0.3$, up to 80 steps, no giving up on the balance (it falls below 0.5 only after 18 to 26 steps, without the guard after up to 36), and the guard: 23 % fewer iterations over these five, never noticeably worse, no work of its own. The long way stays behind it for what still fails. *Estimate for the card* (0.22 s a step and 1.4 ms an iteration, from 95 short ways of H102, missing by 1 s): these ten ways in 97 s together in place of 377. More steps for a way of 60 capacity steps' length (25 to 37) are not needed than for these: the length is not what makes a way hard; what does is open.
 **Next run on the full grid at daily steps:** rounds in every tenth step (share as H105 decides) and the thick wall, 2 × 1 500 steps. *Estimate:* 6 to 10 s a step in place of 40, so 3 to 4 hours in place of 17.
 
 ## 4. Order
