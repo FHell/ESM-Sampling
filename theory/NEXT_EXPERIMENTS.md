@@ -1420,6 +1420,19 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 
 *Not shown by a success:* finer steps than daily; a second weather year.
 
+**Settled before the first step (15:20): $m=1$; $\epsilon=0.15$ if H101 passes (it has, 15:45), else 0.1.** From the curvature of the chain's own form at the first start's centre with its own prices, widths up to $25w$ (`scripts/check_large_law.py`; file `direction_1730_own_w25.jls`, 207 of 8 688 widths at the bound):
+
+| model law, 48 chains, 120 units of time | squared velocity: mean, 99 %, largest | times in steps: median, 90 % |
+|---|---|---|
+| $m=1$, $\epsilon=0.1$ | 0.996, 1.07, 1.11 | 9, 24 |
+| $m=1$, $\epsilon=0.15$ | 0.993, 1.07, 1.19 | 6, 16 |
+| $m=3$ and 8 | the same | the same |
+
+The stiff direction is the sum of gas (91 %, some 110 units): 11.5 in units of the widths, 36 at 256 nodes. The next are at most 6, which is also the noise of the estimate (48 chains for 8 688 capacities). At 256 nodes the model law is hot at 0.15 (gas), the real chain of H101 is not: the model erred on the safe side there.
+*Predictions scored:* one direction not enough: **wrong**. $m$ between 2 and 12: **wrong**. $\epsilon=0.1$ possible: right. *Of the matrix with burning* (27 §27.11): largest eigenvalue 1 133 (600 to 1 300: right), 93 above 4 (70 to 160: right). Own form: 589, 125 above 4. So the stiff part does grow with the grid, but the widths take it up, all but one direction.
+*New prediction, for $\epsilon=0.15$:* 90 % quantile 20 to 35 steps (65 %; the model law was too fast by 1.3 to 1.5 at 256 nodes).
+*Open before the start:* only 61 to 64 % of the rounds after a capacity step are accepted there, though 0.06 refusals a round are expected at $k=39$ of a settled state. Suspected: the reflection at a start from the centre, as in H98. The implementing session tests $\alpha=0$ in the first 3, 6, 10 calm rounds. *My guess:* 3 to 6 of them with $k=43$ give 0.85 to 0.95 (55 %).
+
 ### X54. Fewer rounds between two capacity steps?
 *29 December 2026, 09:53, before any data; rule and measure written anew at 09:55, still before any data and before it was sent (the first version judged percent of the capital cost, which weighs small stores wrongly, 27 §27.8). At 256 nodes daily, after the port's checks.*
 
@@ -1476,12 +1489,17 @@ The same form works between two step lengths in time: $s_c$ from the 3-hour or d
 The control must hold itself, else nothing is judged. *If 0.15 holds* it is confirmed by a full run at this size with the six points of H86 before it becomes the default; for X53 it counts as evidence on how far the model law is too strict. If only (b) holds, the widths were the reason.
 **Predictions:** 0.15 holds with H86's widths 35 %, with the own form's 45 %; 0.2 holds 10 %; where it fails, it is by few wide wind or solar units near zero (75 %).
 
+**Outcome (300 steps, about 14:10; full run H101, 15:45): $\epsilon=0.15$ is the setting,** with the chain's own form and widths up to $25w$. In the 300 steps 0.15 held with H86's widths, failed with the own form's (one solar unit of very large width), 0.2 failed. H101, two starts of 1 500 steps, passes all six points: squared velocity 0.996 and 0.989, largest single 2.0; 90 % quantile of the times 17.5 and 16.2 steps (H86: 27.9 at $\epsilon=0.1$, the same in units of time). *Predictions:* 0.15 with H86's widths (35 %) held; own form (45 %) only with the bound on the widths; 0.2 right; reason of the failure right.
+*Hydrogen totals differ by 3.9 of the errors given,* 3.72 against 3.64 GW. By blocks of 50 steps the error is 0.029, the difference 2.8 errors. H86 shows the same difference (2.4 errors), and capacity by capacity the two pairs of runs are correlated by 0.55 to 0.82. **That is no memory of the start: both pairs used the same seeds, 101 for one start and 202 for the other,** and the noise of the capacity step depends on seed and step number only. So start and seed are not separated yet. X58 runs with the seeds exchanged. *Prediction (15:51):* the difference follows the seed, 85 %.
+
 ### X57. The way to the new centre by full Newton steps on the curves
 *29 December 2026, 14:42. Written after the tests at 40 and 256 nodes daily (27 §27.13), before those below.*
 
 **Question.** At 40 and 256 nodes daily `curve` needs 5 and 8 steps with one solve each, where today's way needs 28 and 65 with two. Does that hold at finer steps and on the full grid, and what does it save on the card?
 **Theory's part** (CPU, standby, `check_warm_way.sbatch` 17 to 19): three ways each at 40 nodes hourly, 256 nodes in 3-hour steps, 1 730 nodes daily, from a centre at near-optimal capacities, by steps as long as those of H67 or H86.
 **Predictions:** all nine arrive (80 %). Steps: 6 to 12 at 40 nodes hourly (60 %), 9 to 18 at 256 × 3 h (60 %), 9 to 18 at 1 730 daily (60 %). At most a quarter of the iterations of today's way at every size (65 %).
+
+**Small addition (15:01, before the runs; `check_warm_way.sbatch` 20 to 22):** solves less accurate, `acc` 0.2 and 0.5 in place of 0.05, and 0.01 for comparison, 256 nodes daily, the same five ways (8 steps, 290 iterations). *Predictions:* 0.2: 8 or 9 steps, a fifth fewer iterations (60 %). 0.5: 9 to 12 steps, no gain in seconds (55 %). 0.01: 8 steps, a fifth more iterations (65 %). **Outcome (15:12):** 0.2: 10.2 steps, 26 % fewer iterations, no gain in seconds (steps wrong). 0.5: 12.4 steps, 153 iterations, no gain (steps just outside). 0.01: 8.4 steps, 43 % more iterations (iterations wrong). 0.05 stays.
 
 **On the card** (implementing session): `curve` as in 27 §27.13, one solve per step, no correctors, aim 1 from the first step, same end test. *If a way has not arrived after 60 steps, or a number is not finite, it goes back to the last centre and takes today's way* (with half ways if that fails, too); counted and reported.
 **Rule, use it as the default if** (a) over 200 capacity steps from the last states of H86 (256 nodes daily, $\epsilon=0.15$) and 20 at 1 730 daily at most one in a hundred falls back; (b) the price sums at the centre differ from those of today's way at the same capacities by at most 0.02 spreads in every kind, on ten ways; (c) seconds of the way at most half of today's with correctors, at both sizes.
@@ -1496,6 +1514,20 @@ The control must hold itself, else nothing is judged. *If 0.15 holds* it is conf
 **Rule, use it as the default if** the six points of H86 hold, and the kinds' sums agree with those of H101 (H86) within 3 errors of both; **and** by the side checks (every 25 steps, 60 rounds) the shift of every kind's sum is at most 0.25 of its spreads, for the steps without rounds, where the force is from $s_c+\hat\delta$, and for those with rounds counted apart. The last point is needed because an error of $\hat\delta$ that all steps share shows in neither the velocities nor two starts. *(This point, and that $p$ is never lowered, added at 14:51 before any run; both raised by the implementing session.)*
 **Predictions:** passes 70 %; mean squared velocity 0.98 to 1.03 (75 %); $p$ stays at 1/10 (80 %). If it fails, by gas (60 %).
 **What it is for** (estimates, no such run yet): a step on the full grid at hourly steps falls from 520 s to 50 to 110 s for the way (X57) and 45 s for rounds on average, 95 to 155 s in all, 4 000 to 6 000 steps in a week in place of 1 150.
+
+### X59. Can the widths of the capacity step be taken from a coarser year?
+*29 December 2026, 15:23, before the data.* At daily steps all 8 688 columns of the curvature took the card an hour at most. At hourly steps on the full grid a solve is about 10 s: a day for the matrix alone. Two ways around it, both small tests:
+1. **Widths of the daily system for the hourly one.** 40 nodes, daily and hourly, each with the curvature at its own centre at the coldness of its runs (`check_capacity_curvature.sbatch` 10 and 50), widths by the model law, in units of $w$, which does not depend on the steps. *Predictions:* within a factor 1.5 for 70 % of the 219 capacities (55 %); the median of every kind within 1.5 (65 %); batteries narrower at hourly steps (60 %).
+2. **Few columns at 1 730 nodes:** 64 + 160 and 64 + 600 in place of 8 688, against the widths used in X53 (`check_large_law.py few=`). *Prediction of 10:01 for 64 + 160:* at least 75 % within 1.5: 30 %. *For 64 + 600:* the same, 60 %.
+
+**Outcome of 2 (15:29): 224 columns are enough.**
+| widths from | within 1.5 of those from all columns | within 2 | too wide, too narrow at most | first direction, overlap | in the law of the full matrix at $\epsilon=0.15$: squared velocity 99 %, largest; 90 % of the times |
+|---|---|---|---|---|---|
+| all 8 688 | | | | | 1.07, 1.19; 16 steps |
+| 64 + 600 | 97 % | 100 % | 2.9, 3.7 | 0.91 | not tried |
+| **64 + 160** | **95 %** | 99 % | 7.0 (one solar unit of nearly no capacity), 5.1 | 0.89 | **1.07, 1.24; 19 steps** |
+
+Better than at 256 nodes against the run's own spreads (82 %), and my prediction (30 %) was too gloomy. The stiff part does grow (125 eigenvalues above 4), but the widths of most capacities are set by the capacity itself and the bound at zero; only the diagonal of a third of the capacities comes out wrong, where it does not matter. **So on the full grid at hourly steps the widths cost some 40 minutes on the card, not a day.** At hourly steps the matrix itself is not known, so there $\epsilon$ starts at 0.1.
 
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.

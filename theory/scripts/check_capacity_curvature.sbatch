@@ -8,4 +8,5 @@ export ESM_REACTANT_VARIANT=cpu; source hpc/env.sh; esm_load_julia; export OPENB
 O[30]="$S $Q/curvature_$i.bin weights"      # 30: the centre with weights that add up to n
 for j in 1 2 3 4 5 6 7 8; do O[$((40+j))]="$D/free_256_t24.jls 20.9 $Q/curvature_256.bin part=$j/8"; done      # 41 to 48: 256 nodes in eight parts, about an hour each
 O[49]="$D/free_40_t24.jls 3.97 $Q/curvature_part_test.bin part=1/8"      # 49: a test of the parts
-exec julia --startup-file=no --project=. -t 16 theory/scripts/check_capacity_curvature.jl ${O[$i]}
+O[50]="/p/tmp/hellmann/esm/runs/H69/input/free_40_t1.jls 95.28 $Q/curvature_40_hourly.bin"      # 50: 40 nodes hourly (X59), at the coldness of H69
+exec julia --startup-file=no --project=. -t ${SLURM_CPUS_PER_TASK:-16} theory/scripts/check_capacity_curvature.jl ${O[$i]}
