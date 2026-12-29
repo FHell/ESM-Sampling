@@ -1,5 +1,6 @@
 # What curvature.jl needs: the fixed data of the problem of near_optimal.jl (stores with charge and release apart, the form with burning; the limits that `check_capacity_curvature.jl` of theory/ has) at the capacities of its centre, the centre itself and what a capacity moves. On the CPU, once per problem.
 #   ESM_REACTANT_VARIANT=cpu; julia --project=. -t 32 barrier/gpu/scripts/prepare_curvature.jl PROBLEM.jls NEAR.jls OUT.jls FACTOR [zones=64]       PROBLEM, FACTOR: those of NEAR = near_optimal.jl's near_<name>.jls
+#   … prepare_curvature.jl record FIXED.jls RECORD.jls OUT.jls       the same at the last centre of a record of the capacity steps, in the chain's own form, without burning (kinks not in it, as in the centre); FIXED: prepare_steps.jl's of RECORD
 include("cpu_side.jl"); include("pick.jl"); pick!(@__MODULE__, joinpath(@__DIR__, "prepare_steps.jl"), (:distinct, :moved))
 function main(a)
     t0 = time(); o = Dict(split(z, "="; limit=2) for z in a[5:end]); all(==("zones"), keys(o)) || error("options"); zones = parse(Int, get(o, "zones", "64")); d, q = deserialize(a[1]), deserialize(a[2]); q.ok || error("$(a[2]) did not arrive"); d = merge(d, (; beta=parse(Float64, a[4]) .* d.beta)); caps = BR.free_caps(d); k = length(caps)
@@ -12,4 +13,10 @@ function main(a)
         names=["$(z.carrier) $(z.node) $(z.store > 0 ? "store" : "unit")" for z in q.caps], P.beta, from=abspath.(a[1:2]))); mv(a[3] * ".tmp", a[3]; force=true)
     @printf("%s: T %d, coordinates %d, limits %d, stores %d; %d capacities, beta %.4g, their number / beta %.4g EUR: r = %.4g where that over r is 5.5e9; products of the centre %.4f to %.4f, distances found again to %.1e; %.2f GB, process %.1f GB, %.0f s\n", a[3], d.T, n, m, length(G.stores), k, P.beta, k / P.beta, k / P.beta / 5.5e9, extrema(q.u .* q.p)..., off, filesize(a[3]) / 1e9, Sys.maxrss() / 1e9, time() - t0)
 end
-main(ARGS)
+function of_record(a)
+    f, s = deserialize(a[1]), deserialize(a[2]); f.steps.beta == s.beta && f.steps.K == s.K && f.blocks == length.(s.blocks) || error("$(a[1]) was made of another record"); c, k = s.state.kap, length(s.caps); lo, hi = [Float64(z.lo) for z in s.caps], [Float64(z.hi) for z in s.caps]
+    at = findall(i -> !(lo[i] < c[i] < hi[i]), 1:k); isempty(at) || error("$(length(at)) capacities at a bound: no weight 1 / u^2"); own = 1 ./ (c .- lo) .^ 2 .+ 1 ./ (hi .- c) .^ 2; x = extrema(s.state.u .* s.state.p); stores = Set(z[1] for z in f.steps.up)      # those that move a level's upper limit
+    serialize(a[3] * ".tmp", (; f..., s.state.x, s.state.u, c=copy(c), own, lo, hi, cost=[Float64(z.cost) for z in s.caps], names=["$(z.carrier) $(z.node) $(i in stores ? "store" : "unit")" for (i, z) in enumerate(s.caps)], s.beta, from=abspath.(a[1:2]))); mv(a[3] * ".tmp", a[3]; force=true)
+    @printf("%s: %d capacities of step %d, %.3g to %.3g MW, beta %.4g, products of the centre %.4f to %.4f\n", a[3], k, s.state.step, extrema(c)..., s.beta, x...)
+end
+ARGS[1] == "record" ? of_record(ARGS[2:end]) : main(ARGS)
