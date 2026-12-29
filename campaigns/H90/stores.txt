@@ -1,0 +1,17 @@
+stores: 1730 nodes, 2920 steps, 95755560 limits, 26899040 coordinates; states 352 and 352
+levels of one store over the year, battery  1721 stores, 5840 limits each: raw median 35.5 | judged median 0.74, 90 % 1.01, largest 1.57 | sum of variances, median 1383 || what the shift leaves, judged: median 0.74, 90 % 1.01, largest 1.57
+levels of one store over the year, H2       1721 stores, 5840 limits each: raw median 74.5 | judged median 13.87, 90 % 31.16, largest 251.26 | sum of variances, median 319 || what the shift leaves, judged: median 13.47, 90 % 30.62, largest 132.54
+levels of one store over the year, PHS       59 stores, 5840 limits each: raw median 59.8 | judged median 1.29, 90 % 3.28, largest 5.50 | sum of variances, median 1036 || what the shift leaves, judged: median 1.29, 90 % 3.27, largest 5.50
+levels of one store over the year, hydro    163 stores, 5840 limits each: raw median 6.7 | judged median 4.28, 90 % 943.18, largest 1922.76 | sum of variances, median 41 || what the shift leaves, judged: median 2.74, 90 % 5.91, largest 14.09
+  relaxation of that direction in kept states, battery  median 7.1, 90 % 12.4, largest 45.8; correlation of log tau with log number 0.45
+  relaxation of that direction in kept states, H2       median 46.7, 90 % 88.2, largest 125.6; correlation of log tau with log number 0.74
+  relaxation of that direction in kept states, PHS      median 23.6, 90 % 58.0, largest 88.9; correlation of log tau with log number 0.53
+  relaxation of that direction in kept states, hydro    median 11.4, 90 % 30.6, largest 72.3; correlation of log tau with log number 0.68
+  number 0.00 to 0.68: tau median 6.0 states
+  number 0.69 to 0.83: tau median 7.1 states
+  number 0.83 to 2.26: tau median 9.1 states
+  number 2.26 to 10.36: tau median 24.5 states
+  number 10.37 to 16.94: tau median 44.2 states
+  number 16.96 to 132.54: tau median 75.4 states
+largest after the shift: H2 n79 132.5 (tau 109; 168 h, 1 MW); H2 n287 88.9 (tau 119; 168 h, 1 MW); H2 n681 79.6 (tau 87; 168 h, 1 MW); H2 n826 74.3 (tau 104; 168 h, 1 MW); H2 n405 72.7 (tau 88; 168 h, 1 MW); H2 n530 71.7 (tau 126; 168 h, 1 MW); H2 n1707 67.7 (tau 114; 168 h, 1 MW); H2 n1094 66.3 (tau 116; 168 h, 1 MW)
+largest: hydro n928 1922.8 (sum 1923, 9786 h, 4 MW); hydro n648 1860.7 (sum 1861, 15704 h, 2 MW); hydro n1635 1837.2 (sum 1837, 15704 h, 11 MW); hydro n1369 1763.9 (sum 1764, 9786 h, 8 MW); hydro n42 1669.2 (sum 1669, 9786 h, 8 MW); hydro n945 1636.1 (sum 1636, 9786 h, 7 MW); hydro n886 1629.7 (sum 1630, 9786 h, 11 MW); hydro n358 1610.1 (sum 1610, 9786 h, 20 MW)
