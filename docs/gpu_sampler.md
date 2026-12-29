@@ -432,6 +432,12 @@ H106, 256 nodes daily, against the runs of H104 with the same seeds:
 - the kinds' sums agree within 0.04 spreads (0.5 errors), the six points of H86 hold;
 - no fewer steps: 90 % quantile of the times of log capacity 16.2 and 16.1 (predicted 13). The slow capacities are those whose spread is more than 1.4 of their width (X61).
 
+**The short way with the newer end** (2026-12-29; `short_way!`, theory/27 par. 27.14). `shorteta=0.3`: a solve ends when its error is 0.3 of what the step gains (`gain!`), not at 0.05 of the step's length; `patience=0 shortmost=80`: it does not give up on the balance; `shortguard=0.25`: a step that promises more than the last is shortened; `shortearly=0.02`: it ends once x is inside, every distance within a factor of 2 of its aim, and a full step has changed the price sums by less than 0.02 widths (root mean square; 0.2 for one). Without these options the bits are as before.
+- *The ten slowest ways of H102* (1 730 nodes daily; 377 s with the old end and its fallbacks): all arrive, in 88.4 s with `shorteta`, 88.1 with the guard, 81.7 with the early end (15 to 48 steps). The guard gains nothing in total; it stays as harmless.
+- *Ordinary ways*, old end and all options: 1 730 daily 5.0 steps, 1.21 s and 3.2, 0.79; 256 daily 9.4, 0.33 and 7.8, 0.28; 256 x 3 h 12.0 steps and 3.9 s with all. `shorteta` alone saves iterations but no time, as the set-ups count most.
+- *Error of the early end* in the price sums: at most 0.009 widths (root mean square), single ones at most 0.04 but for one way with 0.23.
+- *Shortened first rounds* (`shorten`, theory/27 par. 27.15; 1 730 daily, 12 seeds of 80 rounds, one reference for all): c* 27 with 10 or 20 of them, 38 without (35 with the corrected gas spread). Hydrogen decides it everywhere. By this reference `calm` 36 without shortening (H102) is at about the limit for hydrogen, not 3 rounds inside it.
+
 **X53, preparation: the full grid daily with moving capacities** (2026-12-29; files in `runs/G5/start1730`, `runs/G5/curvature`, `runs/G5/time1730`, `runs/G5/k1730`). 1 730 nodes x 365 days, 8 688 capacities.
 - *Starts:* the CPU's `capacity_steps.jl START 0` finds no first centre in 80 steps here; `prepare_first.jl` and `first_centre.jl` find it on the card.
 - *Curvature* of the chain's own form (without burning) from 8 688 solves to 1e-8 (1e-4 is not enough); from it the widths, up to 25 w, and one slow direction, the sum of gas (theory session).
