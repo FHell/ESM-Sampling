@@ -224,6 +224,7 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | [check_curve_identity.py](scripts/check_curve_identity.py) | 27 §27.14: Theorem 123, what one full step does to the distance from the centre, on a ring of nodes; steps from a cold start at several sizes (seconds) |
 | [check_large_law.py](scripts/check_large_law.py) | X53: widths, stiff directions, $m$ and $\epsilon$ for the full grid from the curvature at one centre (8 688 capacities; 32 cores, 4 minutes) |
 | [check_centre_drift.jl](scripts/check_centre_drift.jl) | 27 §27.15: which limits the first round after a centre pushes hardest; one solve (full grid 6 minutes on 32 cores) |
+| [check_refusals.jl](scripts/check_refusals.jl) | which limits refuse the rounds after a centre: kind, step, distance (256 nodes: 10 min as a job) |
 | [check_cold_start.jl](scripts/check_cold_start.jl) (`.sbatch`), [check_cold_start_judge.jl](scripts/check_cold_start_judge.jl) | 27 §27.15: do the prices arrive sooner from a colder centre |
 | [check_centre_prices.jl](scripts/check_centre_prices.jl) | 27 §27.11: what each capacity does not earn at the last centre of a record, in the form without burning; for `net=` of check_few_solves.py (under a minute at 256 nodes) |
 | [check_flat_directions.jl](scripts/check_flat_directions.jl) | 27 §27.11: how fast a capacity chain moves along the flat directions, from two records (half a minute at 256 nodes) |

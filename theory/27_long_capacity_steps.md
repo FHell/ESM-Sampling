@@ -553,10 +553,10 @@ End: $|u_a/s_a-1|<0.01$ for all limits, balance within 0.01, as today. *Why this
 | 256 nodes, 26 steps of the record in one | 219 (halved once), 4 500, 103 s | 20 to 34, 410 to 750, 7 to 12 s |
 | 256 nodes, 100 steps in one | 225 (halved once), 4 400, 104 s | 22 to 48, 420 to 940, 8 to 17 s |
 | **40 nodes hourly**, $\epsilon=0.1$, 3 ways (10.0 M limits) | 66, 131, 2 920, 214 | **9.7, 9.7, 880, 50** |
-| **1 730 nodes daily** (full grid, 12.0 M limits), 3 ways (today: the first two); today with 400 steps allowed | 131, 262, 4 210, 416 | **10.7, 10.7, 750, 44** |
+| **1 730 nodes daily** (full grid, 12.0 M limits), 3 ways; today with 400 steps allowed | 131, 262, 4 130, 408 | **10.7, 10.7, 750, 44** |
 | 256 nodes in 3-hour steps (16.7 M limits), 1 way | not within 80, also halved five times | **does not arrive**, runs away after 30 steps |
 
-**The failure at 3-hour steps (15:53).** There the balance never comes below 0.6 of its terms, for 30 steps some thousand limits are passed in each, then the numbers explode. *Suspected:* the solves are too loose. They stop after 7 to 20 iterations because their error is measured against the whole step, and with a few limits jumping by hundreds of their distances that whole is large. By Theorem 123 (§27.14) what counts is the error against the root of $\sum\delta_a^2$. Tested next with accuracies $10^{-2}$ to $10^{-4}$ (`tries=`). *Prediction:* arrives with one of them, in at most 25 steps (60 %).
+**The failure at 3-hour steps (15:53).** There the balance never comes below 0.6 of its terms, for 30 steps some thousand limits are passed in each, then the numbers explode. *Suspected:* the solves are too loose. They stop after 7 to 20 iterations because their error is measured against the whole step, and with a few limits jumping by hundreds of their distances that whole is large. Tested next with accuracies $10^{-2}$ to $10^{-4}$ (`tries=`). *Prediction:* arrives with one of them, in at most 25 steps (60 %).
 
 All ends have the same price sums as today's to four digits. (Seconds on 32 cores, at 40 nodes on 4.)
 
@@ -590,6 +590,14 @@ For $\delta_a\ge0$: $z^+-z=\alpha\delta z$ and $\frac1{z^+}-\frac1z=\frac1z\big(
 - *From anywhere:* for $\alpha\le\min_aq_a$, and so for $\alpha\le\frac1{V+2}$ ($g=1$), $V^+\le(1-\alpha)V$. **So with short enough steps the method arrives from every start.** The number of steps this proves is useless; that the size enters through $V$ alone is the useful part.
 - *Why not the logarithm as in Permenter:* $s^+=se^{\alpha\delta}$ also satisfies (*), but its remainder $e^{\alpha\delta}-1-\alpha\delta$ is exponential in the step, so there a large $\delta$ does cost, and he needs step lengths. $V$ itself is his measure.
 
+**How exact must a solve be?** *(16:44.)* Conjugate gradients end at an error $\|e\|_M$, and $\varrho=-Me$. Today's end is a share of the whole step, $\|e\|_M\le\eta\,|\delta|_g$ with $|\delta|_g^2=\sum g_a\delta_a^2=\|\hat x-x\|_M^2$ up to $s\ne u$.
+
+**Corollary 124.** *Let $\hat V=\sum_ag_a\frac{\delta_a^2}{1+|\delta_a|}$. If the solve ends at $\|e\|_M\le\eta\,\hat V/|\delta|_g$, its error adds at most $\eta\hat V(1+S/|\delta|_g)$ to $V^+$ of a full step, where $S^2=\sum g_a(1-1/z_a)^2$ over the limits that stop short of their goal or move away from it.*
+
+*Proof.* The added term is at most $\|\hat x-x^*\|_M\|e\|_M$, and $\|\hat x-x^*\|_M^2=\sum g_ar_a^2$ with $r_a=1+\delta_a-1/z_a$. If a limit moves towards its goal and reaches or passes it, $|r_a|\le|\delta_a|$: for $\delta_a\ge0$ because $1\le1/z_a\le1+\delta_a$, for $\delta_a<0$ because $1\le z_a\le1+|\delta_a|$, so $0\le1-1/z_a\le|\delta_a|$. For the others $|r_a|\le|\delta_a|+|1-1/z_a|$. $\square$
+
+$\hat V$ is what the step removes: if every limit just arrives, $z_a=(1+\delta_a)^{\mp1}$ and $\hat V=V$. *So this is the reason for the failure at 3-hour steps:* a jump of $J$ distances enters $|\delta|_g^2$ with $J^2$, but $V$ with $J$ only. With a few jumps of 100 distances leading the sum, a share of 0.05 of the step is several times all there is to gain. Without long jumps both rules are the same. All three sums are at hand in every iteration (the change of the distances comes along at one more vector operation, and the sums are taken every fifth). `solve_even` in `scripts/curve.jl`, $\eta$ is the only number, no size and no unit type in it.
+
 **Tests.** The identity holds to all 7 digits printed for distances off by random factors $e^{0.05}$ to $e^2$, $\alpha=1$ and $\frac12$. Steps on the ring with exact solves:
 
 | | full steps | $\alpha=0.7$ | 0.5 |
@@ -601,19 +609,38 @@ The same numbers for 3 744, 15 000, 60 000 and 120 000 limits (6 or 24 nodes, 48
 
 **Not explained:** the start from the interior point of the real 40 nodes (products 3 900 at first) runs away, with full and half steps, with solves of accuracy $10^{-5}$, with products 1 from the start, and with a bound on how far a distance may fall in one step (a factor 4, 31, 301). Today's search needs 52 steps there. On the ring even distances 1 000 times too large are no trouble (42 steps). For the ways between neighbouring capacities this does not matter. For the search of a start, and for a solver of the capacity problem without a sampler, it would be worth knowing.
 
-## 27.15 The first rounds after a centre: refusals and slow prices on the full grid
-*29 December 2026, 15:42. Question of the implementing session: at 1 730 nodes daily only 0.72 of the 18 rounds after a centre are accepted at $k=39$ (0.82 at 43), of settled rounds 0.91 (0.97); after 15 rounds gas, batteries and hydrogen still cost 1 to 4 % too much.*
+## 27.15 The first rounds after a centre: refusals and slow prices
+*29 December 2026, 15:42, rewritten 16:39 after the runs. Question of the implementing session: at 1 730 nodes daily only 0.72 of the 18 rounds after a centre are accepted at $k=39$ (0.82 at 43), of settled rounds 0.91 (0.97); after 15 rounds gas, batteries and hydrogen still cost 1 to 4 % too much.*
 
-**What pushes.** A round samples the flat law and knows no barrier. At the centre the barrier just holds the cost, $c=A^\top(1/u)$; in the first round nothing does. Its middle moves by $-M^{-1}c/k$ with $M=A^\top{\rm diag}(u^{-2})A$, reflected by $1+\alpha$ times that: limit $a$ loses the share $(1+\alpha)d_a/k$ of its distance, $d=(AM^{-1}c)/u$. The round is refused if a share comes near 1; the noise of the round takes up to 3 deviations, $3/\sqrt k$, of it. One solve gives $d$ (`scripts/check_centre_drift.jl`):
+**What pushes.** A round samples the flat law and knows no barrier. At the centre the barrier just holds the cost, $c=A^\top(1/u)$; in the first round nothing does. Its middle moves by $-M^{-1}c/k$ with $M=A^\top{\rm diag}(u^{-2})A$, reflected by $1+\alpha$ times that: limit $a$ loses the share $(1+\alpha)d_a/k$ of its distance, $d=(AM^{-1}c)/u$. One solve gives $d$ (`scripts/check_centre_drift.jl`):
 
-| | $d$: root mean square, 99.99 % | largest | mark $k/(1+\alpha)$, and with 3 deviations | limits beyond the latter |
+| | $d$: root mean square, 99.99 % | largest | mark $k/(1+\alpha)$, and with 3 deviations of the round's noise | limits beyond the latter |
 |---|---|---|---|---|
 | 40 nodes daily, $k=32$ | 0.5, 3.6 | 6 | 17, 8 | 0 |
 | 256 daily, $k=35$ | 0.5, 3.0 | 8 | 19, 9 | 0 |
 | **1 730 daily, $k=43$** | 0.6, 2.9 | **16** (lower level limit of a pumped store) | 23, 13 | **2** |
 
-The bulk is the same at every size; the largest of all limits grows with their number. *So a few single limits refuse the first rounds of a large grid.* With $\alpha=0$ the mark is $k$ itself: rounds 1 and 2 are then all accepted, as measured. *Not explained:* the refusals of rounds 3 to 10, which $\alpha=0$ does not cure.
+The bulk is the same at every size, the largest grows with the number of limits. This explains refusals in rounds 1 and 2 of a large grid, no more.
 
-**A colder centre as the start?** (products $M<1$, `scripts/check_cold_start.jl`; at $M=0.5$ the prices are nearer to those of the rounds, §27.12.) At 40 nodes, 3 seeds, $M=0.3$ against 1: wind and solar are right from the first rounds instead of the 15th on, gas, batteries and hydrogen are as slow as before (some 20 to 30 rounds), and fewer rounds are accepted (0.87 against 0.95). These slow ones are the relaxation of the dispatch itself, which no start removes. *256 nodes with 12 seeds are running. Predictions (15:41, before the runs):* $M=0.3$ halves the error of wind and solar in rounds 1 to 6 (60 %); the round from which all kinds are settled falls by less than a third (65 %).
+**Which limits refuse** (`scripts/check_refusals.jl`, 256 nodes, 6 seeds, the first 12 rounds; 22 of 72 refused):
+- **7 times the same one,** the release of a hydro plant in one step. At the centre it is 973 MW from its limit, and the law of the rounds has it much nearer. It runs there by some hundred MW per round, because a round feels a limit only when it is near ($M$ weighs it with $1/u^2$, taken before the jump), so the last jump goes too far. The round is refused, the state stays, the next one is refused as well.
+- **10 times no limit at all:** the error term of the solve is $-0.1$ to $-2$. In these rounds the residual correlates with the way still to go.
+- The rest one by one; two of them at $t\approx0.01$, the rare small draws that every round has.
 
-**So on the full grid the rounds have to be longer, not cleverer**, and rounds in every tenth step only (X58) matter more there than at 256 nodes.
+*The larger part of the lost rounds is a state that knows where to go and is not let.*
+
+**Remedy: shorten instead of refuse,** in the first of the rounds that are thrown away anyway (`short=N` in `scripts/check_cold_start.jl`): a refused round goes the same way, but only so far that every limit keeps a tenth of its distance, and its $t$ go along ($t\,u'/u$). This is no exact step of the flat law and need not be one: like the centre itself it only chooses where the exact rounds start. The rounds that count and enough exact ones before them stay as they are.
+
+SHORT_TABLE
+
+**A colder or warmer centre as the start is no help** (all products distance × price $=M$; 256 nodes, 12 seeds × 60 rounds):
+
+| $M$ | accepted in rounds 1 to 10, 11 to 40 | error of the price sums, root mean square over the capacities in widths, rounds 4 to 6 | 10 to 12 | 16 to 20 | 31 to 40 |
+|---|---|---|---|---|---|
+| 0.3 | 0.49, 0.81 | 4.0 | 3.0 | 1.8 | 0.1 |
+| 0.5 | 0.68, 0.84 | 3.1 | 1.9 | 0.6 | 0.0 |
+| **1** | 0.66, 0.86 | 4.2 | 1.5 | 0.4 | 0.1 |
+| 2 | 0.25, 0.66 | 6.1 | 4.2 | 3.1 | 0.8 |
+| 4 | none | | | | |
+
+Predictions of 15:41 for $M=0.3$: "halves the error of wind and solar in rounds 1 to 6" (60 %) wrong; "the round from which all kinds are settled falls by less than a third" (65 %) right, it grows.
