@@ -1429,6 +1429,9 @@ $D_K(c)$ = what the error of the mean of rounds $c+1$ to $c+3$ does to the law: 
 **Rule.** $c^*$ of an arm = the smallest $c$ from which on (up to 27) $|D_K|\le0.25$ for all kinds; more seeds if an error of $D_K$ is above 0.1. An arm replaces today's settings if its $c^*$ is at least 5 rounds smaller than that of today's; then `calm` = $c^*+3$. Among several the smallest $c^*$, on a tie the shorter `quiet`. For $\alpha=0.93$ also: the variance of a three-round mean at most 1.3 times today's (more noise in the force heats the capacities). If today's settings have $c^*\le15$ themselves, `calm` falls to $c^*+3$ without any other change.
 *To be reported:* acceptance by round; the error by the size of the capacity in units of $w$; which kind sets $c^*$.
 
+*Added 29 December, 11:11, before any data: a fifth arm that decides nothing in X54 but one setting of X53.* The way to a new centre is 64 % of a step on the card (62 steps); with `correctors=4` it takes 33. The end is asked for only within 0.3 in every product distance × price, so another way ends at another point, and the rounds start there. Arm: as H86, but from the centres found with `correctors=4`, from the same last centre. *Taken for X53* if $|D_K|\le0.25$ for all kinds from the $c$ on that X54 settles, and the smallest and largest product at the end are no further from 1 than on today's way. *Prediction:* taken, 85 %.
+*Known since the port, before X54:* the card accepts 0.927 of the rounds where the CPU accepted 0.872, because its solves leave less error in the test. "As H86" therefore means its settings on the card, and today's $c^*$ may be smaller than H86 suggests.
+
 **Predictions:** acceptance of rounds 1 to 5 with $\alpha=0$ at least 0.88 (60 %). `quiet` 3 or 8 makes $c^*$ smaller by 5 or more: 25 %. $\alpha=0.93$ does: 45 %. Variance of its three-round mean 1.0 to 1.4 times (65 %). The kind that sets $c^*$ is wind or solar (65 %).
 
 ## 4. Order
