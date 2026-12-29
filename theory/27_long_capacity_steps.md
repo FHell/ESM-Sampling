@@ -554,9 +554,9 @@ End: $|u_a/s_a-1|<0.01$ for all limits, balance within 0.01, as today. *Why this
 | 256 nodes, 100 steps in one | 225 (halved once), 4 400, 104 s | 22 to 48, 420 to 940, 8 to 17 s |
 | **40 nodes hourly**, $\epsilon=0.1$, 3 ways (10.0 M limits) | 66, 131, 2 920, 214 | **9.7, 9.7, 880, 50** |
 | **1 730 nodes daily** (full grid, 12.0 M limits), 3 ways; today with 400 steps allowed | 131, 262, 4 130, 408 | **10.7, 10.7, 750, 44** |
-| 256 nodes in 3-hour steps (16.7 M limits), 1 way | not within 80, also halved five times | **does not arrive**, runs away after 30 steps |
+| 256 nodes in 3-hour steps (16.7 M limits), 1 way | not within 80, also halved five times | runs away after 30 steps; **with solves by Corollary 124 ($\eta=0.3$): 25, 25, 2 860, 229** |
 
-**The failure at 3-hour steps (15:53).** There the balance never comes below 0.6 of its terms, for 30 steps some thousand limits are passed in each, then the numbers explode. *Suspected:* the solves are too loose. They stop after 7 to 20 iterations because their error is measured against the whole step, and with a few limits jumping by hundreds of their distances that whole is large. Tested next with accuracies $10^{-2}$ to $10^{-4}$ (`tries=`). *Prediction:* arrives with one of them, in at most 25 steps (60 %).
+**The failure at 3-hour steps (15:53; solved 17:13, table in §27.14).** There the balance never comes below 0.6 of its terms, for 30 steps some thousand limits are passed in each, then the numbers explode. *Suspected:* the solves are too loose. They stop after 7 to 20 iterations because their error is measured against the whole step, and with a few limits jumping by hundreds of their distances that whole is large. Tested next with accuracies $10^{-2}$ to $10^{-4}$ (`tries=`). *Prediction:* arrives with one of them, in at most 25 steps (60 %). Right: with $10^{-2}$ in 19 steps, but 9 130 iterations and 630 s.
 
 All ends have the same price sums as today's to four digits. (Seconds on 32 cores, at 40 nodes on 4.)
 
@@ -606,6 +606,19 @@ $\hat V$ is what the step removes: if every limit just arrives, $z_a=(1+\delta_a
 | cold, all distances set to 0.3 | **22** | 39 | 57 |
 
 The same numbers for 3 744, 15 000, 60 000 and 120 000 limits (6 or 24 nodes, 48 to 1 536 hours): *no growth with the size.*
+
+*The large systems* (one way each; steps, iterations, seconds on 32 cores; `check_warm_way.sbatch` 23, 25 to 27):
+
+| end of a solve | 256 nodes × 3 h | 1 730 nodes daily |
+|---|---|---|
+| 0.05 of the step (so far) | runs away | 10, 872, 64 |
+| 0.01, 0.001 of the step | 19, 9 130, 630; 14, 14 550, 995 | |
+| 0.05 of $\sum\min(\delta^2,1)$, root | 15, 7 130, 564 | |
+| **Corollary 124,** $\eta=0.1$ | 18, 6 010, 473 | |
+| $\boldsymbol{\eta=0.3}$ | **25, 2 860, 229** | **12, 438, 39** |
+| $\eta=1$ | not within 40 | 35, 355, 44 |
+
+So one $\eta$ serves the daily and the 3-hour system, and where the old end worked the new one halves the iterations. A later way of the same 3-hour system arrived with 0.05, too (12 steps, 1 660 iterations, 144 s): the old end fails sometimes, not always. *Small so far: one way per size, no hourly system.*
 
 *Inexact solves (Corollary 124)* on a ring with 2 500 limits, from centres at a tenth, a hundredth, a thousandth of the costs: what a solve adds is 0.02 to 0.41 of its bound, in every step. Ended at a share of the gain it arrives even with $\eta=1$ (10, 11, 17 steps); ended at a share of the step it runs away with $\eta=1$. With 0.3 both arrive (5, 7, 13 steps against 6, 7, 16). No limit goes over ten distances there, so the ring does not show the failure of the 3-hour steps.
 

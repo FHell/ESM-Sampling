@@ -9,6 +9,17 @@
 | **sum** | **520 s** | 360 to 420 s | **95 to 155 s** |
 | steps in a week on one card | 1 150 | 1 450 to 1 650 | 4 000 to 6 000 |
 
+**Corrected 17:17 for the way.** On the card the way now takes 1.45 s on the full grid daily (6 set-ups, X57). At finer steps the count depends on the system, and one estimate for all was too narrow:
+
+| if the hourly full grid behaves like | set-ups, iterations | way, s | step with rounds in every tenth, s | steps in a week |
+|---|---|---|---|---|
+| itself at daily steps, the seconds of the card × 24 | 6 | 35 | 80 | 7 500 |
+| 40 nodes hourly | 10, 880 | 75 | 120 | 5 000 |
+| 256 nodes at 3-hour steps, a later way | 12, 1 660 | 115 | 160 | 3 800 |
+| the same, the hardest way so far, solves by Corollary 124 | 25, 2 860 | 215 | 260 | 2 300 |
+
+So 80 to 260 s a step and 2 300 to 7 500 steps a week; still 2 to 6 times today's.
+
 *Measured:* the two savings at 40 and 256 nodes daily, on the processor. *Not measured:* either at hourly steps, at 1 730 nodes, or in a running chain. H86 needed 28 steps per independent value (90 % quantile) and 200 of burn-in at 256 nodes; if that holds, a week gives 140 to 200 independent systems per card in place of 35.
 
 ## 34.2 The ideas, sorted
