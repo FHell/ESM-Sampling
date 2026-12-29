@@ -755,7 +755,7 @@ At the centre merging from nodes gives 174 and 178 instead of 113 and 121 (less 
 **Fewer checks in the solve (`AGAIN`), tested the same day:** 30 rounds from round 300. With 3 or 1 further starts allowed the same (each round needs exactly one), 18.27 s, chance of a refusal 1.9 %; with none 17.55 s and 20.3 %. So the check earns its 4 %, and my proposal falls by its own rule.
 
 ## 33.23 The full grid mixes at 3-hour steps (H90)
-*29 December 2026, 10:49. Judged by the implementing session (docs/gpu_sampler.md, "H90"); I read the scores with `ends` in its file, `lag` was still being computed.* 1 730 nodes × 2 920 steps, 26.9 million coordinates, fixed weather, fixed near-optimal capacities, $k=43$, $\alpha=0.85$, two far starts of 2 500 rounds.
+*29 December 2026, 10:49. Judged by the implementing session (docs/gpu_sampler.md, "H90"); I read the scores with `ends` in its file.* The second estimate, `lag`: 25.6 ± 1.3 rounds, 0.2 % beyond 3 errors, the same verdict. 1 730 nodes × 2 920 steps, 26.9 million coordinates, fixed weather, fixed near-optimal capacities, $k=43$, $\alpha=0.85$, two far starts of 2 500 rounds.
 
 | 90 % quantile of the capacity scores, rounds | 40 nodes | 256 nodes | 1 730 nodes |
 |---|---|---|---|
