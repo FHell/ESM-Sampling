@@ -607,6 +607,8 @@ $\hat V$ is what the step removes: if every limit just arrives, $z_a=(1+\delta_a
 
 The same numbers for 3 744, 15 000, 60 000 and 120 000 limits (6 or 24 nodes, 48 to 1 536 hours): *no growth with the size.*
 
+*Inexact solves (Corollary 124)* on a ring with 2 500 limits, from centres at a tenth, a hundredth, a thousandth of the costs: what a solve adds is 0.02 to 0.41 of its bound, in every step. Ended at a share of the gain it arrives even with $\eta=1$ (10, 11, 17 steps); ended at a share of the step it runs away with $\eta=1$. With 0.3 both arrive (5, 7, 13 steps against 6, 7, 16). No limit goes over ten distances there, so the ring does not show the failure of the 3-hour steps.
+
 **Not explained:** the start from the interior point of the real 40 nodes (products 3 900 at first) runs away, with full and half steps, with solves of accuracy $10^{-5}$, with products 1 from the start, and with a bound on how far a distance may fall in one step (a factor 4, 31, 301). Today's search needs 52 steps there. On the ring even distances 1 000 times too large are no trouble (42 steps). For the ways between neighbouring capacities this does not matter. For the search of a start, and for a solver of the capacity problem without a sampler, it would be worth knowing.
 
 ## 27.15 The first rounds after a centre: refusals and slow prices
@@ -631,7 +633,14 @@ The bulk is the same at every size, the largest grows with the number of limits.
 
 **Remedy: shorten instead of refuse,** in the first of the rounds that are thrown away anyway (`short=N` in `scripts/check_cold_start.jl`): a refused round goes the same way, but only so far that every limit keeps a tenth of its distance, and its $t$ go along ($t\,u'/u$). This is no exact step of the flat law and need not be one: like the centre itself it only chooses where the exact rounds start. The rounds that count and enough exact ones before them stay as they are.
 
-SHORT_TABLE
+| 256 nodes, 12 seeds × 60 rounds | accepted in rounds 1 to 10 | error of the price sums, root mean square over the capacities in widths, rounds 1 to 3 | 4 to 6 | 7 to 9 | 10 to 12 | 13 to 15 | 16 to 20 | 21 to 30 |
+|---|---|---|---|---|---|---|---|---|
+| today | 0.66 | 5.0 | 4.2 | 1.6 | 1.5 | 0.1 | 0.5 | 0.3 |
+| shortened in rounds 1 to 3 | 0.78 | 2.6 | 0.9 | 0.4 | 1.2 | 0.3 | 0.3 | 0.2 |
+| 1 to 6 | 0.78 | 2.6 | 0.7 | 0.2 | 1.0 | 0.2 | 0.4 | 0.2 |
+| **1 to 10** | 0.78 | 2.6 | 0.7 | 0.2 | 0.5 | 0.1 | 0.5 | 0.2 |
+
+One to three rounds per seed are shortened. *The prices are where they belong six rounds earlier:* rounds 4 to 6 are as good as 10 to 12 were, and with shortening in rounds 1 to 10 all blocks from the 7th round on stay at 0.5 widths or below, today from the 13th on. Gas in rounds 7 to 9: 0.3 to 0.7 % too dear in place of 3.6 %. (All four rows rise again at rounds 10 to 12, gas by 0.6 to 1.5 %, which is more than its error of 0.2 to 0.4 and not explained.) So of the 20 rounds thrown away at 256 nodes some 14 are enough. On the full grid, where 43 rounds were set for the same reason, the gain should be larger; not measured.
 
 **A colder or warmer centre as the start is no help** (all products distance × price $=M$; 256 nodes, 12 seeds × 60 rounds):
 
