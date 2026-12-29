@@ -66,11 +66,11 @@ function fresh_kernel!(z, K); a = Int(threadIdx().x) + (Int(blockIdx().x) - 1) *
 
 """
 The chain of the capacities. C: the search, its x, u, p the last centre at the capacities kap; R: the chain of the rounds in C's arrays; Pc, Pr: the problem with the options of the one and of the other. centre: the last centre on the CPU, for a way that does not arrive and for the record. v, force: of the coordinate (w empty: log kappa; else z = w log(exp(kappa / w) - 1)).
-stop, most, correctors, acc: of the way to a centre (`weighted_centre!`). short, short_most: first the way of `short_way!`, up to so many steps, its solves to short_acc, given up after `patience` steps if the balance is bad. quiet: the first so many rounds of every step with alpha = 0 (`to_centre!`). shares: nothing: rounds in every step; else `Shares`. info: the last step's numbers, as those of longstep.jl; besides seconds by part.
+stop, most, correctors, acc: of the way to a centre (`weighted_centre!`). short, short_most: first the way of `short_way!`, up to so many steps, its solves to short_acc, given up after `patience` steps if the balance is bad. quiet: the first so many rounds of every step with alpha = 0 (`to_centre!`). shorten: in the first so many of the rounds thrown away a refused one goes a part of its way (`shorten!`). shares: nothing: rounds in every step; else `Shares`. info: the last step's numbers, as those of longstep.jl; besides seconds by part.
 """
 mutable struct LongSteps{R,H}
     C::Centre; R::R; Pc::Problem; Pr::Problem; H::H; host::NamedTuple; out::CuMatrix{Float64}
-    r::Float64; eps::Float64; gamma::Float64; relax::Int; calm::Int; stop::Float64; most::Int; short::Bool; short_most::Int; short_acc::Float64; patience::Int; quiet::Int; seed::Int; big::Float64; small::Float64
+    r::Float64; eps::Float64; gamma::Float64; relax::Int; calm::Int; stop::Float64; most::Int; short::Bool; short_most::Int; short_acc::Float64; patience::Int; quiet::Int; shorten::Int; seed::Int; big::Float64; small::Float64
     lo::Vector{Float64}; hi::Vector{Float64}; w::Vector{Float64}; W::Widths; kap::Vector{Float64}; v::Vector{Float64}; force::Vector{Float64}
     centre::NamedTuple; step::Int; info::NamedTuple; shares::Union{Nothing,Shares}
 end
@@ -79,11 +79,11 @@ function needs_steps(P::Problem, q; correctors=0); (; T, ns) = P.dims; return (;
 """
 d: the file of scripts/prepare_steps.jl; s: a state in the CPU's order (`state` of longstep.jl); set: its options (r, eps, gamma, relax, calm, stop, acc, seed, k). P: the problem with the rounds' options; digits, lag: those of the way to a centre.
 """
-function LongSteps(S::Solver, d, s; set, w, W, digits=1.0, lag=2, correctors=0, warm=true, most=80, short=false, short_most=60, short_acc=0.05, patience=15, quiet=0, shares=nothing)
+function LongSteps(S::Solver, d, s; set, w, W, digits=1.0, lag=2, correctors=0, warm=true, most=80, short=false, short_most=60, short_acc=0.05, patience=15, quiet=0, shorten=0, shares=nothing)
     P = S.P; q = d.steps; d.thin === nothing || error("thin: the rule knows the size of a store, which moves here"); set.relax > 0 && !set.along || error("relax > 0, from=centre only"); (; T, ns) = P.dims
     C = Centre(S, d; s.x, s=s.u, s.p, tol=0.0, rel=set.acc, lag, most=2000, own=0, above=typemax(Int), correctors, warm); C.u .= C.s; z_(n...) = CUDA.zeros(Float64, n...)
     R = Chain(S, d; x=nothing, z=nothing, set.seed, s.round, arrays=(; x=C.y1, u=C.d1, z=C.d2, w=C.h, a0=C.a0)); H, more = moved_limits(P, q); Pc = Problem(P.dims, P.S, P.M, P.N, P.E, P.C, P.G, P.V, P.host, merge(P.opts, (; digits)))
-    L = LongSteps(C, R, Pc, P, H, (; more..., q.K, q.const_, q.beta), z_(3, length(q.part_cap)), set.r, set.eps, set.gamma, set.relax, set.calm, set.stop, most, short, short_most, short_acc, patience, quiet, Int(set.seed), q.big, 10 * sqrt(d.k), max.(q.lo, 0.1), copy(q.hi), copy(w), W, copy(s.kap), copy(s.v), copy(s.force), map(Array, (; C.x, C.u, C.p)), s.step, (;), shares)
+    L = LongSteps(C, R, Pc, P, H, (; more..., q.K, q.const_, q.beta), z_(3, length(q.part_cap)), set.r, set.eps, set.gamma, set.relax, set.calm, set.stop, most, short, short_most, short_acc, patience, quiet, shorten, Int(set.seed), q.big, 10 * sqrt(d.k), max.(q.lo, 0.1), copy(q.hi), copy(w), W, copy(s.kap), copy(s.v), copy(s.force), map(Array, (; C.x, C.u, C.p)), s.step, (;), shares)
     constants!(L, L.kap); R.x .= CuArray(to_here(P, s.cx)); R.u .= CuArray(limits_here(P, s.cu)); return L
 end
 "the distances at x = 0 at the capacities c"
@@ -148,7 +148,7 @@ price_sums(L::LongSteps, K) = (R = L.R; P = R.S.P; (; nx, ns, mx) = P.dims; q = 
 "the same from the prices of the last centre (`relax=0` of longstep.jl): no round is needed, none is disturbed"
 centre_sums(L::LongSteps) = sums_of(L, (; L.C.p), Val(:centre))
 "one round and its price sums per capacity: s, the part cut off, prices clipped"
-price_round!(L::LongSteps; given=nothing) = (p = Ref{Any}(nothing); round!(L.R; given, between=K -> (p[] = price_sums(L, K))); p[])
+price_round!(L::LongSteps; given=nothing, shorten=false) = (p = Ref{Any}(nothing); round!(L.R; given, shorten, between=K -> (p[] = price_sums(L, K))); p[])
 "operation and capital, EUR/a, at the state of the rounds"
 function total_cost(L::LongSteps); R = L.R; S = R.S; (; T, nx, ns) = S.P.dims; @cuda threads=NL blocks=T shmem=8NL cost_kernel!(S.part, R.x, S.P.V.bc, R.F, nx, ns); return total(S) / L.host.beta + dot(L.host.K, L.kap) + L.host.const_; end
 """
@@ -160,7 +160,7 @@ function force!(L::LongSteps, c; given=nothing, on=(_...) -> nothing)
     its = Int[]; ok = Bool[]; why = Symbol[]; again = 0; fix = 0.0; capped = 0; t2 = at_() do
         to_centre!(L; L.quiet, z=given === nothing ? nothing : given(0)); on(0, nothing)
         for i in 1:(ran ? L.calm + L.relax : 0)
-            G = given === nothing ? nothing : given(i); a = nothing; i > L.calm ? (a = price_round!(L; given=G)) : round!(R; given=G); push!(its, R.solved.its); push!(ok, R.last.ok); push!(why, R.solved.why); again += R.solved.again; fix = max(fix, abs(R.last.fix)); capped = max(capped, S.notes[:capped].limits); on(i, a)
+            G = given === nothing ? nothing : given(i); a = nothing; i > L.calm ? (a = price_round!(L; given=G)) : round!(R; given=G, shorten=i <= L.shorten); push!(its, R.solved.its); push!(ok, R.last.ok); push!(why, R.solved.why); again += R.solved.again; fix = max(fix, abs(R.last.fix)); capped = max(capped, S.notes[:capped].limits); on(i, a)
             a === nothing || (s .+= a[1] ./ L.relax; s2 .+= a[1] .^ 2 ./ L.relax; cut .+= a[2] ./ L.relax; hit .+= a[3])
         end
     end
