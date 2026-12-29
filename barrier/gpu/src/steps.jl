@@ -87,9 +87,9 @@ end
 "entry e less the products of the columns below; i: its place in the list of the table f"
 @inline pairs_off(full, f, i, e) = (s = full(e); @inbounds for p in f.pp[i]:f.pp[i+1]-1; s = plus(s, minus(times(full(Int(f.a[p])), full(Int(f.b[p]))))); end; s)
 "per store the energies of its own two level limits over the year (sum) and per step"
-function own_limits!(lam, sums, w, mx, ns)
+function own_limits!(lam, w, mx, ns)
     q = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * Int(blockDim().x); T = size(lam, 2)
-    @inbounds if q <= ns; s = 0.0; for t in 1:T; e = w[mx+q, t] + w[mx+ns+q, t]; lam[q, t] = e; s += e; end; sums[q] = s; end; return
+    @inbounds if q <= ns; for t in 1:T; lam[q, t] = w[mx+q, t] + w[mx+ns+q, t]; end; end; return
 end
 "P (number, place) <- the columns of the products of the layers for the steps o + 1, ...: one lane per column, which goes up its path"
 function products!(P, L, S, o)

@@ -1,5 +1,5 @@
 # The round on the GPU against the CPU's (scripts/rounds.jl), with the CPU's random numbers.
-#   run.sh 16 test/rounds.jl DIR [mode=parts|free|restart|all] [rounds=20] [room=4] [loss=1e-9] [Tc=Float64] [mixed=true] [digits=0.1] (the coarse chain; the CPU's is in single)
+#   run.sh 16 test/rounds.jl DIR [mode=parts|free|restart|all] [rounds=20] [room=4] [loss=1e-9] [Tc=Float64] [mixed=true] [digits=10] (the coarse chain; the CPU's is in single)
 # parts: every round from the CPU's state before it, part by part; the solves agree within the tolerance of the solver alone, so the test and the move are also made with the CPU's f. free: the GPU goes on by itself from the first state; how far it drifts, whether a decision differs.
 # restart: the GPU's own numbers: the same bits again after a restart from a saved state, on a chain made anew. Deterministic.
 include("../src/BarrierGPU.jl"); using .BarrierGPU, CUDA, LinearAlgebra, Serialization, Printf, Statistics, Test; const BG = BarrierGPU; include("cpu_numbers.jl")
@@ -42,7 +42,7 @@ function restart(C, d, dir)
     D = BG.Chain(C.S, d; s.x, s.z, s.u, s.seed, s.round); for _ in 1:2; BG.round!(D); end; b = BG.state(D); @test a.x == b.x && a.u == b.u && a.z == b.z && C.last == D.last; println("own numbers, 2 rounds, saved, 2 rounds more: the same bits after the restart: $(a.x == b.x); last test $(D.last)")
 end
 function main(a)
-    o = Dict(split(z, "="; limit=2) for z in a[2:end]); dir = a[1]; mode = get(o, "mode", "all"); N = min(parse(Int, get(o, "rounds", "20")), count(startswith("round"), readdir(dir)) - 1); d = deserialize(joinpath(dir, "fixed.jls")); P = BG.Problem(d; room=parse(Float64, get(o, "room", "4")), digits=parse(Float64, get(o, "digits", "0.1")), loss=parse(Float64, get(o, "loss", "1e-9")), Tc=get(o, "Tc", "Float64") == "Float32" ? Float32 : Float64, mixed=get(o, "mixed", "true") == "true"); q = load(dir, 1)
+    o = Dict(split(z, "="; limit=2) for z in a[2:end]); dir = a[1]; mode = get(o, "mode", "all"); N = min(parse(Int, get(o, "rounds", "20")), count(startswith("round"), readdir(dir)) - 1); d = deserialize(joinpath(dir, "fixed.jls")); P = BG.Problem(d; room=parse(Float64, get(o, "room", "4")), digits=parse(Float64, get(o, "digits", "10")), loss=parse(Float64, get(o, "loss", "1e-9")), Tc=get(o, "Tc", "Float64") == "Float32" ? Float32 : Float64, mixed=get(o, "mixed", "true") == "true"); q = load(dir, 1)
     C = BG.Chain(BG.Solver(P), d; q.x, q.z, q.u, d.seed); println(CUDA.name(CUDA.device()), " on ", gethostname(), "; ", dir, "; ", mode, "; coarse chain in ", P.opts.mixed ? "single matrices, double vectors" : P.opts.Tc, "; thin ", d.thin === nothing ? "off" : d.thin.z)
     @testset "$(basename(dir)) $mode" begin; mode in ("parts", "all") && parts(C, d, dir, N); mode in ("free", "all") && free(C, d, dir, N); mode in ("restart", "all") && restart(C, d, dir); end
 end

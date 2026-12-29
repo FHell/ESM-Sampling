@@ -196,7 +196,7 @@ function couple_kernel!(M, F, own, lam, t)
 end
 "the largest coupling of all pairs of stores over the steps `which` at the weights h; the factors of the solver are made anew"
 function coupling(C::Centre, which)
-    S = C.S; P = S.P; (; T, mx, ns) = P.dims; factor_steps!(S, C.h); @cuda threads=NL blocks=(grid(ns), T) own_kernel!(S.own, C.h, P.M.alone, mx + 2ns); M = CUDA.zeros(Float64, ns, ns); F = CuArray{Float64}(undef, ns, ns); who = CuArray(Int32.(1:ns))
+    S = C.S; P = S.P; (; T, mx, ns) = P.dims; factor_steps!(S, C.h); M = CUDA.zeros(Float64, ns, ns); F = CuArray{Float64}(undef, ns, ns); who = CuArray(Int32.(1:ns))
     for J in pieces(S, length(which), answer_size(S, ns)); t = which[J]; U = answers!(S, t, ns, (; who, first=CUDA.zeros(Int32, length(t))), nothing); for (s, t_) in enumerate(t); V = view(U, :, :, s); mul!(F, V, V'); @cuda threads=NL blocks=(grid(ns), ns) couple_kernel!(M, F, S.own, S.lam, t_); end; end
     A = Matrix(Symmetric(Array(M))); CUDA.unsafe_free!(M); CUDA.unsafe_free!(F); return A
 end
@@ -229,7 +229,7 @@ function change!(C::Centre, lists, alone=Int[])
 end
 "the memory of a solver back to the card, but for its problem's"
 function release!(S::Solver)
-    CUDA.synchronize(); chain(R) = (R.H, R.E, R.F, R.H1, R.E1, R.F1, R.left); for x in (S.pool, S.wm, S.Q, S.own, S.own2, S.lam, S.Z, S.info, S.part, S.mk.bad, S.mk.diag, S.mk.glam, S.mk.stiff, S.mk.sums, values(S.Y)..., chain(S.blocks)..., chain(S.coarse)...); x isa CuArray && CUDA.unsafe_free!(x); end; CUDA.reclaim(); return
+    CUDA.synchronize(); chain(R) = (R.H, R.E, R.F, R.H1, R.E1, R.F1, R.left); for x in (S.pool, S.wm, S.Q, S.own, S.own2, S.lam, S.Z, S.info, S.part, S.mk.bad, S.mk.diag, S.mk.glam, S.mk.stiff, values(S.Y)..., chain(S.blocks)..., chain(S.coarse)...); x isa CuArray && CUDA.unsafe_free!(x); end; CUDA.reclaim(); return
 end
 "Blocks by coupling at the weights h, from at most 100 steps spread over the year, a stride that meets every hour of the day, then labels of their own for the stores of the slow directions (`choose!` in volumetric.jl). K: random numbers"
 function choose!(C::Centre; K=Keys(1, 1 << 20 + length(C.chosen)))

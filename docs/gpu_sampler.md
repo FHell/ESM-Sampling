@@ -241,7 +241,7 @@ Theory/33 §33.14, Lemma 119. The former test held every entry against the label
 
 - *Same round with full answers in every step* (`test/coarse.jl`; 12 real states at 40 hourly, 256 × 3 h, 1 730 daily and × 3 h): same decision, iterations within 1, no unfinished solve; largest error let through 0.011.
 - *All 2 920 steps of one chain state:* the estimate is 0.63 to 1.79 times the true error; nothing above 0.0067 passed. Spoilt steps are found.
-- `digits=0.1`: a third of the limits capped, same iterations and decisions. The search for the centre keeps 0.01, `check.jl` 1.
+- `digits=0.1`: a third of the limits capped, same iterations and decisions. The search for the centre keeps 0.01, `check.jl` 1. (These numbers are on the old threshold; the new one and its defaults: section H91.)
 - *Not shown:* long chains with this code (20 rounds at most at this size). H90 runs with the code before it. `check.jl` at 1 730 daily 20/21, the known failure; all else passes.
 
 ## The full grid at hourly steps on one card (H91, 2026-12-28, 23:57)
@@ -281,7 +281,18 @@ The mark is not 1, because the centre is warmer than the capacity run: where tha
 | refused | 0.025 (1 of 40) | 0.05 to 0.20: wrong, fewer |
 | unfinished solves in all 60 | 0 | at most 3: right |
 
-Solves started again 29 times in 44 rounds. **So the full unaggregated grid at hourly steps can be sampled round by round on one H100**; 2 500 rounds would take 12.4 hours at this speed. The iterations rise from 150 to 245 as the state leaves the centre, for which the labels were learned: next, labels added once at a preset round of the burn-in. *Not shown:* mixing at hourly steps, anything past round 60, near-optimal hourly capacities.
+Solves started again 29 times in 44 rounds. **So the full unaggregated grid at hourly steps can be sampled round by round on one H100**; 2 500 rounds would take 12.4 hours at this speed. The iterations rise from 150 to 245 as the state leaves the centre, for which the labels were learned. *Not shown:* mixing at hourly steps, anything past round 60, near-optimal hourly capacities.
+
+**New threshold for capping a pivot** (`threshold` in `src/levels.jl`; theory/33 §33.17, Lemma 121): measured against the smallest energy a store's own power limits and wall give in one step, no longer against its mean level energy, so neither the size of a reservoir nor `thin` moves it. Default `digits=10` for rounds, 1 for the search; `need` sets the number itself (`check.jl`: the CPU's, which keeps the old rule). Same decisions and log ratios as with the old one in the same rounds, 40 nodes hourly to the full grid hourly.
+
+| the full grid hourly from the learned record: iterations / s per round | `digits=0.1`, then 0.001, old | new default |
+|---|---|---|
+| rounds 1 to 16 | 158 / 16.9 | 148 / 11.9 |
+| 17 to 40 | 233 / 17.1 | 204 / 14.4 |
+| 41 to 60 | 249 / 18.5 | 254 / 18.0 |
+
+0.1 to 12 capped limits a step (116 where the first trial ended), 50.2 GB. Refused 14 of 60, a limit below 0 in 17 %: k 45 is too small here. **The iterations still rise, and the capped limits are not the cause** (215 to 230 at round 60 with other thresholds). 64 more labels learned from round 60 (356 in all) gave 209 iterations but 18.3 s over rounds 61 to 90, 62 GB, one solve unfinished, and 275 iterations again in round 90: no gain. The cause is open.
+`chain.jl` prints the threshold and the capped limits per step, and where they outgrow the card it saves and ends (exit 3; if it happens within a round, the last record stays). Tested at 40 nodes only. All tests of `barrier/gpu/test` on the final code: as before (one failure in `check.jl` at 1 730 daily, known: 1.5e-5 in the CPU's measure of the blocks).
 
 **Hourly capacities from the 3-hour ones by their rents** (H92, 2026-12-29, 40 nodes hourly on the CPU, the answer known from H69; `barrier/gpu/scripts/correct.jl`): each capacity is moved by the power eta of its rent over annual cost, divided by the same ratio where the capacities had arrived; eta from the reactions seen so far. **Not settled after 6 corrections, one swing:** the rent of gas over its mark was 1.36, 1.24, 0.21, 1.58, 1.46, 1.37 and 1.27 at searches 1 to 7, and it was still falling at the end. The cost above that of the known answer: 0.046 % at the start, 0.004 % after the first, small step, then 0.051, 0.116, 0.059, 0.025 and 0.006 %. The step sizes grew fourfold after the first step, and that made the swing; whether small fixed steps would settle was not tested. The rent of gas falls off a cliff where shedding ends (by 9 % from 64.07 to 64.51 GW, by a factor of 6 from there to 65.42 GW; the known answer has 64.84), so they could swing as well (theory session). Single units do not come closer in total for gas (3.14 to 3.17 GW of differences), a little for batteries (4.94 to 3.93 GW). Starting a search from the last centre works if outputs and levels are scaled with the capacities (63 to 143 s instead of 310 to 570; once of six it failed and the search began anew). By the condition set before the test this is not applied to the full grid. The hourly chains start with the capacities of the 3-hour system and are named so. Their hourly cost above the best: 0.046 % at 40 nodes (measured), about 0.1 % at 1 730 nodes (the theory session's estimate from the rents, not measured). They lie on the scarce side of the cliff: if a contrast of the hourly chains sticks, look first at shedding and gas in the few scarce hours. The correction is dropped.
 

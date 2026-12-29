@@ -1,6 +1,6 @@
 # The energies of the coarse vectors from half solves with their test (`wrong_steps!`, src/levels.jl) on real states: the same round with full answers in every step (iterations, decision); the errors against full products of five solves in the measure of the test, the round-off by the trace itself, both on the CPU in some steps;
 # and energies spoilt on purpose, which the test has to find.
-#   run.sh 16 test/coarse.jl DIR [states=6] [room=4] [years=1] [steps=96] [digits=0.1]      (DIR: what scripts/rounds.jl wrote)      or      FIXED.jls RECORD.jls [...]      (of a chain; the variables of a round from the chain's own random numbers)
+#   run.sh 16 test/coarse.jl DIR [states=6] [room=4] [years=1] [steps=96] [digits=10]      (DIR: what scripts/rounds.jl wrote)      or      FIXED.jls RECORD.jls [...]      (of a chain; the variables of a round from the chain's own random numbers)
 include("../src/BarrierGPU.jl"); using .BarrierGPU, CUDA, LinearAlgebra, Serialization, Printf, Statistics, Test; const BG = BarrierGPU; include("../scripts/tiled.jl"); BLAS.set_num_threads(1)
 seconds(f) = (CUDA.synchronize(); t = @elapsed (f(); CUDA.synchronize()); t)
 "F of a step (2r, 2r) from its parts, and the labels' own energies for it"
@@ -11,7 +11,7 @@ end
 used(F, own) = findall(i -> F[i, i] + own[i] != 0, eachindex(own))
 function main(a)
     b = filter(!contains("="), a); o = Dict(split(z, "="; limit=2) for z in a if contains(z, "=")); num(k, v) = parse(Int, get(o, k, string(v))); chain = endswith(b[1], ".jls"); name = basename(b[end]); d = deserialize(chain ? b[1] : joinpath(b[1], "fixed.jls")); m = num("years", 1); d0 = d; m == 1 || (d = tiled(d, m))
-    P = BG.Problem(d; room=parse(Float64, get(o, "room", "4")), digits=parse(Float64, get(o, "digits", "0.1"))); S = BG.Solver(P); (; T, r) = P.dims; mk = S.mk; C = nothing; its = Int[]; ts = Float64[]; N = min(num("states", 6), chain ? 1 : count(startswith("round"), readdir(b[1])) - 1); println(CUDA.name(CUDA.device()), " on ", gethostname(), "; ", join(a, " "), "; $r labels, $T steps")
+    P = BG.Problem(d; room=parse(Float64, get(o, "room", "4")), digits=parse(Float64, get(o, "digits", "10"))); S = BG.Solver(P); (; T, r) = P.dims; mk = S.mk; C = nothing; its = Int[]; ts = Float64[]; N = min(num("states", 6), chain ? 1 : count(startswith("round"), readdir(b[1])) - 1); println(CUDA.name(CUDA.device()), " on ", gethostname(), "; ", join(a, " "), "; $r labels, $T steps")
     @testset "coarse energies, $name" begin for i in 1:N
         if chain; s = deserialize(b[2]); q = (; s.x, s.u, s.gauss.z, s.round); else; q = deserialize(joinpath(b[1], "round$(lpad(i, 3, '0')).jls")); q = (; q.x, q.u, q.z, q.round); end; m == 1 || (q = (; x=tiled_x(q.x, m, d0.dims), u=tiled_u(q.u, m, d0.dims), z=tiled_u(q.z, m, d0.dims), q.round))
         C === nothing ? (C = BG.Chain(S, d; q.x, q.z, q.u, seed=chain ? 101 : d.seed, q.round)) : (BG.put_state!(C; q.x, q.z, q.u); C.round = q.round); K = BG.Keys(C.seed, C.round + 1); BG.refresh!(C); BG.shift!(C, K); BG.auxiliaries!(C, K)

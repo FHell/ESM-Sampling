@@ -69,7 +69,7 @@ if !CARD
     cost_again!(T::OnCPU, a0, x) = (stand!(T, a0, x); took!(T, BR.weighted_centre(T.V, T.w, T.x, T.s, T.p; most=300)))
 else
     mutable struct OnCard; d; C; a0::Vector{Float64}; steps::Int; end
-    card_(d, o; room=4.0, kw...) = (P = BG.Problem(d; room, digits=0.01); BG.fits(P, BG.needs_centre(P)); OnCard(d, BG.Centre(BG.Solver(P), d; d.x, rel=5e-2, correctors=4, kw...), (y = similar(d.a0); y[d.lperm] .= d.a0; y), 0))
+    card_(d, o; room=4.0, kw...) = (P = BG.Problem(d; room, digits=1); BG.fits(P, BG.needs_centre(P)); OnCard(d, BG.Centre(BG.Solver(P), d; d.x, rel=5e-2, correctors=4, kw...), (y = similar(d.a0); y[d.lperm] .= d.a0; y), 0))
     search_(p, o) = card_(centre_data(p, 1; o.zones), o; own=o.labels)
     iterations(S::OnCard) = sum(S.C.its); gave(S::OnCard) = S.C.gave; counting(S) = (r -> (S.steps += 1))
     whole!(S::OnCard, seed) = (BG.volumetric!(S.C; passes=8, e=0.35, draw=(i, j) -> BG.Keys(seed, 16i + j), on=counting(S)); S)

@@ -1,8 +1,8 @@
 # The steps of the search for the centre against the CPU's from the same x, s, p, with tight solves on both sides (theory/33_gpu.md §33.12).
-#   run.sh 16 test/centre.jl PROBLEM.jls STEPS.jls [zones=4] [acc=1e-9] [digits=0.01]       STEPS: of scripts/centre_steps.jl
+#   run.sh 16 test/centre.jl PROBLEM.jls STEPS.jls [zones=4] [acc=1e-9] [digits=1]       STEPS: of scripts/centre_steps.jl
 include("../src/BarrierGPU.jl"); using .BarrierGPU, CUDA, LinearAlgebra, Serialization, Printf, Statistics, Test; const BG = BarrierGPU; include("../scripts/centre_host.jl")
 function main(a)
-    o = Dict(split(z, "="; limit=2) for z in a[3:end]); d = centre_data(deserialize(a[1]), 1; zones=parse(Int, get(o, "zones", "4"))); q = deserialize(a[2]); acc = parse(Float64, get(o, "acc", "1e-9")); P = BG.Problem(d; digits=parse(Float64, get(o, "digits", "0.01"))); C = BG.Centre(BG.Solver(P), d; d.x, tol=acc, rel=acc); weighted = false; pass = 0; put(v) = CuArray(BG.limits_here(P, v))
+    o = Dict(split(z, "="; limit=2) for z in a[3:end]); d = centre_data(deserialize(a[1]), 1; zones=parse(Int, get(o, "zones", "4"))); q = deserialize(a[2]); acc = parse(Float64, get(o, "acc", "1e-9")); P = BG.Problem(d; digits=parse(Float64, get(o, "digits", "1"))); C = BG.Centre(BG.Solver(P), d; d.x, tol=acc, rel=acc); weighted = false; pass = 0; put(v) = CuArray(BG.limits_here(P, v))
     @printf("T %d, %d coordinates, %d limits\n", d.dims.T, length(d.x), length(d.a0)); s0 = BG.limits_back(P, C.u); @test maximum(abs.(s0 ./ q.steps[1].before.s .- 1)) < 1e-9; worst = zeros(3)
     if q.steps[1].before.p === nothing; BG.first_prices!(C); end
     for (n, z) in enumerate(q.steps)
