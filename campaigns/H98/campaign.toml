@@ -1,0 +1,9 @@
+# Campaign H98 (docs/campaigns.md, row H98; docs/system/hpc.md)
+id = "H98"
+question = "Do the iterations of the full grid at hourly steps level off with a variable for every level limit, and what is refused at k = 49, alpha = 0.93?"
+design = "1 730 nodes x 8 760 hours, capacities of the 3-hour system, start A (the centre), 2 zones, 160 labels of single stores, 300 rounds (the burn-in) on one H100."
+rules = "none for the trial (no claim on mixing); the chain is continued only under a rule stated before round 300."
+inputs = "runs/H91/centre_z4.jls and runs/H91/input/fixed_all_t1.jls (campaigns/H91, docs/gpu_sampler.md)"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H98"
+submit = "In the pinned code: prepare.sbatch, then chain.sbatch after it."
+estimates = "45 min; 300 rounds at some 14 s: 70 min; 59 GB on the card."

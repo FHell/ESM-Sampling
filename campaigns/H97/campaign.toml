@@ -1,0 +1,8 @@
+# Campaign H97 (docs/campaigns.md, row H97; docs/system/hpc.md)
+id = "H97"
+question = "X51 at the second size: does alpha 0.93 shorten the correlation times at 256 nodes x 3 hours too?"
+design = "The two chains of H94 (k = 43, 2 500 rounds, one H100 each), same starts and labels, with alpha = 0.93."
+rules = "theory/NEXT_EXPERIMENTS.md, X51, as at the first size; campaigns/H95/rule.jl"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H97"
+submit = "In the pinned code: prepare.sbatch, chains.sbatch (array 1-2), judge.sbatch, each after the one before."
+estimates = "3 min, 18 min per chain, 8 min for the judging."
