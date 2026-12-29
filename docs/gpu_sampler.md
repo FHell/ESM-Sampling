@@ -269,7 +269,19 @@ New labels have to be added: replacing the 128 by the best 128 of a new learning
 
 The mark is not 1, because the centre is warmer than the capacity run: where that had arrived, gas stands at 1.6 to 1.7, hydrogen at 0.72. So at 3 h the capacities are as they should be, gas a little below the mark. At hourly steps gas is 1.3 to 1.4 times the mark, batteries and hydrogen 1.1 times, wind and solar within some 10 %. Good enough to test the sampler; "capacities of the 3-hour system", not near-optimal at hourly steps.
 
-**Trial of rounds** (4185085, 2026-12-29; `campaigns/H91/{prepare,trial}.sbatch`, k 45, `thin=6 kw=72`, 2 zones, 160 own labels; 60 rounds asked for): **20 rounds, then out of memory.** Rounds 2 to 20 take 13 to 27 s, 140 iterations rising to 203; no refusal after round 11, six before. The estimate of 52.6 GB assumed 10 capped limits per step (3 h: 7 with `digits=0.1`). In round 21 there were some 116 per step, a million in all (from the size asked for, 33 GiB, which holds a fifth in reserve), and `Y.X` keeps one number per store for each. So the need of a chain at hourly steps is open until the number of capped limits is understood; the labels learned at the centre (297 to 339 iterations while learning) may be too few as well.
+**Trial of rounds** (4185085, 2026-12-29; `campaigns/H91/{prepare,trial}.sbatch`, k 45, `thin=6 kw=72`, 2 zones, 160 own labels; 60 rounds asked for): **20 rounds, then out of memory.** Rounds 2 to 20 take 13 to 27 s, 140 iterations rising to 203; no refusal after round 11, six before. The estimate of 52.6 GB assumed 10 capped limits per step (3 h: 7 with `digits=0.1`). In round 21 there were some 116 per step, a million in all (from the size asked for, 33 GiB, which holds a fifth in reserve), and `Y.X` keeps one number per store for each. The cause: `thin` leaves a large reservoir one or two level limits a year, and the threshold for capping was measured against their mean energy (theory/33 §33.17).
+
+**Second trial, `digits=0.001` (4185993): 60 rounds done, 50.2 GB.** It went on from the record of round 16.
+
+| rounds 21 to 60 | seen | predicted by the theory session |
+|---|---|---|
+| iterations, mean (largest) | 245 (289) | 110 to 180: wrong |
+| s per round | 17.9 (set-up 6.0, solve 11.3) | 10 to 15: wrong |
+| GB at the peak | 50.2 | 50 to 60: right |
+| refused | 0.025 (1 of 40) | 0.05 to 0.20: wrong, fewer |
+| unfinished solves in all 60 | 0 | at most 3: right |
+
+Solves started again 29 times in 44 rounds. **So the full unaggregated grid at hourly steps can be sampled round by round on one H100**; 2 500 rounds would take 12.4 hours at this speed. The iterations rise from 150 to 245 as the state leaves the centre, for which the labels were learned: next, labels added once at a preset round of the burn-in. *Not shown:* mixing at hourly steps, anything past round 60, near-optimal hourly capacities.
 
 ## H90: does the full grid mix at 3-hour steps? (stated before the data, 2026-12-28, 20:45)
 1 730 nodes × 2 920 steps, 26.9 million coordinates, 95.8 million limits, fixed weather, fixed near-optimal capacities (H82b after step 1092), k = 43, constant coldness, without `thin`. Two far-apart starts of 2 500 rounds (300 burn-in, a state every 5 rounds), one H100 each: A the centre, B the centre of a cost pushed along the slow contrasts by A's states (as H70, H80, H88). `campaigns/H90/`. Seen before: only the 200 rounds above, of A.
