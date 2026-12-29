@@ -30,9 +30,9 @@ show first that it mixes at 40 nodes daily; the ladder comes after.
 **Where the question stands** (2026-12-26; prototype `barrier/` on the CPU, not yet in the device code): for the dispatch at a fixed
 weather year and fixed near-optimal capacities, joint rounds over all coordinates (Gaussian rounds, solved by conjugate gradients) mix at every size tried,
 judged by the capacity scores of two far-apart starts. The 90 % quantile of their correlation time is 19, 24 and 26 rounds at 40, 256 and 1 730 nodes
-(daily steps; 1 730 is the grid without clusters), compatible with logarithmic growth, at 3.1 s per round for the largest on 32 cores. 3-hour steps mix at 40 nodes.
-Moving capacities at a fixed weather year mix at 40 nodes, daily. Open: hourly steps (running), fine steps at the largest size, where the solver's iterations decide
-the cost, moving capacities on larger grids. Numbers and rules: [../barrier_test.md](../barrier_test.md). The next paragraphs describe the line moves of the device code.
+(daily steps; 1 730 is the grid without clusters), compatible with logarithmic growth, at 3.1 s per round for the largest on 32 cores. Finer steps mix as well at 40 nodes
+(hourly) and 256 (3 hours). Moving capacities at a fixed weather year mix at 40 and 256 nodes, daily, in no more steps at 256. Open: 3-hour steps at 1 730 nodes (running),
+hourly steps there, where the solver's iterations decide the cost, moving capacities at finer steps and on the full grid. Numbers and rules: [../barrier_test.md](../barrier_test.md). The next paragraphs describe the line moves of the device code.
 
 **Fixed weather first** (the user, 2026-12-22): mixing at a fixed weather year is shown before weather years are sampled; every
 stochastic-weather run is on hold (campaign H30). The work now is a ladder of test systems at fixed weather and capacities, from flat slots
