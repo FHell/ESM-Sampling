@@ -1414,7 +1414,7 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 *Not shown by a success:* finer steps than daily; a second weather year.
 
 ### X54. Fewer rounds between two capacity steps?
-*29 December 2026, 09:53, before any data; rule and measure written anew at 09:57, still before any data and before it was sent (the first version judged percent of the capital cost, which weighs small stores wrongly, 27 §27.8). At 256 nodes daily, after the port's checks.*
+*29 December 2026, 09:53, before any data; rule and measure written anew at 09:55, still before any data and before it was sent (the first version judged percent of the capital cost, which weighs small stores wrongly, 27 §27.8). At 256 nodes daily, after the port's checks.*
 
 **Why.** After each jump the rounds start from the centre, not from a typical state. In H86's record round 1 is accepted in 0.67 of the steps, round 2 in 0.69, round 3 in 0.77; from round 7 on 0.86 to 0.90. The remedy of 33 §33.22 is $\alpha=0$ at first (`quiet`). What it must not do is slow the arrival of the prices: with $\alpha=0$ the slow parts move less per round, and 27 §27.8 says that wind and solar need 20 to 30 rounds. *The acceptance is therefore reported, not judged.*
 *Note:* after a jump the scores are drawn afresh (`to_centre!`), so in round 1 they have the same law with and without `quiet`; only the overshoot $1+\alpha$ of the position differs there.

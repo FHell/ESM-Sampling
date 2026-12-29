@@ -438,3 +438,21 @@ Times of $\log\kappa$ at friction 0.5, $\epsilon=0.1$: typical 10, 90 % 34, larg
 | starts beyond 3 errors | | 0.82 %, largest 3.8 | |
 
 All predictions right as far as reported. **So widths and the one stiff direction can be had from the solver's centre alone, without a learning run, on a new grid.** The model law is too fast by a factor of 1.3 to 1.5. The slowest sum is gas, 94 steps in one start and 11 in the other: with 1 300 steps such a time is hardly measured. *Not shown:* finer steps than daily, 1 730 nodes; there one direction will probably not be enough at $\epsilon=0.1$ (frequencies above).
+
+### From few solves instead of one per capacity
+*29 December 2026, 10:01. `scripts/check_few_solves.py`, seconds; no predictions were written before it.*
+
+The recipe takes one solve per capacity: 1 344 at 256 nodes, 8 688 on the full grid, and the number of solves times their size grows like $N^2T$. The curvature does not need them all: with diagonal 1 its eigenvalues at 256 nodes are 292, 114, 45, … 10.1 (10th), 4.5 (20th), 1.4 (50th), 1.0 (100th), so it is a diagonal and some 50 directions. *Few solves:* $H$ times $M_1$ vectors of random signs in units of $\kappa_0+w$ gives a first diagonal; $H$ times $M_2$ more, in units of that diagonal, gives a Nyström form of the stiff part, and leaving out one vector at a time the diagonal that is left. Then the model law as before, a force costing $O(kM_2)$ instead of $O(k^2)$. Widths over the spreads of H86 itself (steps 201 to 1 500, both starts):
+
+| solves | within 1.5 | within 2 | too wide, at most | too narrow, at most | medians: gas, solar, others | overlap of the first direction | frequencies 1, 2, 3, 10 |
+|---|---|---|---|---|---|---|---|
+| 1 344, all | 92 % | 98.8 % | 2.6 | 3.4 | 0.91, 0.86, 0.82 to 1.04 | 0.995 | 56, 12.5, 11.2, 4.1 |
+| 64 + 300 | 83 % | 94.8 % | 1.7 | 5.7 | 0.79, 0.73, 0.81 to 1.03 | 0.987 | 42, 9.1, 7.5, 3.3 |
+| **64 + 160** (three seeds alike) | 82 % | 93.2 % | 1.6 to 1.9 | 6.3 to 6.9 | 0.78, 0.72, 0.89 to 1.04 | 0.94 to 0.95 | 37, 7.4, 5.8, 3.2 |
+| 32 + 32 | 66 % | 86.4 % | 2.2 | 10.6 | 0.70, 0.62, 0.74 to 0.99 | 0.84 | 36, 5.9, 5.1, 3.2 |
+
+- **About 220 solves give a usable start, and err on the safe side:** too narrow costs steps, too wide heats the chain. Solar and gas come out a quarter too narrow, since stiffness that neighbours share is taken for each unit's own. Adding the near partners from 100 further probes gained nothing (their entries are too noisy); 600 solves gain nothing within 1.5 either. What is missing can be learned from the run's own forces, as H62 and H67 did.
+- *It does not choose $m$ and $\epsilon$:* the frequencies come out a third too low.
+- *Not shown:* how the number of solves grows with the grid. That needs the full matrix at a second size.
+
+**So for the full grid at daily steps: all 8 688 columns once.** It is a preemptible job of hours, it gives $m$ and $\epsilon$, and it tells whether 220 solves are still enough there; if so, finer steps and larger grids need no more than that.
