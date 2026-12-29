@@ -213,6 +213,7 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | [check_two_cycle.py](scripts/check_two_cycle.py) | 33 §33.22: one limit whose distance in the start is far too large, with kept and with fresh scores (15 s) |
 | [check_price_bias.jl](scripts/check_price_bias.jl) | 27 §27.8: error of the prices after a jump by the size of the capacity, and how far it moves the sum of a kind, from the side checks of a record (1 min) |
 | [check_few_solves.py](scripts/check_few_solves.py) | 27 §27.11: widths and stiff directions of the capacities from some 200 solves instead of one per capacity, against the spreads of H86 (15 s per arm) |
+| [check_stiff_count.py](scripts/check_stiff_count.py) | 27 §27.11: number of stiff directions of the capacities at 40 and 256 nodes (seconds) |
 | [check_highs_gap.jl](scripts/check_highs_gap.jl) | X49: HiGHS on our capacity-expansion program with a larger error allowed, with its log |
 | [check_node_form.jl](scripts/check_node_form.jl) | 33 §33.8, Lemma 118: the stores act on a step through one number per node; counts, half solves per node in place of per store, digits against 200 bits |
 | `scripts/check_centre_coarse.jl PROBLEM [arms=…] [whole=Z+M]` | 33 §33.10: the solves of the search for the centre with the coarse space of the rounds; the whole search with it | job, 5 min to 2 h |

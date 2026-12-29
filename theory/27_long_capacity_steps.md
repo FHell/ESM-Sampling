@@ -453,6 +453,14 @@ The recipe takes one solve per capacity: 1 344 at 256 nodes, 8 688 on the full g
 
 - **About 220 solves give a usable start, and err on the safe side:** too narrow costs steps, too wide heats the chain. Solar and gas come out a quarter too narrow, since stiffness that neighbours share is taken for each unit's own. Adding the near partners from 100 further probes gained nothing (their entries are too noisy); 600 solves gain nothing within 1.5 either. What is missing can be learned from the run's own forces, as H62 and H67 did.
 - *It does not choose $m$ and $\epsilon$:* the frequencies come out a third too low.
-- *Not shown:* how the number of solves grows with the grid. That needs the full matrix at a second size.
+- **The number of solves will grow with the grid** (added 29 December, 11:00; `scripts/check_stiff_count.py`). I had written that some 50 directions are the stiff part, as if that were a constant. The 40 nodes say otherwise:
 
-**So for the full grid at daily steps: all 8 688 columns once.** It is a preemptible job of hours, it gives $m$ and $\epsilon$, and it tells whether 220 solves are still enough there; if so, finer steps and larger grids need no more than that.
+| nodes (capacities) | largest eigenvalue, diagonal 1 | above 2, 4, 10 | $rH$ in units of $\kappa_0+w$: above 10, 100 |
+|---|---|---|---|
+| 40 (219), at the runs' coldness | 97 | 5, 4, 2 | 13, 5 |
+| 256 (1 344) | 292 | 39, 22, 10 | 51, 20 |
+| exponent in the number of capacities | 0.6 | 1.1, 0.9, 0.9 | 0.75, 0.75 |
+
+  So the stiff part is not a few Europe-wide sums but about one group per 10 to 20 nodes. *Predictions for the full matrix at 1 730 nodes, before it exists:* largest eigenvalue 600 to 1 300 (65 %); 70 to 160 of them above 4 (65 %); 64 + 160 solves put at least 75 % of the widths within 1.5 of those from all columns: 30 %. If the number does grow like the nodes, few random solves are no way to large grids; right sides that are local, one per kind at nodes far apart, plus a few for the Europe-wide part, would be (their number need not grow). *One direction in the step was still enough at 256 nodes:* the widths take up most of this, so $m$ need not grow as fast.
+
+**So for the full grid at daily steps: all 8 688 columns once.** It is a preemptible job of hours, it gives $m$ and $\epsilon$, and it tells whether 220 solves are still enough there. I doubt it (above).
