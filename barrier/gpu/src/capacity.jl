@@ -118,7 +118,7 @@ function short_way!(C::Centre; even=0.0, guard=0.0, early=0.0, sums=nothing, dua
             on((; d..., dual=r, C.gain, length=a)); isfinite(d.off) && isfinite(d.mean) && isfinite(r) || return out(false, :numbers); d.low > 0 && d.off < 0.01 && r < dual && return out(true, nothing); least = min(least, r); 0 < patience <= n && least >= worst && return out(false, :balance)
             early > 0 && d.off <= 5 && (now_ = sums(); last_ !== nothing && a == 1 && d.low > 0 && d.off < 1 && (z = now_ .- last_; sqrt(sum(abs2, z) / length(z)) < early && maximum(abs, z) < 10early) && return out(true, nothing); last_ = now_)
         end
-    catch e; e isa Union{ErrorException,Outgrown,DomainError,PosDefException} || rethrow(); return out(false, e isa Outgrown ? :room : e.msg == LOST ? :numbers : :setup); end
+    catch e; e isa Union{ErrorException,Outgrown,DomainError,PosDefException} || rethrow(); return out(false, e isa Outgrown ? :room : e isa ErrorException && e.msg == LOST ? :numbers : :setup); end
     return out(false, :steps)
 end
 """

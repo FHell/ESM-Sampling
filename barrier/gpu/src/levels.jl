@@ -81,6 +81,7 @@ function factor_steps!(S::Solver, w)
     info = Array(S.info); n = info[2, :]; short = findall(>(0), n); for J in pieces(S, T, G.nnz); @cuda threads=NL blocks=length(J) shmem=8NL twice_kernel!(S.L, Taker(mk.room, 0)(Float64, G.nnz, length(J)), S.info, S.wc, G, CuArray(Int32.(collect(J)))); end
     @cuda threads=NL blocks=(grid(P.M.n), T) merge_kernel!(S.wm, S.wc, P.M.member); info[3, :] .= Array(S.info)[3, :]
     k = sum(n); at = cumsum([0; n])[1:T]; lat = cumsum([0; n .^ 2]); S.notes[:capped] = (steps=count(>(0), n), limits=k, most=maximum(n), factorisations=sum(info[1, :]), most_factorisations=maximum(info[1, :]), dropped=sum(info[3, :])); most = max(1, maximum(n))
+    lat[end] <= typemax(Int32) || throw(Outgrown(@sprintf("%d capped limits, %.1f a step, at most %d: their matrices have %.3g numbers, more than the addresses in them can tell apart", k, k / T, most, lat[end])))      # a way that runs away; `lat` is Int32 on the card
     grown(F, M, d...) = (old = get(S.Y, M, nothing); old !== nothing && length(old) >= prod(d) ? old : (old === nothing || CUDA.unsafe_free!(old); fresh(M, F, d)))      # grows only, the old one given back first
     function fresh(M, F, d)                                # with a fifth to spare; without where that does not fit
         for more in (1.2, 1.0); try; return CuArray{F}(undef, d[1:end-1]..., max(1, ceil(Int, more * d[end]))); catch e; e isa CUDA.OutOfGPUMemoryError || rethrow(); end; end
