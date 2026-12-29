@@ -639,7 +639,7 @@ At 40 nodes being inside is not enough. So the end has two conditions: $x$ insid
 | 40 hourly, 3 ways | 9.7, 879, 51 | 11.3, 433, 31 | 9.0, 643, 38 | **9.0, 305, 22** | 0.032 in one way, else 0.004; 0.08 |
 | 256 × 3 h, 4 ways, the first the hard one | runs away in the first | 17.8, 1 490, 151 (steps 25, 21, 16, 9) | not run | **12.0, 1 070, 108** (17, 14, 11, 6) | 0.018 in one way, else 0.007; 0.07 |
 
-*Outcome (19:50):* every way arrived. A fifth to a third fewer steps: right at 256 daily (27 %), 1 730 daily (23 %), 40 hourly (21 %) and 256 × 3 h (32 %). Iterations on the full grid: 37 % fewer (right). Prices: one way of three at 40 nodes hourly 0.032 off (wrong by the letter, harmless in size). **Both together: two fifths of the seconds of the first version on the full grid, 1/23 of the old way.**
+*Outcome (19:48):* every way arrived. A fifth to a third fewer steps: right at 256 daily (27 %), 1 730 daily (23 %), 40 hourly (21 %) and 256 × 3 h (32 %). Iterations on the full grid: 37 % fewer (right). Prices: one way of three at 40 nodes hourly 0.032 off (wrong by the letter, harmless in size). **Both together: two fifths of the seconds of the first version on the full grid, 1/23 of the old way.**
 
 Tighter solves for the last steps only ($\eta=0.1$ once all $|u/s-1|<1$) save a step or two and cost more iterations: no gain.
 
