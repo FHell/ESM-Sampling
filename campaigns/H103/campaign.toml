@@ -1,0 +1,10 @@
+# Campaign H103 (docs/campaigns.md, row H103; docs/system/hpc.md)
+id = "H103"
+question = "Do capacity steps with dispatch rounds in only one step of ten sample the same law at 256 nodes daily? (E92, X58) And was the hydrogen difference between the starts of H101 the seed or the start?"
+design = "As H101 on the card (eps 0.15, own-form widths up to 25 w), the short way (patience 30), share 0.1 after 30 steps with rounds, learned correction with a slope, 20 rounds thrown away and 5 used; the starts exchange their seeds: E68 202, big 101; 1 500 steps."
+rules = "theory/NEXT_EXPERIMENTS.md X58 as changed on 29 December 17:55, before the run: six points of H86 (point 4: 52 steps, sums with block means of 50 steps), sums within 3 errors of H101's, shifts by the side checks at most 0.25 spreads for steps with and without rounds apart, squared velocity along the plain sums 0.8 to 1.25."
+inputs = "runs/H101/start{1,2} (campaign H101), theory/direction_256_own_w25.jls"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H103"
+submit = "In the pinned code: steps.sbatch."
+analysis = "julia campaigns/H103/judge.jl of the two records in runs/H103/run; check_price_bias.jl on the split files"
+estimates = "25 min per start on one H100, 5 GB."
