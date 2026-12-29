@@ -10,10 +10,13 @@ pick!(Moves, joinpath(@__DIR__, "..", "..", "src", "longstep.jl"), (:place, :cap
 """
 The widths of the capacities' coordinate and directions with widths of their own: the coordinate z moves by L v, L = D (1 - Q diag(1 - rho) Q'), and v gets L'f. D: a width per capacity; Q: orthonormal columns in units of the widths (z / D); rho: per column its width there, in (0, 1]. No column: L = D. One column: q, rho of longstep.jl, to the bit.
 """
-struct Widths; D::Vector{Float64}; Q::Matrix{Float64}; rho::Vector{Float64}; end
-function Widths(D, q, rho)
-    Q = isempty(q) ? zeros(length(D), 0) : q isa AbstractVector ? reshape(collect(Float64, q), :, 1) : Matrix{Float64}(q); r = size(Q, 2) == 0 ? Float64[] : rho isa Number ? [Float64(rho)] : collect(Float64, rho)
-    size(Q) == (length(D), length(r)) && all(x -> 0 < x <= 1, r) && maximum(abs, Q'Q - I; init=0.0) < 1e-8 || error("Widths: orthonormal columns over the $(length(D)) capacities, one rho in (0, 1] for each"); return Widths(collect(Float64, D), Q, r)
+struct Widths
+    D::Vector{Float64}; Q::Matrix{Float64}; rho::Vector{Float64}
+    function Widths(D, q, rho)      # inside, so that no Widths goes unchecked
+        Q = isempty(q) ? zeros(length(D), 0) : q isa AbstractVector ? reshape(collect(Float64, q), :, 1) : Matrix{Float64}(q); r = size(Q, 2) == 0 ? Float64[] : rho isa Number ? [Float64(rho)] : collect(Float64, rho)
+        size(Q) == (length(D), length(r)) && all(x -> 0 < x <= 1, r) && maximum(abs, Q'Q - I; init=0.0) < 1e-8 || error("Widths: orthonormal columns over the $(length(D)) capacities, one rho in (0, 1] for each")
+        return new(collect(Float64, D), Q, r)
+    end
 end
 "(1 - Q diag(1 - rho) Q') v"
 function narrowed(W::Widths, v); y = copy(v); for k in eachindex(W.rho); q = @view W.Q[:, k]; y .-= (1 - W.rho[k]) * dot(q, v) .* q; end; return y; end
@@ -39,9 +42,9 @@ function moved_limits(P::Problem, q)
     (; T, mx, ns) = P.dims; back = P.host.back; size(q.base, 2) == size(q.prof, 2) == T || error("moved limits: another year"); row(r, s) = s > 0 ? mx + ns + back[s] : r
     parts = (; p=q.part_p, row=[row(r, s) for (r, s) in zip(q.part_row, q.part_store)], cap=q.part_cap, prof=q.part_prof); return gpu((; q.rows, q.row_base, q.base, q.prof, p=q.row_p, cap=q.row_cap, series=q.row_prof, parts)), (; cap=q.part_cap, up=[(; j, at=back[s], a00, h) for (j, s, a00, h) in q.up])
 end
-"rows of a0 <- base + sum h c, the terms in the CPU's order"
+"rows of a0 <- base + sum h c, the terms in the CPU's order and to its bits"
 function constants_kernel!(a0, H, c)
-    i = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; t = Int(blockIdx().y); @inbounds if i <= length(H.rows); s = H.base[H.row_base[i], t]; for z in H.p[i]:H.p[i+1]-1; s += H.prof[H.series[z], t] * c[H.cap[z]]; end; a0[H.rows[i], t] = s; end; return
+    i = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; t = Int(blockIdx().y); @inbounds if i <= length(H.rows); s = H.base[H.row_base[i], t]; for z in H.p[i]:H.p[i+1]-1; s = dot_on(s, H.prof[H.series[z], t], c[H.cap[z]]); end; a0[H.rows[i], t] = s; end; return
 end
 "per part: sum h w, w the price v = sum e / 2 over its limits clipped to at most max(big, small / (c h)) either way; the sum cut off; how many were clipped (`price_sums` of longstep.jl). e: the forces at f, `force_of`"
 function price_kernel!(out, f, w, b, a0, H, cap, G, c, big, small, nx, ns, mx)
