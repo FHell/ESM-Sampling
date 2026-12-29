@@ -464,3 +464,17 @@ The recipe takes one solve per capacity: 1 344 at 256 nodes, 8 688 on the full g
   So the stiff part is not a few Europe-wide sums but about one group per 10 to 20 nodes. *Predictions for the full matrix at 1 730 nodes, before it exists:* largest eigenvalue 600 to 1 300 (65 %); 70 to 160 of them above 4 (65 %); 64 + 160 solves put at least 75 % of the widths within 1.5 of those from all columns: 30 %. If the number does grow like the nodes, few random solves are no way to large grids; right sides that are local, one per kind at nodes far apart, plus a few for the Europe-wide part, would be (their number need not grow). *One direction in the step was still enough at 256 nodes:* the widths take up most of this, so $m$ need not grow as fast.
 
 **So for the full grid at daily steps: all 8 688 columns once.** It is a preemptible job of hours, it gives $m$ and $\epsilon$, and it tells whether 220 solves are still enough there. I doubt it (above).
+
+### The curvature of the chain's own form is the better one
+*29 December 2026, 13:28. The implementing session noticed that the recipe takes centre and curvature from the capacity solver's form, in which charge and release of a store are apart (with burning), while the chain samples the form without. No prediction was written before the test.* Its card code makes the full matrix in either form (`barrier/gpu/scripts/curvature.jl`; 14 s at 256 nodes). $H_{jj}$ without over with burning, own bounds taken off, at equal capacities, medians: gas 0.59, batteries 0.69, solar 0.77, hydrogen 0.82, wind on land 0.86.
+
+| model law from | within 1.5 of H86's spreads | within 2 | too wide, at most | medians: hydrogen, battery, gas | first frequencies |
+|---|---|---|---|---|---|
+| form with burning (as used in H86) | 92 % | 98.8 % | 2.6 | 0.85, 0.83, 0.92 | 54, 12.7, 11.1 |
+| **form without, with its own prices** | 93 % | 99 % | **2.1** | 0.91, 0.89, 0.91 | 36, 9.6, 6.4 |
+| form without, prices of the solver's form | 74 % | 85 % | **44** | 0.95, 0.95, 0.88 | 38, 10, 7.1 |
+| recorded forces of H86 | | | | | 21 to 24 |
+
+- **Used from now on: the form without.** A small gain everywhere, and the frequency nearer to the recorded one (still 1.6 times too high).
+- *The prices must come from the same centre* (`scripts/check_centre_prices.jl`). In the solver's form what a capacity does not earn is known from its own bounds, $1/(\kappa-lo)-1/(hi-\kappa)$. In the other form, or where a start lifts capacities to 1 MW (four fifths of the wind units), it is not, and the widths of wind come out up to 44 times too large: the fault of H84 and H85 again.
+- *Along the stiff direction* the run of H86 moves by 0.03 from step to step and wanders slowly by 0.2 (unit: widths). The valley is bent: its floor along a fixed direction depends on the other capacities. No harm at this size; a reason to look at it again if $m>1$ is needed.

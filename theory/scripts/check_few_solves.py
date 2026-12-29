@@ -1,5 +1,5 @@
 """27 §27.11: widths and stiff directions of the capacities from few solves instead of one per capacity? On the full curvature of check_capacity_curvature.jl, against the spreads of real runs. 15 s per arm.
-  check_few_solves.py CENTRE.bin WIDTHS.txt ARM SEED KAP.f64 [KAP.f64 …] [r=2.93e-4] [beta=8.36e-4] [first=201]
+  check_few_solves.py CENTRE.bin WIDTHS.txt ARM SEED KAP.f64 [KAP.f64 …] [r=2.93e-4] [beta=8.36e-4] [first=201] [net=FILE]
 ARM: exact (every column) or M1+M2: H times M1 random signs in units of kappa0 + w for a first diagonal, then times M2 in units of that diagonal: a Nystroem form F F' and the rest of the diagonal by leaving
 one probe out at a time (XDiag). Shared part P = F F' + diag(rest), rest from the largest correlation of a capacity with any other, local part nu / kappa^2 = what is left of the diagonal; then the model law as in
 check_capacity_step.py widths. WIDTHS: those of the run, for w, its direction and a first line to compare with. KAP: capacities x columns, Float64, `kap` of the records of capacity_steps.jl."""
@@ -9,6 +9,7 @@ src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'check_capac
 opt = dict(a.split('=') for a in sys.argv if '=' in a); cen, wid, arm, seed, *files = [a for a in sys.argv[1:] if '=' not in a]
 r, beta, first = float(opt.get('r', 2.93e-4)), float(opt.get('beta', 8.36e-4)), int(opt.get('first', 201)); rng = np.random.default_rng(int(seed))
 H, _, c0, car, _, cost = load(cen); k = len(c0); w = 1/(r*beta*cost); f = open(cen, 'rb'); kk = np.fromfile(f, np.int64, 2); np.fromfile(f, float, kk[0]*kk[1]+3*kk[0]); hi = np.fromfile(f, float, k); net = 1/c0-1/(hi-c0)
+if 'net' in opt: g_ = np.fromfile(opt['net']); assert abs(g_[k:]/c0-1).max() < 1e-6, 'net at other capacities'; net = g_[:k]      # of check_centre_prices.jl: the chain's own form, or capacities other than the solver's
 used, w0, qu = np.array([[float(x) for x in l.split()[2:5]] for l in open(wid) if l[0] != '#']).T; assert abs(w/w0-1).max() < 1e-4, 'another r, beta or cost'
 kap = lambda z: w*np.logaddexp(0, z/w); inv = lambda c: w*(c/w+np.log(-np.expm1(-c/w))); zhi = inv(np.minimum(hi, 1e9)); sd = np.concatenate([inv(np.maximum(np.fromfile(a).reshape(-1, k)[first:], 1e-9)) for a in files]).std(0)
 def show(name, D): x = np.log(D/sd); print(f"{name:34s} over the runs' spreads: within 1.5 {100*(abs(x) < np.log(1.5)).mean():.1f} %, within 2 {100*(abs(x) < np.log(2)).mean():.1f} %, largest {np.exp(x.max()):.2f}, smallest 1/{np.exp(-x.min()):.2f}; medians", {str(a): round(float(np.exp(np.median(x[car == a]))), 2) for a in np.unique(car)})
