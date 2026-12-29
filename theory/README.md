@@ -211,6 +211,7 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | [check_block_labels.jl](scripts/check_block_labels.jl) | 33 §33.21: do labels chosen at one state serve another: single stores, whole blocks (20 s) |
 | [check_first_rounds.jl](scripts/check_first_rounds.jl) | 33 §33.22: refusals in the first rounds of a chain, in a row or in turn, from its record (1 min) |
 | [check_two_cycle.py](scripts/check_two_cycle.py) | 33 §33.22: one limit whose distance in the start is far too large, with kept and with fresh scores (15 s) |
+| [check_price_bias.jl](scripts/check_price_bias.jl) | 27 §27.8: error of the prices after a jump by the size of the capacity, and how far it moves the sum of a kind, from the side checks of a record (1 min) |
 | [check_highs_gap.jl](scripts/check_highs_gap.jl) | X49: HiGHS on our capacity-expansion program with a larger error allowed, with its log |
 | [check_node_form.jl](scripts/check_node_form.jl) | 33 §33.8, Lemma 118: the stores act on a step through one number per node; counts, half solves per node in place of per store, digits against 200 bits |
 | `scripts/check_centre_coarse.jl PROBLEM [arms=…] [whole=Z+M]` | 33 §33.10: the solves of the search for the centre with the coarse space of the rounds; the whole search with it | job, 5 min to 2 h |

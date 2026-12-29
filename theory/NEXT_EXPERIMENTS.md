@@ -1391,7 +1391,7 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 **Predictions:** the trial is accepted as chain A 60 %. Rule 1 whole 70 %, its first part 85 %. 90 % quantile 12 to 24 rounds (70 %), above 2.5 times the control 5 %. Refused 2 to 5 % (75 %). Median iterations after round 300: 130 to 210 (65 %) with the present blocks, 90 to 150 (60 %) with blocks merged from nodes and up to 32 stores (33 §33.21). Rule 3 70 %. A round 8 to 13 s (65 %).
 
 ### X53. Do the capacities mix on the full grid, at daily steps?
-*29 December 2026, 09:55, before any data at this size. The port (G5) comes first; $m$, $\epsilon$ and the model law's times are added below once the curvature at the centre is known, still before the first step of the run.*
+*29 December 2026, 09:53, before any data at this size. The port (G5) comes first; $m$, $\epsilon$ and the model law's times are added below once the curvature at the centre is known, still before the first step of the run.*
 
 **Set-up, agreed with the implementing session.** 1 730 nodes × 365 days, fixed weather, capacities free. The step of H86 on the card: mixed coordinate, friction 0.5, 20 + 3 rounds unless X54 says otherwise, side check every 25 steps. $r$ by the rule of H67 and H86: number of capacities / $(r\beta)=5.5\cdot10^9$ EUR. Widths and $m$ stiff directions (`q` a matrix, one $\varrho$ per column) from the solver's centre alone. Starts: near-optimal, and 1.5 times that. First 100 steps with half of $\epsilon$; 1 500 steps, from 201 on judged.
 
@@ -1409,19 +1409,21 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 | slowest sum | gas or batteries, 60 to 250 steps (60 %) |
 | seconds per step on one H100 | 50 to 90 (60 %) |
 
+*Point 6 at this size:* in place of 2 % of the capital cost: the shift of a kind's sum by the errors of the prices at most 0.25 of its own spreads (`theory/scripts/check_price_bias.jl` on the side checks). Reason in 27 §27.8: at the same percentage it grows like the root of the number of capacities. At 256 nodes the largest is 0.13; with unchanged errors 0.34 would be expected for gas here. So `calm` may have to be a few rounds longer, not shorter (55 % that 20 is too few by this measure).
+
 *Not shown by a success:* finer steps than daily; a second weather year.
 
 ### X54. Fewer rounds between two capacity steps?
-*29 December 2026, 09:58, before any data. At 256 nodes daily, after the port's checks.*
+*29 December 2026, 09:53, before any data; rule and measure written anew at 09:57, still before any data and before it was sent (the first version judged percent of the capital cost, which weighs small stores wrongly, 27 §27.8). At 256 nodes daily, after the port's checks.*
 
 **Why.** After each jump the rounds start from the centre, not from a typical state. In H86's record round 1 is accepted in 0.67 of the steps, round 2 in 0.69, round 3 in 0.77; from round 7 on 0.86 to 0.90. The remedy of 33 §33.22 is $\alpha=0$ at first (`quiet`). What it must not do is slow the arrival of the prices: with $\alpha=0$ the slow parts move less per round, and 27 §27.8 says that wind and solar need 20 to 30 rounds. *The acceptance is therefore reported, not judged.*
 *Note:* after a jump the scores are drawn afresh (`to_centre!`), so in round 1 they have the same law with and without `quiet`; only the overshoot $1+\alpha$ of the position differs there.
 
 **Design: no chain.** 5 capacity states of H86 (steps 300, 550, 800, 1 050, 1 300), the centre of each found once. From each centre 8 seeds, 60 rounds, the price sums of *every* round kept. Arms: as H86; $\alpha=0$ in the first 3 rounds; in the first 8; $\alpha=0.93$ with the new rule for $k$, without `quiet`. Reference: the mean over rounds 31 to 60 of all arms and seeds of a state (the law is the same for all). In all 9 600 rounds.
-$E_K(c)$ = error of the mean of rounds $c+1$ to $c+3$ for kind $K$, mean over states and seeds, in % of the capital cost.
+$D_K(c)$ = what the error of the mean of rounds $c+1$ to $c+3$ does to the law: the shift of the sum of kind $K$ in its own spreads, $D_K=\bar b_K\cdot\mathrm{sd}(\sum_{i\in K}\kappa_i/w_i)$, $\bar b_K$ the error in shares of the capital cost, averaged with the capacities as weights, the spread from H86 (`check_price_bias.jl`: gas 26, battery 25, hydrogen 20, wind on land 67, solar 68, wind at sea 21). H86 itself, $c=20$: gas 0.11 ± 0.04, battery 0.07, all others at most 0.02.
 
-**Rule.** $c^*$ of an arm = the smallest $c$ from which on (up to 27) $|E_K|\le0.5$ % plus two standard errors for all kinds (0.46 was the largest in H86). An arm replaces today's settings if its $c^*$ is at least 5 rounds smaller than that of today's; then `calm` = $c^*+3$. Among several the smallest $c^*$, on a tie the shorter `quiet`. For $\alpha=0.93$ also: the variance of a three-round mean at most 1.3 times today's (more noise in the force heats the capacities). If today's settings have $c^*\le15$ themselves, `calm` falls to $c^*+3$ without any other change.
-*To be reported:* acceptance by round; the same errors per capacity (product of two halves of the seeds, so that noise drops out); which kind sets $c^*$.
+**Rule.** $c^*$ of an arm = the smallest $c$ from which on (up to 27) $|D_K|\le0.25$ for all kinds; more seeds if an error of $D_K$ is above 0.1. An arm replaces today's settings if its $c^*$ is at least 5 rounds smaller than that of today's; then `calm` = $c^*+3$. Among several the smallest $c^*$, on a tie the shorter `quiet`. For $\alpha=0.93$ also: the variance of a three-round mean at most 1.3 times today's (more noise in the force heats the capacities). If today's settings have $c^*\le15$ themselves, `calm` falls to $c^*+3$ without any other change.
+*To be reported:* acceptance by round; the error by the size of the capacity in units of $w$; which kind sets $c^*$.
 
 **Predictions:** acceptance of rounds 1 to 5 with $\alpha=0$ at least 0.88 (60 %). `quiet` 3 or 8 makes $c^*$ smaller by 5 or more: 25 %. $\alpha=0.93$ does: 45 %. Variance of its three-round mean 1.0 to 1.4 times (65 %). The kind that sets $c^*$ is wind or solar (65 %).
 

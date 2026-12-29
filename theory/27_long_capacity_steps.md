@@ -133,6 +133,19 @@ Added 2026-12-25, after the first trial on the real 40 nodes (measuring session,
 - *A second run with more rounds does not show it either.* 333 steps with $\tau$ of 14 to 28 steps: three errors of a difference are 0.9 to 1.2 spreads.
 - **Side check:** at some steps go on for 60 rounds at the same capacities, compare the price sums used with rounds 31 to 60, restore the state. 14 times: error per capacity about 0.2 % of the capital cost for renewables, 1 % for gas and batteries, 2 % for hydrogen (estimated from the noise of one round), for 5 minutes per run.
 
+**The error depends on the size of the capacity, and percent of the capital cost is the wrong measure** (29 December 2026, side checks of H86, 104 of them; `scripts/check_price_bias.jl`). Too high by, in % of the capital cost:
+
+| capacity in units of $w$ | below 0.1 | 0.1 to 0.3 | 0.3 to 1 | 1 to 3 | 3 to 10 | shift of the sum, in its spreads |
+|---|---|---|---|---|---|---|
+| hydrogen | 21 ± 2 | 5.8 ± 0.3 | 1.4 ± 0.1 | 0.0 | −0.5 ± 0.1 | 0.07 |
+| battery | 4 ± 6 | 2.0 ± 0.3 | 0.8 ± 0.1 | 0.3 | 0.1 | 0.08 |
+| gas | 3 ± 4 | 0.0 ± 0.2 | 0.2 ± 0.1 | 0.3 ± 0.1 | 0.4 ± 0.2 | 0.13 |
+| wind, solar | below 0.1 | | | | | 0.02 |
+
+- *Averaged over the steps and stores hydrogen is 2.3 % off, more than the 2 % that H86's rule allows; averaged with the capacities as weights, as the rule does, 0.1 to 0.3 %.* The rule's reading is the better one: with an error $b(\kappa)$ the law gets the factor $e^{\phi}$, $\phi=\int b\,d\kappa/w$ (Prop. 33 with $b$ inside the integral), and a large $b$ on a short stretch near zero is a small $\phi$: 21 % on 0.1 $w$ is 0.02. **The verdict on H86 stands.**
+- *The measure that counts* is the shift of a sum in its own spreads, to first order $\mathrm{Cov}(S,\sum\phi_i)/\mathrm{sd}(S)$; last column.
+- **It grows with the grid.** At the same $b$ it is $b\cdot\mathrm{sd}(\sum\kappa_i/w_i)$, for independent capacities like the root of their number: 2.6 times larger from 256 to 1 730 nodes, 0.34 for gas. The error falls geometrically with the rounds thrown away, so $\ln\sqrt N$ over the decay rate more rounds make up for it: a logarithm, no new obstacle, but not nothing. Rule for the full grid: X53.
+
 **A state carried along instead of the centre.** Out of a centre the error starts anew in every step. A state that moves along with the centre keeps its own: if every step adds an error $\delta$ of the same sign, the long run has $\delta/(1-\theta\varrho)$ ($\varrho$: decay over the rounds of a step, $\theta$: factor by which its distance from the centre is shortened to stay inside). On the numbers of the trial a factor of about 2 for wind and solar. If the sign follows the direction of the step, it cancels. A trial of one step cannot tell the two apart. And $\theta$ is set by the worst of all limits, so I expect it to fall as the grid grows. *Outcome of a pilot of 40 steps:* $\theta$ fell from about 0.9 to values between 0.1 and 0.6, the error for solar is 0.023 ± 0.002 with 10 rounds thrown away (from the centre with 20: 0.019 ± 0.005). Dropped. The single step had looked better because it went back and forth between two centres.
 
 ## 27.9 Capacities near zero: step in the logarithm
