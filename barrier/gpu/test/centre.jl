@@ -16,6 +16,6 @@ function main(a)
     C.x .= CuArray(BG.to_here(P, q.plain.x)); BG.distances!(C); C.g .= 1; w = Array(BG.leverages!(C; e=0.35, probes=8, draw=j -> (; noise=put(cpu_normals(d, 1, 1, j))))); w = max.(w, 1e-3); v = BG.limits_here(P, q.w); @printf("leverages with the CPU's random numbers: off by %.1e, largest %.1e; sum %.6g of %d coordinates\n", norm(w .- v) / norm(v), maximum(abs.(w .- v) ./ v), sum(w), length(d.x))
     @testset "steps" begin; @test worst[1] < 1e-5; @test worst[2] < 1e-5; @test worst[3] < 1e-5; @test norm(w .- v) < 1e-6 * norm(v); @test C.gave == 0; end
     # labels and blocks as the CPU's functions make them
-    A = rand(60, 60); A = A + A'; block = zeros(Int, 60); l = BG.merge_blocks(A, 16; least=0.002); @test l == Host.merge_blocks(A, 16; least=0.002); for (i, I) in enumerate(l); block[I] .= i; end; base = rand(1:4, 60); @test BG.labels(block, base, 16, [3, 9]) == Host.split_labels(block, base, 16, [3, 9])
+    A = rand(60, 60); A = A + A'; block = zeros(Int, 60); l = BG.merge_blocks(A, 16; least=0.002); @test l == Host.merge_blocks(A, 16; least=0.002); nd = rand(1:20, 60); @test BG.merge_blocks(A, 16; least=0.002, nodes=nd) == Host.merge_blocks(A, 16; least=0.002, nodes=nd); for (i, I) in enumerate(l); block[I] .= i; end; base = rand(1:4, 60); @test BG.labels(block, base, 16, [3, 9]) == Host.split_labels(block, base, 16, [3, 9])
 end
 main(ARGS)

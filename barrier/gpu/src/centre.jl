@@ -4,7 +4,7 @@
 """
 What a search keeps on the card beside the solver S: the state x, s, p, u = A x + a0; g: the weights of the centre; h: those of the matrix (walls: 0); d1, d2: changes of s in the first and in a later direction; y1: that of x in the first one. a0, lo, up: distances at x = 0.
 correctors, longer: in the passes up to so many further solves per step, each for a step longer by so much; kept: their aims, one number per limit.
-pick: how the blocks are chosen (`Picking` in volumetric.jl): labels of their own (own), stores per block (most, least), after a solve of more than `above` iterations; warm: the further solves of a step begin at the last answer; base: per store the part of the grid; order: the numbers of the stores in the problem's lists.
+pick: how the blocks are chosen (`Picking` in volumetric.jl): labels of their own (own), stores per block (most, least), the node of every store if the merging starts from nodes (nodes; nothing: from single stores), after a solve of more than `above` iterations; warm: the further solves of a step begin at the last answer; base: per store the part of the grid; order: the numbers of the stores in the problem's lists.
 """
 mutable struct Centre
     S::Solver; a0::NamedTuple; x::CuMatrix{Float64}; s::CuMatrix{Float64}; p::CuMatrix{Float64}; u::CuMatrix{Float64}; g::CuMatrix{Float64}; h::CuMatrix{Float64}; d1::CuMatrix{Float64}; d2::CuMatrix{Float64}; y1::CuMatrix{Float64}; part::CuMatrix{Float64}; host::Matrix{Float64}
@@ -12,9 +12,9 @@ mutable struct Centre
     its::Vector{Int}; more::Int; gave::Int; error::Float64; matrices::Int; capped::Int; time::Dict{String,Float64}; correctors::Int; longer::Float64; further::Int; kept::CuMatrix{Float64}; half::Bool       # iterations of every solve; further starts; solves without the accuracy; largest error a check found, relative to what was asked; set-ups, the largest number of capped limits, seconds; correctors tried; may the coarse vectors' energies come from half solves?
 end
 "d: the fixed data (scripts/centre_host.jl); x, s: a start in the CPU's order, s its distances (nothing: made from x), p: prices (nothing: 0). zone, lists: the present choice"
-function Centre(S::Solver, d; x, s=nothing, p=nothing, g=nothing, tol=1e-2, rel=5e-2, lag=2, most=1000, own=64, above=30, lists=nothing, zone=S.P.host.zone, correctors=0, longer=0.3, warm=true)
+function Centre(S::Solver, d; x, s=nothing, p=nothing, g=nothing, tol=1e-2, rel=5e-2, lag=2, most=1000, own=64, above=30, lists=nothing, zone=S.P.host.zone, correctors=0, longer=0.3, warm=true, cap=16, nodes=nothing)
     P = S.P; (; T, nx, mx, ns, ml) = P.dims; m = mx + 2ns; a0 = limits_here(P, d.a0); here(v) = CuArray(limits_here(P, v)); z_(n...) = CUDA.zeros(Float64, n...); a0_ = (; a0=CuArray(a0[1:mx, :]), lo=CuArray(a0[mx+1:mx+ns, 1]), up=CuArray(a0[mx+ns+1:m, 1]))
-    C = Centre(S, a0_, CuArray(to_here(P, x)), z_(m, T), z_(m, T), z_(m, T), CUDA.ones(Float64, m, T), z_(ml, T), z_(m, T), z_(m, T), z_(nx + ns, T), z_(8, T), zeros(8, T), tol, rel, lag, most, (; own=min(own, ns), most=16, least=0.002, few=16, above, d.base, warm), false, NamedTuple[], something(lists, d.lists), copy(zone), Int[], 0, 0, 0.0, 0, 0, S.time, correctors, longer, 0, correctors > 0 ? z_(m, T) : z_(0, 0), true)
+    C = Centre(S, a0_, CuArray(to_here(P, x)), z_(m, T), z_(m, T), z_(m, T), CUDA.ones(Float64, m, T), z_(ml, T), z_(m, T), z_(m, T), z_(nx + ns, T), z_(8, T), zeros(8, T), tol, rel, lag, most, (; own=min(own, ns), most=cap, least=0.002, few=16, above, d.base, warm, nodes), false, NamedTuple[], something(lists, d.lists), copy(zone), Int[], 0, 0, 0.0, 0, 0, S.time, correctors, longer, 0, correctors > 0 ? z_(m, T) : z_(0, 0), true)
     distances!(C); s === nothing ? (C.s .= C.u) : (C.s .= here(s)); p === nothing || (C.p .= here(p)); g === nothing || (C.g .= here(g)); return C
 end
 "GB on the card that a search takes beside its solver; passing: one array of the limits on its way there (the vectors for the slow directions stay on the card only where there is room for them: `keeper`)"
@@ -181,22 +181,15 @@ end
 function labels(block, base, few, alone)
     size_ = zeros(Int, maximum(block)); for b in block; size_[b] += 1; end; key = [(size_[b] >= few ? b : 0, z) for (b, z) in zip(block, base)]; for (i, q) in enumerate(alone); key[q] = (length(size_) + 1, i); end; u = sort(unique(key)); return [searchsortedfirst(u, q) for q in key]
 end
-"blocks of at most `most` stores from their couplings: again and again the two with the largest sum of A between them / sqrt(size size), down to `least`; `merge_blocks` of barrier/src/cg.jl, along the columns. A: symmetric to the bit"
-function merge_blocks(A, most; least)
-    n = size(A, 1); W = copy(A); lists = [[i] for i in 1:n]; best = zeros(Int, n); val = zeros(n); len = ones(Int, n); score(a, b) = @inbounds a == b || len[b] == 0 || len[a] + len[b] > most ? 0.0 : W[b, a] / sqrt(len[a] * len[b])
-    look!(a) = (v = 0.0; k = 0; for b in 1:n; s = score(a, b); s > v && ((v, k) = (s, b)); end; val[a] = v; best[a] = k); Threads.@threads for a in 1:n; look!(a); end
-    while true
-        v, a = findmax(val); v > least || break; a, b = minmax(a, best[a]); append!(lists[a], lists[b]); empty!(lists[b]); len[a] += len[b]; len[b] = 0; val[b] = 0.0; best[b] = 0; @views W[:, a] .+= W[:, b]; @views W[a, :] .= W[:, a]
-        for c in 1:n; len[c] == 0 && continue; c == a || best[c] in (a, b) ? look!(c) : (s = score(c, a); s > val[c] && ((val[c], best[c]) = (s, a))); end
-    end; return sort!(sort!.(filter(!isempty, lists)); by=first)
-end
+include(joinpath(@__DIR__, "..", "..", "src", "merge.jl"))      # `merge_blocks`: the CPU's
 "M <- max(M, -log(1 - F^2 / (d d')) / 2), d = diag F + own + lam: how strongly two stores hang together in a step; F the energies without the stores' own limits"
 function couple_kernel!(M, F, own, lam, t)
     i, j = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL, Int(blockIdx().y); @inbounds if i <= size(M, 1) && i != j; d(q) = F[q, q] + own[q, t] + lam[q, t]; M[i, j] = max(M[i, j], -log(max(1 - F[i, j]^2 / (d(i) * d(j)), 1e-8)) / 2); end; return
 end
-"the largest coupling of all pairs of stores over the steps `which` at the weights h; the factors of the solver are made anew"
-function coupling(C::Centre, which)
-    S = C.S; P = S.P; (; T, mx, ns) = P.dims; factor_steps!(S, C.h); M = CUDA.zeros(Float64, ns, ns); F = CuArray{Float64}(undef, ns, ns); who = CuArray(Int32.(1:ns))
+"the largest coupling of all pairs of stores over the steps `which` at the weights w (of a search h, of a round w); the factors of the solver are made anew"
+coupling(C::Centre, which) = coupling(C.S, C.h, which)
+function coupling(S::Solver, w, which)
+    P = S.P; (; T, mx, ns) = P.dims; factor_steps!(S, w); M = CUDA.zeros(Float64, ns, ns); F = CuArray{Float64}(undef, ns, ns); who = CuArray(Int32.(1:ns))
     for J in pieces(S, length(which), answer_size(S, ns)); t = which[J]; U = answers!(S, t, ns, (; who, first=CUDA.zeros(Int32, length(t))), nothing); for (s, t_) in enumerate(t); V = view(U, :, :, s); mul!(F, V, V'); @cuda threads=NL blocks=(grid(ns), ns) couple_kernel!(M, F, S.own, S.lam, t_); end; end
     A = Matrix(Symmetric(Array(M))); CUDA.unsafe_free!(M); CUDA.unsafe_free!(F); return A
 end
@@ -231,11 +224,13 @@ end
 function release!(S::Solver)
     CUDA.synchronize(); chain(R) = (R.H, R.E, R.F, R.H1, R.E1, R.F1, R.left); for x in (S.pool, S.wm, S.Q, S.own, S.own2, S.lam, S.Z, S.info, S.part, S.mk.bad, S.mk.diag, S.mk.glam, S.mk.stiff, values(S.Y)..., chain(S.blocks)..., chain(S.coarse)...); x isa CuArray && CUDA.unsafe_free!(x); end; CUDA.reclaim(); return
 end
-"Blocks by coupling at the weights h, from at most 100 steps spread over the year, a stride that meets every hour of the day, then labels of their own for the stores of the slow directions (`choose!` in volumetric.jl). K: random numbers"
+"at most 100 steps spread over the year, a stride that meets every hour of the day"
+spread_steps(T) = (s = cld(T, 100); while s > 1 && gcd(s, 24) > 1; s += 1; end; collect(1:s:T))
+"Blocks by coupling at the weights h, from the `spread_steps`, then labels of their own for the stores of the slow directions (`choose!` in volumetric.jl). K: random numbers"
 function choose!(C::Centre; K=Keys(1, 1 << 20 + length(C.chosen)))
-    C.due = false; T = C.S.P.dims.T; s = cld(T, 100); while s > 1 && gcd(s, 24) > 1; s += 1; end; sec = zeros(4); q = (; stores=Int[], shares=Float64[], seen=0, least=NaN); S = C.S; at_(f) = (CUDA.synchronize(); @elapsed (f(); CUDA.synchronize())); A = zeros(0, 0); lists = C.lists
+    C.due = false; T = C.S.P.dims.T; sec = zeros(4); q = (; stores=Int[], shares=Float64[], seen=0, least=NaN); S = C.S; at_(f) = (CUDA.synchronize(); @elapsed (f(); CUDA.synchronize())); A = zeros(0, 0); lists = C.lists
     part(S, "choices") do
-        sec[1] = at_(() -> (A = coupling(C, collect(1:s:T)))); sec[2] = @elapsed lists = merge_blocks(A, C.pick.most; least=C.pick.least); sec[3] = at_(() -> change!(C, lists))
+        sec[1] = at_(() -> (A = coupling(C, spread_steps(T)))); sec[2] = @elapsed lists = merge_blocks(A, C.pick.most; least=C.pick.least, C.pick.nodes); sec[3] = at_(() -> change!(C, lists))
         C.pick.own > 0 && (sec[4] = at_(() -> (setup!(C.S, C.h); q = slow_shares(C, K); change!(C, lists, q.stores[1:C.pick.own]))))
     end; push!(C.chosen, (; solves=length(C.its), blocks=length.(lists), lists, q.stores, q.shares, q.seen, q.least, seconds=sec)); return C
 end

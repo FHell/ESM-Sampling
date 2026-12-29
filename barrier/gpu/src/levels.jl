@@ -268,17 +268,17 @@ end
 In: st = (; w, b, a0), the weights, noise and constants of the round (`inputs`; b and a0 may be made where they are used), and the start 2 ref; the preconditioner of `setup!`. Out: f in S.v.f, its residual, made from f, in S.v.R, and the returned numbers. The round reads nothing else of the solve, so
 another solver may stand here.
 `solve_levels!` of barrier/src/cg.jl: the answer in S.v.f, its residual in S.v.R. Returns why (:none: finished; else the reason), iterations, gains, repair steps after the first, further starts, the squared error z.R / c that the last repair step saw, the numbers of the recursions (for `ritz`).
-clock: the parts of an iteration by themselves, the GPU synchronised around them (slower).
+clock: the parts of an iteration by themselves, the GPU synchronised around them (slower). again: further starts at most; a solve that ends short of its tolerance is tested as it is, exactly.
 """
-function solve!(S::Solver, st; clock=false, watch=nothing)
+function solve!(S::Solver, st; clock=false, watch=nothing, again=S.P.opts.again)
     P = S.P; (; c, tol, lag, most) = P.opts; v = S.v; (; f, R, z, l) = v; tol2 = tol^2; gains = Float64[]; more = 0; err = 0.0; numbers = NTuple{2,Float64}[]; out(why, again) = (; why, its=length(gains), gains, more, again, error=err, numbers)
     f .= 2 .* P.V.ref; fresh!(S, st); precondition!(S, z, R; start=true); add!(f, 1 / c, z); fresh!(S, st)
-    for go in 0:AGAIN
+    for go in 0:again
         steps_first!(S, z, R); base = length(gains); why = descend!((n, new) -> lag == 0 ? new < tol2 : n > lag && sum(@view gains[end-lag+1:end]) < tol2, S, gains, c; most, clock, watch, numbers)
         (why === :number || why === :most) && return out(why, go); put!(S, z, l, 1 / c); steps_last!(S, z, l); add!(f, 1.0, z); fresh!(S, st); near = false
         for step in 1:REPAIRS
             precondition!(S, z, R); err = dot_(S, z, R) / c; isfinite(err) || return out(:number, go); err < 0 && break; step > 1 && (more += 1); near = err <= tol2; err == 0 && break; add!(f, err / energy(S, z, st.w), z); fresh!(S, st); near && break
         end
-        why === :none && near && return out(:none, go); go == AGAIN && return out(why === :none ? :off : why, go)
+        why === :none && near && return out(:none, go); go == again && return out(why === :none ? :off : why, go)
     end
 end

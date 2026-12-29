@@ -604,6 +604,12 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
             end
         end
         rng = Xoshiro(8); for n in (7, 20, 40), most in (3, 8, 16); B = abs.(randn(rng, n, n)) .* (rand(rng, n, n) .< 0.3); B = triu(B, 1); B += B'; @test BR.merge_blocks(B, most) == plain(B, most, 0.02); lg = [2, 5, n]; got = BR.merge_blocks(B, most, lg; least=0.02); @test lg in got && sort(reduce(vcat, got)) == 1:n && maximum(length, setdiff(got, [lg])) <= most; end
+        # from the stores of a node together: pieces of a node stay whole, one without a coupling stays out, a node with too many starts from single stores; the merging itself is the plain rule from there
+        let at = [1, 2, 3, 1, 3]
+            @test BR.node_pieces(A, 2, at; least=0.02) == (; pieces=[[1, 4], [3, 5]], over=0) && BR.node_pieces(A, 2, ones(Int, 5); least=0.02) == (; pieces=Vector{Int}[], over=1) && BR.node_pieces(A, 3, [1, 1, 2, 2, 2]; least=1.5) == (; pieces=[[4, 5]], over=0)
+            @test BR.merge_blocks(A, 2; nodes=at) == [[1, 4], [2], [3, 5]] && BR.merge_blocks(A, 3; nodes=at) == [[1, 4], [2, 3, 5]] && BR.merge_blocks(A, 2; nodes=ones(Int, 5)) == BR.merge_blocks(A, 2) && BR.merge_blocks(A, 3; nodes=1:5) == BR.merge_blocks(A, 3) == BR.merge_blocks(A, 3; nodes=at, near=5.0)
+            for n in (20, 40), most in (3, 8, 16); B = abs.(randn(rng, n, n)) .* (rand(rng, n, n) .< 0.3); B = triu(B, 1); B += B'; at = rand(rng, 1:n÷3, n); q = BR.node_pieces(B, most, at; least=0.02); l = BR.merge_blocks(B, most; nodes=at); blk = zeros(Int, n); foreach(i -> blk[l[i]] .= i, eachindex(l)); @test sort(reduce(vcat, l)) == 1:n && maximum(length, l) <= most && all(I -> allequal(blk[I]), q.pieces); end
+        end
         # the dense factor of a ring of steps against dense algebra, any number of steps and tasks
         wr = zeros(3); wd = zeros(3)
         for T in (5, 6, 7, 8, 9, 11, 12, 33), b in (1, 3, 6)
@@ -652,7 +658,7 @@ include(joinpath(@__DIR__, "..", "scripts", "extract_series.jl"))
             wo[1] = max(wo[1], maximum(abs, A .- own)); @test maximum(own) > 0.1
             half = BR.coupling(S.P, C, S.walls; half=true); wo[1] = max(wo[1], maximum(abs, half .- own))
             # steps picked by the solver: against eigenvectors of the dense matrix, whose slowest directions the recursion finds; other blocks, threads and a second call change nothing
-            for reg in (0, 2); H = make(reg, 2); st = Int[]; got = BR.choose_blocks(H, 3; every=:pick, sys, steps=st, m=2); @test sort(reduce(vcat, got)) == 1:ns && 2 <= length(st) <= 4 && issorted(st) && allunique(st); K = H.cg.P; BR.right_side!(H)
+            for reg in (0, 2); nd = BR.choose_blocks(make(reg, 2), 3; every=:pick, sys, m=2, pieces=:nodes); @test sort(reduce(vcat, nd)) == 1:ns && maximum(length, nd) <= 3; H = make(reg, 2); st = Int[]; got = BR.choose_blocks(H, 3; every=:pick, sys, steps=st, m=2); @test sort(reduce(vcat, got)) == 1:ns && 2 <= length(st) <= 4 && issorted(st) && allunique(st); K = H.cg.P; BR.right_side!(H)
                 pick(m) = BR.soft_steps(H, m); q = pick(2); st2 = Int[]; @test got == BR.choose_blocks(make(reg, 1), 3; every=:pick, sys, steps=st2, m=2) && st == st2 && issubset(q, st) && K.stores == H.cg.P.stores; @test BR.choose_blocks(make(reg, 2), 3; every=:pick, sys, m=d.T) == lists
                 n = length(H.C.x); M = zeros(n, n); W = H.W; Q = Matrix(P.A)[pl.lperm, pl.S.perm] .* (H.C.r ./ sqrt.(H.C.q)); M .= Q'Q; for w in eachindex(W.h); y = zeros(n); y[W.j[w]] += H.cg.hw[w]; y[W.i[w]] -= H.cg.hw[w]; M .+= y * y'; end
                 V = reduce(hcat, [BR.precondition!(zeros(n), K, H.C, collect(1.0I[1:n, j])) for j in 1:n]); E = eigen(Symmetric(M), Symmetric(inv(Symmetric((V + V') / 2)))); w = E.values; J = findall(<(0.5), w); isempty(J) && (J = [1]); e = zeros(d.T); F = BR.own_energies(K); lev(x, t) = [x[BR.level_at(lp, s, t)] for s in K.stores]

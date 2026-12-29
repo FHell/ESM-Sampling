@@ -941,22 +941,7 @@ function soft_steps(G, m; most=90)
     end
     return sort(partialsortperm(e, 1:min(m, T); rev=true))
 end
-"Blocks of at most `most` stores from the couplings A: again and again the two blocks with the largest sum of A between them / sqrt(size size) become one, down to `least`. Sorted lists."
-function merge_blocks(A, most; least=0.02)
-    n = size(A, 1); W = copy(A); lists = [[i] for i in 1:n]; best = zeros(Int, n); val = zeros(n)
-    score(a, b) = a == b || isempty(lists[b]) || length(lists[a]) + length(lists[b]) > most ? 0.0 : W[a, b] / sqrt(length(lists[a]) * length(lists[b]))
-    look!(a) = (val[a] = 0.0; best[a] = 0; for b in 1:n; s = score(a, b); s > val[a] && ((val[a], best[a]) = (s, b)); end); foreach(look!, 1:n)      # every block's best partner is kept
-    while true
-        v, a = findmax(val); v > least || break; b = best[a]; a, b = minmax(a, b)
-        append!(lists[a], lists[b]); empty!(lists[b]); val[b] = 0.0; best[b] = 0; @views W[:, a] .+= W[:, b]; @views W[a, :] .= W[:, a]
-        for c in 1:n; isempty(lists[c]) && continue; c == a || best[c] in (a, b) ? look!(c) : (s = score(c, a); s > val[c] && ((val[c], best[c]) = (s, a))); end
-    end
-    return sort!(sort!.(filter(!isempty, lists)); by=first)
-end
-"the stores `large` as one block, the others as `merge_blocks` has them (large empty: all of them)"
-function merge_blocks(A, most, large; least=0.02)
-    isempty(large) && return merge_blocks(A, most; least); rest = setdiff(axes(A, 1), large); return sort!(push!([rest[l] for l in merge_blocks(A[rest, rest], most; least)], sort(large)); by=first)
-end
+include("merge.jl")                                      # `merge_blocks`
 
 """
 K_t and p_t of Prop. 17 for the steps `which`: the largest of F^ / F and of F / F^, F the energy of all stores' level changes in the step, F^ its diagonal blocks per
@@ -978,14 +963,15 @@ block_line(lists) = (b = length.(lists); "$(length(b)) blocks, sizes $(join(sort
 Blocks of stores by coupling, from the state and the variables t of a Gaussian round about to be made (G with any blocks; its state does not move, its round number does): for a new `Gauss` with cg = (; region = blocks).
 Exactness: P may depend on rho and fixed data only, so the blocks are chosen ONCE, before the rounds that count, never again from the running state. every: only every so many steps are looked at.
 every = :pick (needs sys): the steps that the solver points to, whatever the length of the year: 12 by `soft_steps` with the blocks of G, blocks from the couplings there, 12 more with these, the choice from all of them; put into `steps`.
-large: stores that are one block whatever their couplings.
+large: stores that are one block whatever their couplings. pieces = :nodes (needs sys): the merging starts from the stores of a node together (`node_pieces`), :stores: from single stores.
 """
-function choose_blocks(G, most; every=1, least=0.02, sys=nothing, steps=Int[], m=12, large=Int[])
+function choose_blocks(G, most; every=1, least=0.02, sys=nothing, steps=Int[], m=12, large=Int[], pieces=:stores)
     C = G.C; S = G.cg; C.round += 1; C.round > 1 && refresh!(C); auxiliaries!(G); wall_energies!(S, C, G.W, G.S.k); setup!(S.P, C, S.walls)
-    every === :pick || return merge_blocks(coupling(S.P, C, S.walls, 1:every:S.P.lp.T), most, large; least)
+    pieces in (:stores, :nodes) || error("pieces: :stores or :nodes"); pieces === :nodes && sys === nothing && error("pieces = :nodes needs sys"); nodes = pieces === :nodes ? [s.node for s in sys.lines] : nothing
+    every === :pick || return merge_blocks(coupling(S.P, C, S.walls, 1:every:S.P.lp.T), most, large; least, nodes)
     sys === nothing && error("choose_blocks: every = :pick needs sys"); first_ = S.P; right_side!(G); lists = Vector{Int}[]
     for pass in 1:2
-        pass == 1 || (S.P = Cheap(C, sys, lists; like=first_, dense=48); setup!(S.P, C, S.walls)); union!(steps, soft_steps(G, m)); lists = merge_blocks(coupling(S.P, C, S.walls, sort!(steps); half=true), most, large; least)
+        pass == 1 || (S.P = Cheap(C, sys, lists; like=first_, dense=48); setup!(S.P, C, S.walls)); union!(steps, soft_steps(G, m)); lists = merge_blocks(coupling(S.P, C, S.walls, sort!(steps); half=true), most, large; least, nodes)
     end
     S.P = first_; return lists
 end
