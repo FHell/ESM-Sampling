@@ -1,7 +1,7 @@
 # Campaign H100 (docs/campaigns.md, row H100; docs/system/hpc.md)
 id = "H100"
 question = "X52, start B: does the full grid mix at hourly steps with fixed weather and the capacities of the 3-hour system?"
-design = "1 730 nodes x 8 760 hours, every setting that of chain A (H98); start B from the centre of a cost pushed by the first 100 states of chain A after its burn-in, D = 12; 2 500 rounds, 300 of them burn-in, on one H100."
+design = "1 730 nodes x 8 760 hours, every setting that of chain A (H98); start B from the centre of a cost pushed by the 3-hour states of H90's A, D = 18 (third search, see start.sbatch); 2 500 rounds, 300 of them burn-in, on one H100."
 rules = "theory/NEXT_EXPERIMENTS.md, X52, stated before the data; no round of B unless the median distance of its start from chain A, in A's own spreads, is at least that of H90's B (18.2)."
 inputs = "runs/H91/input/fixed_all_t1.jls, runs/H98/A (chain A), runs/H90/{A,start/B} for the distance asked"
 create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H100"
