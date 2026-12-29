@@ -1,0 +1,14 @@
+# Campaign H106 (docs/campaigns.md, row H106; docs/system/hpc.md)
+id = "H106"
+commit = "a6a3f7ebab3fc60bfd76e989a5212d218c343993"
+created = "2026-12-29T20:19:14+01:00"
+code = "/p/projects/coen/esm/campaigns/H106/code"
+runs = "/p/tmp/hellmann/esm/runs/H106"
+archive = "/p/projects/coen/esm/archive/H106"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Does a wall at zero at least a quarter of the width thick take the heat out of the bounces of wide capacities, with the same sums and fewer steps to forget? (E93, X60)"
+design = "256 nodes daily, H104's share arm (seeds 505 and 606, share 0.1, calm 20, relax 5, short way, 1 500 steps) with wall=0.25. First 40 steps with wall=0, to be H104's bit by bit."
+rules = "X60 of theory/NEXT_EXPERIMENTS.md, before any run. Steps 201 on: the six points of H86 hold; the sum of every kind, mean of the two seeds, within 2.8 errors of the difference or 0.1 spreads of H104's share arm; capacities with eps D / w > 2 (old w) have a mean squared velocity of at most 1.03. Predicted: 90 % quantile of the times of log kappa 13 steps in place of 16."
+inputs = "runs/H101/start1, runs/H104/start2 and start4, the records of H104, theory/direction_256_own_w25.jls"
+analysis = "bash campaigns/H106/judge.sh; julia campaigns/H106/same.jl /p/tmp/hellmann/esm/runs"
+estimates = "15 min per run on one H100, 5 GB."

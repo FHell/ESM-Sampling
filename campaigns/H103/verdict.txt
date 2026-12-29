@@ -1,0 +1,53 @@
+steps 1500, judged from step 201 on
+1. squared velocity [0.993, 0.999] (at most 1.15): true; in tenths [[1.13, 1.0, 0.98, 0.98, 1.0, 0.98, 0.99, 1.01, 0.99, 1.01], [1.31, 1.01, 1.01, 1.0, 0.99, 0.99, 0.98, 1.0, 1.02, 0.98]]
+   onwind   squared velocity 0.99 0.99
+   solar    squared velocity 0.98 1.00
+   offwind  squared velocity 0.96 0.98
+   gas      squared velocity 1.01 1.00
+   battery  squared velocity 0.98 1.01
+   H2       squared velocity 1.00 1.00
+2. rms 1.08 (1.3), beyond 3 errors 0.52 % (3), largest 4.0 (7), H2 53: true
+   onwind   151.92 and 151.75 GW, error of the difference 0.32; times of the sum 22 12
+   solar    545.16 and 546.10 GW, error of the difference 0.73; times of the sum 13 6
+   offwind  2.08 and 2.03 GW, error of the difference 0.05; times of the sum 16 15
+   gas      69.29 and 69.11 GW, error of the difference 0.12; times of the sum 19 8
+   battery  27.13 and 27.21 GW, error of the difference 0.22; times of the sum 10 16
+   H2       3.66 and 3.74 GW, error of the difference 0.03; times of the sum 6 6
+3. sums of the kinds between the starts, in errors: [0.5, -1.3, 0.8, 1.5, -0.4, -2.8] (4): true
+4. times of log kappa: 90 % quantile [16.2, 17.7] (52.0), median [7.2, 7.2], growth of the median from half to all steps [1.08, 1.03] (1.35): true
+   onwind   median [6.6, 6.6], 90 % [21.2, 21.0]
+   solar    median [10.3, 11.0], 90 % [21.4, 23.9]
+   offwind  median [6.6, 5.5], 90 % [18.7, 17.5]
+   gas      median [8.8, 8.6], 90 % [16.7, 17.1]
+   battery  median [6.3, 6.3], 90 % [12.9, 13.9]
+   H2       median [5.9, 6.1], 90 % [12.2, 12.1]
+   widths used / spread of the run, median per kind: [("onwind", 0.98), ("solar", 0.86), ("offwind", 1.04), ("gas", 0.89), ("battery", 0.89), ("H2", 0.9)]
+5. squared velocity per capacity: largest 1.54 (3), H2 40; above 2: [0.0, 0.0] % (1): true
+6. see the split files
+┌ Warning: Assignment to `u` in soft scope is ambiguous because a global variable by the same name exists: `u` will be treated as a new local. Disambiguate by using `local u` to suppress this warning or `global u` to assign to the existing global variable.
+└ @ /p/projects/coen/esm/campaigns/H103/code/campaigns/H103/judge.jl:19
+   prices too high by, %, steps with rounds: [("onwind", (0.01, 0.05), (-0.04, 0.03)), ("solar", (0.02, 0.05), (-0.03, 0.02)), ("offwind", (0.03, 0.03), (-0.01, 0.02)), ("gas", (1.34, 0.64), (0.36, 0.43)), ("battery", (0.29, 0.08), (0.24, 0.05)), ("H2", (0.18, 0.11), (0.06, 0.14))]
+   prices too high by, %, steps without rounds: [("onwind", (0.01, 0.02), (0.05, 0.03)), ("solar", (-0.13, 0.03), (-0.1, 0.03)), ("offwind", (0.02, 0.02), (0.02, 0.02)), ("gas", (0.94, 0.43), (1.64, 0.35)), ("battery", (0.12, 0.09), (0.23, 0.08)), ("H2", (-0.7, 0.08), (-0.45, 0.06))]
+7. sums against H101, same start, in errors (3): [("onwind", [0.9, -0.3]), ("solar", [-2.6, 0.5]), ("offwind", [1.0, -0.8]), ("gas", [1.1, -1.2]), ("battery", [-0.9, 0.3]), ("H2", [-2.1, 3.5])]: false
+   hydrogen and all sums, start E68 less start big, GW: here [("onwind", 0.164), ("solar", -0.938), ("offwind", 0.044), ("gas", 0.173), ("battery", -0.085), ("H2", -0.08)]; H101 [("onwind", -0.223), ("solar", 1.258), ("offwind", -0.052), ("gas", -0.1), ("battery", 0.156), ("H2", 0.08)]
+8. squared velocity along the plain sums from step 301 on, mean of both (0.8 to 1.25): [("onwind", 1.0), ("solar", 0.87), ("offwind", 0.87), ("gas", 0.99), ("battery", 1.02), ("H2", 1.11)]: true
+┌ Warning: Assignment to `j` in soft scope is ambiguous because a global variable by the same name exists: `j` will be treated as a new local. Disambiguate by using `local j` to suppress this warning or `global j` to assign to the existing global variable.
+└ @ /p/projects/coen/esm/campaigns/H103/code/campaigns/H103/judge.jl:24
+┌ Warning: Assignment to `g` in soft scope is ambiguous because a global variable by the same name exists: `g` will be treated as a new local. Disambiguate by using `local g` to suppress this warning or `global g` to assign to the existing global variable.
+└ @ /p/projects/coen/esm/campaigns/H103/code/campaigns/H103/judge.jl:24
+   E68: p at the end 0.1, steps with rounds after 300: 126, mean square of the residual 0.00377 (0.004 predicted)
+   big: p at the end 0.1, steps with rounds after 300: 124, mean square of the residual 0.00447 (0.004 predicted)
+shifts, steps with rounds
+onwind 6 %)   -0.02  -0.01 +- 0.02
+solar 3 %)    0.00  -0.00 +- 0.02
+offwind  %)     0.00   0.00 +- 0.00
+gas  %)     0.08   0.11 +- 0.05
+battery  %)     0.06   0.06 +- 0.01
+H2  %)     0.06   0.03 +- 0.02
+shifts, steps without rounds
+onwind 6 %)    0.01   0.02 +- 0.01
+solar 3 %)   -0.04  -0.07 +- 0.01
+offwind  %)    -0.00   0.00 +- 0.00
+gas  %)     0.12   0.15 +- 0.03
+battery  %)    -0.02   0.04 +- 0.01
+H2  %)    -0.09  -0.12 +- 0.01
