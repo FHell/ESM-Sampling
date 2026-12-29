@@ -1474,6 +1474,17 @@ The same form works between two step lengths in time: $s_c$ from the 3-hour or d
 The control must hold itself, else nothing is judged. *If 0.15 holds* it is confirmed by a full run at this size with the six points of H86 before it becomes the default; for X53 it counts as evidence on how far the model law is too strict. If only (b) holds, the widths were the reason.
 **Predictions:** 0.15 holds with H86's widths 35 %, with the own form's 45 %; 0.2 holds 10 %; where it fails, it is by few wide wind or solar units near zero (75 %).
 
+### X57. The way to the new centre by full Newton steps on the curves
+*29 December 2026, 14:42. Written after the tests at 40 and 256 nodes daily (27 §27.13), before those below.*
+
+**Question.** At 40 and 256 nodes daily `curve` needs 5 and 8 steps with one solve each, where today's way needs 28 and 65 with two. Does that hold at finer steps and on the full grid, and what does it save on the card?
+**Theory's part** (CPU, standby, `check_warm_way.sbatch` 17 to 19): three ways each at 40 nodes hourly, 256 nodes in 3-hour steps, 1 730 nodes daily, from a centre at near-optimal capacities, by steps as long as those of H67 or H86.
+**Predictions:** all nine arrive (80 %). Steps: 6 to 12 at 40 nodes hourly (60 %), 9 to 18 at 256 × 3 h (60 %), 9 to 18 at 1 730 daily (60 %). At most a quarter of the iterations of today's way at every size (65 %).
+
+**On the card** (implementing session): `curve` as in 27 §27.13, one solve per step, no correctors, aim 1 from the first step, same end test. *If a way has not arrived after 60 steps, or a number is not finite, it goes back to the last centre and takes today's way* (with half ways if that fails, too); counted and reported.
+**Rule, use it as the default if** (a) over 200 capacity steps from the last states of H86 (256 nodes daily, $\epsilon=0.15$) and 20 at 1 730 daily at most one in a hundred falls back; (b) the price sums at the centre differ from those of today's way at the same capacities by at most 0.02 spreads in every kind, on ten ways; (c) seconds of the way at most half of today's with correctors, at both sizes.
+**Predictions:** all three (75 %). Seconds of the way at 256 nodes 0.35 to 0.7 in place of 1.84 (60 %); set-ups 7 to 11 in place of 37 (75 %). For the full grid hourly, once it runs: 10 to 20 steps, 50 to 110 s in place of the 210 s estimated in X55 (55 %).
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 

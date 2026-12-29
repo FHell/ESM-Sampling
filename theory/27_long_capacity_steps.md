@@ -494,3 +494,32 @@ The recipe takes one solve per capacity: 1 344 at 256 nodes, 8 688 on the full g
 - *Flat directions are slower than single capacities, by a factor of 2* (median 23 against 12), not by orders of magnitude: a direction is as slow as its spread is wide in units of the step, and the widths are the spreads.
 - **Other valleys:** the cost of a system as a function of its capacities is convex for a linear program with fixed lines, so all systems below a given cost form one connected, convex set. There are no valleys apart from each other, only long ones, and mixing two good systems gives a good one. *This is about the set, not quite about the law:* without burning the law has a small extra factor (29 §29.10) and is not strictly log-concave, so two maxima are not excluded by proof; nothing in the runs looks like them. Unit sizes in whole numbers, falling unit costs or line expansion with the voltage law would break convexity.
 - *Unknown at 1 730 nodes.* X53 reports the same table.
+
+## 27.13 The way to the new centre in eight steps
+*29 December 2026, 14:00 to 15:00. Question of the project owner: can every step be made faster now? `scripts/check_warm_way.jl`; no predictions were written before it. (§27.12 is kept for X55.)*
+
+**Why the way is long.** Today's search takes the Newton direction for distances $s$ and prices $p$ of all limits and shortens it until none of them falls by more than 95 %. *One* limit in two millions sets the length for all: at 40 nodes the first steps have lengths of 0.02 to 0.1, with the aim held ten times too warm on the way.
+
+**The method** (`curve`). At the centre $s_ap_a=1$ for every limit: each pair lies on a hyperbola, and only $s=u(x)$ and the balance $A^\top p=\beta c$ are to be found. Newton's method on these curves:
+1. direction as today, for $M=A^\top{\rm diag}(p/s)A$ and aim 1: $dx$, $ds=A\,dx+u-s$. One solve;
+2. $x\leftarrow x+dx$, the full step, always;
+3. each limit takes the part that grows: if $ds_a>0$, $s_a\leftarrow s_a+ds_a$ and $p_a\leftarrow1/s_a$; else $p_a\leftarrow(1-p_a\,ds_a)/s_a$ and $s_a\leftarrow1/p_a$.
+
+End: $|u_a/s_a-1|<0.01$ for all limits, balance within 0.01, as today. *Why this is allowed:* on the curve both parts of step 3 agree with the Newton step to first order, so near the centre it converges quadratically (the last steps: $2\cdot10^{-1}$, $2\cdot10^{-2}$, $3\cdot10^{-4}$). The part that grows is linear, the one that shrinks is its reciprocal, so nothing becomes negative and no length has to be cut: a limit that would be passed by a thousand times its distance simply gets a thousand times its price. *What is not proved:* that it arrives from everywhere. It is a relative of two known methods: active-set steps read as Newton's method (Hintermüller, Ito, Kunisch, SIAM J. Optim. 13), whose number of steps does not grow with the mesh for many problems, and interior points in logarithms (Permenter, arXiv 2212.02294), which also keep the products exact but let the growing part grow exponentially.
+
+| ways of a capacity step (record of H67, H86) | today: steps, solves, iterations, seconds | **curve** |
+|---|---|---|
+| 40 nodes daily, $\epsilon=0.1$, 4 ways | 28, 57, 440, 4.9 | **5, 5, 50, 0.6** |
+| 256 nodes daily, 5 ways | 65, 130, 1 710, 38 | **8, 8, 290, 5.1** |
+| 40 nodes, 100 steps of the record in one | 32, 64, 450, 3.8 | 12, 12, 93, 0.7 |
+| 256 nodes, 26 steps of the record in one | 219 (halved once), 4 500, 103 s | 20 to 34, 410 to 750, 7 to 12 s |
+| 256 nodes, 100 steps in one | 225 (halved once), 4 400, 104 s | 22 to 48, 420 to 940, 8 to 17 s |
+FINE
+All ends have the same price sums as today's to four digits. (Seconds on 32 cores, at 40 nodes on 4.)
+
+**Tried beside it.**
+- *A second, warmer centre kept from step to step* (products 3 000), cooled down at the new capacities: 43 steps in place of 65, half the seconds. Not needed any more.
+- *Old helper matrices* ([review 21](reviews/21_implementation_ideas.md), P1): with today's way blocks and coarse chain can be kept for five steps at no more iterations (65 steps, 14 full set-ups, 1 700 iterations). With the full steps of `curve` the weights change too much in one step; perhaps for its last two.
+- *Correctors* (Gondzio's, as on the card): 31 in place of 41 steps in the cooling. A second solve per step in `curve`: no fewer steps.
+- *Full steps in which the limits that would be passed stop at 0.05 of their value:* 4 steps at 40 nodes, 7 to 12 at 256, but two solves each, and one long way did not arrive. `curve` arrived in all.
+- Letting only a small share of the limits lag ($10^{-5}$ to $10^{-3}$) is no better than today or cycles: the violation wanders.
