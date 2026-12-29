@@ -262,3 +262,29 @@ $C$: variance of a slow coordinate $v$ in one Gaussian draw, $R=\mathrm{Var}(v)/
 - **In $T$ nothing grows. In $N$ the rounds do**, by 1.4 over a factor 6.4. The measuring session's own estimate, made independently: 34, 36, 46 and 33 rounds, growth 1.37 ± 0.13 in $N$, 0.96 ± 0.07 in $T$ (with pairs 1.92 ± 0.13, 0.94 ± 0.06). Continued as a logarithm or as a power of $N$ that is 60 to 80 rounds at 2 810 nodes and 70 to 100 at 10 000, without pairs. *An extrapolation from three points over a factor 11 and 39.* $\sqrt k$ explains 1.05 of the 1.41.
 - **With pairs the growth is larger, but its cause is known and harmless: which nodes have a store.** A pair moves energy between two times at the store's own node, so it helps the price of that node. Nodes with a pumped store or a reservoir: 27 of 40, 60 of 76, 94 of 256. Mean node price correlation time at those nodes 15.1, 16.3, 21.0 rounds, at the others 17.2, 20.9, 32.4; without pairs 35.3, 35.9, 45.6 and 31.5, 36.1, 43.3. So the numbers without pairs are the ones to extrapolate, and the numbers with pairs should stay below them.
 - **All of this is at one $\beta$ per euro.** Then the ensemble of the larger system is the warmer one relative to its cost: the mean excess cost is about $n/\beta$. At a fixed *relative* distance to the optimum the growth is the same (X25: 34, 33, 46 rounds at 40, 76, 256 nodes, 28.5 at eight times the steps; 30 §30.7).
+
+## 22.13 A floor under the distances
+*29 December 2026, 15:01. Proposal 3 of [review 22](reviews/22_less_provable_variants.md), checked and made simpler. Not built; use below.*
+
+**Why.** The weights of the solve are $k\rho_a^2$ with $\rho_a=t_a/u_a$. In $10^8$ limits some distance $u_a$ is always tiny, its weight up to 16 orders above the others, and digits are lost in the factors. Capping weights inside the solver is allowed (it is a preconditioner), but the matrix of the round keeps them.
+
+**The change.** One fixed number $\delta_a>0$ per limit, for instance a thousandth of its distance at a reference centre. It must not move with the state or with the capacities.
+- *Step 3:* reflect as before. If the new $t_a>u_a/\delta_a$, this one limit keeps its old $t_a$. (The review wanted the score of the cut-off law. That is not needed.)
+- *Pairs and shift:* the wall of limit $a$ stands at $u_a=\delta_at_a$ in place of 0.
+- *Step 4 and its test:* unchanged. Limits with $u_a>2\delta_a$ ($k\ge32$) practically never notice anything ($t_a>2$ has probability $e^{-k/2}$).
+
+**Proposition 122.** *Let $G$ be the distribution function of $g$. With these changes every step of Theorem 30 leaves invariant*
+$$\pi_\delta(x)\propto e^{-c\cdot x}\prod_ie^{\eta_i|d_i|}\prod_aG\!\big(u_a(x)/\delta_a\big),\qquad t_a\mid x\sim g\ \text{cut off at}\ u_a(x)/\delta_a .$$
+*The price formulas of [23](23_prices.md) stay as they are and give the prices of this law. After a round all weights are at most $k/\delta_a^2$.*
+
+*Proof.* The joint law is $\pi(x)\prod_ag(t_a)1[t_a\le u_a(x)/\delta_a]$; integrating $t$ gives $\pi_\delta$. *Given $t$* the density of $x$ is that of $\pi$ on the smaller polytope $u_a\ge\delta_at_a$: steps 1 and 2. *Given $x$* the $t_a$ are independent, each with $g$ on an interval. The reflection $z\to-\alpha z+\sqrt{1-\alpha^2}\xi$ is reversible for the normal law ($\varphi(z)K(z,z')$ has the exponent $-(z^2+z'^2+2\alpha zz')/2(1-\alpha^2)$, symmetric), so refusing every move out of the interval leaves the cut law invariant: step 3. *In the variables $(x,\rho)$* the new factor is $1[\rho_a\le1/\delta_a]$. It contains no $x$, step 4 keeps $\rho$: nothing in its proof changes. The capacities enter through $u_a$ only, and the factor does not contain them either, so the derivative of the joint density by a capacity at fixed $\rho$ is the old one. $\square$
+
+The walls of the kinks keep their free $t$, or get a floor too: then $e^{\eta|d|}$ becomes $1+\mathbb E\,[e^{\eta(|d|-\delta t)}-1]_+$, the same kink moved by about $\delta$.
+
+**How far is this law from the flat one?** $\prod G(u_a/\delta_a)$ is the average of the flat laws whose limits are moved inwards by $\delta_at_a$, $t_a$ independent with mean about 1 and variance $1/k$. Give every constant $\delta_a\mathbb Et$ back, then the mean shift is 0 and what is left is of second order: with $Z$ the integral of the flat law and $\lambda_a=\partial\log Z/\partial a_{a0}$ the price of limit $a$,
+$$\log Z_\delta-\log Z\approx\frac1{2k}\sum_a\delta_a^2\Big(\frac{\partial\lambda_a}{\partial a_{a0}}+\lambda_a^2\Big).$$
+At the centre distance times price is 1, so $\delta_a\lambda_a\approx\eta$ for $\delta_a=\eta\times$ distance. The part with $\lambda_a^2$ moves the force on a capacity by about $\frac{\eta}{k}\delta_a$ times the curvature in that capacity: in units of the force's own spread $\frac{\eta^2}k\cdot\frac{\text{distance}}{\text{width of the capacity}}$, some $10^{-5}$ at $\eta=10^{-3}$ and a distance of a thousand widths. *[estimate, second order only; not a bound]* The other part is of the same kind. An original limit may then be passed, by less than $\eta$ times its distance.
+
+**Test** (`scripts/check_round_exact.py`, cases 6 to 8: the plane, four limits, one kink, $\delta$ a tenth to a third of the length, $k=20$, $\alpha=0.85$, solver stopped after two steps, 100 000 chains): six moments within 1.2 standard errors of the quadrature of $\pi_\delta$. Without the refusal in step 3 they are off by 7 to 169, against the flat law by 3 to 333. So the test sees what it should.
+
+**Use.** It bounds the weights and cures one thing seen on the full grid: a chain held up for 11 of 24 rounds by one limit of one battery (docs/gpu_sampler.md, H98). It does not promise fewer iterations: there the slow directions are many stores swapping energy, not limits that are too close. *So: keep it ready, build it when lost digits or such a limit stop a run.* With rounds in a tenth of the capacity steps (X58) the time at stake is small.

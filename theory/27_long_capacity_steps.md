@@ -498,7 +498,7 @@ The recipe takes one solve per capacity: 1 344 at 256 nodes, 8 688 on the full g
 ## 27.12 What the rounds add to the price at the centre is nearly a constant
 *29 December 2026, 14:49. Rule and predictions: X55, written before the data. `scripts/check_centre_force.jl`, `.py`, `check_centre_share.py`.*
 
-At 100 states each of both runs of H67 (40 nodes) and 85 and 100 of H86 (256 nodes) the centre was found again and its price sums $s_c$ set beside those the chain had used, the mean of three rounds. $\delta=s_{\rm rounds}-s_c$, in units of the widths, noise taken off. The fit is made on one run and tried on the other, which began elsewhere.
+At 100 states each of both runs of H67 (40 nodes) and of both runs of H86 (256 nodes) the centre was found again and its price sums $s_c$ set beside those the chain had used, the mean of three rounds. $\delta=s_{\rm rounds}-s_c$, in units of the widths, noise taken off. The fit is made on one run and tried on the other, which began elsewhere.
 
 | variance of what is left | 40 nodes: mean, 99 % | **256 nodes: mean, 99 %, largest** | 256, stiff direction in its own width | allowed |
 |---|---|---|---|---|

@@ -24,7 +24,7 @@
 | 21-P1 helper matrices kept along the way | tried: works with today's way, not with full steps. Overtaken (27 §27.13) |
 | 21-P6 a second, shifted partition into blocks | later; an experiment of two days on the processor first |
 | **22-2** many short chains from draws of the model law | good for the final run: independent starts near the law instead of far ones. To be tried at 256 nodes once X57, X58 are in; about 1 card-hour then |
-| **22-3** a floor under the distances (auxiliary variables capped) | attractive for the lost digits at hourly steps, and still an exact chain for a stated law. The proof is to be checked here first |
+| **22-3** a floor under the distances (auxiliary variables capped) | **checked: exact, and simpler than proposed** (22 §22.13, Prop. 122: two changed lines and a wall that moves). Kept ready for the day lost digits or one limit stop a run; it does not promise fewer iterations |
 | 22-4 extrapolating the arrival of the prices | no use once rounds are rare: more rounds are thrown away instead |
 | 22-5 implicit capacity steps | insurance, if X53 finds many stiff directions |
 | 22-6 centre alone as the definition; fitted law; first-order solver | no, as the reviewer says |

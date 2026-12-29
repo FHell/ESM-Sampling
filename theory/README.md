@@ -125,7 +125,7 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | `scripts/check_weight_exponent.py exact \| polytopes N M \| walls N M CASES \| hinge \| hot M T E K 1 A SEED r=R ref=GLOB` | 29 §29.8: which weights; response on balls, cubes, simplices, random polytopes, capacities hotter than the dispatch | 10 s to 5 min |
 | `scripts/check_weights_network.py sums \| walls M T E K 1 A SEED e=E tl=SECONDS` | 29 §§29.8, 29.9: draws and exact weights on the toy grids against exact rounds | tl |
 | `scripts/check_momentum_gain.py T CHAINS CV CG EM ROUNDS K [ALPHAS]` | 22 §22.11: what the reflections gain for a slow store, by $k$ and $\alpha$ | 1–3 min |
-| `scripts/check_round_exact.py [CHAINS] [ROUNDS] [CASE]` | 30, Theorem 30: the round as it runs (noise per limit, solver stopped early, kink as walls) against quadrature, with two wrong variants as controls | 0.5 min per case |
+| `scripts/check_round_exact.py [CHAINS] [ROUNDS] [CASE]` | 30, Theorem 30: the round as it runs (noise per limit, solver stopped early, kink as walls) against quadrature, with two wrong variants as controls. Cases 6 to 8: the floor under the distances (22, Prop. 122) | 0.5 min per case |
 | `scripts/check_full_network.py` | 30 §30.6: the real grids of 256, 1 730, 2 810 and 6 863 nodes: factor of a step, memory of a round | seconds |
 | `scripts/check_coldness.jl [SIZE ...]` | 30 §30.7: money per variable in units of the temperature on the real problem files | 0.5 min per size |
 | `scripts/check_path.jl DATA FACTOR Q` | 28 §28.3: near-optimal capacities of the real 40 nodes with the temperature lowered in stages (does not help) | 2–8 min, 4 threads |
