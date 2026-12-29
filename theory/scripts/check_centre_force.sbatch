@@ -1,0 +1,6 @@
+#!/bin/bash
+# 27 §27.12. sbatch --array=1-6 theory/scripts/check_centre_force.sbatch     1, 2: 40 nodes daily, both runs of H67; 3 to 6: 256 nodes daily, both runs of H86, two halves each
+#SBATCH --partition=priority --qos=standby --account=icone --requeue --job-name=esm-theory-cf --ntasks=1 --cpus-per-task=32 --mem=40G --time=2:00:00 --exclude=csp14c10,csp14c08,csp14c11,csp14c06,csp14c12,csp14c15,csp14c16 --output=/p/tmp/hellmann/esm/theory/centre_force_%a.txt
+R=/p/tmp/hellmann/esm/runs; Q=/p/tmp/hellmann/esm/theory; i=$SLURM_ARRAY_TASK_ID; A=$(ls $R/H67/*_1/K_*.jls); B=$(ls $R/H67/*_2/K_*.jls); C=$(ls $R/H86/*_1/K_*.jls); D=$(ls $R/H86/*_2/K_*.jls); S=$R/E68/free_n40_t24.jls; L=/p/projects/coen/esm/campaigns/H58/data/free_256_t24.jls
+O=("" "$S $A $Q/centre_force_1.jls first=701 every=23" "$S $B $Q/centre_force_2.jls first=701 every=23" "$L $C $Q/centre_force_3.jls factor=20.9 every=26 most=50" "$L $C $Q/centre_force_4.jls factor=20.9 every=26 from=13 most=50" "$L $D $Q/centre_force_5.jls factor=20.9 every=26 most=50" "$L $D $Q/centre_force_6.jls factor=20.9 every=26 from=13 most=50")
+export ESM_REACTANT_VARIANT=cpu; source hpc/env.sh; esm_load_julia; export OPENBLAS_NUM_THREADS=1; exec julia --startup-file=no --project=. -t 32 theory/scripts/check_centre_force.jl ${O[$i]}

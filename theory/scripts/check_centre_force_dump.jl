@@ -1,0 +1,2 @@
+# the arrays of check_centre_force.jl for check_centre_force.py:  julia --project=. theory/scripts/check_centre_force_dump.jl FILE.jls ...      writes FILE.f64 and FILE.txt beside each
+using Serialization; for f in ARGS; q = deserialize(f); o = replace(f, ".jls" => ""); open(io -> write(io, Int64[size(q.kap)...], [q.r], q.kap, q.centre, q.rounds, q.noise, q.w, q.D), o * ".f64", "w"); write(o * ".txt", join(q.carrier, "\n")); println(f, " ", size(q.kap)); end

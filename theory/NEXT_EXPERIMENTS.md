@@ -1444,6 +1444,22 @@ $D_K(c)$ = what the error of the mean of rounds $c+1$ to $c+3$ does to the law: 
 
 **Predictions:** acceptance of rounds 1 to 5 with $\alpha=0$ at least 0.88 (60 %). `quiet` 3 or 8 makes $c^*$ smaller by 5 or more: 25 %. $\alpha=0.93$ does: 45 %. Variance of its three-round mean 1.0 to 1.4 times (65 %). The kind that sets $c^*$ is wind or solar (65 %).
 
+### X55. Rounds in some of the capacity steps only
+*29 December 2026, 13:40, written before the data below. The project owner asked to start on faster steps now.*
+
+**Where the time goes at hourly steps on the full grid** (no such step has been run; from H98's rounds and the search of H100): 18 rounds of 17.3 s are 310 s; 40 steps to the new centre at 5.3 s per set-up with its solves are 210 s. Together about 9 minutes, 1 150 steps in a week. (I had said 15 minutes to the owner; that counted every step of the way at 12 s.)
+
+**What the noise allows.** In H86 one round's price sum has, in units of the widths, the variance 0.008 in the mean over the capacities, 0.07 for the worst hundredth, 0.19 at most. Noise of variance $n^2$ in the force raises the squared velocity by $\epsilon n^2/2\gamma=0.1\,n^2$. With three rounds that is 0.0003. So the rounds are 20 to 50 times better than the step needs; what costs is not noise but arriving.
+
+**The force in two parts.** $s=s_c(\kappa)+\delta(\kappa)$: $s_c$ the price sums at the centre, there in every step anyway; $\delta$ what the rounds add. With $\hat\delta$ a fit from earlier steps and a coin $I$ that falls on 1 with probability $p$,
+$$f=s_c+\hat\delta+\tfrac Ip\,(s_{\rm rounds}-s_c-\hat\delta).$$
+*Its mean is that of today's force whatever $\hat\delta$ is* (for $\hat\delta$ fixed beforehand), so the law is as right as today's, up to the extra noise: variance $\frac{1-p}{p}\,\mathrm{res}^2+\frac{n_3^2}{p}$, res the error of $\hat\delta$, $n_3^2$ the variance of the three-round mean. Rounds are run in a share $p$ of the steps. With $p=1/5$ a step costs $210+62$ s instead of 520.
+The same form works between two step lengths in time: $s_c$ from the 3-hour or daily problem, corrected in a share of the steps at hourly steps. That would save more, if $\delta$ is as smooth there. Second question, not in this test.
+
+**Test (theory, CPU, standby):** centres at 100 states each of both runs of H67 (40 nodes) and H86 (256 nodes), their price sums beside those recorded (`check_centre_force.jl`, `.py`). $\hat\delta$ per capacity: a constant, or a constant and a slope in its own coordinate, fitted on one run, tried on the other.
+**Worth building** if at 256 nodes the variance of the residual, noise taken off, is at most 0.2 in the mean over the capacities and at most 1 for 99 % of them (heating at $p=1/5$: 0.08 and 0.4), and along the stiff direction at most 0.2 in units of its own width.
+**Predictions:** worth building 60 %; mean residual with a constant 0.05 to 0.5 (60 %), with a slope below 0.1 (55 %); the largest residuals sit in small batteries and hydrogen stores (70 %).
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
