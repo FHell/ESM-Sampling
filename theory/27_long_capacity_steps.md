@@ -666,3 +666,37 @@ One to three rounds per seed are shortened. *The prices are where they belong si
 | 4 | none | | | | |
 
 Predictions of 15:41 for $M=0.3$: "halves the error of wind and solar in rounds 1 to 6" (60 %) wrong; "the round from which all kinds are settled falls by less than a third" (65 %) right, it grows.
+
+## 27.16 Rounds in every tenth step: does the shared coin heat the sums?
+*29 December 2026, 17:57. The implementing session built X58 and stopped after a pilot (256 nodes daily, 200 steps, $p=1/10$): along the mean residual of each kind the squared velocity was 3 to 7, not 1. `scripts/check_coin_heat.py`, `check_centre_sums.py`, `check_rounds_schedule.py`; seconds each.*
+
+**The worry is right in principle.** In a step with rounds *all* capacities get their correction $e_j/p$ at once, $e$ being what the prediction misses. This adds $\frac{\epsilon}{2\gamma}\frac{1-p}{p}\,E[(u\cdot e)^2]$ to the squared velocity along a unit direction $u$, for $p=1/10$, $\epsilon=0.15$, $\gamma=\frac12$: 1.35 $E[(u\cdot e)^2]$. §27.12 looked at single capacities and the stiff direction only, not at sums. That was a gap.
+
+**For a direction fixed beforehand the effect is small.** Measured at the 200 states of X55, a constant fitted on one run and tried on the other (stiff direction in its own width):
+
+| along the sum of a kind, $E[(u\cdot e)^2]$ | battery | hydrogen | gas | wind | solar |
+|---|---|---|---|---|---|
+| constant | 0.02 | 0.02 | 0.01 | 0.02 | 0.11, mostly noise of the 3 rounds |
+| constant and slope | 0.00 | 0.01 | 0.01 | 0.02 | 0.11 |
+
+So 1 to 3 % for the sums. The largest eigenvalue of $E[ee^\top]$ is 0.31, a direction of a few very wide solar units whose price is noisy, with or without slope.
+
+**The pilot's number comes from choosing the direction afterwards.** The mean residual of a window points where the capacities happen to stand in that window, and the velocities that brought them there are in the same average. *Simulation:* 1 344 independent capacities with the spreads and slopes measured in X55, one coin for all, same schedule, same evaluation:
+
+| squared velocity, steps 31 to 200 | hydrogen | battery | gas | solar |
+|---|---|---|---|---|
+| pilot, along the mean residual of the window | 6.9 | 4.9 | 3.3 | 3.1 |
+| **simulation, the same number** | 7.2 | 7.6 | 4.5 | 3.6 |
+| simulation, rounds in every step | 3.3 | 3.0 | 3.1 | 3.2 |
+| simulation, along the sum of the kind | 1.03 | 0.97 | 0.95 | 0.95 |
+| **pilot, along the sum of the kind** (one window scatters from 0.6 to 1.4) | 1.39 | 0.90 | 1.41 | 0.64 |
+
+In the simulation the variance of the sums of capacity over 1 500 steps is 1.04 (battery), 1.02 (hydrogen), 0.99 (gas) of the right one, per capacity the squared velocity is 1.008. *The simulation leaves out what couples the capacities; the table above it has that in.*
+
+**A slope is worth having all the same.** What a constant misses in 170 steps does not average out, so the steps without rounds see prices shifted by more than a spread (batteries, hydrogen), and at every new place of a chain that is still arriving the constant is that of the old place. Constant and slope per capacity in its own coordinate, the slope held back:
+$$\hat\delta_j(z)=\bar\delta_j+b_j(z-\bar z_j),\qquad b_j=\frac{\overline{z\delta}-\bar z\bar\delta}{\overline{z^2}-\bar z^2+0.1},$$
+$\delta$ as a force and $z$ in widths, means over all earlier steps with rounds. It depends on the past only, so the mean of the force stays exact. In the pilot, each later step with rounds predicted from those before it, beginning with 30 steps in a row: mean square missed 0.0092 with the constant, 0.0032 with a free slope, **0.0026** held back by 0.1 (0.03 to 0.3: 0.0027 to 0.0030; the noise alone is 0.0006).
+
+**Other schedules are no better.** Rounds in exactly every $n$-th step, or in one drawn step of every $n$, are quieter than the coin only where a direction is slow, $\omega n\epsilon\ll\pi$. At $\omega n\epsilon\approx\pi$ the fixed schedule resonates, and the full grid has directions with $\omega\approx6$ in units of the widths: every fifth step at $\omega^2=18$ is six times too wide where the coin is 1.14. The coin has no such place, so it stays.
+
+**A guard by the largest eigenvalue of the last 20 residuals cannot work:** 20 vectors in 1 344 dimensions have a largest eigenvalue of at least their mean square length over 20, 0.6 for the constant, whatever the true matrix.
