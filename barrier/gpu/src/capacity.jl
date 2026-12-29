@@ -97,16 +97,20 @@ function jump!(L::LongSteps, c; depth=4)
     depth > 0 || error("jump!: no centre after $(steps[]) steps, capacities moved by at most $(maximum(abs, c .- L.kap)) MW"); last_centre!(L); q1 = jump!(L, (L.kap .+ c) ./ 2; depth=depth - 1); q2 = jump!(L, c; depth=depth - 1)
     return (; steps=steps[] + q1.steps + q2.steps, its=its + q1.its + q2.its, halved=1 + q1.halved + q2.halved, gave=gave + q1.gave + q2.gave)
 end
-"the dispatch at the centre with fresh scores, and the start of the solves there, for all rounds that follow. z: scores in place of the chain's own"
-function to_centre!(L::LongSteps; z=nothing)
-    C, R = L.C, L.R; S = R.S; S.P = L.Pr; (; T, mx, ns) = S.P.dims; R.x .= C.x; R.u .= C.u; S.P.V.ref .= C.x; z === nothing ? (@cuda threads=NL blocks=(grid(mx + 2ns), T) fresh_kernel!(R.z, Keys(R.seed, R.round))) : copyto!(R.z, z); return L
+"""
+The dispatch at the last centre with fresh scores, and the start of the solves there, for all rounds that follow (`price_round!`, or `round!` of L.R and `price_sums` from its `between`): no capacity step is needed around them. seed, round: key of the random numbers and rounds done, the chain's own if not given; quiet: alpha = 0 in the first so many rounds from here (`schedule!`).
+z: scores in place of those of (seed, round).
+"""
+function to_centre!(L::LongSteps; seed=L.R.seed, round=L.R.round, quiet=0, z=nothing)
+    C, R = L.C, L.R; S = R.S; S.P = L.Pr; (; T, mx, ns) = S.P.dims; R.seed = UInt64(seed); R.round = round; R.quiet = quiet > 0 ? round + quiet : 0; R.F = merge(R.F, (; alpha=R.keeping, S.P.opts.kap))
+    R.x .= C.x; R.u .= C.u; S.P.V.ref .= C.x; z === nothing ? (@cuda threads=NL blocks=(grid(mx + 2ns), T) fresh_kernel!(R.z, Keys(R.seed, R.round))) : copyto!(R.z, z); return L
 end
 "price sums per capacity at the round's f, before its move: s, the part cut off, prices clipped"
 function price_sums(L::LongSteps, K)
     R = L.R; S = R.S; P = S.P; (; nx, ns, mx) = P.dims; q = inputs(R, K); @cuda threads=NL blocks=size(L.out, 2) shmem=8NL price_kernel!(L.out, S.v.f, q.w, q.b, q.a0, L.H, CuArray(L.kap), P.G, P.opts.c, L.big, L.small, nx, ns, mx)
     o = Array(L.out); n = length(L.kap); s, cut, hit = zeros(n), zeros(n), zeros(Int, n); for (i, j) in enumerate(L.host.cap); s[j] += o[1, i]; cut[j] += o[2, i]; hit[j] += Int(o[3, i]); end; all(isfinite, s) || error("prices that are no numbers"); return s, cut, hit
 end
-"one round and its price sums"
+"one round and its price sums per capacity: s, the part cut off, prices clipped"
 price_round!(L::LongSteps; given=nothing) = (p = Ref{Any}(nothing); round!(L.R; given, between=K -> (p[] = price_sums(L, K))); p[])
 "operation and capital, EUR/a, at the state of the rounds"
 function total_cost(L::LongSteps); R = L.R; S = R.S; (; T, nx, ns) = S.P.dims; @cuda threads=NL blocks=T shmem=8NL cost_kernel!(S.part, R.x, S.P.V.bc, R.F, nx, ns); return total(S) / L.host.beta + dot(L.host.K, L.kap) + L.host.const_; end
@@ -146,3 +150,5 @@ state(L::LongSteps) = (P = L.R.S.P; (; cx=to_cpu(P, L.R.x), cu=limits_back(P, L.
 function learn(L::LongSteps; settle=10, rounds=4); R = L.R; round = R.round; R.round = BESIDE; to_centre!(L); for _ in 1:settle; round!(R); end; q = slow_shares(R; rounds); R.round = round; return q; end
 "the blocks (lists of positions) and labels of the file d with labels of their own for the stores `alone` (numbers of the problem)"
 zones_of(d, alone; few=16) = (block = zeros(Int, d.dims.ns); for (i, l) in enumerate(d.lists); block[l] .= i; end; labels(block, d.base, few, Int.(indexin(alone, d.stores))))
+"the memory of the steps and of their solver back to the card"
+function free!(L::LongSteps); C, R = L.C, L.R; release!(C.S); for x in (C.x, C.s, C.p, C.u, C.g, C.h, C.d1, C.d2, C.y1, C.kept, R.wt, R.wa, L.H.base, L.H.prof); CUDA.unsafe_free!(x); end; GC.gc(); CUDA.reclaim(); return; end
