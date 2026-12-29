@@ -720,3 +720,16 @@ At round 60 without `thin` the *smallest* direction of all is such a swap to 0.7
 *Honest limits:* one state and the centre, two draws; shares are not iterations.
 
 **A long chain without `thin`: agreed.** At hourly steps on the card it saves 30 % of the solve, needs no rule about stores, and the scores relax 1.16 times faster per round (H71 against H72). The price are the hydrogen levels, 5 to 6 times slower: the second goal, to be reported.
+
+## 33.22 The first rounds on the full grid: every other one refused
+*29 December, 05:00. Script: `scripts/check_first_rounds.jl` on the records.* The hourly trial (H98) has from round 9 to at least 24 every other round refused, each time with one limit below 0. H90 A at 3 h did the same (first 30 rounds, digits: limits below 0): `1A2A2A1A1A1A2A1A1A2A1A1AA2AAA`.
+
+**It is not what a chain from the centre does.** In eight other chains (40 nodes hourly, 256 × 3 h; $\alpha$ 0.85 and 0.93; from the centre and from the pushed centre) 0 to 2 of the first 30 rounds are refused, never in turn. Later on it does not come back in H90 A either (refused after a refusal 0.15, after an acceptance 0.08).
+
+**A guess: one distance in the start that is far too large.** Take one limit alone, force $s$, distance $u$. The law wants $su$ of order 1. Given its variable $t=ru$ the draw's mean is $\bar u/u=c/t-\frac{su}{2kt^2}$ with $c\approx1$, and the reflected point $2\bar u-u$ is below 0 as soon as $\bar u<u/2$. For $su$ around $k$ and more this happens for all but large $t$. So a distance some 50 times too large blocks every round with a small $t$ until it has come down; and since $z\to-\alpha z$ after a refusal, small and large $t$ take turns. One such coordinate among 8·10⁷ is enough, and the search for the centre stops by the sum over all of them, not by the worst. At 40 and 256 nodes there is none.
+
+*Check:* repeat the first 12 rounds from the start with the same random numbers and print, for each limit below 0: row, step, $u$, $t$, its force, the new distance. The guess is right if it is the same few limits each time and $su$ is far above 1.
+
+*If so, the remedy is in the start and not in the sampler:* a start is free, so the few coordinates can be moved to where their force wants them before round 1, or the search ends with one more criterion, the largest $su$ of all limits. $\alpha=0$ for the first rounds would keep the law too (a schedule fixed beforehand), but would not help here: without the turns the round needs a large $t$ by chance.
+
+*Worth doing?* It costs some 15 rounds of a burn-in of 300, 3 minutes. Only if it does not stop by itself within some 50 rounds.

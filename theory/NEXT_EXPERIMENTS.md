@@ -1348,6 +1348,8 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 **Outcome at 40 nodes hourly (H95, judged by the implementing session, 29 December, 04:06): rule met.** Ratio 0.747 ± 0.013 (`ends`), 0.754 ± 0.018 (`lag`); 90 % quantile 15.8 instead of 21.4 rounds; slowest tenth 0.878 (`ends`), 0.728 (`lag`); refused 1.8 and 2.2 % instead of 2.0 and 2.0; iterations 0.987; no mean beyond 3 errors. *Predictions:* all four right. With X50 the two changes took the rounds at this size from 25.7 to 15.8 at no cost per round. Next 256 × 3 h, $k=43$, against H94.
 *Predictions there, 29 December, 04:06, before the data:* median ratio 0.68 to 0.85 (70 %); rule met 80 %; iterations 0.96 to 1.05 (70 %); refused 1.3 to 2.6 % (75 %).
 
+**Outcome at 256 × 3 h (H97, judged by the implementing session, 29 December, 05:00): rule met; $\alpha=0.93$ and the rule for $k$ are the defaults of new chains.** 1 143 scores: ratio 0.745 ± 0.014 (`ends`), 0.747 ± 0.016 (`lag`); 90 % quantile 14.3 instead of 18.3 rounds; slowest tenth 0.808, 0.786; refused 1.4 and 1.6 %; iterations 1.005; no mean beyond 3 errors; starts 0.4 % beyond 3, largest 3.6. All four predictions right. The two changes together: 23.4 to 14.3 rounds here, 25.7 to 15.8 at 40 nodes hourly.
+
 ### X52. Does the full grid mix at hourly steps?
 *29 December 2026, stated before round 300 of the trial and before H90 is judged. 1 730 nodes × 8 760 steps, fixed weather, fixed capacities of the 3-hour system (not near-optimal at hourly steps), $k=49$, $\alpha=0.93$, no `thin`, two far-apart starts, 2 500 rounds, 300 burn-in.*
 
@@ -1356,6 +1358,7 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 **Rule for the chains** (as H90 where possible, `ends` decides):
 1. *Mixing shown:* at most 2 % of the capacity scores more than 3 errors apart, no contrast beyond 3, nothing beyond 5.
 2. *Rounds:* 90 % quantile of the scores against a **control**: 40 nodes hourly with the same $\alpha$, the same rule for $k$ and no `thin` (two chains of 2 500 rounds, not run yet; H95 has `thin`, 15.8). At most 1.5 times: compatible with at most logarithmic growth in the grid; above 2.5 times: fails; between: undecided. Without the control 15.8 / 1.16 = 13.6 stands in (H72 against H71).
+   *The control is done (H99, 29 December, 05:00):* 15.5 rounds (`ends`; `lag` 16.5), one score of 209 beyond 3 errors (3.5). **So the limits are 23.3 and 38.8.** Against `thin` (H95): median ratio 0.957 ± 0.015, slowest tenth 1.09, 53 iterations instead of 80, 0.235 instead of 0.327 s per round: on the card `thin` costs time at 40 nodes as well, and is dropped for new chains. The factor 1.16 behind my stand-in did not come back.
 3. *Iterations last:* median of rounds 301 to 800 against the last 500, at most 1.15 (announced in 33 §33.16 after H90 A, for later campaigns).
 4. *Solver:* at most 1 % of the solves unfinished. (H90: 5 of 2 500. Loosened because an unfinished solve is only a refused round and cannot bias the law.)
 5. *Reported:* seconds per round, seconds per independent draw of the slowest tenth, storage levels (second goal), memory.

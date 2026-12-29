@@ -209,6 +209,7 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | [check_alpha_refusals.py](scripts/check_alpha_refusals.py) | 33 §33.19: the same model against H93, and the best alpha when 2 % are refused (1 s) |
 | [check_cut_nodes.jl](scripts/check_cut_nodes.jl) | 33 §33.21: how much of the slow directions are swaps between stores of one node in different blocks (20 s) |
 | [check_block_labels.jl](scripts/check_block_labels.jl) | 33 §33.21: do labels chosen at one state serve another: single stores, whole blocks (20 s) |
+| [check_first_rounds.jl](scripts/check_first_rounds.jl) | 33 §33.22: refusals in the first rounds of a chain, in a row or in turn, from its record (1 min) |
 | [check_highs_gap.jl](scripts/check_highs_gap.jl) | X49: HiGHS on our capacity-expansion program with a larger error allowed, with its log |
 | [check_node_form.jl](scripts/check_node_form.jl) | 33 §33.8, Lemma 118: the stores act on a step through one number per node; counts, half solves per node in place of per store, digits against 200 bits |
 | `scripts/check_centre_coarse.jl PROBLEM [arms=…] [whole=Z+M]` | 33 §33.10: the solves of the search for the centre with the coarse space of the rounds; the whole search with it | job, 5 min to 2 h |
