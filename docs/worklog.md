@@ -39,7 +39,7 @@ concrete next steps. Update it at the end of every work session.
 - X50 confirmed at 256 nodes × 3 h (H94), X51 (alpha 0.93) holds at 40 nodes hourly (H95): together 0.6 of the old correlation times there. H97: X51 at 256 × 3 h; H98: the full grid hourly without `thin`, k 49.
 - X51 confirmed at 256 nodes × 3 h (H97): with X50 the correlation times are 0.58 of H80's, the scores' 90 % quantile 14.3 instead of 23.4 rounds. H99, the control of X52: 15.5 rounds at 40 nodes hourly; without `thin` a round takes 0.72 of the time there with the GPU solver, so `thin` is not used in new chains.
 - **H86: the capacities mix at 256 nodes (daily, fixed weather) in no more steps than at 40; all six points of X17.**
-- H98: 300 rounds of the full grid hourly at 15 to 19 s; not taken as chain A (38 solves off their tolerance); new blocks first.
+- H98: 300 rounds of the full grid hourly at 15 to 19 s; 38 solves off their tolerance, a condition dropped afterwards because it had no ground (gpu_sampler.md); goes on as chain A.
 
 ## 2026-12-27 (login01): hourly steps
 - H71: 40 nodes × 8 760 hours mixes from two starts; 1.28 ± 0.12 times the rounds of daily steps. X39 start A (256 nodes × 3 h, 64 zones) done in 8.4 h without a lost round; start B running.
