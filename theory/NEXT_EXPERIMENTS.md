@@ -1327,6 +1327,10 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 - **One more try, for fairness** (29 December, 01:53, before the runs): at the top of every log HiGHS itself advises another scaling (`user_bound_scale` −3 at 40 and 256 nodes, −1 at 1 730). Tasks 12 and 13: 40 hourly and 1 730 daily with that, all else the same. *Predictions:* a gap of 3 % is reached at 40 hourly (30 %), at 1 730 daily (25 %).
 - *40 hourly with the advised scaling* (4186011, 02:39): **stalls again**, after 2 699 s at $7.633\cdot10^{10}$, 10.6 % dearer than ours, own error 7 %; back in the old units single limits are missed by up to 3 MW. So the scaling was not the reason. 1 730 daily runs.
 
+**256 × 3 h: HiGHS ends, late and dear** (4183834_10, ended 29 December, 05:06). With 3 % allowed it calls its answer optimal after 34 957 s, **10.3 times our 3 382 s, at $7.417\cdot10^{10}$, 6.8 % dearer than ours** ($6.947\cdot10^{10}$). It never came as low as ours. Its own error of 4.5 % is $(p-d)/(p+d)$, so the gap between its two values is 8.5 %; single dual conditions are missed by up to 3 400. 121 GB. *Prediction (4), more than 5 times ours (65 %): right.*
+
+*1 730 daily with the advised scaling* (4186012_13, still running, looked at 29 December, 06:41): after 16 751 s gap 23 %, cost $7.14\cdot10^{10}$ in the old units, 9.5 % dearer than ours. So it has passed the point where the first run stopped (44 %, 35 % dearer): **here the scaling does help**, and "stalls at 1 730 daily" is true of HiGHS as it comes only.
+
 ### X50. A larger k: fewer refusals, fewer rounds?
 *29 December 2026, 02:02, 33 §33.18.* *Question:* does raising $k$ until about 1 % of the draws have a limit below 0 shorten the correlation times by some 20 %, as a model of one direction says?
 *Set-up, for the implementing session:* as H88 (40 nodes hourly, `thin`, GPU) from the same two starts, 2 500 rounds each, $k=42$ in place of 38, everything else the same (`kw=72` too). To compare: the scores' correlation times of H88 at $k=38$, score by score. If it holds, the same once at 256 × 3 h ($k=43$ against 39, H80).
