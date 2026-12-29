@@ -1,0 +1,10 @@
+# Campaign H101 (docs/campaigns.md, row H101; docs/system/hpc.md)
+id = "H101"
+question = "Do capacity steps 1.5 times as long (eps 0.15) hold at 256 nodes daily over a full run, with the widths of the chain's own form, none above 25 w? (E90, X56)"
+design = "As H86 on the card: 1 344 capacities, k 35, r 2.93e-4, 1 500 steps from the near-optimal capacities and from 1.5 times these, the first 100 with eps 0.05; calm 9, relax 3 (X54), correctors=4 with stop 0.1; direction_256_own_w25.jls."
+rules = "The six points of H86, steps 201 to 1500, the limit of point 4 times 0.1 / eps: 52 steps. If they hold, eps 0.15 with widths up to 25 w becomes the setting, for X53 too if it has not started."
+inputs = "H58's problem and near-optimal capacities, runs/E74/size256/direction_256_net.jls (placeholder of the start), theory/direction_256_own_w25.jls"
+create = "ESM_REACTANT_VARIANT=cpu bash hpc/new_campaign.sh H101"
+submit = "In the pinned code: start.sbatch, then steps.sbatch after it (aftercorr)."
+analysis = "julia campaigns/H101/judge.jl of the two records in runs/H101/run"
+estimates = "10 min CPU; 70 min per start on one H100, 5 GB."
