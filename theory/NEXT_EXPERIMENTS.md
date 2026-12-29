@@ -1614,7 +1614,9 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 3. Mean squared velocity of every capacity at most 3, of the class $\epsilon D/w>2$ at most 1.03 in the mean of the starts (75 %).
 4. Against H102: all sums within 2.8 errors (85 %); hydrogen not resolved.
 5. Spread of the gas sum over the judged steps 29 to 45 in units of $w$ (65 %).
-6. 9 to 12 s a step in the mean on one card of its own (75 %).
+6. 9 to 12 s a step in the mean on one card of its own (75 %). (Made clear at 23:27, before any of its data were looked at: without the side checks, 60 of about 2 minutes.)
+
+*Set by the implementing session:* 33 rounds thrown away, 8 used, the first 10 shortened; starts and seeds of H102. X58 learns from step 11 on, so its means keep part of the arrival.
 
 ### X61. Widths from the steps that are thrown away (optional)
 
