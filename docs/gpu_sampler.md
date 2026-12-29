@@ -449,6 +449,8 @@ H106, 256 nodes daily, against the runs of H104 with the same seeds:
 By the rule of X54 (at most 0.25) c* is 33, so `calm` 36, with alpha 0.85 and no `quiet` (with it 36; no gain). Starting the rounds from a colder centre (products 0.5 instead of 1; 11 steps away) lowers the acceptance (0.59 instead of 0.72 in the first ten rounds) and at 256 nodes settles later (theory session): not used. The error of the slow kinds falls by about a tenth of itself per round. Errors by the seeds about 0.02 to 0.1 at c = 33.
 - *Rounds get dearer as the state settles:* 0.3 s in the first ten rounds from a centre, 0.4 in the second, 0.9, 1.5, and 1.8 s from the 60th on, at 27 to 48 iterations: more and more steps have to be factored with twice the digits ("steps' factors" 0.1 to 1.5 s). 39 rounds take about 30 s, a step about 46 s.
 
+- *Spreads of the kinds' sums in the running chains* (H102, steps 101 to 300, sums of capacity over w, the starts not compared): 0.7 to 1.4 of those assumed for the choice of calm 36 (H86's times 2.54): gas 68 and 48 (assumed 66), batteries 45 and 48 (64), hydrogen 68 and 51 (51), wind on land 179 and 223 (170), solar 134 and 198 (173), wind at sea 36 and 45 (53). The choice stands.
+
 ## Setting of new chains: k, alpha, no `thin` (2026-12-29)
 Both changes leave the law as it is. Rules and predictions before the data in theory/NEXT_EXPERIMENTS.md (X50, X51); two starts, 2 500 rounds each time.
 
