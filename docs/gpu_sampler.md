@@ -421,7 +421,7 @@ Limits: 1.05 for all, 1.15 per group, no single one above 4. What fails are sing
 | 33 | -0.08, -0.22, 0.17, 0.24 | 0.75, 1.07, 1.46, 1.38 |
 | 39 | -0.12, -0.10, 0.09, 0.19 | 0.54, 0.45, 0.84, 0.83 |
 
-By the rule of X54 (at most 0.25) c* is 33, so `calm` 36, with alpha 0.85 and no `quiet` (with it 36; no gain). The error of the slow kinds falls by about a tenth of itself per round. Errors by the seeds about 0.02 to 0.1 at c = 33.
+By the rule of X54 (at most 0.25) c* is 33, so `calm` 36, with alpha 0.85 and no `quiet` (with it 36; no gain). Starting the rounds from a colder centre (products 0.5 instead of 1; 11 steps away) lowers the acceptance (0.59 instead of 0.72 in the first ten rounds) and at 256 nodes settles later (theory session): not used. The error of the slow kinds falls by about a tenth of itself per round. Errors by the seeds about 0.02 to 0.1 at c = 33.
 - *Rounds get dearer as the state settles:* 0.3 s in the first ten rounds from a centre, 0.4 in the second, 0.9, 1.5, and 1.8 s from the 60th on, at 27 to 48 iterations: more and more steps have to be factored with twice the digits ("steps' factors" 0.1 to 1.5 s). 39 rounds take about 30 s, a step about 46 s.
 
 ## Setting of new chains: k, alpha, no `thin` (2026-12-29)
