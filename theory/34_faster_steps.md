@@ -1,5 +1,5 @@
 # 34 Faster capacity steps: where the time goes, and which ideas are followed
-2026-12-29, 15:00. For the full grid (1 730 nodes) at hourly steps. No capacity step of that size has been run; the seconds are put together from measured rounds and set-ups. Two fresh reviewers looked at it the same day: [21](reviews/21_implementation_ideas.md) (implementation) and [22](reviews/22_less_provable_variants.md) (variants with less proof). Their ideas are sorted here.
+2026-12-29, 14:50. For the full grid (1 730 nodes) at hourly steps. No capacity step of that size has been run; the seconds are put together from measured rounds and set-ups. Two fresh reviewers looked at it the same day: [21](reviews/21_implementation_ideas.md) (implementation) and [22](reviews/22_less_provable_variants.md) (variants with less proof). Their ideas are sorted here.
 
 ## 34.1 One capacity step
 | part | today | with §27.13 (X57) | and §27.12 (X58) |
