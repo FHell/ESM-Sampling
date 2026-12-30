@@ -25,15 +25,25 @@ and given $(\kappa,s)$ the $x_w$ are independent. *Proof:* every constraint but 
 |---|---|---|---|---|---|---|
 | 256 nodes daily (two states) | **1, 2** | 27 | 28–29 | 35–36 | 35–36 | 36–37 |
 | 40 nodes hourly | **1** | 30 | 30 | 35 | 34 | 36 |
+| 1 730 nodes daily | **1** | 27 | 29 | 36 | 36 | 37 |
 
-**The stiff direction is an event.** The recorded force, in widths, has one direction of largest second moment (256 nodes daily: frequency 21.6, 94 % gas). Of its change from step to step **99 % come from week 4, 97 % from two single days**, 23 and 24 January. On the full grid daily the same kind of direction (98 % gas, frequency 73) is integrated beyond stability (H107, H102; found by the implementing session): **98 % of its change come from the same week 4.**
+**The stiff direction is an event, the same one at every size.** The recorded force, in widths, has one direction of largest second moment. Its change from step to step comes from:
+
+| | frequency | gas in it | week 4 | squared velocity along it |
+|---|---|---|---|---|
+| 40 nodes hourly (H108) | 10.9 | 94 % | **100 %** | 1.06 |
+| 256 nodes daily (H86) | 21.6 | 94 % | **99 %** (two days, 23 and 24 January: 97 %) | 1.14 |
+| 1 730 nodes daily (H107) | 72.9 | 98 % | **98 %** | 7.65 |
+
+In H107 (and H102) this direction is integrated beyond stability ($\varepsilon\omega=10.9$ before its treatment; found by the implementing session, repair H113). The second direction of H107 (17.7) also comes to 86 % from week 4; at the other sizes the second one is spread over the year.
 
 **The year waits for one week.** After how many Newton steps the part of a week stays within 0.01 widths of its end:
 
 | | ways | Newton steps of the year | median week | hardest week | mean over weeks |
 |---|---|---|---|---|---|
 | 256 nodes daily | 16 | 7 to 13 | 1 | 4 to 12 | 1.1–1.4 |
-| 40 nodes hourly | 5 | 8 to 19 | 1 | 1 to 11 | 1.0–1.2 |
+| 40 nodes hourly | 7 | 8 to 19 | 1 | 1 to 11 | 1.0–1.2 |
+| 1 730 nodes daily | 5 | 9 to 30 | 1 | 5 to 23 | 1.2–1.6 |
 
 *Limit:* counted in the year solved as a whole, where the first step still couples all weeks. With the cut each block starts on its own; that count is not measured (X68 (c)).
 
@@ -48,8 +58,12 @@ This is the fact of 34 §34.9. There the hard days got steps of their own and it
 | sums, 52 | 0.70 | 0.71 | 1.00 | 0.59 | 0.37 | 0.40 |
 | single, median, 12 | 1.00 | 1.00 | 1.00 | 1.00 | 0.98 | 0.86 |
 | single, median, 52 | 1.00 | 0.99 | 1.00 | 1.00 | 0.31 | 0.40 |
+| *256 nodes daily:* sums, 52 | 0.73 | 0.74 | 1.00 | 0.74 | 0.31 | 0.53 |
+| single, median, 52 | 1.00 | 1.00 | 1.00 | 1.00 | 0.24 | 0.51 |
 
-**Refuted: computing only a few weeks anew.** With the old part of the others kept as it is, the ten most changed weeks anew (chosen beforehand) still leave 0.43–0.52 widths root mean square and up to 15 for single capacities after one step; the swing in common is gone (10–12 to 1.1–1.5). So the easy weeks change too, smoothly: they need their one step, not none. Whether a *linear* forecast of them suffices is open; only then would the cost of a step not grow with the number of weeks, as in [Baker et al. 2019](https://arxiv.org/abs/1706.05439).
+It matters for law B only (§36.6). 40 nodes hourly still runs.
+
+**Refuted: computing only a few weeks anew.** With the old part of the others kept as it is, the ten most changed weeks anew (chosen beforehand) still leave 0.43–0.52 widths root mean square and up to 15 for single capacities after one step at 256 nodes daily (0.28 and 6 at 1 730 daily, 0.11 and 0.7 at 40 hourly); the swing in common is gone (10–12 to 1.1–1.5). So the easy weeks change too, smoothly: they need their one step, not none. Whether a *linear* forecast of them suffices is open; only then would the cost of a step not grow with the number of weeks, as in [Baker et al. 2019](https://arxiv.org/abs/1706.05439).
 
 ## 36.3 What follows for the sampler, if it holds up
 1. **One chain on any number of cards.** Blocks exchange only $\kappa$, $s$ and their forces. Memory per card falls with the number of blocks (72.7 of 75 GB today).

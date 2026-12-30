@@ -1658,6 +1658,8 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 - *The step in the law of the hourly matrix:* with the $r$ and $\beta$ of H108 (1.0353e-5, 3.8112e-3) $\epsilon=0.12$ stands (17 steps, squared velocity at most 1.06) and 0.15 runs away; stiffest frequency 35. X59 had 46 and a run away at 0.12, with other $r$ and $\beta$; why they differ is not looked into. 0.1 stays (21 steps).
 - (b)'s widths come from 64 + 160 products $Hv$, in stages (`scripts/check_large_law.py`, `ask=`, `got=`). At 40 nodes hourly products give the law of the matrix to 5e-10; errors of 1e-3 in them change it by 1 to 2 %.
 
+*Outcome of (b)* (H109, 20 steps, done 30 December; scored 14:36): peak 72.7 GB, 173 s a step in the mean of steps 3 to 20 (way 67 s, 12.2 Newton steps, 140 iterations, set-ups 58 of the 67 s; 41 rounds 598 s where there are any), no way given up. **Both marks of the rule are met** (75 GB, 300 s): the long run is planned (X65, H112). The mean squared velocity rose to 1.43 while the start was left (solar and onshore wind) and is 1.03 at step 20; it says nothing about stability.
+
 **Order:** (a) at once; (b) as soon as a card is free beside H102 and H107; the long run only after H107 is judged, as it takes over its settings.
 
 **Outcome of (a) (H108, judged 12:09, 40 nodes hourly, two far starts × 1 500 steps): it mixes by the points of X53; one point of this run's own rule is missed by the letter.**
