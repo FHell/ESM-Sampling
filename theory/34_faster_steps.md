@@ -63,7 +63,7 @@ So 80 to 260 s a step and 2 300 to 7 500 steps a week; still 2 to 6 times today'
 - *Taking the noise of the kick out of the thermostat's* (known from molecular dynamics) fails here: a kick common to all capacities is far larger along its own direction than the noise of a step.
 - *Known elsewhere:* forces held between evaluations are used in molecular dynamics with friction. New is the use with a centre as the cheap force.
 
-## 34.4 Start the way where the capacities are heading
+## 34.4 Start the way where the capacities are heading: helps at 40 nodes, not at 256
 The capacities keep the share $e^{-\gamma\epsilon}$ (0.93 to 0.95) of their velocity from step to step, so most of the next move is known. Start `curve` at $x_1+a(x_1-x_2)$, $s=s_1(s_1/s_2)^a$, $p=1/s$ from the last two centres. (The centre follows the capacities as the electrons follow the nuclei in molecular dynamics, where such predictors are standard.)
 
 *Eight ways, 40 nodes daily, $\epsilon=0.1$* (`check_predicted_start.jl`); error of the price sums, root mean square over the capacities in units of the widths, after so many Newton steps:
@@ -72,9 +72,11 @@ The capacities keep the share $e^{-\gamma\epsilon}$ (0.93 to 0.95) of their velo
 | from the last centre | 0.09 to 3.7 | 0.008 to 1.3 | 0.000 to 0.32 | 4.5 steps |
 | **predicted** | 0.02 to 0.59 | **0.002 to 0.032** | 0.000 to 0.002 | 4.4 steps |
 
-**So the gain is not in today's end rule but in ending earlier:** two steps are enough for the force, and with §34.3 even their error is measured and given back, if "measured" means against the same two-step force. What stays to be shown: that errors do not build up when each unfinished centre is the start of the next (in molecular dynamics they did, until the predictor was made reversible).
+**What 40 nodes alone would say:** the gain is not in today's end rule but in ending earlier; two steps are enough for the force, and with §34.3 even their error is measured and given back, if "measured" means against the same two-step force. What stays to be shown: that errors do not build up when each unfinished centre is the start of the next (in molecular dynamics they did, until the predictor was made reversible).
 
 *Predictions for the larger systems, before the jobs (11:56; `check_predicted_start.sbatch`):* predicted start, two steps: error at most 0.05 in the median way at 256 nodes daily (75 %), at 40 nodes hourly (70 %), at 1 730 nodes daily (60 %); from the last centre more than 5 times that (75 %).
+
+*Outcome at 256 nodes daily (job 4211995, first five of eight ways, 12:00):* **no gain; my prediction is wrong.** After two steps the error is 0.26, 0.07, 0.02, 0.02, 0.06 from the predicted start and 0.04, 0.09, 0.01, 0.01, 0.05 from the last centre; the end rule is met one step *later* (9.0 against 8.0 steps). Why is not looked into: the first way is held up by 0.26 for three steps, which one single capacity can cause. The other half stays: from the last centre three to four steps give the sums to 0.03 where the end rule takes eight, but the early end of the card (0.02, 27 §27.14) has most of that already. 40 nodes hourly and 1 730 nodes daily still run.
 
 ## 34.5 Take out of the results what is known to be zero
 At every step the gradient $F$ of the log density of the capacities is known. For any function $\varphi$ that vanishes at the upper limit $E[\varphi F+\varphi']=0$. With $\chi=1-e^{-(z_{hi}-z)}$ take $h_i=\chi F_i+\chi'$ and $g_i=\chi(z_i-\bar z_i)F_i+(\chi(z_i-\bar z_i))'$ (units of the widths) and subtract the best multiples of both from $\kappa_i$. (Known in statistics as zero-variance control variates; I found no use of it for capacities, where $F$ is what a unit fails to earn.)
@@ -86,15 +88,15 @@ At every step the gradient $F$ of the log density of the capacities is known. Fo
 - *A trap I fell into:* runs of the same seed with other settings are nearly the same run. With 1 344 multiples learned on those the variance seemed to fall 50 times, and the difference of the seeds did not move.
 
 ## 34.6 What does not work: no centre at all in most steps
-Prices in between predicted from past ones. From the run's own history: no better than each capacity's own law. From the curvature at the first centre (1 730 nodes, H107's forces), with 36 factors learned in the first half: at one centre in 8 the heat along the sums falls from 579 to 19 % (hydrogen), 1 468 to 31 % (batteries), 376 to 58 % (onshore wind), but stays at thousands of % for solar and gas. The curvature along gas changes two- to threefold on the way. So a centre in every step, but a cheap one (§34.4).
+Prices in between predicted from past ones. From the run's own history: no better than each capacity's own law. From the curvature at the first centre (1 730 nodes, H107's forces), with 36 factors learned in the first half: at one centre in 8 the heat along the sums falls from 579 to 19 % (hydrogen), 1 468 to 31 % (batteries), 376 to 58 % (onshore wind), but stays at thousands of % for solar and gas. The curvature along gas changes two- to threefold on the way. So a centre in every step.
 
 ## 34.7 What it could give at hourly steps on the full grid
 Estimates, from X62's own estimate (no such step has been run):
-| | today, s | with §§34.3, 34.4, s |
+| | today, s | with §34.3, s |
 |---|---|---|
-| way to the centre | 45 to 110 (9 set-ups) | 15 to 45 (2 to 4) |
+| way to the centre | 45 to 110 (9 set-ups) | the same (§34.4 did not hold at 256 nodes) |
 | rounds | 105 to 135 (every 5th step) | 26 to 34 (every 20th) |
-| **step** | **150 to 230** | **40 to 80** |
+| **step** | **150 to 230** | **70 to 145** |
 
-Three to four times faster, and for means of single capacities eight times fewer steps on top.
-**Order:** 34.5 now, on the runs that exist. 34.3 next (small change: the kick becomes a held term), tested at 256 nodes against H104. 34.4 after the jobs above.
+One and a half to two times faster, and for means of single capacities some eight times fewer steps on top. After that the way is most of a step.
+**Order:** 34.5 now, on the runs that exist. 34.3 next (small change: the kick becomes a held term), tested at 256 nodes against H104. 34.4 not before it helps at a large system.
