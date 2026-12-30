@@ -1,0 +1,14 @@
+# Campaign H113 (docs/campaigns.md, row H113; docs/system/hpc.md)
+id = "H113"
+commit = "a7fa279"
+created = "2026-12-30T14:02:38+01:00"
+code = "/p/projects/coen/esm/campaigns/H113/code"
+runs = "/p/tmp/hellmann/esm/runs/H113"
+archive = "/p/projects/coen/esm/archive/H113"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Does a direction learned from the forces of the run repair the gas direction that H107 integrates beyond stability? (E99)"
+design = "1 730 nodes daily; from the last states of H107 (step 1500), 600 steps each; q the leading direction of the second moments of the forces over steps 300 to 1500 of both runs, rho = sqrt(spread / frequency) = 0.0693, widths as H107; hold=5, always=1, else H107's settings; side checks every 100 steps."
+rules = "Fixed 2026-12-30 before any step (theory session), steps 101 of the 600 on: squared velocity along the leading direction 1.0 +- 0.1; no other direction above the noise edge with a squared velocity above 1.15; the other five sums within 2.8 errors of H107. rho is then set once more from the repaired run."
+inputs = "runs/H107/run (states and forces), runs/H102/start1, start2 (fixed.jls), theory/direction_1730_own_w25.jls (widths)"
+analysis = "campaigns/H113/direction.jl on the new records; judge to be written before the runs end"
+estimates = "15 s a step, 2.5 to 3 hours a card"
