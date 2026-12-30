@@ -1841,6 +1841,19 @@ The limit of 600 steps for the arrival stays. *What this lets through:* a drift 
 
 *Block 2 (steps 101 to 200), judged 30 December:* not arrived in either start. Gas alone fails, with −3.4 (E68) and −3.1 spreads (big) between the halves; every other kind is at most 1.04. *For the record only, not part of the rule:* the starts are close by now, e.g. gas 73.6 and 73.5 GW, solar 470 and 469, onshore wind 173.6 and 173.4. Block 3 ends at step 300.
 
+*Block 3 (steps 201 to 300), judged 21:45 with `campaigns/H112/arrival.jl`:* **standing in both starts, so both have arrived by point 1.** Means of the two halves in GW, difference in spreads (limit 2):
+
+| | E68 | big |
+|---|---|---|
+| gas | 73.93 to 74.64 (**+1.98**) | 74.64 to 74.54 (−0.27) |
+| solar | 469.2 to 468.4 (−0.17) | 468.8 to 466.9 (−0.41) |
+| onshore wind | 173.8 to 174.0 (+0.16) | 173.2 to 173.5 (+0.21) |
+| batteries | 86.9 to 86.2 (−0.39) | 85.6 to 85.0 (−0.37) |
+| hydrogen | 4.51 to 4.42 (−0.65) | 4.43 to 4.54 (+0.75) |
+| offshore wind | 1.55 to 1.59 (+0.28) | 2.38 to 2.31 (−0.49) |
+
+Gas of E68 passes by a hair. That is what the 100 uncounted steps of point 3 are for; nothing is added to the rule. Next by the rule: 224 products from the copied records, new widths and stiff direction, $\epsilon=0.1$. *Watch:* the offshore wind of the two starts, 1.6 and 2.3 GW, hardly moves in either (spread of the law 0.13 GW): slow single capacities near zero, or two places. Rule 3.2 of the count will tell.
+
 ### X66. The upper bound inside the coordinate
 *30 December 2026, 13:42; theory/35 §35.1. Not a condition for X65.* **Change:** `place`, `capacity` and their slope with the two-sided map; no reflection. The law stays. **Test:** 256 nodes daily, two runs of 300 steps from one state, wall and smooth, same widths rule and $\varepsilon$; before it the deterministic checks (slope against differences, there and back). **Good if** the six sums agree within 2.8 errors and the 90 % time of single capacities falls by a quarter or more.
 *Predictions:* sums agree (90 %). 90 % time falls by a quarter or more (65 %; in the model law of the full hourly grid by half). The sums mix no faster (75 %).
@@ -1980,6 +1993,36 @@ H108 is no reference: its coin has a shift and a heat of its own.
 | 5 | X less N at most 0.05 spreads in every kind | 65 % |
 | 6 | an error above 0.05 at 1 500 steps in some kind | 30 % |
 | 7 | X passes whole | 60 % |
+
+**Early look, 21:45: point 3 of X, two of its four runs complete** (seeds 30301, 60606; `check_coarse_work.jl`; the reference still runs, points 1 and 2 are open). 6 and 7 of 64 holds saw other weeks, more than the 5 % allowed for the short form, so the exact form counts:
+
+| heat put in | all capacities (0.01) | onshore | solar | offshore | gas | **batteries** (0.05) | hydrogen |
+|---|---|---|---|---|---|---|---|
+| run 1, exact | +0.005 | +0.020 | +0.042 | −0.004 | −0.001 | **+0.096 ± 0.025** | +0.002 |
+| run 4, exact | +0.005 | +0.019 | +0.025 | +0.007 | −0.003 | **+0.156 ± 0.031** | −0.001 |
+| both, short | +0.004 | +0.017 | +0.030 | +0.001 | −0.003 | **+0.134 ± 0.033** | −0.001 |
+
+The batteries' sum is over the limit in both, so *prediction 4 looks wrong*; prediction 3 looks right. The heat measured directly along that sum, +0.07 ± 0.17 and +0.15 ± 0.14, could not have shown it.
+- *Why:* when all batteries grow together the difference falls by 0.14 ± 0.02 per width of their sum, a ninth of what holds this sum. Batteries work on the shape of the price within three hours, which the long step flattens; the more there are, the flatter it is by itself. A *single* battery shows the opposite sign (+0.013), as do the numbers I had looked at before.
+- ***The remedy planned above, Y, is withdrawn:*** a slope of every capacity's own, learned on one run and tested on the other, makes the batteries' sum *worse* (0.149 for 0.134). With the capacity's own mixed force as a second variable 0.074, with one common direction besides the own slope 0.081, with two 0.023, with five 0.014. The common directions are found from the data and name no unit type, but take some 60 holds to learn.
+- *More weeks* would not help: what is left is spread evenly over the year. *Two-hour steps:* the difference goes with the square of the step, by estimate 0.05, at 1.4 times the unknowns.
+- *Also seen:* single ways of 171 and 382 Newton steps in these two runs (7.5 in the mean), and run 3 broke off at step 160 on a way that ran away; the implementing session repaired the handling (0dec2fc9) and it runs on from there. Whether the hourly ways of N do the same is not looked at yet.
+- *What it is worth:* on the full grid a step without rounds takes about 25 s with ways ended early, an hourly way over 20 steps 80 to 90 s. So the mixed year saves some 11 of 51 s a step, a fifth, and two-hour steps a seventh.
+
+*Meant to follow* if the four runs confirm it: the hourly ways stay, the mixed year is put aside with its code, no arm Y. A fifth of the time does not pay for a second correction with a rule of its own. Exact alternative, for later: the mixed centre only as a better *start* of the hourly way; no law question then, but both systems in memory.
+
+### X75. Rounds in every 50th step at hourly resolution
+*30 December 2026, 21:45, before any run. For the implementing session, after H115's verdict and only if N passes; not in the way of H112, whose count keeps $M=20$.*
+
+The rounds are the larger half of a step on the full grid: 41 rounds in some 560 s, at $M=20$ 28 of 51 s a step. With $M=50$ and 20 used rounds in place of 8 it would be 53 rounds in 720 s, 14 s a step. X64's arm E ($M=50$, 256 nodes daily, two seeds) passed point 1; one hold there lasts 7.5 units of time, here 5 at $\epsilon=0.1$.
+**Arm E:** as N, but $M=50$ and 20 used rounds; the four starts and seeds of H115, its reference. *Rule:* N's points against R, side checks included; reported besides: the work of the held value (`check_held_work.jl`). *What follows:* passes: the default for runs after H112. Misses: $M=20$ stays, no third value is tried.
+
+| | prediction | how sure |
+|---|---|---|
+| 1 | E passes point 1 | 65 % |
+| 2 | the work of the held value over all capacities within ±0.005 | 80 % |
+| 3 | $M$ is not halved | 75 % |
+| 4 | E passes whole | 55 % |
 
 ### X72. One exact block for the scarce hours
 *30 December 2026, 16:36; 36 §36.11, before any run of it. For the implementing session; not in the way of H112's arrivals.*
