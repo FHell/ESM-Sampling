@@ -12,4 +12,4 @@ rules = "X62 (b): the long run is planned if the peak stays below 75 GB on the c
 inputs = "runs/H91/centre_z4.jls, runs/H91/input/free_all_t1.jls, runs/H82/input/state_step1092.jls and free_all_t3.jls"
 analysis = "the logs of card.sbatch and of the steps"
 estimates = "start 1 h on 32 cores; first centre and force 0.5 to 1 h, 224 solves 0.7 h, 20 steps 1.5 h, one H100."
-notes = "2026-12-30: the code copy at 7f69a07 lacked a function in prepare_first.jl (its start failed after 18 s, nothing was made); everything runs from the plain worktree campaigns/H109b/code at the commit that added it."
+notes = "2026-12-30: the code copy at 7f69a07 lacked a function in prepare_first.jl (its start failed after 18 s, nothing was made); everything runs from the plain worktree campaigns/H109b/code, whose head only moves by commits that touch nothing a running job reads; every log starts with its commit."

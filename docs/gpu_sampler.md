@@ -355,7 +355,7 @@ The cut nodes disappear, the iterations stay: blocks from nodes pull some 1 300 
 | A | 229 (largest 374) | 17.6 | 53.0 GB |
 | B | 225 (largest 400) | 17.6 | 53.8 GB |
 
-So an independent draw for the slowest tenth of the scores takes 308 s on one card, a chain of 2 500 rounds 12 hours. Slowest are the hydrogen stores: 90 % quantile 23.3 rounds for the rating, 34.7 +- 2.3 for the energy, single ones up to 139. The second estimate (`tau=lag`) is computed beside it and does not decide.
+So an independent draw for the slowest tenth of the scores takes 308 s on one card, a chain of 2 500 rounds 12 hours. Slowest are the hydrogen stores: 90 % quantile 23.3 rounds for the rating, 34.7 +- 2.3 for the energy, single ones up to 139. The second estimate (`tau=lag`), which does not decide, gives 17.8 +- 0.6 and the same agreement of the starts.
 
 *Levels of the stores* (second goal, no part of the rule; `levels.jl`, `campaigns/H100/levels.txt`), relaxation of the slowest direction of a store's levels, median and 90 % in rounds: batteries 81 and 181, hydrogen 279 and 499 (230 in the median at 3-hour steps), pumped hydro 104 and 294, reservoirs 77 and 227. With 1 760 rounds a chain has three to six of the hydrogen times, so those numbers are rough.
 
