@@ -1,6 +1,6 @@
 # Campaign H116 (docs/campaigns.md, row H116; docs/system/hpc.md)
 id = "H116"
-commit = "PIN"
+commit = "8bfbcbb8"
 created = "2026-12-30T23:45:00+01:00"
 code = "/p/projects/coen/esm/campaigns/H115/code"   # H115's checkout, free now, moved to this commit
 runs = "/p/tmp/hellmann/esm/runs/H116"
