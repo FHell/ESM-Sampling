@@ -1,6 +1,6 @@
 # Campaign H112 (docs/campaigns.md, row H112; docs/system/hpc.md)
 id = "H112"
-commit = "468ca5f"   # for the second start; the commit of the run is entered before its first step
+commit = "0149955"   # of the arrival; the second start was made with 468ca5f, its fixed data with the same scripts
 created = "2026-12-30T13:22:04+01:00"
 code = "/p/projects/coen/esm/campaigns/H112/code"
 runs = "/p/tmp/hellmann/esm/runs/H112"
@@ -12,3 +12,4 @@ rules = "Fixed 2026-12-30, 13:15, before any step (theory/NEXT_EXPERIMENTS.md, X
 inputs = "runs/H91 (problem file, hourly centre), runs/H82/input (capacities of the 3-hour system), runs/H109 (near.jls, first start, widths)"
 estimates = "With M 20 about 100 s a step: 1.7 days for the count, half a day for the arrival; with M 5 200 s and 3.5 days."
 changes = "2026-12-30, before any step, by the theory session (X65): arrival at eps 0.1 if H109's 20 steps at 0.1 have a mean squared velocity of at most 1.15 and no kind above 1.3, else 0.05; always=1, M and rounds as in the count; the chain runs on while a block of 100 steps is judged, the arrival ends with the block then running. Count at eps 0.15 if the law from the products at the arrived centre gives at most 1.10 for 99 % of the capacities and 1.5 for every one, else 0.1; back to 0.1 if the 100 uncounted steps run hot (mean above 1.15, a kind above 1.3). Point 1 of the rule: at most 37 steps at 0.1, 25 at 0.15."
+settings = "Entered 2026-12-30, 14:47, before the first step: eps 0.05 for the arrival (H109: mean squared velocity 1.24 over its 20 steps, solar 2.3; limits 1.15 and 1.3); hold=20 with learned=level (H111, arm D), always=1, 33 + 8 rounds (H109's trace: hydrogen needs all 33), rough=0.02 (H114; on this grid 4 ways, forces off by at most 0.001 widths), 160 labels of single stores for ways and rounds alike (fewer save 7 % of a way only), no side checks in the arrival. N=600: then stop and look. The gas direction: H109's, to be judged by the moments of the forces after the arrival (H113)."
