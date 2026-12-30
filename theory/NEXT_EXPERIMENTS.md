@@ -1859,6 +1859,16 @@ Gas of E68 passes by a hair. That is what the 100 uncounted steps of point 3 are
 *Widths and stiff direction from step 301* (224 products for each start, done 22:12; model law by the implementing session): at $\epsilon=0.1$ with one direction the mean squared velocity is 0.998 and 0.997, for 99 % of the capacities at most 1.07, largest 1.18 and 1.12; 90 % of the times at most 29 steps, sums 18 to 69 (offshore wind). Direction: gas in both, frequency 36 (E68) and 22 (big), $\varrho$ 0.078 and 0.125; the next frequency is 6.
 *Checked against the forces of the runs before use* (22:16, `check_stiff_direction.jl`): the changes of the force between neighbouring steps show one direction (leading singular value 116 and 214, next 34 and 35). In the same widths it overlaps 0.98 to 0.99 with both files; along them the frequency is 13 to 27 (E68) and 21 to 31 (big). So $\epsilon\omega\varrho$ is at most 0.28 and 0.45, and what the direction leaves over is at most 0.4, 0.9 in the worst case, where 2 is the limit of stability. Each start keeps its own file. The squared velocity along both directions is checked in the 100 steps (limit 1.3).
 
+*The watch on $M$ begins at the 25th measurement* (23:07, before any step after 401; proposed to the implementing session as one line of `learn!`). Both arrivals halved $M$ at step 381 (E68 to 10, big to 10 and 5). That was the 20th measurement, the first the watch could judge, and its window held the very first ones, made with nothing or next to nothing learned. Share of the capacities beyond 1/4, limit 1 %:
+
+| measurements in the window | E68 | big |
+|---|---|---|
+| 1 to 20 (alarm at step 381) | 13.4 % | 8.8 % |
+| 2 to 21 (step 391) | 0.76 % | 1.65 % |
+| 6 to 21 | 0.22 % | 0.23 % |
+
+So it was a false alarm: from the 6th measurement on the residuals are 0.10 to 0.14 widths and $M=20$ holds. The count learns anew with one step of rounds at its start (H115 has 30, there the first ones are long out of the window), so the same would happen at step 782, in the middle of the counted steps. From the 25th on the window is 6 to 25; for runs with 30 first steps nothing changes. Until step 882 the side checks of the first 300 counted steps stand in for the watch; at measurement 15 the share is looked at by hand.
+
 ### X66. The upper bound inside the coordinate
 *30 December 2026, 13:42; theory/35 §35.1. Not a condition for X65.* **Change:** `place`, `capacity` and their slope with the two-sided map; no reflection. The law stays. **Test:** 256 nodes daily, two runs of 300 steps from one state, wall and smooth, same widths rule and $\varepsilon$; before it the deterministic checks (slope against differences, there and back). **Good if** the six sums agree within 2.8 errors and the 90 % time of single capacities falls by a quarter or more.
 *Predictions:* sums agree (90 %). 90 % time falls by a quarter or more (65 %; in the model law of the full hourly grid by half). The sums mix no faster (75 %).
