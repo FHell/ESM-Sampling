@@ -346,9 +346,9 @@ The cut nodes disappear, the iterations stay: blocks from nodes pull some 1 300 
 
 **Result: the full grid mixes at hourly steps, fixed weather and capacities, in no more rounds than at 3-hour steps.** All points met.
 1. *Mixing shown:* 0.2 % of 7 106 capacity scores more than 3 errors apart (2 % allowed), the largest 3.8; no contrast of 26 beyond 3 (largest 1.4).
-2. *Rounds, compatible with no more than logarithmic growth:* 90 % quantile 17.5 +- 0.3, median 10.9; 1.13 times the 15.5 of 40 nodes hourly (H99; at most 23.3 for this verdict, above 38.8 it fails). 3-hour steps had 24.8 with the older k and alpha.
+2. *Rounds, compatible with no more than logarithmic growth:* 90 % quantile 17.5 +- 0.3, median 10.9; 1.13 times the 15.5 of 40 nodes hourly (43 times the nodes, 31 times the coordinates; H99; at most 23.3 for this verdict, above 38.8 it fails). 3-hour steps had 24.8 with the older k and alpha.
 3. *Iterations level off:* median of the last 500 rounds 1.00 (A) and 0.99 (B) of that of rounds 301 to 800.
-4. *Refused with no limit below 0:* 2.45 and 2.55 % (4 % allowed); refused in all 3.5 %.
+4. *Refused with no limit below 0:* 2.45 and 2.55 % (4 % allowed); refused in all 3.5 %. *This point is met in the form it got on 29 December, before any score was seen; in its first form (at most 1 % unfinished solves) it would have failed, with 5 %* (theory/33 par. 33.24). Start B is the third one searched (section H98).
 
 | start | iterations | s per round | card |
 |---|---|---|---|

@@ -1,0 +1,14 @@
+# Campaign H108 (docs/campaigns.md, row H108; docs/system/hpc.md)
+id = "H108"
+commit = "f72cb72c95ba4c194a6b81e5be018491cf5762df"
+created = "2026-12-30T05:11:19+01:00"
+code = "/p/projects/coen/esm/campaigns/H108/code"
+runs = "/p/tmp/hellmann/esm/runs/H108"
+archive = "/p/projects/coen/esm/archive/H108"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do the capacities mix at hourly steps, fixed weather, 40 nodes, with the cheap capacity steps? (E95, X62 a)"
+design = "40 nodes x 8 760 hours, 217 capacities, near-optimal ones of H69 (seed 303) and 1.5 times these (seed 404); r 1.0353e-5, beta factor 95.28, k 42, alpha 0.85, eps 0.1 (first 100 steps 0.05), widths and one direction from 32 + 80 columns of X59's curvature; share 0.2 after 30 steps, relax 8, shorten 10, wall 0.25, the short way as H107; calm = c* + 3 from first.sbatch, entered here before the first step; side checks of 80 rounds every 25 steps; 1 500 steps."
+rules = "Fixed 2026-12-30, before any capacity step (theory/NEXT_EXPERIMENTS.md, X62 a): the points of X53, steps 201 to 1500, with point 4 at most 37 steps, and point 6 in the form agreed with the theory session for runs after H107: (a) shifts of the kinds' sums by the price errors at most 0.25 spreads in steps with rounds, (b) squared velocity along the kinds' sums of z at most 1.10 (mean of the starts). Reports: the shifts in steps without rounds, more.jl."
+inputs = "runs/H69/input/free_40_t1.jls and near_n40_T8760_b95.28.jls, theory/curvature_40_hourly.bin (theory/scripts/check_capacity_curvature.sbatch 51 to 54)"
+analysis = "bash campaigns/H108/judge.sh"
+estimates = "4 to 8 s a step and 60 side checks of some 25 s: 2 to 4 h per run on one H100."
