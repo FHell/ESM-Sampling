@@ -79,10 +79,10 @@ The capacities keep the share $e^{-\gamma\epsilon}$ (0.93 to 0.95) of their velo
 ## 34.5 Take out of the results what is known to be zero
 At every step the gradient $F$ of the log density of the capacities is known. For any function $\varphi$ that vanishes at the upper limit $E[\varphi F+\varphi']=0$. With $\chi=1-e^{-(z_{hi}-z)}$ take $h_i=\chi F_i+\chi'$ and $g_i=\chi(z_i-\bar z_i)F_i+(\chi(z_i-\bar z_i))'$ (units of the widths) and subtract the best multiples of both from $\kappa_i$. (Known in statistics as zero-variance control variates; I found no use of it for capacities, where $F$ is what a unit fails to earn.)
 
-*Six runs at 256 nodes, multiples learned from the other seed only* (`check_known_means.py`):
-- **Means of single capacities: the squared difference of two independent seeds falls 8.5 times** (0.0353 to 0.0041; median capacity 12.6 times), as the batches say (0.0046). So 1 260 steps are worth some 10 000. Nothing has to be run again.
+*256 nodes, two seeds, multiples learned from the other seed only* (`check_known_means.py`):
+- **Means of single capacities: the squared difference of two independent seeds falls 8.5 times** (0.0353 to 0.0041; median capacity 12.6 times), as the batches say (0.0046). The same two seeds with the thicker wall give 8.5 again, which is no independent evidence: it is one pair of seeds. By kind 4 (gas) to 30 times (offshore wind). So 1 260 steps are worth some 10 000. Nothing has to be run again.
 - Sums: hydrogen, batteries, offshore wind 5 to 10 times by batches; gas, solar, onshore wind nothing (0.8 to 1.6). Summing the single corrections is worse than nothing for gas and solar.
-- *A check without a second chain:* away from the upper limits the mean forces are zero within their errors (0.93 to 0.96 where 1 is right), and $1+E[z_iF_i]$ is 0.000 to 0.006 on average. A law that is wrong shows there. It does not replace far starts: a chain that has not arrived can look right in it.
+- *A check without a second chain:* away from the upper limits the mean forces are zero within their errors (0.93 to 0.96 where 1 is right, six runs), and $1+E[z_iF_i]$ is 0.000 to 0.006 on average. A law that is wrong shows there. It does not replace far starts: a chain that has not arrived can look right in it.
 - *A trap I fell into:* runs of the same seed with other settings are nearly the same run. With 1 344 multiples learned on those the variance seemed to fall 50 times, and the difference of the seeds did not move.
 
 ## 34.6 What does not work: no centre at all in most steps
