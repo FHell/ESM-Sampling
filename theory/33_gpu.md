@@ -784,6 +784,8 @@ At the centre merging from nodes gives 174 and 178 instead of 113 and 121 (less 
 | 3. iterations, last 500 rounds over 301 to 800 | 1.15 | 1.00 | 0.99 |
 | 4. refused with no limit below 0 | 4 % | 2.5 % | 2.6 % |
 
+The second estimate of the times (`lagtau.jl`, pooled lags) gives 17.8 ± 0.6 rounds, the same verdict (10:56).
+
 **So 43 times the nodes and 31 times the coordinates (2.57 million at 40 nodes hourly) cost 1.13 times the rounds:** compatible with at most logarithmic growth, not a proof of it. Median of all scores 10.9 rounds. The 24.8 rounds at 3-hour steps (§33.23) had another $k$ and $\alpha$ and are no comparison.
 - *Cost:* 17.5 s a round, 229 and 225 iterations, 53 GB on one card. An independent draw of the slowest tenth takes about 310 s; one start 12 hours. Unfinished solves: 115 and 111 of 2 200.
 - *Slowest scores:* hydrogen, energy 34.7 ± 2.3 rounds at the 90 % quantile, the largest 139.

@@ -61,6 +61,8 @@ So 80 to 260 s a step and 2 300 to 7 500 steps a week; still 2 to 6 times today'
 
 - *Price:* the correction lags; its mean is right for the place where it was measured. The shift grows with $M$. No proof of its size yet; it is second order if the learned slope takes the dependence on $z$.
 - *Taking the noise of the kick out of the thermostat's* (known from molecular dynamics) fails here: a kick common to all capacities is far larger along its own direction than the noise of a step.
+- *Noise of the rounds* is held as well and heats like the coin's: 0.05 per capacity at $M=20$ gives single capacities a squared velocity 0.003 too high, 0.025 gives 0.001. So where rounds are rare, use more of them at a time.
+- *The test:* X63 in NEXT_EXPERIMENTS.md, rule and predictions before any run.
 - *Known elsewhere:* forces held between evaluations are used in molecular dynamics with friction. New is the use with a centre as the cheap force.
 
 ## 34.4 Start the way where the capacities are heading: helps at 40 nodes, not at 256

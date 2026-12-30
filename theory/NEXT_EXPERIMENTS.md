@@ -1646,6 +1646,39 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 
 **Order:** (a) at once; (b) as soon as a card is free beside H102 and H107; the long run only after H107 is judged, as it takes over its settings.
 
+*First number of (b), 12:02:* the first 64 products at full size differ from a symmetric matrix by 1.2e-4 (limit to go on 0.01); 7.0 s a solve at $10^{-5}$, 188 iterations in the median, all 224 solves under half an hour of the card. So the widths can be taken again after the arrival.
+
+### X63. Hold the measured correction in place of the coin's kick
+*30 December 2026, 12:04, before any run. Why: 34 §34.3. If it holds, the rounds of a step on the full grid at hourly steps cost some 26 s in place of 87 s (30 rounds in 20 steps against 25 in 5, at 17.5 s a round; an estimate).*
+
+**The step.** The way to the centre and its price sums $s_c$ as today, in every step. The first 30 steps have rounds, as today; after them every $M$-th step, counted, no coin. $y=g\,(s-s_c)$ is the force on the coordinate as in X58, $\hat d(z)$ its learned constant and slope as in X58, from all earlier steps with rounds.
+- *A step with rounds:* the force is that of $s$ itself, no factor $1/p$. Afterwards $y,z$ enter the means, and with the **new** $\hat d$ the residual $h=y-\hat d(z)$ is stored, per capacity.
+- *A step without:* the force is that of $s_c$ plus $\hat d(z)+h$, with the same $\hat d$ and $h$ until the next step with rounds. (The constant of $\hat d$ drops out; what is used is the last measurement, moved along the learned slope.)
+- *Watched* in place of X58's guard: the change of $y-\hat d(z)$ from one measurement to the next, both with the $\hat d$ in use between them. If the mean square of the last 20 changes is above 0.25 for more than 1 % of the capacities, $M$ is halved (down to 1, today's step with rounds everywhere). Never raised within a run. Nothing names a unit type.
+- The random numbers of the velocities must stay those of H104 and H105 for equal seeds (draw the coin and ignore it, if that is what it takes), otherwise the pairs below are worth little.
+- Kept in the restart file: $h$, $\hat d$ in use, the step of the last measurement.
+
+**Runs:** 256 nodes daily, everything else as H105 (E68, $\epsilon=0.15$, 1 500 steps), seeds 505 and 606:
+| arm | $M$ | rounds thrown away + used | rounds per step |
+|---|---|---|---|
+| A, the candidate | 20 | 20 + 10 | 1.5 |
+| B | 5 | 20 + 5 | 5 |
+| C, how far it goes | 50 | 20 + 20 | 0.8 |
+
+More rounds are used where they are rarer because their noise is now held for $M$ steps and heats like the coin's: in the simulation of §34.3 noise of 0.05 per capacity, held for 20 steps, raises the squared velocity of single capacities by 0.003 and the shift of a sum from 0.03 to 0.06 spreads (same random numbers); noise of 0.025 raises them by 0.001 and by less than 0.01.
+**Side checks every 23 steps**, not 25: at 25 those of arm B would all fall on steps with rounds, those of C on two ages only.
+
+**Rule.** Reference: H105, rounds in every step with 20 thrown away, same seeds, after step 200. An arm passes if
+1. the sum of every kind differs from the reference by at most **0.10 spreads**, mean of the two seeds. (A shift common to all units grows with the root of their number: 0.10 here is 0.26 on the full grid, X58's limit.) If the two seeds differ by more than 0.10 from each other in a kind, that kind is not decided and gets two more seeds, reference included;
+2. the squared velocity along the sum of each kind is 0.90 to 1.10 times the reference's, and that of single capacities, mean over all, at most 0.01 above it;
+3. in the side checks the shift of every kind's sum is at most 0.25 spreads, over all steps without rounds, and for the older half of the ages alone;
+4. the 90 % quantile of the times of $\log\kappa$ is at most 1.15 times the reference's;
+5. $M$ was not halved.
+
+*What follows:* A passes: $M=20$ is the default, and the long hourly run (X62) uses it if point 3 holds there in its first 300 steps. Only B passes: $M=5$ replaces the coin. Neither: the coin with 1/5 stays. C decides nothing; it says how much room A has.
+
+**Predictions:** A passes whole (65 %); point 1 of A (75 %), hydrogen within 0.05 (65 %; the coin with 1/10 had +0.074 by the same measure); point 2 of A (85 %); point 3 of A (85 %); B passes whole (80 %); C passes point 1 (50 %); $M$ never halved in A (85 %). If A fails, by hydrogen or gas (60 %). Time without side checks: A 0.45 to 0.60 s a step against 0.58 s with the coin at 1/10; at 256 nodes the way dominates, the gain is at hourly steps.
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
