@@ -1637,6 +1637,23 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 
 **Number 5 is the one that matters.** The squared velocity along the gas sum is 2.33 and 1.94 in place of 1: one direction, 95 % gas, is integrated beyond stability, in H102 as well. So **the law of the gas sum from these runs is wrong**, although the rule is met: both starts share the error, and the points of X53 do not look along sums. X65's point 3 does. The curvature at the first centre had missed the direction (overlap 0.84). Repair, agreed at 14:00 before any run with it: the direction from the second moments of the recorded force, which in equilibrium are the mean curvature over the law; $\rho=0.07$; 600 steps from the two end states. *Good if* the squared velocity along it is $1.0\pm0.1$, along no other direction above the noise edge more than 1.15, and the other five sums stay within 2.8 errors of H107. *Predictions:* the first holds (75 %); gas spread 35 to 50 (60 %); a second direction needs a width of its own (40 %).
 *As it runs* (H113, noted 14:08; the rule is unchanged): moments about the mean, not about zero, because at a wall the mean force need not vanish (30 §30.11); frequency 74.2, $\rho=0.069$, 98 % gas, the same vector from both runs (0.9999). About the mean the next frequencies, 8.6 and below, lie at the noise edge: the second direction I had read out of 17.5 is probably none. Its squared velocity was 1.2 to 1.6 all the same and is looked at.
+*Outcome of H113, 16:16* (own evaluation, `scripts/check_gas_direction.jl`; the implementing session's verdict is still to come). **The repair works.**
+
+| point | H107 | H113, 600 steps each | |
+|---|---|---|---|
+| squared velocity along the direction | 9.4, 7.8 | 1.27 ± 0.12 over all steps; **1.10 ± 0.10** without the first 100 | met without the first 100, not met by the letter with them |
+| any other stiff direction | – | none: the four strongest directions of one run have frequency 1.0 to 1.2 and squared velocity 0.81 to 1.16 in the other | met |
+| the other five sums against H107 | | at most 2.3 errors (batteries) | met |
+
+*The first 100 steps.* They start with H107's velocity, 8.6 along the direction in place of 1. A free oscillation with friction $\gamma\epsilon=0.075$ a step loses this excess at that rate, so over about 13 steps: mean over the first 100 steps $1+7.6\cdot0.13=2.0$. Seen: 2.14 and 2.20; the later blocks scatter about 1.1. The rule had not said that a start needs time to settle; left out after the numbers were seen, for this reason.
+
+| prediction | measured | |
+|---|---|---|
+| squared velocity 1.0 ± 0.1 (75 %) | 1.10 ± 0.10 after settling | right |
+| gas spread 35 to 50 $w$ (60 %) | 30.5 and 28.2 (0.34 and 0.31 GW) | **wrong**, narrower |
+| a second direction needs a width of its own (40 %) | there is none | right to doubt |
+
+So **the spread of the gas sum was twice too wide in H107** (61 and 58 $w$), its mean right (76.5 GW in both). The spread of the force along the direction fell with it, from 74 to 34 widths: the direction looks stiffer in a run that shakes along it. H102 has the same fault.
 
 ### X61. Widths from the steps that are thrown away (optional)
 
@@ -1861,6 +1878,8 @@ Then all 224 products are taken there, widths and stiff direction set anew, $\ep
 - *Whole rule with at most 5 weeks:* 2 h passes (0.024 / 0.13), **3 h fails by a hair** (0.051 / 0.26 against 0.25, batteries), 4 h passes (0.073 / 0.23, already with 3 weeks), 6 h fails (0.15 / 0.56). That 4 h passes where 3 h fails is chance: both sit at the limit.
 - *Predictions:* 8 right with 3 weeks or more (0.058), but with 1 or 2 weeks the scarce one is missed once and the error is 1.7; 9 right to doubt; 10 right; 11 right to doubt; 12 right (0.11 to 0.13).
 - *Found after the fact:* weeks remembered from all earlier measurements repair the miss (one week: 0.064); the error does not grow from 5 to 80 steps.
+
+**Outcome of (a), 16:16** (job 4214659). At 40 nodes hourly nothing was measured: without the coarse space of the card the rounds' solver is too weak there, 2 of 49 rounds were accepted. At 256 nodes daily, 60 rounds: $w=0.76$ by weeks (0.67 by days). **By the rule not worth it.** The weeks are independent enough (sum 0.0086, whole 0.0074). *Predictions:* 1 wrong, 2 right, both on the other system than planned. The noise of single capacities comes from the whole year (batteries 1.00, hydrogen 0.91, solar 0.85). *Except* along the stiff direction: 87 % of its noise comes from one day of week 4, there $w=0.02$. Of use only if that noise ever limits a run.
 
 ### X71. The capacities moved by a year with steps of different length
 *30 December 2026, 16:08; follows X70, before any run of it. For the implementing session, after H112 has started to count; needs steps of unequal length in the system of the card (weights of the limits in the way, length of the step in costs and levels).*

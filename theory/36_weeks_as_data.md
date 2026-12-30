@@ -35,7 +35,7 @@ and given $(\kappa,s)$ the $x_w$ are independent. *Proof:* every constraint but 
 | 256 nodes daily (H86) | 21.6 | 94 % | **99 %** (two days, 23 and 24 January: 97 %) | 1.14 |
 | 1 730 nodes daily (H107) | 72.9 | 98 % | **98 %** | 7.65 |
 
-In H107 (and H102) this direction is integrated beyond stability ($\varepsilon\omega=10.9$ before its treatment; found by the implementing session, repair H113). The second direction of H107 (17.7) also comes to 86 % from week 4; at the other sizes the second one is spread over the year.
+In H107 (and H102) this direction is integrated beyond stability ($\varepsilon\omega=10.9$ before its treatment; found by the implementing session, repair H113). *Corrected after H113:* the frequency 72.9 was inflated by the unstable motion itself, 34 after the repair; and there is no second stiff direction (I had read one, 17.7, out of the same steps it was learned from; tested on the other run it is not there).
 
 **The year waits for one week.** After how many Newton steps the part of a week stays within 0.01 widths of its end:
 
@@ -197,5 +197,5 @@ with the distances $u$ of the hourly centre. Limits on levels add terms of eithe
 
 **For studies with PyPSA** this is a recipe of its own: run coarse, let the force say which weeks need hours, and get the error in every capacity with it. Critical periods at hourly steps are [known](https://hal.archives-ouvertes.fr/hal-03100309), chosen by hand there; so are [flexible steps](https://research.tudelft.nl/en/publications/fully-flexible-temporal-resolution-for-energy-system-optimization/). *Not found in a short search:* the choice by the force, and the held difference.
 
-**Noise of the rounds by weeks:** X70 (a), not decided yet. At 40 nodes hourly nothing was measured: on the CPU only 2 of 49 rounds were accepted, the state stayed at the centre.
+**Noise of the rounds by weeks:** no gain worth having (X70 (a), 256 nodes daily: a quarter of the rounds at best). It comes from the whole year, except along the stiff direction, where one day of week 4 makes 87 %.
 
