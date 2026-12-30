@@ -25,15 +25,25 @@ and given $(\kappa,s)$ the $x_w$ are independent. *Proof:* every constraint but 
 |---|---|---|---|---|---|---|
 | 256 nodes daily (two states) | **1, 2** | 27 | 28–29 | 35–36 | 35–36 | 36–37 |
 | 40 nodes hourly | **1** | 30 | 30 | 35 | 34 | 36 |
+| 1 730 nodes daily | **1** | 27 | 29 | 36 | 36 | 37 |
 
-**The stiff direction is an event.** The recorded force, in widths, has one direction of largest second moment (256 nodes daily: frequency 21.6, 94 % gas). Of its change from step to step **99 % come from week 4, 97 % from two single days**, 23 and 24 January. On the full grid daily the same kind of direction (98 % gas, frequency 73) is integrated beyond stability (H107, H102; found by the implementing session): **98 % of its change come from the same week 4.**
+**The stiff direction is an event, the same one at every size.** The recorded force, in widths, has one direction of largest second moment. Its change from step to step comes from:
+
+| | frequency | gas in it | week 4 | squared velocity along it |
+|---|---|---|---|---|
+| 40 nodes hourly (H108) | 10.9 | 94 % | **100 %** | 1.06 |
+| 256 nodes daily (H86) | 21.6 | 94 % | **99 %** (two days, 23 and 24 January: 97 %) | 1.14 |
+| 1 730 nodes daily (H107) | 72.9 | 98 % | **98 %** | 7.65 |
+
+In H107 (and H102) this direction is integrated beyond stability ($\varepsilon\omega=10.9$ before its treatment; found by the implementing session, repair H113). The second direction of H107 (17.7) also comes to 86 % from week 4; at the other sizes the second one is spread over the year.
 
 **The year waits for one week.** After how many Newton steps the part of a week stays within 0.01 widths of its end:
 
 | | ways | Newton steps of the year | median week | hardest week | mean over weeks |
 |---|---|---|---|---|---|
 | 256 nodes daily | 16 | 7 to 13 | 1 | 4 to 12 | 1.1–1.4 |
-| 40 nodes hourly | 5 | 8 to 19 | 1 | 1 to 11 | 1.0–1.2 |
+| 40 nodes hourly | 7 | 8 to 19 | 1 | 1 to 11 | 1.0–1.2 |
+| 1 730 nodes daily | 5 | 9 to 30 | 1 | 5 to 23 | 1.2–1.6 |
 
 *Limit:* counted in the year solved as a whole, where the first step still couples all weeks. With the cut each block starts on its own; that count is not measured (X68 (c)).
 
@@ -48,8 +58,12 @@ This is the fact of 34 §34.9. There the hard days got steps of their own and it
 | sums, 52 | 0.70 | 0.71 | 1.00 | 0.59 | 0.37 | 0.40 |
 | single, median, 12 | 1.00 | 1.00 | 1.00 | 1.00 | 0.98 | 0.86 |
 | single, median, 52 | 1.00 | 0.99 | 1.00 | 1.00 | 0.31 | 0.40 |
+| *256 nodes daily:* sums, 52 | 0.73 | 0.74 | 1.00 | 0.74 | 0.31 | 0.53 |
+| single, median, 52 | 1.00 | 1.00 | 1.00 | 1.00 | 0.24 | 0.51 |
 
-**Refuted: computing only a few weeks anew.** With the old part of the others kept as it is, the ten most changed weeks anew (chosen beforehand) still leave 0.43–0.52 widths root mean square and up to 15 for single capacities after one step; the swing in common is gone (10–12 to 1.1–1.5). So the easy weeks change too, smoothly: they need their one step, not none. Whether a *linear* forecast of them suffices is open; only then would the cost of a step not grow with the number of weeks, as in [Baker et al. 2019](https://arxiv.org/abs/1706.05439).
+It matters for law B only (§36.6). 40 nodes hourly still runs.
+
+**Refuted: computing only a few weeks anew.** With the old part of the others kept as it is, the ten most changed weeks anew (chosen beforehand) still leave 0.43–0.52 widths root mean square and up to 15 for single capacities after one step at 256 nodes daily (0.28 and 6 at 1 730 daily, 0.11 and 0.7 at 40 hourly); the swing in common is gone (10–12 to 1.1–1.5). So the easy weeks change too, smoothly: they need their one step, not none. Whether a *linear* forecast of them suffices is open; only then would the cost of a step not grow with the number of weeks, as in [Baker et al. 2019](https://arxiv.org/abs/1706.05439).
 
 ## 36.3 What follows for the sampler, if it holds up
 1. **One chain on any number of cards.** Blocks exchange only $\kappa$, $s$ and their forces. Memory per card falls with the number of blocks (72.7 of 75 GB today).
@@ -112,5 +126,26 @@ With 12 cuts batteries and hydrogen add at most 0.2 to 1.0 bn. Hydro is the larg
 **Law B with a path of its own for every year is not among them, and it fails:** each path would enter with the weight $r/N$, its slack in its own year grows like $N/\beta_k$, and with many years the stores are run at random. For one year ($N=1$, all that is built) this does not show. *So law B is only of use as the second row,* and there the weeks bring a further gain: given $(\kappa,\sigma)$ the average over years splits into one average per calendar week, and only the weather of each week by itself counts. Its price is rigidity: every year has to meet the same levels, which makes storage worth too little.
 
 **Consequence.** The form that fits the ensemble as it is meant is law A with the energies solved for, X68. X69 stays as a measurement of how far the two laws are apart in one year; it no longer decides on the use of law B.
+
+## 36.8 Cuts in space
+*14:31. The owner: "Could boundary variables work for spatial structure, too?" Counted with `check_space_cuts.jl`; nothing built.*
+
+**Yes, and exactly in the same sense.** Given the capacities, two regions touch only through the lines between them. With the voltage angles at both ends of these lines held (for a controllable link: its flow), the flows across are known and the regions are independent. That is at most two numbers per cut line and time step. Capacities do not stand in the way: a capacity ties all hours together, but at one place, so a cut in space never goes through one. By §36.7 these numbers belong to the dispatch: solved for, not sampled.
+
+**The cuts are small.** Lines hit (parallel ones counted once; halves by the second eigenvector, so an upper bound for the best cut):
+
+| nodes | lines | stores | largest cut, 2 regions | largest cut on the way to 16 | all cuts, 16 regions |
+|---|---|---|---|---|---|
+| 40 | 83 | 129 | 8 | 8 (8 regions) | 34 (8 regions) |
+| 256 | 484 | 631 | 10 | 10 | 82 |
+| 1 730 | 2 553 | 3 664 | 13 | 17 | 125 |
+
+**Which cut first?** A cut in time costs one number per store, 3 664; a cut in space 13 to 26 per hour. They are equal for blocks of 140 to 280 hours. So: *first weeks, then regions within a week*, where both interfaces have some thousand numbers, which is a dense matrix a card handles easily. Shorter blocks should be cut in space rather than in time. 52 weeks times 16 regions are 832 blocks of about 108 nodes and 168 hours.
+
+**Where the hard event sits.** The stiff gas direction of the full grid (H113) has the same sign at all 1 721 units: the system as a whole is short. Half of it is in 69 units, 80 % in 200; three of the 16 regions hold 57 %, eight hold 95 %, five nothing. So the event is sharp in time (one week of 52) and broad in space (about half of the regions): most of the gain of blocks with steps of their own comes from time, space adds perhaps a factor of 2 there. *Not measured:* Newton steps by region.
+
+**What may go wrong.** Between regions without congestion prices are equal and the coupling is stiff: with angles held each region pretends to be on its own, and the outer steps have to undo it. Where a cut line is at its limit the flow is known and the regions are nearly independent. Whether the outer steps stay few is the same question as in time (X68) and probably harder. The present solver already uses 16 to 64 zones, but as an approximation inside the linear solves.
+
+**Order of work:** only if the cut in time passes X68 (b).
 
 **What is known.** Weekly blocks linked by storage levels: Benders methods, [Jacobson et al. 2023](https://arxiv.org/abs/2302.10037), [Sasanpour et al. 2025](https://arxiv.org/abs/2508.10789). Conditioning on boundary states in time series: blocked particle Gibbs. Control variates for large data: above. Eliminating time blocks in a Newton step: standard in optimal control (block tridiagonal systems). *Not found in a short search:* reading a planning model as a tempered posterior with the weeks as data, and the observation that the stiff direction of the design space is a single event.
