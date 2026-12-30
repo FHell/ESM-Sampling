@@ -1787,6 +1787,8 @@ Then all 224 products are taken there, widths and stiff direction set anew, $\ep
 
 **Predictions.** Arrived after 200 to 400 steps (55 %; with 0.1 in place of 0.05: 100 to 200). Mixes by all five points (50 %), by points 1 and 2 (65 %). Quantile 31 (24 to 40, 60 %; with 0.15: 21, 16 to 27). Slowest kind: gas (60 %). Mean step 80 to 110 s with $M=20$ (65 %).
 
+**As it runs** (H112; noted 15:20 from the implementing session's message, settings entered there before the first step). Arrival from both starts since 14:44 and 15:04: $\epsilon=0.05$, by the rule above (H109's 20 steps at 0.1: mean squared velocity 1.24, solar 2.3), hold 20 with the learned part, 33 + 8 rounds, ways ended early (0.02), no side checks before the count, 600 steps at most, then stop and look. *Cost from all of H109:* 656 s a step with rounds, 70 s without, so 99 s a step with $M=20$, 16 to 17 hours for 600 steps. The count waits for H113.
+
 ### X66. The upper bound inside the coordinate
 *30 December 2026, 13:42; theory/35 §35.1. Not a condition for X65.* **Change:** `place`, `capacity` and their slope with the two-sided map; no reflection. The law stays. **Test:** 256 nodes daily, two runs of 300 steps from one state, wall and smooth, same widths rule and $\varepsilon$; before it the deterministic checks (slope against differences, there and back). **Good if** the six sums agree within 2.8 errors and the 90 % time of single capacities falls by a quarter or more.
 *Predictions:* sums agree (90 %). 90 % time falls by a quarter or more (65 %; in the model law of the full hourly grid by half). The sums mix no faster (75 %).

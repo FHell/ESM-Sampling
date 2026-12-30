@@ -11,7 +11,7 @@ function coarse(d, f)
     gens = [merge(g, (; avail=means(g.avail, f))) for g in d.free.gens]; load = reduce(vcat, [means(d.free.load[i, :], f)' for i in 1:d.N]); return merge(d, (; T, dt=d.dt * f, dnet=dn, beta=d.beta ./ f, free=merge(d.free, (; gens, load))))
 end
 function build(f, x0)      # x0(F): a point strictly inside, order of the polytope
-    F = BR.free_dispatch(coarse(d1, f), c0); L = BR.LongSteps(F, c0, x0(F); r=q.set.r * f, eps=q.set.eps, gamma=q.set.gamma, k=q.set.k, alpha=q.set.alpha, tol=q.set.tol, relax=q.set.relax, calm=q.set.calm, stop=0.1, acc=5e-2, w=q.law.w, region=f == 1 ? q.blocks : 4)
+    F = BR.free_dispatch(coarse(d1, f), c0); L = BR.LongSteps(F, f == 1 ? c0 : q.kap[:, STEPS[1]], x0(F); r=q.set.r * f, eps=q.set.eps, gamma=q.set.gamma, k=q.set.k, alpha=q.set.alpha, tol=q.set.tol, relax=q.set.relax, calm=q.set.calm, stop=0.1, acc=5e-2, w=q.law.w, region=f == 1 ? q.blocks : 4)
     ZONES > 0 && (L.V.K = BR.Cheap(L.V.C, F.R.sys, 4; zones=ZONES, dense=48, split=true, few=16, sums=true, zsums=true, forces=true)); return (; L, F, f)
 end
 at!(M, c) = (z = BR.constants!(copy(M.F.a00), M.F, c); pl = M.L.G.C.pl; pl.P.a0 .= z; pl.a0 .= z[pl.lperm]); byrow(M, p) = (z = zeros(length(p)); z[M.L.G.C.pl.lperm] .= p; z)
@@ -23,7 +23,7 @@ function way(M, c, y); at!(M, c); empty!(M.L.V.its); t = @elapsed r = curve(M.L.
 "means over f steps of the fine point y; the level at the start of the long step, in MW x long step"
 function averaged(M1, y, f, F)
     x1 = similar(y.x); x1[M1.L.G.C.pl.S.perm] .= y.x; P = BR.weigh(F.R.sys, "zero"); a = BR.constants!(copy(F.a00), F, q.kap[:, STEPS[1]]); i1, i2 = M1.F.R.idx, F.R.idx; T = size(i2.lev, 2)
-    for by in (1.0, f); x = zeros(size(P.A, 2))
+    for by in (f,); x = zeros(size(P.A, 2))
         for k in (:theta, :link, :unit, :shed), t in 1:T, i in axes(i2[k], 1); i2[k][i, t] == 0 || (x[i2[k][i, t]] = mean(x1[i1[k][i, s]] for s in (t-1)*f+1:t*f)); end; for t in 1:T, i in axes(i2.lev, 1); x[i2.lev[i, t]] = x1[i1.lev[i, (t-1)*f+1]] / by; end
         u = P.A * x .+ a; @printf("start of the coarse year, levels by %g: smallest distance %.2e\n", by, minimum(u)); minimum(u) > 0 && return x; end; error("not inside")
 end
