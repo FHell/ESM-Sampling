@@ -12,3 +12,4 @@ rules = "The points of X53 (theory/NEXT_EXPERIMENTS.md), steps 201 to 1500, as f
 inputs = "runs/H102/start1 and start2, theory/direction_1730_own_w25.jls"
 analysis = "bash campaigns/H107/judge.sh"
 estimates = "9 to 12 s a step and 60 side checks of some 2 min: about 7 h per run on one H100, 7 GB."
+notes = "2026-12-30, 01:00, runs at steps 210 and 250: single side checks in the log show H2 prices 0.7 to 0.8 % too high in steps without rounds, so point 6 may be missed there. The error of s_c + d in these steps does not shift the law to first order (the coin), but the rule stays by the letter, as the numbers were seen; decided with the theory session. Added as reports: the checks with rounds alone and the squared velocity along each kind's sum (more.jl; run judge.sh from a checkout that has it). For runs after this one: 0.25 spreads for steps with rounds, at most 10 % heat along each kind's sum for steps without."
