@@ -1391,6 +1391,8 @@ Refusals within 2 points, no answer lost. *Predictions:* 40 hourly with 16 label
 
 *The 3-hour grid (H90) is judged, 29 December, 10:44:* mixes, 24.8 ± 0.4 rounds, no growth from daily steps; point 4 missed by start B (33 §33.23). Nothing in X52 is changed after it.
 
+**Outcome, 30 December, 04:59: MIXES, every point of the rule holds, point 4 in the form it got on 29 December** ([33 §33.24](33_gpu.md)); in its first form (1 % unfinished) it would have failed with 5 %. 0.2 % of 7 106 scores beyond 3 errors, no contrast beyond 1.4; 90 % quantile 17.5 ± 0.3 rounds, 1.13 times the control; iterations flat (1.00, 0.99); refused with no limit below 0 2.5 and 2.6 %. 17.5 s a round, 53 GB, 12 hours a start. *Predictions:* rule 1, its first part, 12 to 24 rounds, refused, rule 3 right; accepted as chain A as written, iterations and seconds a round wrong.
+
 **What a success would and would not say:** the whole grid at hourly steps can be sampled at a fixed weather year with fixed capacities, for electricity. Not: free capacities, near-optimal hourly capacities, one seed more.
 
 **Predictions:** the trial is accepted as chain A 60 %. Rule 1 whole 70 %, its first part 85 %. 90 % quantile 12 to 24 rounds (70 %), above 2.5 times the control 5 %. Refused 2 to 5 % (75 %). Median iterations after round 300: 130 to 210 (65 %) with the present blocks, 90 to 150 (60 %) with blocks merged from nodes and up to 32 stores (33 §33.21). Rule 3 70 %. A round 8 to 13 s (65 %).

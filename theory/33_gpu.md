@@ -771,3 +771,23 @@ At the centre merging from nodes gives 174 and 178 instead of 113 and 121 (less 
 - *My predictions* (28 December, before the data): 20 to 35 rounds (70 %) right; at most 2 % beyond 3 errors (80 %) and point 1 whole (65 %) right; refused 8 to 14 % (70 %) right, 9.2 and 9.9; point 3 (65 %) right; 2.4 to 4 s per round (65 %) **wrong**, twice as long.
 
 *Not shown:* hourly steps (X52, running), moving capacities on this grid (X53), other weather years. One seed per start.
+
+## 33.24 The full grid mixes at hourly steps (H98, H100)
+*30 December 2026, 04:59. Rule X52, points 1 to 3 as stated before the data, point 4 replaced on the way (below); scores and rule by the implementing session's scripts, read here (`runs/H100/judge.log`, `h100_scores/scores_ends.txt`).* 1 730 nodes × 8 760 steps, 80.7 million coordinates, 287 million limits, fixed weather, electricity only, capacities fixed at those near-optimal for the 3-hour system, $k=49$, $\alpha=0.93$, no `thin`. Two starts 20 spreads apart, 2 500 rounds each, 300 burn-in.
+
+**Every point of the rule holds, with point 4 in its second form.** Point 4 first asked for at most 1 % unfinished solves. The trial had shown 38 in 100 rounds when it was replaced by the refusals (29 December, 06:40, before any score was seen): an unfinished answer is used and tested like any other, so it cannot bias the law (Prop. 19), and its error shows in the refusals. In the first form it would have failed: 5 % end unfinished. Start B is the third one searched; the first two lay too near (12 and 15 spreads) and no round was run from them.
+| point | limit | start A | start B |
+|---|---|---|---|
+| 1. scores more than 3 errors apart | 2 % | 0.2 % of 7 106, none beyond 5 | (one number for both) |
+| contrasts beyond 3 | none | 0 of 26, largest 1.4 | |
+| 2. 90 % quantile of the times | 23.3 rounds (1.5 times 40 nodes hourly) | **17.5 ± 0.3, 1.13 times** | (both together) |
+| 3. iterations, last 500 rounds over 301 to 800 | 1.15 | 1.00 | 0.99 |
+| 4. refused with no limit below 0 | 4 % | 2.5 % | 2.6 % |
+
+**So 43 times the nodes and 31 times the coordinates (2.57 million at 40 nodes hourly) cost 1.13 times the rounds:** compatible with at most logarithmic growth, not a proof of it. Median of all scores 10.9 rounds. The 24.8 rounds at 3-hour steps (§33.23) had another $k$ and $\alpha$ and are no comparison.
+- *Cost:* 17.5 s a round, 229 and 225 iterations, 53 GB on one card. An independent draw of the slowest tenth takes about 310 s; one start 12 hours. Unfinished solves: 115 and 111 of 2 200.
+- *Slowest scores:* hydrogen, energy 34.7 ± 2.3 rounds at the 90 % quantile, the largest 139.
+- *Levels of the stores (second goal, `levels.txt`):* hydrogen some 280 rounds in the median, 500 for the slowest tenth: at 3 hours on this grid 230, at 40 nodes hourly without `thin` 272. No growth with the grid, but slow; the 352 states judged span 1 760 rounds, 3 to 6 of these times, so the numbers are rough. `thin` made hydrogen levels 6.4 times faster at 40 nodes hourly (272 to 42, H72); it is off here.
+
+*My predictions* (28 and 29 December): point 1 whole (70 %), its first part (85 %), 12 to 24 rounds (70 %), refused 2 to 5 % (75 %; 3.5), point 3 (70 %) right. Median iterations 130 to 210 (228) and 8 to 13 s a round (17.5) wrong.
+*What it says:* the dispatch of the whole unaggregated European grid can be sampled for a full year at hourly steps, at one weather year and given capacities, in half a day on one card. *What it does not say:* free capacities at this size (X53 is that at daily steps), near-optimal hourly capacities, more than one seed per start, other weather years, heat or other sectors.
