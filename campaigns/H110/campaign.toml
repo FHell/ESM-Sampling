@@ -1,0 +1,16 @@
+# Campaign H110 (docs/campaigns.md, row H110; docs/system/hpc.md)
+id = "H110"
+commit = "a0b4c3c"   # set by hand before any job: new_campaign.sh had pinned the main clone's older commit
+created = "2026-12-30T12:15:36+01:00"
+code = "/p/projects/coen/esm/campaigns/H110/code"
+runs = "/p/tmp/hellmann/esm/runs/H110"
+archive = "/p/projects/coen/esm/archive/H110"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Can the measured correction of the prices be held until the next step with rounds, counted, in place of the coin's kick? (E96, X63)"
+design = "H105's runs (256 nodes daily, 1 344 capacities, eps 0.15, 1 500 steps, seeds 505 and 606; H104's starts), rounds in every M-th step after the first 30: A M 20 with 20 + 10 rounds, B 5 with 20 + 5, C 50 with 20 + 20; side checks every 23 steps; one H100 each."
+rules = "Fixed 2026-12-30, 12:04, before any run (theory/NEXT_EXPERIMENTS.md, X63), against H105, steps 201 on: (1) kinds' sums within 0.10 spreads, mean of the two seeds (seeds apart by more than 0.10: two more seeds, reference included); (2) as changed 12:15, before any run: squared velocity of single capacities at most 0.01 above the reference, along the kinds' sums (mean of the seeds) not above 1.10 by more than two errors by blocks; (3) shifts in the side checks at most 0.25 spreads, over all steps without rounds and over the older half of the ages; (4) 90 % quantile of the times at most 1.15 times the reference's; (5) M not halved. A passes: M = 20 the default; only B: M = 5; neither: the coin with 1/5 stays; C decides nothing."
+inputs = "runs/H101/start1/fixed.jls, runs/H104/start1 and start3 (every_505, every_606), runs/H105, theory/direction_256_own_w25.jls"
+analysis = "bash campaigns/H110/judge.sh"
+estimates = "0.3 to 0.7 s a step and 65 side checks of 6 s: 15 to 25 min per run on one H100."
+notes = "Smoke test 4212099 (campaigns/H110/smoke.sbatch): a restart gives the same bits; the first 30 steps equal H105's to round-off. The watch's window of 20 changes includes changes of the first 30 steps, where every step has rounds."
+judge = "campaigns/H110/judge.jl of main, not of the pinned checkout: points 2 and 5 follow the theory session's texts of 12:15 and 12:20, before any verdict (5: changes after step 30 only, windows of at most 20 from 10 on)."
