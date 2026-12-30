@@ -37,3 +37,18 @@ end
     Q.last .= big(2, 9.0); @test !learn!(Q, 31, none, none, big(2, 9.0)).doubled; Q.last .= big(3, 0.51); y = learn!(Q, 35, none, none, big(3, 0.51)); @test y.doubled && Q.every == 2 && Q.p == 0.5 && !due(Q, 36, 0.0) && due(Q, 37, 0.0); for _ in 1:4; learn!(Q, 40, none, none, big(3, 0.6)); end; @test Q.every == 1 && Q.p == 1.0
     @test_throws ErrorException holding(0, 30, 0, 4)
 end
+
+@testset "level: the line in log(1 + kappa / w)" begin
+    rng = Xoshiro(3); w = [1.0, 2, 3, 4]; Q = holding(5, 30, 0, 4; w); P, Y = Vector{Float64}[], Vector{Float64}[]; h = zeros(4)
+    "as the text of X64 says, the first 10 left out once there are 20 later ones"
+    function plain(p); isempty(P) && return zero(p); k = length(P) >= 30 ? (11:length(P)) : eachindex(P); m(f) = sum(f(P[i], Y[i]) for i in k) ./ length(k); a, b = m((p, y) -> p), m((p, y) -> y); V = m((p, y) -> (p .- a) .^ 2); C = m((p, y) -> (p .- a) .* (y .- b)); return length(k) == 1 ? b : b .+ C ./ (V .+ 0.01 .* (V .+ sum(V) / 4)) .* (p .- a); end
+    for step in 1:150
+        c = exp.(3 .* randn(rng, 4)); p = abscissa(Q, c, nothing); @test p == log1p.(c ./ w); @test expected(Q, p) ≈ plain(p) .+ h rtol = 1e-7; due(Q, step, 0.0) || continue
+        y = randn(rng, 4); learn!(Q, step, p, y, zeros(4)); push!(P, p); push!(Y, y); h = y .- plain(p); @test Q.h ≈ h atol = 1e-7; @test expected(Q, p) ≈ y rtol = 1e-7
+    end
+    X = Shares(kept(Q)); @test X.w == w && isequal(kept(X), kept(Q)) && expected(X, ones(4)) == expected(Q, ones(4)); z = ones(4); @test abscissa(holding(5, 30, 0, 4), w, z) === z
+    @test isempty(Shares(Base.structdiff(kept(holding(5, 30, 0, 4)), (; w=0))).w)      # records of X63
+    Q = holding(5, 30, 0, 2; w=[1.0, 1.0]); for i in 1:3; learn!(Q, i, [1.0, 2.0], [3.0, 4.0], zeros(2)); end; @test learned(Q, [5.0, 0.0]) == [3.0, 4.0]      # nothing has moved: the constant
+    # small capacities: bounded where z is not
+    @test all(isfinite, learned(Q, abscissa(Q, [1e-300, 1e-300], nothing))); @test_throws ErrorException holding(5, 30, 0, 4; w=[1.0]); @test_throws ErrorException holding(5, 30, 0, 1; w=[1.0], slope=false)
+end
