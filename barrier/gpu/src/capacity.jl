@@ -101,6 +101,8 @@ products(L::LongSteps) = extrema(L.centre.u .* L.centre.p)
 function curve_kernel!(s, p, ds, g)
     a = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; t = Int(blockIdx().y); @inbounds if a <= size(s, 1); d = ds[a, t]; w = g[a, t]; if d > 0; v = s[a, t] + d; s[a, t] = v; p[a, t] = w / v; else; v = (w - p[a, t] * d) / s[a, t]; p[a, t] = v; s[a, t] = w / v; end; end; return
 end
+"where `short_way!` with its guard puts W per time step at every step's start, before the step is taken (the column of step i of a way at the end); nothing: nowhere. For studies of the ways, no part of them"
+const GAINS = Ref{Union{Nothing,Vector{Vector{Float64}}}}(nothing)
 """
 From x, s, p to the centre with the weights g by Newton's method on the curves s p = g of the limits (theory/27 §27.13; `curve` of theory/scripts/curve.jl): one solve a step, the full step for x always, no lengths; s and p stay positive with s p = g, u = A x + a0 may lie outside until the end. Not proved to arrive from everywhere.
 It gives up after `most` steps (:steps), if the balance has never been below `worst` after `patience` steps (:balance; 0: no such end), at a number that is not finite (:numbers), and where the set-up fails (:setup) or finds no room for its capped limits (:room): the state is then of no use.
@@ -113,7 +115,7 @@ function short_way!(C::Centre; even=0.0, guard=0.0, early=0.0, sums=nothing, dua
     try
         for i in 1:most
             n = i; prices!(C); q = numbers(C; mu=1.0); direction!(C, C.d1, q, Val(:given); warm=false, even); a = 1.0
-            if guard > 0; gain!(C, q, C.S.v.f); W = C.gain; W > last_W && (a = max(guard, last_W / W); C.d1 .*= a; shortened += 1); last_W = W; end
+            if guard > 0; gain!(C, q, C.S.v.f); W = C.gain; GAINS[] === nothing || push!(GAINS[], C.host[1, 1:T]); W > last_W && (a = max(guard, last_W / W); C.d1 .*= a; shortened += 1); last_W = W; end
             add!(C.x, a, C.S.v.f); @cuda threads=NL blocks=(grid(mx + 2ns), T) curve_kernel!(C.s, C.p, C.d1, C.g); d = distances!(C); r = balance!(C)
             on((; d..., dual=r, C.gain, length=a)); isfinite(d.off) && isfinite(d.mean) && isfinite(r) || return out(false, :numbers); d.low > 0 && d.off < 0.01 && r < dual && return out(true, nothing); least = min(least, r); 0 < patience <= n && least >= worst && return out(false, :balance)
             early > 0 && d.off <= 5 && (now_ = sums(); last_ !== nothing && a == 1 && d.low > 0 && d.off < 1 && (z = now_ .- last_; sqrt(sum(abs2, z) / length(z)) < early && maximum(abs, z) < 10early) && return out(true, nothing); last_ = now_)

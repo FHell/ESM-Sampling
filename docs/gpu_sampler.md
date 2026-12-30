@@ -469,6 +469,8 @@ H106, 256 nodes daily, against the runs of H104 with the same seeds:
 - *Error of the early end* in the price sums: at most 0.009 widths (root mean square), single ones at most 0.04 but for one way with 0.23.
 - *Shortened first rounds* (`shorten`, theory/27 par. 27.15; 1 730 daily, 12 seeds of 80 rounds, one reference for all): c* 27 with 10 or 20 of them, 38 without (35 with the corrected gas spread). Hydrogen decides it everywhere. By this reference `calm` 36 without shortening (H102) is at about the limit for hydrogen, not 3 rounds inside it.
 
+- *Where a way hangs* (option `gains=FILE` of `capacity_chain.jl`: W per time step at every step of the short ways; the chain keeps its bits, `campaigns/H109/gains_test.sbatch`): 256 nodes daily, 12 ways: in the first step 250 to 320 of the 365 days hold 90 % of W, in the late steps of long ways 2 to 5 do.
+
 **X53, preparation: the full grid daily with moving capacities** (2026-12-29; files in `runs/G5/start1730`, `runs/G5/curvature`, `runs/G5/time1730`, `runs/G5/k1730`). 1 730 nodes x 365 days, 8 688 capacities.
 - *Starts:* the CPU's `capacity_steps.jl START 0` finds no first centre in 80 steps here; `prepare_first.jl` and `first_centre.jl` find it on the card.
 - *Curvature* of the chain's own form (without burning) from 8 688 solves to 1e-8 (1e-4 is not enough); from it the widths, up to 25 w, and one slow direction, the sum of gas (theory session).
