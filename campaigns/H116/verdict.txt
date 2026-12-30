@@ -1,0 +1,70 @@
+== arm E, seeds 30301 40402 50505 60606
+   onwind   1. sum less the reference, spreads: -0.006 +- 0.006 (-0.004 +0.011 -0.012 -0.019; fresh two -0.015) holds | 2. squared velocity along the sum 1.01 +- 0.06, reference 1.00, difference +0.015 +- 0.010 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.004, scatter 0.072 (rounds 0.072, mixed year 0.000)
+   solar    1. sum less the reference, spreads: -0.032 +- 0.009 (-0.053 -0.039 -0.021 -0.015; fresh two -0.018) holds | 2. squared velocity along the sum 0.98 +- 0.07, reference 0.99, difference -0.011 +- 0.009 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.015, scatter 0.175 (rounds 0.175, mixed year 0.000)
+   offwind  1. sum less the reference, spreads: +0.015 +- 0.007 (+0.035 +0.002 +0.010 +0.012; fresh two +0.011) holds | 2. squared velocity along the sum 1.01 +- 0.06, reference 1.00, difference +0.014 +- 0.019 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.001, scatter 0.030 (rounds 0.030, mixed year 0.000)
+   gas      1. sum less the reference, spreads: +0.002 +- 0.010 (-0.017 +0.028 -0.008 +0.004; fresh two -0.002) holds | 2. squared velocity along the sum 1.17 +- 0.11, reference 1.17, difference +0.004 +- 0.012 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean -0.043, scatter 0.310 (rounds 0.310, mixed year 0.000)
+   battery  1. sum less the reference, spreads: -0.009 +- 0.013 (-0.003 -0.047 +0.014 +0.001; fresh two +0.007) holds | 2. squared velocity along the sum 1.04 +- 0.09, reference 1.04, difference -0.000 +- 0.010 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean -0.048, scatter 0.116 (rounds 0.116, mixed year 0.000)
+   H2       1. sum less the reference, spreads: -0.012 +- 0.002 (-0.012 -0.017 -0.007 -0.013; fresh two -0.010) holds | 2. squared velocity along the sum 1.02 +- 0.08, reference 1.01, difference +0.005 +- 0.009 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.013, scatter 0.046 (rounds 0.046, mixed year 0.000)
+   point 1 holds | 2 sums hold, single capacities +0.0003 (at most +0.01) holds | 3 by its side checks below | 4 time 30.4, 1.00 of the reference (1.15) holds | 5 M at the end 50 50 50 50, capacities beyond 1/4: 0.00 % 0.00 % 0.00 % 0.00 % holds
+   seconds of a step without rounds 0.72, with rounds 7.91; ways that fell back 0 0 0 0
+== point 3 by its side checks, steps without rounds (0.25)
+b in % +- error; in brackets the share of the steps spent in the bin
+kind        0.0 to 0.1 w          0.1 to 0.3 w          0.3 to 1.0 w          1.0 to 3.0 w          3.0 to 10.0 w         10.0 to Inf w         shift of the sum in spreads: with b by size, with b constant; error of the latter
+onwind     -3.14 +- 0.99 (2 %)   -0.92 +- 0.15 (3 %)   -0.11 +- 0.02 (10 %)   0.01 +- 0.01 (18 %)  -0.03 +- 0.01 (25 %)  -0.09 +- 0.01 (42 %)   -0.03  -0.03 +- 0.00
+solar     -201.00 +- 191.47 (1 %) -6.46 +- 1.08 (2 %)   -1.07 +- 0.18 (6 %)    0.17 +- 0.04 (13 %)   0.18 +- 0.02 (29 %)  -0.11 +- 0.02 (49 %)   -0.01  -0.02 +- 0.00
+offwind    -2.95 +- 1.20 (8 %)   -0.61 +- 0.11 (5 %)   -0.08 +- 0.03 (15 %)   0.05 +- 0.01 (28 %)  -0.03 +- 0.01 (30 %)  -0.19 +- 0.02 (14 %)   -0.03  -0.02 +- 0.00
+gas       -52.82 +- 38.52 (2 %)   0.15 +- 0.53 (5 %)   -0.07 +- 0.20 (17 %)   0.16 +- 0.16 (32 %)   0.37 +- 0.18 (36 %)   0.83 +- 0.21 (8 %)     0.06   0.05 +- 0.02
+battery    56.66 +- 31.52 (2 %)   9.36 +- 0.60 (4 %)    3.77 +- 0.15 (14 %)   0.06 +- 0.04 (31 %)  -0.80 +- 0.04 (41 %)   0.85 +- 0.09 (8 %)    -0.01  -0.01 +- 0.01
+H2        -70.61 +- 14.40 (6 %)   0.29 +- 0.32 (12 %)   2.69 +- 0.07 (32 %)  -0.35 +- 0.04 (38 %)  -1.06 +- 0.06 (12 %)   0.87 +- 0.75 (0 %)    -0.03  -0.02 +- 0.00
+== report: the work of the held part
+/p/tmp/hellmann/esm/runs/H116/E/1/K_E68.jls
+   held value found again: largest difference 1.6e-13, M 50
+   all: v^2 - 1 measured +0.0039 +- 0.0107 | work of h -0.0008 +- 0.0004 (from the changes -0.0010) | size of h 0.03, of its change 0.05, of the moves 1.85
+   onwind   into the sum +0.003 +- 0.006, v^2 along it less 1 +0.08 +- 0.13 | single -0.0010 +- 0.0004, measured +0.0109
+   solar    into the sum +0.006 +- 0.006, v^2 along it less 1 +0.02 +- 0.13 | single -0.0072 +- 0.0010, measured +0.0220
+   offwind  into the sum -0.009 +- 0.003, v^2 along it less 1 -0.09 +- 0.08 | single -0.0025 +- 0.0004, measured +0.0245
+   gas      into the sum -0.008 +- 0.011, v^2 along it less 1 +0.10 +- 0.17 | single +0.0034 +- 0.0011, measured -0.0048
+   battery  into the sum +0.002 +- 0.005, v^2 along it less 1 +0.05 +- 0.18 | single +0.0011 +- 0.0009, measured -0.0055
+   H2       into the sum -0.002 +- 0.003, v^2 along it less 1 +0.16 +- 0.21 | single +0.0004 +- 0.0006, measured -0.0118
+/p/tmp/hellmann/esm/runs/H116/E/2/K_big.jls
+   held value found again: largest difference 1.2e-12, M 50
+   all: v^2 - 1 measured -0.0005 +- 0.0091 | work of h -0.0004 +- 0.0003 (from the changes -0.0006) | size of h 0.03, of its change 0.04, of the moves 1.81
+   onwind   into the sum +0.003 +- 0.003, v^2 along it less 1 +0.04 +- 0.10 | single -0.0021 +- 0.0006, measured -0.0128
+   solar    into the sum +0.002 +- 0.008, v^2 along it less 1 +0.08 +- 0.13 | single -0.0047 +- 0.0007, measured +0.0195
+   offwind  into the sum -0.002 +- 0.002, v^2 along it less 1 +0.10 +- 0.13 | single -0.0017 +- 0.0003, measured -0.0695
+   gas      into the sum -0.008 +- 0.012, v^2 along it less 1 +0.32 +- 0.19 | single +0.0041 +- 0.0010, measured +0.0186
+   battery  into the sum -0.005 +- 0.007, v^2 along it less 1 +0.19 +- 0.20 | single +0.0013 +- 0.0011, measured -0.0110
+   H2       into the sum +0.003 +- 0.004, v^2 along it less 1 -0.09 +- 0.14 | single -0.0000 +- 0.0007, measured +0.0127
+/p/tmp/hellmann/esm/runs/H116/E/3/K_E68.jls
+   held value found again: largest difference 4.9e-13, M 50
+   all: v^2 - 1 measured -0.0064 +- 0.0094 | work of h -0.0010 +- 0.0003 (from the changes -0.0012) | size of h 0.03, of its change 0.05, of the moves 1.82
+   onwind   into the sum -0.003 +- 0.005, v^2 along it less 1 +0.04 +- 0.14 | single -0.0017 +- 0.0003, measured -0.0156
+   solar    into the sum +0.008 +- 0.005, v^2 along it less 1 -0.06 +- 0.10 | single -0.0064 +- 0.0008, measured -0.0290
+   offwind  into the sum -0.000 +- 0.002, v^2 along it less 1 +0.02 +- 0.14 | single -0.0017 +- 0.0004, measured -0.0067
+   gas      into the sum -0.002 +- 0.010, v^2 along it less 1 -0.24 +- 0.07 | single +0.0014 +- 0.0007, measured -0.0520
+   battery  into the sum +0.004 +- 0.009, v^2 along it less 1 -0.15 +- 0.08 | single +0.0023 +- 0.0009, measured +0.0187
+   H2       into the sum -0.002 +- 0.004, v^2 along it less 1 -0.02 +- 0.11 | single -0.0002 +- 0.0007, measured +0.0458
+/p/tmp/hellmann/esm/runs/H116/E/4/K_big.jls
+   held value found again: largest difference 7.0e-13, M 50
+   all: v^2 - 1 measured -0.0012 +- 0.0086 | work of h +0.0000 +- 0.0004 (from the changes -0.0003) | size of h 0.04, of its change 0.05, of the moves 1.84
+   onwind   into the sum +0.001 +- 0.002, v^2 along it less 1 -0.12 +- 0.09 | single -0.0012 +- 0.0005, measured -0.0104
+   solar    into the sum +0.002 +- 0.008, v^2 along it less 1 -0.14 +- 0.10 | single -0.0064 +- 0.0009, measured -0.0018
+   offwind  into the sum -0.003 +- 0.002, v^2 along it less 1 +0.03 +- 0.08 | single -0.0009 +- 0.0003, measured -0.0211
+   gas      into the sum +0.005 +- 0.015, v^2 along it less 1 +0.53 +- 0.30 | single +0.0058 +- 0.0011, measured +0.0126
+   battery  into the sum -0.001 +- 0.006, v^2 along it less 1 +0.07 +- 0.14 | single +0.0015 +- 0.0009, measured +0.0109
+   H2       into the sum +0.002 +- 0.004, v^2 along it less 1 +0.02 +- 0.12 | single +0.0008 +- 0.0004, measured -0.0089
+mean of the 4 records, error by records
+   H2       +0.0004 +- 0.0014  |  +0.0002 +- 0.0002  |  +0.0095 +- 0.0133
+   offwind  -0.0034 +- 0.0019  |  -0.0017 +- 0.0003  |  -0.0182 +- 0.0196
+   solar    +0.0043 +- 0.0016  |  -0.0062 +- 0.0005  |  +0.0027 +- 0.0118
+   battery  -0.0002 +- 0.0020  |  +0.0016 +- 0.0003  |  +0.0033 +- 0.0069
+   gas      -0.0034 +- 0.0031  |  +0.0037 +- 0.0009  |  -0.0064 +- 0.0160
+   onwind   +0.0009 +- 0.0012  |  -0.0015 +- 0.0002  |  -0.0070 +- 0.0060
+   all      -0.0005 +- 0.0002  |  -0.0010 +- 0.0021
+   (all: work, v^2 - 1; kinds: work into the sum, of single ones, v^2 - 1 of single ones)
