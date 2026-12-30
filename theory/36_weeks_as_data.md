@@ -1,7 +1,7 @@
 # 36. The weeks as data: the plan is a posterior
 *30 December 2026, 14:06. Fixed weather. Proofs are short and not refereed. Measured on recorded runs with `check_weeks.jl` and `check_cut_curvature.jl`; nothing of it is built.*
 
-**Correction, 14:16 the same day.** The first version said that sampling the stored energies at the cuts together with the capacities leaves today's law of the capacities unchanged. That holds at one temperature. *Our ensemble has two* (docs/system/ensemble.md §3): $\rho(\kappa)\propto e^{-\beta_kK\kappa}Z(\kappa)^r$, $Z=\int\prod_wZ_w\,ds$, $r=\beta_k/\beta_v$ some $3\cdot10^{-4}$. Sampled at the temperature of the capacities, $s$ gives $\int\prod_wZ_w^r\,ds$ instead: the same in the quadratic approximation, another law beyond it, and every energy at a cut brings a slack of its own of about $1/\beta_k$, as much as a capacity. With some 3 500 stores and 12 cuts that is several times the slack of the 8 688 capacities. **So $s$ must be at the temperature of the dispatch, and there it is $1/\sqrt r\approx60$ times stiffer and simply follows $\kappa$: it has to be solved for, not sampled.** What stays true and what follows is in §36.5; X68 is withdrawn in its first form, before any run.
+**Correction, a few minutes later the same day.** The first version said that sampling the stored energies at the cuts together with the capacities leaves today's law of the capacities unchanged. That holds at one temperature. *Our ensemble has two* (docs/system/ensemble.md §3): $\rho(\kappa)\propto e^{-\beta_kK\kappa}Z(\kappa)^r$, $Z=\int\prod_wZ_w\,ds$, $r=\beta_k/\beta_v$ some $3\cdot10^{-4}$. Sampled at the temperature of the capacities, $s$ gives $\int\prod_wZ_w^r\,ds$ instead: the same in the quadratic approximation, another law beyond it, and every energy at a cut brings a slack of its own of about $1/\beta_k$, as much as a capacity. (Here stood that this is several times the slack of the capacities. *Wrong,* 14:18: a store cannot waste more than its content is worth, §36.6.) **So $s$ must be at the temperature of the dispatch, and there it is $1/\sqrt r\approx60$ times stiffer and simply follows $\kappa$: it has to be solved for, not sampled.** What stays true and what follows is in §36.5; X68 is withdrawn in its first form, before any run.
 
 **The idea in one line (first version).** Make the stored energy at the ends of the weeks part of the plan, like the capacities. Then all weeks are independent, exactly, and the near-optimal law of plans is a Bayesian posterior: the capital cost is the prior, every week is one observation.
 
@@ -26,7 +26,7 @@ and given $(\kappa,s)$ the $x_w$ are independent. *Proof:* every constraint but 
 | 256 nodes daily (two states) | **1, 2** | 27 | 28–29 | 35–36 | 35–36 | 36–37 |
 | 40 nodes hourly | **1** | 30 | 30 | 35 | 34 | 36 |
 
-**The stiff direction is an event.** The recorded force, in widths, has one direction of largest second moment (256 nodes daily: frequency 21.6, 94 % gas). Of its change from step to step **99 % come from week 4, 97 % from two single days**, 23 and 24 January. On the full grid daily the same kind of direction is integrated beyond stability (H107, H102; found by the implementing session); its split by weeks is being computed.
+**The stiff direction is an event.** The recorded force, in widths, has one direction of largest second moment (256 nodes daily: frequency 21.6, 94 % gas). Of its change from step to step **99 % come from week 4, 97 % from two single days**, 23 and 24 January. On the full grid daily the same kind of direction (98 % gas, frequency 73) is integrated beyond stability (H107, H102; found by the implementing session): **98 % of its change come from the same week 4.**
 
 **The year waits for one week.** After how many Newton steps the part of a week stays within 0.01 widths of its end:
 
@@ -72,5 +72,28 @@ This is the fact of 34 §34.9. There the hard days got steps of their own and it
 **The solver.** At given $\kappa$ the centre is the maximum over $s$ of $\Phi(s)=\sum_w\Phi_w(\kappa,s_w,s_{w+1})$, $\Phi_w$ the centre value of a week, concave. (1) Every week goes to its own centre, in as many steps as it needs. (2) One Newton step in $s$: gradient = difference of the prices of stored energy on both sides of each cut, matrix = block tridiagonal, one dense block per cut. Repeat (1), (2). The centre, the forces and the law are today's; nothing of the ensemble changes. **Even without (1) as a separate loop** the same cut splits every *linear* solve over several cards, exactly.
 **What decides:** the number of outer steps. With 3 of them and 1.0 to 1.4 steps a week each time, the year costs about 4 full Newton steps, or 7 if the outer step itself costs as much as a full one, in place of 9 to 30 (1 730 nodes daily). With 8 there is no gain but the parallel one. The first attempt of this kind (34 §34.9: hard days on their own, then a full step) needed *more* full steps on an easy way, 7 to 25. The difference here is that the outer step is Newton's on the reduced function and not on the whole year from a point where one part is finished and the rest is not; whether that is enough is open.
 **What falls away:** the price of the cut (§36.2, last table) no longer matters, as $s$ follows; small steps for the event alone (§36.3, 3) are not possible in this simple form.
+
+## 36.6 Another law on purpose: the plan includes the seasonal storage schedule
+*14:18. The owner: "Changing the law is not entirely out of scope though. If the law is a reasonable model for questions we want to ask of the energy system it is useful. The law is not a physical model after all."*
+
+**Law B.** Plan = capacities $\kappa$ and the filling share $\sigma_w\in(0,1)$ of every store at $B$ fixed dates:
+$$\rho_B(\kappa,\sigma)\ \propto\ e^{-\beta_kK\kappa}\prod_wZ_w(\kappa,E\sigma_w,E\sigma_{w+1})^r .$$
+Within a week the dispatch is as today. Law A is today's. Both go to the same optimum when they get cold.
+
+**What it says about the energy system.** Law A: capacities near the optimum, storage run with perfect foresight of the whole year. Law B: capacities *and* seasonal storage near the optimum; foresight is perfect only within a week, over the season it is used imperfectly. *In favour:* (1) the cost-flat valleys of the seasonal storage are explored, which law A shows only at the cold dispatch temperature (the second goal of 2026-11-28); (2) in law A every store is full before the scarce week because the model knows it is coming, which makes rare events look cheap; (3) the capital cost is shared out over the weeks as in Prop. 129, and here the weeks are independent given the plan, so $\log Z_w$ is a number of each week alone. *Against:* it is no model of uncertainty, since a plan still counts by its result in this one year; it depends on the number and the dates of the cuts, which have to be stated; it is not comparable number by number with runs under law A.
+
+**The measure must be in shares.** Flat in MWh, every cut would bring a factor $E$, not weakened by $r$: with 12 cuts the slack of a store capacity would be about 13 times that of the others. Flat in $\sigma$ there is no such factor.
+
+**How much slack it adds** (capacities of the last 300 steps of H107 and H108; a store loses at most half its content times a price difference, and at most about $1/\beta_k$):
+
+| per cut, bn EUR | all capacities | batteries, 50 / 200 EUR/MWh | hydrogen | hydro (222 stores), at most |
+|---|---|---|---|---|
+| 1 730 nodes daily | 5.5 | 0.004 / 0.015 | 0.016 / 0.065 | 0.14 |
+| 40 nodes hourly | 5.5 | 0.010 / 0.042 | 0.016 / 0.064 | not estimated |
+
+With 12 cuts batteries and hydrogen add at most 0.2 to 1.0 bn. Hydro is the larger part, by a crude bound.
+
+**What it gives the sampler:** all of §36.3 again, exactly: weeks on separate cards, each with its own number of steps, small steps for the scarce week alone.
+**Difficulties:** the levels of neighbouring cuts bound each other (a reservoir fills only by its inflow; a hydrogen store of 168 h needs a week to fill), so a step may leave the possible set; the seasonal mode of large reservoirs may be slow.
 
 **What is known.** Weekly blocks linked by storage levels: Benders methods, [Jacobson et al. 2023](https://arxiv.org/abs/2302.10037), [Sasanpour et al. 2025](https://arxiv.org/abs/2508.10789). Conditioning on boundary states in time series: blocked particle Gibbs. Control variates for large data: above. Eliminating time blocks in a Newton step: standard in optimal control (block tridiagonal systems). *Not found in a short search:* reading a planning model as a tempered posterior with the weeks as data, and the observation that the stiff direction of the design space is a single event.

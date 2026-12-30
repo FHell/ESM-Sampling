@@ -1799,6 +1799,15 @@ Then all 224 products are taken there, widths and stiff direction set anew, $\ep
 **Good if** in (b) the weighted Newton steps, plus one full step for every outer one, are at most half of today's in the mean, and no way needs more than today. At most a third: worth building for the full grid.
 *Predictions:* (a) holds (90 %). (b) at most a half (45 %), at most a third (25 %). Outer steps in the mean 3 to 6 (60 %). If it fails, by the hard ways, whose stores empty within the scarce week (65 %).
 
+### X69. A sampler under law B: capacities and storage shares at the cuts
+*30 December 2026, 14:18, before any code; theory/36 §36.6. Prototype on the CPU by a subagent, 40 nodes daily; shares the block module with X68.*
+**Setup:** forces from the centres of the blocks, no rounds, in all arms alike, so that only the laws differ. Law A is the same code with one block. Arms: A; B with 12 and with 52 blocks. $1/\beta_k$ as in the runs (5.5 bn EUR over 217 capacities), smooth coordinates for $\kappa$ (35 §35.1) and for $\sigma$. Two seeds each, long enough for 50 times of the slowest sum of A.
+**First, deterministic:** (1) forces on $\kappa$ and $\sigma$ against differences of the blocks' values; (2) one block gives the forces of the existing solver; (3) at the best $\sigma$ the blocks together give the forces of the year.
+**Reported, B against A:** the six sums in GW and in spreads of A; mean excess cost over the optimum; stored energy over the year. **B may stand in for A** if at 12 blocks the excess cost is at most 25 % larger and every sum within 0.5 spreads. Otherwise it is a law of its own and the owner decides whether it is wanted.
+**It samples well if** the 90 % time of $\log\kappa$ is at most 1.5 times that of A, the slowest seasonal sum of $\sigma$ at most 3 times, and refused steps are below 1 %.
+**It is worth it if** the Newton steps, weighted by block length, are at most a third of A's.
+*Predictions:* excess cost 5 to 20 % larger (55 %). Batteries or hydrogen fall, by 0.2 to 1 spread (55 %), gas rises (60 %). B may stand in for A (40 %). Times of $\kappa$ hold (65 %), of $\sigma$ (45 %). At most a third of the steps (60 %).
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
