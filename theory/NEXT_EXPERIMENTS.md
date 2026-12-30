@@ -1923,6 +1923,21 @@ If 1 fails, the values between 0.03 and 0.3 sit elsewhere in the year: then the 
 **Outcome (30 December, job 4215194; table in 36 §36.11): passes.** Step 41 with 800 stores: 98 iterations in place of 386, 8.9 s in place of 20.2 (44 %; two thirds were allowed); step 0 leaves the block out. Predictions 1, 2, 4 and 5 hold. 3 fails: 400 stores take 47 to 86 % more iterations than 800, not at most 20 %.
 *Changed after it, for the choice of windows only:* a block for every window with a mean rise of at least 1, in place of one block if it rises twice as much as the next; reason in 36 §36.11 (two equally scarce weeks). It decides the same in both states measured.
 
+### X73. What makes the later rounds of a step dearer than its first ones?
+*30 December 2026, 18:54, before any run of it. For the implementing session, one card, some 20 minutes, when H112's records are next saved.*
+
+Seen in H112: with the block for the scarce week the rounds of steps 81, 101, 121 take 140, 144, 209 (E68) and 171, 162, 210 iterations (big) in the mean of 41, though the first rounds from the centre of step 41 took 98 to 122. The next window, left out, has a rise of 0.87 to 0.90. *But* step 1, where no window stood out, had means of 199 and 166 too, and in big the last quarter of its rounds took twice the first (215 against 109). So the growth within a step comes first as a suspect, a second window after it.
+
+**Test:** centre of step 121 (either start). (a) First three rounds with `least` 1.0, 0.8, 0.6. (b) 35 rounds as in the chain, then the *same* next three rounds with the three values. (c) In a round of (b), `least` 1.0: the 16 slowest directions, as `slow41.jl` writes them.
+*Rule:* `least` goes to 0.8 if that saves at least 15 % of the seconds in (b).
+
+| | prediction | how sure |
+|---|---|---|
+| 1 | (b) takes at least 1.5 times the iterations of (a), all at 1.0 | 75 % |
+| 2 | 0.8 saves less than 10 % of the iterations in (b) | 65 % |
+| 3 | the slowest directions of (c) lie mostly outside both windows, spread over the year | 60 % |
+| 4 | they are again swaps between stores of different blocks | 65 % |
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
