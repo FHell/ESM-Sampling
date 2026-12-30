@@ -1,0 +1,14 @@
+# Campaign H116 (docs/campaigns.md, row H116; docs/system/hpc.md)
+id = "H116"
+commit = "PIN"
+created = "2026-12-30T23:45:00+01:00"
+code = "/p/projects/coen/esm/campaigns/H115/code"   # H115's checkout, free now, moved to this commit
+runs = "/p/tmp/hellmann/esm/runs/H116"
+archive = "/p/projects/coen/esm/archive/H116"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do rounds in every 50th step, 20 of them used, leave the law of the capacities alone at hourly steps? (E102, X75)"
+design = "H115's arm N (40 nodes hourly, four starts and seeds) with hold=50 and 9 + 20 rounds after the first 30 steps; 1 500 steps; reference: H115's, rounds in every step."
+rules = "Fixed 2026-12-30, 21:45, by the theory session before any run (theory/NEXT_EXPERIMENTS.md, X75): the points of H115's arm N, steps 201 to 1500, with M 50 in point 5. Passes: the default for runs after H112. Misses: M 20 stays and no third value is tried. H112's count keeps M 20 whatever comes out. A report: check_held_work.jl."
+inputs = "runs/H108/start1, start2, widths; runs/H115/start3, start4, ref"
+analysis = "bash campaigns/H116/judge.sh"
+estimates = "some 50 min on one H100 each."
