@@ -1,5 +1,5 @@
 # X70 (37 par. 37.3): the noise of the exact rounds by weeks, and what the force of a year with means over f steps misses, along recorded capacities.
-#   julia --project=. -t 32 theory/scripts/check_coarse.jl DATA.jls RECORD.jls FACTOR ZONES BLOCKS STEPS(a,b,..) COARSE(3,24) ROUNDS
+#   julia --project=. -t 32 theory/scripts/check_coarse.jl DATA.jls RECORD.jls FACTOR ZONES BLOCKS STEPS(a,b,..) COARSE(3,24) ROUNDS [SAVE.jls]
 # Coarse year: demand and availability averaged over f steps, dt f times as long, beta / f, r f: the slack of the whole year, the capacities' temperature and the price sums stay the same. Its start is the mean of the fine centre, strictly inside because every limit is linear.
 # Forces in widths, as check_weeks.jl.
 include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, Printf, Statistics, LinearAlgebra, SparseArrays; const BR = Barrier; BLAS.set_num_threads(1); include(joinpath(@__DIR__, "curve.jl"));
@@ -39,11 +39,12 @@ G1 = [z.G for z in Y1]; along(E) = dot(g1, vec(sum(E; dims=2))); println("\nper 
 for f in COARSE; println("--- $f steps in one: fine minus coarse"); X = [G1[i] .- Gc[f][i] for i in eachindex(STEPS)]; for i in eachindex(STEPS); @printf("step %d: %s; along the stiff direction %.2f\n", STEPS[i], show_(X[i]), along(X[i])); end
     for i in eachindex(STEPS), j in i+1:length(STEPS); E, R = X[j] .- X[i], G1[j] .- G1[i]; @printf("after %d steps (%d to %d): the fine force changes by %s, along %.2f\n   the difference by %s, along %.2f\n", STEPS[j] - STEPS[i], STEPS[i], STEPS[j], show_(R), along(R), show_(E), along(E))
         o = sortperm(vec(sum(abs2, E; dims=1)); rev=true); for m in (3, 5, 10); b = trues(NB); b[o[1:m]] .= false; @printf("   %d weeks always fine (%s): %s, along %.2f\n", m, join(o[1:min(m, 5)], " "), show_(E[:, b]), along(E[:, b])); end; end; flush(stdout); end
+keep = (; caps=q.caps, STEPS, G1, Gc, g1, D, t1=[(z.steps, z.its, z.t) for z in Y1], kap=q.kap[:, STEPS]); SAVE = length(ARGS) > 8 ? ARGS[9] : ""; SAVE == "" || serialize(SAVE, keep)      # read by check_coarse_weeks.jl
 # the rounds, at the last centre
 if ROUNDS > 0
     L, c = M1.L, q.kap[:, STEPS[end]]; at!(M1, c); G = L.G; L.x .= y.x; BR.rows!(L.u, L.V.B, L.x, L.V.n); L.u .+= G.C.pl.a0; L.p .= y.p; L.kap = copy(c); println("\nrounds from the centre, smallest distance $(minimum(L.u))"); BR.to_centre!(L); R = Matrix{Float64}[]; ok = 0
-    t = @elapsed for i in 1:q.set.calm+ROUNDS; BR.step!(G); global ok += G.last.ok; i > q.set.calm || continue; lam = zeros(length(L.u)); lam[G.C.pl.lperm] .= G.cg.e ./ 2; push!(R, blocks(M1, lam, c)); end
-    A = cat(R...; dims=3); Vb = dropdims(var(A; dims=3); dims=3); T_ = dropdims(sum(A; dims=2); dims=2); vt = vec(var(T_; dims=2)); wk = vec(mean(Vb; dims=1)); w(v) = sum(sqrt, v)^2 / (NB * sum(v)); lag(l) = mean(sum((T_[:, 1:end-l] .- mean(T_; dims=2)) .* (T_[:, 1+l:end] .- mean(T_; dims=2)); dims=2) ./ (size(T_, 2) .* vt))
+    t = @elapsed for i in 1:q.set.calm+ROUNDS; BR.step!(G); global ok += G.last.ok; i > q.set.calm || continue; lam = zeros(length(L.u)); lp = G.C.pl.lperm; for a in eachindex(lam); lam[lp[a]] = G.cg.e[a] / 2; end; push!(R, blocks(M1, lam, c)); end
+    A = cat(R...; dims=3); SAVE == "" || serialize(SAVE, (; keep..., A, centre=y.G)); Vb = dropdims(var(A; dims=3); dims=3); T_ = dropdims(sum(A; dims=2); dims=2); vt = vec(var(T_; dims=2)); wk = vec(mean(Vb; dims=1)); w(v) = sum(sqrt, v)^2 / (NB * sum(v)); lag(l) = mean(sum((T_[:, 1:end-l] .- mean(T_; dims=2)) .* (T_[:, 1+l:end] .- mean(T_; dims=2)); dims=2) ./ (size(T_, 2) .* vt))
     @printf("%d rounds, %.1f s each, accepted %d; variance of the force in one round, mean over capacities: weeks added %.4f, whole %.4f; correlation of neighbours %.2f, two apart %.2f\n", ROUNDS, t / (q.set.calm + ROUNDS), ok, sum(wk), mean(vt), lag(1), lag(2)); o = sortperm(wk; rev=true)
     @printf("w = %.2f; weeks by variance: %s, shares %s; 80 %% in %d weeks\n", w(wk), join(o[1:5], " "), join(round.(wk[o[1:5]] ./ sum(wk); digits=2), " "), findfirst(>=(0.8), cumsum(wk[o]) ./ sum(wk)))
     for k in kinds; v = vec(mean(Vb[car.==k, :]; dims=1)); @printf("  %s: variance %.4f, w %.2f, largest week %.2f of it\n", k, sum(v), w(v), maximum(v) / sum(v)); end; a = vec(var(reshape(sum(g1 .* T_; dims=1), :))); vb = [var([dot(g1, A[:, b, i]) for i in axes(A, 3)]) for b in 1:NB]

@@ -1832,6 +1832,30 @@ Then all 224 products are taken there, widths and stiff direction set anew, $\ep
 | 6 | 24 h fails at $h=5$ | 90 % |
 | 7 | the largest part of $E_{20}$ at 3 h is in the batteries | 65 % |
 
+**Outcome of (b), 15:21** (job 4213975; part (a) stopped on an indexing mistake of the script, no number seen). Error in widths, root mean square over the 217 capacities; in brackets the force along the stiff direction. The three weeks are those of the largest change, *chosen with hindsight*.
+
+| steps | hourly force changes by | 3 h: the difference changes by | same, 3 weeks hourly | 24 h | same, 3 weeks hourly |
+|---|---|---|---|---|---|
+| 1 420 to 1 425 | 2.02 (27.3) | 1.66 (23.9) | **0.037** (−0.07) | 1.86 | 0.25 |
+| 1 420 to 1 440 | 2.40 (28.1) | 1.71 (24.6) | **0.056** (−0.07) | 1.96 | 0.37 |
+| 1 440 to 1 460 | 1.46 (−1.3) | 0.076 (−0.72) | **0.049** (0.06) | 0.43 | 0.39 |
+| 1 420 to 1 460 | 2.23 (26.8) | 1.66 (23.9) | **0.043** (−0.01) | 1.90 | 0.41 |
+
+- *By the rule, the 3-hour year alone fails, with a few weeks hourly it passes.* At step 1 420 gas is short in week 4 and the mean over 3 h hides the peak hour; everywhere else the two years differ by 0.16 to 0.19 and that hardly moves.
+- *Predictions:* 3 wrong (1.66), 4 right to doubt (fails), 5 right (0.056 and 0.049), 6 right, 7 wrong (gas carries it, then solar; batteries third).
+- *Time for a way on the CPU:* hourly 159, 130, 116, 76 s; 3 h 37, 21, 23, 22 s; 24 h 2 s.
+
+**(c) The mixed year, before any number of it.** *What it would be:* a year with hourly steps in a few weeks and longer ones elsewhere (weight of a limit = length of its step), which moves the capacities; every 20 steps the exact hourly rounds measure the difference, as they already measure that of the centre. So the law stays that of the hourly year. *Second job:* steps 1 380, 1 385, 1 400, 1 420, 1 440, 1 460; steps of 2, 3, 4, 6, 12, 24 h; forces kept by days. *The weeks are chosen beforehand:* at the first of the two steps, those where the hourly and the coarse force differ most; none by name.
+*Rule:* over all pairs 20 steps apart the change of the difference is at most 0.1 (root mean square) and at most 0.25 along the sum of every kind (the measure of X65), with at most 5 weeks hourly.
+
+| | prediction | how sure |
+|---|---|---|
+| 8 | 3 h, chosen beforehand: root mean square at most 0.1 in all pairs | 75 % |
+| 9 | 3 h passes the whole rule | 40 % |
+| 10 | 2 h passes the whole rule | 60 % |
+| 11 | 6 h has root mean square at most 0.1 | 30 % |
+| 12 | without any correction the mixed 3 h year is off by at most 0.2 (root mean square) at every step | 65 % |
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
