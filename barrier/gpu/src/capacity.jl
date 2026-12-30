@@ -107,7 +107,7 @@ end
 const GAINS = Ref{Union{Nothing,Vector{Vector{Float64}}}}(nothing)
 """
 From x, s, p to the centre with the weights g by Newton's method on the curves s p = g of the limits (theory/27 §27.13; `curve` of theory/scripts/curve.jl): one solve a step, the full step for x always, no lengths; s and p stay positive with s p = g, u = A x + a0 may lie outside until the end. Not proved to arrive from everywhere.
-It gives up after `most` steps (:steps), if the balance has never been below `worst` after `patience` steps (:balance; 0: no such end), at a number that is not finite (:numbers), and where the set-up fails (:setup) or finds no room for its capped limits (:room): the state is then of no use.
+It gives up after `most` steps (:steps), if the balance has never been below `worst` after `patience` steps (:balance; 0: no such end), at a number that is not finite (:numbers), and where the set-up fails (:setup; also in a kernel, by the root of a negative number) or finds no room for its capped limits (:room): the state is then of no use.
 even: how exact the solves are (`answer!`). guard > 0: where W = sum of g d^2 / (1 + |d|), d = ds / s, what a step takes off the distance from the centre, has risen since the last step, this one is shortened to last W / W, at least guard (27 §27.14).
 early > 0, sums(): the price sums at C.p in units of the widths: it also ends once x is inside, u within a factor of 2 of s, and a full step has changed the sums by less than early (root mean square) and 10 early (a single one); the prices stand long before every limit agrees with its distance.
 settled(length of the step): asked after every step; true ends the way there with why = :open, wherever x is.
@@ -124,7 +124,7 @@ function short_way!(C::Centre; even=0.0, guard=0.0, early=0.0, sums=nothing, set
             early > 0 && d.off <= 5 && (now_ = sums(); last_ !== nothing && a == 1 && d.low > 0 && d.off < 1 && (z = now_ .- last_; sqrt(sum(abs2, z) / length(z)) < early && maximum(abs, z) < 10early) && return out(true, nothing); last_ = now_)
             settled === nothing || !settled(a) || return out(true, :open)
         end
-    catch e; e isa Union{ErrorException,Outgrown,DomainError,PosDefException} || rethrow(); return out(false, e isa Outgrown ? :room : e isa ErrorException && e.msg == LOST ? :numbers : :setup); end
+    catch e; e isa Union{ErrorException,Outgrown,DomainError,PosDefException,CUDA.CUDACore.KernelException} || rethrow(); return out(false, e isa Outgrown ? :room : e isa ErrorException && e.msg == LOST ? :numbers : :setup); end
     return out(false, :steps)
 end
 "the distances a way starts with: those of the last centre, of an unfinished one what its prices say"
