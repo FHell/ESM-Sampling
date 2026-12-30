@@ -1646,6 +1646,20 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 
 **Order:** (a) at once; (b) as soon as a card is free beside H102 and H107; the long run only after H107 is judged, as it takes over its settings.
 
+**Outcome of (a) (H108, judged 12:09, 40 nodes hourly, two far starts × 1 500 steps): it mixes by the points of X53; one point of this run's own rule is missed by the letter.**
+| point | limit | start E68 | start big |
+|---|---|---|---|
+| 90 % quantile of the times of $\log\kappa$, steps | 37 | 27.0 | 31.0 |
+| capacities between the starts beyond 3 errors | 3 % | 1.4 %, largest 4.6 | |
+| sums of the kinds between the starts | 4 errors | at most 2.2 (gas, batteries) | |
+| squared velocity, mean; largest single | 1.15; 3 | 1.005; 1.6 | 0.997; 1.6 |
+| shift of the sums by the errors of the prices | 0.25 spreads | 0.07 with rounds, 0.17 without (gas) | |
+| **squared velocity along the kinds' sums (6 b)** | **1.10** | **gas 1.20, batteries 1.12**, others up to 1.06 | |
+
+*What the last line is worth* (`scripts/check_sum_heat.py`): the errors by blocks are ±0.14 for gas, ±0.16 for batteries, 0.09 to 0.15 for the others, and the residuals of the steps with rounds let expect 1.045 for gas and at most 1.007 for the rest. So 2 600 steps cannot tell 1.10 from 1.00; I should have seen that when I agreed to the limit. The point stays missed; it is no evidence of heat, and none against it. The held correction (X63) would take away what the coin adds.
+*Slowest:* gas, 33 and 36 steps at its 90 % quantile; the time of the gas sum, 157 steps in one start, is hardly measured.
+*Predictions:* mixes: right by the points of X53, wrong by the letter; quantile 21 (16 to 30): 27 and 31, too low; no run away: right; 4 to 8 s a step: wrong, 1.9 and 1.5 s.
+
 *First number of (b), 12:02:* the first 64 products at full size differ from a symmetric matrix by 1.2e-4 (limit to go on 0.01); 7.0 s a solve at $10^{-5}$, 188 iterations in the median, all 224 solves under half an hour of the card. So the widths can be taken again after the arrival.
 
 ### X63. Hold the measured correction in place of the coin's kick
@@ -1670,7 +1684,7 @@ More rounds are used where they are rarer because their noise is now held for $M
 
 **Rule.** Reference: H105, rounds in every step with 20 thrown away, same seeds, after step 200. An arm passes if
 1. the sum of every kind differs from the reference by at most **0.10 spreads**, mean of the two seeds. (A shift common to all units grows with the root of their number: 0.10 here is 0.26 on the full grid, X58's limit.) If the two seeds differ by more than 0.10 from each other in a kind, that kind is not decided and gets two more seeds, reference included;
-2. the squared velocity along the sum of each kind is 0.90 to 1.10 times the reference's, and that of single capacities, mean over all, at most 0.01 above it;
+2. the squared velocity of single capacities, mean over all, is at most 0.01 above the reference's; along the sum of each kind, mean of the two seeds, it is not above 1.10 by more than two of its errors by blocks (`check_sum_heat.py`). *Changed 12:15, before any run:* first it was 0.90 to 1.10 times the reference's along every sum. In H104 the ratio of single pairs scatters from 0.93 to 1.28, so that would have been a coin toss; the mean over single capacities is known to 0.005;
 3. in the side checks the shift of every kind's sum is at most 0.25 spreads, over all steps without rounds, and for the older half of the ages alone;
 4. the 90 % quantile of the times of $\log\kappa$ is at most 1.15 times the reference's;
 5. $M$ was not halved.
