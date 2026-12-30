@@ -134,7 +134,7 @@ So the two branches are exact opposites: *the cautious one pays for stopping sho
 |---|---|---|---|---|
 | 40 nodes daily, 6 ways | 5.2, 46 | same count, sums stand a step earlier | 6.2, 62 | 5.7, 51 |
 | 256 nodes daily, 6 ways | 10.8, 244 | 7 to 14 where it takes 7 to 14 | 12.2, 253 | 11.7, 240 |
-| 40 nodes hourly, 5 ways | 9 to 16 | 9 to 16 | – | – |
+| 40 nodes hourly, 5 ways | 8 to 16 | 8 to 16 | – | – |
 | 1 730 nodes daily, 3 ways | 16, 30, 26 | 17, 29, 26 | – | – |
 
 So the small capacities are not what holds the way up (Lemma 125 is right but beside the point), and a limit thrown too far is a sign, not the cause: where it is brought back at once, others are thrown.
@@ -142,8 +142,36 @@ So the small capacities are not what holds the way up (Lemma 125 is right but be
 ## 34.9 The few hours that hold the way up get steps of their own
 **Seen** (`check_hard_way.jl`, 256 nodes daily, way 1102, 14 steps): from the 4th to the 9th step **one of the 365 time steps holds 90 % of $V$**, eight hold 99 %. On day 44 scarcity ends in one region: shedding at the start, none at the end, a price of 2 700 there and 18 here, and which stores and lines are at their limits changes with it. All other days are done after four steps and wait. The price sums wait as well: they are off by 6 widths for three gas units of that region until day 44 is right.
 
+**It is so in every hard way looked at, and at finer steps more so** (12:27, six ways; the time steps that hold 90 and 99 % of $V$, from the 5th step to where $V$ falls below 1):
+| | Newton steps | 90 % of $V$ in | 99 % of $V$ in | which |
+|---|---|---|---|---|
+| 256 nodes daily (1102; 702 has fewer hard steps) | 14 | 1 to 22 of 365 | 8 to 93 | day 44, 45 |
+| 40 nodes **hourly** (1496, 1420) | 23, 24 | 22 to 43 of **8 760** | **46 to 103** | hours 535 to 594 |
+| 1 730 nodes daily (500, 810) | 16, 23 | 1 to 8 (54 at the end) of 365 | 3 to 104 (195 at the end) | days 23, 24, 25 |
+
+At hourly steps the whole year waits for *one spell of some 60 hours* in January (scarce, as shedding and high prices are among its worst limits; the weather itself I have not looked at); on the full grid for the same days. There the prices jump between a few and some thousand EUR/MWh with a small change of the capacities, and with them which lines and stores are at their limits.
+
 A full step costs the same for every time step, needed or not. **So give the hard ones steps of their own:** after a full step take $W_t$, the part of $\hat V$ (§27.14) in time step $t$, which the step has computed anyway. If at most 3 % of the time steps hold 60 % of it, bring these and one neighbour on either side to their own centre, all other coordinates held: the same method, the same theorem (Theorem 123 holds for any part of the coordinates, with the rest as constants), a system of a few time steps in place of 8 760. Then the next full step. The answer is the same centre; only the way to it changes. No unit type, no place named. (Solving the hardest part of a nonlinear system first is known for flow problems as nonlinear elimination; for centres of linear programmes I have not seen it.)
 
 *First look, 40 nodes daily, two ways* (`check_days.jl`, seen before the predictions below): 8 and 6 full steps fall to 5 and 5, with steps of their own worth 0.02 to 0.07 of a full one.
 
 *Predictions (12:25, before the larger systems):* way 1102 from 14 to at most 8 full steps (65 %); six ways at 256 nodes to at most 0.7 of today's count (60 %); 1 730 nodes daily, three ways, to at most 0.65 (55 %), with own steps worth at most one full step a way (60 %); 40 nodes hourly to at most 0.8 (50 %).
+
+**Outcome: not in this form** (12:31; stopped after the first ways, `check_days.jl`). An easy way at 256 nodes (701) goes from 7 to 25 full steps with one neighbour on either side, to 13 with three. With everything else held too early, a scarce day has to make do with the energy its stores happen to have; its prices go wrong and the full step has to undo them. My predictions were for the hard ways, which were not reached; I do not follow it up, as §34.10 uses the same fact without this danger.
+
+## 34.10 Renew the helper matrices only where the matrix has changed
+**The idea.** Keep every step of `curve` as it is: all coordinates, the equations of now, the same end. What makes a step dear on the full grid at hourly steps is not the solve but its *preparation*: the helper matrices of the solver (factors per time step, block and coarse energies), 3.5 s against 0.044 s an iteration. They only have to be *near* the matrix; the conjugate gradients take care of the rest. If all but some 60 hours hardly change from step to step, theirs can stay, and be carried over from the last way as well.
+
+**Rule.** Let $D_j=\sum_ah_aA_{aj}^2$ be the diagonal of the matrix with the weights $h_a=p_a/s_a$ of now, $D_j^{old}$ that of the weights the helpers were made with. A time step is renewed when $|\log(D_j/D_j^{old})|>\log R$ at one of its coordinates. The helpers are then exact for a matrix of mixed weights, symmetric and positive like any other, so the solves stay what they are. One number $R$, no unit type, no size.
+*Why the diagonal:* a limit whose weight changes a lot but that weighs little beside the others of its coordinates does not matter, and is not seen. *Weak point:* a slow direction (the level of a store shifted as a whole) hangs on small weights that the diagonal hides.
+*Why it was given up before:* with whole sets of old helpers the weights change too much in a step (27 §27.13, review 21 P1). They do, in a few hours.
+
+*First look, 40 nodes daily, two ways* (`check_partial.jl`, seen before the predictions; the first ways' helpers are those of the last centre):
+| | steps | iterations | set-ups, in full ones |
+|---|---|---|---|
+| all renewed in every step | 7.0 | 68 | 7.0 |
+| $R=1.5$ | 7.0 | 68 | 1.03 |
+| $R=3$ | 7.0 | 74 | **0.02** |
+| $R=10$ | 7.0 | 84 | 0.01 |
+
+*Predictions for $R=3$ (12:31, before the larger systems):* the number of steps stays within 1 of today's in at least four ways of five (75 %). 256 nodes daily, six ways: set-ups worth at most 1.5 full ones a way in place of 11 (70 %), iterations at most 1.3 times (65 %). 40 nodes hourly: at most 1 in place of about 20 (70 %), iterations at most 1.4 times (60 %). 1 730 nodes daily: at most 3 in place of 24 (65 %), iterations at most 1.4 times (60 %).
