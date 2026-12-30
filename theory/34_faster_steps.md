@@ -198,6 +198,19 @@ A full step costs the same for every time step, needed or not. **So give the har
 
 *Predictions:* steps within 1 in four ways of five: wrong (8 of 12). 256 daily: both right. 1 730 daily: both right (iterations 1.07, 1.06, 1.28 times). 40 hourly: set-ups right, iterations wrong (1.7, 3.4, 2.0 times). **At daily steps it holds at every size, at hourly steps it does not**, for the reason named above as the weak point.
 
+**Outcome in the form the card needs, with a coarse space** (13:21; step factors new in every step, energies of blocks and coarse vectors old; 16 zones, coarse space on both sides of the blocks, which stays symmetric with old energies; steps; iterations; full set-ups):
+| | all renewed | $R=3$ |
+|---|---|---|
+| 256 daily, two pairs of ways | 11.5; 97 and 10.5; 144 | 12.0; 184; 0.31 and 10.5; 216; 0.15 |
+| 1 730 daily, way 500 | 15; 333; 15 | 15; 375; 1.44 |
+| 1 730 daily, way 813 | 29; 929; 29 | 28; 924; 2.70 |
+| **40 hourly**, way 1302 | 10; 242; 10 | **not there in 60 steps**, 5 160 |
+| the same, limits of the stores' levels always new | | not there in 60 steps, 3 215 |
+| 40 hourly, form of the processor, $R=1.5$: ways 1302, 1420 | 10; 245 and 15; 408 | 17; 922 and 24; 1 359 |
+
+**Decision: not built.** On the full grid at daily steps the set-ups would nearly vanish at no cost in iterations, but there a way takes 7 s anyway. At hourly steps, where it is needed, it fails. The limits of the levels are not the reason (they can be renewed for nothing, and it does not help). What is left as the reason: energy that stores pass among each other within a few hours costs almost nothing, a difference of large terms of many hours; there a factor of 3 somewhere in the weights is not a factor of 3 but of a hundred. A bound that would hold needs *every* weight within $R$, and in a step on the full grid every hour has some weight outside.
+*What helps instead* (implementing session, 13:14): fewer coarse vectors for the way than for the rounds. 40 nodes hourly, five ways: 67 vectors 4.7 s, 57 4.3 s, 36 3.8 s, the same Newton steps, prices within 0.005 widths. Full size to come.
+
 ## 34.11 What the held correction must know near zero
 *30 December 2026, 12:54. After X63: every 20th step missed by 0.01 of a spread, in batteries and hydrogen.*
 
