@@ -1,0 +1,6 @@
+#!/bin/bash
+# H114 (E100): H111's arm D (256 nodes daily, M 20, four seeds) with the ways of the steps without rounds ended early (rough=0.02, `stands!`, theory/34 §34.12), and the short way as H107, H109 and H112 use it. One H100 each, some 20 minutes.
+#   sbatch --array=1-4 campaigns/H114/steps.sbatch       from the root of the pinned code; the same line goes on after a preemption
+#SBATCH --partition=gpu --qos=gpupreempt --account=icone --gres=gpu:1 --job-name=h114 --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=60G --time=1:00:00 --exclude=csl14c243 --open-mode=append --output=/p/tmp/hellmann/esm/runs/H114/steps_%a.txt
+set -eo pipefail; R=/p/tmp/hellmann/esm/runs; i=$SLURM_ARRAY_TASK_ID; seed=$(echo 505 606 707 808 | cut -d' ' -f$i); case $seed in 505) S=$R/H104/start1;; 606) S=$R/H104/start3;; *) S=$R/H111/start;; esac; git log --oneline -1 | cat
+exec bash barrier/gpu/run.sh 16 barrier/gpu/scripts/capacity_chain.jl $R/H101/start1/fixed.jls $S/every_$seed.jls 1500 dir=$R/H114/R way=short shortmost=80 shorteta=0.3 shortguard=0.25 shortearly=0.02 patience=0 correctors=4 calm=20 hold=20 relax=10 learned=level check=23 rough=0.02 direction=/p/tmp/hellmann/esm/theory/direction_256_own_w25.jls
