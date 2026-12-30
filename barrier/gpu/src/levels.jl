@@ -189,7 +189,7 @@ end
 function setup!(S::Solver, w; half=S.P.opts.half)
     P = S.P; mk = S.mk; T = P.dims.T; part(() -> factor_steps!(S, w), S, "steps' factors"); part(() -> block_energies!(S, w), S, "energies of the blocks")
     part(S, "chains of the blocks") do; @cuda threads=NL blocks=T lams!(mk.blocks.g, mk.g1, S.lam, P.C.who); factor!(S.blocks, mk.blocks, mk.K1, mk.g1); end
-    coarse_matrix!(S; half); part(() -> factor!(S.coarse, mk.coarse, mk.K1, mk.g1), S, "coarse chain"); part(() -> tables!(S), S, "steps' products"); return S
+    coarse_matrix!(S; half); part(() -> factor!(S.coarse, mk.coarse, mk.K1, mk.g1), S, "coarse chain"); part(() -> window!(S), S, "window"); part(() -> tables!(S), S, "steps' products"); return S
 end
 
 # ---- the solve
@@ -205,7 +205,7 @@ function to_rows!(V, b, slot); @at_level(size(b, 1)); @inbounds V[slot[q], t] = 
 function from_rows!(y, V, slot); @at_level(size(y, 1)); @inbounds y[q, t] = V[slot[q], t]; return; end
 function pad_rows!(V, who); i = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; t = Int(blockIdx().y); @inbounds i <= length(who) && who[i] == 0 && (V[i, t] = 0); return; end
 "y <- the blocks' answer to b"
-function block_answers!(S::Solver, y, b); P = S.P; R = S.blocks; levels_(to_rows!, S, R.V, b, P.C.slot); @cuda threads=NL blocks=(grid(P.dims.nr), P.dims.T) pad_rows!(R.V, P.C.who); levels_(from_rows!, S, y, solve!(R), P.C.slot); end
+function block_answers!(S::Solver, y, b); P = S.P; R = S.blocks; levels_(to_rows!, S, R.V, b, P.C.slot); @cuda threads=NL blocks=(grid(P.dims.nr), P.dims.T) pad_rows!(R.V, P.C.who); levels_(from_rows!, S, y, solve!(R), P.C.slot); window_answer!(S, y, b); end
 "Sv <- S v with h = F_t (v_t - v_(t+1)) made"
 function apply_S!(Sv, v, h, lam); @at_level(size(v, 1)); @inbounds Sv[q, t] = muladd(lam[q, t], v[q, t], h[q, t] - h[q, before(t, size(v, 2))]); return; end
 "right-hand side of the coarse chain: Z'(b - Sy), Sy = nothing: Z'b. The sums in double precision"
