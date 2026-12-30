@@ -1,0 +1,8 @@
+#!/bin/bash
+#SBATCH --partition=gpu --qos=gpupreempt --account=icone --gres=gpu:1 --job-name=h112-test --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=80G --time=0:40:00 --exclude=csl14c243 --output=/p/tmp/hellmann/esm/runs/H112/early/window_chain_%j.txt
+# The option window= of capacity_chain.jl at 40 nodes hourly (settings of unfinished_test.sbatch, 12 steps): goes on from step 6 of a run without it; the forces of both stay together but for the tolerance of the solves
+set -eo pipefail; R=/p/tmp/hellmann/esm/runs; D=$R/H112/early; S=$R/H108/start1; git log --oneline -1 | cat; rm -rf $D/{wa,wb}
+A="cgmost=1200 correctors=4 most=200 way=short shortmost=80 shorteta=0.3 shortguard=0.25 shortearly=0.02 patience=0 calm=25 relax=8 shorten=10 hold=5 always=1 checkrounds=80 check=0 wall=0.25 labels=16 learned=slope rough=0.02 direction=$R/H108/widths/direction.jls"
+c() { d=$1; n=$2; shift 2; bash barrier/gpu/run.sh 16 barrier/gpu/scripts/capacity_chain.jl $S/fixed.jls $S/K_E68.jls $n dir=$D/$d $A "$@"; }
+c wa 6; cp -r $D/wa $D/wb; c wa 12; c wb 12 window=96
+bash $R/perf/j.sh 2 -e 'using Serialization, Statistics; a, b = deserialize.(ARGS); D = a.widths[end][2]; for s in 6:12; j = s + 1; println("step $s: forces apart, in widths, root mean square ", sqrt(mean(abs2, D .* (a.force[:, j] .- b.force[:, j]))), "; capacities apart, relative ", maximum(abs, a.kap[:, j] ./ b.kap[:, j] .- 1), "; rounds with the window ", [length(z.rises) for z in b.gpu.parts[s].window], "; accepted ", sum(a.ok[:, j]), " ", sum(b.ok[:, j]), "; iterations ", sum(a.its[:, j]), " ", sum(b.its[:, j])); end' $D/wa/K_E68.jls $D/wb/K_E68.jls
