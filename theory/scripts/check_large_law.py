@@ -1,24 +1,43 @@
 """27 par. 27.14 (X53): widths, stiff directions, their number m and the step length for the full grid, from the curvature at a centre alone (8 688 capacities: too many for check_few_solves.py, the same recipe).
   check_large_law.py CENTRE.bin.inverse NET.f64 OUT.f64 [r=3.11e-4] [beta=5.08e-3] [wide=25] [m=1,3,6,12] [eps=.1,.15] [few=64+160] [with=LAW.f64] [use=LAW.f64] [keep=24] [chains=48] [names: CENTRE.bin.inverse.txt]
 NET: check_centre_prices.jl of the same centre, or `bounds`: from the own bounds, for a centre of the capacity solver (form with burning). OUT: for make_direction.jl. 1. eigenvalues with diagonal 1. 2. The model law is learned: shared part P (off the diagonal as it is, the largest correlation left on the diagonal), the rest local as 1/kappa^2.
-few: only so many columns are used, H times random signs, as in check_few_solves.py; with: a law file to compare the widths with. use: after the learning, step 3 runs in this law with the widths and directions of that file (OUT keeps the learned ones).
+few: only so many columns are used, H times random signs, as in check_few_solves.py.
+In stages, when only products H v can be had (barrier/gpu/scripts/curvature.jl rhs=; X62 b). CENTRE is then a HEAD, a part file with any number of columns, none is enough (Int64 k, Int64 m, own, c, lo, hi, cost; names in HEAD.txt); r, beta, few, seed the same in all three:
+  check_large_law.py HEAD NET OUT few=64+160 ask=V1 …              writes the 64 vectors and stops        -> curvature.jl DATA Y1 part=i/q rhs=V1
+  check_large_law.py HEAD NET OUT few=64+160 got=Y1 ask=V2 …       reads Y1.part*of*, writes the 160      -> curvature.jl DATA Y2 part=i/q rhs=V2
+  check_large_law.py HEAD NET OUT few=64+160 got=Y1,Y2 …           learns the law and goes on as ever
+  HEAD from prepare_curvature.jl's file: julia -e 'using Serialization; d = deserialize(ARGS[1]); open(io -> write(io, Int64(length(d.c)), Int64(0), d.own, d.c, d.lo, d.hi, d.cost), ARGS[2], "w"); open(io -> foreach(x -> println(io, x), d.names), ARGS[2] * ".txt", "w")' DATA.jls HEAD
+Products of other vectors than those asked for are noticed: the signs times the products are then not symmetric (7 at 40 nodes hourly; errors of 1e-3 in the products give 4e-3 and change the law by 1 to 2 %). Checked there: from products the same law as from the matrix, 5e-10; the widths after the chains differ by 6 % at most, round-off grown in the chains, other signs by up to 1.9 times.
+with: a law file to compare the widths with. use: after the learning, step 3 runs in this law with the widths and directions of that file (OUT keeps the learned ones).
 3. The step of 27 par. 27.9, 27.10 with m directions and length eps in that law, 120 units of time: squared velocity and times. 256 nodes: a minute; full grid: 32 cores, 15 minutes."""
-import sys, time
+import sys, time, glob, re
 import numpy as np
 from scipy.linalg import eigh
 opt = dict(a.split('=') for a in sys.argv if '=' in a); cen, netf, out = [a for a in sys.argv[1:] if '=' not in a]; g = lambda n, d: float(opt.get(n, d)); r, beta, wide, keep, nc = g('r', 3.11e-4), g('beta', 5.08e-3), g('wide', 25), int(g('keep', 24)), int(g('chains', 48)); t0 = time.time(); say = lambda *a: print(*a, f"[{time.time()-t0:.0f} s]", flush=True)
-f = open(cen, 'rb'); k, most = np.fromfile(f, np.int64, 2); assert k == most; N = np.fromfile(f, float, k*k).reshape(k, k); own, c0, lo, hi, cost = [np.fromfile(f, float, k) for _ in range(5)]; car = np.array([l.split()[0] for l in open(cen+'.txt')])
-H = np.linalg.inv((N+N.T)/2); del N; H = (H+H.T)/2; H[np.diag_indices(k)] -= own; dH = np.diag(H).copy(); say(f"{k} capacities; smallest diagonal without the own bounds {dH.min():.2e}, as a share of the whole {np.min(dH/(dH+own)):.1e}, below a half {int((dH < own).sum())}, not positive {int((dH <= 0).sum())}")
-dH = np.maximum(dH, 1e-6*own); w = 1/(r*beta*cost); net = np.concatenate([1/c0-1/(hi-c0), c0]) if netf == 'bounds' else np.fromfile(netf); assert abs(net[k:]/c0-1).max() < 1e-6, 'net at other capacities'; net = net[:k]
-q = 1/np.sqrt(dH); R = H*q[:,None]*q[None]; R[np.diag_indices(k)] = 1; e = np.linalg.eigvalsh(R)[::-1]; say('eigenvalues, diagonal 1: number 1, 2, 3, 5, 10, 20, 50, 100, 200:', e[[0, 1, 2, 4, 9, 19, 49, 99, 199]].round(1), 'smallest', e[-1].round(4), '; above 2, 4, 10:', [int((e > x).sum()) for x in (2, 4, 10)])
+staged = 'ask' in opt or 'got' in opt; assert not staged or 'few' in opt, 'stages need few='; f = open(cen, 'rb'); k, most = np.fromfile(f, np.int64, 2); assert staged or k == most; N = None if staged else np.fromfile(f, float, k*k).reshape(k, k); own, c0, lo, hi, cost = [np.fromfile(f, float, k) for _ in range(5)]; f.close(); car = np.array([l.split()[0] for l in open(cen+'.txt')])
+if not staged: H = np.linalg.inv((N+N.T)/2); del N; H = (H+H.T)/2; H[np.diag_indices(k)] -= own; dH = np.diag(H).copy(); say(f"{k} capacities; smallest diagonal without the own bounds {dH.min():.2e}, as a share of the whole {np.min(dH/(dH+own)):.1e}, below a half {int((dH < own).sum())}, not positive {int((dH <= 0).sum())}")
+w = 1/(r*beta*cost); net = np.concatenate([1/c0-1/(hi-c0), c0]) if netf == 'bounds' else np.fromfile(netf); assert abs(net[k:]/c0-1).max() < 1e-6, 'net at other capacities'; net = net[:k]
+if not staged: dH = np.maximum(dH, 1e-6*own); q = 1/np.sqrt(dH); R = H*q[:,None]*q[None]; R[np.diag_indices(k)] = 1; e = np.linalg.eigvalsh(R)[::-1]; say('eigenvalues, diagonal 1: number 1, 2, 3, 5, 10, 20, 50, 100, 200:', e[[0, 1, 2, 4, 9, 19, 49, 99, 199]].round(1), 'smallest', e[-1].round(4), '; above 2, 4, 10:', [int((e > x).sum()) for x in (2, 4, 10)])
 rng = np.random.default_rng(int(g('seed', 1)))
-def nystroem(s, m):
-    Om = rng.choice([-1., 1.], (k, m)); Y = s[:,None]*(H@(s[:,None]*Om)); G = Om.T@Y; e, V = np.linalg.eigh((G+G.T)/2); Gi = (V/np.maximum(e, 1e-10*e[-1]))@V.T; low = np.einsum('ij,ij->i', Y@Gi, Y); d = np.zeros(k)
+def times(V, turn):
+    "H V without the own bounds: from the matrix, from the products of this turn, or asked for"
+    if not staged: return H@V
+    got = opt['got'].split(',') if 'got' in opt else []; m = V.shape[1]
+    if turn >= len(got): open(opt['ask'], 'wb').write(np.array([k, m], np.int64).tobytes()+V.T.tobytes()); say(f"{opt['ask']}: {m} vectors, products wanted"); sys.exit(0)
+    parts = [(int(a), int(b), x) for x in glob.glob(glob.escape(got[turn])+'.part*of*') for a, b in re.findall(r'\.part(\d+)of(\d+)$', x)]; q = {b for _, b, _ in parts}; assert len(q) == 1 and len(parts) == max(q), f'{got[turn]}: parts missing or of two divisions'; Y = np.full((k, m), np.nan)
+    for a, b, x in parts:
+        with open(x, 'rb') as f: k1, l = np.fromfile(f, np.int64, 2); assert k1 == k and l == len(range(a-1, m, b)), f'{x}: {l} columns of {k1}'; five = np.fromfile(f, float, 5*k).reshape(5, k); assert np.allclose(five[[0, 1, 4]], [own, c0, cost], rtol=1e-6), f'{x}: of another centre'; Y[:,a-1::b] = np.fromfile(f, float, k*l).reshape(l, k).T
+    assert np.isfinite(Y).all(); return Y-own[:,None]*V
+def nystroem(s, m, turn):
+    Om = rng.choice([-1., 1.], (k, m)); Y = s[:,None]*times(s[:,None]*Om, turn); G = Om.T@Y
+    if staged: g_ = np.sqrt(np.abs(np.diag(G))); a = (np.abs(G-G.T)/g_/g_[:,None]).max(); say(f"products {turn+1}: asymmetry of signs times products {a:.1e}"); assert a < .3, 'products of other vectors, or solved too loosely'
+    e, V = np.linalg.eigh((G+G.T)/2); Gi = (V/np.maximum(e, 1e-10*e[-1]))@V.T; low = np.einsum('ij,ij->i', Y@Gi, Y); d = np.zeros(k)
     for j in range(m): b = Y@Gi[:,j]; d += low-b**2/Gi[j,j]+(Y[:,j]-(Y@(Gi@(Y.T@Om[:,j]))-b*(b@Om[:,j])/Gi[j,j]))*Om[:,j]
     return d/m, Y, Gi
 if 'few' in opt:
-    m1, m2 = map(int, opt['few'].split('+')); s = c0+w; s2 = s/np.sqrt(np.maximum(nystroem(s, m1)[0], 1e-2/r)); d, Y, Gi = nystroem(s2, m2); d = np.maximum(d/s2**2, 1e-2/r/s**2); e, V = np.linalg.eigh(Gi); F = Y@(V*np.sqrt(np.maximum(e, 0)))/s2[:,None]; low = (F*F).sum(1)
-    x = np.log(d/dH); say(f"{m1} + {m2} columns: diagonal within 1.5 of the true one {100*(abs(x) < np.log(1.5)).mean():.0f} %, within 2 {100*(abs(x) < np.log(2)).mean():.0f} %"); H = F@F.T; R = H/np.sqrt(d)[:,None]/np.sqrt(d)[None]; R[np.diag_indices(k)] = 0; dH = np.maximum(d, np.maximum(np.minimum(R.max(1), 1)*d, low)); p_few = np.maximum(np.minimum(R.max(1), 1)*d, low)
+    m1, m2 = map(int, opt['few'].split('+')); s = c0+w; s2 = s/np.sqrt(np.maximum(nystroem(s, m1, 0)[0], 1e-2/r)); d, Y, Gi = nystroem(s2, m2, 1); d = np.maximum(d/s2**2, 1e-2/r/s**2); e, V = np.linalg.eigh(Gi); F = Y@(V*np.sqrt(np.maximum(e, 0)))/s2[:,None]; low = (F*F).sum(1)
+    if not staged: x = np.log(d/dH); say(f"{m1} + {m2} columns: diagonal within 1.5 of the true one {100*(abs(x) < np.log(1.5)).mean():.0f} %, within 2 {100*(abs(x) < np.log(2)).mean():.0f} %")
+    H = F@F.T; R = H/np.sqrt(d)[:,None]/np.sqrt(d)[None]; R[np.diag_indices(k)] = 0; dH = np.maximum(d, np.maximum(np.minimum(R.max(1), 1)*d, low)); p_few = np.maximum(np.minimum(R.max(1), 1)*d, low)
 R[np.diag_indices(k)] = 0; p = p_few if 'few' in opt else np.clip(R.max(1), 0, 1)*dH; del R; P = H; P[np.diag_indices(k)] = p; nu = (dH-p)*c0**2; P = P.astype(np.float32)
 kap = lambda z: w*np.logaddexp(0, z/w); inv = lambda c: w*(c/w+np.log(-np.expm1(-c/w))); zhi = inv(np.minimum(hi, 1e9)); lcar = np.unique(car)
 def force(z): c = np.maximum(kap(z), 1e-12); g_ = -np.expm1(-c/w); return g_*(-r*(((c-c0).astype(np.float32)@P).astype(float)-nu*(1/c-1/c0))-r*net)+(1-g_)/w

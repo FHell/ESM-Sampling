@@ -1638,6 +1638,12 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 
 **(b) The full grid hourly, timed, no verdict on mixing.** From the last state of H100's start A: 224 solves for the widths, then 20 capacity steps at $\epsilon=0.1$, the first with rounds. *Reported:* peak memory, seconds of a way and of a step with and without rounds, set-ups and iterations of each way, ways given up. *Rule:* the long run is planned if the peak stays below 75 of the card's 80 GB and the mean step, at share 1/5, below 300 s (then 1 500 steps take at most 5.2 days, within the week a job may ask for). If the memory fails: the way's work arrays first, before anything about the algorithm. *Predictions:* memory holds (65 %; the rounds alone take 54 GB); a way 45 to 110 s (60 %); mean step 150 to 230 s (60 %: some 30 to 38 rounds of 17.6 s in every fifth step are 105 to 135 s of it); at most 2 of 20 ways given up (75 %).
 
+*Changes before any data, 30 December, 05:15, with the implementing session (campaign H108 for (a)):*
+- (b) starts at the hourly centre (H91), not at the last state of H100: a capacity step begins at a centre and draws the scores anew.
+- Point 6 for (a) in the form agreed for runs after H107: sums shifted by at most 0.25 spreads in steps with rounds, at most 10 % heat along each kind's sum in steps without.
+- *The step in the law of the hourly matrix:* with the $r$ and $\beta$ of H108 (1.0353e-5, 3.8112e-3) $\epsilon=0.12$ stands (17 steps, squared velocity at most 1.06) and 0.15 runs away; stiffest frequency 35. X59 had 46 and a run away at 0.12, with other $r$ and $\beta$; why they differ is not looked into. 0.1 stays (21 steps).
+- (b)'s widths come from 64 + 160 products $Hv$, in stages (`scripts/check_large_law.py`, `ask=`, `got=`). At 40 nodes hourly products give the law of the matrix to 5e-10; errors of 1e-3 in them change it by 1 to 2 %.
+
 **Order:** (a) at once; (b) as soon as a card is free beside H102 and H107; the long run only after H107 is judged, as it takes over its settings.
 
 ## 4. Order
