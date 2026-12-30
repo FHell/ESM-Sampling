@@ -294,7 +294,7 @@ The seasonal curve of hydro is flatter (3.3 to 19.7 TWh under A, 6.8 to 17.4 wit
 **Decision.** The weekly solver and law B are dropped as ways to a faster sampler. What stays of this chapter: the price of a cut and what a week earns (§36.2, §36.3), the year with steps of different length (§36.10, X71), the block for scarce hours (§36.11, in use), and law B as a *model* of limited foresight (37 §37.1, parked): there its extra cost of 0.8 bn EUR is a result, not an error.
 
 ## 36.13 Short windows from the slow directions
-*30 December 2026, 19:19. Observed on one round of the full grid at hourly steps (start E68, step 121, after 35 rounds; X73). The remedy is untested; X74.*
+*30 December 2026, 19:19. Observed on one round of the full grid at hourly steps (start E68, step 121, after 35 rounds; X73). The remedy was tested and dropped: the windows do not last (end of the section; X74).*
 
 Within a step the rounds get dearer: 114 iterations in the first from the centre, 235 in the 36th, with the block of §36.11 in use. The 16 slowest directions of that round:
 
@@ -326,3 +326,4 @@ The 64 windows need as many grid solves as 0.6 iterations and hardly any memory.
 *Finding them* costs one more solve: conjugate gradients run twice from the same start give the slow vectors in the second pass, nine numbers per store and hour (1.2 GB in single precision) in place of all steps of the solve.
 *What it is worth:* 100 iterations are 4.5 s of the 15 s of a late round; over a chain with rounds in every 20th step 5 to 9 s of 51 s a step. Useful, not decisive. No unit type is named.
 
+**Outcome (30 December, 20:52, X74): they do not last.** Where the list was made it does what it should: 134 iterations for 221. Eighty steps later nothing is left. Within one step a list from round 5 saves 30 % in rounds 1 to 3 and 8 % after round 35. So the place of the slow directions is not a property of the hours and stores alone, it moves with the weights drawn in the rounds. That the same stores come back in several directions of *one* round says nothing about the next. A new list in every fifth round costs a solve each time, a fifth of all iterations; if every round then saved as much as the one the list was made from (39 %), 19 % would be left. That is the best case, not tested, and below what was asked. Dropped.
