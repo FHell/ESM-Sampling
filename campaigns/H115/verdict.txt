@@ -1,0 +1,79 @@
+== arm N, seeds 30301 40402 50505 60606
+   onwind   1. sum less the reference, spreads: -0.011 +- 0.005 (-0.008 -0.006 -0.026 -0.005; fresh two -0.015) holds | 2. squared velocity along the sum 1.00 +- 0.06, reference 1.00, difference +0.002 +- 0.008 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.002, scatter 0.071 (rounds 0.071, mixed year 0.000)
+   solar    1. sum less the reference, spreads: -0.016 +- 0.004 (-0.018 -0.008 -0.012 -0.027; fresh two -0.020) holds | 2. squared velocity along the sum 0.98 +- 0.07, reference 0.99, difference -0.011 +- 0.018 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.008, scatter 0.135 (rounds 0.135, mixed year 0.000)
+   offwind  1. sum less the reference, spreads: +0.016 +- 0.014 (-0.002 -0.011 +0.046 +0.033; fresh two +0.039) holds | 2. squared velocity along the sum 1.03 +- 0.07, reference 1.00, difference +0.032 +- 0.008 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.001, scatter 0.027 (rounds 0.027, mixed year 0.000)
+   gas      1. sum less the reference, spreads: +0.003 +- 0.005 (-0.005 +0.012 +0.010 -0.004; fresh two +0.003) holds | 2. squared velocity along the sum 1.18 +- 0.11, reference 1.17, difference +0.014 +- 0.008 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean -0.012, scatter 0.343 (rounds 0.343, mixed year 0.000)
+   battery  1. sum less the reference, spreads: -0.024 +- 0.007 (-0.034 -0.006 -0.019 -0.037; fresh two -0.028) holds | 2. squared velocity along the sum 1.02 +- 0.09, reference 1.04, difference -0.026 +- 0.017 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean -0.020, scatter 0.102 (rounds 0.102, mixed year 0.000)
+   H2       1. sum less the reference, spreads: -0.010 +- 0.002 (-0.010 -0.008 -0.015 -0.005; fresh two -0.010) holds | 2. squared velocity along the sum 1.01 +- 0.08, reference 1.01, difference -0.000 +- 0.005 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.005, scatter 0.032 (rounds 0.032, mixed year 0.000)
+   point 1 holds | 2 sums hold, single capacities -0.0022 (at most +0.01) holds | 3 by its side checks below | 4 time 30.3, 1.00 of the reference (1.15) holds | 5 M at the end 20 20 20 20, capacities beyond 1/4: 0.00 % 0.00 % 0.00 % 0.00 % holds
+   seconds of a step without rounds 0.72, with rounds 4.75; ways that fell back 0 0 0 0
+== arm X, seeds 30301 40402 50505 60606
+   onwind   1. sum less the reference, spreads: +0.004 +- 0.005 (+0.000 +0.009 -0.007 +0.014; fresh two +0.004) holds | 2. squared velocity along the sum 1.01 +- 0.07, reference 1.00, difference +0.018 +- 0.014 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean -0.001, scatter 0.099 (rounds 0.061, mixed year 0.088)
+            3. (b) heat put into the sum by the held difference +0.0129 +- 0.0044 by runs (+0.0152 -0.0001 +0.0173 +0.0193; limit 0.05) holds; rounds' part -0.0015 | report, delta +0.0243 +- 0.0083, rounds' part +0.0003; single capacities +0.0005, rounds -0.0023
+   solar    1. sum less the reference, spreads: +0.035 +- 0.004 (+0.043 +0.026 +0.032 +0.039; fresh two +0.036) holds | 2. squared velocity along the sum 0.98 +- 0.07, reference 0.99, difference -0.011 +- 0.015 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.001, scatter 0.165 (rounds 0.092, mixed year 0.114)
+            3. (b) heat put into the sum by the held difference +0.0196 +- 0.0084 by runs (+0.0418 +0.0009 +0.0178 +0.0178; limit 0.05) holds; rounds' part +0.0176 | report, delta +0.0706 +- 0.0192, rounds' part +0.0612; single capacities +0.0387, rounds -0.0067
+   offwind  1. sum less the reference, spreads: -0.019 +- 0.007 (-0.029 -0.022 +0.002 -0.026; fresh two -0.012) holds | 2. squared velocity along the sum 1.02 +- 0.07, reference 1.00, difference +0.022 +- 0.009 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean -0.000, scatter 0.037 (rounds 0.026, mixed year 0.030)
+            3. (b) heat put into the sum by the held difference +0.0002 +- 0.0007 by runs (-0.0013 -0.0004 +0.0003 +0.0022; limit 0.05) holds; rounds' part -0.0000 | report, delta -0.0010 +- 0.0024, rounds' part -0.0013; single capacities -0.0040, rounds -0.0015
+   gas      1. sum less the reference, spreads: +0.007 +- 0.004 (-0.005 +0.016 +0.005 +0.010; fresh two +0.007) holds | 2. squared velocity along the sum 1.17 +- 0.11, reference 1.17, difference -0.002 +- 0.013 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean -0.007, scatter 0.425 (rounds 0.426, mixed year 0.039)
+            3. (b) heat put into the sum by the held difference -0.0018 +- 0.0009 by runs (-0.0023 -0.0002 -0.0005 -0.0043; limit 0.05) holds; rounds' part -0.0064 | report, delta -0.0167 +- 0.0051, rounds' part +0.0342; single capacities +0.0005, rounds +0.0014
+   battery  1. sum less the reference, spreads: -0.016 +- 0.009 (-0.008 +0.005 -0.032 -0.031; fresh two -0.031) holds | 2. squared velocity along the sum 1.08 +- 0.09, reference 1.04, difference +0.039 +- 0.022 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean -0.011, scatter 0.172 (rounds 0.106, mixed year 0.154)
+            3. (b) heat put into the sum by the held difference +0.0853 +- 0.0337 by runs (+0.1001 +0.0046 +0.0695 +0.1669; limit 0.05) NOT DECIDED; rounds' part -0.0090 | report, delta +0.1220 +- 0.0126, rounds' part -0.0113; single capacities -0.0154, rounds -0.0039
+   H2       1. sum less the reference, spreads: -0.014 +- 0.002 (-0.012 -0.013 -0.020 -0.012; fresh two -0.016) holds | 2. squared velocity along the sum 1.01 +- 0.08, reference 1.01, difference -0.004 +- 0.006 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.002, scatter 0.039 (rounds 0.033, mixed year 0.025)
+            3. (b) heat put into the sum by the held difference -0.0008 +- 0.0006 by runs (-0.0000 -0.0002 -0.0003 -0.0027; limit 0.05) holds; rounds' part -0.0007 | report, delta -0.0012 +- 0.0008, rounds' part -0.0007; single capacities -0.0013, rounds -0.0006
+   3. (a) heat put into all capacities by the held difference +0.0031 +- 0.0010 (limit 0.01) holds; rounds' part -0.0017; 766 changes, 18 more left out for other weeks
+   point 1 holds | 2 sums hold, single capacities +0.0022 (at most +0.01) holds | 3 MISSED | 4 time 29.8, 0.98 of the reference (1.15) holds | 5 M at the end 20 1 20 20, capacities beyond 1/4: 0.00 % 1.84 % 0.00 % 0.00 % MISSED
+   seconds of a step without rounds 0.31, with rounds 6.20; ways that fell back 3 4 5 6
+   X less N, onwind   +0.015 +- 0.003 spreads
+   X less N, solar    +0.052 +- 0.007 spreads
+   X less N, offwind  -0.035 +- 0.010 spreads
+   X less N, gas      +0.003 +- 0.004 spreads
+   X less N, battery  +0.008 +- 0.008 spreads
+   X less N, H2       -0.005 +- 0.001 spreads
+== point 3 of N by its side checks, steps without rounds (0.25)
+b in % +- error; in brackets the share of the steps spent in the bin
+kind        0.0 to 0.1 w          0.1 to 0.3 w          0.3 to 1.0 w          1.0 to 3.0 w          3.0 to 10.0 w         10.0 to Inf w         shift of the sum in spreads: with b by size, with b constant; error of the latter
+onwind     -4.71 +- 0.94 (2 %)   -1.04 +- 0.11 (3 %)   -0.19 +- 0.02 (10 %)  -0.01 +- 0.01 (18 %)  -0.03 +- 0.01 (25 %)  -0.06 +- 0.01 (42 %)   -0.02  -0.02 +- 0.00
+solar     -241.85 +- 203.47 (1 %) -5.03 +- 0.75 (2 %)   -1.26 +- 0.12 (6 %)    0.11 +- 0.03 (13 %)   0.23 +- 0.02 (30 %)  -0.00 +- 0.02 (49 %)    0.01   0.00 +- 0.00
+offwind    -1.17 +- 0.19 (8 %)   -0.82 +- 0.10 (5 %)   -0.16 +- 0.02 (15 %)   0.04 +- 0.01 (28 %)  -0.01 +- 0.01 (31 %)  -0.11 +- 0.02 (14 %)   -0.02  -0.01 +- 0.00
+gas       -23.92 +- 13.36 (2 %)   0.52 +- 0.54 (5 %)    0.41 +- 0.19 (17 %)   0.29 +- 0.15 (32 %)   0.48 +- 0.18 (36 %)   0.50 +- 0.20 (7 %)     0.07   0.05 +- 0.02
+battery    56.45 +- 9.83 (2 %)    9.87 +- 0.52 (4 %)    3.67 +- 0.13 (14 %)   0.07 +- 0.04 (31 %)  -0.77 +- 0.04 (41 %)   0.08 +- 0.06 (8 %)    -0.03  -0.04 +- 0.00
+H2        -12.83 +- 6.09 (6 %)    2.43 +- 0.25 (12 %)   2.37 +- 0.07 (32 %)  -0.33 +- 0.03 (38 %)  -0.97 +- 0.05 (12 %)   0.30 +- 0.69 (0 %)    -0.01  -0.02 +- 0.00
+/p/tmp/hellmann/esm/runs/H115/X/1/K_E68.jls: 1500 steps, 64 holds, 6 with other weeks
+   short: all +0.0044 +- 0.0005, onwind +0.0152 +- 0.0118, solar +0.0418 +- 0.0114, offwind -0.0013 +- 0.0053, gas -0.0023 +- 0.0012, battery +0.1001 +- 0.0230, H2 -0.0000 +- 0.0015
+   exact: all +0.0048 +- 0.0006, onwind +0.0196 +- 0.0126, solar +0.0418 +- 0.0128, offwind -0.0040 +- 0.0053, gas -0.0012 +- 0.0010, battery +0.0960 +- 0.0247, H2 +0.0020 +- 0.0021
+   v^2 - 1 along the sums: onwind +0.03 +- 0.12, solar -0.03 +- 0.14, offwind -0.12 +- 0.09, gas +0.09 +- 0.17, battery +0.07 +- 0.17, H2 +0.16 +- 0.21
+/p/tmp/hellmann/esm/runs/H115/X/2/K_big.jls: 1500 steps, 553 holds, 0 with other weeks
+   short: all +0.0004 +- 0.0001, onwind -0.0024 +- 0.0015, solar +0.0077 +- 0.0034, offwind -0.0016 +- 0.0005, gas -0.0005 +- 0.0003, battery +0.0142 +- 0.0018, H2 +0.0001 +- 0.0012
+   exact: all +0.0004 +- 0.0003, onwind -0.0153 +- 0.0072, solar -0.0429 +- 0.0152, offwind +0.0126 +- 0.0030, gas -0.0028 +- 0.0011, battery +0.0244 +- 0.0130, H2 -0.0022 +- 0.0015
+   v^2 - 1 along the sums: onwind +0.07 +- 0.11, solar +0.12 +- 0.12, offwind +0.08 +- 0.13, gas +0.32 +- 0.19, battery +0.21 +- 0.25, H2 -0.11 +- 0.14
+/p/tmp/hellmann/esm/runs/H115/X/3/K_E68.jls: 1500 steps, 64 holds, 4 with other weeks
+   short: all +0.0031 +- 0.0004, onwind +0.0173 +- 0.0096, solar +0.0178 +- 0.0079, offwind +0.0003 +- 0.0044, gas -0.0005 +- 0.0007, battery +0.0695 +- 0.0257, H2 -0.0003 +- 0.0011
+   exact: all +0.0034 +- 0.0005, onwind +0.0153 +- 0.0116, solar +0.0308 +- 0.0094, offwind -0.0034 +- 0.0056, gas +0.0002 +- 0.0010, battery +0.0527 +- 0.0306, H2 +0.0001 +- 0.0013
+   v^2 - 1 along the sums: onwind +0.07 +- 0.15, solar -0.02 +- 0.11, offwind +0.06 +- 0.15, gas -0.27 +- 0.06, battery -0.11 +- 0.09, H2 -0.03 +- 0.12
+/p/tmp/hellmann/esm/runs/H115/X/4/K_big.jls: 1500 steps, 64 holds, 7 with other weeks
+   short: all +0.0045 +- 0.0006, onwind +0.0193 +- 0.0092, solar +0.0178 +- 0.0129, offwind +0.0022 +- 0.0052, gas -0.0043 +- 0.0013, battery +0.1669 +- 0.0338, H2 -0.0027 +- 0.0014
+   exact: all +0.0048 +- 0.0006, onwind +0.0193 +- 0.0128, solar +0.0253 +- 0.0176, offwind +0.0073 +- 0.0058, gas -0.0029 +- 0.0016, battery +0.1559 +- 0.0312, H2 -0.0013 +- 0.0020
+   v^2 - 1 along the sums: onwind -0.12 +- 0.09, solar -0.16 +- 0.08, offwind +0.06 +- 0.10, gas +0.53 +- 0.30, battery +0.15 +- 0.14, H2 +0.02 +- 0.12
+mean of 4 runs (limits: all 0.01, a kind 0.05)
+   short: all +0.0031 +- 0.0010, onwind +0.0123 +- 0.0050, solar +0.0213 +- 0.0072, offwind -0.0001 +- 0.0009, gas -0.0019 +- 0.0009, battery +0.0877 +- 0.0318, H2 -0.0007 +- 0.0007
+   exact: all +0.0034 +- 0.0011, onwind +0.0097 +- 0.0084, solar +0.0137 +- 0.0192, offwind +0.0031 +- 0.0041, gas -0.0017 +- 0.0007, battery +0.0823 +- 0.0286, H2 -0.0003 +- 0.0009
+change of B along the batteries' sum per width of move of every sum: onwind -0.06 +- 0.01, solar +0.05 +- 0.01, offwind -0.03 +- 0.01, gas -0.01 +- 0.02, battery -0.13 +- 0.01, H2 -0.01 +- 0.01; explains 0.43 of its variance
+corrections learned on the other runs, tested on one, mean of the runs (short form; factor 1 / t as above):
+   as held                         size of the change 0.054; all +0.0031, onwind +0.0123, solar +0.0213, offwind -0.0001, gas -0.0019, battery +0.0877, H2 -0.0007
+   own slope                       size of the change 0.049; all +0.0002, onwind +0.0121, solar +0.0112, offwind +0.0022, gas -0.0021, battery +0.0972, H2 +0.0007
+   own slope and own mixed force   size of the change 0.044; all +0.0003, onwind +0.0100, solar +0.0108, offwind +0.0025, gas -0.0017, battery +0.0571, H2 +0.0002
+   own slope and 1 direction       size of the change 0.049; all +0.0002, onwind +0.0115, solar +0.0112, offwind +0.0022, gas -0.0021, battery +0.0924, H2 +0.0007
+   own slope and 2 directions      size of the change 0.045; all -0.0005, onwind +0.0022, solar +0.0123, offwind +0.0003, gas -0.0018, battery +0.0209, H2 +0.0002
+   own slope and 5 directions      size of the change 0.045; all -0.0007, onwind +0.0040, solar +0.0033, offwind +0.0005, gas -0.0018, battery +0.0048, H2 -0.0000
