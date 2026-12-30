@@ -1631,6 +1631,15 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 **Runs:** 256 nodes daily as H106, 2 × 1 500 steps after the change. *Prediction:* 90 % quantile of the times of $\log\kappa$ 13.5 (12 to 15) in place of 16; six points hold (80 %).
 **Worth it for** the hourly grid: there the widths come from few solves (X59: 4 % off by more than 1.5), and these steps are thrown away in any case. It does not replace those solves: with widths far off the first steps run away.
 
+### X62. Moving capacities at hourly steps: a small run and a timed trial
+*30 December 2026, 05:03, before any capacity step at hourly steps in a chain. H107 (daily, full grid) is not judged; seen of it: its log lines up to step 840.* The last open part of the goal is the full grid hourly with free capacities. Two things decide whether that run can be planned, and neither needs H107's verdict to be prepared:
+
+**(a) 40 nodes hourly, capacities free.** Settings of H107 (share 1/5, wall 0.25, $\eta=0.3$, 80 steps of the way, guard, early end), but $\epsilon=0.1$ (X59: 0.12 runs away in the law of the hourly matrix), widths from 32 + 80 columns at the hourly centre, rounds thrown away and `relax` from the measured relaxation of the prices at this size. Two far starts, 1 500 steps. *Rule:* the points of X53, 90 % quantile of the times of $\log\kappa$ at most 37 steps. *Predictions:* mixes (75 %); quantile 21 (16 to 30, 65 %); no run away (85 %); 4 to 8 s a step on the card (55 %).
+
+**(b) The full grid hourly, timed, no verdict on mixing.** From the last state of H100's start A: 224 solves for the widths, then 20 capacity steps at $\epsilon=0.1$, the first with rounds. *Reported:* peak memory, seconds of a way and of a step with and without rounds, set-ups and iterations of each way, ways given up. *Rule:* the long run is planned if the peak stays below 75 of the card's 80 GB and the mean step, at share 1/5, below 300 s (then 1 500 steps take at most 5.2 days, within the week a job may ask for). If the memory fails: the way's work arrays first, before anything about the algorithm. *Predictions:* memory holds (65 %; the rounds alone take 54 GB); a way 45 to 110 s (60 %); mean step 150 to 230 s (60 %: some 30 to 38 rounds of 17.6 s in every fifth step are 105 to 135 s of it); at most 2 of 20 ways given up (75 %).
+
+**Order:** (a) at once; (b) as soon as a card is free beside H102 and H107; the long run only after H107 is judged, as it takes over its settings.
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
