@@ -17,7 +17,7 @@ $s'$ the energy left by $v$. One averages the logarithm at every stage, as law A
 
 | standard | here | what the cuts give |
 |---|---|---|
-| perfect foresight over one year, stores closed in a ring | law A | energies at the cuts solved for: same law, weeks apart (X68, running) |
+| perfect foresight over one year, stores closed in a ring | law A | energies at the cuts solved for: same law, weeks apart (X68: right, but 1.0 to 2 times the work; dropped) |
 | least total cost, central planner | cold limit of law A | the same solver, with the capacities free, is an optimiser |
 | near-optimal alternatives within $\varepsilon$ of the cost | law A at a mean excess of some 7 to 8 % (5.5 of about 70 bn EUR) | more steps for the same time |
 | yearly limits (CO₂, line volume, fuel) | CO₂ by a price or a tuned cap | one number each: they join the interface as a price; the weeks stay apart |
@@ -27,7 +27,7 @@ $s'$ the energy left by $v$. One averages the logarithm at every stage, as law A
 **What exists.** [PIPS-IPM++](https://arxiv.org/abs/2412.07731) splits energy system LPs into time blocks with linking variables and constraints by a Schur complement inside an interior-point method, on many cores; about ten times faster than a general solver is reported ([Wetzel et al. 2025](https://elib.dlr.de/222279/); 16_optimiser.md). *So splitting the linear systems by time is not new.* Ours to show: blocks with *steps of their own*, since one week needs 5 to 23 and the others 1; thousands of centres one after the other, each close to the last; the law and not only the optimum.
 
 **Order.**
-1. X68: weeks with their own steps, energies at the cuts solved for. *Decides whether 2 is built.*
-2. The same on a card, beside the long hourly run, never in its way.
+1. X68: weeks with their own steps, energies at the cuts solved for. *Decides whether 2 is built.* **Done 30 December: no gain, 2 is not built on it (36 §36.12).**
+2. The same on a card, beside the long hourly run, never in its way. *Dropped with 1.*
 3. X70: is the noise of the rounds, and the difference between 3-hourly and hourly forces, as concentrated in few weeks as the force? Can be measured now, whatever X68 says. *Done:* the forces yes (36 §36.10; X71 would try it in a chain); the noise no.
-4. Regions within weeks (36 §36.8), if 1 holds.
+4. Regions within weeks (36 §36.8), if 1 holds. *Does not.*

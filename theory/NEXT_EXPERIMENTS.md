@@ -1823,6 +1823,9 @@ Then all 224 products are taken there, widths and stiff direction set anew, $\ep
 **Good if** in (b) the weighted Newton steps, plus one full step for every outer one, are at most half of today's in the mean, and no way needs more than today. At most a third: worth building for the full grid.
 *Predictions:* (a) holds (90 %). (b) at most a half (45 %), at most a third (25 %). Outer steps in the mean 3 to 6 (60 %). If it fails, by the hard ways, whose stores empty within the scarce week (65 %).
 
+**Outcome (30 December; 36 §36.12, `theory/prototype_weeks/README.md`): fails at (b), dropped.** (a) holds: every way arrives, forces within 0.0008 widths. (b) 1.64 times today's work with 12 blocks, 1.97 with 52, over 40 steps; two variants tried after the first numbers reach 1.04 to 1.07 at best. (c) not done, as (b) failed.
+*Predictions:* (a) right. At most a half, at most a third: wrong. Outer steps 3 to 6: right with 12 blocks (3.9), wrong with 52 (6.4). "By the hard ways": wrong, 36 of 37 ways are above today's.
+
 ### X69. A sampler under law B: capacities and storage shares at the cuts
 *30 December 2026, 14:18, before any code; theory/36 §36.6. Prototype on the CPU by a subagent, 40 nodes daily; shares the block module with X68.*
 **Setup:** forces from the centres of the blocks, no rounds, in all arms alike, so that only the laws differ. Law A is the same code with one block. Arms: A; B with 12 and with 52 blocks. $1/\beta_k$ as in the runs (5.5 bn EUR over 217 capacities), smooth coordinates for $\kappa$ (35 §35.1) and for $\sigma$. Two seeds each, long enough for 50 times of the slowest sum of A.
@@ -1832,6 +1835,9 @@ Then all 224 products are taken there, widths and stiff direction set anew, $\ep
 **It samples well if** the 90 % time of $\log\kappa$ is at most 1.5 times that of A, the slowest seasonal sum of $\sigma$ at most 3 times, and refused steps are below 1 %.
 **It is worth it if** the Newton steps, weighted by block length, are at most a third of A's.
 *Predictions:* excess cost 5 to 20 % larger (55 %). Batteries or hydrogen fall, by 0.2 to 1 spread (55 %), gas rises (60 %). B may stand in for A (40 %). Times of $\kappa$ hold (65 %), of $\sigma$ (45 %). At most a third of the steps (60 %).
+
+**Outcome (30 December; same places): B does not stand in for A, does not sample well, is not worth it.** 12 cuts: excess cost +15.0 ± 0.6 %; onshore wind +0.56 ± 0.08 spreads (bar 0.5, so within the error of it), the other sums within 0.29; 90 % time of $\log\kappa$ 1.05 times A's; slowest seasonal sum 5.8 times; 1.7 % of the stores refused per half drift; Newton steps 0.77 times. 52 cuts: not mixed.
+*Predictions:* excess cost and times of $\kappa$ right; hydrogen falls (−0.29 ± 0.08), batteries do not; gas not decided (+0.12 ± 0.08); stand-in, times of $\sigma$ and a third of the steps wrong.
 
 ### X70. Rounds and coarser steps by weeks
 *30 December 2026, 14:59, before any number; plan of 37 §37.3, order 3. My own standby job, `scripts/check_coarse.jl`, 40 nodes hourly, along the recorded steps 1 420, 1 425, 1 440, 1 460 of H108 (`K_big`), 52 weeks. The law is not touched: both questions are about cheaper ways to the same force.*

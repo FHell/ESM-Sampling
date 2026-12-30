@@ -81,6 +81,8 @@ It matters for law B only (§36.6). Hourly steps change little; single batteries
 - The cuts must be fixed dates. Choosing them by the state would change the law. A pilot run may choose them, away from the scarce spell.
 
 ## 36.5 What stays, and the form to try
+**Tried and dropped, see §36.12.**
+
 **In the right picture** the plan has a (tempered) posterior given a *time series*: capacities are the parameters, the stored energy is the hidden state, each week is an observation that depends on the state at its two ends. Nobody samples the hidden state of such a model at the temperature of the parameters; it is eliminated, week by week.
 
 **Why this is the hierarchy the project looked for.** Block moves became dense because the *outside* of a block was eliminated, and the outside is everything. Here the *inside* of each week is eliminated, which is sparse, and what is dense lives only on the interface: the energies at one cut, coupled to those of the next. A week can be cut into days in the same way.
@@ -90,6 +92,8 @@ It matters for law B only (§36.6). Hourly steps change little; single batteries
 **What falls away:** the price of the cut (§36.2, last table) no longer matters, as $s$ follows; small steps for the event alone (§36.3, 3) are not possible in this simple form.
 
 ## 36.6 Another law on purpose: the plan includes the seasonal storage schedule
+**Tried and dropped, see §36.12.**
+
 *14:18. The owner: "Changing the law is not entirely out of scope though. If the law is a reasonable model for questions we want to ask of the energy system it is useful. The law is not a physical model after all."*
 
 **Law B.** Plan = capacities $\kappa$ and the filling share $\sigma_w\in(0,1)$ of every store at $B$ fixed dates:
@@ -259,3 +263,32 @@ A scarce week now costs the solver little more than an ordinary state (8.9 to 10
 *Better rule:* build a block for **every window whose mean rise is at least 1** (the stores' own energies 2.7 times their medians of the year), the best first, without overlap, as many as fit. At step 41 (1.85, next 0.65) and step 0 (0.74) this decides as before. The threshold is set low on purpose: a block too many costs about 0.2 s, a missing one 11 s a round. *Built (850cd7b), at most 4 windows:* step 41 as before; with the threshold forced down to four windows the first round again takes 98 iterations, in 9.6 s. At 40 nodes hourly the forces with and without differ by 0.003 widths and nothing is saved. No real state with two scarce weeks has been met yet.
 
 *Known:* overlapping blocks added up are Schwarz's method; a coarse space from slow eigenvectors is standard (GenEO, deflation). Here the slow ones are many but close together in time, so a block is cheaper than their vectors: it needs no eigenvectors and stays right when the state moves within the window.
+
+## 36.12 What the prototype says: the weeks are not worth it as a method
+*30 December 2026, 18:02. X68 and X69, built and run by a subagent (`theory/prototype_weeks/`, all tables in its README); I read the code and computed the main numbers of X69 again from the saved chains, with the same results. CPU only, 40 nodes daily and hourly, 256 daily.*
+
+**The centre of the year from the centres of the weeks (law A, §36.5): right, but dearer.** Work in Newton steps of a year, one full step for every outer step included, mean over the ways that arrived, 40 recorded steps (20 at 40 nodes hourly, 20 at 256 daily); today's way 9.4, or 5.9 ended early as in 34 §34.12:
+
+| | 12 blocks | 52 blocks |
+|---|---|---|
+| as X68 has it | 1.64 times today's, 37 of 40 arrive | 1.97, 34 |
+| full step first, blocks only near their centres (tried after the first numbers) | 1.07, 33 | 1.33, 32 |
+| ended early, today's way too (tried after) | 1.04, 40 | 1.83, 39 |
+
+The bar was one half. The blocks alone, without the outer steps, already take more than today's whole way (11.6 against 9.4).
+*Why:* I had counted on few outer steps and on most weeks being done at once. The outer steps are few (3.9 with 12 blocks), but after each of them all blocks have to find their centre again, with 3 steps of a year in the mean, and Newton's method on the whole year does the same work without fixing the levels in between. What makes a way long is not one bad week that could be left to itself: easy ways miss the bar as clearly as hard ones.
+
+**Law B, the stored energy at the cuts sampled (§36.6): a law of its own, and no faster** (40 nodes daily, 2 runs of 3 000 steps each):
+
+| | 12 cuts against law A | bar |
+|---|---|---|
+| cost above the optimum | 15.0 ± 0.6 % larger (6.03 against 5.24 bn EUR a year) | 25 %: met |
+| sums of the kinds, in spreads of A | onshore wind +0.56 ± 0.08, H2 −0.29 ± 0.08, the rest within 0.27 | 0.5: missed, within the error |
+| 90 % time of the capacities | 1.05 times | 1.5: met |
+| slowest seasonal sum (hydro) | 5.8 times | 3: missed |
+| Newton steps | 0.77 times | a third: missed |
+
+The seasonal curve of hydro is flatter (3.3 to 19.7 TWh under A, 6.8 to 17.4 with 12 cuts). With 52 cuts the two runs disagree on gas by 3.2 GW, ten times their errors: not mixed, no statement on that law.
+*Limits:* one step size, no test against a known law, both 12-cut runs start near the best shares, hydro has only 11 of its times in a run.
+
+**Decision.** The weekly solver and law B are dropped as ways to a faster sampler. What stays of this chapter: the price of a cut and what a week earns (§36.2, §36.3), the year with steps of different length (§36.10, X71), the block for scarce hours (§36.11, in use), and law B as a *model* of limited foresight (37 §37.1, parked): there its extra cost of 0.8 bn EUR is a result, not an error.
