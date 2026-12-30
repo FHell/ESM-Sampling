@@ -1641,11 +1641,11 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 
 | point | H107 | H113, 600 steps each | |
 |---|---|---|---|
-| squared velocity along the direction | 9.4, 7.8 | 1.27 ± 0.12 over all steps; **1.10 ± 0.10** without the first 100 | met without the first 100, not met by the letter with them |
+| squared velocity along the direction | 9.4, 7.8 | **1.10 ± 0.10** from step 101 on (1.27 ± 0.12 with the first 100) | met |
 | any other stiff direction | – | none: the four strongest directions of one run have frequency 1.0 to 1.2 and squared velocity 0.81 to 1.16 in the other | met |
 | the other five sums against H107 | | at most 2.3 errors (batteries) | met |
 
-*The first 100 steps.* They start with H107's velocity, 8.6 along the direction in place of 1. A free oscillation with friction $\gamma\epsilon=0.075$ a step loses this excess at that rate, so over about 13 steps: mean over the first 100 steps $1+7.6\cdot0.13=2.0$. Seen: 2.14 and 2.20; the later blocks scatter about 1.1. The rule had not said that a start needs time to settle; left out after the numbers were seen, for this reason.
+*The first 100 steps.* They start with H107's velocity, 8.6 along the direction in place of 1. A free oscillation with friction $\gamma\epsilon=0.075$ a step loses this excess at that rate, so over about 13 steps: mean over the first 100 steps $1+7.6\cdot0.13=2.0$. Seen: 2.14 and 2.20; the later blocks scatter about 1.1. *Corrected 16:21:* I had written that leaving them out was decided after the numbers. The rule as recorded in the campaign at 14:03, before the runs, says "steps 101 of the 600 on". So the point is met by the letter; the implementing session's own judgement (1.09 ± 0.12, others within 1.7 errors) is the same.
 
 | prediction | measured | |
 |---|---|---|
@@ -1654,6 +1654,7 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 | a second direction needs a width of its own (40 %) | there is none | right to doubt |
 
 So **the spread of the gas sum was twice too wide in H107** (61 and 58 $w$), its mean right (76.5 GW in both). The spread of the force along the direction fell with it, from 74 to 34 widths: the direction looks stiffer in a run that shakes along it. H102 has the same fault.
+*The width once more.* Learned again from the repaired runs $\rho=\sqrt{\text{spread}/\text{frequency}}$ gives 0.156 (spread along the direction 0.835, frequency 34.4). **It stays at 0.069.** The formula is for a direction by itself with a linear force; there spread times frequency is 1, here it is 28.8. The gas sum is held to about 1/34 at given other capacities and moves by 0.835 because the others move the place where gas gets scarce. So along the direction the chain has only to follow, which needs $\rho\,\omega$ above the speed of the others (1): 2.3 at 0.069, and stability, which needs $\epsilon\rho\,\omega$ well below 1: 0.36 at 0.069 and 0.8 at 0.156, where the steep hours reach further than the mean. *Proposed in place of the formula when the product is far from 1:* $\rho=0.35/(\epsilon\,\omega)$. A reading, not tested.
 
 ### X61. Widths from the steps that are thrown away (optional)
 
@@ -1806,6 +1807,7 @@ Then all 224 products are taken there, widths and stiff direction set anew, $\ep
 
 **As it runs** (H112; noted 15:06 from the implementing session's message, settings entered there before the first step). Arrival from both starts since 14:44 and 15:04: $\epsilon=0.05$, by the rule above (H109's 20 steps at 0.1: mean squared velocity 1.24, solar 2.3), hold 20 with the learned part, 33 + 8 rounds, ways ended early (0.02), no side checks before the count, 600 steps at most, then stop and look. *Cost from all of H109:* 656 s a step with rounds, 70 s without, so 99 s a step with $M=20$, 16 to 17 hours for 600 steps. The count waits for H113.
 *16:00:* the first start begins again from step 0. In step 41 two solves ended at the cap of 400 iterations; their rounds were refused, but their prices went into the mean (residual 38 widths instead of 0.4 to 1.3). A mistake of the code, not of the method; such rounds are now left out, the cap is 1 200. The second start runs on. *Labels of single stores:* to be learned once more after the arrival, from a round and not from the centre, kept only if 5 equal rounds need at least 3 % fewer iterations.
+*16:21, the second start stopped at step 41 as well:* 33 of 41 solves at the cap of 400. **My explanation was wrong.** I had blamed the labels, learned while gas was plentiful, and expected below 250 iterations with new ones (75 %) and below 300 with those of the first start (65 %). Seen in the first rounds: 386 as it ran, 364 with new labels, 513 with those of the first start. Right only: another threshold does not matter (384). The solves are slow at that centre, not broken, and all of them finish with the cap at 1 200; both arrivals begin again with it, and a step with rounds costs about 17 minutes there in place of 10. Why the solver is slow once gas is scarce is open; the slowest directions are to be printed.
 
 ### X66. The upper bound inside the coordinate
 *30 December 2026, 13:42; theory/35 §35.1. Not a condition for X65.* **Change:** `place`, `capacity` and their slope with the two-sided map; no reflection. The law stays. **Test:** 256 nodes daily, two runs of 300 steps from one state, wall and smooth, same widths rule and $\varepsilon$; before it the deterministic checks (slope against differences, there and back). **Good if** the six sums agree within 2.8 errors and the 90 % time of single capacities falls by a quarter or more.
