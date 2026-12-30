@@ -2071,6 +2071,16 @@ The rounds are the larger half of a step on the full grid: 41 rounds in some 560
 | 3 | $M$ is not halved | 75 % |
 | 4 | E passes whole | 55 % |
 
+**Outcome** (H116, four runs, 42 to 56 minutes each; judged 31 December, 00:42, with the implementing session's `judge.jl` and the two scripts for point 3 and the heat): **E passes every point. $M=50$ with 20 used rounds is the default for runs after H112;** the count of H112 keeps 20. Against rounds in every step, in spreads (limit 0.10):
+
+| | onshore | solar | offshore | gas | batteries | hydrogen |
+|---|---|---|---|---|---|---|
+| E, four pairs | −0.006 ± 0.006 | −0.032 ± 0.009 | +0.015 ± 0.007 | +0.002 ± 0.010 | −0.009 ± 0.013 | −0.012 ± 0.002 |
+| E, two fresh ones | −0.015 | −0.018 | +0.011 | −0.002 | +0.007 | −0.010 |
+
+Squared velocity along the sums at most 0.015 above the reference, single capacities +0.0003; side checks at most 0.06 (gas, limit 0.25); 90 % of the times 30.4 steps, 1.00 of the reference; $M$ 50 to the end, no capacity beyond the watch. The work of the held values is −0.0005 ± 0.0002 (Prop. 133). *Predictions:* all four right.
+*Gain:* at 40 nodes little (0.72 s without rounds, 7.9 s with). On the full grid, by estimate, 15 s a step for the rounds in place of 28, about a fifth of a step at $\epsilon=0.1$. *Not shown:* the full grid itself. The largest shift, solar −0.032, would be 0.20 there if common to all units (limit of X58: 0.26), so the side checks belong to the first run with it.
+
 ### X72. One exact block for the scarce hours
 *30 December 2026, 16:36; 36 §36.11, before any run of it. For the implementing session; not in the way of H112's arrivals.*
 
