@@ -96,4 +96,21 @@ With 12 cuts batteries and hydrogen add at most 0.2 to 1.0 bn. Hydro is the larg
 **What it gives the sampler:** all of §36.3 again, exactly: weeks on separate cards, each with its own number of steps, small steps for the scarce week alone.
 **Difficulties:** the levels of neighbouring cuts bound each other (a reservoir fills only by its inflow; a hydrogen store of 168 h needs a week to fill), so a step may leave the possible set; the seasonal mode of large reservoirs may be slow.
 
+## 36.7 The temperature belongs to the stage of the decision
+*14:19. The owner: "I do think we need two temperatures in some sense, in the sense that they arise from the idea that capacities optimize the expected cost over weather years." Theory only; weather stays parked.*
+
+**One temperature does not survive the average.** Near-optimal in the expected cost over $N$ years at one temperature means $e^{-\beta[K\kappa+\frac1N\sum_xC_x(v_x)]}$. The dispatch of year $x$ then has the coldness $\beta/N$: the more years, the worse every single one is run, without limit. So the dispatch needs a temperature of its own, $\beta_v$, that does not depend on $N$, and the capacities see its free energy averaged over the years, $e^{-\beta_k[K\kappa+\frac1N\sum_xF_x(\kappa)]}$, i.e. $\prod_xZ_x^{r/N}$: law A (docs/system/ensemble.md §3). *Rule:* what is decided before the weather is known has the temperature of the capacities; what is decided after it has the cold one of the dispatch, in each year.
+
+**What this says about the stored energy at the cuts.** Three consistent readings:
+
+| | stored energy at the cuts | temperature | law |
+|---|---|---|---|
+| after the weather, perfect foresight | one path per year | dispatch | A; solved for (§36.5) |
+| before the weather | one schedule for all years | capacities | B with $\frac1N\sum_x$ over the years; a rule curve that every year has to meet |
+| step by step, next week unknown | a rule: value of stored energy as a function of the level | nested, one average per week | multistage; no foresight; needs a value function in some 3 500 levels |
+
+**Law B with a path of its own for every year is not among them, and it fails:** each path would enter with the weight $r/N$, its slack in its own year grows like $N/\beta_k$, and with many years the stores are run at random. For one year ($N=1$, all that is built) this does not show. *So law B is only of use as the second row,* and there the weeks bring a further gain: given $(\kappa,\sigma)$ the average over years splits into one average per calendar week, and only the weather of each week by itself counts. Its price is rigidity: every year has to meet the same levels, which makes storage worth too little.
+
+**Consequence.** The form that fits the ensemble as it is meant is law A with the energies solved for, X68. X69 stays as a measurement of how far the two laws are apart in one year; it no longer decides on the use of law B.
+
 **What is known.** Weekly blocks linked by storage levels: Benders methods, [Jacobson et al. 2023](https://arxiv.org/abs/2302.10037), [Sasanpour et al. 2025](https://arxiv.org/abs/2508.10789). Conditioning on boundary states in time series: blocked particle Gibbs. Control variates for large data: above. Eliminating time blocks in a Newton step: standard in optimal control (block tridiagonal systems). *Not found in a short search:* reading a planning model as a tempered posterior with the weeks as data, and the observation that the stiff direction of the design space is a single event.
