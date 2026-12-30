@@ -2037,6 +2037,27 @@ The batteries' sum is over the limit in both, so *prediction 4 looks wrong*; pre
 
 **N, a report so far:** $M=20$ to the end in all four runs; the work of the held value is −0.0018 ± 0.0004 over all capacities, into the sums at most +0.022 (solar). Points 1, 2 and 4 wait for the reference.
 
+**N, the verdict** (`campaigns/H115/verdict.txt`; read 23:46): **passes every point. $M=20$ is good enough at hourly steps, and H112's count stands on tested ground** (tested at 40 nodes). Against rounds in every step, four pairs, in spreads (limit 0.10):
+
+| | onshore | solar | offshore | gas | batteries | hydrogen |
+|---|---|---|---|---|---|---|
+| N | −0.011 ± 0.005 | −0.016 ± 0.004 | +0.016 ± 0.014 | +0.003 ± 0.005 | −0.024 ± 0.007 | −0.010 ± 0.002 |
+| N, two fresh ones | −0.015 | −0.020 | +0.039 | +0.003 | −0.028 | −0.010 |
+| X, a report | +0.004 | +0.035 | −0.019 | +0.007 | −0.016 | −0.014 |
+| X less N | +0.015 | **+0.052 ± 0.007** | −0.035 | +0.003 | +0.008 | −0.005 |
+
+Squared velocity along the sums at most 0.032 above the reference (offshore); gas has 1.18 against 1.17 there, so H108's 1.20 for gas was no heat of the coin. Side checks at most 0.07 (gas, limit 0.25); 90 % of the times 30.3 steps, 1.00 of the reference; $M$ never halved. *For the full grid:* the largest shift, batteries −0.024, would be 0.15 there if it is common to all units (limit of X58: 0.26).
+*Predictions:* 1 and 2 right; 5 wrong by a hair (solar 0.052 for 0.05); 6 did not happen (largest error 0.014; 30 % given).
+
+**Prop. 133 against these runs.** Rise of the squared velocity of single capacities over the reference, all runs paired:
+
+| | from the held values alone | measured against the reference |
+|---|---|---|
+| N | −0.0018 ± 0.0004 | −0.0022 |
+| X, both held parts | +0.0031 − 0.0017 = +0.0014 | +0.0022 |
+
+Along the batteries' sum X has +0.039 ± 0.022 measured, +0.082 ± 0.029 put in (some of it passes on to coupled directions). So the formula holds where it can be tested.
+
 ### X75. Rounds in every 50th step at hourly resolution
 *30 December 2026, 21:45, before any run. For the implementing session, after H115's verdict and only if N passes; not in the way of H112, whose count keeps $M=20$.*
 

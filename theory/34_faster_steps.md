@@ -327,4 +327,6 @@ Error of the force at most 0.025 root mean square in 23 of 24 ways. All five pre
 
 **On the runs of X64** (256 nodes daily, $M=20$, four seeds; `check_held_work.jl`, which builds $h$ up again with the sampler's own code, equal to the saved one to $10^{-13}$): the correction held there gives **−0.0012 ± 0.0001** per capacity, a slight cooling. The verdict's direct measurement was −0.0024 less the reference, single runs being known to 0.003. Into the sums of the kinds at most 0.010, all within 1.7 errors. Single solar capacities are cooled most, −0.0046 ± 0.0003; whether this is a part of solar's shift found there (−0.069 ± 0.016) is open: the sign fits (less spread in $z$ lowers the mean of $\kappa$, which is convex in $z$), the size was not worked out.
 
+**On the runs of H115** (40 nodes hourly, four pairs each against rounds in every step): N, corrections held for 20 steps, −0.0018 ± 0.0004 from the held values, −0.0022 measured; X, with the mixed year held as well, +0.0014 and +0.0022.
+
 *Limits:* continuous time (the scheme adds terms of order $\epsilon^2$ to small numbers); says how much the velocities are heated, the shift of the means follows only through a model of the law.
