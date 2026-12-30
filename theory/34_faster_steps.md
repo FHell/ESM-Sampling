@@ -259,3 +259,7 @@ So one step with rounds at the start is enough, and caution with the slope is ha
 *Seen before the predictions* (40 nodes daily, four ways in a row, `check_early_end.jl`): whole 5.5 steps, ended early 4.5; errors at most 0.021, 0.22, 0.08.
 *Predictions* (13:13, job 4212903, no output seen): 40 nodes hourly: at least 35 % fewer Newton steps (60 %). 1 730 daily: 15 to 30 % fewer (55 %). 256 daily: 15 to 35 % (60 %). Error of the force at most 0.03 root mean square in at least nine ways of ten (75 %). What is left over does not pile up: the ways ended early do not get longer along the row (65 %).
 
+## 34.13 Longer capacity steps at full size?
+*30 December 2026, 13:20.* The time to an independent sample is a fixed length of way, so steps of 0.15 in place of 0.1 save a third of all steps, whatever a step costs. At 40 nodes hourly 0.12 stands and 0.15 runs away in the model law (stiffest frequency 35). At full size only 0.1 was looked at, though the law of the 224 products is far milder there: 13 for the direction that is treated (gas in common, $\rho=0.218$, so 2.8 left), the next at 5.9; a linear step stands up to $2/5.9=0.34$.
+*Test:* the model law of H109 with 0.15, 0.2 and more, and with 6 and 24 treated directions (`check_large_eps.sbatch`, job 4213005). *Predictions* (13:20, no output seen): with one direction 0.15 stands (squared velocity at most 1.15 for 99 % of the capacities; 65 %) with a 90 % quantile of 19 to 24 steps in place of 31 (60 %); 0.2 does not (60 %); more directions change little (65 %).
+
