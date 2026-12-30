@@ -117,3 +117,33 @@ Exact for a unit that takes the prices as they are; one kernel over the limits, 
 *Predictions:* on the full grid at daily steps the mean number of steps falls to at most 0.65 of that from the old distances (60 %); at 256 nodes to at most 0.85 (50 %); at 40 nodes hourly at most 0.9 (45 %); nowhere does it take more steps on average (80 %).
 
 *First look, 40 nodes daily, 8 ways of H67* (`check_local_start.jl`, 12:08; seen before the jobs of the larger systems, after the predictions): no capacity fell by more than $2^{3.4}$, and both starts take the same 3 to 8 steps to the full end. But after the *first* step the price sums are 1.3 to 14 times nearer (0.05 to 0.26 against 0.006 to 0.19 widths), and they stand after 2.5 steps in place of 3.4.
+
+**Where a hard way hangs** (`check_hard_way.jl`, 256 nodes, way 702, 12:17): not at the small capacities. After two steps 90 % of $V$ sits in 5 to 15 of the 365 time steps, those with scarcity, and at the end in one limit: the shedding of one node on day 44. Its price is far too high after the third step and then falls *by half in every step*: 60, 31, 16, 8.8, 5.3, 3.6 and 2.8 thousand EUR/MWh. A limit that the first steps pass by a hundred times its distance gets a hundred times its price, and comes back by a factor of 2 a step.
+
+**Why by half, and the way out.** After a solve every limit has two proposals: the distance $s(1+\delta)$ and the price $p(1-\delta)$. `curve` takes the one that grows. For a limit whose price is given by the rest of the system ($\hat p=p^*$) and far too high, $\delta=1-p^*/p$ is just below 1: the distance doubles, while the other proposal, $p(1-\delta)=p^*$, is the answer. The same with the roles exchanged for a room that shrinks (Lemma 125).
+
+**Proposition 126 (the other branch).** *Let $\alpha=1$ and let a limit with $|\delta_a|<1$ take the proposal that shrinks: $p_a^+=p_a(1-\delta_a)$ for $\delta_a>0$, $s_a^+=s_a(1+\delta_a)$ for $\delta_a<0$, the other $g_a$ over it. Then the identity of Theorem 123 holds with $m_a$ replaced by $1/m_a$: $z_a^+$ for $\delta_a>0$, $1/z_a^+$ for $\delta_a<0$.*
+*Proof.* $\delta>0$: $z^+=z/(1-\delta)$, so $z^++\frac1{z^+}-z-\frac1z=\frac{z\delta}{1-\delta}-\frac\delta z=\delta\big(z-\frac1z\big)+\delta^2z^+$. Insert (*) of §27.14. $\delta<0$: exchange $z$ and $1/z$. $\square$
+
+So the two branches are exact opposites: *the cautious one pays for stopping short and nothing for going too far, the bold one pays for going too far and nothing for stopping short.* Who knew on which side the goal lies would be there in one step. One bit of memory tells most of it: a limit that has moved by more than half its distance in the last step and wants to do so again was not stopped by its room, or was thrown too far before. **Rule:** if $|\delta|>\frac12$ in the last step and $\frac12<|\delta|<1$ now, take the bold branch. No solve, one number per limit, no unit type. I know of no method that chooses the branch per limit in this way.
+
+*Predictions (12:18, before any run with it):* way 1102 at 256 nodes from 14 to at most 9 steps (65 %); on the full grid at daily steps the mean count falls to at most 0.6 of today's (60 %); no way in ten takes more than 2 steps more (70 %).
+
+**Outcome: neither helps; both predictions wrong** (12:25).
+| Newton steps to the full end, iterations | today | local start | bold beyond 0.5 | bold beyond 0.8 |
+|---|---|---|---|---|
+| 40 nodes daily, 6 ways | 5.2, 46 | same count, sums stand a step earlier | 6.2, 62 | 5.7, 51 |
+| 256 nodes daily, 6 ways | 10.8, 244 | 7 to 14 where it takes 7 to 14 | 12.2, 253 | 11.7, 240 |
+| 40 nodes hourly, 5 ways | 9 to 16 | 9 to 16 | – | – |
+| 1 730 nodes daily, 3 ways | 16, 30, 26 | 17, 29, 26 | – | – |
+
+So the small capacities are not what holds the way up (Lemma 125 is right but beside the point), and a limit thrown too far is a sign, not the cause: where it is brought back at once, others are thrown.
+
+## 34.9 The few hours that hold the way up get steps of their own
+**Seen** (`check_hard_way.jl`, 256 nodes daily, way 1102, 14 steps): from the 4th to the 9th step **one of the 365 time steps holds 90 % of $V$**, eight hold 99 %. On day 44 scarcity ends in one region: shedding at the start, none at the end, a price of 2 700 there and 18 here, and which stores and lines are at their limits changes with it. All other days are done after four steps and wait. The price sums wait as well: they are off by 6 widths for three gas units of that region until day 44 is right.
+
+A full step costs the same for every time step, needed or not. **So give the hard ones steps of their own:** after a full step take $W_t$, the part of $\hat V$ (§27.14) in time step $t$, which the step has computed anyway. If at most 3 % of the time steps hold 60 % of it, bring these and one neighbour on either side to their own centre, all other coordinates held: the same method, the same theorem (Theorem 123 holds for any part of the coordinates, with the rest as constants), a system of a few time steps in place of 8 760. Then the next full step. The answer is the same centre; only the way to it changes. No unit type, no place named. (Solving the hardest part of a nonlinear system first is known for flow problems as nonlinear elimination; for centres of linear programmes I have not seen it.)
+
+*First look, 40 nodes daily, two ways* (`check_days.jl`, seen before the predictions below): 8 and 6 full steps fall to 5 and 5, with steps of their own worth 0.02 to 0.07 of a full one.
+
+*Predictions (12:25, before the larger systems):* way 1102 from 14 to at most 8 full steps (65 %); six ways at 256 nodes to at most 0.7 of today's count (60 %); 1 730 nodes daily, three ways, to at most 0.65 (55 %), with own steps worth at most one full step a way (60 %); 40 nodes hourly to at most 0.8 (50 %).
