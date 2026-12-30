@@ -50,7 +50,7 @@ end
 @inline price_of(q, ::Val{:round}, a, t, T) = @inbounds q.w[a, t] == 0 ? 0.0 : force_of(q.f, q.w, q.b, q.a0, q.G, q.c, q.nx, q.ns, q.mx, a, t, after(t, T))[2] / 2
 @inline price_of(q, ::Val{:centre}, a, t, T) = @inbounds q.p[a, t]
 "of the centre, where the limit's distance and price are more than a tenth from belonging together; else 0"
-@inline price_of(q, ::Val{:open}, a, t, T) = @inbounds abs(q.u[a, t] * q.p[a, t] - 1) > 0.1 ? q.p[a, t] : 0.0
+@inline price_of(q, ::Val{:open}, a, t, T) = @inbounds abs(q.u[a, t] * q.p[a, t] / q.g[a, t] - 1) > 0.1 ? q.p[a, t] : 0.0
 "per part: sum h w, w the price v (`price_of`) summed over its limits, clipped to at most max(big, small / (c h)) either way; the sum cut off; how many were clipped (`price_sums` of longstep.jl)"
 function price_kernel!(out, q_, kind, T, H, cap, big, small)
     l = Int(threadIdx().x); n = Int(blockIdx().x); buf = shared(NL, 0); s = cut = hit = 0.0; q = H.parts; j = @inbounds cap[q.cap[n]]
@@ -68,24 +68,24 @@ function fresh_kernel!(z, K); a = Int(threadIdx().x) + (Int(blockIdx().x) - 1) *
 
 """
 The chain of the capacities. C: the search, its x, u, p the last centre at the capacities kap; R: the chain of the rounds in C's arrays; Pc, Pr: the problem with the options of the one and of the other. centre: the last centre on the CPU, for a way that does not arrive and for the record. v, force: of the coordinate (w empty: log kappa; else z = w log(exp(kappa / w) - 1)).
-stop, most, correctors, acc: of the way to a centre (`weighted_centre!`). short, short_most: first the way of `short_way!`, up to so many steps, its solves to short_acc, or with short_even > 0 to that share of what a step gains (`answer!`), given up after `patience` steps if the balance is bad (0: never), with short_guard > 0 a step that promises more than the last one shortened to no less than that, with short_early > 0 ended as soon as the price sums stand (`short_way!`). quiet: the first so many rounds of every step with alpha = 0 (`to_centre!`). shorten: in the first so many of the rounds thrown away a refused one goes a part of its way (`shorten!`). shares: nothing: rounds in every step; else `Shares`. rough > 0: in a step without rounds the way ends as soon as the forces stand to so many widths (`stands!`); kind: what a capacity counts with there; open: the last centre is such an unfinished one: its x may lie outside, its distances are 1 / p and not u. info: the last step's numbers, as those of longstep.jl; besides seconds by part.
+stop, most, correctors, acc: of the way to a centre (`weighted_centre!`). short, short_most: first the way of `short_way!`, up to so many steps, its solves to short_acc, or with short_even > 0 to that share of what a step gains (`answer!`), given up after `patience` steps if the balance is bad (0: never), with short_guard > 0 a step that promises more than the last one shortened to no less than that, with short_early > 0 ended as soon as the price sums stand (`short_way!`). quiet: the first so many rounds of every step with alpha = 0 (`to_centre!`). shorten: in the first so many of the rounds thrown away a refused one goes a part of its way (`shorten!`). shares: nothing: rounds in every step; else `Shares`. rough > 0: in a step without rounds the way ends as soon as the forces stand to so many widths (`stands!`); kind: what a capacity counts with there; long: the weights of the limits of every step in the centre (1, step), the hours of a step where they differ (mixed.jl); open: the last centre is such an unfinished one: its x may lie outside, its distances are long / p and not u. info: the last step's numbers, as those of longstep.jl; besides seconds by part.
 """
 mutable struct LongSteps{R,H}
     C::Centre; R::R; Pc::Problem; Pr::Problem; H::H; host::NamedTuple; out::CuMatrix{Float64}
     r::Float64; eps::Float64; gamma::Float64; relax::Int; calm::Int; stop::Float64; most::Int; short::Bool; short_most::Int; short_acc::Float64; short_even::Float64; short_guard::Float64; short_early::Float64; patience::Int; quiet::Int; shorten::Int; seed::Int; big::Float64; small::Float64
     lo::Vector{Float64}; hi::Vector{Float64}; w::Vector{Float64}; W::Widths; kap::Vector{Float64}; v::Vector{Float64}; force::Vector{Float64}
-    centre::NamedTuple; step::Int; info::NamedTuple; shares::Union{Nothing,Shares}; rough::Float64; kind::Vector{Any}; open::Bool
+    centre::NamedTuple; step::Int; info::NamedTuple; shares::Union{Nothing,Shares}; rough::Float64; kind::Vector{Any}; open::Bool; long::Matrix{Float64}
 end
 "GB beside the solver"
 function needs_steps(P::Problem, q; correctors=0); (; T, ns) = P.dims; return (; needs_centre(P; correctors)..., window=P.opts.window === nothing ? 0.0 : P.opts.window.most * window_gb(P.opts.window.stores, P.opts.window.hours), walls=16ns * T / 1e9, moved_limits=8 * (length(q.base) + length(q.prof)) / 1e9); end
 """
 d: the file of scripts/prepare_steps.jl; s: a state in the CPU's order (`state` of longstep.jl); set: its options (r, eps, gamma, relax, calm, stop, acc, seed, k). P: the problem with the rounds' options; digits, lag: those of the way to a centre.
 """
-function LongSteps(S::Solver, d, s; set, w, W, digits=1.0, lag=2, correctors=0, warm=true, most=80, short=false, short_most=60, short_acc=0.05, short_even=0.0, short_guard=0.0, short_early=0.0, patience=15, quiet=0, shorten=0, shares=nothing, rough=0.0)
+function LongSteps(S::Solver, d, s; set, w, W, digits=1.0, lag=2, correctors=0, warm=true, most=80, short=false, short_most=60, short_acc=0.05, short_even=0.0, short_guard=0.0, short_early=0.0, patience=15, quiet=0, shorten=0, shares=nothing, rough=0.0, long=nothing)
     P = S.P; q = d.steps; d.thin === nothing || error("thin: the rule knows the size of a store, which moves here"); set.relax > 0 && !set.along || error("relax > 0, from=centre only"); (; T, ns) = P.dims
     C = Centre(S, d; s.x, s=s.u, s.p, tol=0.0, rel=set.acc, lag, most=2000, own=0, above=typemax(Int), correctors, warm); C.u .= C.s; z_(n...) = CUDA.zeros(Float64, n...)
     R = Chain(S, d; x=nothing, z=nothing, set.seed, s.round, arrays=(; x=C.y1, u=C.d1, z=C.d2, w=C.h, a0=C.a0)); H, more = moved_limits(P, q); Pc = Problem(P.dims, P.S, P.M, P.N, P.E, P.C, P.G, P.V, P.host, merge(P.opts, (; digits, window=nothing)))
-    L = LongSteps(C, R, Pc, P, H, (; more..., q.K, q.const_, q.beta), z_(3, length(q.part_cap)), set.r, set.eps, set.gamma, set.relax, set.calm, set.stop, most, short, short_most, short_acc, short_even, short_guard, short_early, patience, quiet, shorten, Int(set.seed), q.big, 10 * sqrt(d.k), max.(q.lo, 0.1), copy(q.hi), copy(w), W, copy(s.kap), copy(s.v), copy(s.force), map(Array, (; C.x, C.u, C.p)), s.step, (;), shares, rough, collect(Any, get(q, :kind, fill(1, length(q.K)))), get(s, :open, false))
+    L = LongSteps(C, R, Pc, P, H, (; more..., q.K, q.const_, q.beta), z_(3, length(q.part_cap)), set.r, set.eps, set.gamma, set.relax, set.calm, set.stop, most, short, short_most, short_acc, short_even, short_guard, short_early, patience, quiet, shorten, Int(set.seed), q.big, 10 * sqrt(d.k), max.(q.lo, 0.1), copy(q.hi), copy(w), W, copy(s.kap), copy(s.v), copy(s.force), map(Array, (; C.x, C.u, C.p)), s.step, (;), shares, rough, collect(Any, get(q, :kind, fill(1, length(q.K)))), get(s, :open, false), long === nothing ? ones(1, T) : reshape(Float64.(long), 1, T))
     constants!(L, L.kap); R.x .= CuArray(to_here(P, s.cx)); R.u .= CuArray(limits_here(P, s.cu)); return L
 end
 "the distances at x = 0 at the capacities c"
@@ -97,8 +97,8 @@ keep_centre!(L::LongSteps) = (for k in (:x, :u, :p); copyto!(getfield(L.centre, 
 last_centre!(L::LongSteps) = for k in (:x, :u, :p); copyto!(getfield(L.C, k), getfield(L.centre, k)); end
 "the centre y = (; x, u, p), as `keep_centre!` leaves it on the CPU, at the capacities c in place of the last one: the chain's state is lost"
 at_centre!(L::LongSteps, c, y; open=false) = (L.open = open; foreach(k -> copyto!(getfield(L.centre, k), getfield(y, k)), (:x, :u, :p)); last_centre!(L); constants!(L, c); L.kap = copy(c); L)
-"the smallest and the largest product distance x price of the last centre, whose weights are 1: how far from the exact centre it stands"
-products(L::LongSteps) = extrema(L.centre.u .* L.centre.p)
+"the smallest and the largest product distance x price of the last centre, over its weights: how far from the exact centre it stands"
+products(L::LongSteps) = extrema(L.centre.u .* L.centre.p ./ L.long)
 "s, p <- on the curve s p = g: of the full step ds, dp (aim g) the one that grows, the other is g over it"
 function curve_kernel!(s, p, ds, g)
     a = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; t = Int(blockIdx().y); @inbounds if a <= size(s, 1); d = ds[a, t]; w = g[a, t]; if d > 0; v = s[a, t] + d; s[a, t] = v; p[a, t] = w / v; else; v = (w - p[a, t] * d) / s[a, t]; p[a, t] = v; s[a, t] = w / v; end; end; return
@@ -128,7 +128,7 @@ function short_way!(C::Centre; even=0.0, guard=0.0, early=0.0, sums=nothing, set
     return out(false, :steps)
 end
 "the distances a way starts with: those of the last centre, of an unfinished one what its prices say"
-own_distances!(L::LongSteps) = (L.open ? (L.C.s .= 1 ./ L.C.p) : (L.C.s .= L.C.u); return)
+own_distances!(L::LongSteps) = (L.open ? (L.C.s .= L.C.g ./ L.C.p) : (L.C.s .= L.C.u); return)
 "what a unit of a price sum does to the velocities, in widths, at the capacities c"
 pulls(L::LongSteps, c) = (n = length(c); L.W.D .* L.r .* (Moves.on_place(L.w, c, ones(n)) .- Moves.on_place(L.w, c, zeros(n))))
 """
@@ -140,7 +140,7 @@ function stands!(L::LongSteps, c)
     return function (a)
         now_ = sums_of(L, (; L.C.p), Val(:centre); kap=c)[1]; old, last_[] = last_[], now_; old === nothing && return false; z = f .* (now_ .- old) ./ a
         before, near[] = near[], small(z, 2.5L.rough); before && small(z, L.rough) || return false
-        return all(sums_of(L, (; L.C.p, L.C.u), Val(:open); kap=c)[1] .<= 0.01 .* now_)
+        return all(sums_of(L, (; L.C.p, L.C.u, L.C.g), Val(:open); kap=c)[1] .<= 0.01 .* now_)
     end
 end
 """
@@ -150,7 +150,7 @@ rough: end it as `stands!` says; `ended` tells whether that happened (then L.ope
 The chain's arrays are used, so its state is lost.
 """
 function jump!(L::LongSteps, c; depth=4, short=L.short, rough=false)
-    C = L.C; S = C.S; S.P = L.Pc; (; mx, ns, ml) = S.P.dims; view(C.h, mx+2ns+1:ml, :) .= 0; C.half = true; C.due = false; empty!(C.its); C.gave = 0; C.g .= 1; own_distances!(L); constants!(L, c); steps = Ref(0); fell = nothing; shortened = 0
+    C = L.C; S = C.S; S.P = L.Pc; (; mx, ns, ml) = S.P.dims; view(C.h, mx+2ns+1:ml, :) .= 0; C.half = true; C.due = false; empty!(C.its); C.gave = 0; C.g .= CuArray(L.long); own_distances!(L); constants!(L, c); steps = Ref(0); fell = nothing; shortened = 0
     if short
         rel, C.rel = C.rel, L.short_acc; q = short_way!(C; even=L.short_even, guard=L.short_guard, early=L.short_early, sums=() -> L.r .* L.W.D .* sums_of(L, (; C.p), Val(:centre); kap=c)[1], settled=rough && L.rough > 0 ? stands!(L, c) : nothing, dual=min(0.01, L.stop), most=L.short_most, L.patience); C.rel = rel; (; shortened) = q; its, gave = sum(C.its), C.gave; if q.ok; L.kap = copy(c); keep_centre!(L); L.open = q.why === :open; return (; q.steps, its, halved=0, gave, shortened, fell, ended=L.open); end
         fell = (; q.steps, q.why); steps[] = q.steps; last_centre!(L); own_distances!(L); C.half = true; C.due = false

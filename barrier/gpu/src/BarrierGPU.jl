@@ -32,5 +32,6 @@ include("centre.jl")
 include("record.jl")
 include("shares.jl")
 include("walls.jl")
+include("mixed.jl")
 include("capacity.jl")
 end
