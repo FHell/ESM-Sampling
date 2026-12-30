@@ -1,0 +1,7 @@
+#!/bin/bash
+# H112 (X65, theory/NEXT_EXPERIMENTS.md): the second far start of the full hourly run, every capacity 1.5 times H109's (at most its upper bound), from the same hourly dispatch of H91, which lies inside there too: the record before its first centre and the fixed data for the card. As H109's start.sbatch, but the tolerance 0.03 from the start and a seed of its own. CPU.
+#   sbatch campaigns/H112/start_big.sbatch       from the root of the pinned code; then card_big.sbatch
+#SBATCH --partition=priority --qos=standby --account=icone --requeue --exclude=csp14c08 --job-name=h112-start --ntasks=1 --cpus-per-task=32 --mem=600G --time=6:00:00 --output=/p/tmp/hellmann/esm/runs/H112/start_big.txt
+set -eo pipefail; R=/p/tmp/hellmann/esm/runs; D=$R/H112/big; I=$R/H82/input; mkdir -p $D; git log --oneline -1 | cat; export ESM_REACTANT_VARIANT=cpu; source hpc/env.sh; esm_load_julia; J="julia --startup-file=no --project=. -t 32"
+[ -f $D/first.jls ] || $J barrier/gpu/scripts/prepare_first.jl big $D/first.jls data=$R/H91/input/free_all_t1.jls near=$I/state_step1092.jls of=$I/free_all_t3.jls centre=$R/H91/centre_z4.jls factor=809.8461538461538 r=4.8763e-5 k=49 alpha=0.85 tol=0.03 acc=5e-2 stop=0.1 calm=33 relax=8 eps=0.05 gamma=0.5 slow=0:0 seed=606 check=0 checkrounds=80
+[ -f $D/fixed0.jls ] || $J barrier/gpu/scripts/prepare_steps.jl $D/first.jls $D/fixed0.jls zones=2 near=$R/H109/near.jls
