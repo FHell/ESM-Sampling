@@ -1,0 +1,15 @@
+# X74 (theory/NEXT_EXPERIMENTS.md): short windows given by a list (theory/scripts/check_late_windows.jl), with and without, in rounds 1 to 3 of a step from the centre of RECORD and in the three after LATE rounds; same states, same random numbers (each once before, so that nothing compiles). From late121.jl.
+#   run.sh 16 campaigns/H112/shorts.jl FIXED.jls RECORD.jls DIRECTION.jls LIST.jls LATE
+include(joinpath(pwd(), "barrier/gpu/src/BarrierGPU.jl")); using .BarrierGPU, CUDA, Serialization, Printf, LinearAlgebra, Statistics; const BG = BarrierGPU
+function main(a)
+    d, s, q = deserialize.(a[1:3]); d = merge(d, (; most=1500)); list = [(; z.steps, z.stores) for z in deserialize(a[4])]; all(d.stores[z.stores] == z.numbers for z in deserialize(a[4])) || error("another order of the stores"); W = BG.Widths(q.D, q.q, q.rho); o = s.gpu.asked; wall = BG.walls(s.law.w, W.D, o.wall); alone = s.gpu.alone; get(s.state, :open, false) && error("no whole centre"); late = parse(Int, a[5]); println(s.start, " after step ", s.state.step)
+    zone = BG.zones_of(d, alone); P = BG.Problem(BG.Problem(d; room=4.0, digits=o.digits, window=(; stores=800, hours=72, least=1.0, most=4, given=nothing)), d.lists, zone)
+    L = BG.LongSteps(BG.Solver(P), d, s.state; set=s.set, w=wall, W, digits=o.cdigits, o.lag, o.correctors, o.most, short=true, short_most=o.shortmost, short_acc=o.shortacc, short_even=o.shorteta, short_guard=o.shortguard, short_early=o.shortearly, o.patience, o.quiet, o.shorten, o.rough, shares=nothing); R = L.R; S = R.S
+    BG.to_centre!(L; round=s.state.round - s.set.calm - s.set.relax); Pr = S.P; with(x) = (S.P = BG.Problem(Pr.dims, Pr.S, Pr.M, Pr.N, Pr.E, Pr.C, Pr.G, Pr.V, Pr.host, merge(Pr.opts, (; window=(; stores=800, hours=72, least=1.0, most=4, given=x ? list : nothing)))))
+    keep() = (map(Array, (R.x, R.u, R.z)), (R.round, R.last, R.solved, R.done, R.accepted, R.outside, R.kept, copy(R.solves))); back!(k) = (copyto!.((R.x, R.u, R.z), k[1]); (R.round, R.last, R.solved, R.done, R.accepted, R.outside, R.kept) = k[2][1:7]; R.solves = copy(k[2][8]))
+    function trial(from, i0); for go in 1:2, x in (false, true); back!(from); with(x); for i in 1:3
+        empty!(S.time); t = @elapsed BG.round!(R; shorten=i0 + i <= o.shorten); go == 1 && continue; w = S.notes[:window_seen]; @printf("after %d rounds, short windows %s, round %d: %4d iterations (%s, begun again %d), ok %s, %.2f s: set-up %.2f (window %.2f), solve %.2f | windows from steps %s, rises %s, next %.2f\n", i0, x, i, R.solved.its, R.solved.why, R.solved.again, R.last.ok, t, S.time["set-up"], get(S.time, "window", NaN), S.time["solve"], join(w.firsts, " "), join(round.(w.rises; digits=2), " "), w.next)
+        end; end; back!(from); with(false); flush(stdout); end
+    at0 = keep(); trial(at0, 0); its = [(BG.round!(R; shorten=i <= o.shorten); R.solved.its) for i in 1:late]; println("the rounds of the step: ", join(its, " "), "; in the record: ", join(s.its[1:late, s.state.step+1], " ")); late_ = keep(); trial(late_, late)
+end
+main(ARGS)
