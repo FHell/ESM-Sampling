@@ -48,6 +48,8 @@ concrete next steps. Update it at the end of every work session.
 - To do before the hourly grid: relax 8 or 10 in the steps with rounds in place of a larger share (three quarters of the squared hydrogen residual are the noise of the five rounds).
 - H105: the hydrogen shift of X58 is only in part calm 9 (0.05 of 0.12 spreads); the full grid starts with `share=0.2`.
 - X60: a thicker wall at zero for wide capacities (`wall=0.25`, H106): less heat, same sums, no fewer steps; used from the next full-grid run on. To do, optional: X61, widths once from the first 300 steps.
+- **X52: the full grid (1 730 nodes) mixes at hourly steps at fixed weather and capacities, 17.5 ± 0.3 rounds for the slowest tenth (40 nodes: 15.5), 308 s per independent draw on one H100** (H98, H100; gpu_sampler.md).
+- H102 start big stopped on a way whose matrices passed Int32; fixed (24ec94f), it fell back at step 547 and goes on.
 - To do for the next chain with X58: its means begin anew after the arrival (e.g. at step 100); in H107 the hydrogen prices of steps without rounds are 0.7 to 0.8 % too high.
 - The short way ends its solves by what a step gains, with guard and early end; the ten slowest ways of H102 take 82 s in place of 377; shortened first rounds bring c* from 35-38 to 27 on the full grid (gpu_sampler.md). H107 uses both.
 - X58 built and tested at 256 nodes (H103): rounds in one step of ten, 0.58 s a step; one point missed (hydrogen, a matter of the seed). H104 with four pairs of seeds: X58 is taken, `share=0.1 calm=20 relax=5` is the setting for new capacity runs at 256 nodes daily; hydrogen is shifted by 0.1 of its spread.

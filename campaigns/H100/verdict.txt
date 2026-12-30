@@ -1,0 +1,16 @@
+total 288915538
+-rw-rw---- 1 hellmann users   5897745523 Dec 29 18:08 C_A_k49_np1_s1netG0.93C4K16Q2P0_all_t1.jls
+-rw-rw---- 1 hellmann users   5897886551 Dec 30 01:54 C_B_k49_np1_s1netG0.93C4K16Q2P0_all_t1.jls
+drwxrwx--x 2 hellmann users         4096 Dec 30 02:31 data
+-rw-rw---- 1 hellmann users            0 Dec 30 01:55 scores_ends.txt
+-rw-rw---- 1 hellmann users            0 Dec 30 02:13 scores_lag.txt
+-rw-rw---- 1 hellmann users 142026931200 Dec 29 18:08 snapshot_C_A_k49_np1_s1netG0.93C4K16Q2P0_all_t1.states.f32
+-rw-rw---- 1 hellmann users 142026931200 Dec 30 01:54 snapshot_C_B_k49_np1_s1netG0.93C4K16Q2P0_all_t1.states.f32
+1. the starts agree: scores beyond 3: 0.2 % of 7106, contrasts beyond 3: 0 of 26, beyond 5: 0  ->  mixing SHOWN: MET
+2. 90 % quantile of the times of the scores: 17.5 ± 0.3 rounds, 1.13 times the control's 15.5 (40 nodes hourly, H99): compatible with no more than logarithmic growth
+3. start A: median iterations 228 in rounds 301 to 800, 228 in the last 500 (1.00): MET
+4. start A: refused with no limit below 0: 2.45 %: MET
+5. start A: refused 0.035; iterations 229.1, largest 374; unfinished solves 115 of 2200; seconds per round: median 17.46, mean 17.62; per independent draw of the slowest tenth 308 s; 53.0 GB on the card; 440 states kept; medians per 100 rounds: 197 229 250 232 223 240 228 220 228 231 226 221 217 226 232 230 225 212 228 239 230 206 230 246 230
+3. start B: median iterations 226 in rounds 301 to 800, 224 in the last 500 (0.99): MET
+4. start B: refused with no limit below 0: 2.55 %: MET
+5. start B: refused 0.035; iterations 225.1, largest 400; unfinished solves 111 of 2200; seconds per round: median 17.39, mean 17.59; per independent draw of the slowest tenth 308 s; 53.8 GB on the card; 440 states kept; medians per 100 rounds: 198 222 219 228 220 235 231 220 217 223 219 237 216 208 210 214 228 222 222 236 218 218 220 232 232

@@ -341,6 +341,26 @@ The cut nodes disappear, the iterations stay: blocks from nodes pull some 1 300 
 
 **Hourly capacities from the 3-hour ones by their rents** (H92, 2026-12-29, 40 nodes hourly on the CPU, the answer known from H69; `barrier/gpu/scripts/correct.jl`): each capacity is moved by the power eta of its rent over annual cost, divided by the same ratio where the capacities had arrived; eta from the reactions seen so far. **Not settled after 6 corrections, one swing:** the rent of gas over its mark was 1.36, 1.24, 0.21, 1.58, 1.46, 1.37 and 1.27 at searches 1 to 7, and it was still falling at the end. The cost above that of the known answer: 0.046 % at the start, 0.004 % after the first, small step, then 0.051, 0.116, 0.059, 0.025 and 0.006 %. The step sizes grew fourfold after the first step, and that made the swing; whether small fixed steps would settle was not tested. The rent of gas falls off a cliff where shedding ends (by 9 % from 64.07 to 64.51 GW, by a factor of 6 from there to 65.42 GW; the known answer has 64.84), so they could swing as well (theory session). Single units do not come closer in total for gas (3.14 to 3.17 GW of differences), a little for batteries (4.94 to 3.93 GW). Starting a search from the last centre works if outputs and levels are scaled with the capacities (63 to 143 s instead of 310 to 570; once of six it failed and the search began anew). By the condition set before the test this is not applied to the full grid. The hourly chains start with the capacities of the 3-hour system and are named so. Their hourly cost above the best: 0.046 % at 40 nodes (measured), about 0.1 % at 1 730 nodes (the theory session's estimate from the rents, not measured). They lie on the scarce side of the cliff: if a contrast of the hourly chains sticks, look first at shedding and gas in the few scarce hours. The correction is dropped.
 
+## X52: does the full grid mix at hourly steps? (H98, H100; result 2026-12-30)
+1 730 nodes x 8 760 hours, 80.7 million coordinates, 287 million limits, fixed weather, fixed capacities (those of the 3-hour system), k 49, alpha 0.93, without `thin`. Two starts, 2 500 rounds each (300 burn-in, a state every 5), one H100 each; start B a median of 19.7 of A's spreads away. Rule in theory/NEXT_EXPERIMENTS.md, X52, and `campaigns/H100/rule.jl`, written before B had a round and before any score was seen. Changed on the way, on solver data alone: the limit on unfinished solves was dropped (above).
+
+**Result: the full grid mixes at hourly steps, fixed weather and capacities, in no more rounds than at 3-hour steps.** All points met.
+1. *Mixing shown:* 0.2 % of 7 106 capacity scores more than 3 errors apart (2 % allowed), the largest 3.8; no contrast of 26 beyond 3 (largest 1.4).
+2. *Rounds, compatible with no more than logarithmic growth:* 90 % quantile 17.5 +- 0.3, median 10.9; 1.13 times the 15.5 of 40 nodes hourly (H99; at most 23.3 for this verdict, above 38.8 it fails). 3-hour steps had 24.8 with the older k and alpha.
+3. *Iterations level off:* median of the last 500 rounds 1.00 (A) and 0.99 (B) of that of rounds 301 to 800.
+4. *Refused with no limit below 0:* 2.45 and 2.55 % (4 % allowed); refused in all 3.5 %.
+
+| start | iterations | s per round | card |
+|---|---|---|---|
+| A | 229 (largest 374) | 17.6 | 53.0 GB |
+| B | 225 (largest 400) | 17.6 | 53.8 GB |
+
+So an independent draw for the slowest tenth of the scores takes 308 s on one card, a chain of 2 500 rounds 12 hours. Slowest are the hydrogen stores: 90 % quantile 23.3 rounds for the rating, 34.7 +- 2.3 for the energy, single ones up to 139. The second estimate (`tau=lag`) is computed beside it and does not decide.
+
+*Levels of the stores* (second goal, no part of the rule; `levels.jl`, `campaigns/H100/levels.txt`), relaxation of the slowest direction of a store's levels, median and 90 % in rounds: batteries 81 and 181, hydrogen 279 and 499 (230 in the median at 3-hour steps), pumped hydro 104 and 294, reservoirs 77 and 227. With 1 760 rounds a chain has three to six of the hydrogen times, so those numbers are rough.
+
+What this does not show: other weather, other capacities than these, or moving capacities at hourly steps (daily: H102, H107).
+
 ## H90: does the full grid mix at 3-hour steps? (stated before the data, 2026-12-28, 20:45)
 1 730 nodes × 2 920 steps, 26.9 million coordinates, 95.8 million limits, fixed weather, fixed near-optimal capacities (H82b after step 1092), k = 43, constant coldness, without `thin`. Two far-apart starts of 2 500 rounds (300 burn-in, a state every 5 rounds), one H100 each: A the centre, B the centre of a cost pushed along the slow contrasts by A's states (as H70, H80, H88). `campaigns/H90/`. Seen before: only the 200 rounds above, of A.
 
