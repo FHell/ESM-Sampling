@@ -212,6 +212,8 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | [check_window_block.py](scripts/check_window_block.py), [check_slow_window.jl](scripts/check_slow_window.jl) | 36 §36.11, X72: one exact block for the scarce hours, toy; the window found from the stores' own energies, on the slow directions of H112 | 20 s, 4 threads; 1 min, 8 GB |
 | [check_late_windows.jl](scripts/check_late_windows.jl) | 36 §36.13, X74: short windows from the slowest directions of a late round, how much of them they hold | 1 min, 8 threads, 12 GB |
 | [check_width_noise.jl](scripts/check_width_noise.jl) | X65, point 1: how often a chain in equilibrium passes the conditions for having arrived | 1 min |
+| [check_held_heat.py](scripts/check_held_heat.py), [check_held_work.jl](scripts/check_held_work.jl) | 34 §34.14, Prop. 133: heat of a held force, in a model and from the records of a chain with `hold` | 1 min each |
+| [check_coarse_follow.jl](scripts/check_coarse_follow.jl) | X71, H115: does the difference hourly less mixed year follow the capacities? | 1 min |
 | [check_two_campaigns.jl](scripts/check_two_campaigns.jl) | X53, H107: the same law from two pairs of runs, also step by step where they share starts and random numbers | 1 min, 10 GB |
 | [prototype_weeks/](prototype_weeks/README.md) | X68, X69, 36 §36.12: the centre of the year from blocks of weeks, and a sampler with the stored energy at the cuts as variables; all tables in its README | Slurm, 12 to 32 threads |
 | [check_gas_direction.jl](scripts/check_gas_direction.jl) | H113 against its rule: squared velocity along the learned direction, directions of one run tested in the other, spread of the gas sum (1 min, 8 GB) |
