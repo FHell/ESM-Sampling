@@ -1,0 +1,22 @@
+steps [(1601, 2100), (1601, 2100)]
+1. squared velocity along the repaired direction 1.09 +- 0.12 (1.0 +- 0.1): true; in H107 8.65 +- 0.59
+2. noise edge 3.9 (typical frequency of one capacity 1.00); eps times it 0.59
+   frequency 12.2, eps omega 1.83 ABOVE THE EDGE, squared velocity 123.30 +- 28.03, overlap with q 0.00, shares offwind 0.02 onwind 0.19 solar 0.20 gas 0.16 battery 0.21 H2 0.22
+   frequency 12.1, eps omega 1.82 ABOVE THE EDGE, squared velocity 123.64 +- 29.06, overlap with q 0.01, shares offwind 0.02 onwind 0.20 solar 0.20 gas 0.16 battery 0.22 H2 0.21
+   frequency 12.1, eps omega 1.81 ABOVE THE EDGE, squared velocity 121.58 +- 33.64, overlap with q 0.00, shares offwind 0.02 onwind 0.19 solar 0.20 gas 0.16 battery 0.22 H2 0.21
+   frequency 12.0, eps omega 1.80 ABOVE THE EDGE, squared velocity 122.64 +- 26.85, overlap with q 0.00, shares offwind 0.02 onwind 0.21 solar 0.19 gas 0.16 battery 0.22 H2 0.22
+   frequency 12.0, eps omega 1.80 ABOVE THE EDGE, squared velocity 117.36 +- 24.42, overlap with q 0.00, shares offwind 0.02 onwind 0.19 solar 0.18 gas 0.17 battery 0.22 H2 0.21
+   frequency 11.9, eps omega 1.79 ABOVE THE EDGE, squared velocity 118.05 +- 23.59, overlap with q 0.00, shares offwind 0.02 onwind 0.19 solar 0.20 gas 0.15 battery 0.21 H2 0.22
+   holds: false
+3. offwind  0.87 GW, H107 0.87, difference -0.1 errors; spread of the sum of capacity / w 42, H107 39; squared velocity along the sum 1.03 +- 0.10, H107 1.13; times of the sum 12.0 47.0, H107 18.0 19.0
+3. onwind   143.76 GW, H107 143.54, difference +1.3 errors; spread of the sum of capacity / w 187, H107 178; squared velocity along the sum 0.97 +- 0.09, H107 0.97; times of the sum 11.0 25.0, H107 29.0 30.0
+3. solar    560.19 GW, H107 560.10, difference +0.4 errors; spread of the sum of capacity / w 167, H107 170; squared velocity along the sum 0.91 +- 0.07, H107 1.05; times of the sum 8.0 5.0, H107 7.0 5.0
+3. gas      76.46 GW, H107 76.56, difference -2.4 errors (no rule); spread of the sum of capacity / w 29, H107 60; squared velocity along the sum 0.97 +- 0.10, H107 2.13; times of the sum 11.0 6.0, H107 3.0 6.0
+3. battery  25.45 GW, H107 25.55, difference -1.7 errors; spread of the sum of capacity / w 53, H107 56; squared velocity along the sum 1.07 +- 0.15, H107 1.07; times of the sum 4.0 10.0, H107 16.0 6.0
+3. H2       3.81 GW, H107 3.83, difference -1.1 errors; spread of the sum of capacity / w 55, H107 49; squared velocity along the sum 0.98 +- 0.15, H107 0.96; times of the sum 18.0 16.0, H107 28.0 18.0
+   holds: true
+report: H107's direction 1 about zero (frequency 43.0): squared velocity 1.04 +- 0.07, in H107 12.91 +- 0.89
+report: H107's direction 2 about zero (frequency 16.9): squared velocity 1.19 +- 0.11, in H107 1.12 +- 0.07
+report: H107's direction 3 about zero (frequency 8.6): squared velocity 1.53 +- 0.13, in H107 9.34 +- 0.66
+report: 90 % quantile of the times of log kappa (every fourth capacity) 15.0 15.1, H107 over as many steps 14.7 15.7; M at the end 5 5; seconds a step 11.7 11.6
+RULE: MISSED Bool[1, 0, 1]

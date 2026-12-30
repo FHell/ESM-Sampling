@@ -15,6 +15,8 @@ concrete next steps. Update it at the end of every work session.
 - H109 done: 656 s a step with rounds, 70 s without on the full grid at hourly steps; the long run H112 is planned, arrival at eps 0.05 (squared velocity of H109 1.24, above 1.15).
 - H111 (X64) judged: rounds in every 20th step pass every point; `learned=level` and M = 20 are the default.
 - H113: the unstable direction of H107 given a width learned from the forces; H114: the early end of the ways in a chain passes every point.
+- H113 (E99) judged: the direction learned from the forces repairs H107's gas direction (squared velocity 1.09 in place of 8.65). The judge said MISSED on point 2; its test took directions from the steps it judged. Test directions on the other run from now on (`campaigns/H113/cross.jl`).
+- H112: the arrival broke at step 41 in both starts. The cap was 400 iterations: E68 lost 2 solves, big 33 of 41, and the prices of a solve that is cut off mean nothing but went into the mean. Now left out and counted; a residual above 10 widths, or fewer than half of the rounds left, stops the run unsaved (exit 4); `cgmost=`. 23 earlier runs checked: 3 such solves in one step of H107, prices normal there.
 - Ways ended early in steps without rounds (`rough=`, theory/34 §34.12), built and judged way by way (`campaigns/H112/early_rule.jl`).
 - To do: `shares.jl`, empty the watch's window at the end of the first steps and let it act from 10 changes on (theory session; after H110).
 
