@@ -1624,6 +1624,19 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 **The rule stays as it was written,** 0.25 spreads for both kinds of steps, and is reported by the letter: the reason is good, but it was put forward when the numbers that may miss it were known. Beside it, as a report: the checks with rounds alone, and the squared velocity along the plain sum of each kind, which shows the heat directly. And the reason does not explain everything: the 0.07 spreads of hydrogen that come with the share at 256 nodes (H105) are not accounted for by it.
 *For later runs* (rule to be fixed before their start): 0.25 spreads for steps with rounds; for steps without, the heat along each kind's sum at most 10 %.
 
+*Outcome* (judged by the implementing session, `campaigns/H107/verdict.txt`; scored 30 December, 14:07). By the rule, to the letter, every point is met; point 6 with at most 0.22 spreads (with rounds, solar) and 0.23 (without, hydrogen), so the reason put forward above was not needed.
+
+| prediction | measured | |
+|---|---|---|
+| 1. starts agree in all six sums (85 %) | within 1.0 errors | right |
+| 2. 90 % quantile 17, 14 to 22 (70 %) | 15.7 and 15.7 | right |
+| 3. single capacities at most 3, wide class at most 1.03 (75 %) | 2.56; 1.012 | right |
+| 4. against H102 (85 %) | H102 still runs | open |
+| 5. spread of the gas sum 29 to 45 (65 %) | 61 and 58 | **wrong** |
+| 6. 9 to 12 s a step (75 %) | 14.4 (12.0 in the last part) | **wrong** |
+
+**Number 5 is the one that matters.** The squared velocity along the gas sum is 2.33 and 1.94 in place of 1: one direction, 95 % gas, is integrated beyond stability, in H102 as well. So **the law of the gas sum from these runs is wrong**, although the rule is met: both starts share the error, and the points of X53 do not look along sums. X65's point 3 does. The curvature at the first centre had missed the direction (overlap 0.84). Repair, agreed at 14:00 before any run with it: the direction from the second moments of the recorded force, which in equilibrium are the mean curvature over the law; $\rho=0.07$; 600 steps from the two end states. *Good if* the squared velocity along it is $1.0\pm0.1$, along no other direction above the noise edge more than 1.15, and the other five sums stay within 2.8 errors of H107. *Predictions:* the first holds (75 %); gas spread 35 to 50 (60 %); a second direction needs a width of its own (40 %).
+
 ### X61. Widths from the steps that are thrown away (optional)
 
 *29 December 2026, 22:15, before any run with it.* The first 200 to 300 steps of a run are not used. They tell the widths: $D_i'=\sqrt{{\rm sd}(z_i)/{\rm sd}(F_i)}$, coordinate and force on it as recorded (the rule `widths!` has for $\log\kappa$). On H106 (`scripts/check_run_widths.jl`): 300 steps give them to 10 %, as two seeds agree with each other (9 %). Median $D'/D=1.04$; 0.8 to 1.24 for the middle 80 %; for the slow capacities 1.2 to 1.5.
@@ -1728,6 +1741,17 @@ Everything else as X63: same $y$, same holding of $h$, same watch, 30 steps with
 
 **Predictions.** From the records of X63's arm B alone, D: onshore +0.02, solar +0.01, offshore 0.00, gas +0.05, batteries +0.02, hydrogen 0.00; E: −0.02, −0.03, −0.01, −0.01, +0.03, −0.04. Batteries and hydrogen of D within 0.06 (75 %). D passes whole (75 %). E passes point 1 (60 %). Times and squared velocities as in A (90 %). If D fails, by gas (40 %), whose sum is the noisiest.
 
+**Outcome** (H111, `campaigns/H111/verdict.txt`; scored 30 December, 14:07): **D passes in all points; $M=20$ is the default and is used in X65.** Shift of the sums in spreads, limit 0.10:
+
+| | onshore | solar | offshore | gas | batteries | hydrogen |
+|---|---|---|---|---|---|---|
+| D predicted | +0.02 | +0.01 | 0.00 | +0.05 | +0.02 | 0.00 |
+| D, four seeds | +0.026 | **−0.069** | −0.031 | −0.013 | −0.006 | +0.002 |
+| D, two fresh ones | +0.064 | −0.090 | −0.028 | −0.009 | −0.018 | −0.001 |
+| E ($M=50$), two seeds | −0.030 | −0.046 | −0.050 | +0.016 | +0.040 | −0.023 |
+
+90 % time 16.9 steps, 1.01 of the reference; squared velocity along the sums at most 1.03; 1.49 rounds a step. *Predictions:* D passes (right), batteries and hydrogen within 0.06 (right), E passes point 1 (right), times and velocities unchanged (right). *Not foreseen:* solar, −0.069 ± 0.016, is a real shift, and the fresh seeds alone come near the limit. E's smaller value for solar says that it does not simply grow with $M$; the cause is not known. To watch in X65 by the side checks. *Limit:* 256 nodes at daily steps.
+
 ### X65. The full grid, hourly, all capacities free: the run itself
 *Plan of 30 December 2026, 13:15, before any step of it. Seen: H109's first two steps (way 64 and 62 s, 41 rounds 677 and 722 s, 72.7 GB), H108, X63. Open settings are marked; they are set by the named result, not by the look of this run.*
 
@@ -1767,6 +1791,10 @@ Then all 224 products are taken there, widths and stiff direction set anew, $\ep
 ### X67. Starts by equal forces
 *30 December 2026, 13:42; theory/35 §35.3.* **Setup:** 256 nodes daily, where a long run gives the reference. Model law from products at one centre and the measured force there. Eight states drawn from it; for each at most 8 evaluations of the true force (centre and rounds as in a step), Anderson steps over the model's mean curvature. Then 20 ordinary steps from each. **Good if** the mean of the eight is within one spread of the reference in at least five of the six sums, and in all six after the 20 steps. The model's own draws are reported beside it.
 *Predictions:* five of six sums at the start (55 %); gas is the one that fails, if one does (60 %), as the model mispredicts its common force; all six after 20 steps (65 %); clearly nearer than the model's own draws in hydrogen and batteries (75 %).
+
+### X68. The year cut into blocks, the energies at the cuts sampled
+*30 December 2026, 14:06; theory/36. A prototype on small systems, beside X65, not before it.* **Stages, each only if the one before holds:** (a) 40 nodes daily, 12 blocks, deterministic: at given $(\kappa,s)$ the blocks solved one by one give the centre of the whole with $s$ held, and the forces add up. (b) the chain in $(\kappa,s)$ against the known sums of the uncut law. (c) 40 nodes hourly, 12 and 52 blocks: Newton steps per block, times of the capacities. (d) inner steps for the block of the stiff direction. **Good if** in (b) all six sums agree within 2.8 errors and the 90 % time of the capacities is at most 1.5 times that of the uncut chain, and in (c) the Newton steps, weighted by block length, are at most a quarter of today's.
+*Predictions:* (a) holds (95 %). (b) sums agree (85 %); times at most 1.5 times (60 %). (c) at most a quarter (55 %). (d) the outer step can be 1.5 times today's at least (50 %). The whole idea is worth building at full size (50 %).
 
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
