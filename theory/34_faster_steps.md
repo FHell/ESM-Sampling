@@ -275,4 +275,17 @@ So one step with rounds at the start is enough, and caution with the slope is ha
 ## 34.13 Longer capacity steps at full size?
 *30 December 2026, 13:20.* The time to an independent sample is a fixed length of way, so steps of 0.15 in place of 0.1 save a third of all steps, whatever a step costs. At 40 nodes hourly 0.12 stands and 0.15 runs away in the model law (stiffest frequency 35). At full size only 0.1 was looked at, though the law of the 224 products is far milder there: 13 for the direction that is treated (gas in common, $\rho=0.218$, so 2.8 left), the next at 5.9; a linear step stands up to $2/5.9=0.34$.
 *Test:* the model law of H109 with 0.15, 0.2 and more, and with 6 and 24 treated directions (`check_large_eps.sbatch`, job 4213005). *Predictions* (13:20, no output seen): with one direction 0.15 stands (squared velocity at most 1.15 for 99 % of the capacities; 65 %) with a 90 % quantile of 19 to 24 steps in place of 31 (60 %); 0.2 does not (60 %); more directions change little (65 %).
+**Outcome (13:24): 0.15 stands, 0.2 too, with the one direction treated today.**
+| $\epsilon$ | directions | squared velocity: mean; 99 %; largest | times in steps: median; 90 % | slowest sum |
+|---|---|---|---|---|
+| 0.1 (H109) | 1 | 0.997; 1.06; 1.10 | 10; 31 | onshore wind 52 |
+| **0.15** | 1 | 0.992; 1.06; 1.18 | 6; **21** | onshore wind 36 |
+| 0.2 | 1 | 0.990; 1.08; 1.90 | 5; 16 | onshore wind 31 |
+| 0.2 | 24 | 0.990; 1.08; 2.02 | 5; 16 | onshore wind 25 |
+| 0.25 | 6 | 0.991; 1.31; 4.05 | 4; 12 | onshore wind 16 |
+| 0.3 | 24 | 1.004; 1.78; 9.65 | 3; 10 | onshore wind 17 |
+
+*Predictions:* 0.15 stands: right; 19 to 24 steps: right (21); 0.2 does not: wrong; more directions change little: right. The hot ones at 0.2 are three solar capacities, wide ones; the model law has the thin wall, the run the thick one (27 §27.17), which was made against just this.
+*Why 40 nodes stand less than 1 730:* there one direction (gas in common) has the frequency 35, here 13. The more places, the less a single common direction weighs beside each capacity's own law.
+*Limits of this:* a model of the curvature at one centre. A longer step also makes the way to the next centre longer: at 256 nodes daily 13 Newton steps in place of 10 for twice the distance. Net gain of 0.15 over 0.1 perhaps 1.3 times.
 
