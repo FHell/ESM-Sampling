@@ -1839,6 +1839,8 @@ Then all 224 products are taken there, widths and stiff direction set anew, $\ep
 
 The limit of 600 steps for the arrival stays. *What this lets through:* a drift of up to two spreads in 50 steps. The uncounted steps that follow are 3 to 5 relaxation times of the sums and are tested themselves, and rule 3.2 compares the two starts at the end. Whether the two starts agree is not used to end the arrival, or that comparison would be worth nothing.
 
+*Block 2 (steps 101 to 200), judged 30 December:* not arrived in either start. Gas alone fails, with −3.4 (E68) and −3.1 spreads (big) between the halves; every other kind is at most 1.04. *For the record only, not part of the rule:* the starts are close by now, e.g. gas 73.6 and 73.5 GW, solar 470 and 469, onshore wind 173.6 and 173.4. Block 3 ends at step 300.
+
 ### X66. The upper bound inside the coordinate
 *30 December 2026, 13:42; theory/35 §35.1. Not a condition for X65.* **Change:** `place`, `capacity` and their slope with the two-sided map; no reflection. The law stays. **Test:** 256 nodes daily, two runs of 300 steps from one state, wall and smooth, same widths rule and $\varepsilon$; before it the deterministic checks (slope against differences, there and back). **Good if** the six sums agree within 2.8 errors and the 90 % time of single capacities falls by a quarter or more.
 *Predictions:* sums agree (90 %). 90 % time falls by a quarter or more (65 %; in the model law of the full hourly grid by half). The sums mix no faster (75 %).
@@ -1934,6 +1936,14 @@ The limit of 600 steps for the arrival stays. *What this lets through:* a drift 
 | 4 | full grid: a way in at most half the time | 75 % |
 | 5 | both systems do not fit on one card together | 80 % |
 
+**So far (30 December, 20:52).** Built by the implementing session: the unknowns of a long step are the *sums* of the flows over its hours, the number of hours goes in as a weight, so the sum of the prices of a capacity comes out as in the hourly year. States of H108, 40 nodes, 3 h and weeks 4, 7, 8, 9, 35 hourly (3 480 steps for 8 760):
+- *Time:* the ways take 0.42 of the hourly ones. **Prediction 2 holds** (for the ways; the step in the chain is still to be timed).
+- *Difference hourly less mixed,* root mean square / largest sum of a kind, in spreads: 0.136/1.29 at step 1500, 0.094/0.77, 0.089/0.78, 0.120/1.13, 0.108/0.93 at 1480, 1420, 1400, 1380. Changes from one to the next: 0.079/0.53, 0.058/0.47, 0.048/0.35, 0.046/0.20. The first two are larger than in my table (at most 0.048/0.26).
+- *Carried along how?* At a step with rounds both centres exist, so two parts are kept apart: (A) rounds less hourly centre, learned slope and held residual as today; (B) hourly centre less mixed centre, held as it is, begun again only when the weeks change. The slope is not to learn the error of the long steps. *The last B or the mean of all?* Six states of H108, steps 1380 to 1460: from the last one 0.030, 0.048, 0.032, 0.045, 0.045, from the mean of all before 0.030, 0.050, 0.041, 0.037, 0.037. No clear winner; the chain begins with the last and writes B out.
+- *Expected of the chain:* changes of this size add 5 to 6 % to the squared velocity along such a sum (estimate; the rule lets 10 % pass). If battery fails, more weeks hourly (10 for 5) come first, not a shorter hold.
+
+The full grid at three recorded steps runs since 20:49.
+
 ### X72. One exact block for the scarce hours
 *30 December 2026, 16:36; 36 §36.11, before any run of it. For the implementing session; not in the way of H112's arrivals.*
 
@@ -1987,6 +1997,15 @@ Seen in H112: with the block for the scarce week the rounds of steps 81, 101, 12
 | 5 | what is slow after that are broad patterns with reservoirs, as directions 10 to 16 | 70 % |
 
 **So far (30 December, 20:20):** (a) after 35 rounds 133, 128, 141 iterations in place of 235, 217, 212: mean 134 for 221, 11.5 s a round for 15.1. Rounds 1 to 3: 87, 92, 118 for 114, 156, 165. Building takes 0.03 to 0.04 s. *Predictions 1, 2 and 4 hold.* (b) There was no record of steps 141 and 161; at step 201, 80 steps later, nothing of the saving is left (219, 219, 256 for 224, 220, 255). By the letter 3 is not tested, in substance it looks wrong. (c), a list from round 5 of a step used to its end, runs.
+
+**Outcome (30 December, 20:52; job 4217998 of the implementing session): (c) misses the rule, the short windows are dropped.** List from the round after 5 of step 201, start E68:
+
+| rounds of the step | without | with | saved |
+|---|---|---|---|
+| 1 to 3 | 87, 126, 134 | 72, 95, 76 | 30 % |
+| 36 to 38 | 224, 220, 255 | 219, 208, 217 | 8 % |
+
+The rounds in between were not run, so the saving over the step is an *estimate*: the 35 rounds of the record take 6 626 iterations; five rounds without the list and one solve more to find it count against it. A saving that falls evenly from 30 to 8 % gives 14 %, from 40 to 8 % gives 18 %. Asked were 20 %, that is 24 % in the mean of rounds 6 to 35. The slow directions move on from round to round within one step; only the round they were taken from gains much (134 for 221). *Predictions:* 1, 2, 4 right; 3 not tested by the letter, wrong in substance; 5 not tested. The code stays in the repository, off.
 
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
