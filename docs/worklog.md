@@ -10,6 +10,8 @@ concrete next steps. Update it at the end of every work session.
 - H108 (X62 a), 40 nodes hourly with moving capacities: the starts agree, 27 and 31 steps; every point met but the heat along the sums of gas and battery, which the run cannot resolve.
 - H109 (X62 b), the full grid hourly with moving capacities: start and first centre found, `curvature.jl rhs=` for widths from 224 solves; the rounds need tolerance 0.03 there. Timed steps to follow.
 - X63: the measured correction held between counted steps with rounds (`hold=`, a0b4c3c); H110: every 5th step passes and replaces the coin, every 20th misses narrowly. `hpc/new_campaign.sh` pins the main clone's commit, not that of the worktree it is called from: check the pinned commit.
+- H107 (E94) judged: the full grid at daily steps mixes with rounds in one step of five, every point met; the common gas direction is hot, a fault of the coin or not: H102 decides.
+- Ways ended early in steps without rounds (`rough=`, theory/34 §34.12), built and judged way by way (`campaigns/H112/early_rule.jl`).
 - To do: `shares.jl`, empty the watch's window at the end of the first steps and let it act from 10 changes on (theory session; after H110).
 
 ## 2026-12-28 (login01): capacity steps at 256 nodes, first GPU test

@@ -1,0 +1,60 @@
+steps 1500, judged from step 201 on
+1. squared velocity [1.0, 1.002] (at most 1.15): true; in tenths [[1.06, 1.0, 1.0, 1.0, 0.99, 1.0, 1.01, 1.0, 1.0, 1.0], [1.18, 1.01, 1.0, 1.0, 1.0, 1.0, 1.0, 1.01, 1.0, 1.0]]
+   offwind  squared velocity 1.00 0.98
+   onwind   squared velocity 0.99 0.99
+   solar    squared velocity 1.00 1.00
+   gas      squared velocity 1.02 1.02
+   battery  squared velocity 1.00 1.00
+   H2       squared velocity 1.00 1.00
+2. rms 1.09 (1.3), beyond 3 errors 0.83 % (3), largest 5.2 (7), H2 83: true
+   offwind  0.88 and 0.86 GW, error of the difference 0.01; times of the sum 17 21
+   onwind   143.58 and 143.55 GW, error of the difference 0.14; times of the sum 29 30
+   solar    560.03 and 560.18 GW, error of the difference 0.27; times of the sum 7 5
+   gas      76.54 and 76.53 GW, error of the difference 0.06; times of the sum 4 6
+   battery  25.54 and 25.56 GW, error of the difference 0.09; times of the sum 18 8
+   H2       3.83 and 3.83 GW, error of the difference 0.01; times of the sum 36 24
+3. sums of the kinds between the starts, in errors: [1.0, 0.2, -0.6, 0.1, -0.2, -0.2] (4): true
+4. times of log kappa: 90 % quantile [15.7, 15.7] (37.2), median [6.0, 5.9], growth of the median from half to all steps [1.04, 1.04] (1.35): true
+   offwind  median [6.5, 6.6], 90 % [15.5, 14.3]
+   onwind   median [5.9, 5.8], 90 % [18.0, 17.9]
+   solar    median [7.8, 7.9], 90 % [19.7, 19.8]
+   gas      median [7.4, 7.4], 90 % [17.5, 18.0]
+   battery  median [5.6, 5.5], 90 % [14.3, 13.5]
+   H2       median [5.0, 5.0], 90 % [10.3, 10.3]
+5. squared velocity per capacity: largest 2.56 (3), gas 1569; above 2: [0.05, 0.0] % (1): true
+6. prices too high by, % of the capital cost (side checks): [("offwind", [(-0.04, 0.01), (-0.04, 0.01)]), ("onwind", [(-0.03, 0.01), (-0.06, 0.01)]), ("solar", [(-0.07, 0.01), (-0.08, 0.01)]), ("gas", [(0.02, 0.09), (-0.19, 0.1)]), ("battery", [(-0.1, 0.03), (-0.09, 0.03)]), ("H2", [(-0.43, 0.04), (-0.46, 0.04)])]; judged by check_price_bias.jl, not here
+== more
+535 capacities with eps D / w > 2: squared velocity 1.015 1.009, mean 1.012 (predicted at most 1.03)
+   offwind  spread of the sum of capacity / w 42 34
+   onwind   spread of the sum of capacity / w 178 174
+   solar    spread of the sum of capacity / w 173 164
+   gas      spread of the sum of capacity / w 61 58
+   battery  spread of the sum of capacity / w 61 52
+   H2       spread of the sum of capacity / w 53 48
+   offwind  squared velocity along the sum, steps 301 on: of z / D 1.03 1.23, of z 1.07 1.27
+   onwind   squared velocity along the sum, steps 301 on: of z / D 1.07 0.87, of z 0.92 0.92
+   solar    squared velocity along the sum, steps 301 on: of z / D 1.17 0.94, of z 1.29 0.93
+   gas      squared velocity along the sum, steps 301 on: of z / D 2.33 1.94, of z 7.23 5.61
+   battery  squared velocity along the sum, steps 301 on: of z / D 1.06 1.07, of z 1.14 1.08
+   H2       squared velocity along the sum, steps 301 on: of z / D 0.98 0.95, of z 1.01 0.94
+E68: share at the end 0.20, 208 steps with rounds after 300, mean square of the residual 0.0029; ways: mean 21.2 steps, largest 216, 9 fell back, 6380 steps shortened; 14.4 s a step without side checks
+big: share at the end 0.20, 230 steps with rounds after 300, mean square of the residual 0.0033; ways: mean 20.6 steps, largest 232, 7 fell back, 6125 steps shortened; 14.5 s a step without side checks
+H102 is not complete: no comparison
+== shifts of the sums by the price errors, steps with rounds (0.25)
+b in % +- error; in brackets the share of the steps spent in the bin
+kind        0.0 to 0.1 w          0.1 to 0.3 w          0.3 to 1.0 w          1.0 to 3.0 w          3.0 to 10.0 w         10.0 to Inf w         shift of the sum in spreads: with b by size, with b constant; error of the latter
+offwind    -0.04 +- 0.01 (4 %)   -0.03 +- 0.00 (13 %)  -0.04 +- 0.01 (31 %)  -0.04 +- 0.01 (33 %)  -0.05 +- 0.01 (17 %)  -0.09 +- 0.04 (3 %)    -0.03  -0.02 +- 0.00
+onwind     -0.04 +- 0.01 (4 %)   -0.05 +- 0.01 (8 %)   -0.06 +- 0.00 (21 %)  -0.06 +- 0.01 (28 %)  -0.08 +- 0.01 (23 %)  -0.11 +- 0.01 (16 %)   -0.19  -0.19 +- 0.02
+solar      -0.14 +- 0.01 (1 %)   -0.14 +- 0.03 (3 %)   -0.14 +- 0.01 (9 %)   -0.13 +- 0.01 (19 %)  -0.13 +- 0.01 (32 %)  -0.13 +- 0.01 (36 %)   -0.22  -0.25 +- 0.02
+gas        -0.93 +- 1.14 (6 %)   -0.03 +- 0.11 (11 %)   0.03 +- 0.04 (26 %)   0.01 +- 0.05 (28 %)  -0.03 +- 0.10 (18 %)  -0.03 +- 0.11 (10 %)   -0.01  -0.01 +- 0.06
+battery     3.32 +- 1.61 (6 %)    0.69 +- 0.17 (13 %)   0.36 +- 0.04 (33 %)   0.16 +- 0.01 (37 %)   0.08 +- 0.02 (12 %)   0.01 +- 0.09 (0 %)     0.09   0.09 +- 0.01
+H2          5.65 +- 1.16 (3 %)    2.58 +- 0.18 (14 %)   0.69 +- 0.04 (36 %)   0.02 +- 0.03 (38 %)  -0.24 +- 0.06 (10 %)   0.08 +- 0.64 (0 %)     0.04   0.03 +- 0.01
+== shifts of the sums by the price errors, steps without rounds (0.25)
+b in % +- error; in brackets the share of the steps spent in the bin
+kind        0.0 to 0.1 w          0.1 to 0.3 w          0.3 to 1.0 w          1.0 to 3.0 w          3.0 to 10.0 w         10.0 to Inf w         shift of the sum in spreads: with b by size, with b constant; error of the latter
+offwind    -1.69 +- 0.14 (4 %)   -0.78 +- 0.03 (13 %)  -0.15 +- 0.01 (31 %)   0.11 +- 0.00 (33 %)   0.03 +- 0.01 (17 %)  -0.20 +- 0.02 (3 %)    -0.03  -0.01 +- 0.00
+onwind     -4.77 +- 0.20 (4 %)   -1.57 +- 0.03 (8 %)   -0.39 +- 0.01 (21 %)   0.07 +- 0.00 (28 %)   0.09 +- 0.01 (23 %)  -0.05 +- 0.01 (16 %)   -0.05  -0.05 +- 0.01
+solar     -61.67 +- 1.82 (1 %)  -12.38 +- 0.19 (3 %)   -3.19 +- 0.04 (9 %)   -0.07 +- 0.01 (19 %)   0.39 +- 0.01 (32 %)  -0.03 +- 0.01 (36 %)    0.01  -0.11 +- 0.02
+gas        -8.26 +- 0.62 (6 %)    3.30 +- 0.04 (11 %)   0.93 +- 0.02 (26 %)  -0.38 +- 0.03 (28 %)  -0.40 +- 0.07 (18 %)  -0.01 +- 0.09 (10 %)   -0.08  -0.06 +- 0.05
+battery   -56.92 +- 1.39 (6 %)    9.69 +- 0.05 (13 %)   3.62 +- 0.02 (33 %)  -1.54 +- 0.01 (37 %)  -0.79 +- 0.02 (12 %)   9.83 +- 0.41 (0 %)    -0.14  -0.08 +- 0.01
+H2        -39.32 +- 0.33 (3 %)    0.95 +- 0.09 (14 %)   4.95 +- 0.02 (36 %)  -1.48 +- 0.01 (38 %)  -1.93 +- 0.03 (10 %)  14.68 +- 0.76 (0 %)    -0.23  -0.27 +- 0.01

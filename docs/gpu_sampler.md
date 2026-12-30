@@ -452,6 +452,14 @@ H106, 256 nodes daily, against the runs of H104 with the same seeds:
 - the kinds' sums agree within 0.04 spreads (0.5 errors), the six points of H86 hold;
 - no fewer steps: 90 % quantile of the times of log capacity 16.2 and 16.1 (predicted 13). The slow capacities are those whose spread is more than 1.4 of their width (X61).
 
+**The full grid at daily steps with rounds in one step of five** (E94, H107, 2026-12-30; 1 730 nodes, 8 688 capacities, starts near-optimal and 1.5 times that, 1 500 steps each, judged from step 201; `campaigns/H107/verdict.txt`). By the rule fixed before (the points of X53) the capacities **mix**; every point is met:
+- the starts agree: rms 1.09 errors (limit 1.3), 0.83 % of the capacities beyond 3 errors (3 %), sums of the kinds within 1.0 error;
+- times of log kappa: 90 % quantile 15.7 steps in both runs (limit 37), slowest sum onshore wind, 29 and 30;
+- shifts by the errors of the prices, limit 0.25 spreads: with rounds at most 0.22 (solar), without at most 0.23 (hydrogen; 0.27 if the error were the same at every size);
+- 14.4 s a step over the whole run, 12.0 in the last part (49 with rounds, 7.4 without); 9 and 7 of 1 500 short ways fell back.
+
+*Beside the rule, and not good:* along the common direction of gas the squared velocity is 2.3 and 1.9 in place of 1 (other kinds 0.87 to 1.23), and the spread of the gas sum is 61 and 58 where at most 45 was predicted. Both starts share the fault, so their agreement does not show it: means and times stand, the spread of the gas sum does not. The likely cause is the coin's correction, 5 times the residual in one step of five; `hold=` (X63) has replaced it. H102, with rounds in every step, decides.
+
 **X62 (a): moving capacities at hourly steps, 40 nodes** (E95, H108, 2026-12-30; 217 capacities, eps 0.1, share 1/5, wall 0.25, starts near-optimal and 1.5 times that, 1 500 steps each, judged from step 201; `campaigns/H108/verdict.txt`). Every point of the rule is met but 6 b, so by the letter the rule as a whole is **missed**:
 - the starts agree: scores apart by 1.16 errors root mean square (limit 1.3), 1.38 % beyond 3 errors (3 %), largest 4.6 (7); the kinds' sums by at most 2.2 errors (4; gas 65.1 and 68.7 GW, battery 68.8 and 70.4);
 - the 90 % quantile of the times of log capacity is 27 and 31 steps (limit 37; theory predicted 21, 16 to 30), its median grows by 1.09 and 1.13 from half the run to all (1.35); the sum of gas takes 36 and 157 steps, two estimates far apart;
