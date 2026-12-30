@@ -1435,6 +1435,23 @@ The stiff direction is the sum of gas (91 %, some 110 units): 11.5 in units of t
 *New prediction, for $\epsilon=0.15$:* 90 % quantile 20 to 35 steps (65 %; the model law was too fast by 1.3 to 1.5 at 256 nodes).
 *Open before the start:* only 61 to 64 % of the rounds after a capacity step are accepted there, though 0.06 refusals a round are expected at $k=39$ of a settled state. Suspected: the reflection at a start from the centre, as in H98. The implementing session tests $\alpha=0$ in the first 3, 6, 10 calm rounds. *My guess:* 3 to 6 of them with $k=43$ give 0.85 to 0.95 (55 %).
 
+**Outcome, 30 December (H102, judged by the implementing session, `runs/H102/verdict.txt`; scored 20:34): MIXES, all six points hold.** 1 730 nodes × 365 days, 8 688 free capacities, two starts, steps 201 to 1 500, rounds in every step, $\epsilon=0.15$, one stiff direction. Squared velocity 1.004 in both; starts apart by 1.09 errors (root mean square), the sums by at most 0.5; 90 % quantile 16.7 and 17.1 steps (allowed: 37); largest shift by price errors 0.14 spreads (0.25).
+
+| prediction | measured | |
+|---|---|---|
+| one direction is not enough at 0.1 (65 %) | one is enough, at 0.15 | **wrong** |
+| $m$ between 2 and 12 (65 %) | 1 | **wrong** |
+| $\epsilon=0.1$ possible with that $m$ (50 %) | 0.15 is | right |
+| all six points (50 %) | all | right |
+| 90 % quantile times $\epsilon/0.1$: 18 to 45 (65 %) | 25 and 26 | right |
+| widths within a factor 2 of the spreads for 90 % (65 %) | 98.7 % (96.3 % within 1.5) | right |
+| slowest sum gas or batteries, 60 to 250 steps (60 %) | hydrogen, 24 and 34 | **wrong** |
+| 50 to 90 s a step (60 %) | 38.5 | **wrong**, faster |
+| flat directions: 90 % quantile at most 79 steps (65 %) | 76 (median 16, largest 143) | right, just |
+
+*Not covered by the six points:* the gas sum shakes along its stiff direction as in H107, so its spread here (0.59 GW) is about twice too wide (H113: 0.31 to 0.34). The mean agrees in all three campaigns.
+*What it costs:* 17 steps for an independent set of capacities are 11 minutes on one card, with the steps of H107 four.
+
 ### X54. Fewer rounds between two capacity steps?
 *29 December 2026, 09:53, before any data; rule and measure written anew at 09:55, still before any data and before it was sent (the first version judged percent of the capital cost, which weighs small stores wrongly, 27 §27.8). At 256 nodes daily, after the port's checks.*
 
@@ -1631,9 +1648,11 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 | 1. starts agree in all six sums (85 %) | within 1.0 errors | right |
 | 2. 90 % quantile 17, 14 to 22 (70 %) | 15.7 and 15.7 | right |
 | 3. single capacities at most 3, wide class at most 1.03 (75 %) | 2.56; 1.012 | right |
-| 4. against H102 (85 %) | H102 still runs | open |
+| 4. against H102 (85 %) | at most 1.5 errors (onshore wind) | right; see below |
 | 5. spread of the gas sum 29 to 45 (65 %) | 61 and 58 | **wrong** |
 | 6. 9 to 12 s a step (75 %) | 14.4 (12.0 in the last part) | **wrong** |
+
+*Number 4, sharper* (`check_two_campaigns.jl`, 30 December, 20:32): H107 has the starts and random numbers of H102, and the chains move together (correlation of single capacities 0.99, of the sums 0.3 to 0.98). So the difference step by step has a smaller error than the runs themselves. H102 less H107, in spreads: onshore wind **+0.23 ± 0.05** (0.22 of 144 GW), gas +0.06 ± 0.02, batteries +0.02 ± 0.01, the rest within one error. The cheaper steps do shift onshore wind, by less than the 0.25 allowed. A difference of 4.5 errors in one of six sums is not chance. Which run is nearer the law is not decided by it: H102 has a shift of −0.14 by its own price errors there.
 
 **Number 5 is the one that matters.** The squared velocity along the gas sum is 2.33 and 1.94 in place of 1: one direction, 95 % gas, is integrated beyond stability, in H102 as well. So **the law of the gas sum from these runs is wrong**, although the rule is met: both starts share the error, and the points of X53 do not look along sums. X65's point 3 does. The curvature at the first centre had missed the direction (overlap 0.84). Repair, agreed at 14:00 before any run with it: the direction from the second moments of the recorded force, which in equilibrium are the mean curvature over the law; $\rho=0.07$; 600 steps from the two end states. *Good if* the squared velocity along it is $1.0\pm0.1$, along no other direction above the noise edge more than 1.15, and the other five sums stay within 2.8 errors of H107. *Predictions:* the first holds (75 %); gas spread 35 to 50 (60 %); a second direction needs a width of its own (40 %).
 *As it runs* (H113, noted 14:08; the rule is unchanged): moments about the mean, not about zero, because at a wall the mean force need not vanish (30 §30.11); frequency 74.2, $\rho=0.069$, 98 % gas, the same vector from both runs (0.9999). About the mean the next frequencies, 8.6 and below, lie at the noise edge: the second direction I had read out of 17.5 is probably none. Its squared velocity was 1.2 to 1.6 all the same and is looked at.
@@ -1966,6 +1985,8 @@ Seen in H112: with the block for the scarce week the rounds of steps 81, 101, 12
 | 3 | (b) at least half of the share saved in (a) is still saved 20 or 40 steps later | 45 % |
 | 4 | building all windows takes less than 0.3 s a round | 70 % |
 | 5 | what is slow after that are broad patterns with reservoirs, as directions 10 to 16 | 70 % |
+
+**So far (30 December, 20:20):** (a) after 35 rounds 133, 128, 141 iterations in place of 235, 217, 212: mean 134 for 221, 11.5 s a round for 15.1. Rounds 1 to 3: 87, 92, 118 for 114, 156, 165. Building takes 0.03 to 0.04 s. *Predictions 1, 2 and 4 hold.* (b) There was no record of steps 141 and 161; at step 201, 80 steps later, nothing of the saving is left (219, 219, 256 for 224, 220, 255). By the letter 3 is not tested, in substance it looks wrong. (c), a list from round 5 of a step used to its end, runs.
 
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
