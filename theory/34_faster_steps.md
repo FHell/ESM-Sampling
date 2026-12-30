@@ -237,3 +237,14 @@ $\varphi=\log(1+\kappa/w)$ has both ends right: linear in $\kappa$ near zero, lo
 
 Better than at daily steps: a capacity step is shorter here ($\epsilon=0.1$ against 0.15), and the force of 8 760 hours is smoother. On the full grid a shift common to a kind counts 6.6 times as much as at 40 nodes: at most 0.13 for $M=20$ by this. Leaving out the rest $h$ shifts gas by +0.19: it is needed.
 
+## 34.12 A step without rounds need not reach the centre
+*30 December 2026, 13:13. First step on the full grid at hourly steps (H109): the way takes 62 to 64 s, 11 Newton steps, of which 52 s are set-ups; the rounds of a step 677 to 722 s, at $M=20$ some 35 s a step. So the way is what is left.*
+
+**The point.** The way ends when every limit has $s_ap_a=1$ and $s=u$ to 1 %. That is needed where rounds start from $x$. A step *without* rounds takes one thing from it: the price sums, at most a few thousand numbers. The tests of §34.10 show that these stand long before: after 6 of 10 and 8 of 15 steps at 40 nodes hourly, 12 of 15 and 20 of 29 on the full grid daily. The rest is spent on a few hard hours (§34.9), whose prices weigh nothing in the sums.
+**The rule.** In a step without rounds end the way as soon as a Newton step changes the force by less than 0.02 widths (root mean square), 0.2 (largest) and 0.1 along the sum of every kind; go on from there in the next step, with the distances $s$ as they are (they may differ from $u(x)$; the method starts from outside anyway). A step with rounds goes all the way.
+**Why no harm to the law:** whatever the ended way leaves out is part of what the rounds measure and the held correction gives back (§34.3), if it changes slowly. Only its scatter counts, and that is asked to be small.
+*Not possible: a single Newton step from the last centre* (linear response, no set-up at all): its force is off by 0.2 to 2.9 widths along the sum of a kind even for one step ahead (40 nodes daily).
+
+*Seen before the predictions* (40 nodes daily, four ways in a row, `check_early_end.jl`): whole 5.5 steps, ended early 4.5; errors at most 0.021, 0.22, 0.08.
+*Predictions* (13:13, job 4212903, no output seen): 40 nodes hourly: at least 35 % fewer Newton steps (60 %). 1 730 daily: 15 to 30 % fewer (55 %). 256 daily: 15 to 35 % (60 %). Error of the force at most 0.03 root mean square in at least nine ways of ten (75 %). What is left over does not pile up: the ways ended early do not get longer along the row (65 %).
+

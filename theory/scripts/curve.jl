@@ -34,7 +34,7 @@ function curve(V, g, x, s, p; tol, dual, most=60, twice=false, show=false, len=k
         @inbounds for a in 1:m; if isnan(ds[a]) && bold > 0; elseif ds[a] > 0; s[a] += ds[a]; p[a] = g[a] / s[a]; else; turned += ds[a] < -s[a]; ds[a] = max(ds[a], -shrink * s[a]); p[a] = (g[a] - p[a] * ds[a]) / s[a]; s[a] = g[a] / p[a]; end; end
         u_!(); BR.columns!(e_, V.B, p, nt); BR.columns!(D, B1, p, nt); r = maximum(j -> abs(pl.bc[j] - e_[j]) / (abs(pl.bc[j]) + D[j]), 1:n); off = maximum(a -> abs(u[a] / s[a] - 1), 1:m)
         show && (@printf("      %2d  past the limit %d, outside %d, s against u %.1e, balance %.1e, %d iterations\n", step, turned, count(<=(0), u), off, r, V.its[end]); flush(stdout))
-        (watch(step, s, p, off, r) === true && off < 1 || off < 0.01 && r < dual) && return (; x, u, p, steps=step, ok=true)
+        w_ = watch(step, s, p, off, r); (w_ === :now || w_ === true && off < 1 || off < 0.01 && r < dual) && return (; x, u, s, p, steps=step, ok=true)      # :now: at once, x may still be outside; go on from s, not from u (34 §34.12)
     end
-    return (; x, u, p, steps=most, ok=false)
+    return (; x, u, s, p, steps=most, ok=false)
 end
