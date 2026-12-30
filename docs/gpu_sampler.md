@@ -460,7 +460,21 @@ H106, 256 nodes daily, against the runs of H104 with the same seeds:
 - **point 6 b, missed:** the squared velocity along the kinds' sums of z is 1.20 for gas and 1.12 for battery (limit 1.10), at most 1.06 for the rest. The rule names it as the heat of the coin; X63 (H110) tests a correction that is held in place of the coin's kick. The errors by blocks are 0.14 for gas and 0.16 for battery, and the residuals let expect 1.045 for gas and at most 1.007 for the rest (theory session, `theory/scripts/check_sum_heat.py`): the run cannot tell 1.10 from 1.00, so the point stays missed without being evidence of heat;
 - *Cost:* 1.9 and 1.5 s a step without side checks (theory predicted 4 to 8), 7 GB, ways of 8 steps, none given up. `calm` 9: 6 rounds bring every kind's prices to the limit at this size with `shorten=10`.
 
-**X63: the correction held** (E96, H110, running; `src/shares.jl`, options `hold=M check=N`, theory/34 par. 34.3). In place of the coin: after the first 30 steps rounds in every M-th step, counted. A step with rounds uses their prices as they are and stores the residual h of the learned constant and slope; the steps without use the learned value plus h until the next measurement. When the mean square of the last 20 changes of the residual is above 0.25 for more than 1 % of the capacities, M is halved. `share` or `hold`, not both; the velocities' random numbers are the same with either.
+**X63: the correction held** (E96, H110, 2026-12-30; `src/shares.jl`, options `hold=M check=N`, theory/34 par. 34.3). In place of the coin: after the first 30 steps rounds in every M-th step, counted. A step with rounds uses their prices as they are and stores the residual h of the learned constant and slope; the steps without use the learned value plus h until the next measurement. When the mean square of the last 20 changes of the residual is above 0.25 for more than 1 % of the capacities, M is halved. `share` or `hold`, not both; the velocities' random numbers are the same with either.
+
+H110, 256 nodes daily, against H105 (rounds in every step), seeds 505 and 606, 1 500 steps (`campaigns/H110/verdict.txt`). **M = 5 passes every point and replaces the coin; M = 20 misses point 1 narrowly.**
+
+| | M 5 (20 + 5 rounds) | M 20 (20 + 10) | M 50 (20 + 20) | limit |
+|---|---|---|---|---|
+| kinds' sums less the reference, largest, in spreads | 0.06 (solar) | **0.11** (battery -0.111, H2 -0.105) | **0.16** (H2) | 0.10 |
+| squared velocity along the sums, largest | 1.03 | 1.07 | 1.04 | 1.10 |
+| of single capacities less the reference | +0.002 | -0.003 | -0.002 | +0.01 |
+| shift by the side checks: all ages, the older half | 0.02, 0.06 | 0.09, 0.16 | 0.13, 0.14 | 0.25 |
+| 90 % quantile of the times over the reference's | 0.98 | 0.98 | 0.99 | 1.15 |
+| M halved; capacities with changes above 1/4 | no; 0.2 % | no; 0.2 % | no; 0.5 % | no; 1 % |
+| seconds a step; rounds a step | 0.76; 5 | 0.53; 1.5 | 0.50; 0.8 | |
+
+For M 20 and 50 batteries and hydrogen come out too small and the side checks show the same sign: the held value goes stale. `gpu.share.res` of a record is a price; as a change of the force in units of the widths it is D r g res (judge.jl checks this against the last 20 that the chain keeps).
 
 **The short way with the newer end** (2026-12-29; `short_way!`, theory/27 par. 27.14). `shorteta=0.3`: a solve ends when its error is 0.3 of what the step gains (`gain!`), not at 0.05 of the step's length; `patience=0 shortmost=80`: it does not give up on the balance; `shortguard=0.25`: a step that promises more than the last is shortened; `shortearly=0.02`: it ends once x is inside, every distance within a factor of 2 of its aim, and a full step has changed the price sums by less than 0.02 widths (root mean square; 0.2 for one). Without these options the bits are as before.
 - *The ten slowest ways of H102* (1 730 nodes daily; 377 s with the old end and its fallbacks): all arrive, in 88.4 s with `shorteta`, 88.1 with the guard, 81.7 with the early end (15 to 48 steps). The guard gains nothing in total; it stays as harmless.

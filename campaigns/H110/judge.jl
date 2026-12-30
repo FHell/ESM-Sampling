@@ -6,7 +6,9 @@ function tau(x); n=length(x); y=x.-mean(x); v=sum(abs2,y)/n; v == 0 && return 1.
 s(q, k) = vec(sum(q.kap[car.==k, w]; dims=1)) ./ 1e3; q90(q) = quantile([tau(log.(q.kap[i, w])) for i in eachindex(car)], 0.9); all_v(q) = mean(abs2, q.vel[:, w]); full(q) = size(q.kap, 2) == 1501
 # heat along a kind's sum with its error by blocks (as theory/scripts/check_sum_heat.py); the changes of the residual after step 30, in windows of at most 20 from 10 on: largest share of the capacities with a mean square above 1/4, and the number of changes
 block(x) = maximum(std(vec(mean(reshape(x[1:length(x)÷L*L], L, :); dims=1))) / sqrt(length(x) ÷ L) for L in (25, 50, 100))
-wide(q) = (g = q.gpu.share; e = g.res[:, [j for j in findall(g.ran) if j > 30]]; n = size(e, 2); (n < 10 ? NaN : maximum(mean(vec(mean(abs2, e[:, max(1, i - 19):i]; dims=2)) .> 0.25) for i in 10:n), n))
+# res of the record is a price; as a change of the force in units of the widths it is D r g res, g = 1 - exp(-kappa / W); checked against the last 20 that the chain keeps itself
+function in_widths(q); g = q.gpu.share; J = findall(g.ran); W = haskey(q.law, :wall) ? q.law.wall : q.law.w; e = q.widths[end][2] .* q.set.r .* -expm1.(-q.kap[:, J .+ q.gpu.first_ .+ 1] ./ W) .* g.res[:, J]; n = length(J); d = maximum(abs, e[:, n-19:n] .- g.state.last[:, mod1.(n-19:n, 20)]); d < 1e-6 || error("residuals not found again: $d"); return e[:, J .> 30]; end
+wide(q) = (e = in_widths(q); n = size(e, 2); (n < 10 ? NaN : maximum(mean(vec(mean(abs2, e[:, max(1, i - 19):i]; dims=2)) .> 0.25) for i in 10:n), n))
 heat(q, k) = (D = q.widths[end][2]; i = car .== k; u = D .* i ./ sqrt(sum(abs2, D[i])); x = abs2.(q.vel[:, w]' * u); (mean(x), block(x)))
 along(q, k) = (D = q.widths[end][2]; i = car .== k; u = D .* i ./ sqrt(sum(abs2, D[i])); mean(abs2, q.vel[:, w]' * u)); all(full, ref) || error("H105"); q0 = mean(q90.(ref)); v0 = mean(all_v.(ref)); a0 = Dict(k => mean(along(q, k) for q in ref) for k in kinds); mkpath(OUT)
 for (arm, M) in (("A", 20), ("B", 5), ("C", 50))
