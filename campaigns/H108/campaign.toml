@@ -12,3 +12,4 @@ rules = "Fixed 2026-12-30, before any capacity step (theory/NEXT_EXPERIMENTS.md,
 inputs = "runs/H69/input/free_40_t1.jls and near_n40_T8760_b95.28.jls, theory/curvature_40_hourly.bin (theory/scripts/check_capacity_curvature.sbatch 51 to 54)"
 analysis = "bash campaigns/H108/judge.sh"
 estimates = "4 to 8 s a step and 60 side checks of some 25 s: 2 to 4 h per run on one H100."
+notes = "2026-12-30, 10:55, before the first step: c* = 6 with shorten=10 (gas +0.24 +- 0.05 at c = 6, limit 0.25; without shorten 12 to 15), from 12 seeds of 80 rounds at the first start's centre (runs/H108/first.txt), so calm = 9 by the rule of X54. With the gas spread corrected (11.5 in place of 26 at 256 nodes) hydrogen decides: +0.23 at c = 2, c* = 2 of the numbers printed; the longer one is used."
