@@ -1,0 +1,14 @@
+# Campaign H114 (docs/campaigns.md, row H114; docs/system/hpc.md)
+id = "H114"
+commit = "9a77cd6"
+created = "2026-12-30T14:07:07+01:00"
+code = "/p/projects/coen/esm/campaigns/H114/code"
+runs = "/p/tmp/hellmann/esm/runs/H114"
+archive = "/p/projects/coen/esm/archive/H114"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do ways ended early in steps without rounds leave the law of the capacities alone? (E100)"
+design = "256 nodes daily, 1 344 capacities, H111's arm D (M 20, 20 + 10 rounds, learned=level, seeds 505, 606, 707, 808, 1 500 steps) with rough=0.02 and the short way as H107, H109 and H112 use it (shorteta 0.3, shortguard 0.25, shortearly 0.02)."
+rules = "Fixed 2026-12-30 before any run: the rule of X64 for arm D as in campaigns/H111/campaign.toml, against the same reference. Passes: rough=0.02 is used in H112. Misses: not."
+inputs = "runs/H101/start1/fixed.jls, the starts of H111, theory/direction_256_own_w25.jls"
+analysis = "bash campaigns/H114/judge.sh"
+estimates = "20 minutes a card"
