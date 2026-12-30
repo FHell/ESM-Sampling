@@ -1,0 +1,14 @@
+# Campaign H111 (docs/campaigns.md, row H111; docs/system/hpc.md)
+id = "H111"
+commit = "a840ee5"   # set by hand before any job: new_campaign.sh pins the main clone's commit
+created = "2026-12-30T12:57:50+01:00"
+code = "/p/projects/coen/esm/campaigns/H111/code"
+runs = "/p/tmp/hellmann/esm/runs/H111"
+archive = "/p/projects/coen/esm/archive/H111"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Does the held correction last 20 steps when its learned line is in log(1 + kappa / w)? (E97, X64)"
+design = "H105's runs (256 nodes daily, 1 344 capacities, eps 0.15, 1 500 steps): reference with rounds in every step for the fresh seeds 707, 808 (505, 606: H105); D: M 20, 20 + 10 rounds, seeds 505, 606, 707, 808; E: M 50, 20 + 20, seeds 505, 606; learned=level, side checks every 23 steps; one H100 each."
+rules = "Fixed 2026-12-30, 12:54, before any run (theory/NEXT_EXPERIMENTS.md, X64): the five points of X63 with their limits for D; point 1 (0.10 spreads) for the mean of the four seeds and for that of the two fresh ones; a kind with an error of its mean above 0.05 is not decided and D is then not taken. D passes: M = 20 in this form is the default; D misses: M = 5 stays. E decides nothing."
+inputs = "runs/H101/start1, runs/H104/start1 and start3, runs/H105/run, runs/H111/start (campaigns/H111/starts.sh), theory/direction_256_own_w25.jls"
+analysis = "bash campaigns/H111/judge.sh"
+estimates = "55 min for the reference runs, 20 min for the others, on one H100 each."
