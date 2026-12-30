@@ -12,6 +12,7 @@ concrete next steps. Update it at the end of every work session.
 - X63: the measured correction held between counted steps with rounds (`hold=`, a0b4c3c); H110: every 5th step passes and replaces the coin, every 20th misses narrowly. `hpc/new_campaign.sh` pins the main clone's commit, not that of the worktree it is called from: check the pinned commit.
 - H107 (E94) judged: the full grid at daily steps mixes with rounds in one step of five, every point met; but one gas direction is integrated beyond stability (eps omega 6.6), in H102 too; not the coin.
 - To do: give that direction its own width, learned from the forces of the run, and make eps omega of the leading direction a point of every rule from now on.
+- H109 done: 656 s a step with rounds, 70 s without on the full grid at hourly steps; the long run H112 is planned, arrival at eps 0.05 (squared velocity of H109 1.24, above 1.15).
 - H111 (X64) judged: rounds in every 20th step pass every point; `learned=level` and M = 20 are the default.
 - H113: the unstable direction of H107 given a width learned from the forces; H114: the early end of the ways in a chain passes every point.
 - Ways ended early in steps without rounds (`rough=`, theory/34 §34.12), built and judged way by way (`campaigns/H112/early_rule.jl`).
