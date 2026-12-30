@@ -35,7 +35,7 @@ and given $(\kappa,s)$ the $x_w$ are independent. *Proof:* every constraint but 
 | 256 nodes daily (H86) | 21.6 | 94 % | **99 %** (two days, 23 and 24 January: 97 %) | 1.14 |
 | 1 730 nodes daily (H107) | 72.9 | 98 % | **98 %** | 7.65 |
 
-In H107 (and H102) this direction is integrated beyond stability ($\varepsilon\omega=10.9$ before its treatment; found by the implementing session, repair H113). The second direction of H107 (17.7) also comes to 86 % from week 4; at the other sizes the second one is spread over the year.
+In H107 (and H102) this direction is integrated beyond stability ($\varepsilon\omega=10.9$ before its treatment; found by the implementing session, repair H113). *Corrected after H113:* the frequency 72.9 was inflated by the unstable motion itself, 34 after the repair; and there is no second stiff direction (I had read one, 17.7, out of the same steps it was learned from; tested on the other run it is not there).
 
 **The year waits for one week.** After how many Newton steps the part of a week stays within 0.01 widths of its end:
 
@@ -60,8 +60,10 @@ This is the fact of 34 §34.9. There the hard days got steps of their own and it
 | single, median, 52 | 1.00 | 0.99 | 1.00 | 1.00 | 0.31 | 0.40 |
 | *256 nodes daily:* sums, 52 | 0.73 | 0.74 | 1.00 | 0.74 | 0.31 | 0.53 |
 | single, median, 52 | 1.00 | 1.00 | 1.00 | 1.00 | 0.24 | 0.51 |
+| *40 nodes hourly:* sums, 52 | 0.81 | 0.81 | 1.00 | 0.48 | 0.38 | 0.54 |
+| single, median, 52 (4 to 10 of a kind) | 1.00 | 1.00 | 1.00 | 1.00 | 0.08 | 0.52 |
 
-It matters for law B only (§36.6). 40 nodes hourly still runs.
+It matters for law B only (§36.6). Hourly steps change little; single batteries are held more tightly (0.06 to 0.76).
 
 **Refuted: computing only a few weeks anew.** With the old part of the others kept as it is, the ten most changed weeks anew (chosen beforehand) still leave 0.43–0.52 widths root mean square and up to 15 for single capacities after one step at 256 nodes daily (0.28 and 6 at 1 730 daily, 0.11 and 0.7 at 40 hourly); the swing in common is gone (10–12 to 1.1–1.5). So the easy weeks change too, smoothly: they need their one step, not none. Whether a *linear* forecast of them suffices is open; only then would the cost of a step not grow with the number of weeks, as in [Baker et al. 2019](https://arxiv.org/abs/1706.05439).
 
@@ -162,3 +164,38 @@ With 12 cuts batteries and hydrogen add at most 0.2 to 1.0 bn. Hydro is the larg
 **Applied to the force, not to the results.** Multilevel schemes for whole chains need coupled chains with different targets. A force made of coarse part and held difference needs none, and the theory of the held correction covers it.
 
 **What is known.** Weekly blocks linked by storage levels: Benders methods, [Jacobson et al. 2023](https://arxiv.org/abs/2302.10037), [Sasanpour et al. 2025](https://arxiv.org/abs/2508.10789). Conditioning on boundary states in time series: blocked particle Gibbs. Control variates for large data: above. Eliminating time blocks in a Newton step: standard in optimal control (block tridiagonal systems). *Not found in a short search:* reading a planning model as a tempered posterior with the weeks as data, and the observation that the stiff direction of the design space is a single event.
+
+## 36.10 A year with steps of different length
+*30 December 2026, 16:08; measured in X70 (40 nodes hourly, H108's recorded capacities). Derived, not reviewed.*
+
+**The mixed year.** A few weeks keep hourly steps, elsewhere $|B|$ hours form one step: means of demand and availability, and every limit of the long step counts $|B|$ times. It is the same model with other snapshot weightings.
+
+**Prop. 131.** (a) Averaging the flows over the long steps and keeping the level at their beginnings maps every feasible dispatch of the hourly year to a feasible one of the mixed year that costs no more. So the least cost of the mixed year is a lower bound. (b) Without limits on levels, the value at the centre $\Phi(\kappa)=\min_x\beta\,c^\top x-\sum\log u$ obeys
+$$\Phi-\Phi_{\rm mixed}\ \ge\ J=\sum_a\sum_B\sum_{t\in B}\bigl(\log\bar u_{a,B}-\log u_{a,t}\bigr)\ \ge0,\qquad J\approx\tfrac12\sum\bigl(u_{a,t}/\bar u_{a,B}-1\bigr)^2,$$
+with the distances $u$ of the hourly centre. Limits on levels add terms of either sign.
+*Proof.* (a) All limits are linear in $x$ and the data, charging losses are concave and enter as several linear limits, costs are linear or convex. (b) Insert the averaged hourly centre into the mixed problem; Jensen for the logarithm. $\square$
+*That averaging gives a lower bound is [known](https://arxiv.org/abs/2510.09357), by the same inequality.*
+
+**What it says.** The difference of the two *forces* is the gradient of $\Phi-\Phi_{\rm mixed}$ in $\kappa$. It is large only where a distance varies within a long step by as much as its own size, that is where a limit is met in some hours of the step and not in others, and it moves only if that changes with the capacities. This is the scarce week, and little else.
+
+**Measured** (six recorded steps; error in widths, root mean square over 217 capacities / largest along the sum of a kind; pairs 20 steps apart; the hourly force itself changes by 1.3 to 2.4 / 22):
+
+| elsewhere | no week hourly | 3 weeks, chosen at the last measurement | 5 weeks | 1 week, chosen from all measurements so far | share of the steps with 5 weeks |
+|---|---|---|---|---|---|
+| 2 h | 0.11 / 0.4 | 0.035 / 0.34 | **0.024 / 0.13** | 0.029 / 0.18 | 0.55 |
+| 3 h | 1.72 / 20 | 0.058 / 0.26 | 0.051 / 0.26 | 0.064 / 0.27 | 0.40 |
+| 4 h | 1.79 / 21 | **0.077 / 0.24** | **0.073 / 0.23** | 0.086 / 0.32 | 0.32 |
+| 6 h | 1.87 / 22 | 0.17 / 0.61 | 0.15 / 0.56 | 0.19 / 0.59 | 0.25 |
+| 24 h | 2.01 / 23 | 2.0 / 23 | 0.41 / 2.1 | – | 0.13 |
+
+- **The week must be remembered.** At step 1 400 week 4 was only third in the list and at 1 420 it was everything. With one or two weeks chosen at the last measurement the error is 1.7; with one chosen from all measurements 0.06. *(This way of choosing was tried after the numbers were seen.)*
+- **The difference does not wander.** Its change after 5, 20, 40 and 80 steps is 0.05, 0.06, 0.06, 0.06 (3 h, 3 weeks). It is a constant with some noise around it, so it can be measured seldom, late, or averaged over measurements.
+- *Without any correction* the mixed year is off by 0.12 (3 h, 3 weeks) and 0.16 (4 h), mostly in the batteries, about one width along their sum. It is a good model by itself; the 3-hour year alone is not: 0.15 at most steps, 1.75 where gas is short.
+
+**In the sampler.** $F(\kappa_n)=F_{\rm mixed}(\kappa_n)+\hat d(\kappa_n)+\bigl[F_{\rm rounds,\,hourly}-F_{\rm mixed}-\hat d\,\bigr](\kappa_m)$, $m$ the last step with rounds: the held correction of 34 §34.3 with the centre of the mixed year in place of the hourly one. No new kind of error, the law stays that of the hourly year. *Estimate for the full grid* (H109: 656 s a step with rounds, 70 without; time in proportion to the steps, not measured): 27 s without rounds, so 58 s a step at $M=20$ in place of 99, 40 s at $M=50$. As the difference does not wander, the hourly rounds could also run on a second card at their own pace while the chain goes on: 27 s.
+*Open:* memory (72.7 GB are in use; the factors of a second system do not fit beside them on one card); other weeks may become scarce elsewhere in the capacities, which the next measurement shows only afterwards; one system, one year, one run.
+
+**For studies with PyPSA** this is a recipe of its own: run coarse, let the force say which weeks need hours, and get the error in every capacity with it. Critical periods at hourly steps are [known](https://hal.archives-ouvertes.fr/hal-03100309), chosen by hand there; so are [flexible steps](https://research.tudelft.nl/en/publications/fully-flexible-temporal-resolution-for-energy-system-optimization/). *Not found in a short search:* the choice by the force, and the held difference.
+
+**Noise of the rounds by weeks:** no gain worth having (X70 (a), 256 nodes daily: a quarter of the rounds at best). It comes from the whole year, except along the stiff direction, where one day of week 4 makes 87 %.
+

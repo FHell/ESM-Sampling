@@ -1637,6 +1637,23 @@ Better than at 256 nodes against the run's own spreads (82 %), and my prediction
 
 **Number 5 is the one that matters.** The squared velocity along the gas sum is 2.33 and 1.94 in place of 1: one direction, 95 % gas, is integrated beyond stability, in H102 as well. So **the law of the gas sum from these runs is wrong**, although the rule is met: both starts share the error, and the points of X53 do not look along sums. X65's point 3 does. The curvature at the first centre had missed the direction (overlap 0.84). Repair, agreed at 14:00 before any run with it: the direction from the second moments of the recorded force, which in equilibrium are the mean curvature over the law; $\rho=0.07$; 600 steps from the two end states. *Good if* the squared velocity along it is $1.0\pm0.1$, along no other direction above the noise edge more than 1.15, and the other five sums stay within 2.8 errors of H107. *Predictions:* the first holds (75 %); gas spread 35 to 50 (60 %); a second direction needs a width of its own (40 %).
 *As it runs* (H113, noted 14:08; the rule is unchanged): moments about the mean, not about zero, because at a wall the mean force need not vanish (30 §30.11); frequency 74.2, $\rho=0.069$, 98 % gas, the same vector from both runs (0.9999). About the mean the next frequencies, 8.6 and below, lie at the noise edge: the second direction I had read out of 17.5 is probably none. Its squared velocity was 1.2 to 1.6 all the same and is looked at.
+*Outcome of H113, 16:16* (own evaluation, `scripts/check_gas_direction.jl`; the implementing session's verdict is still to come). **The repair works.**
+
+| point | H107 | H113, 600 steps each | |
+|---|---|---|---|
+| squared velocity along the direction | 9.4, 7.8 | 1.27 ± 0.12 over all steps; **1.10 ± 0.10** without the first 100 | met without the first 100, not met by the letter with them |
+| any other stiff direction | – | none: the four strongest directions of one run have frequency 1.0 to 1.2 and squared velocity 0.81 to 1.16 in the other | met |
+| the other five sums against H107 | | at most 2.3 errors (batteries) | met |
+
+*The first 100 steps.* They start with H107's velocity, 8.6 along the direction in place of 1. A free oscillation with friction $\gamma\epsilon=0.075$ a step loses this excess at that rate, so over about 13 steps: mean over the first 100 steps $1+7.6\cdot0.13=2.0$. Seen: 2.14 and 2.20; the later blocks scatter about 1.1. The rule had not said that a start needs time to settle; left out after the numbers were seen, for this reason.
+
+| prediction | measured | |
+|---|---|---|
+| squared velocity 1.0 ± 0.1 (75 %) | 1.10 ± 0.10 after settling | right |
+| gas spread 35 to 50 $w$ (60 %) | 30.5 and 28.2 (0.34 and 0.31 GW) | **wrong**, narrower |
+| a second direction needs a width of its own (40 %) | there is none | right to doubt |
+
+So **the spread of the gas sum was twice too wide in H107** (61 and 58 $w$), its mean right (76.5 GW in both). The spread of the force along the direction fell with it, from 74 to 34 widths: the direction looks stiffer in a run that shakes along it. H102 has the same fault.
 
 ### X61. Widths from the steps that are thrown away (optional)
 
@@ -1787,6 +1804,9 @@ Then all 224 products are taken there, widths and stiff direction set anew, $\ep
 
 **Predictions.** Arrived after 200 to 400 steps (55 %; with 0.1 in place of 0.05: 100 to 200). Mixes by all five points (50 %), by points 1 and 2 (65 %). Quantile 31 (24 to 40, 60 %; with 0.15: 21, 16 to 27). Slowest kind: gas (60 %). Mean step 80 to 110 s with $M=20$ (65 %).
 
+**As it runs** (H112; noted 15:06 from the implementing session's message, settings entered there before the first step). Arrival from both starts since 14:44 and 15:04: $\epsilon=0.05$, by the rule above (H109's 20 steps at 0.1: mean squared velocity 1.24, solar 2.3), hold 20 with the learned part, 33 + 8 rounds, ways ended early (0.02), no side checks before the count, 600 steps at most, then stop and look. *Cost from all of H109:* 656 s a step with rounds, 70 s without, so 99 s a step with $M=20$, 16 to 17 hours for 600 steps. The count waits for H113.
+*16:00:* the first start begins again from step 0. In step 41 two solves ended at the cap of 400 iterations; their rounds were refused, but their prices went into the mean (residual 38 widths instead of 0.4 to 1.3). A mistake of the code, not of the method; such rounds are now left out, the cap is 1 200. The second start runs on. *Labels of single stores:* to be learned once more after the arrival, from a round and not from the centre, kept only if 5 equal rounds need at least 3 % fewer iterations.
+
 ### X66. The upper bound inside the coordinate
 *30 December 2026, 13:42; theory/35 §35.1. Not a condition for X65.* **Change:** `place`, `capacity` and their slope with the two-sided map; no reflection. The law stays. **Test:** 256 nodes daily, two runs of 300 steps from one state, wall and smooth, same widths rule and $\varepsilon$; before it the deterministic checks (slope against differences, there and back). **Good if** the six sums agree within 2.8 errors and the 90 % time of single capacities falls by a quarter or more.
 *Predictions:* sums agree (90 %). 90 % time falls by a quarter or more (65 %; in the model law of the full hourly grid by half). The sums mix no faster (75 %).
@@ -1810,6 +1830,71 @@ Then all 224 products are taken there, widths and stiff direction set anew, $\ep
 **It samples well if** the 90 % time of $\log\kappa$ is at most 1.5 times that of A, the slowest seasonal sum of $\sigma$ at most 3 times, and refused steps are below 1 %.
 **It is worth it if** the Newton steps, weighted by block length, are at most a third of A's.
 *Predictions:* excess cost 5 to 20 % larger (55 %). Batteries or hydrogen fall, by 0.2 to 1 spread (55 %), gas rises (60 %). B may stand in for A (40 %). Times of $\kappa$ hold (65 %), of $\sigma$ (45 %). At most a third of the steps (60 %).
+
+### X70. Rounds and coarser steps by weeks
+*30 December 2026, 14:59, before any number; plan of 37 §37.3, order 3. My own standby job, `scripts/check_coarse.jl`, 40 nodes hourly, along the recorded steps 1 420, 1 425, 1 440, 1 460 of H108 (`K_big`), 52 weeks. The law is not touched: both questions are about cheaper ways to the same force.*
+
+**(a) Noise of the rounds.** 40 exact rounds from one centre (9 thrown away); variance $V_b$ of the part of week $b$ in the force, in widths, mean over the capacities. With as many rounds in a week as $\sqrt{V_b}$ asks for, the work at the same noise falls to $w=(\sum_b\sqrt{V_b})^2/(52\sum_bV_b)$ of today's.
+*Rule:* worth it if $w\le 1/2$, and if the weeks' parts are independent enough: $\sum_bV_b$ within 25 % of the variance of the whole.
+
+**(b) Coarser steps.** The same year with means over 3 h and over 24 h ($\beta$ divided and $r$ multiplied by 3 or 24, so that slack and capacity temperature stay), forces at the centres. $E_h$: the change of the difference *hourly minus coarse* after $h=5,\ 20,\ 40$ steps, which is the error if the coarse year moves the capacities and the difference is measured only every $h$ steps.
+*Rule:* worth building at 3 h if $E_{20}$ is at most 0.1 widths (root mean square over capacities) and, along the stiff direction, at most a tenth of the change of the hourly force. Second reading: the same with the 5 weeks of largest change always hourly.
+
+| | prediction | how sure |
+|---|---|---|
+| 1 | $w\le1/2$ | 60 % |
+| 2 | weeks independent within 25 % | 90 % |
+| 3 | 3 h, $E_5\le0.1$ | 60 % |
+| 4 | 3 h, $E_{20}\le0.1$ | 35 % |
+| 5 | 3 h, $E_{20}\le0.1$ with 5 weeks always hourly | 60 % |
+| 6 | 24 h fails at $h=5$ | 90 % |
+| 7 | the largest part of $E_{20}$ at 3 h is in the batteries | 65 % |
+
+**Outcome of (b), 15:21** (job 4213975; part (a) stopped on an indexing mistake of the script, no number seen). Error in widths, root mean square over the 217 capacities; in brackets the force along the stiff direction. The three weeks are those of the largest change, *chosen with hindsight*.
+
+| steps | hourly force changes by | 3 h: the difference changes by | same, 3 weeks hourly | 24 h | same, 3 weeks hourly |
+|---|---|---|---|---|---|
+| 1 420 to 1 425 | 2.02 (27.3) | 1.66 (23.9) | **0.037** (−0.07) | 1.86 | 0.25 |
+| 1 420 to 1 440 | 2.40 (28.1) | 1.71 (24.6) | **0.056** (−0.07) | 1.96 | 0.37 |
+| 1 440 to 1 460 | 1.46 (−1.3) | 0.076 (−0.72) | **0.049** (0.06) | 0.43 | 0.39 |
+| 1 420 to 1 460 | 2.23 (26.8) | 1.66 (23.9) | **0.043** (−0.01) | 1.90 | 0.41 |
+
+- *By the rule, the 3-hour year alone fails, with a few weeks hourly it passes.* At step 1 420 gas is short in week 4 and the mean over 3 h hides the peak hour; everywhere else the two years differ by 0.16 to 0.19 and that hardly moves.
+- *Predictions:* 3 wrong (1.66), 4 right to doubt (fails), 5 right (0.056 and 0.049), 6 right, 7 wrong (gas carries it, then solar; batteries third).
+- *Time for a way on the CPU:* hourly 159, 130, 116, 76 s; 3 h 37, 21, 23, 22 s; 24 h 2 s.
+
+**(c) The mixed year, before any number of it.** *What it would be:* a year with hourly steps in a few weeks and longer ones elsewhere (weight of a limit = length of its step), which moves the capacities; every 20 steps the exact hourly rounds measure the difference, as they already measure that of the centre. So the law stays that of the hourly year. *Second job:* steps 1 380, 1 385, 1 400, 1 420, 1 440, 1 460; steps of 2, 3, 4, 6, 12, 24 h; forces kept by days. *The weeks are chosen beforehand:* at the first of the two steps, those where the hourly and the coarse force differ most; none by name.
+*Rule:* over all pairs 20 steps apart the change of the difference is at most 0.1 (root mean square) and at most 0.25 along the sum of every kind (the measure of X65), with at most 5 weeks hourly.
+
+| | prediction | how sure |
+|---|---|---|
+| 8 | 3 h, chosen beforehand: root mean square at most 0.1 in all pairs | 75 % |
+| 9 | 3 h passes the whole rule | 40 % |
+| 10 | 2 h passes the whole rule | 60 % |
+| 11 | 6 h has root mean square at most 0.1 | 30 % |
+| 12 | without any correction the mixed 3 h year is off by at most 0.2 (root mean square) at every step | 65 % |
+
+**Outcome of (c), 16:08** (job 4214134, `check_coarse_weeks.jl`; tables in 36 §36.10). Pairs 20 steps apart, four of them; weeks chosen at the first step of a pair.
+- *Whole rule with at most 5 weeks:* 2 h passes (0.024 / 0.13), **3 h fails by a hair** (0.051 / 0.26 against 0.25, batteries), 4 h passes (0.073 / 0.23, already with 3 weeks), 6 h fails (0.15 / 0.56). That 4 h passes where 3 h fails is chance: both sit at the limit.
+- *Predictions:* 8 right with 3 weeks or more (0.058), but with 1 or 2 weeks the scarce one is missed once and the error is 1.7; 9 right to doubt; 10 right; 11 right to doubt; 12 right (0.11 to 0.13).
+- *Found after the fact:* weeks remembered from all earlier measurements repair the miss (one week: 0.064); the error does not grow from 5 to 80 steps.
+
+**Outcome of (a), 16:16** (job 4214659). At 40 nodes hourly nothing was measured: without the coarse space of the card the rounds' solver is too weak there, 2 of 49 rounds were accepted. At 256 nodes daily, 60 rounds: $w=0.76$ by weeks (0.67 by days). **By the rule not worth it.** The weeks are independent enough (sum 0.0086, whole 0.0074). *Predictions:* 1 wrong, 2 right, both on the other system than planned. The noise of single capacities comes from the whole year (batteries 1.00, hydrogen 0.91, solar 0.85). *Except* along the stiff direction: 87 % of its noise comes from one day of week 4, there $w=0.02$. Of use only if that noise ever limits a run.
+
+### X71. The capacities moved by a year with steps of different length
+*30 December 2026, 16:08; follows X70, before any run of it. For the implementing session, after H112 has started to count; needs steps of unequal length in the system of the card (weights of the limits in the way, length of the step in costs and levels).*
+
+40 nodes hourly, H108's settings and reference. The ways use the mixed year (3 h, 5 weeks hourly: those with the largest difference in any measurement so far, chosen anew at each); rounds every 20th step at hourly steps, held as today.
+*Rule:* X64's five points against H108. *Worth it* if a step without rounds takes at most half of today's time.
+*Second part, one job:* the full grid at three recorded steps of H112: way in the hourly and in the mixed year, difference of the forces, time, memory with both on one card and with one at a time.
+
+| | prediction | how sure |
+|---|---|---|
+| 1 | the chain passes X64's points | 75 % |
+| 2 | time of a step without rounds at 40 nodes at most half | 70 % |
+| 3 | full grid: change of the difference over 20 steps at most 0.1 with 5 weeks | 60 % |
+| 4 | full grid: a way in at most half the time | 75 % |
+| 5 | both systems do not fit on one card together | 80 % |
 
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
