@@ -198,6 +198,19 @@ A full step costs the same for every time step, needed or not. **So give the har
 
 *Predictions:* steps within 1 in four ways of five: wrong (8 of 12). 256 daily: both right. 1 730 daily: both right (iterations 1.07, 1.06, 1.28 times). 40 hourly: set-ups right, iterations wrong (1.7, 3.4, 2.0 times). **At daily steps it holds at every size, at hourly steps it does not**, for the reason named above as the weak point.
 
+**Outcome in the form the card needs, with a coarse space** (13:21; step factors new in every step, energies of blocks and coarse vectors old; 16 zones, coarse space on both sides of the blocks, which stays symmetric with old energies; steps; iterations; full set-ups):
+| | all renewed | $R=3$ |
+|---|---|---|
+| 256 daily, two pairs of ways | 11.5; 97 and 10.5; 144 | 12.0; 184; 0.31 and 10.5; 216; 0.15 |
+| 1 730 daily, way 500 | 15; 333; 15 | 15; 375; 1.44 |
+| 1 730 daily, way 813 | 29; 929; 29 | 28; 924; 2.70 |
+| **40 hourly**, way 1302 | 10; 242; 10 | **not there in 60 steps**, 5 160 |
+| the same, limits of the stores' levels always new | | not there in 60 steps, 3 215 |
+| 40 hourly, form of the processor, $R=1.5$: ways 1302, 1420 | 10; 245 and 15; 408 | 17; 922 and 24; 1 359 |
+
+**Decision: not built.** On the full grid at daily steps the set-ups would nearly vanish at no cost in iterations, but there a way takes 7 s anyway. At hourly steps, where it is needed, it fails. The limits of the levels are not the reason (they can be renewed for nothing, and it does not help). What is left as the reason: energy that stores pass among each other within a few hours costs almost nothing, a difference of large terms of many hours; there a factor of 3 somewhere in the weights is not a factor of 3 but of a hundred. A bound that would hold needs *every* weight within $R$, and in a step on the full grid every hour has some weight outside.
+*What helps instead* (implementing session, 13:14): fewer coarse vectors for the way than for the rounds. 40 nodes hourly, five ways: 67 vectors 4.7 s, 57 4.3 s, 36 3.8 s, the same Newton steps, prices within 0.005 widths. Full size to come.
+
 ## 34.11 What the held correction must know near zero
 *30 December 2026, 12:54. After X63: every 20th step missed by 0.01 of a spread, in batteries and hydrogen.*
 
@@ -258,4 +271,8 @@ So one step with rounds at the start is enough, and caution with the slope is ha
 
 *Seen before the predictions* (40 nodes daily, four ways in a row, `check_early_end.jl`): whole 5.5 steps, ended early 4.5; errors at most 0.021, 0.22, 0.08.
 *Predictions* (13:13, job 4212903, no output seen): 40 nodes hourly: at least 35 % fewer Newton steps (60 %). 1 730 daily: 15 to 30 % fewer (55 %). 256 daily: 15 to 35 % (60 %). Error of the force at most 0.03 root mean square in at least nine ways of ten (75 %). What is left over does not pile up: the ways ended early do not get longer along the row (65 %).
+
+## 34.13 Longer capacity steps at full size?
+*30 December 2026, 13:20.* The time to an independent sample is a fixed length of way, so steps of 0.15 in place of 0.1 save a third of all steps, whatever a step costs. At 40 nodes hourly 0.12 stands and 0.15 runs away in the model law (stiffest frequency 35). At full size only 0.1 was looked at, though the law of the 224 products is far milder there: 13 for the direction that is treated (gas in common, $\rho=0.218$, so 2.8 left), the next at 5.9; a linear step stands up to $2/5.9=0.34$.
+*Test:* the model law of H109 with 0.15, 0.2 and more, and with 6 and 24 treated directions (`check_large_eps.sbatch`, job 4213005). *Predictions* (13:20, no output seen): with one direction 0.15 stands (squared velocity at most 1.15 for 99 % of the capacities; 65 %) with a 90 % quantile of 19 to 24 steps in place of 31 (60 %); 0.2 does not (60 %); more directions change little (65 %).
 
