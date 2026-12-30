@@ -200,7 +200,7 @@ with the distances $u$ of the hourly centre. Limits on levels add terms of eithe
 **Noise of the rounds by weeks:** no gain worth having (X70 (a), 256 nodes daily: a quarter of the rounds at best). It comes from the whole year, except along the stiff direction, where one day of week 4 makes 87 %.
 
 ## 36.11 One block for the scarce hours
-*30 December 2026, 16:36. Observed on two rounds of the full grid at hourly steps (H112, big's start and its step 41; the eight slowest directions of the solver, `campaigns/H112/slow41.jl`). The remedy is untested on that system; X72.*
+*30 December 2026, 16:36. Observed on two rounds of the full grid at hourly steps (H112, big's start and its step 41; the eight slowest directions of the solver, `campaigns/H112/slow41.jl`). The remedy was measured the same day (X72): it works, see the end.*
 
 **What makes the round slow.** The first round at step 41 takes 386 iterations, at step 0 it takes 96.
 
@@ -219,7 +219,7 @@ In scarce hours any change of the *sum* of the stores is dear, because every uni
 $$\mu_1(P'S)\ \ge\ \frac{c^2\,\mu_{m+1}}{1+c^2+\mu_{m+1}} .$$
 *Proof.* With $A=S^{1/2}PS^{1/2}$ the new operator is $A+\Pi$, $\Pi$ the orthogonal projector on the range of $S^{1/2}R^\top$; the first two claims are Weyl's. Let $x=u+v$, $|x|=1$, $u$ in the span of the first $m$ eigenvectors of $A$ and $v$ orthogonal to it. Then $x^\top(A+\Pi)x\ge\mu|v|^2+(c|u|-|v|)_+^2$ with $\mu=\mu_{m+1}$. If $|v|\ge c|u|$ this is at least $\mu c^2/(1+c^2)$. Otherwise it is a form in $(|u|,|v|)$ with the matrix $\begin{pmatrix}c^2&-c\\-c&1+\mu\end{pmatrix}$, whose smaller eigenvalue is at least determinant over trace. $\square$
 
-So the slow directions of the window are gone at once, and what remains is the next slow one of the *rest of the year*. For that to help, the window must hold nearly all of the slow ones; the eight seen it does, of the other 47 below 0.3 nothing is known.
+So the slow directions of the window are gone at once, and what remains is the next slow one of the *rest of the year*. For that to help, the window must hold nearly all of the slow ones; the eight seen it does. Of the other 47 below 0.3 nothing was known when this was written; the measurement below says that they sit there too, or do not matter.
 
 *Toy* (`check_window_block.py`: 24 stores, 120 hours, ten of them scarce): 64 iterations without scarce hours, 110 with them, 75 with the block; more labels change nothing (110). The bound gives 0.024, the value is 0.050.
 
@@ -242,5 +242,20 @@ At step 41 the window stands out and holds everything; at step 0 none stands out
 | 1 720 | 14 iterations | 9e11 | 3.4 GB |
 
 Once a round, against 290 iterations more than at step 0.
+
+**Measured** (X72, `campaigns/H112/window41.jl`, job 4215194; first three rounds from one centre each):
+
+| stores in the block | iterations at step 41 | seconds a round | building |
+|---|---|---|---|
+| none | 386, 430, 453 | 20.2, 21.9, 23.1 | – |
+| 400 | 182, 171, 187 | 12.3, 11.8, 12.7 | 0.18 s |
+| **800** | **98, 116, 122** | **8.9, 9.7, 10.2** | 0.26 s |
+| 1 720 | 92, 101, 97 | 9.4, 9.8, 9.9 | 0.71 s |
+| *step 0: none / 800 built all the same* | 96, 93 / 95, 93 | 8.5, 8.4 / 8.8, 8.7 | 0.26 s |
+
+A scarce week now costs the solver little more than an ordinary state (8.9 to 10.2 s against 8.4). Of the 9 s a round 4.6 are the set-up of the solver, so further gains lie there. The ways to the centre take about 5 iterations for each system and need no block.
+
+**Several scarce weeks.** "Twice as much as the next window" fails if two weeks are equally scarce: neither gets a block. One block alone would not do either. *Toy* with two scarce times: 117 iterations without a block, 132 with one, 73 with one for each. The proposition covers this: $S$ couples only neighbouring hours, so windows with at least one hour between them are orthogonal in energy, the projectors add up to one projector, and the largest eigenvalue still rises by at most 1 (by at most 2 if windows touch).
+*Better rule:* build a block for **every window whose mean rise is at least 1** (the stores' own energies 2.7 times their medians of the year), the best first, without overlap, as many as fit. At step 41 (1.85, next 0.65) and step 0 (0.74) this decides as before. The threshold is set low on purpose: a block too many costs 0.13 s beyond the search, a missing one 11 s a round. Not run with two windows on the real system.
 
 *Known:* overlapping blocks added up are Schwarz's method; a coarse space from slow eigenvectors is standard (GenEO, deflation). Here the slow ones are many but close together in time, so a block is cheaper than their vectors: it needs no eigenvectors and stays right when the state moves within the window.
