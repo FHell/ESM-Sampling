@@ -29,5 +29,5 @@ $s'$ the energy left by $v$. One averages the logarithm at every stage, as law A
 **Order.**
 1. X68: weeks with their own steps, energies at the cuts solved for. *Decides whether 2 is built.*
 2. The same on a card, beside the long hourly run, never in its way.
-3. X70: is the noise of the rounds, and the difference between 3-hourly and hourly forces, as concentrated in few weeks as the force? Can be measured now, whatever X68 says.
+3. X70: is the noise of the rounds, and the difference between 3-hourly and hourly forces, as concentrated in few weeks as the force? Can be measured now, whatever X68 says. *Done:* the forces yes (36 §36.10; X71 would try it in a chain); the noise is open.
 4. Regions within weeks (36 §36.8), if 1 holds.

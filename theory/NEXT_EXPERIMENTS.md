@@ -1857,6 +1857,26 @@ Then all 224 products are taken there, widths and stiff direction set anew, $\ep
 | 11 | 6 h has root mean square at most 0.1 | 30 % |
 | 12 | without any correction the mixed 3 h year is off by at most 0.2 (root mean square) at every step | 65 % |
 
+**Outcome of (c), 16:08** (job 4214134, `check_coarse_weeks.jl`; tables in 36 §36.10). Pairs 20 steps apart, four of them; weeks chosen at the first step of a pair.
+- *Whole rule with at most 5 weeks:* 2 h passes (0.024 / 0.13), **3 h fails by a hair** (0.051 / 0.26 against 0.25, batteries), 4 h passes (0.073 / 0.23, already with 3 weeks), 6 h fails (0.15 / 0.56). That 4 h passes where 3 h fails is chance: both sit at the limit.
+- *Predictions:* 8 right with 3 weeks or more (0.058), but with 1 or 2 weeks the scarce one is missed once and the error is 1.7; 9 right to doubt; 10 right; 11 right to doubt; 12 right (0.11 to 0.13).
+- *Found after the fact:* weeks remembered from all earlier measurements repair the miss (one week: 0.064); the error does not grow from 5 to 80 steps.
+
+### X71. The capacities moved by a year with steps of different length
+*30 December 2026, 16:08; follows X70, before any run of it. For the implementing session, after H112 has started to count; needs steps of unequal length in the system of the card (weights of the limits in the way, length of the step in costs and levels).*
+
+40 nodes hourly, H108's settings and reference. The ways use the mixed year (3 h, 5 weeks hourly: those with the largest difference in any measurement so far, chosen anew at each); rounds every 20th step at hourly steps, held as today.
+*Rule:* X64's five points against H108. *Worth it* if a step without rounds takes at most half of today's time.
+*Second part, one job:* the full grid at three recorded steps of H112: way in the hourly and in the mixed year, difference of the forces, time, memory with both on one card and with one at a time.
+
+| | prediction | how sure |
+|---|---|---|
+| 1 | the chain passes X64's points | 75 % |
+| 2 | time of a step without rounds at 40 nodes at most half | 70 % |
+| 3 | full grid: change of the difference over 20 steps at most 0.1 with 5 weeks | 60 % |
+| 4 | full grid: a way in at most half the time | 75 % |
+| 5 | both systems do not fit on one card together | 80 % |
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
