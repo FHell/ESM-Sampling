@@ -1,0 +1,14 @@
+# Campaign H109 (docs/campaigns.md, row H109; docs/system/hpc.md)
+id = "H109"
+commit = "7f69a07aa8799b2a4bf0520b4c7042c3082188c2"
+created = "2026-12-30T05:14:58+01:00"
+code = "/p/projects/coen/esm/campaigns/H109/code"
+runs = "/p/tmp/hellmann/esm/runs/H109"
+archive = "/p/projects/coen/esm/archive/H109"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "What do capacity steps cost on the full grid at hourly steps: memory, seconds of a way and of a step, ways given up? A timed trial, no verdict on mixing (E95, X62 b)"
+design = "1 730 nodes x 8 760 hours, 8 688 capacities, start: the hourly centre of H91 at the capacities of the 3-hour system; r 4.8763e-5, beta factor 809.846, k 49, alpha 0.85, stop 0.1, calm 33, relax 8, eps 0.1, 2 zones, 160 labels of single stores; widths from 64 + 160 solves (theory/27 par. 27.11), then 20 capacity steps, the first with rounds."
+rules = "X62 (b): the long run is planned if the peak stays below 75 GB on the card and the mean step, at share 1/5, below 300 s."
+inputs = "runs/H91/centre_z4.jls, runs/H91/input/free_all_t1.jls, runs/H82/input/state_step1092.jls and free_all_t3.jls"
+analysis = "the logs of card.sbatch and of the steps"
+estimates = "start 1 h on 32 cores; first centre and force 0.5 to 1 h, 224 solves 0.7 h, 20 steps 1.5 h, one H100."
