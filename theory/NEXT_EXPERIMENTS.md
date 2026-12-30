@@ -1768,6 +1768,10 @@ Then all 224 products are taken there, widths and stiff direction set anew, $\ep
 *30 December 2026, 13:42; theory/35 §35.3.* **Setup:** 256 nodes daily, where a long run gives the reference. Model law from products at one centre and the measured force there. Eight states drawn from it; for each at most 8 evaluations of the true force (centre and rounds as in a step), Anderson steps over the model's mean curvature. Then 20 ordinary steps from each. **Good if** the mean of the eight is within one spread of the reference in at least five of the six sums, and in all six after the 20 steps. The model's own draws are reported beside it.
 *Predictions:* five of six sums at the start (55 %); gas is the one that fails, if one does (60 %), as the model mispredicts its common force; all six after 20 steps (65 %); clearly nearer than the model's own draws in hydrogen and batteries (75 %).
 
+### X68. The year cut into blocks, the energies at the cuts sampled
+*30 December 2026, 14:06; theory/36. A prototype on small systems, beside X65, not before it.* **Stages, each only if the one before holds:** (a) 40 nodes daily, 12 blocks, deterministic: at given $(\kappa,s)$ the blocks solved one by one give the centre of the whole with $s$ held, and the forces add up. (b) the chain in $(\kappa,s)$ against the known sums of the uncut law. (c) 40 nodes hourly, 12 and 52 blocks: Newton steps per block, times of the capacities. (d) inner steps for the block of the stiff direction. **Good if** in (b) all six sums agree within 2.8 errors and the 90 % time of the capacities is at most 1.5 times that of the uncut chain, and in (c) the Newton steps, weighted by block length, are at most a quarter of today's.
+*Predictions:* (a) holds (95 %). (b) sums agree (85 %); times at most 1.5 times (60 %). (c) at most a quarter (55 %). (d) the outer step can be 1.5 times today's at least (50 %). The whole idea is worth building at full size (50 %).
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 

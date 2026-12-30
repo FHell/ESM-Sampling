@@ -1,0 +1,63 @@
+# 36. The weeks as data: the plan is a posterior
+*30 December 2026, 14:06. Fixed weather. Proofs are short and not refereed. Measured on recorded runs with `check_weeks.jl` and `check_cut_curvature.jl`; nothing of it is built.*
+
+**The idea in one line.** Make the stored energy at the ends of the weeks part of the plan, like the capacities. Then all weeks are independent, exactly, and the near-optimal law of plans is a Bayesian posterior: the capital cost is the prior, every week is one observation.
+
+## 36.1 What holds exactly
+Year cut at fixed dates into blocks $w=1..B$; $\kappa$ capacities, $s_w$ stored energies at the cuts, $x_w$ dispatch inside block $w$. The ensemble is flat with weight $e^{-\beta\,\mathrm{cost}}$ on the feasible set.
+
+**Prop. 127 (independence).** With $Z_w(\kappa,s_w,s_{w+1})=\int e^{-\beta q\cdot x_w}\,1[x_w\text{ feasible given }\kappa,s_w,s_{w+1}]\,dx_w$,
+$$\pi(\kappa,s)\ \propto\ e^{-\beta K\kappa}\ \prod_w Z_w(\kappa,s_w,s_{w+1}),$$
+and given $(\kappa,s)$ the $x_w$ are independent. *Proof:* every constraint but the balance of the stores holds within one time step, and the balance links neighbours only through the stored energy between them; with that fixed the feasible set is a product. $\square$ Nothing is approximated: summing over $s$ gives today's law of the capacities.
+
+**Prop. 128 (one function for all weeks and all years).** $Z_w=Z(b_w)$, where $b_w$ is the right-hand side (available power $a_t\kappa$, demand, inflow, $s_w,s_{w+1}$) and $Z$ does not depend on the week, if the efficiencies do not and all blocks are equally long. $\log Z$ is concave (Prékopa), so every week computed once bounds every other, at any capacity and in any weather year: $\log Z(b')\le\log Z(b)+\nabla\log Z(b)\cdot(b'-b)$, with the expected prices as gradient. $\square$ (For the least cost instead of $\log Z$ this is the sharing of Benders cuts, known.)
+
+**Prop. 129 (who pays, in the ensemble).** With $\rho_{iw}=\partial_{\kappa_i}\log Z_w/\beta$, the rent of $i$ in week $w$: $K_iE\kappa_i=\sum_wE[\kappa_i\rho_{iw}]+1/\beta-(\text{term at the upper bound})$. *Proof:* $\int\partial_i(\kappa_i\pi)$. $\square$ So the capital cost is shared out over the weeks but for the slack $1/\beta$ (32 §32.4 (1), (5)).
+
+**Prop. 130 (what a week does).** Give week $w$ the exponent $\eta$. Then $\partial_\eta E f=\mathrm{Cov}(f,\log Z_w)$ at $\eta=1$. $\square$ $\log Z_w$ along a run is the sum of the week's own force times the steps, so the influence of every week on every result comes from one run without a new one. For two weeks that share a rent see 32 §32.4 (4): derivatives do not replace leaving a week out.
+
+## 36.2 What the recorded runs show
+**One week pays for the gas.** Number of weeks (of 52) that earn 80 % of the rent of a kind:
+
+| | gas | onshore | offshore | solar | batteries | hydrogen |
+|---|---|---|---|---|---|---|
+| 256 nodes daily (two states) | **1, 2** | 27 | 28–29 | 35–36 | 35–36 | 36–37 |
+| 40 nodes hourly | **1** | 30 | 30 | 35 | 34 | 36 |
+
+**The stiff direction is an event.** The recorded force, in widths, has one direction of largest second moment (256 nodes daily: frequency 21.6, 94 % gas). Of its change from step to step **99 % come from week 4, 97 % from two single days**, 23 and 24 January. On the full grid daily the same kind of direction is integrated beyond stability (H107, H102; found by the implementing session); its split by weeks is being computed.
+
+**The year waits for one week.** After how many Newton steps the part of a week stays within 0.01 widths of its end:
+
+| | ways | Newton steps of the year | median week | hardest week | mean over weeks |
+|---|---|---|---|---|---|
+| 256 nodes daily | 14 | 7 to 13 | 1 | 4 to 10 | 1.1–1.2 |
+| 40 nodes hourly | 2 so far | 15, 12 | 1 | 7, 8 | 1.1 |
+
+This is the fact of 34 §34.9. There the hard days got steps of their own and it failed: with everything else held, a scarce day had to make do with the energy its stores happened to have. Here that energy is a coordinate of the state and moves by its own force, so the same situation is a legitimate state of the law and not an error.
+
+**The price of the cut** is small. Variance of the capacities with the energies at the cuts held, over free (40 nodes daily, curvature at the centre):
+
+| | onshore | solar | offshore | gas | battery | hydrogen |
+|---|---|---|---|---|---|---|
+| sums, 12 blocks | 0.93 | 0.94 | 1.00 | 0.92 | 0.97 | 0.85 |
+| sums, 26 | 0.80 | 0.80 | 1.00 | 0.70 | 0.44 | 0.49 |
+| sums, 52 | 0.70 | 0.71 | 1.00 | 0.59 | 0.37 | 0.40 |
+| single, median, 12 | 1.00 | 1.00 | 1.00 | 1.00 | 0.98 | 0.86 |
+| single, median, 52 | 1.00 | 0.99 | 1.00 | 1.00 | 0.31 | 0.40 |
+
+**Refuted: computing only a few weeks anew.** With the old part of the others kept as it is, the ten most changed weeks anew (chosen beforehand) still leave 0.43–0.52 widths root mean square and up to 15 for single capacities after one step; the swing in common is gone (10–12 to 1.1–1.5). So the easy weeks change too, smoothly: they need their one step, not none. Whether a *linear* forecast of them suffices is open; only then would the cost of a step not grow with the number of weeks, as in [Baker et al. 2019](https://arxiv.org/abs/1706.05439).
+
+## 36.3 What follows for the sampler, if it holds up
+1. **One chain on any number of cards.** Blocks exchange only $\kappa$, $s$ and their forces. Memory per card falls with the number of blocks (72.7 of 75 GB today).
+2. **Every block goes its own way to its centre**, in as many Newton steps as it needs: from the table 1.2 (52 blocks) to about 2 (12 blocks: one of them needs all steps) full steps in place of 7 to 15. *Estimate, not measured.*
+3. **Small steps for the event only.** The stiff force comes from one block, which costs $1/B$ of a year: it can be integrated with several inner steps while the rest takes one. The step length of the whole is then set by the rest. (Multiple time steps are known; that here the stiff part is also the small part is the point.)
+4. **Weather years are more observations**, on more cards, with the same function (Prop. 128). Weather stays parked; this is only noted.
+5. No unit type is named; what decides is which block is hard.
+
+## 36.4 What can go wrong
+- The energies at the cuts are new slow variables: 178 per cut at 40 nodes, some 3 500 and more on the full grid. The seasonal swing couples them over the year like a chain of springs. A metric that is tridiagonal in time per store should take that out; not checked.
+- $s$ lies between 0 and the store's own capacity: a coordinate $s=E\,\sigma(y)$ brings $\log E$ per cut into the density.
+- The curvature table is from the smallest system at daily steps. A scarce week with held stores is harder to solve than one with free ones.
+- The cuts must be fixed dates. Choosing them by the state would change the law. A pilot run may choose them, away from the scarce spell.
+
+**What is known.** Weekly blocks linked by storage levels: Benders methods, [Jacobson et al. 2023](https://arxiv.org/abs/2302.10037), [Sasanpour et al. 2025](https://arxiv.org/abs/2508.10789). Conditioning on boundary states in time series: blocked particle Gibbs. Control variates for large data: above. *Not found in a short search:* sampling a planning model this way, reading it as a posterior with the weeks as data, and the observation that the stiff direction of the design space is a single event.

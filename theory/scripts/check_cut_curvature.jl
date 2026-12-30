@@ -1,0 +1,14 @@
+# 36: how much narrower do the capacities become if the stored energies at the ends of the blocks (weeks) are held? At the centre of capacities and dispatch, curvature with the rest eliminated.
+#   julia --project=. -t 32 theory/scripts/check_cut_curvature.jl DATA FACTOR BLOCKS SINGLES
+# Printed: variance (of the quadratic law at the centre) of the sum of every kind and of SINGLES capacities at random, levels held against free. 1: cutting costs nothing.
+include(joinpath(@__DIR__, "..", "..", "barrier", "src", "Barrier.jl")); using Serialization, LinearAlgebra, SparseArrays, Printf, Random, Statistics; const BR = Barrier; BLAS.set_num_threads(1)
+d = deserialize(ARGS[1]); NB, ns = parse.(Int, ARGS[3:4]); F = BR.free_system(d; start=0.5, factor=parse(Float64, ARGS[2])); k = length(F.caps); V = BR.Joint(F; tiny=true, zones=1, split=true, project=true, rel=1e-2, tol=0.0); P = F.P; pl = V.pl; m, n = BR.nlimit(P), BR.ncoord(P)
+x = F.x0[pl.S.perm]; s = (P.A * F.x0 .+ P.a0)[pl.lperm]; t0 = time(); r = BR.weighted_centre(V, ones(m), x, s, 1 ./ s; tol=0.1, most=900); @printf("centre: ok %s, %d steps, %.0f s; %d capacities\n", r.ok, r.steps, time() - t0, k); flush(stdout)
+sys = F.R.sys; pl.S.perm[n-k+1:n] == n-k+1:n || error("capacities not at the end"); T = d.T; held = zeros(m); cnt = 0; inv_ = invperm(pl.S.perm); ends = [round(Int, b * T / NB) for b in 1:NB-1]
+# a level is a sum of coordinates or one coordinate: the lower limit of the stored energy, row of kind level…, that no capacity enters
+A = P.A; At = copy(A'); lab = string.(sys.kind); println("kinds of level rows: ", unique(filter(startswith("level"), lab))); rows = [a for a in eachindex(lab) if startswith(lab[a], "level") && all(<=(n - k), At.rowval[nzrange(At, a)])]; ms = length(lab) ÷ T; pos = invperm(pl.lperm); w0 = 1 ./ r.u .^ 2; w1 = copy(w0)
+for a in rows; t = (a - 1) ÷ ms + 1; t in ends || continue; w1[pos[a]] *= 1e6; global cnt += 1; end; println("$cnt levels held, $(length(ends)) ends of blocks, $(length(rows) ÷ T) levels a step"); car = [string(q.carrier) for q in F.caps]; kinds = unique(car); some = sort(randperm(Xoshiro(1), k)[1:ns])
+dirs = vcat([(z, Float64.(car .== z)) for z in kinds], [(car[j], Float64.(1:k .== j)) for j in some])
+function var_(w); BR.matrix!(V, w); return map(dirs) do (_, v); b = zeros(n); b[n-k+1:n] .= v; y = BR.solve(V, b; tol=0.0, rel=1e-4); dot(v, @view y[n-k+1:n]); end; end
+a = var_(w0); @printf("free, %.0f s\n", time() - t0); flush(stdout); b = var_(w1); @printf("held, %.0f s\n", time() - t0); q_ = b ./ a
+println("variance held / free, sums: ", join(["$(kinds[i]) $(round(q_[i]; digits=3))" for i in eachindex(kinds)], ", ")); for z in kinds; i = findall(j -> dirs[j][1] == z, length(kinds)+1:length(dirs)) .+ length(kinds); isempty(i) || println("  single $z ($(length(i))): 5, 50, 95 %: ", round.(quantile(q_[i], [0.05, 0.5, 0.95]); digits=3)); end
