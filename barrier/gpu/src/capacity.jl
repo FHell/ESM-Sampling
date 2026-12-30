@@ -158,6 +158,8 @@ centre_sums(L::LongSteps) = sums_of(L, (; L.C.p), Val(:centre))
 price_round!(L::LongSteps; given=nothing, shorten=false) = (p = Ref{Any}(nothing); round!(L.R; given, shorten, between=K -> (p[] = price_sums(L, K))); p[])
 "operation and capital, EUR/a, at the state of the rounds"
 function total_cost(L::LongSteps); R = L.R; S = R.S; (; T, nx, ns) = S.P.dims; @cuda threads=NL blocks=T shmem=8NL cost_kernel!(S.part, R.x, S.P.V.bc, R.F, nx, ns); return total(S) / L.host.beta + dot(L.host.K, L.kap) + L.host.const_; end
+"where `force!` puts every round of a step, thrown away or used: accepted, the share of its way that a shortened one went (NaN: not shortened), its price sums; nothing: nowhere, and only the used rounds have price sums. For studies, no part of the chain"
+const ROUNDS = Ref{Union{Nothing,Vector{NamedTuple}}}(nothing)
 """
 The centre at the capacities c, the rounds from there, the force on the coordinate from the mean of the price sums. given(i): random numbers in place of the chain's own, i = 0: the fresh scores, then those of round i. on(i, prices): called after the centre (0) and after every round (tests). Fills L.info.
 With L.shares a step may have no rounds: then the dispatch, and with it the cost, is that of the centre. info.s: the mean of the rounds, without them s_c + d; info.share: ran, p (the chance this step had), centre (s_c), base (s_c + d), res (s - s_c - d, or nothing), wide (that in units of the widths: what it is as a force on the velocity, before the directions), beyond, scatter, doubled (`learn!`).
@@ -167,7 +169,7 @@ function force!(L::LongSteps, c; given=nothing, on=(_...) -> nothing)
     its = Int[]; ok = Bool[]; why = Symbol[]; again = 0; fix = 0.0; capped = 0; t2 = at_() do
         to_centre!(L; L.quiet, z=given === nothing ? nothing : given(0)); on(0, nothing)
         for i in 1:(ran ? L.calm + L.relax : 0)
-            G = given === nothing ? nothing : given(i); a = nothing; i > L.calm ? (a = price_round!(L; given=G)) : round!(R; given=G, shorten=i <= L.shorten); push!(its, R.solved.its); push!(ok, R.last.ok); push!(why, R.solved.why); again += R.solved.again; fix = max(fix, abs(R.last.fix)); capped = max(capped, S.notes[:capped].limits); on(i, a)
+            G = given === nothing ? nothing : given(i); a = nothing; i > L.calm ? (a = price_round!(L; given=G)) : ROUNDS[] === nothing ? round!(R; given=G, shorten=i <= L.shorten) : (a = price_round!(L; given=G, shorten=i <= L.shorten)); ROUNDS[] === nothing || (push!(ROUNDS[], (; R.last.ok, part=get(R.last, :part, NaN), s=Float32.(a[1]))); i > L.calm || (a = nothing)); push!(its, R.solved.its); push!(ok, R.last.ok); push!(why, R.solved.why); again += R.solved.again; fix = max(fix, abs(R.last.fix)); capped = max(capped, S.notes[:capped].limits); on(i, a)
             a === nothing || (s .+= a[1] ./ L.relax; s2 .+= a[1] .^ 2 ./ L.relax; cut .+= a[2] ./ L.relax; hit .+= a[3])
         end
     end
