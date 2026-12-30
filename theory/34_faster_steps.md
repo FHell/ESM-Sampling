@@ -43,3 +43,58 @@ So 80 to 260 s a step and 2 300 to 7 500 steps a week; still 2 to 6 times today'
 | 22-6 centre alone as the definition; fitted law; first-order solver | no, as the reviewer says |
 
 *The reviewer's question on tolerances* (an error of the prices of 0.25 spreads of a kind's sum is only 0.14 to 0.37 % of its capital cost at this size, less than anyone knows that cost): right, and worth remembering if a point of a rule fails by it. With X58 the error of arrival can be made smaller at no cost, so nothing has to be decided now.
+
+## 34.3 Hold the correction, do not kick with it
+*30 December 2026, 11:56. §§34.3 to 34.7 answer the owner's question for further principled savings. Tests on recorded runs and small simulations; nothing of it is in the sampler yet.*
+
+**The point.** The force needs to be right in the mean only; what a step computes may be cheap and wrong as long as the error is measured now and then and given back. X58 gives it back at once, times $1/p$. All capacities get this kick together, so along a sum it heats by $\frac{\epsilon}{2\gamma}\frac{1-p}p\delta^2$ (27 §27.16), which forbids small $p$.
+**Instead:** measure at every $M$-th step and *hold* the measured correction (what the learned part misses) until the next measurement. The impulse is the same up to the change of the correction in between, but smooth: a constant error of a kind gives no heat at all; only the noise of the rounds does.
+
+*Simulation* (`check_held_correction.py`: 400 capacities in 4 kinds, half at a wall, common errors 0.4, 0.25, 0.1, 0.4 of a sum's spread, $\epsilon=0.15$):
+| | variance of the four sums over the right one | shift, spreads (error 0.012) |
+|---|---|---|
+| kick, 1 in 5 (today) | 1.08, 1.04, 0.99, 1.04 | 0.00 to 0.03 |
+| kick, 1 in 20 | 1.28, 1.23, 1.05, 1.30 | 0.11 to 0.14 |
+| **held, every 5th** | 0.99, 1.00, 1.00, 0.99 | 0.00 to 0.03 |
+| **held, every 20th** | 1.02, 0.98, 1.02, 0.99 | 0.01 to 0.06 |
+| held, every 50th | 1.05, 1.00, 1.02, 1.02 | 0.05 to 0.08 |
+
+- *Price:* the correction lags; its mean is right for the place where it was measured. The shift grows with $M$. No proof of its size yet; it is second order if the learned slope takes the dependence on $z$.
+- *Taking the noise of the kick out of the thermostat's* (known from molecular dynamics) fails here: a kick common to all capacities is far larger along its own direction than the noise of a step.
+- *Known elsewhere:* forces held between evaluations are used in molecular dynamics with friction. New is the use with a centre as the cheap force.
+
+## 34.4 Start the way where the capacities are heading
+The capacities keep the share $e^{-\gamma\epsilon}$ (0.93 to 0.95) of their velocity from step to step, so most of the next move is known. Start `curve` at $x_1+a(x_1-x_2)$, $s=s_1(s_1/s_2)^a$, $p=1/s$ from the last two centres. (The centre follows the capacities as the electrons follow the nuclei in molecular dynamics, where such predictors are standard.)
+
+*Eight ways, 40 nodes daily, $\epsilon=0.1$* (`check_predicted_start.jl`); error of the price sums, root mean square over the capacities in units of the widths, after so many Newton steps:
+| | after 1 | after 2 | after 3 | end rule met after |
+|---|---|---|---|---|
+| from the last centre | 0.09 to 3.7 | 0.008 to 1.3 | 0.000 to 0.32 | 4.5 steps |
+| **predicted** | 0.02 to 0.59 | **0.002 to 0.032** | 0.000 to 0.002 | 4.4 steps |
+
+**So the gain is not in today's end rule but in ending earlier:** two steps are enough for the force, and with §34.3 even their error is measured and given back, if "measured" means against the same two-step force. What stays to be shown: that errors do not build up when each unfinished centre is the start of the next (in molecular dynamics they did, until the predictor was made reversible).
+
+*Predictions for the larger systems, before the jobs (11:56; `check_predicted_start.sbatch`):* predicted start, two steps: error at most 0.05 in the median way at 256 nodes daily (75 %), at 40 nodes hourly (70 %), at 1 730 nodes daily (60 %); from the last centre more than 5 times that (75 %).
+
+## 34.5 Take out of the results what is known to be zero
+At every step the gradient $F$ of the log density of the capacities is known. For any function $\varphi$ that vanishes at the upper limit $E[\varphi F+\varphi']=0$. With $\chi=1-e^{-(z_{hi}-z)}$ take $h_i=\chi F_i+\chi'$ and $g_i=\chi(z_i-\bar z_i)F_i+(\chi(z_i-\bar z_i))'$ (units of the widths) and subtract the best multiples of both from $\kappa_i$. (Known in statistics as zero-variance control variates; I found no use of it for capacities, where $F$ is what a unit fails to earn.)
+
+*Six runs at 256 nodes, multiples learned from the other seed only* (`check_known_means.py`):
+- **Means of single capacities: the squared difference of two independent seeds falls 8.5 times** (0.0353 to 0.0041; median capacity 12.6 times), as the batches say (0.0046). So 1 260 steps are worth some 10 000. Nothing has to be run again.
+- Sums: hydrogen, batteries, offshore wind 5 to 10 times by batches; gas, solar, onshore wind nothing (0.8 to 1.6). Summing the single corrections is worse than nothing for gas and solar.
+- *A check without a second chain:* away from the upper limits the mean forces are zero within their errors (0.93 to 0.96 where 1 is right), and $1+E[z_iF_i]$ is 0.000 to 0.006 on average. A law that is wrong shows there. It does not replace far starts: a chain that has not arrived can look right in it.
+- *A trap I fell into:* runs of the same seed with other settings are nearly the same run. With 1 344 multiples learned on those the variance seemed to fall 50 times, and the difference of the seeds did not move.
+
+## 34.6 What does not work: no centre at all in most steps
+Prices in between predicted from past ones. From the run's own history: no better than each capacity's own law. From the curvature at the first centre (1 730 nodes, H107's forces), with 36 factors learned in the first half: at one centre in 8 the heat along the sums falls from 579 to 19 % (hydrogen), 1 468 to 31 % (batteries), 376 to 58 % (onshore wind), but stays at thousands of % for solar and gas. The curvature along gas changes two- to threefold on the way. So a centre in every step, but a cheap one (§34.4).
+
+## 34.7 What it could give at hourly steps on the full grid
+Estimates, from X62's own estimate (no such step has been run):
+| | today, s | with §§34.3, 34.4, s |
+|---|---|---|
+| way to the centre | 45 to 110 (9 set-ups) | 15 to 45 (2 to 4) |
+| rounds | 105 to 135 (every 5th step) | 26 to 34 (every 20th) |
+| **step** | **150 to 230** | **40 to 80** |
+
+Three to four times faster, and for means of single capacities eight times fewer steps on top.
+**Order:** 34.5 now, on the runs that exist. 34.3 next (small change: the kick becomes a held term), tested at 256 nodes against H104. 34.4 after the jobs above.
