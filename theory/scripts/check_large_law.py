@@ -1,7 +1,7 @@
 """27 par. 27.14 (X53): widths, stiff directions, their number m and the step length for the full grid, from the curvature at a centre alone (8 688 capacities: too many for check_few_solves.py, the same recipe).
   check_large_law.py CENTRE.bin.inverse NET.f64 OUT.f64 [r=3.11e-4] [beta=5.08e-3] [wide=25] [m=1,3,6,12] [eps=.1,.15] [few=64+160] [with=LAW.f64] [use=LAW.f64] [keep=24] [chains=48] [names: CENTRE.bin.inverse.txt]
 NET: check_centre_prices.jl of the same centre, or `bounds`: from the own bounds, for a centre of the capacity solver (form with burning). OUT: for make_direction.jl. 1. eigenvalues with diagonal 1. 2. The model law is learned: shared part P (off the diagonal as it is, the largest correlation left on the diagonal), the rest local as 1/kappa^2.
-few: only so many columns are used, H times random signs, as in check_few_solves.py.
+save=FILE.npz: write the law for check_full_metric.py and stop. few: only so many columns are used, H times random signs, as in check_few_solves.py.
 In stages, when only products H v can be had (barrier/gpu/scripts/curvature.jl rhs=; X62 b). CENTRE is then a HEAD, a part file with any number of columns, none is enough (Int64 k, Int64 m, own, c, lo, hi, cost; names in HEAD.txt); r, beta, few, seed the same in all three:
   check_large_law.py HEAD NET OUT few=64+160 ask=V1 …              writes the 64 vectors and stops        -> curvature.jl DATA Y1 part=i/q rhs=V1
   check_large_law.py HEAD NET OUT few=64+160 got=Y1 ask=V2 …       reads Y1.part*of*, writes the 160      -> curvature.jl DATA Y2 part=i/q rhs=V2
@@ -39,6 +39,7 @@ if 'few' in opt:
     if not staged: x = np.log(d/dH); say(f"{m1} + {m2} columns: diagonal within 1.5 of the true one {100*(abs(x) < np.log(1.5)).mean():.0f} %, within 2 {100*(abs(x) < np.log(2)).mean():.0f} %")
     H = F@F.T; R = H/np.sqrt(d)[:,None]/np.sqrt(d)[None]; R[np.diag_indices(k)] = 0; dH = np.maximum(d, np.maximum(np.minimum(R.max(1), 1)*d, low)); p_few = np.maximum(np.minimum(R.max(1), 1)*d, low)
 R[np.diag_indices(k)] = 0; p = p_few if 'few' in opt else np.clip(R.max(1), 0, 1)*dH; del R; P = H; P[np.diag_indices(k)] = p; nu = (dH-p)*c0**2; P = P.astype(np.float32)
+('save' in opt) and (np.savez(opt['save'], P=P, nu=nu, net=net, c0=c0, hi=hi, w=w, car=car), say('law written'), sys.exit(0))
 kap = lambda z: w*np.logaddexp(0, z/w); inv = lambda c: w*(c/w+np.log(-np.expm1(-c/w))); zhi = inv(np.minimum(hi, 1e9)); lcar = np.unique(car)
 def force(z): c = np.maximum(kap(z), 1e-12); g_ = -np.expm1(-c/w); return g_*(-r*(((c-c0).astype(np.float32)@P).astype(float)-nu*(1/c-1/c0))-r*net)+(1-g_)/w
 def step(z, v, f_, D, Q, rho, eps, o):

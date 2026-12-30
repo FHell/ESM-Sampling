@@ -1,0 +1,5 @@
+#!/bin/bash
+# 35 §35.2. sbatch --array=1-11 theory/scripts/check_full_metric.sbatch: a full matrix as metric of the capacity step, in the law of the full hourly grid (H109's 224 products)
+#SBATCH --partition=priority --qos=standby --account=icone --requeue --job-name=esm-theory-metric --ntasks=1 --cpus-per-task=32 --mem=60G --time=1:30:00 --exclude=csp14c10,csp14c08,csp14c11,csp14c06,csp14c12,csp14c15,csp14c16 --output=/p/tmp/hellmann/esm/theory/metric_%a.txt
+W=/p/tmp/hellmann/esm/runs/H109/widths; O=("" "arm=diag eps=.1,.15" "arm=diag eps=.2,.3" "arm=full eps=.15,.3" "arm=full eps=.4,.5,.7" "arm=full eps=.3,.4 wrong=2" "arm=full eps=.3,.4 wrong=4" "arm=diag upper=wall eps=.1" "arm=diag upper=wall eps=.15" "arm=diag eps=.15" "arm=diag upper=wall eps=.2" "arm=diag eps=.2"); i=$SLURM_ARRAY_TASK_ID; P="/p/projects/coen/esm/env/venv/bin/python -I"; L=$(mktemp -d)/law.npz
+export OPENBLAS_NUM_THREADS=32; $P theory/scripts/check_large_law.py $W/head $W/net.f64 $L.f64 r=4.8763e-5 beta=0.03239384615384615 wide=25 few=64+160 got=$W/Y1,$W/Y2 save=$L && $P theory/scripts/check_full_metric.py $L 4.8763e-5 25 chains=24 units=160 ${O[$i]}; rm -r $(dirname $L)

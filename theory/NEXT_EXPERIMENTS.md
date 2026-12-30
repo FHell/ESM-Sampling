@@ -1760,6 +1760,14 @@ Then all 224 products are taken there, widths and stiff direction set anew, $\ep
 
 **Predictions.** Arrived after 200 to 400 steps (55 %; with 0.1 in place of 0.05: 100 to 200). Mixes by all five points (50 %), by points 1 and 2 (65 %). Quantile 31 (24 to 40, 60 %; with 0.15: 21, 16 to 27). Slowest kind: gas (60 %). Mean step 80 to 110 s with $M=20$ (65 %).
 
+### X66. The upper bound inside the coordinate
+*30 December 2026, 13:42; theory/35 §35.1. Not a condition for X65.* **Change:** `place`, `capacity` and their slope with the two-sided map; no reflection. The law stays. **Test:** 256 nodes daily, two runs of 300 steps from one state, wall and smooth, same widths rule and $\varepsilon$; before it the deterministic checks (slope against differences, there and back). **Good if** the six sums agree within 2.8 errors and the 90 % time of single capacities falls by a quarter or more.
+*Predictions:* sums agree (90 %). 90 % time falls by a quarter or more (65 %; in the model law of the full hourly grid by half). The sums mix no faster (75 %).
+
+### X67. Starts by equal forces
+*30 December 2026, 13:42; theory/35 §35.3.* **Setup:** 256 nodes daily, where a long run gives the reference. Model law from products at one centre and the measured force there. Eight states drawn from it; for each at most 8 evaluations of the true force (centre and rounds as in a step), Anderson steps over the model's mean curvature. Then 20 ordinary steps from each. **Good if** the mean of the eight is within one spread of the reference in at least five of the six sums, and in all six after the 20 steps. The model's own draws are reported beside it.
+*Predictions:* five of six sums at the start (55 %); gas is the one that fails, if one does (60 %), as the model mispredicts its common force; all six after 20 steps (65 %); clearly nearer than the model's own draws in hydrogen and batteries (75 %).
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
