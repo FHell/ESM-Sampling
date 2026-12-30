@@ -28,3 +28,8 @@ for name, scarce in (("no scarce hours", []), ("ten scarce hours", list(range(50
             best = 0.0
             for m in range(1, 200): U = V[:, :m]; G = U.T @ S @ Q @ S @ U; c2 = max(np.linalg.eigvalsh(G)[0], 0.0); best = max(best, c2 * e[m] / (1 + c2 + e[m]))      # Prop. 132, best m
             print(f"     Prop. 132: smallest at least {best:.1e} (is {f[0]:.1e}); largest at most {e[-1] + 1:.2f} (is {f[-1]:.2f}); none smaller than before: {bool((f >= e - 1e-9).all())}")
+print("two scarce times"); S, own2 = system(list(range(30, 35)) + list(range(90, 95))); B = base(S, own2); e, V = look(B, S, "stores alone, 2 zones"); med = np.median(own2, axis=0); rise = np.log(own2 / med).mean(axis=1); print("  mean rise at hours 32, 92, 60:", np.round(rise[[32, 92, 60]], 2))
+Q = np.zeros_like(S)
+for n, lo in enumerate((28, 88)):
+    i = np.arange(lo * ns, (lo + 10) * ns); Q[np.ix_(i, i)] = np.linalg.inv(S[np.ix_(i, i)]); f, _ = look(B + Q, S, ("one block, the first time only", "two blocks, one for each time")[n])
+    print(f"     largest at most {e[-1] + 1:.2f} (is {f[-1]:.2f}); none smaller than before: {bool((f >= e - 1e-9).all())}; (QS)^2 = QS to {np.abs(Q @ S @ Q @ S - Q @ S).max():.0e}")

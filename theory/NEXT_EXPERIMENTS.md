@@ -1914,6 +1914,9 @@ At big's centre of step 41 (`slow41.jl`'s setting, 386 iterations) and at step 0
 
 If 1 fails, the values between 0.03 and 0.3 sit elsewhere in the year: then the vectors 9 to 55 are needed before anything else is built.
 
+**Outcome (30 December, job 4215194; table in 36 §36.11): passes.** Step 41 with 800 stores: 98 iterations in place of 386, 8.9 s in place of 20.2 (44 %; two thirds were allowed); step 0 leaves the block out. Predictions 1, 2, 4 and 5 hold. 3 fails: 400 stores take 47 to 86 % more iterations than 800, not at most 20 %.
+*Changed after it, for the choice of windows only:* a block for every window with a mean rise of at least 1, in place of one block if it rises twice as much as the next; reason in 36 §36.11 (two equally scarce weeks). It decides the same in both states measured.
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
