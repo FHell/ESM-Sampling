@@ -185,6 +185,19 @@ A full step costs the same for every time step, needed or not. **So give the har
 
 *Predictions for $R=3$ (12:31, before the larger systems):* the number of steps stays within 1 of today's in at least four ways of five (75 %). 256 nodes daily, six ways: set-ups worth at most 1.5 full ones a way in place of 11 (70 %), iterations at most 1.3 times (65 %). 40 nodes hourly: at most 1 in place of about 20 (70 %), iterations at most 1.4 times (60 %). 1 730 nodes daily: at most 3 in place of 24 (65 %), iterations at most 1.4 times (60 %).
 
+**Outcome, helpers without a coarse space** (jobs 4212425; per way: steps, iterations, full set-ups):
+| | all renewed | $R=1.5$ | $R=3$ | $R=10$ |
+|---|---|---|---|---|
+| 256 daily, mean of six | 10.8; 244; 10.8 | | 11.0; 298; 0.11 | |
+| 1 730 daily, way 500 | 16; 535; 16 | 15; 517; 2.24 | 16; 572; 1.19 | 17; 979; 0.08 |
+| 1 730 daily, way 813 | 26; 1 398; 26 | 29; 1 469; 5.27 | 26; 1 477; 2.34 | 32; 2 847; 0.36 |
+| 1 730 daily, way 650 | 30; 2 210; 30 | 26; 2 096; 3.54 | 28; 2 832; 1.69 | 31; 3 771; 0.22 |
+| **40 hourly**, way 1302 | 15; 933; 15 | 21; 1 729; 0.32 | 19; 1 592; 0.05 | 23; 1 928; 0.00 |
+| **40 hourly**, way 1420 | 24; 1 804; 24 | 29; 3 233; 0.85 | 51; 6 129; 0.20 | not there in 60 |
+| **40 hourly**, way 1350 | 22; 2 080; 22 | 21; 2 645; 0.79 | 25; 4 067; 0.08 | 36; 6 732; 0.03 |
+
+*Predictions:* steps within 1 in four ways of five: wrong (8 of 12). 256 daily: both right. 1 730 daily: both right (iterations 1.07, 1.06, 1.28 times). 40 hourly: set-ups right, iterations wrong (1.7, 3.4, 2.0 times). **At daily steps it holds at every size, at hourly steps it does not**, for the reason named above as the weak point.
+
 ## 34.11 What the held correction must know near zero
 *30 December 2026, 12:54. After X63: every 20th step missed by 0.01 of a spread, in batteries and hydrogen.*
 
