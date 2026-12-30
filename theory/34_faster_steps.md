@@ -102,3 +102,18 @@ Estimates, from X62's own estimate (no such step has been run):
 
 One and a half to two times faster, and for means of single capacities some eight times fewer steps on top. After that the way is most of a step.
 **Order:** 34.5 now, on the runs that exist. 34.3 next (small change: the kick becomes a held term), tested at 256 nodes against H104. 34.4 not before it helps at a large system.
+
+## 34.8 What holds the way up: rooms that shrink
+*30 December 2026, 12:07, written before the test.* In the chains the way is longer than the trials of X57 said: on the full grid at daily steps 20 Newton steps on average (H107, every tenth step after 200, 219 ways; 10 % above 27 to 31), against 6 in the trial; at 256 nodes 11, at 40 nodes hourly 8.
+
+**Lemma 125 (a room that shrinks by a factor $F$ needs $\log_2F$ steps).** *Two limits $s_a+s_b=R$ of one variable, now with the room $R/F$. As long as the point asked for lies inside the new room, no price more than doubles in a step of `curve`.* For then $\delta_a=u_a(\hat x)/s_a-1>-1$ and $p^+_a=p_a(1+|\delta_a|)<2p_a$. At the end every distance is below $R/F$, so every price above $F/R$; at the start one of the two is at most $2/R$. A room that *grows* is there in one step, as $s$ then follows the change in full. $\square$
+
+A capacity near zero moves by a factor in each step ($\kappa=w\log(1+e^{z/w})$), and among 8 688 there is always one that falls by a lot. So the count grows with the number of capacities, not with the size of anything else.
+
+**The start that avoids it.** The distances at the start are free (in exact arithmetic $x$ drops out, Theorem 123). For every pair of limits with $A_b=-A_a/\rho$ whose room $R=s_a+\rho s_b$ a capacity has changed to $R'$: keep the net price $\pi=p_a-p_b/\rho$ of the last centre and solve the pair alone, with $f=\pi R'$
+$$s_a=\frac{2R'}{2+f+\sqrt{f^2+4}},\qquad \rho s_b=\frac{2R'}{2-f+\sqrt{f^2+4}} .$$
+Exact for a unit that takes the prices as they are; one kernel over the limits, no solve, no unit type.
+
+*Predictions:* on the full grid at daily steps the mean number of steps falls to at most 0.65 of that from the old distances (60 %); at 256 nodes to at most 0.85 (50 %); at 40 nodes hourly at most 0.9 (45 %); nowhere does it take more steps on average (80 %).
+
+*First look, 40 nodes daily, 8 ways of H67* (`check_local_start.jl`, 12:08; seen before the jobs of the larger systems, after the predictions): no capacity fell by more than $2^{3.4}$, and both starts take the same 3 to 8 steps to the full end. But after the *first* step the price sums are 1.2 to 14 times nearer (0.05 to 0.26 against 0.006 to 0.19 widths), and they stand after 2.5 steps in place of 3.4.
