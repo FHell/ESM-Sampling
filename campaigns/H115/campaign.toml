@@ -1,0 +1,14 @@
+# Campaign H115 (docs/campaigns.md, row H115; docs/system/hpc.md)
+id = "H115"
+commit = "830514b7"
+created = "2026-12-30T21:13:15+01:00"
+code = "/p/projects/coen/esm/campaigns/H115/code"
+runs = "/p/tmp/hellmann/esm/runs/H115"
+archive = "/p/projects/coen/esm/archive/H115"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Do the capacities sampled at hourly steps, 40 nodes, keep their law when the ways to the centres go in a year of 3-hour steps with 5 weeks hourly (X), and when rounds come only in every 20th step (N)? (E101, X71)"
+design = "40 nodes x 8 760 hours, 217 capacities, settings, widths and starts of H108; four pairs: H108's two starts with its seeds (30301, 40402) and with a fresh seed each (50505, 60606). X: mixed=5, coarse 3, hold 20 after 30 steps with rounds, learned=level, rough 0.02; N: the same without mixed; reference: rounds in every step. 1 500 steps, the same random numbers for the velocities in a pair."
+rules = "Fixed 2026-12-30, 21:06, point 3 of X sharpened at 21:14, before any step, by the theory session (theory/NEXT_EXPERIMENTS.md, X71); steps 201 to 1500; X and N each against the reference. 1: sum of every kind within 0.10 spreads of the reference, mean of the four pairs and of the two fresh ones; not decided if the error of the mean is above 0.05: then all arms go on once to 3 000 steps, still above: not taken. 2: squared velocity along every kind's sum not above the reference's by more than 0.05 plus two errors of the paired difference (X64's form reported), single capacities at most +0.01. 3 of N: X64's, by side checks in steps without rounds (0.25). 3 of X: the heat that the held difference (hourly less mixed, force in widths) puts in, minus its changes from one measurement to the next times those of z / D over 2 gamma M eps (here 1/2), after step 200: (a) mean over all capacities at most 0.01, (b) along every kind's sum at most 0.05, not decided if its error by runs is above 0.025; the slopes of these changes are a report. 4: 90 % quantile of the times at most 1.15 of the reference's. 5: M stays 20, at most 1 % of the capacities with mean square changes above 1/4. X and N pass: the mixed year is taken at this size; N passes and X misses: next arm Y, a learned slope for the difference; N misses: X is not taken either, and H112 is affected."
+inputs = "runs/H108/start1, start2, widths; runs/H115/start3, start4 (campaigns/H115/starts.sh)"
+analysis = "bash campaigns/H115/judge.sh"
+estimates = "X and N 15 to 60 min, the reference 3 to 4 h, on one H100 each."
