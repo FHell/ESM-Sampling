@@ -1,4 +1,4 @@
-# 34 §34.9. check_sum_heat.py RECDIR name1 name2 ...   squared velocity along the sum of z of every kind with its error by blocks, beside the heat expected of the coin, eps/(2 gamma) (1-p)/p E[(u.e)^2], e the residual of the steps with rounds; records of extract_steps.jl; seconds
+# X62 (a), NEXT_EXPERIMENTS. check_sum_heat.py RECDIR name1 name2 ...   squared velocity along the sum of z of every kind with its error by blocks, beside the heat expected of the coin, eps/(2 gamma) (1-p)/p E[(u.e)^2], e the residual of the steps with rounds; records of extract_steps.jl; seconds
 import numpy as np, sys
 root, names = sys.argv[1], sys.argv[2:]; p, gam, eps = .2, .5, .1; tab = {}
 for name in names:

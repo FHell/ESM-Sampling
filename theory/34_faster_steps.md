@@ -80,6 +80,15 @@ The capacities keep the share $e^{-\gamma\epsilon}$ (0.93 to 0.95) of their velo
 
 *Outcome at 256 nodes daily (job 4211995, first five of eight ways, 12:00):* **no gain; my prediction is wrong.** After two steps the error is 0.26, 0.07, 0.02, 0.02, 0.06 from the predicted start and 0.04, 0.09, 0.01, 0.01, 0.05 from the last centre; the end rule is met one step *later* (9.0 against 8.0 steps). Why is not looked into: the first way is held up by 0.26 for three steps, which one single capacity can cause. The other half stays: from the last centre three to four steps give the sums to 0.03 where the end rule takes eight, but the early end of the card (0.02, 27 §27.14) has most of that already. 40 nodes hourly and 1 730 nodes daily still run.
 
+*Final numbers (12:32, job 4211995): the predicted start is given up; every prediction for it was wrong.*
+| | steps to the end rule: last centre, predicted | iterations | median error after two steps: last centre, predicted |
+|---|---|---|---|
+| 256 nodes daily, 8 ways | 8.4, 8.9 | 202, 226 | (first five ways) 0.04, 0.06 |
+| 40 nodes hourly, 5 ways | 22.4, 20.4 | 1 950, 1 870 | 0.25, 0.32 |
+| 1 730 nodes daily, 5 ways | 25.4, 28.4 | 1 344, 1 695 | 0.82, 1.64 |
+
+The hard hours of §34.9 are the reason: what jumps there cannot be carried on from the last two centres. It also says that a way cannot simply be ended after three steps at these sizes: the sums are then still off by 0.02 to 0.8 widths, 0.4 in the median of the ten larger ways.
+
 ## 34.5 Take out of the results what is known to be zero
 At every step the gradient $F$ of the log density of the capacities is known. For any function $\varphi$ that vanishes at the upper limit $E[\varphi F+\varphi']=0$. With $\chi=1-e^{-(z_{hi}-z)}$ take $h_i=\chi F_i+\chi'$ and $g_i=\chi(z_i-\bar z_i)F_i+(\chi(z_i-\bar z_i))'$ (units of the widths) and subtract the best multiples of both from $\kappa_i$. (Known in statistics as zero-variance control variates; I found no use of it for capacities, where $F$ is what a unit fails to earn.)
 
@@ -175,3 +184,34 @@ A full step costs the same for every time step, needed or not. **So give the har
 | $R=10$ | 7.0 | 84 | 0.01 |
 
 *Predictions for $R=3$ (12:31, before the larger systems):* the number of steps stays within 1 of today's in at least four ways of five (75 %). 256 nodes daily, six ways: set-ups worth at most 1.5 full ones a way in place of 11 (70 %), iterations at most 1.3 times (65 %). 40 nodes hourly: at most 1 in place of about 20 (70 %), iterations at most 1.4 times (60 %). 1 730 nodes daily: at most 3 in place of 24 (65 %), iterations at most 1.4 times (60 %).
+
+## 34.11 What the held correction must know near zero
+*30 December 2026, 12:54. After X63: every 20th step missed by 0.01 of a spread, in batteries and hydrogen.*
+
+**Cause 1: the wrong ruler.** $y=u\,(s-s_c)$, the force the rounds add to that of the centre, is learned as a straight line in the sampler's coordinate $z$. For a capacity near zero $z\approx w\log(\kappa/w)$ runs to $-\infty$, while $y$ levels off: the rounds and the centre both see the volume $\kappa^T$ of its own hours, so $s-s_c\sim c/\kappa$, and $u\sim\kappa$. Measured, mean of $y$ (widths) by $\kappa/w$, X63's arm B:
+| | <0.03 | 0.1 | 0.3 | 1 | 3 | 10 |
+|---|---|---|---|---|---|---|
+| batteries | −0.58 | −0.54 | −0.48 | −0.34 | −0.17 | −0.07 |
+| hydrogen | −0.54 | −0.54 | −0.51 | −0.37 | −0.16 | −0.03 |
+
+$\varphi=\log(1+\kappa/w)$ has both ends right: linear in $\kappa$ near zero, logarithmic far away.
+**Cause 2: a damped slope.** The fixed 0.1 in the denominator makes every slope about a tenth too flat, for ever. The missing tenth is an error that goes with $\kappa$, the kind that shifts a sum.
+
+**Test on records** (`check_learned_form.jl`): arm B measured every 5th step; keep every 4th (10th) measurement only, predict the prices in between, compare with those measured. Shift of the sums in spreads:
+| | onshore | solar | offshore | gas | batteries | hydrogen | error of one force |
+|---|---|---|---|---|---|---|---|
+| $M=20$, as X63 | +0.04 | +0.07 | +0.01 | +0.05 | **−0.10** | **−0.08** | 0.084 |
+| *measured in X63* | −0.02 | +0.04 | −0.01 | +0.05 | −0.111 | −0.105 | |
+| weaker damping only | +0.03 | +0.05 | +0.01 | +0.05 | −0.04 | −0.01 | 0.083 |
+| $\varphi$ only | +0.02 | +0.02 | +0.01 | +0.06 | −0.04 | −0.06 | 0.075 |
+| **both** | +0.02 | +0.01 | 0.00 | +0.06 | **+0.02** | **0.00** | 0.074 |
+| only the last measurement, no slope | +0.09 | +0.14 | +0.05 | +0.10 | −0.50 | −0.54 | 0.127 |
+| $M=50$, as X63 | 0.00 | +0.03 | −0.01 | −0.01 | −0.17 | −0.20 | 0.089 |
+| *measured in X63* | −0.05 | +0.02 | −0.02 | +0.03 | −0.09 | −0.16 | |
+| $M=50$, **both** | −0.02 | −0.03 | −0.01 | −0.01 | +0.03 | −0.04 | 0.078 |
+
+- The test finds what the runs showed, within 0.06 at $M=20$ and 0.09 at $M=50$, so it can rank forms. It sees the error as a function of the capacity itself only.
+- *Leaving out the held rest* ($\hat d$ alone) has the smaller error of one force (0.058) but shifts solar by −0.16: the rest carries what the other capacities do. It stays.
+- A second column ($1-e^{-\kappa/w}$ beside $\varphi$) gives no more. One is enough.
+- The live test with fresh seeds: X64.
+

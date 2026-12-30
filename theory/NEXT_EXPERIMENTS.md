@@ -1693,6 +1693,41 @@ More rounds are used where they are rarer because their noise is now held for $M
 
 **Predictions:** A passes whole (65 %); point 1 of A (75 %), hydrogen within 0.05 (65 %; the coin with 1/10 had +0.074 by the same measure); point 2 of A (85 %); point 3 of A (85 %); B passes whole (80 %); C passes point 1 (50 %); $M$ never halved in A (85 %). If A fails, by hydrogen or gas (60 %). Time without side checks: A 0.45 to 0.60 s a step against 0.58 s with the coin at 1/10; at 256 nodes the way dominates, the gain is at hourly steps.
 
+**Outcome (H110, read 12:45).** Sums less the reference in spreads, mean of the two seeds, limit 0.10:
+| arm | onshore | solar | offshore | gas | batteries | hydrogen | single capacities (0.01) | times (1.15) | s a step | |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A, $M=20$ | −0.02 | +0.04 | −0.01 | +0.05 | **−0.111** | **−0.105** | −0.003 | 0.98 | 0.53, 0.52 | **misses point 1** |
+| B, $M=5$ | +0.01 | +0.06 | 0.00 | +0.05 | −0.06 | −0.04 | +0.002 | 0.98 | 0.76, 0.75 | **passes** |
+| C, $M=50$ | −0.05 | +0.02, seeds 0.14 apart | −0.02 | +0.03 | −0.09 | **−0.158** | −0.002 | 0.99 | 0.50, 0.49 | misses |
+
+Points 2 to 5 hold in A and B: along no sum too much heat, shift in the side checks at most 0.09 (older half of the ages 0.16, limit 0.25), $M$ never halved (at most 0.2 % of the capacities, limit 1 %; the judge first gave 87 %, it had taken prices for widths; corrected by the other session).
+*So by the rule:* **$M=5$ replaces the coin, $M=20$ is not taken.** The miss of A is small, 0.01 of a spread, but the limit was fixed before. What B gives is exactness (no kick, no heat), not time: it has as many rounds as the coin with 1/5. The time (87 s to 26 s on the full grid) needs $M=20$.
+*Where A's error sits:* batteries and hydrogen near zero capacity. Force missed there −150 % and −97 % below $0.1\,w$, +3 to +10 % between 0.1 and 1 $w$; with these tables alone the sums shift by −0.09 and −0.08, which is nearly all that was seen. So it is the form of the learned part (a straight line in $z$) and not chance: 34 §34.11.
+*Predictions:* A whole (65 %): wrong. Its point 1 (75 %): wrong. Hydrogen within 0.05 (65 %): wrong. Its points 2 and 3: right. B whole (80 %): right. C point 1 (50 %): wrong. $M$ not halved: right. If A fails, by hydrogen or gas: right, with batteries beside it. Seconds of A: right.
+
+### X64. The held correction with a learned part that levels off near zero
+*30 December 2026, 12:54, before any run. Why: 34 §34.11. X63's arm A missed by batteries −0.111 and hydrogen −0.105 (limit 0.10). This is a second try after a miss, so it needs fresh seeds as well.*
+
+**Two changes** in `learned` of `shares.jl`, for every capacity alike, no unit type named:
+1. the straight line is in $\varphi=\log(1+\kappa/w)$, $w$ the width of the capacity from its cost (`law.w`), in place of $z$;
+2. its slope is $\mathrm{Cov}(\varphi,y)/\bigl(V+0.01\,(V+\bar V)\bigr)$, $V$ the variance of $\varphi$ so far for this capacity, $\bar V$ the mean of $V$ over all capacities; in place of the fixed 0.1 (`HELD`).
+
+Everything else as X63: same $y$, same holding of $h$, same watch, 30 steps with rounds first, side checks every 23 steps.
+
+| arm | $M$ | rounds | seeds |
+|---|---|---|---|
+| reference, more of H105 | 1 | as H105 | 707, 808 (505, 606 exist) |
+| D, the candidate | 20 | 20 + 10 | 505, 606, 707, 808 |
+| E, how far it goes | 50 | 20 + 20 | 505, 606 |
+
+**Rule for D.** The five points of X63 with their limits, and
+- point 1 (0.10 spreads) must hold for the mean of all four seeds **and** for the mean of the two fresh ones alone (707, 808), which had no part in choosing the form;
+- a kind whose mean over the four seeds has an error above 0.05 (scatter of the four over 2) is not decided, and then D is not taken.
+
+*What follows:* D passes: $M=20$ in this form is the default and the long hourly run (X62) uses it, if X63's point 3 holds there in its first 300 steps. D misses: $M=5$ stays (X63) and I do not try a third form at this size. E decides nothing.
+
+**Predictions.** From the records of X63's arm B alone, D: onshore +0.02, solar +0.01, offshore 0.00, gas +0.05, batteries +0.02, hydrogen 0.00; E: −0.02, −0.03, −0.01, −0.01, +0.03, −0.04. Batteries and hydrogen of D within 0.06 (75 %). D passes whole (75 %). E passes point 1 (60 %). Times and squared velocities as in A (90 %). If D fails, by gas (40 %), whose sum is the noisiest.
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 

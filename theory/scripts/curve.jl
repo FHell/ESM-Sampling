@@ -1,4 +1,5 @@
 # included by check_warm_way.jl and check_curve_search.jl; `BR` is Barrier
+const APPROX = Ref{Any}(BR.approx!)      # the preconditioner of `solve_even`
 """
 `solve` of volumetric.jl with another end. There the error may be a share of the whole step, and a few limits that go a hundred distances are nearly all of it. Here, with d = ds / s, it is measured
 share > 0: against the root of sum g min(|d|, 1)^2, a limit that goes further than its distance counting as one that goes just that; share < 0: against W / |d|, W = sum g d^2 / (1 + |d|), which is the V of Theorem 123 if every limit arrives, |d|^2 = sum g d^2: then the solve adds at most |share| W to V.
@@ -8,8 +9,8 @@ function solve_even(V, b, share, g, s, ds; tol=V.tol)
     y = zeros(length(b)); R, z, q, Aq, h, nt = V.R, V.z, V.q, V.Aq, V.h, V.n; R .= b; rz = 0.0; done = false; tries = 0; gains = Float64[]; goal = Inf
     guess!() = BR.first_guess!(z, V, R) && (y .+= z; BR.rows!(Aq, V.B, z, nt); ds .+= Aq; Aq .*= h; BR.columns!(q, V.B, Aq, nt); R .-= q); guess!()
     while length(gains) < V.most
-        BR.approx!(z, V, R); new = BR.psum(j -> z[j] * R[j], nt, length(y)); new == 0 && (done = true; break)
-        if !(new > 0); (tries += 1) > 3 && break; BR.rows!(Aq, V.B, y, nt); Aq .*= h; BR.columns!(R, V.B, Aq, nt); R .= b .- R; rz = 0.0; guess!(); BR.approx!(z, V, R); new = BR.psum(j -> z[j] * R[j], nt, length(y)); new > 0 || break; end
+        APPROX[](z, V, R); new = BR.psum(j -> z[j] * R[j], nt, length(y)); new == 0 && (done = true; break)
+        if !(new > 0); (tries += 1) > 3 && break; BR.rows!(Aq, V.B, y, nt); Aq .*= h; BR.columns!(R, V.B, Aq, nt); R .= b .- R; rz = 0.0; guess!(); APPROX[](z, V, R); new = BR.psum(j -> z[j] * R[j], nt, length(y)); new > 0 || break; end
         b_ = rz == 0 ? 0.0 : new / rz; rz = new; q .= z .+ b_ .* q; BR.rows!(Aq, V.B, q, nt); al = rz / BR.psum(a -> h[a] * Aq[a]^2, nt, length(Aq)); isfinite(al) || break
         y .+= al .* q; ds .+= al .* Aq; push!(gains, al * rz); Aq .*= h; BR.columns!(z, V.B, Aq, nt); R .-= al .* z; length(gains) >= V.lag || continue
         length(gains) % V.lag == 0 && (goal = max(tol^2, share^2 * (share > 0 ? BR.psum(a -> g[a] * min(abs(ds[a] / s[a]), 1.0)^2, nt, length(s)) : BR.psum(a -> (r = abs(ds[a] / s[a]); g[a] * r^2 / (1 + r)), nt, length(s))^2 / BR.psum(a -> g[a] * (ds[a] / s[a])^2, nt, length(s))))); isfinite(goal) && sum(@view gains[end-V.lag+1:end]) < goal && (done = true; break)
