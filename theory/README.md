@@ -41,6 +41,7 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | [32_weather_cost.md](32_weather_cost.md) | **parked, recorded for later**: which weather events drive the system cost; prices of one year bound every other year (Lemma 110), rents as the signal, how to tilt (Lemma 111). Not refereed, no numbers yet: the test was stopped before any result |
 | [33_gpu.md](33_gpu.md) | **the round on a GPU at full size**: **§33.24 the full grid mixes at hourly steps** (capacities fixed); sizes, what an iteration costs, memory table (34 to 42 GB hourly), single precision, four cards; §33.7 which small changes of the algorithm help (labels of their own for a few stores: a quarter to two thirds fewer iterations; a step's solve in 5 passes), and what multiplies with weather years; the step solves decide at 1 730 nodes, so dense blocks at the top of the tree |
 | [34_faster_steps.md](34_faster_steps.md) | **where the time of a capacity step goes on the full grid hourly, and which ideas are followed**: 520 s today, 95 to 155 s expected with a shorter way (X57) and rare rounds (X58); the ideas of two fresh reviewers, sorted |
+| [35_new_ideas.md](35_new_ideas.md) | **new ideas, each with its check**: the upper bound inside the coordinate (slow capacities twice as fast), independent samples by equal forces, a free twin chain; a full matrix as metric is dropped |
 
 ## Verdict (2026-12-23)
 
