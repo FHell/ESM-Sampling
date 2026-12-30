@@ -23,6 +23,8 @@ concrete next steps. Update it at the end of every work session.
 - X74: short windows from the slowest directions as further blocks (`Shorts` in `barrier/gpu/src/window.jl`, `given=` of `window`): at step 121, where the list was made, 134 iterations in place of 221; at step 201 nothing is left. A list made at round 5 of step 201 saves 30 % of the iterations in rounds 1 to 3 (243 for 347) and 8 % in the three after 35 (644 for 699): the rule (20 % over the step) is missed, dropped; the code stays, off.
 - X71 prepared: a year with 3-hour steps but for five weeks as the system of the ways (`barrier/gpu/src/mixed.jl`, `test/mixed.jl`). 40 nodes hourly: 0.42 of the time of a way; force off by 0.09 to 0.14 widths, its change from step to step 0.05 to 0.08. Full grid: `campaigns/H112/mixed_big.sbatch`.
 - X71: the mixed year in the chain (`mixed=`, `MixedSteps`); full grid: a way in 34 s in place of 80 to 91, the difference of the forces nearly constant. H115 judges the law at 40 nodes, against rounds in every step.
+- H112, arrival: block 3 (steps 201 to 300) stands in both starts (gas +1.98 spreads in E68, limit 2; -0.27 in big), so both have arrived; 224 products for new widths and the stiff direction from the records of step 301, started 21:48.
+- H115, task 3 stopped at step 160: the hourly way of a step with rounds, 20 steps long there, ran away and a kernel threw; `short_way!` now takes that as a failed set-up and the long way follows (`test/kernel_exception.jl`).
 - Ways ended early in steps without rounds (`rough=`, theory/34 §34.12), built and judged way by way (`campaigns/H112/early_rule.jl`).
 - To do: `shares.jl`, empty the watch's window at the end of the first steps and let it act from 10 changes on (theory session; after H110).
 
