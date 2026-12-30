@@ -1856,6 +1856,9 @@ Gas of E68 passes by a hair. That is what the 100 uncounted steps of point 3 are
 
 *Where the 100 uncounted steps begin* (asked by the implementing session, fixed 21:47, both chains at step 320): at the end of the block now running, step 400, as the line "Blocks" of 13:24 says, with the widths and the stiff direction from step 301 and $\epsilon=0.1$. Block 4 is reported, not judged.
 
+*Widths and stiff direction from step 301* (224 products for each start, done 22:12; model law by the implementing session): at $\epsilon=0.1$ with one direction the mean squared velocity is 0.998 and 0.997, for 99 % of the capacities at most 1.07, largest 1.18 and 1.12; 90 % of the times at most 29 steps, sums 18 to 69 (offshore wind). Direction: gas in both, frequency 36 (E68) and 22 (big), $\varrho$ 0.078 and 0.125; the next frequency is 6.
+*Checked against the forces of the runs before use* (22:16, `check_stiff_direction.jl`): the changes of the force between neighbouring steps show one direction (leading singular value 116 and 214, next 34 and 35). In the same widths it overlaps 0.98 to 0.99 with both files; along them the frequency is 13 to 27 (E68) and 21 to 31 (big). So $\epsilon\omega\varrho$ is at most 0.28 and 0.45, and what the direction leaves over is at most 0.4, 0.9 in the worst case, where 2 is the limit of stability. Each start keeps its own file. The squared velocity along both directions is checked in the 100 steps (limit 1.3).
+
 ### X66. The upper bound inside the coordinate
 *30 December 2026, 13:42; theory/35 §35.1. Not a condition for X65.* **Change:** `place`, `capacity` and their slope with the two-sided map; no reflection. The law stays. **Test:** 256 nodes daily, two runs of 300 steps from one state, wall and smooth, same widths rule and $\varepsilon$; before it the deterministic checks (slope against differences, there and back). **Good if** the six sums agree within 2.8 errors and the 90 % time of single capacities falls by a quarter or more.
 *Predictions:* sums agree (90 %). 90 % time falls by a quarter or more (65 %; in the model law of the full hourly grid by half). The sums mix no faster (75 %).
@@ -2012,6 +2015,14 @@ The batteries' sum is over the limit in both, so *prediction 4 looks wrong*; pre
 - *What it is worth:* on the full grid a step without rounds takes about 25 s with ways ended early, an hourly way over 20 steps 80 to 90 s. So the mixed year saves some 11 of 51 s a step, a fifth, and two-hour steps a seventh; less at $\epsilon=0.1$, where 20 steps are a longer way than the ones measured.
 
 *Meant to follow* if the four runs confirm it: the hourly ways stay, the mixed year is put aside with its code, no arm Y. A fifth of the time does not pay for a second correction with a rule of its own. Exact alternative, for later: the mixed centre only as a better *start* of the hourly way; no law question then, but both systems in memory.
+
+**X, the verdict (22:16; all four runs, the reference is not needed for it): missed by point 5, the mixed year is put aside.** The code stays in the repository, off; H112 goes on with hourly ways.
+- *Point 5, missed:* run 2 halved $M$ four times between steps 930 and 947, down to rounds in every step to the end. Its watch saw 4 of 217 capacities with changes beyond 1/4, by a constant and not by scatter. None of the other seven runs of X and N did so.
+- *Point 3:* mean over the capacities +0.0034 ± 0.0011, holds. Batteries' sum +0.082 ± 0.029 (runs: 0.096, 0.024, 0.053, 0.156; the second nearly all from its short holds): the error is above 0.025, so by the letter *not decided*. The three runs with $M=20$ throughout give 0.10. The other kinds hold.
+- *Remedies again, on four runs* (learned on three, tested on the fourth; batteries' sum, 0.088 as held in the short form): own slope 0.097, own slope and own mixed force 0.057, with one common direction 0.092, with two 0.021, with five 0.005. The picture of the early look stands.
+- *Predictions:* 3 right (+0.003, foreseen 0 to 0.006); 7 wrong; 4 not decided, more likely wrong. 2 and 5 are still scored when the reference is there.
+
+**N, a report so far:** $M=20$ to the end in all four runs; the work of the held value is −0.0018 ± 0.0004 over all capacities, into the sums at most +0.022 (solar). Points 1, 2 and 4 wait for the reference.
 
 ### X75. Rounds in every 50th step at hourly resolution
 *30 December 2026, 21:45, before any run. For the implementing session, after H115's verdict and only if N passes; not in the way of H112, whose count keeps $M=20$.*
