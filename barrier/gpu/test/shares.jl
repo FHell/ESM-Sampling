@@ -35,6 +35,9 @@ end
     old = Base.structdiff(kept(Shares(0.2, 30, 5, 4)), (; every=0, h=0, at=0)); @test isequal(kept(Shares(old)), kept(Shares(0.2, 30, 5, 4)))      # records from before
     Q = holding(5, 30, 0, 200; slope); none = zeros(200); big(n, x) = (v = zeros(200); v[1:n] .= x; v); for i in 1:29; @test !learn!(Q, i, none, none, big(200, 9.0)).doubled; end; Q.last .= big(3, 0.49); y = learn!(Q, 30, none, none, big(3, 0.49)); @test !y.doubled && Q.every == 5
     Q.last .= big(2, 9.0); @test !learn!(Q, 31, none, none, big(2, 9.0)).doubled; Q.last .= big(3, 0.51); y = learn!(Q, 35, none, none, big(3, 0.51)); @test y.doubled && Q.every == 2 && Q.p == 0.5 && !due(Q, 36, 0.0) && due(Q, 37, 0.0); for _ in 1:4; learn!(Q, 40, none, none, big(3, 0.6)); end; @test Q.every == 1 && Q.p == 1.0
+    # one first step (always = 1; H112): the first residuals, made with nothing learned, never halve M; the same ones later do
+    Q = holding(20, 1, 400, 200; slope); for n in 1:40; step = 401 + 20 * (n - 1); y = learn!(Q, step, none, none, big(27, n <= 5 ? 3.0 : 0.1)); @test !y.doubled && isnan(y.beyond) == (n < 25) && Q.every == 20; end
+    y = learn!(Q, 1201, none, none, big(27, 3.0)); @test y.doubled && Q.every == 10
     @test_throws ErrorException holding(0, 30, 0, 4)
 end
 
