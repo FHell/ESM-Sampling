@@ -1,0 +1,6 @@
+# X73: rank by rise of the stores that the slow directions of late121.jl sit in, and how much of these lies in stores outside the 800 of the window.   julia -t 4 campaigns/H112/chosen121.jl E68_step121_late.jls
+using Serialization, Statistics
+q=deserialize(ARGS[1]); ns,T=size(q.own); f=q.windows.firsts[1]; I=mod1.(f:f+71,T); up=[(e=log.(Float64.(q.own[i,:])); m=median(e); mean(e[I])-m) for i in 1:ns]; o=sortperm(up;rev=true); rank=invperm(o); println("window ",f," rise of the 800th ",up[o[800]])
+for i in findall(q.node.==632); println(q.kind[i]," 632: rise ",round(up[i];digits=2)," rank ",rank[i]," in the 800: ",rank[i]<=800," block ",q.block[i]," alone ",q.alone[i]," median log own ",round(median(log.(q.own[i,:]));digits=1)," in window ",round(mean(log.(q.own[i,I]));digits=1)); end
+for v in 1:16; J=q.own.*(q.vectors[:,:,v].-circshift(q.vectors[:,:,v],(0,-1))).^2; J./=sum(J); w=vec(sum(J[:,I];dims=2)); println("direction ",v," value ",round(q.values[v];sigdigits=2),": in the window ",round(sum(w);digits=2),", of it stores outside the 800 ",round(sum(w[rank.>800])/max(sum(w),1e-9);digits=2)); end
+for k in unique(q.kind); a=q.kind.==k; println(k,": ",count(a)," stores, among the 800: ",count(rank[a].<=800)); end
