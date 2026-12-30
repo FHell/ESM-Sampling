@@ -187,12 +187,13 @@ With L.shares a step may have no rounds: then the dispatch, and with it the cost
 """
 function force!(L::LongSteps, c; given=nothing, on=(_...) -> nothing, whole=true)
     R = L.R; S = R.S; at_(f) = (CUDA.synchronize(); @elapsed (f(); CUDA.synchronize())); empty!(S.time); q = nothing; Q = L.shares; ran = Q === nothing || due(Q, L.step, rand(CpuSums.keyed(L.seed, L.step, (1 << 25) + 1, 1))); sc = nothing; t1 = at_(() -> (q = jump!(L, c; rough=!(ran || whole)); Q === nothing || (sc = centre_sums(L)))); way = copy(S.time); empty!(S.time); n = length(c); s2, s, cut, hit = zeros(n), zeros(n), zeros(n), zeros(Int, n)
-    its = Int[]; ok = Bool[]; why = Symbol[]; again = 0; fix = 0.0; capped = 0; t2 = at_() do
+    its = Int[]; ok = Bool[]; why = Symbol[]; used = 0; again = 0; fix = 0.0; capped = 0; t2 = at_() do
         to_centre!(L; L.quiet, z=given === nothing ? nothing : given(0)); on(0, nothing)
         for i in 1:(ran ? L.calm + L.relax : 0)
             G = given === nothing ? nothing : given(i); a = nothing; i > L.calm ? (a = price_round!(L; given=G)) : ROUNDS[] === nothing ? round!(R; given=G, shorten=i <= L.shorten) : (a = price_round!(L; given=G, shorten=i <= L.shorten)); ROUNDS[] === nothing || (push!(ROUNDS[], (; R.last.ok, part=get(R.last, :part, NaN), s=Float32.(a[1]))); i > L.calm || (a = nothing)); push!(its, R.solved.its); push!(ok, R.last.ok); push!(why, R.solved.why); again += R.solved.again; fix = max(fix, abs(R.last.fix)); capped = max(capped, S.notes[:capped].limits); on(i, a)
-            a === nothing || (s .+= a[1] ./ L.relax; s2 .+= a[1] .^ 2 ./ L.relax; cut .+= a[2] ./ L.relax; hit .+= a[3])
+            a === nothing || why[end] !== :none || (used += 1; s .+= a[1] ./ L.relax; s2 .+= a[1] .^ 2 ./ L.relax; cut .+= a[2] ./ L.relax; hit .+= a[3])      # a solve that ran out of iterations is refused, and its prices mean nothing
         end
+        ran && L.relax > 0 && (2used >= L.relax || error("force!: only $used of the $(L.relax) rounds for the prices have a finished solve ($(join(why, " ")))"); used == L.relax || (q_ = L.relax / used; s .*= q_; s2 .*= q_; cut .*= q_))
     end
     price = s; share = nothing
     if Q !== nothing
@@ -200,7 +201,7 @@ function force!(L::LongSteps, c; given=nothing, on=(_...) -> nothing, whole=true
         ran && (wide = u .* res; share = merge(share, (; wide), learn!(Q, L.step, z, u .* (s .- sc[1]), wide)))      # the force is fixed: only now
     end
     L.force = Moves.on_place(L.w, c, L.r .* (price .- L.host.beta .* L.host.K)); noise = ran && L.relax > 1 ? sqrt.(max.(s2 .- s .^ 2, 0.0) .* (L.relax / (L.relax - 1))) : fill(NaN, n)      # of one round
-    L.info = (; theta=0.0, q.steps, drag=q.its, q.halved, its, ok, fix, s, noise, cut, hit, cost=total_cost(L), seconds=(t1, t2), q.gave, q.shortened, q.fell, q.ended, unfinished=count(!=(:none), why), again, capped, way, rounds=copy(S.time), share); return L.force
+    L.info = (; theta=0.0, q.steps, drag=q.its, q.halved, its, ok, fix, s, noise, cut, hit, cost=total_cost(L), seconds=(t1, t2), q.gave, q.shortened, q.fell, q.ended, unfinished=count(!=(:none), why), left=ran ? L.relax - used : 0, again, capped, way, rounds=copy(S.time), share); return L.force
 end
 "One capacity step: half kick, half way, friction and noise, half way, centre and prices at the new capacities, half kick (`capacity_step!` of longstep.jl). noise = false: neither friction nor noise"
 function capacity_step!(L::LongSteps; noise=true, more...)
@@ -216,7 +217,7 @@ With L.shares also ran, base (the error of s_c + d, in every step) and tens (the
 """
 function side_check!(L::LongSteps, cost; rounds=60)
     R = L.R; w = rounds ÷ 2; 20 <= rounds < 1000 && rounds % 10 == 0 || error("side_check!: 20, 30, ... rounds"); L.open && error("side_check!: the way to this centre was not finished"); ref = L.host.beta .* cost; own = L.info.s; kept = map(Array, (R.x, R.u, R.z)); q = L.info.share; quiet = R.quiet; C0 = (R.round, R.last, R.solved, R.done, R.accepted, R.outside, R.kept, copy(R.solves))
-    at_ = BESIDE + L.step * 2^10; q === nothing || q.ran ? (R.round = at_) : to_centre!(L; round=at_, L.quiet); S = zeros(length(ref), rounds); for i in 1:rounds; S[:, i] .= price_round!(L)[1]; end; ok = R.accepted - C0[5]; copyto!.((R.x, R.u, R.z), kept); R.round, R.last, R.solved, R.done, R.accepted, R.outside, R.kept, R.solves = C0; R.quiet = quiet
+    at_ = BESIDE + L.step * 2^10; q === nothing || q.ran ? (R.round = at_) : to_centre!(L; round=at_, L.quiet); S = zeros(length(ref), rounds); for i in 1:rounds; a = price_round!(L)[1]; S[:, i] .= i > 1 && R.solved.why !== :none ? S[:, i-1] : a; end; ok = R.accepted - C0[5]; copyto!.((R.x, R.u, R.z), kept); R.round, R.last, R.solved, R.done, R.accepted, R.outside, R.kept, R.solves = C0; R.quiet = quiet
     late = @view S[:, w+1:end]; batch = reduce(hcat, [mean(late[:, i:i+4]; dims=2) for i in 1:5:w]); m = vec(mean(late; dims=2)); z = (; b=(own .- m) ./ ref, se=vec(std(batch; dims=2)) ./ sqrt(size(batch, 2)) ./ ref, ok); q === nothing && return z
     return (; z..., q.ran, base=(q.base .- m) ./ ref, tens=reduce(hcat, [(vec(mean(@view(S[:, i:i+9]); dims=2)) .- m) ./ ref for i in 1:10:rounds]))
 end
