@@ -302,3 +302,29 @@ Error of the force at most 0.025 root mean square in 23 of 24 ways. All five pre
 *Why 40 nodes stand less than 1 730 (a reading, not tested):* there one direction (gas in common) has the frequency 35, here 13. The more places, the less a single common direction weighs beside each capacity's own law.
 *Limits of this:* a model of the curvature at one centre. A longer step also makes the way to the next centre longer: at 256 nodes daily 13 Newton steps in place of 10 for twice the distance. Net gain of 0.15 over 0.1 perhaps 1.3 times.
 
+## 34.14 What a held force does: its heat is its work
+*30 December 2026, 21:11. Proposition with proof; checked in a model and on the four runs of X64. Used in the rule of H115 (X71).*
+
+**Setting.** Coordinates $z$ and velocities $v$ in units of the widths, $n$ of them, target $\propto e^{-U(z)}$ times the normal law of $v$. The chain uses $-\nabla U(z)-G(z)+h$: a part $G=\nabla\varphi$ of the force is taken out and replaced by a value $h$ that stays the same for a time $H=M\epsilon$ and is then set anew, to $G$ of that moment, with or without noise. All parts used here are gradients: the price sums of a year (hourly, mixed, difference of the two) are slopes of its cost, a learned line belongs to one capacity each.
+
+**Proposition 133.** Let the chain be stationary from one setting of $h$ to the next, $\Delta$ the change from one setting to the next. In continuous time:
+1. $\sum\Delta h=h_\text{last}-h_\text{first}$: the mean change says nothing about the error.
+2. $\displaystyle\gamma H\,\bigl(\overline{E|v|^2}-n\bigr)=E\bigl[h\cdot\Delta z\bigr]$, exactly, for any size of $G$ and with the noise in $h$; $\Delta z$ is the move while this $h$ was held. A constant in $h$ drops out.
+3. If $G$ is small and $h=G(z)$ without noise, the right side is $-\tfrac12E[\Delta h\cdot\Delta z]$ to first order.
+
+*Proof.* 1 is a telescoping sum. 2: $\tfrac{d}{dt}E\tfrac12|v|^2=-\tfrac{d}{dt}E(U+\varphi)(z)+E[h\cdot v]-\gamma(E|v|^2-n)$. Over one hold the left side and the first term give 0, as the law returns; $\int h\cdot v\,dt=h\cdot\Delta z$. $E\Delta z=0$, so a constant does nothing. 3: with $h_0=G(z_0)$, $E[h_0\cdot\Delta z]=E[z_H\cdot G(z_0)]-E[z_0\cdot G(z_0)]$; to first order the law is that of the unchanged chain, which run backwards is the same for positions, so $E[z_H\cdot G(z_0)]=E[z_0\cdot G(z_H)]$, and the four terms of $-\tfrac12E[\Delta h\cdot\Delta z]$ add up to the same. ∎
+
+**What it means.**
+- Only the part of $G$ that *follows* the capacities on the scale of a hold heats. One sum of stiffness $c$, a held restoring force of $\delta$ per width: $\overline{v^2}-1=\delta\,(1-\varrho_H)/(c\,\gamma H)$, $\varrho_H$ its correlation over a hold. For $H=2$, $\gamma=\tfrac12$: 0.65 to 1.4 $\delta$ for $c$ from 2.7 to 0.5; the variance rises by 1.0 to 2.0 $\delta$. A held part of the same size that varies by itself does next to nothing (change 0.45: at most +0.02).
+- The *total* is exact. For one direction $u$, $E[(u\cdot h)(u\cdot\Delta z)]$ is the heat put into it; coupled directions pass it on (model with two capacities: total 0.057 for 0.057, 0.114 for 0.108, single ones not).
+- It is measured far more sharply than $v^2$ itself, since $h$ and $\Delta z$ are known at every setting.
+
+| check (`check_held_heat.py`, one sum, $M=20$, $\epsilon=0.1$) | measured | by 3 |
+|---|---|---|
+| $c=0.5$, $\delta=0.03$; 0.1; −0.1 | +0.038; +0.145; −0.104 | +0.040; +0.152; −0.107 |
+| $c=0.8$, the same | +0.035; +0.134; −0.094 | +0.036; +0.137; −0.097 |
+| $c=2.7$, the same | +0.019; +0.071; −0.051 | +0.019; +0.073; −0.050 |
+
+**On the runs of X64** (256 nodes daily, $M=20$, four seeds; `check_held_work.jl`, which builds $h$ up again with the sampler's own code, equal to the saved one to $10^{-13}$): the correction held there gives **−0.0012 ± 0.0001** per capacity, a slight cooling. The verdict's direct measurement was −0.0024 less the reference, single runs being known to 0.003. Into the sums of the kinds at most 0.010, all within 1.7 errors. Single solar capacities are cooled most, −0.0046 ± 0.0003; whether this is a part of solar's shift found there (−0.069 ± 0.016) is open: the sign fits (less spread in $z$ lowers the mean of $\kappa$, which is convex in $z$), the size was not worked out.
+
+*Limits:* continuous time (the scheme adds terms of order $\epsilon^2$ to small numbers); says how much the velocities are heated, the shift of the means follows only through a model of the law.

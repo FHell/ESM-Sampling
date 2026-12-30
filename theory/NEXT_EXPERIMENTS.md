@@ -1942,7 +1942,44 @@ The limit of 600 steps for the arrival stays. *What this lets through:* a drift 
 - *Carried along how?* At a step with rounds both centres exist, so two parts are kept apart: (A) rounds less hourly centre, learned slope and held residual as today; (B) hourly centre less mixed centre, held as it is, begun again only when the weeks change. The slope is not to learn the error of the long steps. *The last B or the mean of all?* Six states of H108, steps 1380 to 1460: from the last one 0.030, 0.048, 0.032, 0.045, 0.045, from the mean of all before 0.030, 0.050, 0.041, 0.037, 0.037. No clear winner; the chain begins with the last and writes B out.
 - *Expected of the chain:* changes of this size add 5 to 6 % to the squared velocity along such a sum (estimate; the rule lets 10 % pass). If battery fails, more weeks hourly (10 for 5) come first, not a shorter hold.
 
-The full grid at three recorded steps runs since 20:49.
+**The full grid, scored** (job 4218208; steps 181, 191, 201 of H112's first start, 3 h and weeks 4, 8, 9, 13, 31, 3 480 steps):
+
+| | hourly | mixed |
+|---|---|---|
+| a way to step 191; to 181 | 79.8 s; 91.2 s | 34.2 s; 34.0 s |
+| difference of the forces at 201; 191; 181, root mean square / largest sum of a kind | | 0.154/6.8; 0.155/6.8; 0.158/6.9 |
+| its change from 201 to 191; to 181 | | 0.030/0.21; 0.030/0.16 |
+
+*Prediction 4* (a way in at most half the time) right: 0.37 to 0.43. *Prediction 3* right for the root mean square: from 201 to 181 are 20 steps, at most 0.030 + 0.030 = 0.060 (limit 0.1); the sum of a kind can change by up to 0.37 in the same time, on which it said nothing. *Prediction 5* not tested; the hourly solver was freed before the mixed one was built. New at this size: a constant of 6.8 spreads along the batteries' sum. It is measured and given back, but no run could do without that.
+
+#### H115, the chain at 40 nodes: rule, entered 21:11, before any run
+*Plan of the implementing session, decided here; its message of about 21:00. In place of the earlier rule "X64's five points against H108".* 1 500 steps, counted from 201; H108's two starts, for each its own old seed (30301; 40402) and one fresh seed of its own; the velocities' random numbers are the same in all arms.
+
+| arm | ways | rounds | runs |
+|---|---|---|---|
+| R, reference | hourly | in every step | 4 |
+| N | hourly | first 30 steps, then every 20th, X64's form | 4 |
+| X, the candidate | mixed year, 3 h and 5 weeks; difference held, no slope | as N | 4 |
+
+H108 is no reference: its coin has a shift and a heat of its own.
+1. *Sums:* every kind within 0.10 spreads of R, mean of the four pairs, and of the two fresh ones alone. If an error is above 0.05: all arms go on once to 3 000 steps. Still above: not decided, not taken.
+2. *Squared velocities:* single capacities at most 0.01 above R's in the mean; along the sum of a kind not above R's by more than 0.05 and two errors of the difference. (H108 itself missed the fixed limit of 1.10 with one run knowing it to 0.11 to 0.42. The power of this point is low, the next one is the sharp one.)
+3. *For X,* in place of side checks, from the changes $\Delta B$ of the difference *hourly less mixed* and the moves $\Delta z$ between measurements (34 §34.14): the mean over the capacities of $-\tfrac12\Delta B\,\Delta z$ at most 0.01; for every kind $-\tfrac12E[(u\cdot\Delta B)(u\cdot\Delta z)]$ at most 0.05, not decided if its error is above 0.025. *For N* X64's side checks. *Dropped before any run:* the mean change (it telescopes and cannot fail).
+4. 90 % quantile of the times at most 1.15 of R's. 5. $M$ not halved.
+
+*What follows:* both pass: the mixed year with $M=20$ is taken, on the full grid together with the same numbers of point 3 there, since 0.10 spreads at 217 capacities can be up to 0.6 at 8 688 if a shift is common to all. Only N passes: the next arm is Y, the difference with a learned slope of its own, if X's records say that this would help. N misses: $M=20$ is not good enough at hourly steps; X is then not taken either, and H112's count needs a new $M$.
+
+*Known before:* on six states of H108 (`check_coarse_follow.jl`) the difference follows single solar capacities with −0.031 ± 0.003 per width (5 % of their restoring force), batteries with +0.013, the rest less than 0.004. Four pairs of states 20 steps apart give +0.003 in the mean over the capacities and −0.04 to +0.03 into the sums, the latter with errors of about the same size. This corrects my advice of 20:52 that a slope is not needed: that is what X tests.
+
+| | prediction | how sure |
+|---|---|---|
+| 1 | N passes point 1 | 75 % |
+| 2 | X passes point 1 | 70 % |
+| 3 | X, point 3: mean over the capacities between 0 and +0.006 | 75 % |
+| 4 | X, point 3: every kind within 0.05 | 85 % |
+| 5 | X less N at most 0.05 spreads in every kind | 65 % |
+| 6 | an error above 0.05 at 1 500 steps in some kind | 30 % |
+| 7 | X passes whole | 60 % |
 
 ### X72. One exact block for the scarce hours
 *30 December 2026, 16:36; 36 §36.11, before any run of it. For the implementing session; not in the way of H112's arrivals.*
