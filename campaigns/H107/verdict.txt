@@ -39,7 +39,12 @@ steps 1500, judged from step 201 on
    H2       squared velocity along the sum, steps 301 on: of z / D 0.98 0.95, of z 1.01 0.94
 E68: share at the end 0.20, 208 steps with rounds after 300, mean square of the residual 0.0029; ways: mean 21.2 steps, largest 216, 9 fell back, 6380 steps shortened; 14.4 s a step without side checks
 big: share at the end 0.20, 230 steps with rounds after 300, mean square of the residual 0.0033; ways: mean 20.6 steps, largest 232, 7 fell back, 6125 steps shortened; 14.5 s a step without side checks
-H102 is not complete: no comparison
+   offwind  GW, here 0.88 0.86, H102 0.87 0.87: difference +0.022 spreads, error 0.114 (as if independent; the seeds are the same)
+   onwind   GW, here 143.58 143.55, H102 143.81 143.74: difference -0.208 spreads, error 0.100 (as if independent; the seeds are the same)
+   solar    GW, here 560.03 560.18, H102 560.18 560.25: difference -0.042 spreads, error 0.076 (as if independent; the seeds are the same)
+   gas      GW, here 76.54 76.53, H102 76.57 76.58: difference -0.064 spreads, error 0.070 (as if independent; the seeds are the same)
+   battery  GW, here 25.54 25.56, H102 25.57 25.56: difference -0.024 spreads, error 0.103 (as if independent; the seeds are the same)
+   H2       GW, here 3.83 3.83, H102 3.83 3.83: difference +0.016 spreads, error 0.122 (as if independent; the seeds are the same)
 == shifts of the sums by the price errors, steps with rounds (0.25)
 b in % +- error; in brackets the share of the steps spent in the bin
 kind        0.0 to 0.1 w          0.1 to 0.3 w          0.3 to 1.0 w          1.0 to 3.0 w          3.0 to 10.0 w         10.0 to Inf w         shift of the sum in spreads: with b by size, with b constant; error of the latter
