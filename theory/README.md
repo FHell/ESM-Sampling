@@ -216,6 +216,7 @@ Inputs named RECORD and STATE (records of runs, kept rounds) lie in `/p/tmp/hell
 | [check_coarse_follow.jl](scripts/check_coarse_follow.jl) | X71, H115: does the difference hourly less mixed year follow the capacities? | 1 min |
 | [check_coarse_work.jl](scripts/check_coarse_work.jl) | X71, H115, point 3: heat from holding the difference hourly less mixed year; which corrections would take it away, tested on runs they were not learned from | 20 s a record |
 | [check_stiff_direction.jl](scripts/check_stiff_direction.jl) | X65, H112: the stiff direction from the changes of the force of a run, against the one in use; what it leaves over | 10 s, 20 GB |
+| [check_direction_noise.py](scripts/check_direction_noise.py) | X65: scatter of the squared velocity along one direction over 100 or 1 500 steps | 15 s |
 | [check_two_campaigns.jl](scripts/check_two_campaigns.jl) | X53, H107: the same law from two pairs of runs, also step by step where they share starts and random numbers | 1 min, 10 GB |
 | [prototype_weeks/](prototype_weeks/README.md) | X68, X69, 36 §36.12: the centre of the year from blocks of weeks, and a sampler with the stored energy at the cuts as variables; all tables in its README | Slurm, 12 to 32 threads |
 | [check_gas_direction.jl](scripts/check_gas_direction.jl) | H113 against its rule: squared velocity along the learned direction, directions of one run tested in the other, spread of the gas sum (1 min, 8 GB) |
