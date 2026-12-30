@@ -1,0 +1,6 @@
+#!/bin/bash
+# H110 = X63 (theory/NEXT_EXPERIMENTS.md): the measured correction held in place of the coin's kick. H105's runs (256 nodes daily, seeds 505, 606), rounds in every M-th step after the first 30: tasks 1, 2 arm A (M 20, 20 + 10 rounds), 3, 4 arm B (5, 20 + 5), 5, 6 arm C (50, 20 + 20). One H100 each, half an hour.
+#   sbatch --array=1-6 campaigns/H110/steps.sbatch       from the root of the pinned code; the same line goes on after a preemption
+#SBATCH --partition=gpu --qos=gpupreempt --account=icone --gres=gpu:1 --job-name=h110 --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=60G --time=1:15:00 --exclude=csl14c243 --open-mode=append --output=/p/tmp/hellmann/esm/runs/H110/steps_%a.txt
+set -eo pipefail; R=/p/tmp/hellmann/esm/runs; i=$((SLURM_ARRAY_TASK_ID-1)); arm=$(echo A B C | cut -d' ' -f$((i/2+1))); O=$(echo "hold=20 relax=10,hold=5 relax=5,hold=50 relax=20" | cut -d, -f$((i/2+1))); s=$((i%2)); seed=$(echo 505 606 | cut -d' ' -f$((s+1))); git log --oneline -1 | cat
+exec bash barrier/gpu/run.sh 16 barrier/gpu/scripts/capacity_chain.jl $R/H101/start1/fixed.jls $R/H104/start$((2*s+1))/every_$seed.jls 1500 dir=$R/H110/$arm way=short patience=30 correctors=4 calm=20 $O check=23 direction=/p/tmp/hellmann/esm/theory/direction_256_own_w25.jls

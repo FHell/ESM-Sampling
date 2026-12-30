@@ -1,0 +1,2 @@
+# H110: arm B's first steps against H105's of the same seed.   julia campaigns/H110/smoke.jl B.jls H105.jls
+using Serialization; a, b = deserialize.(ARGS); w = [c.cost for c in a.caps]; d(i) = maximum(abs, a.kap[:, i+1] .- b.kap[:, i+1]) / maximum(b.kap[:, i+1]); println("largest difference of a capacity over the largest capacity: ", join(("step $i: $(round(d(i); sigdigits=2))" for i in (1, 5, 10, 20, 30, 31, 32, 40, 48)), ", ")); println("steps with rounds: ", findall(a.gpu.share.ran), "; checks at ", [c.step for c in a.checks])

@@ -22,3 +22,18 @@ end
     Q.last .= big(3, 1.1); y = learn!(Q, 95, none, none, big(3, 1.1)); @test y.doubled && y.scatter == 0 && Q.p == 0.4; for _ in 1:5; learn!(Q, 99, none, none, big(3, 1.1)); end; @test Q.p == 1.0; learn!(Q, 99, none, none, none); @test Q.p == 1.0
     X = Shares(kept(Q)); a, b = [(learn!(x, 100, big(9, 1.5), big(5, 2.0), big(5, 0.3)); (kept(x), expected(x, big(9, 2.0)))) for x in (Q, X)]; @test isequal(a, b); @test_throws ErrorException Shares(0.0, 30, 0, 4)
 end
+
+@testset "held, slope $slope" for slope in (true, false)
+    rng = Xoshiro(2); M = 7; Q = holding(M, 30, 100, 4; slope); Y, Z, ran = Vector{Float64}[], Vector{Float64}[], Int[]; g, u = [0.2, 0.9, 1, 0.5], [0.3, 2, 1, 0.7]; h = zeros(4); base_ = nothing
+    for step in 101:220
+        z = [3.0, -50, 0.1, 7] .+ randn(rng, 4); d = plainly(Z, Y, z, slope); @test expected(Q, z) ≈ d .+ h rtol = 1e-9; sc = 100 .* rand(rng, 4); base = sc .+ expected(Q, z) ./ u; @test priced_(Q, step, base, nothing) == base
+        x = rand(rng); on = due(Q, step, x); @test on == due(Q, step, 0.0) == (step <= 130 || (step - 130) % M == 0) && chance(Q, step) == (step <= 130 ? 1.0 : 1 / M); on || continue
+        s = sc .+ rand(rng, 4) ./ u ./ 10; y = u .* (s .- sc); @test priced_(Q, step, base, s .- base) ≈ s rtol = 1e-12; q = learn!(Q, step, z, y, u .* (s .- base)); @test !q.doubled
+        @test Q.last[:, mod1(Q.n, 20)] ≈ (y .- d) .- h atol = 1e-9; push!(Y, y); push!(Z, z); push!(ran, step); h = y .- plainly(Z, Y, z, slope); @test Q.h ≈ h atol = 1e-9; @test expected(Q, z) ≈ y rtol = 1e-9      # at the same place what was measured
+    end; @test ran == [101:130; 137:M:220]
+    X = Shares(kept(Q)); z = randn(rng, 4); a, b = [(learn!(x, 300, z, z, z ./ 9); (kept(x), expected(x, z .+ 1), due(x, 306, 0.0), due(x, 307, 1.0))) for x in (Q, X)]; @test isequal(a, b) && !a[3] && a[4]
+    old = Base.structdiff(kept(Shares(0.2, 30, 5, 4)), (; every=0, h=0, at=0)); @test isequal(kept(Shares(old)), kept(Shares(0.2, 30, 5, 4)))      # records from before
+    Q = holding(5, 30, 0, 200; slope); none = zeros(200); big(n, x) = (v = zeros(200); v[1:n] .= x; v); for i in 1:29; @test !learn!(Q, i, none, none, big(200, 9.0)).doubled; end; Q.last .= big(3, 0.49); y = learn!(Q, 30, none, none, big(3, 0.49)); @test !y.doubled && Q.every == 5
+    Q.last .= big(2, 9.0); @test !learn!(Q, 31, none, none, big(2, 9.0)).doubled; Q.last .= big(3, 0.51); y = learn!(Q, 35, none, none, big(3, 0.51)); @test y.doubled && Q.every == 2 && Q.p == 0.5 && !due(Q, 36, 0.0) && due(Q, 37, 0.0); for _ in 1:4; learn!(Q, 40, none, none, big(3, 0.6)); end; @test Q.every == 1 && Q.p == 1.0
+    @test_throws ErrorException holding(0, 30, 0, 4)
+end
