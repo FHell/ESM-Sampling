@@ -1,0 +1,3 @@
+# H109: the capacities of a saved state of near_optimal.jl (3-hour system) in the form of near=, for the problem at hourly steps: what prepare_first.jl reads itself, for prepare_steps.jl and the others.   julia campaigns/H109/near.jl FREE.jls STATE.jls FREE_OF_STATE.jls OUT.jls
+include("../../barrier/gpu/scripts/cpu_side.jl"); include("../../barrier/gpu/scripts/pick.jl"); pick!(@__MODULE__, joinpath(@__DIR__, "..", "..", "barrier", "scripts", "fix_capacities.jl"), (:key, :other_steps))
+d, q, f = deserialize.(ARGS[1:3]); k = BR.free_caps(f); q = other_steps(d, f, (; caps=k, c=q.x[end-length(k)+1:end]), ARGS[3]); serialize(ARGS[4], (; q.caps, q.c, ok=false, from=abspath.(ARGS[1:3]))); println(ARGS[4], ": ", length(q.c), " capacities, sum ", sum(q.c), " MW")
