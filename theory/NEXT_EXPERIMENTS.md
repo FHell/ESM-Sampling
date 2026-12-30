@@ -1811,6 +1811,25 @@ Then all 224 products are taken there, widths and stiff direction set anew, $\ep
 **It is worth it if** the Newton steps, weighted by block length, are at most a third of A's.
 *Predictions:* excess cost 5 to 20 % larger (55 %). Batteries or hydrogen fall, by 0.2 to 1 spread (55 %), gas rises (60 %). B may stand in for A (40 %). Times of $\kappa$ hold (65 %), of $\sigma$ (45 %). At most a third of the steps (60 %).
 
+### X70. Rounds and coarser steps by weeks
+*30 December 2026, 14:59, before any number; plan of 37 §37.3, order 3. My own standby job, `scripts/check_coarse.jl`, 40 nodes hourly, along the recorded steps 1 420, 1 425, 1 440, 1 460 of H108 (`K_big`), 52 weeks. The law is not touched: both questions are about cheaper ways to the same force.*
+
+**(a) Noise of the rounds.** 40 exact rounds from one centre (9 thrown away); variance $V_b$ of the part of week $b$ in the force, in widths, mean over the capacities. With as many rounds in a week as $\sqrt{V_b}$ asks for, the work at the same noise falls to $w=(\sum_b\sqrt{V_b})^2/(52\sum_bV_b)$ of today's.
+*Rule:* worth it if $w\le 1/2$, and if the weeks' parts are independent enough: $\sum_bV_b$ within 25 % of the variance of the whole.
+
+**(b) Coarser steps.** The same year with means over 3 h and over 24 h ($\beta$ divided and $r$ multiplied by 3 or 24, so that slack and capacity temperature stay), forces at the centres. $E_h$: the change of the difference *hourly minus coarse* after $h=5,\ 20,\ 40$ steps, which is the error if the coarse year moves the capacities and the difference is measured only every $h$ steps.
+*Rule:* worth building at 3 h if $E_{20}$ is at most 0.1 widths (root mean square over capacities) and, along the stiff direction, at most a tenth of the change of the hourly force. Second reading: the same with the 5 weeks of largest change always hourly.
+
+| | prediction | how sure |
+|---|---|---|
+| 1 | $w\le1/2$ | 60 % |
+| 2 | weeks independent within 25 % | 90 % |
+| 3 | 3 h, $E_5\le0.1$ | 60 % |
+| 4 | 3 h, $E_{20}\le0.1$ | 35 % |
+| 5 | 3 h, $E_{20}\le0.1$ with 5 weeks always hourly | 60 % |
+| 6 | 24 h fails at $h=5$ | 90 % |
+| 7 | the largest part of $E_{20}$ at 3 h is in the batteries | 65 % |
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
