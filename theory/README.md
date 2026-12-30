@@ -43,6 +43,7 @@ Working notes, not a description of the system (that is `docs/system/`). Papers:
 | [34_faster_steps.md](34_faster_steps.md) | **where the time of a capacity step goes on the full grid hourly, and which ideas are followed**: 520 s today, 95 to 155 s expected with a shorter way (X57) and rare rounds (X58); the ideas of two fresh reviewers, sorted |
 | [35_new_ideas.md](35_new_ideas.md) | **new ideas, each with its check**: the upper bound inside the coordinate (slow capacities twice as fast), independent samples by equal forces, a free twin chain; a full matrix as metric is dropped |
 | [36_weeks_as_data.md](36_weeks_as_data.md) | **the year cut into weeks that are independent given the stored energy at the cuts** (Props. 127–130): this energy must be solved for, not sampled, as the ensemble has two temperatures (correction); one week earns 80 % of the rent of gas and makes the stiff direction; the price of the cut |
+| [37_explorations.md](37_explorations.md) | recorded for later: limited foresight (nested averages, value of stored energy), local decisions on capacities (the present law as noisy price takers); **the plan for using the cuts in the standard law** |
 
 ## Verdict (2026-12-23)
 
