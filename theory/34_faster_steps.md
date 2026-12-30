@@ -185,6 +185,19 @@ A full step costs the same for every time step, needed or not. **So give the har
 
 *Predictions for $R=3$ (12:31, before the larger systems):* the number of steps stays within 1 of today's in at least four ways of five (75 %). 256 nodes daily, six ways: set-ups worth at most 1.5 full ones a way in place of 11 (70 %), iterations at most 1.3 times (65 %). 40 nodes hourly: at most 1 in place of about 20 (70 %), iterations at most 1.4 times (60 %). 1 730 nodes daily: at most 3 in place of 24 (65 %), iterations at most 1.4 times (60 %).
 
+**Outcome, helpers without a coarse space** (jobs 4212425; per way: steps, iterations, full set-ups):
+| | all renewed | $R=1.5$ | $R=3$ | $R=10$ |
+|---|---|---|---|---|
+| 256 daily, mean of six | 10.8; 244; 10.8 | | 11.0; 298; 0.11 | |
+| 1 730 daily, way 500 | 16; 535; 16 | 15; 517; 2.24 | 16; 572; 1.19 | 17; 979; 0.08 |
+| 1 730 daily, way 813 | 26; 1 398; 26 | 29; 1 469; 5.27 | 26; 1 477; 2.34 | 32; 2 847; 0.36 |
+| 1 730 daily, way 650 | 30; 2 210; 30 | 26; 2 096; 3.54 | 28; 2 832; 1.69 | 31; 3 771; 0.22 |
+| **40 hourly**, way 1302 | 15; 933; 15 | 21; 1 729; 0.32 | 19; 1 592; 0.05 | 23; 1 928; 0.00 |
+| **40 hourly**, way 1420 | 24; 1 804; 24 | 29; 3 233; 0.85 | 51; 6 129; 0.20 | not there in 60 |
+| **40 hourly**, way 1350 | 22; 2 080; 22 | 21; 2 645; 0.79 | 25; 4 067; 0.08 | 36; 6 732; 0.03 |
+
+*Predictions:* steps within 1 in four ways of five: wrong (8 of 12). 256 daily: both right. 1 730 daily: both right (iterations 1.07, 1.06, 1.28 times). 40 hourly: set-ups right, iterations wrong (1.7, 3.4, 2.0 times). **At daily steps it holds at every size, at hourly steps it does not**, for the reason named above as the weak point.
+
 ## 34.11 What the held correction must know near zero
 *30 December 2026, 12:54. After X63: every 20th step missed by 0.01 of a spread, in batteries and hydrogen.*
 
@@ -214,4 +227,24 @@ $\varphi=\log(1+\kappa/w)$ has both ends right: linear in $\kappa$ near zero, lo
 - *Leaving out the held rest* ($\hat d$ alone) has the smaller error of one force (0.058) but shifts solar by −0.16: the rest carries what the other capacities do. It stays.
 - A second column ($1-e^{-\kappa/w}$ beside $\varphi$) gives no more. One is enough.
 - The live test with fresh seeds: X64.
+
+**At hourly steps** (13:00; the same test on H108, 40 nodes, both runs; rounds at the coin's steps, measurements at least $M$ steps apart kept):
+| | onshore | solar | offshore | gas | batteries | hydrogen | error of one force |
+|---|---|---|---|---|---|---|---|
+| $M=20$, as X63 | 0.00 | +0.01 | 0.00 | +0.01 | −0.03 | −0.03 | 0.061 |
+| $M=20$, both changes | 0.00 | 0.00 | 0.00 | +0.02 | −0.01 | −0.01 | 0.044 |
+| $M=50$, both changes | −0.01 | −0.01 | −0.02 | +0.03 | 0.00 | −0.02 | 0.047 |
+
+Better than at daily steps: a capacity step is shorter here ($\epsilon=0.1$ against 0.15), and the force of 8 760 hours is smoother. On the full grid a shift common to a kind counts 6.6 times as much as at 40 nodes: at most 0.13 for $M=20$ by this. Leaving out the rest $h$ shifts gas by +0.19: it is needed.
+
+## 34.12 A step without rounds need not reach the centre
+*30 December 2026, 13:13. First step on the full grid at hourly steps (H109): the way takes 62 to 64 s, 11 Newton steps, of which 52 s are set-ups; the rounds of a step 677 to 722 s, at $M=20$ some 35 s a step. So the way is what is left.*
+
+**The point.** The way ends when every limit has $s_ap_a=1$ and $s=u$ to 1 %. That is needed where rounds start from $x$. A step *without* rounds takes one thing from it: the price sums, at most a few thousand numbers. The tests of §34.10 show that these stand long before: after 6 of 10 and 8 of 15 steps at 40 nodes hourly, 12 of 15 and 20 of 29 on the full grid daily. The rest is spent on a few hard hours (§34.9), whose prices weigh nothing in the sums.
+**The rule.** In a step without rounds end the way as soon as a Newton step changes the force by less than 0.02 widths (root mean square), 0.2 (largest) and 0.1 along the sum of every kind; go on from there in the next step, with the distances $s$ as they are (they may differ from $u(x)$; the method starts from outside anyway). A step with rounds goes all the way.
+**Why no harm to the law:** whatever the ended way leaves out is part of what the rounds measure and the held correction gives back (§34.3), if it changes slowly. Only its scatter counts, and that is asked to be small.
+*Not possible: a single Newton step from the last centre* (linear response, no set-up at all): its force is off by 0.2 to 2.9 widths along the sum of a kind even for one step ahead (40 nodes daily).
+
+*Seen before the predictions* (40 nodes daily, four ways in a row, `check_early_end.jl`): whole 5.5 steps, ended early 4.5; errors at most 0.021, 0.22, 0.08.
+*Predictions* (13:13, job 4212903, no output seen): 40 nodes hourly: at least 35 % fewer Newton steps (60 %). 1 730 daily: 15 to 30 % fewer (55 %). 256 daily: 15 to 35 % (60 %). Error of the force at most 0.03 root mean square in at least nine ways of ten (75 %). What is left over does not pile up: the ways ended early do not get longer along the row (65 %).
 

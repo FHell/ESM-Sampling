@@ -1,4 +1,4 @@
-# 34 §34.11. What form should the learned part of the held correction (X63) have? On the records of arm B of H110, which measure every 5th step: keep every (M/5)-th measurement only, predict the price at the steps
+# 34 §34.11. What form should the learned part of the held correction (X63) have? On the records of arm B of H110, which measure every 5th step (or of runs with the coin, H108): keep only measurements at least M steps apart, predict the price at the steps
 # between from it, compare with what was measured there. Error b in % of the capital cost by the size of the capacity, and the shift of a kind's sum in its spreads (as check_price_bias.jl). A minute.
 #   julia --project=. -t 4 theory/scripts/check_learned_form.jl [M=20] [ridge=0.1: damping as a share of the variance over the whole run; live=true: of the variance so far, its own and the mean over the capacities] [forms=1+3+6] [profile=false] RECORD.jls …
 using Serialization, Statistics, Printf
@@ -15,14 +15,14 @@ if prof
     for K in unique(car); i = findall(==(K), car); @printf("%-8s", K); for j in 1:length(E)-1; a, b, n = 0.0, 0.0, 0; for x in X, t in axes(x.k, 2), l in i; E[j] <= x.k[l, t] / w[l] < E[j+1] || continue; n += 1; a += x.y[l, t]; b += x.y[l, t] / x.u[l, t] * Q[1].set.r * w[l]; end; @printf(" | %4.4g: %6.3f %6.1f", E[j], a / n, 100b / n); end; println(); end
 end
 forms = [("straight in z (X63)", x -> (x.z,)), ("only held", x -> ()), ("log(1 + k/w)", x -> (log1p.(x.k ./ w),)), ("k", x -> (x.k ./ x.D,)), ("z and log(1 + k/w)", x -> (x.z, log1p.(x.k ./ w))), ("g and log(1 + k/w)", x -> (-expm1.(-x.k ./ x.W), log1p.(x.k ./ w)))]
-every = M ÷ 5; kinds = unique(car); kk = [findfirst(==(c), kinds) for c in car]; @printf("M = %d; shift of the sums in spreads; root mean square error of the force in widths, one capacity; the same along the sum of each kind (all in step: root of their number times larger)\n%-32s %s\n", M, "", join([@sprintf("%-8s", k) for k in kinds]))
+kinds = unique(car); kk = [findfirst(==(c), kinds) for c in car]; @printf("M = %d; shift of the sums in spreads; root mean square error of the force in widths, one capacity; the same along the sum of each kind (all in step: root of their number times larger)\n%-32s %s\n", M, "", join([@sprintf("%-8s", k) for k in kinds]))
 "the prediction errors of a form, held and not held: e[capacity, steps], and the steps; ridge regression per capacity on the measurements so far (one or two columns), by running sums"
 function errors(x, P; ridge=parse(Float64, get(o, "ridge", "0.1")))
-    n = size(x.y, 1); p = length(P); f = findfirst(>(30), x.J); used = vcat(11:f-1, f:every:length(x.J)); E1, E0, at = Matrix{Float64}[], Matrix{Float64}[], Int[]; A = p > 0 ? P[1] : zeros(n, size(x.y, 2)); B = p > 1 ? P[2] : zeros(n, size(x.y, 2)); va, vb = [ridge .* vec(var(z; dims=2)) .+ 1e-12 for z in (A, B)]
+    n = size(x.y, 1); p = length(P); f = findfirst(>(30), x.J); used = collect(11:f); for l in f+1:length(x.J); x.J[l] - x.J[used[end]] >= M && push!(used, l); end; E1, E0, at = Matrix{Float64}[], Matrix{Float64}[], Int[]; A = p > 0 ? P[1] : zeros(n, size(x.y, 2)); B = p > 1 ? P[2] : zeros(n, size(x.y, 2)); va, vb = [ridge .* vec(var(z; dims=2)) .+ 1e-12 for z in (A, B)]
     a, b, y, aa, ab, bb, ay, by = (zeros(n) for _ in 1:8); c = 0
-    for t in used
+    for (c_, t) in enumerate(used)
         u, v, r = view(A, :, t), view(B, :, t), view(x.y, :, t); c += 1; a .+= u; b .+= v; y .+= r; aa .+= u .* u; ab .+= u .* v; bb .+= v .* v; ay .+= u .* r; by .+= v .* r
-        t < f && continue; q = t+1:min(t + every - 1, length(x.J)); q = q[x.J[q].>FIRST]; isempty(q) && continue
+        t < f && continue; q = t+1:(c_ < length(used) ? used[c_+1] - 1 : length(x.J)); q = q[x.J[q].-x.J[t].<M]; q = q[x.J[q].>FIRST]; isempty(q) && continue
         Caa = aa ./ c .- (a ./ c) .^ 2; Cbb = bb ./ c .- (b ./ c) .^ 2; live ? (Caa .+= ridge .* (Caa .+ mean(Caa)) .+ 1e-12; Cbb .+= ridge .* (Cbb .+ mean(Cbb)) .+ 1e-12) : (Caa .+= va; Cbb .+= vb); Cab = ab ./ c .- a .* b ./ c^2; ra = ay ./ c .- a .* y ./ c^2; rb = by ./ c .- b .* y ./ c^2; det = Caa .* Cbb .- Cab .^ 2; sa = (Cbb .* ra .- Cab .* rb) ./ det; sb = (Caa .* rb .- Cab .* ra) ./ det
         d(u, v) = y ./ c .+ sa .* (u .- a ./ c) .+ sb .* (v .- b ./ c); e = d(view(A, :, q), view(B, :, q)) .- x.y[:, q]; push!(E0, e); push!(E1, e .+ r .- d(u, v)); append!(at, q)
     end; (reduce(hcat, E1), reduce(hcat, E0), at)
