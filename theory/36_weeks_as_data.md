@@ -60,8 +60,10 @@ This is the fact of 34 §34.9. There the hard days got steps of their own and it
 | single, median, 52 | 1.00 | 0.99 | 1.00 | 1.00 | 0.31 | 0.40 |
 | *256 nodes daily:* sums, 52 | 0.73 | 0.74 | 1.00 | 0.74 | 0.31 | 0.53 |
 | single, median, 52 | 1.00 | 1.00 | 1.00 | 1.00 | 0.24 | 0.51 |
+| *40 nodes hourly:* sums, 52 | 0.81 | 0.81 | 1.00 | 0.48 | 0.38 | 0.54 |
+| single, median, 52 (4 to 10 of a kind) | 1.00 | 1.00 | 1.00 | 1.00 | 0.08 | 0.52 |
 
-It matters for law B only (§36.6). 40 nodes hourly still runs.
+It matters for law B only (§36.6). Hourly steps change little; single batteries are held more tightly (0.06 to 0.76).
 
 **Refuted: computing only a few weeks anew.** With the old part of the others kept as it is, the ten most changed weeks anew (chosen beforehand) still leave 0.43–0.52 widths root mean square and up to 15 for single capacities after one step at 256 nodes daily (0.28 and 6 at 1 730 daily, 0.11 and 0.7 at 40 hourly); the swing in common is gone (10–12 to 1.1–1.5). So the easy weeks change too, smoothly: they need their one step, not none. Whether a *linear* forecast of them suffices is open; only then would the cost of a step not grow with the number of weeks, as in [Baker et al. 2019](https://arxiv.org/abs/1706.05439).
 
