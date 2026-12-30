@@ -199,3 +199,48 @@ with the distances $u$ of the hourly centre. Limits on levels add terms of eithe
 
 **Noise of the rounds by weeks:** no gain worth having (X70 (a), 256 nodes daily: a quarter of the rounds at best). It comes from the whole year, except along the stiff direction, where one day of week 4 makes 87 %.
 
+## 36.11 One block for the scarce hours
+*30 December 2026, 16:36. Observed on two rounds of the full grid at hourly steps (H112, big's start and its step 41; the eight slowest directions of the solver, `campaigns/H112/slow41.jl`). The remedy is untested on that system; X72.*
+
+**What makes the round slow.** The first round at step 41 takes 386 iterations, at step 0 it takes 96.
+
+| | step 41 | step 0 |
+|---|---|---|
+| slow values below 0.03 / 0.1 / 0.3 | 17 / 31 / 55 | 3 / 6 / 13 |
+| where the eight slowest sit | all in hours 534 to 593, the scarce January week | spread over the year |
+| what they are | stores passing energy to each other, sum over the stores 1 % of the amounts moved | – |
+| stores holding 90 / 99 % of them | 31 / 116 of 3 664, in different blocks and parts of the grid | – |
+
+In scarce hours any change of the *sum* of the stores is dear, because every unit runs near its limit. A store alone therefore looks stiff, and its step in the solver is small. A swap between two stores leaves the sum alone and is cheap, but the solver sees it only if both stand in one block. More labels for parts of the grid do not help (386, 371, 316 iterations with 2, 4, 8 per block): a label moves a group *together*, the slow directions move stores *against* each other.
+
+**The remedy.** Let $R$ pick the unknowns of a set $J$ of stores in a window $W$ of hours. Add their exact inverse to the preconditioner $P$: $P'=P+R^\top(RSR^\top)^{-1}R$.
+
+**Prop. 132.** Let $\mu_1\le\mu_2\le\dots$ be the eigenvalues of $PS$, and let every combination of the first $m$ eigenvectors have at least the share $c^2$ of its energy ($S$-norm) in its projection on the window. Then no eigenvalue falls, the largest rises by at most 1, and
+$$\mu_1(P'S)\ \ge\ \frac{c^2\,\mu_{m+1}}{1+c^2+\mu_{m+1}} .$$
+*Proof.* With $A=S^{1/2}PS^{1/2}$ the new operator is $A+\Pi$, $\Pi$ the orthogonal projector on the range of $S^{1/2}R^\top$; the first two claims are Weyl's. Let $x=u+v$, $|x|=1$, $u$ in the span of the first $m$ eigenvectors of $A$ and $v$ orthogonal to it. Then $x^\top(A+\Pi)x\ge\mu|v|^2+(c|u|-|v|)_+^2$ with $\mu=\mu_{m+1}$. If $|v|\ge c|u|$ this is at least $\mu c^2/(1+c^2)$. Otherwise it is a form in $(|u|,|v|)$ with the matrix $\begin{pmatrix}c^2&-c\\-c&1+\mu\end{pmatrix}$, whose smaller eigenvalue is at least determinant over trace. $\square$
+
+So the slow directions of the window are gone at once, and what remains is the next slow one of the *rest of the year*. For that to help, the window must hold nearly all of the slow ones; the eight seen it does, of the other 47 below 0.3 nothing is known.
+
+*Toy* (`check_window_block.py`: 24 stores, 120 hours, ten of them scarce): 64 iterations without scarce hours, 110 with them, 75 with the block; more labels change nothing (110). The bound gives 0.024, the value is 0.050.
+
+**Finding window and stores without naming either.** The solver has the energy of every store alone, in every hour. Take the rise over the store's own median of the year, on a logarithmic scale (`check_slow_window.jl`):
+
+| | step 41 | step 0 |
+|---|---|---|
+| 72 hours with the largest mean rise: begin, rise | hour 524, 1.85 | hour 8 150, 0.74 |
+| next window apart from it | 0.65 | 0.68 |
+| share of the eight slowest directions in it | **1.00, each** | 0.00 to 0.04 |
+
+At step 41 the window stands out and holds everything; at step 0 none stands out and none is needed. The rule: *build the block if the best window rises at least twice as much as the next one.* Other averages (median, share of stores with a tenfold rise) find the same window. For the stores, the largest rise within the window: the first 400 hold 90 %, the first 800 hold 99 %. *(Rule and measure were chosen on these two rounds, so they fit them by construction.)* No kind of unit is named; that nearly all of these stores are batteries is a result.
+
+**Cost** (counted, not measured), 72 hours:
+
+| stores | energies among them | factor | memory, double precision |
+|---|---|---|---|
+| 400 | as many grid solves as 3 iterations | 1e10 operations | 0.2 GB |
+| 800 | 7 iterations | 9e10 | 0.7 GB |
+| 1 720 | 14 iterations | 9e11 | 3.4 GB |
+
+Once a round, against 290 iterations more than at step 0.
+
+*Known:* overlapping blocks added up are Schwarz's method; a coarse space from slow eigenvectors is standard (GenEO, deflation). Here the slow ones are many but close together in time, so a block is cheaper than their vectors: it needs no eigenvectors and stays right when the state moves within the window.

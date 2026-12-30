@@ -1898,6 +1898,22 @@ Then all 224 products are taken there, widths and stiff direction set anew, $\ep
 | 4 | full grid: a way in at most half the time | 75 % |
 | 5 | both systems do not fit on one card together | 80 % |
 
+### X72. One exact block for the scarce hours
+*30 December 2026, 16:36; 36 §36.11, before any run of it. For the implementing session; not in the way of H112's arrivals.*
+
+At big's centre of step 41 (`slow41.jl`'s setting, 386 iterations) and at step 0 (96): the first round with one more block added, for the 72 hours with the largest mean rise of the stores' own energy (logarithm over each store's median of the year) and the 400, 800, and if it fits all 1 720 stores with the largest rise in it.
+*Rule:* it goes into the sampler if at step 41 the round with the block, building included, takes at most two thirds of today's time, and if at step 0 the test for the window leaves it out. It changes no law: the same system is solved to the same accuracy.
+
+| | prediction | how sure |
+|---|---|---|
+| 1 | step 41, 800 stores: at most 200 iterations | 70 % |
+| 2 | the same: at most 150 | 40 % |
+| 3 | 400 stores do nearly as well (at most 20 % more iterations) | 60 % |
+| 4 | building takes less than a tenth of the round | 75 % |
+| 5 | block built at step 0 all the same: fewer than 10 % of the iterations saved | 80 % |
+
+If 1 fails, the values between 0.03 and 0.3 sit elsewhere in the year: then the vectors 9 to 55 are needed before anything else is built.
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
