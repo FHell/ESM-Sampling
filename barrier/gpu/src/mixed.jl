@@ -30,3 +30,35 @@ end
 function range_sums(L, p, ranges)
     m = length(L.host.cap); out = CUDA.zeros(Float64, m); S = zeros(maximum(L.host.cap), length(ranges)); for (b, r) in enumerate(ranges); @cuda threads=NL blocks=m shmem=8NL range_kernel!(out, p, L.H, first(r), last(r)); for (i, v) in zip(L.host.cap, Array(out)); S[i, b] += v; end; end; return S
 end
+
+# ---- in the chain (theory/NEXT_EXPERIMENTS.md, X71)
+"""
+The ways of the steps in a mixed year (`mixed` of `LongSteps`). M: a LongSteps of its own, of which only the search for the centre is used; its weeks hourly throughout, `weeks`, change, their number does not, so its solver stays.
+In a step with rounds there is a way in both years: B = u (sums of the hourly centre - those of the mixed one), u = `pulls`, is measured and held, as a force in units of the widths, until the next one; what the rounds add to the hourly centre is learned and held apart from it (shares.jl), and knows nothing of weeks.
+most: per week the largest part (root mean square over the capacities, in widths) it has had in that difference at any measurement; the weeks with the largest are hourly. Where they change the mixed centre and B are made anew in the same step, from the hourly centre. at: the capacities of the last hourly centre.
+"""
+mutable struct MixedSteps; d::Any; M::Any; long::Int; weeks::Vector{Int}; most::Vector{Float64}; B::Vector{Float64}; at::Vector{Float64}; info::NamedTuple; end
+"the state s of the hourly chain has a whole centre, or, with `old`, what `kept_mixed` gave. more: as for the hourly LongSteps; S: makes a solver for a problem's data"
+function MixedSteps(d, s, count_, long; solver, old=nothing, week=168, more...)
+    T = d.dims.T; full = T ÷ week; 1 <= count_ < full || error("mixed: a number of weeks"); weeks = old === nothing ? collect(1:count_) : copy(old.weeks); n = lengths_of(T, long, weeks; week); dm = mixed_year(d, n); st = old === nothing ? mixed_state(d, n, s) : merge(s, (; old.x, old.u, old.p, old.open, cx=old.x, cu=old.u))
+    M = LongSteps(solver(dm), dm, st; more..., long=n, shares=nothing); return MixedSteps(d, M, long, weeks, old === nothing ? zeros(full) : copy(old.most), old === nothing ? zeros(length(s.kap)) : copy(old.B), old === nothing ? copy(s.kap) : copy(old.at), (;))
+end
+kept_mixed(X::MixedSteps) = (P = X.M.C.S.P; y = X.M.centre; (; weeks=copy(X.weeks), most=copy(X.most), B=copy(X.B), at=copy(X.at), x=to_cpu(P, y.x), u=limits_back(P, y.u), p=limits_back(P, y.p), X.M.open))
+"other weeks hourly; the mixed centre is then the sums of the hourly one, that of L at the capacities c"
+function new_weeks!(X::MixedSteps, L, weeks, c)
+    M = X.M; P = L.C.S.P; n = lengths_of(P.dims.T, X.long, weeks); length(n) == length(M.long) || error("new_weeks!: another number of steps"); X.weeks = copy(weeks); dm = mixed_year(X.d, n); st = mixed_state(X.d, n, (; x=to_cpu(P, L.C.x), u=limits_back(P, L.C.u), p=limits_back(P, L.C.p))); Q = M.C.S.P
+    M.long .= reshape(n, 1, :); copyto!(M.H.base, dm.steps.base); copyto!(M.H.prof, dm.steps.prof); copyto!(M.C.a0.a0, limits_here(Q, dm.a0)[1:Q.dims.mx, :]); at_centre!(M, c, (; x=to_here(Q, st.x), u=limits_here(Q, st.u), p=limits_here(Q, st.p))); return X
+end
+"both centres stand at the capacities c: measures their difference and takes the weeks from it, up to `tries` times; true: other weeks than before"
+function measure!(X::MixedSteps, L, c; tries=1)
+    M = X.M; u = pulls(L, c); T = L.C.S.P.dims.T; H = range_sums(L, L.C.p, weeks_in(ones(Int, T))); old = copy(X.weeks); K = length(old); steps = its = 0
+    for i in 1:tries
+        E = u .* (H .- range_sums(M, M.C.p, weeks_in(Int.(vec(M.long))))); X.most .= max.(X.most, vec(sqrt.(sum(abs2, E; dims=1) ./ size(E, 1)))[1:length(X.most)]); w = sort(partialsortperm(X.most, 1:K; rev=true)); w == X.weeks && break; new_weeks!(X, L, w, c); q = jump!(M, c); steps += q.steps; its += q.its
+    end
+    B = u .* (centre_sums(L)[1] .- centre_sums(M)[1]); change = B .- X.B; X.B = B; other = X.weeks != old; return (; other, change, steps, its)
+end
+"The way of a step to the capacities c: in the mixed year, and where it has rounds in the hourly one too. Returns what `jump!` does and the price sums that stand for those of the hourly centre, in the form of `centre_sums`"
+function both_ways!(X::MixedSteps, L, c, ran)
+    M = X.M; t0 = time(); if !ran; q = jump!(M, c; rough=true); L.kap = copy(c); s, cut, hit = centre_sums(M); X.info = (; steps=q.steps, its=q.its, q.fell, change=Float64[], other=false, weeks=copy(X.weeks), seconds=(0.0, time() - t0)); return q, (s .+ X.B ./ pulls(L, c), cut, hit); end
+    L.kap = copy(X.at); q = jump!(L, c); X.at = copy(c); CUDA.synchronize(); t1 = time(); m = jump!(M, c); r = measure!(X, L, c); X.info = (; steps=m.steps + r.steps, its=m.its + r.its, m.fell, r.change, r.other, weeks=copy(X.weeks), seconds=(t1 - t0, time() - t1)); return q, centre_sums(L)
+end

@@ -1,0 +1,8 @@
+#!/bin/bash
+# H115 = X71: 40 nodes hourly, moving capacities, H108's settings. Tasks 1-4: the capacities moved by the mixed year (3-hour steps, 5 weeks hourly), rounds in every 20th step; 5-8: the same without a mixed year, side checks every 23 steps; 9-12: the reference, rounds in every step. Within four: H108's starts 1, 2, then the same with fresh seeds (starts.sh). One H100 each: below an hour, the reference 3 to 4 h.
+#   sbatch --array=1-12 campaigns/H115/steps.sbatch       from the root of the pinned code; the same line goes on after a preemption
+#SBATCH --partition=gpu --qos=gpupreempt --account=icone --gres=gpu:1 --job-name=h115 --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=60G --time=6:00:00 --exclude=csl14c243 --open-mode=append --output=/p/tmp/hellmann/esm/runs/H115/steps_%a.txt
+set -eo pipefail; R=/p/tmp/hellmann/esm/runs; i=$SLURM_ARRAY_TASK_ID; j=$(( (i - 1) % 4 + 1 ))
+case $j in 1) K=$R/H108/start1/K_E68.jls;; 2) K=$R/H108/start2/K_big.jls;; 3) K=$R/H115/start3/K_E68.jls;; 4) K=$R/H115/start4/K_big.jls;; esac; F=$R/H108/start$(( (j - 1) % 2 + 1 ))/fixed.jls; H="hold=20 learned=level rough=0.02"
+if [ $i -le 4 ]; then A=X; O="$H mixed=5 check=0"; elif [ $i -le 8 ]; then A=N; O="$H check=23"; else A=ref; O="check=100"; fi; git log --oneline -1 | cat; echo "task $i: start $j, $A, $O"
+exec bash barrier/gpu/run.sh 16 barrier/gpu/scripts/capacity_chain.jl $F $K 1500 dir=$R/H115/$A/$j $O correctors=4 most=200 way=short shortmost=80 shorteta=0.3 shortguard=0.25 shortearly=0.02 patience=0 calm=9 relax=8 shorten=10 checkrounds=80 wall=0.25 labels=16 direction=$R/H108/widths/direction.jls
