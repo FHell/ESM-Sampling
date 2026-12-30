@@ -215,3 +215,12 @@ $\varphi=\log(1+\kappa/w)$ has both ends right: linear in $\kappa$ near zero, lo
 - A second column ($1-e^{-\kappa/w}$ beside $\varphi$) gives no more. One is enough.
 - The live test with fresh seeds: X64.
 
+**At hourly steps** (13:00; the same test on H108, 40 nodes, both runs; rounds at the coin's steps, measurements at least $M$ steps apart kept):
+| | onshore | solar | offshore | gas | batteries | hydrogen | error of one force |
+|---|---|---|---|---|---|---|---|
+| $M=20$, as X63 | 0.00 | +0.01 | 0.00 | +0.01 | −0.03 | −0.03 | 0.061 |
+| $M=20$, both changes | 0.00 | 0.00 | 0.00 | +0.02 | −0.01 | −0.01 | 0.044 |
+| $M=50$, both changes | −0.01 | −0.01 | −0.02 | +0.03 | 0.00 | −0.02 | 0.047 |
+
+Better than at daily steps: a capacity step is shorter here ($\epsilon=0.1$ against 0.15), and the force of 8 760 hours is smoother. On the full grid a shift common to a kind counts 6.6 times as much as at 40 nodes: at most 0.13 for $M=20$ by this. Leaving out the rest $h$ shifts gas by +0.19: it is needed.
+
