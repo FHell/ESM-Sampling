@@ -1,6 +1,6 @@
 # Campaign H112 (docs/campaigns.md, row H112; docs/system/hpc.md)
 id = "H112"
-commit = "COMMIT"   # of the arrival; the second start was made with 468ca5f, its fixed data with the same scripts
+commit = "d1302f9"   # of the arrival; the second start was made with 468ca5f, its fixed data with the same scripts
 created = "2026-12-30T13:22:04+01:00"
 code = "/p/projects/coen/esm/campaigns/H112/code"
 runs = "/p/tmp/hellmann/esm/runs/H112"
