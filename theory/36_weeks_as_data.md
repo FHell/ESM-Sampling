@@ -292,3 +292,37 @@ The seasonal curve of hydro is flatter (3.3 to 19.7 TWh under A, 6.8 to 17.4 wit
 *Limits:* one step size, no test against a known law, both 12-cut runs start near the best shares, hydro has only 11 of its times in a run.
 
 **Decision.** The weekly solver and law B are dropped as ways to a faster sampler. What stays of this chapter: the price of a cut and what a week earns (§36.2, §36.3), the year with steps of different length (§36.10, X71), the block for scarce hours (§36.11, in use), and law B as a *model* of limited foresight (37 §37.1, parked): there its extra cost of 0.8 bn EUR is a result, not an error.
+
+## 36.13 Short windows from the slow directions
+*30 December 2026, 19:19. Observed on one round of the full grid at hourly steps (start E68, step 121, after 35 rounds; X73). The remedy is untested; X74.*
+
+Within a step the rounds get dearer: 114 iterations in the first from the centre, 235 in the 36th, with the block of §36.11 in use. The 16 slowest directions of that round:
+
+| | value | where | what |
+|---|---|---|---|
+| 1 | 0.00095 | one hour of the scarce week | a battery against the H2 store of the same node |
+| 2, 3 | 0.003, 0.005 | 4 and 12 hours, most in the last week of the year | a few batteries against each other |
+| 4 to 9 | 0.006 to 0.022 | 18 to 128 hours in several places | 22 to 85 stores, mostly batteries |
+| 10 to 16 | 0.026 to 0.06 | 200 to 400 hours over the year | 100 to 180 stores, reservoirs among them |
+
+A pair at one node swaps energy without any line, so nothing stiff sees it. The solver does not either: of 2 191 pairs of stores at one node only 58 stand in one block.
+
+**Few directions, many iterations.** With $m$ values below the rest $[a,b]$ the number of iterations is at most
+$$m+\tfrac12\sqrt{b/a}\,\Bigl(\ln\tfrac2\epsilon+\sum_{j\le m}\ln\tfrac b{\mu_j}\Bigr)$$
+(known; polynomial with the $\mu_j$ among its roots). Here $b=5$: with $a=0.06$ the slowest direction may cost up to 39 iterations, the ninth 25. As a bound this is generous (all together it gives more than was seen), but it says what to go for: the *slowest nine*, not more stores in one window. Conjugate gradients on the measured values, without the nine, need well below half the iterations; at big's step 41 the same estimate was too good by a factor of 1.5 (64 against 98 seen), so some 130 to 140 are to be expected here.
+
+**Windows from the directions themselves.** Hours where the nine slowest have energy, a few hours joined to one window, in each the few stores that take part:
+
+| | windows | hours in all | stores in one | share of directions 1 to 8, 9 |
+|---|---|---|---|---|
+| in use: largest rise | 1 | 72 | 800 | 0 to 0.16, 0.06 |
+| the same hours, all stores | 1 | 72 | 3 664 | 0 to 1.0, 0.26 |
+| **from nine directions** | **64** | **503** | **2 to 57** | **0.93 to 1.0, 0.81** |
+| from fourteen | 128 | 1 237 | 2 to 89 | 0.95 to 1.0, 0.92 |
+
+The 64 windows need as many grid solves as 0.6 iterations and hardly any memory. Prop. 132 holds for them as it stands, as they are apart in time; where they meet the large window the largest value rises by at most 2.
+
+**Not known: do they last?** The weights of the limits are drawn anew in every round. The same stores come back in several directions (battery 963 in 2, 3, 4; 771 in 7, 8, 9), which speaks for it. An exact block is also more robust than a vector kept from an earlier round: it is solved with the energies of the round, only *where* it stands is old.
+*Finding them* costs one more solve: conjugate gradients run twice from the same start give the slow vectors in the second pass, nine numbers per store and hour (1.2 GB in single precision) in place of all steps of the solve.
+*What it is worth:* 100 iterations are 4.5 s of the 15 s of a late round; over a chain with rounds in every 20th step 5 to 9 s of 51 s a step. Useful, not decisive. No unit type is named.
+

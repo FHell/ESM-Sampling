@@ -1924,7 +1924,7 @@ If 1 fails, the values between 0.03 and 0.3 sit elsewhere in the year: then the 
 *Changed after it, for the choice of windows only:* a block for every window with a mean rise of at least 1, in place of one block if it rises twice as much as the next; reason in 36 §36.11 (two equally scarce weeks). It decides the same in both states measured.
 
 ### X73. What makes the later rounds of a step dearer than its first ones?
-*30 December 2026, 18:54, before any run of it. For the implementing session, one card, some 20 minutes, when H112's records are next saved.*
+*30 December 2026, 18:52, before any run of it. For the implementing session, one card, some 20 minutes, when H112's records are next saved.*
 
 Seen in H112: with the block for the scarce week the rounds of steps 81, 101, 121 take 140, 144, 209 (E68) and 171, 162, 210 iterations (big) in the mean of 41, though the first rounds from the centre of step 41 took 98 to 122. The next window, left out, has a rise of 0.87 to 0.90. *But* step 1, where no window stood out, had means of 199 and 166 too, and in big the last quarter of its rounds took twice the first (215 against 109). So the growth within a step comes first as a suspect, a second window after it.
 
@@ -1937,6 +1937,24 @@ Seen in H112: with the block for the scarce week the rounds of steps 81, 101, 12
 | 2 | 0.8 saves less than 10 % of the iterations in (b) | 65 % |
 | 3 | the slowest directions of (c) lie mostly outside both windows, spread over the year | 60 % |
 | 4 | they are again swaps between stores of different blocks | 65 % |
+
+**Outcome (30 December, job 4216735): `least` stays at 1.** Rounds 1 to 3 take 114, 156, 165 iterations, the three after 35 rounds 235, 217, 212, the same within 2 with `least` 0.8 and 0.6, at 0.5 to 1.2 s more a round. *All four predictions hold*, the first barely (1.53 times). 3: 13 of 16 directions have most of their energy outside the window in use, and at most 0.04 in either of the next two. 4: added up over all stores 11 to 27 % of the changes are left, within blocks 79 to 97 %.
+*New:* the 800 stores with the largest rise hold at most 0.16 of any of the 16 directions. At big's step 41 the rise was the right measure for the stores, here it is not. What follows is in 36 §36.13 and X74.
+
+### X74. Short windows taken from the slow directions
+*30 December 2026, 19:19, before any run of it; 36 §36.13. For the implementing session, one card, on copies of records. Nothing in the arrivals changes for it.*
+
+**Windows** (`check_late_windows.jl`; list for E68, step 121: `/p/tmp/hellmann/esm/theory/windows_step121.jls`): from the nine slowest directions of one round. An hour is taken where the nine together have more than 0.005 of a direction, with 2 hours on either side; what is at most 6 hours apart is one window; its stores are the ones with most of the energy in it, up to 98 %, at most 128. 64 windows, 503 hours, 2 to 57 stores. Each is one exact block with the energies of the round, added like the one in use, which stays.
+**Runs:** (a) E68 at step 121 after 35 rounds, the three rounds of X73 (235, 217, 212 iterations). (b) *Do they last?* The same list at the next recorded step with rounds of the same chain (141 or 161), rounds 1 to 3 and after 35 rounds, with and without. (c) If (b) fails: a list made at round 5 of a step, used to its end.
+*Rule:* built into the chain, at a restart needed anyway, if in (b) the windows save at least 20 % of the iterations after 35 rounds, or (c) does over the step, finding them included.
+
+| | prediction | how sure |
+|---|---|---|
+| 1 | (a) at most 165 iterations in the mean of the three (221 without) | 65 % |
+| 2 | (a) at most 135 | 40 % |
+| 3 | (b) at least half of the share saved in (a) is still saved 20 or 40 steps later | 45 % |
+| 4 | building all windows takes less than 0.3 s a round | 70 % |
+| 5 | what is slow after that are broad patterns with reservoirs, as directions 10 to 16 | 70 % |
 
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
