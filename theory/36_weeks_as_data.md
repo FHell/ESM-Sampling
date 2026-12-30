@@ -30,8 +30,10 @@ and given $(\kappa,s)$ the $x_w$ are independent. *Proof:* every constraint but 
 
 | | ways | Newton steps of the year | median week | hardest week | mean over weeks |
 |---|---|---|---|---|---|
-| 256 nodes daily | 14 | 7 to 13 | 1 | 4 to 10 | 1.1–1.2 |
-| 40 nodes hourly | 2 so far | 15, 12 | 1 | 7, 8 | 1.1 |
+| 256 nodes daily | 16 | 7 to 13 | 1 | 4 to 12 | 1.1–1.4 |
+| 40 nodes hourly | 5 | 8 to 19 | 1 | 1 to 11 | 1.0–1.2 |
+
+*Limit:* counted in the year solved as a whole, where the first step still couples all weeks. With the cut each block starts on its own; that count is not measured (X68 (c)).
 
 This is the fact of 34 §34.9. There the hard days got steps of their own and it failed: with everything else held, a scarce day had to make do with the energy its stores happened to have. Here that energy is a coordinate of the state and moves by its own force, so the same situation is a legitimate state of the law and not an error.
 
@@ -49,7 +51,7 @@ This is the fact of 34 §34.9. There the hard days got steps of their own and it
 
 ## 36.3 What follows for the sampler, if it holds up
 1. **One chain on any number of cards.** Blocks exchange only $\kappa$, $s$ and their forces. Memory per card falls with the number of blocks (72.7 of 75 GB today).
-2. **Every block goes its own way to its centre**, in as many Newton steps as it needs: from the table 1.2 (52 blocks) to about 2 (12 blocks: one of them needs all steps) full steps in place of 7 to 15. *Estimate, not measured.*
+2. **Every block goes its own way to its centre**, in as many Newton steps as it needs: from the table 1.0 to 1.4 (52 blocks) to about 2 (12 blocks: one of them needs all steps) full steps in place of 7 to 15. *Estimate, not measured.*
 3. **Small steps for the event only.** The stiff force comes from one block, which costs $1/B$ of a year: it can be integrated with several inner steps while the rest takes one. The step length of the whole is then set by the rest. (Multiple time steps are known; that here the stiff part is also the small part is the point.)
 4. **Weather years are more observations**, on more cards, with the same function (Prop. 128). Weather stays parked; this is only noted.
 5. No unit type is named; what decides is which block is hard.
