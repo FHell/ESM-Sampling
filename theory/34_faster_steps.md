@@ -237,6 +237,17 @@ $\varphi=\log(1+\kappa/w)$ has both ends right: linear in $\kappa$ near zero, lo
 
 Better than at daily steps: a capacity step is shorter here ($\epsilon=0.1$ against 0.15), and the force of 8 760 hours is smoother. On the full grid a shift common to a kind counts 6.6 times as much as at 40 nodes: at most 0.13 for $M=20$ by this. Leaving out the rest $h$ shifts gas by +0.19: it is needed.
 
+**Few measurements at the start** (13:14; `cold=true first=31 last=230`: $M=20$ from the first measurement on, none before; the 200 steps after it). A step with rounds costs 700 s on the full grid at hourly steps, 30 of them in a row 6 hours.
+| | error of one force | batteries | hydrogen | gas | solar |
+|---|---|---|---|---|---|
+| 256 daily, 20 steps with rounds first | 0.080 | +0.02 | −0.02 | +0.04 | −0.04 |
+| 256 daily, one | 0.082 | +0.02 | −0.03 | +0.04 | −0.04 |
+| 256 daily, one, slope damped by $1/n$ more | 0.083 | −0.14 | −0.18 | +0.06 | −0.01 |
+| 40 hourly, one | 0.049 | +0.04 | −0.03 | −0.10 | 0.00 |
+| 40 hourly, one, damped by $1/n$ more | 0.055 | 0.00 | −0.03 | −0.11 | +0.01 |
+
+So one step with rounds at the start is enough, and caution with the slope is harmful. (Ten measurements only; the shifts are good to about 0.05, gas less.)
+
 ## 34.12 A step without rounds need not reach the centre
 *30 December 2026, 13:13. First step on the full grid at hourly steps (H109): the way takes 62 to 64 s, 11 Newton steps, of which 52 s are set-ups; the rounds of a step 677 to 722 s, at $M=20$ some 35 s a step. So the way is what is left.*
 

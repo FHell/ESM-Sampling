@@ -1,8 +1,8 @@
 # 34 §34.11. What form should the learned part of the held correction (X63) have? On the records of arm B of H110, which measure every 5th step (or of runs with the coin, H108): keep only measurements at least M steps apart, predict the price at the steps
 # between from it, compare with what was measured there. Error b in % of the capital cost by the size of the capacity, and the shift of a kind's sum in its spreads (as check_price_bias.jl). A minute.
-#   julia --project=. -t 4 theory/scripts/check_learned_form.jl [M=20] [ridge=0.1: damping as a share of the variance over the whole run; live=true: of the variance so far, its own and the mean over the capacities] [forms=1+3+6] [profile=false] RECORD.jls …
+#   julia --project=. -t 4 theory/scripts/check_learned_form.jl [M=20] [ridge=0.1: damping as a share of the variance over the whole run; live=true: of the variance so far, its own and the mean over the capacities] [pern=0: damping pern / n more after n measurements] [first=200] [last=] [cold=true: no measurements before the first one kept] [forms=1+3+6] [profile=false] RECORD.jls …
 using Serialization, Statistics, Printf
-o = Dict(split(z, "="; limit=2) for z in ARGS if occursin("=", z)); M = parse(Int, get(o, "M", "20")); prof = get(o, "profile", "false") == "true"; Q = deserialize.(filter(z -> !occursin("=", z), ARGS)); const FIRST = 200; const live = get(o, "live", "false") == "true"; only = split(get(o, "forms", ""), "+")
+o = Dict(split(z, "="; limit=2) for z in ARGS if occursin("=", z)); M = parse(Int, get(o, "M", "20")); prof = get(o, "profile", "false") == "true"; Q = deserialize.(filter(z -> !occursin("=", z), ARGS)); const FIRST = parse(Int, get(o, "first", "200")); const LAST_ = parse(Int, get(o, "last", "1000000")); const cold = get(o, "cold", "false") == "true"; const pern = parse(Float64, get(o, "pern", "0")); const live = get(o, "live", "false") == "true"; only = split(get(o, "forms", ""), "+")
 car = [z.carrier for z in Q[1].caps]; w = Q[1].law.w; edges = [0, .1, .3, 1, 3, 10, Inf]; bin(x) = clamp(searchsortedlast(edges, x), 1, 6); nb = 6
 "steps with rounds, kappa there, u (price to force in units of the widths), z, y = u (s - s_c)"
 function data(q)
@@ -18,12 +18,12 @@ forms = [("straight in z (X63)", x -> (x.z,)), ("only held", x -> ()), ("log(1 +
 kinds = unique(car); kk = [findfirst(==(c), kinds) for c in car]; @printf("M = %d; shift of the sums in spreads; root mean square error of the force in widths, one capacity; the same along the sum of each kind (all in step: root of their number times larger)\n%-32s %s\n", M, "", join([@sprintf("%-8s", k) for k in kinds]))
 "the prediction errors of a form, held and not held: e[capacity, steps], and the steps; ridge regression per capacity on the measurements so far (one or two columns), by running sums"
 function errors(x, P; ridge=parse(Float64, get(o, "ridge", "0.1")))
-    n = size(x.y, 1); p = length(P); f = findfirst(>(30), x.J); used = collect(11:f); for l in f+1:length(x.J); x.J[l] - x.J[used[end]] >= M && push!(used, l); end; E1, E0, at = Matrix{Float64}[], Matrix{Float64}[], Int[]; A = p > 0 ? P[1] : zeros(n, size(x.y, 2)); B = p > 1 ? P[2] : zeros(n, size(x.y, 2)); va, vb = [ridge .* vec(var(z; dims=2)) .+ 1e-12 for z in (A, B)]
+    n = size(x.y, 1); p = length(P); f = findfirst(>(30), x.J); used = cold ? [f] : collect(11:f); for l in f+1:length(x.J); x.J[l] - x.J[used[end]] >= M && push!(used, l); end; E1, E0, at = Matrix{Float64}[], Matrix{Float64}[], Int[]; A = p > 0 ? P[1] : zeros(n, size(x.y, 2)); B = p > 1 ? P[2] : zeros(n, size(x.y, 2)); va, vb = [ridge .* vec(var(z; dims=2)) .+ 1e-12 for z in (A, B)]
     a, b, y, aa, ab, bb, ay, by = (zeros(n) for _ in 1:8); c = 0
     for (c_, t) in enumerate(used)
         u, v, r = view(A, :, t), view(B, :, t), view(x.y, :, t); c += 1; a .+= u; b .+= v; y .+= r; aa .+= u .* u; ab .+= u .* v; bb .+= v .* v; ay .+= u .* r; by .+= v .* r
-        t < f && continue; q = t+1:(c_ < length(used) ? used[c_+1] - 1 : length(x.J)); q = q[x.J[q].-x.J[t].<M]; q = q[x.J[q].>FIRST]; isempty(q) && continue
-        Caa = aa ./ c .- (a ./ c) .^ 2; Cbb = bb ./ c .- (b ./ c) .^ 2; live ? (Caa .+= ridge .* (Caa .+ mean(Caa)) .+ 1e-12; Cbb .+= ridge .* (Cbb .+ mean(Cbb)) .+ 1e-12) : (Caa .+= va; Cbb .+= vb); Cab = ab ./ c .- a .* b ./ c^2; ra = ay ./ c .- a .* y ./ c^2; rb = by ./ c .- b .* y ./ c^2; det = Caa .* Cbb .- Cab .^ 2; sa = (Cbb .* ra .- Cab .* rb) ./ det; sb = (Caa .* rb .- Cab .* ra) ./ det
+        t < f && continue; q = t+1:(c_ < length(used) ? used[c_+1] - 1 : length(x.J)); q = q[x.J[q].-x.J[t].<M]; q = q[FIRST .< x.J[q] .<= LAST_]; isempty(q) && continue
+        Caa = aa ./ c .- (a ./ c) .^ 2; Cbb = bb ./ c .- (b ./ c) .^ 2; live ? (l_ = ridge + pern / c; Caa .+= l_ .* (Caa .+ mean(Caa)) .+ 1e-12; Cbb .+= l_ .* (Cbb .+ mean(Cbb)) .+ 1e-12) : (Caa .+= va; Cbb .+= vb); Cab = ab ./ c .- a .* b ./ c^2; ra = ay ./ c .- a .* y ./ c^2; rb = by ./ c .- b .* y ./ c^2; det = Caa .* Cbb .- Cab .^ 2; sa = (Cbb .* ra .- Cab .* rb) ./ det; sb = (Caa .* rb .- Cab .* ra) ./ det
         d(u, v) = y ./ c .+ sa .* (u .- a ./ c) .+ sb .* (v .- b ./ c); e = d(view(A, :, q), view(B, :, q)) .- x.y[:, q]; push!(E0, e); push!(E1, e .+ r .- d(u, v)); append!(at, q)
     end; (reduce(hcat, E1), reduce(hcat, E0), at)
 end

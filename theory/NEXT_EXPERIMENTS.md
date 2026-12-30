@@ -1728,6 +1728,31 @@ Everything else as X63: same $y$, same holding of $h$, same watch, 30 steps with
 
 **Predictions.** From the records of X63's arm B alone, D: onshore +0.02, solar +0.01, offshore 0.00, gas +0.05, batteries +0.02, hydrogen 0.00; E: −0.02, −0.03, −0.01, −0.01, +0.03, −0.04. Batteries and hydrogen of D within 0.06 (75 %). D passes whole (75 %). E passes point 1 (60 %). Times and squared velocities as in A (90 %). If D fails, by gas (40 %), whose sum is the noisiest.
 
+### X65. The full grid, hourly, all capacities free: the run itself
+*Plan of 30 December 2026, 13:15, before any step of it. Seen: H109's first two steps (way 64 and 62 s, 41 rounds 677 and 722 s, 72.7 GB), H108, X63. Open settings are marked; they are set by the named result, not by the look of this run.*
+
+**Two far starts** (E68, big), one H100 each, $\epsilon$, widths and rounds as below, otherwise H109's settings.
+
+**1. Arrival.** $\epsilon=0.05$, the widths of H109. Rounds in the first step only, then in every $M$-th (34 §34.11: one is enough to start). In blocks of 100 steps. *It has arrived* after the first block with both
+- for every kind, the mean of its sum over the last 50 steps is within one spread of the mean over the 50 before (spread: from the law of the 224 products);
+- 64 new products at the centre reached (about 8 minutes) give widths within 15 % of those in use for 95 % of the capacities.
+
+Then all 224 products are taken there, widths and stiff direction set anew, $\epsilon=0.1$, 100 more steps, and the count begins. The two starts need not arrive together and may have different widths: the target does not depend on them. After 600 steps without arrival: stop and look, no counting.
+
+**2. The run.** 1 500 counted steps each. $M=20$ if X64's arm D passes, else 5. *Rounds in a step that has them:* 33 thrown away, 8 used, unless H109's trace of single rounds shows that fewer may be thrown away (all kinds within 0.25 widths along their sum of the used ones); what is saved there goes into used rounds first, up to 16. *Ways* end early in steps without rounds if 34 §34.12 holds at 40 nodes hourly and in one test on the card.
+*Side checks* (rounds in a step without) every 23 steps in the first 300 only.
+
+**3. Rule: it mixes if**
+1. 90 % quantile of the times of $\log\kappa$ at most 37 steps in both runs;
+2. at most 3 % of the capacities differ between the starts by more than 3 errors; no kind's sum by more than 4;
+3. squared velocity: mean at most 1.15, single capacities at most 3; along no kind's sum above 1.10 by more than two of its errors;
+4. side checks: shift of no kind's sum above 0.25 spreads;
+5. $M$ is not halved, at most 2 % of the ways given up.
+
+**Cost,** from H109: 63 s a way and 700 s for the rounds give 98 s a step with $M=20$ (203 s with 5): 1.7 days (3.5) for the count, half a day for the arrival. Within the week a job may ask for. With ways a third shorter 80 s.
+
+**Predictions.** Arrived after 200 to 400 steps (55 %). Mixes by all five points (50 %), by points 1 and 2 (65 %). Quantile 31 (24 to 40, 60 %). Slowest kind: gas (60 %). Mean step 80 to 110 s with $M=20$ (65 %).
+
 ## 4. Order
 **Since 2026-12-24, late evening, §3b goes first.** The order below is older.
 
