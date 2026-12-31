@@ -1,6 +1,6 @@
 # Campaign H119 (docs/campaigns.md, row H119; docs/system/hpc.md)
 id = "H119"
-commit = "COMMIT"
+commit = "321db0d3"
 created = "2026-12-31"
 code = "/p/projects/coen/esm/campaigns/H119/code"
 runs = "/p/tmp/hellmann/esm/runs/H119"
