@@ -571,7 +571,7 @@ In main memory alone, changed with the turn: the levels' upper limits and the co
 
 **Side by side** (`cards=n`): one process, on every card a task of its own that makes all calls there; year y is on card mod1(y, n), so ten years on four cards take turns on each. No option of the run: a chain may be gone on with another number of cards.
 
-**Results** (40 nodes hourly, start E68 of H108, options of H116's arm E; the chains 27 steps with `hold=10 always=4` so that both kinds of steps occur, side checks of 20 rounds in every 7th; one H100; logs in `runs/X77`).
+**Results** (40 nodes hourly, start E68 of H108, options of H116's arm E; the chains 27 steps with `hold=10 always=4` so that both kinds of steps occur, side checks of 20 rounds in every 7th; one H100; logs in `archive/X77`).
 
 | test of X77 | result |
 |---|---|
