@@ -318,6 +318,7 @@ concrete next steps. Update it at the end of every work session.
   17:11: X78 (b) passed on two and four cards at the full grid (memory 0.51 and 0.28, time 0.59 and 0.41 of one card); a suspected systematic difference is none. model40_era5.h5 with 86 years is built.
   17:13: the demand of all modelled weather years is too smooth (highest hour of demand less wind and solar in 2013: 239 GW in the network's series, 224 with POWER, 228 with ERA5), so gas earns a tenth in them; repair proposed, to be made before any chain with several years (X82).
   17:28: X82, second screening judged on its first pass: five of six predictions wrong; how much a year matters is best computed from mean prices and the recorded capacities; no passes with factors on the unrepaired demand; the 22 and 86 years with repaired demand (H120) wait for the user's word in the other session.
+  17:35: both long runs of H112 were preempted (17:21, 17:23) and resumed at 17:33 by the implementing session; first counted measurements: the centre pays gas 10 and 11 % too much in the dearest week, my prediction was at most 6 % (theory/34 §34.16).
 - To do: joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder
