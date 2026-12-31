@@ -97,8 +97,8 @@ function metric_kernel!(M, A, B, C, lam, cols, steps)
     x = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); n = size(M, 1); r = size(A, 1); x <= n * n || return; b = (x - 1) ÷ n + 1; a = x - (b - 1) * n; a >= b || return
     @inbounds begin; t = Int(steps[s_]); i, j = Int(cols[a]), Int(cols[b]); e = i <= r ? A[i, j, t] : j <= r ? B[j, i-r, t] : C[i-r, j-r, t]; if i == j; k = i <= r ? i : i - r; e += min(lam[k, t], lam[k, after(t, size(lam, 2))]); e == 0 && (e = 1.0); end; M[a, b, s_] = e; end; return
 end
-"W (row, vector, place) <- normal numbers that depend on the row, the vector and the step alone"
-function trial_kernel!(W, steps); x = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); n = size(W, 1); @inbounds if x <= n * size(W, 2); c = (x - 1) ÷ n; W[x-c*n, c+1, s_] = normal(Keys((UInt32(1), UInt32(0)), UInt32(0)), TRIAL, x, Int(steps[s_])); end; return; end
+"W (row, vector, place) <- normal numbers that depend on the row, the vector and the step of the year alone"
+function trial_kernel!(W, steps, from); x = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); n = size(W, 1); @inbounds if x <= n * size(W, 2); c = (x - 1) ÷ n; W[x-c*n, c+1, s_] = normal(Keys((UInt32(1), UInt32(0)), UInt32(0)), TRIAL, x, Int(steps[s_]) + from); end; return; end
 "E (all 2r rows) <- W, the others 0"
 function all_rows!(E, W, at); x = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); n = size(E, 1); @inbounds if x <= n * size(E, 2); c = (x - 1) ÷ n; a = Int(at[x-c*n]); E[x-c*n, c+1, s_] = a == 0 ? 0.0 : W[a, c+1, s_]; end; return; end
 "held <- sums of the squares of U, per place: the changes that the vectors ask for, before any answer"

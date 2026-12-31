@@ -39,8 +39,8 @@ q: `steps` of scripts/prepare_steps.jl. On the card: rows (row of a0, its consta
 On the CPU: which capacity a part belongs to, the levels' upper limits: capacity, place in `up`, constant, factor. to: where the first ones go, `in_main` for a year that rests (years.jl).
 """
 function moved_limits(P::Problem, q; to=gpu)
-    (; T, mx, ns) = P.dims; back = P.host.back; size(q.base, 2) == size(q.prof, 2) == T || error("moved limits: another year"); row(r, s) = s > 0 ? mx + ns + back[s] : r
-    parts = (; p=q.part_p, row=[row(r, s) for (r, s) in zip(q.part_row, q.part_store)], cap=q.part_cap, prof=q.part_prof); return to((; q.rows, q.row_base, q.base, q.prof, p=q.row_p, cap=q.row_cap, series=q.row_prof, parts)), (; cap=q.part_cap, up=[(; j, at=back[s], a00, h) for (j, s, a00, h) in q.up])
+    (; mx, ns) = P.dims; T = P.dims.Ta; back = P.host.back; here(M) = P.host.link === nothing ? M : M[:, columns(P.host.link)]; size(q.base, 2) == size(q.prof, 2) == T || error("moved limits: another year"); row(r, s) = s > 0 ? mx + ns + back[s] : r
+    parts = (; p=q.part_p, row=[row(r, s) for (r, s) in zip(q.part_row, q.part_store)], cap=q.part_cap, prof=q.part_prof); return to((; q.rows, q.row_base, base=here(q.base), prof=here(q.prof), p=q.row_p, cap=q.row_cap, series=q.row_prof, parts)), (; cap=q.part_cap, up=[(; j, at=back[s], a00, h) for (j, s, a00, h) in q.up])
 end
 "rows of a0 <- base + sum h c, the terms in the CPU's order and to its bits"
 function constants_kernel!(a0, H, c)
@@ -51,11 +51,11 @@ end
 @inline price_of(q, ::Val{:centre}, a, t, T) = @inbounds q.p[a, t]
 "of the centre, where the limit's distance and price are more than a tenth from belonging together; else 0"
 @inline price_of(q, ::Val{:open}, a, t, T) = @inbounds abs(q.u[a, t] * q.p[a, t] / q.g[a, t] - 1) > 0.1 ? q.p[a, t] : 0.0
-"per part: sum h w, w the price v (`price_of`) summed over its limits, clipped to at most max(big, small / (c h)) either way; the sum cut off; how many were clipped (`price_sums` of longstep.jl)"
-function price_kernel!(out, q_, kind, T, H, cap, big, small)
+"per part: sum h w, w the price v (`price_of`) summed over its limits, clipped to at most max(big, small / (c h)) either way; the sum cut off; how many were clipped (`price_sums` of longstep.jl). T: steps here, Th: after(T) is there"
+function price_kernel!(out, q_, kind, (T, Th), H, cap, big, small)
     l = Int(threadIdx().x); n = Int(blockIdx().x); buf = shared(NL, 0); s = cut = hit = 0.0; q = H.parts; j = @inbounds cap[q.cap[n]]
     @inbounds begin
-        @mine t T NL begin; v = 0.0; for z in q.p[n]:q.p[n+1]-1; v += price_of(q_, kind, Int(q.row[z]), t, T); end; h = H.prof[q.prof[n], t]; top = max(big, small / (j * h)); y = clamp(v, -top, top); s += h * y; cut += h * (v - y); hit += v != y; end
+        @mine t T NL begin; v = 0.0; for z in q.p[n]:q.p[n+1]-1; v += price_of(q_, kind, Int(q.row[z]), t, Th); end; h = H.prof[q.prof[n], t]; top = max(big, small / (j * h)); y = clamp(v, -top, top); s += h * y; cut += h * (v - y); hit += v != y; end
         s = lane_sum(s, buf); cut = lane_sum(cut, buf); hit = lane_sum(hit, buf); l == 1 && (out[1, n] = s; out[2, n] = cut; out[3, n] = hit)
     end; return
 end
@@ -77,7 +77,7 @@ mutable struct LongSteps{R,H}
     centre::NamedTuple; step::Int; info::NamedTuple; shares::Union{Nothing,Shares}; rough::Float64; kind::Vector{Any}; open::Bool; long::Matrix{Float64}; mixed::Any
 end
 "GB beside the solver"
-function needs_steps(P::Problem, q; correctors=0); (; T, ns) = P.dims; return (; needs_centre(P; correctors)..., window=P.opts.window === nothing ? 0.0 : P.opts.window.most * window_gb(P.opts.window.stores, P.opts.window.hours), walls=16ns * T / 1e9, moved_limits=8 * (length(q.base) + length(q.prof)) / 1e9); end
+function needs_steps(P::Problem, q; correctors=0); (; T, ns) = P.dims; return (; needs_centre(P; correctors)..., window=P.opts.window === nothing ? 0.0 : cld(P.opts.window.most, P.host.link === nothing ? 1 : P.host.link.team.n) * window_gb(P.opts.window.stores, P.opts.window.hours), walls=16ns * T / 1e9, moved_limits=8 * (length(q.base) + length(q.prof)) / 1e9); end
 """
 d: the file of scripts/prepare_steps.jl; s: a state in the CPU's order (`state` of longstep.jl); set: its options (r, eps, gamma, relax, calm, stop, acc, seed, k). P: the problem with the rounds' options; digits, lag: those of the way to a centre.
 """
@@ -98,7 +98,7 @@ last_centre!(L::LongSteps) = for k in (:x, :u, :p); copyto!(getfield(L.C, k), ge
 "the centre y = (; x, u, p), as `keep_centre!` leaves it on the CPU, at the capacities c in place of the last one: the chain's state is lost"
 at_centre!(L::LongSteps, c, y; open=false) = (L.open = open; foreach(k -> copyto!(getfield(L.centre, k), getfield(y, k)), (:x, :u, :p)); last_centre!(L); constants!(L, c); L.kap = copy(c); L)
 "the smallest and the largest product distance x price of the last centre, over its weights: how far from the exact centre it stands"
-products(L::LongSteps) = extrema(L.centre.u .* L.centre.p ./ L.long)
+products(L::LongSteps) = ((a, b) = extrema(L.centre.u .* L.centre.p ./ L.long); (agreed(min, L.Pr, a), agreed(max, L.Pr, b)))
 "s, p <- on the curve s p = g: of the full step ds, dp (aim g) the one that grows, the other is g over it"
 function curve_kernel!(s, p, ds, g)
     a = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; t = Int(blockIdx().y); @inbounds if a <= size(s, 1); d = ds[a, t]; w = g[a, t]; if d > 0; v = s[a, t] + d; s[a, t] = v; p[a, t] = w / v; else; v = (w - p[a, t] * d) / s[a, t]; p[a, t] = v; s[a, t] = w / v; end; end; return
@@ -118,13 +118,13 @@ function short_way!(C::Centre; even=0.0, guard=0.0, early=0.0, sums=nothing, set
     try
         for i in 1:most
             n = i; prices!(C); q = numbers(C; mu=1.0); direction!(C, C.d1, q, Val(:given); warm=false, even); a = 1.0
-            if guard > 0; gain!(C, q, C.S.v.f); W = C.gain; GAINS[] === nothing || push!(GAINS[], C.host[1, 1:T]); W > last_W && (a = max(guard, last_W / W); C.d1 .*= a; shortened += 1); last_W = W; end
+            if guard > 0; gain!(C, q, C.S.v.f); W = C.gain; GAINS[] === nothing || push!(GAINS[], C.host[1, :]); W > last_W && (a = max(guard, last_W / W); C.d1 .*= a; shortened += 1); last_W = W; end
             add!(C.x, a, C.S.v.f); @cuda threads=NL blocks=(grid(mx + 2ns), T) curve_kernel!(C.s, C.p, C.d1, C.g); d = distances!(C); r = balance!(C)
             on((; d..., dual=r, C.gain, length=a)); isfinite(d.off) && isfinite(d.mean) && isfinite(r) || return out(false, :numbers); d.low > 0 && d.off < 0.01 && r < dual && return out(true, nothing); least = min(least, r); 0 < patience <= n && least >= worst && return out(false, :balance)
             early > 0 && d.off <= 5 && (now_ = sums(); last_ !== nothing && a == 1 && d.low > 0 && d.off < 1 && (z = now_ .- last_; sqrt(sum(abs2, z) / length(z)) < early && maximum(abs, z) < 10early) && return out(true, nothing); last_ = now_)
             settled === nothing || !settled(a) || return out(true, :open)
         end
-    catch e; e isa Union{ErrorException,Outgrown,DomainError,PosDefException,CUDA.CUDACore.KernelException} || rethrow(); return out(false, e isa Outgrown ? :room : e isa ErrorException && e.msg == LOST ? :numbers : :setup); end
+    catch e; e isa Union{ErrorException,Outgrown,DomainError,PosDefException,CUDA.CUDACore.KernelException,Broken} || rethrow(); return out(false, recover!(C.S.P.host.link, e isa Broken ? :broken : e isa Outgrown ? :room : e isa ErrorException && e.msg == LOST ? :numbers : :setup, :broken)); end
     return out(false, :steps)
 end
 "the distances a way starts with: those of the last centre, of an unfinished one what its prices say"
@@ -165,11 +165,11 @@ z: scores in place of those of (seed, round).
 """
 function to_centre!(L::LongSteps; seed=L.R.seed, round=L.R.round, quiet=0, z=nothing)
     C, R = L.C, L.R; S = R.S; S.P = L.Pr; (; T, mx, ns) = S.P.dims; R.seed = UInt64(seed); R.round = round; R.quiet = quiet > 0 ? round + quiet : 0; R.F = merge(R.F, (; alpha=R.keeping, S.P.opts.kap))
-    R.x .= C.x; R.u .= C.u; S.P.V.ref .= C.x; z === nothing ? (@cuda threads=NL blocks=(grid(mx + 2ns), T) fresh_kernel!(R.z, Keys(R.seed, R.round))) : copyto!(R.z, z); return L
+    R.x .= C.x; R.u .= C.u; S.P.V.ref .= C.x; z === nothing ? (@cuda threads=NL blocks=(grid(mx + 2ns), T) fresh_kernel!(R.z, Keys(R.seed, R.round, S.P.dims.from))) : copyto!(R.z, z); return L
 end
 function sums_of(L::LongSteps, q, kind; kap=L.kap)
-    S = L.R.S; T = S.P.dims.T; @cuda threads=NL blocks=size(L.out, 2) shmem=8NL price_kernel!(L.out, q, kind, T, L.H, CuArray(kap), L.big, L.small)
-    o = Array(L.out); n = length(L.kap); s, cut, hit = zeros(n), zeros(n), zeros(Int, n); for (i, j) in enumerate(L.host.cap); s[j] += o[1, i]; cut[j] += o[2, i]; hit[j] += Int(o[3, i]); end; all(isfinite, s) || error("prices that are no numbers"); return s, cut, hit
+    S = L.R.S; (; T, Th) = S.P.dims; @cuda threads=NL blocks=size(L.out, 2) shmem=8NL price_kernel!(L.out, q, kind, (T, Th), L.H, CuArray(kap), L.big, L.small)
+    o = agreed(+, S.P, Array(L.out)); n = length(L.kap); s, cut, hit = zeros(n), zeros(n), zeros(Int, n); for (i, j) in enumerate(L.host.cap); s[j] += o[1, i]; cut[j] += o[2, i]; hit[j] += Int(o[3, i]); end; all(isfinite, s) || error("prices that are no numbers"); return s, cut, hit
 end
 "price sums per capacity at the round's f, before its move: s, the part cut off, prices clipped"
 price_sums(L::LongSteps, K) = (R = L.R; P = R.S.P; (; nx, ns, mx) = P.dims; q = inputs(R, K); sums_of(L, (; f=R.S.v.f, q.w, q.b, q.a0, P.G, P.opts.c, nx, ns, mx), Val(:round)))
@@ -178,7 +178,7 @@ centre_sums(L::LongSteps) = sums_of(L, (; L.C.p), Val(:centre))
 "one round and its price sums per capacity: s, the part cut off, prices clipped"
 price_round!(L::LongSteps; given=nothing, shorten=false) = (p = Ref{Any}(nothing); round!(L.R; given, shorten, between=K -> (p[] = price_sums(L, K))); p[])
 "operation and capital, EUR/a, at the state of the rounds"
-function total_cost(L::LongSteps); R = L.R; S = R.S; (; T, nx, ns) = S.P.dims; @cuda threads=NL blocks=T shmem=8NL cost_kernel!(S.part, R.x, S.P.V.bc, R.F, nx, ns, CuArray(vec(L.long))); return total(S) / L.host.beta + dot(L.host.K, L.kap) + L.host.const_; end
+function total_cost(L::LongSteps); R = L.R; S = R.S; (; T, nx, ns) = S.P.dims; next_level!(S.P, R.x, nx); @cuda threads=NL blocks=T shmem=8NL cost_kernel!(S.part, R.x, S.P.V.bc, R.F, nx, ns, CuArray(vec(L.long))); return total(S) / L.host.beta + dot(L.host.K, L.kap) + L.host.const_; end
 "where `force!` puts every round of a step, thrown away or used: accepted, the share of its way that a shortened one went (NaN: not shortened), its price sums; nothing: nowhere, and only the used rounds have price sums. For studies, no part of the chain"
 const ROUNDS = Ref{Union{Nothing,Vector{NamedTuple}}}(nothing)
 """

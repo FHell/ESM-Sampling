@@ -22,15 +22,17 @@ mutable struct Chain{S,N}
     w::CuMatrix{Float64}; wt::CuMatrix{Float64}; wa::CuMatrix{Float64}; count::CuVector{Int32}; part::CuMatrix{Float64}; host::Matrix{Float64}
     keeping::Float64; quiet::Int; last::NamedTuple; solved::NamedTuple; done::Int; accepted::Int; outside::Int; kept::Int; solves::Dict{Symbol,Int}
 end
+"those of the stretch of a split year, from the limits of the whole year"
+limits_part(K::Link, dims, stores, v) = ((; mx, ns, Ta) = dims; J = columns(K); X = zeros(mx + 2ns, length(J)); y = reshape(view(v, mx*Ta+1:length(v)), 2, Ta, ns); for (s, t) in enumerate(J); @views X[1:mx, s] .= v[mx*(t-1)+1:mx*t]; for q in 1:ns; X[mx+q, s] = y[1, t, stores[q]]; X[mx+ns+q, s] = y[2, t, stores[q]]; end; end; X)
 "limits in the CPU's order (step by step, then the levels' two, store by store) as (row, step), and back"
-limits_here(P::Problem, v) = ((; T, mx, ns) = P.dims; y = reshape(v[mx*T+1:end], 2, T, ns); o = P.host.stores; [reshape(v[1:mx*T], mx, T); permutedims(y[1, :, o]); permutedims(y[2, :, o])])
-function limits_back(P::Problem, X); (; T, mx, ns) = P.dims; Y = Array(X); o = P.host.back; y = zeros(2, T, ns); y[1, :, :] .= permutedims(Y[mx+1:mx+ns, :][o, :]); y[2, :, :] .= permutedims(Y[mx+ns+1:mx+2ns, :][o, :]); return [vec(Y[1:mx, :]); vec(y)]; end
+limits_here(P::Problem, v) = ((; T, mx, ns) = P.dims; P.host.link === nothing || return limits_part(P.host.link, P.dims, P.host.stores, v); y = reshape(v[mx*T+1:end], 2, T, ns); o = P.host.stores; [reshape(v[1:mx*T], mx, T); permutedims(y[1, :, o]); permutedims(y[2, :, o])])
+function limits_back(P::Problem, X); (; mx, ns) = P.dims; T = P.dims.Ta; Y = whole(P, X); Y === nothing && return nothing; o = P.host.back; y = zeros(2, T, ns); y[1, :, :] .= permutedims(Y[mx+1:mx+ns, :][o, :]); y[2, :, :] .= permutedims(Y[mx+ns+1:mx+2ns, :][o, :]); return [vec(Y[1:mx, :]); vec(y)]; end
 "d: what scripts/rounds.jl writes; x, z: a state in the CPU's order; u: its distances, nothing: made from x. round: rounds done; quiet: `Chain`; arrays: x, u, z, w and the distances at 0 where they stand already (capacity.jl); x nothing: they are left as they are"
 function Chain(S::Solver, d; x, z, u=nothing, seed, round=0, quiet=0, arrays=(;))
-    P = S.P; (; T, nx, mx, ns, ml) = P.dims; o = P.host.stores; a0 = limits_here(P, d.a0); lo, up = a0[mx+1:mx+ns, 1], a0[mx+ns+1:mx+2ns, 1]; a0[mx+1:mx+ns, :] == repeat(lo, 1, T) && a0[mx+ns+1:mx+2ns, :] == repeat(up, 1, T) || error("the limits of a level change over the year")
+    P = S.P; (; T, Th, Ta, nx, mx, ns, ml) = P.dims; P.host.link === nothing || d.thin === nothing || error("thin: not with a split year"); o = P.host.stores; a0 = limits_here(P, d.a0); lo, up = a0[mx+1:mx+ns, 1], a0[mx+ns+1:mx+2ns, 1]; a0[mx+1:mx+ns, :] == repeat(lo, 1, T) && a0[mx+ns+1:mx+2ns, :] == repeat(up, 1, T) || error("the limits of a level change over the year")
     tab(q) = (; q.z0, q.hz, y=CuArray(q.y), q.y0, q.hy, z=CuArray(q.z)); st = tab(d.scores); rooms = haskey(arrays, :a0) ? arrays.a0 : (; a0=CuArray(a0[1:mx, :]), lo=CuArray(lo), up=CuArray(up)); F = (; rooms..., d.alpha, d.kap, d.k, d.kw, tab=st, tabw=d.scoresw === nothing ? st : tab(d.scoresw), kink=CuArray(d.kink[o]), inflow=CuArray(d.inflow[o]), slope=CuArray(d.slope[o]), walls=d.wall,
         thin=d.thin === nothing ? nothing : thin_tables(d, T)); z_(n...) = CUDA.zeros(Float64, n...); at(k, n...) = haskey(arrays, k) ? arrays[k] : z_(n...)
-    C = Chain(S, F, UInt64(seed), round, at(:x, nx + ns, T), at(:u, mx + 2ns, T), at(:z, mx + 2ns, T), at(:w, ml, T), z_(ns, T), z_(ns, T), CUDA.zeros(Int32, ns), z_(8, T), zeros(8, T), d.alpha, quiet, (;), (;), 0, 0, 0, 0, Dict(:again => 0, :more => 0, :unfinished => 0)); x === nothing || put_state!(C; x, z, u); return C
+    C = Chain(S, F, UInt64(seed), round, at(:x, nx + ns, Th), at(:u, mx + 2ns, T), at(:z, mx + 2ns, T), at(:w, ml, T), z_(ns, T), z_(ns, T), CUDA.zeros(Int32, ns), z_(8, T), zeros(8, Ta), d.alpha, quiet, (;), (;), 0, 0, 0, 0, Dict(:again => 0, :more => 0, :unfinished => 0)); x === nothing || put_state!(C; x, z, u); return C
 end
 "GB on the card that a chain takes beside its solver; passing: one array of the limits on its way there"
 function needs_chain(P::Problem); (; T, nx, mx, ns, ml) = P.dims; g(n) = 8n * T / 1e9; m = mx + 2ns; return (; state=g(nx + ns + 2m), weights_of_the_round=g(ml + 2ns), distances_at_0=g(mx), passing=g(m)); end
@@ -125,11 +127,28 @@ end
 function move_kernel!(x, f); i = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; @inbounds i <= length(x) && (x[i] += f[i] - 2x[i]); return; end
 
 # ---- the round
-steps_parts!(C::Chain) = copyto!(C.host, C.part)           # sums over the steps on the CPU: always the same order
+steps_parts!(C::Chain) = steps_on_host!(C.S.P, C.host, C.part)           # sums over the steps on the CPU: always the same order
 function refresh!(C::Chain)
-    P = C.S.P; (; T, nx, mx, ns) = P.dims; @cuda threads=NL blocks=T shmem=8NL refresh_kernel!(C.part, C.u, C.x, C.F, P.G, nx, mx, ns); h = steps_parts!(C); C.kept += Int(sum(@view h[2, :])); low = minimum(@view h[1, :]); low > 0 || error("a distance is not positive after recomputation: $low"); return C
+    P = C.S.P; (; T, nx, mx, ns) = P.dims; next_level!(P, C.x, nx); @cuda threads=NL blocks=T shmem=8NL refresh_kernel!(C.part, C.u, C.x, C.F, P.G, nx, mx, ns); h = steps_parts!(C); C.kept += Int(sum(@view h[2, :])); low = minimum(@view h[1, :]); low > 0 || error("a distance is not positive after recomputation: $low"); return C
 end
-shift!(C::Chain, K) = ((; nx, mx, ns) = C.S.P.dims; @cuda threads=NL blocks=ns shmem=8NL shift_kernel!(C.x, C.u, C.F.slope, K, nx, mx, ns); C)
+shift!(C::Chain, K) = ((; nx, mx, ns) = C.S.P.dims; C.S.P.host.link === nothing || return shift_split!(C, K); @cuda threads=NL blocks=ns shmem=8NL shift_kernel!(C.x, C.u, C.F.slope, K, nx, mx, ns); C)
+"the same for a split year: a store's least room to both sides over the stretch, over all cards, then the draw, the same on every card"
+function shift_split!(C::Chain, K)
+    P = C.S.P; (; nx, mx, ns) = P.dims; room = CUDA.zeros(Float64, 2, ns); @cuda threads=NL blocks=ns shmem=8NL least_room!(room, C.u, mx, ns); room = CuArray(agreed(max, P, Array(room))); @cuda threads=NL blocks=ns shift_by!(C.x, C.u, room, C.F.slope, K, nx, mx, ns); next_level!(P, C.x, nx); return C
+end
+"per store the largest 1 / u of its lower and of its upper limit over the steps that are here"
+function least_room!(room, u, mx, ns)
+    q = Int(blockIdx().x); buf = shared(NL, 0); up = dn = 0.0; @inbounds begin; @mine t size(u, 2) NL (up = max(up, 1 / u[mx+q, t]); dn = max(dn, 1 / u[mx+ns+q, t])); up = lane_max(up, buf); dn = lane_max(dn, buf); if threadIdx().x == 1; room[1, q] = up; room[2, q] = dn; end; end; return
+end
+"the second half of `shift_kernel!`"
+function shift_by!(x, u, room, slope, K, nx, mx, ns)
+    q = Int(blockIdx().x)
+    @inbounds begin
+        lo = -1 / room[1, q]; hi = 1 / room[2, q]; h = lo; n = 0; while !(lo < h < hi); n += 1; n > 100 && (h = 0.0; break); h = trunc_exp(shift_number(K, q, n), -slope[q], lo, hi); end
+        @mine t size(u, 2) NL (x[nx+q, t] += h; u[mx+q, t] += h; u[mx+ns+q, t] -= h)
+    end
+    return
+end
 "rho of the limits and walls, as weights; level limits that others imply get 0"
 function auxiliaries!(C::Chain, K)
     (; T, nx, mx, ns) = C.S.P.dims; m = mx + 2ns; @cuda threads=NL blocks=(grid(m), T) scores_kernel!(C.w, C.z, C.u, C.F, K, mx); @cuda threads=NL blocks=(grid(ns), T) walls_kernel!(C.w, C.wt, C.wa, C.x, C.F, K, nx, m); C.F.thin === nothing || thin!(C, K); return C
@@ -141,7 +160,7 @@ function thin!(C::Chain, K)
 end
 "The test of y = f - x, f = S.v.f. fine: the solve left numbers"
 function test!(C::Chain, K, fine=true)
-    P = C.S.P; (; T, nx, mx, ns) = P.dims; q = inputs(C, K); @cuda threads=NL blocks=T shmem=8NL test_kernel!(C.part, C.S.v.f, C.x, q.w, q.b, q.a0, C.F, P.G, P.V.bc, nx, mx, ns); h = steps_parts!(C); s(i) = sum(@view h[i, :]); low = minimum(@view h[1, :]); fix = s(3) / 2; hit = Int(s(6))
+    P = C.S.P; (; T, nx, mx, ns) = P.dims; q = inputs(C, K); next_level!(P, C.S.v.f, nx); @cuda threads=NL blocks=T shmem=8NL test_kernel!(C.part, C.S.v.f, C.x, q.w, q.b, q.a0, C.F, P.G, P.V.bc, nx, mx, ns); h = steps_parts!(C); s(i) = sum(@view h[i, :]); low = minimum(@view h[1, :]); fix = s(3) / 2; hit = Int(s(6))
     lw = s(2); kink = s(7); C.last = (; ok=fine && low > 0 && -test_exp(K) < lw + kink + fix, outside=Int(s(4)) + hit, unseen=Int(s(8)), walls=Int(s(5)), hit, logw=lw, kink, fix, low); return C.last.ok
 end
 function take!(C::Chain)
@@ -166,7 +185,7 @@ One round: refresh, shifts, auxiliaries, set-up, solve, test, move. given: rando
 the noise) and counted in `solves`; one that left no numbers is refused. between(K): called after the test, before the move. shorten: a refused round goes a part of its way (`shorten!`; it stays refused in all counts, C.last.part tells the share). Returns whether y was taken.
 """
 function round!(C::Chain; given=nothing, watch=nothing, between=nothing, shorten=false)
-    S = C.S; C.round += 1; schedule!(C); K = given === nothing ? Keys(C.seed, C.round) : given; q = inputs(C, K)
+    S = C.S; C.round += 1; schedule!(C); K = given === nothing ? Keys(C.seed, C.round, S.P.dims.from) : given; q = inputs(C, K)
     part(() -> refresh!(C), S, "distances"); part(() -> shift!(C, K), S, "shifts"); part(() -> auxiliaries!(C, K), S, "variables"); part(() -> setup!(S, C.w), S, "set-up"); C.solved = part(() -> solve!(S, q; watch), S, "solve"); tally!(C.solves, C.solved)
     ok = part(() -> test!(C, K, C.solved.why !== :number), S, "test"); between === nothing || part(() -> between(K), S, "prices"); ok && part(() -> take!(C), S, "move"); !ok && shorten && C.solved.why !== :number && (C.last = (; C.last..., part=part(() -> shorten!(C), S, "move"))); C.done += 1; C.accepted += ok; C.outside += !(C.last.low > 0); return ok
 end

@@ -56,7 +56,7 @@ end
 parked!(y::Year, L) = (y.open = L.open; y.round = L.R.round; y.info = L.info; y.force = L.force; y)
 "f(card) on every card at the same time, each on the card's own task; the results in their order, an error of one of them here"
 function on_cards(f, cards)
-    for K in cards; K.calls === nothing || Base.put!(K.calls, () -> f(K)); end; all_ = Any[K.calls === nothing ? f(K) : Base.take!(K.back) for K in cards]; for x in all_; x isa CapturedException && throw(x.ex isa Union{Outgrown,ErrorException,CUDA.OutOfGPUMemoryError} ? x.ex : x); end; return all_
+    for K in cards; K.calls === nothing || Base.put!(K.calls, () -> f(K)); end; all_ = Any[K.calls === nothing ? f(K) : Base.take!(K.back) for K in cards]; for x in sort(all_; by=x -> x isa CapturedException && x.ex isa Broken); x isa CapturedException && throw(x.ex isa Union{Outgrown,ErrorException,CUDA.OutOfGPUMemoryError} ? x.ex : x); end; return all_
 end
 "the task of the card with this number (from 0)"
 function worker(device)
@@ -80,12 +80,35 @@ function Years(ds, states, seed; build, shares, devices=[0], same=false, spoil=f
     end
     on_cards(make, cards[1:1]); one_ || on_cards(make, cards[2:end]); return Years(cards, sort!(reduce(vcat, [K.years for K in cards]); by=y -> y.number), same, spoil)      # the first alone: what `build` learns there is for all
 end
+
+# ---- one year split over the cards (split.jl)
+"""
+The year of the file d in as many stretches as there are devices, one on each, in the form of `Years` with a single year: every card has a `LongSteps` of its stretch and one task that runs the same calls as on one card. build(d, state, shares; link): as above, link: the place of the card's stretch. What `Shares` learned is kept by the first card; the others get a copy before every step.
+"""
+function split_year(d, state, seed; build, shares=nothing, devices)
+    n = length(devices); team = Team(n, d.dims.T); links = [Link(team, k) for k in 1:n]; cards = [Card(nothing, Year[], 1, 0, worker(devices[k])...) for k in 1:n]; copies = [k == 1 ? shares : deepcopy(shares) for k in 1:n]
+    on_cards(cards) do K; k = findfirst(x -> x === K, cards); guarded(links[k]) do; K.free = CUDA.free_memory(); K.L = build(d, state, copies[k]; link=links[k]); nothing; end; end
+    L = cards[1].L; y = Year(1, Int(seed), (;), L.host, L.big, L.centre, L.open, shares, L.R.round, (;), Float64[], nothing, (0.0, 0.0)); foreach(K -> push!(K.years, y), cards); return Years(cards, [y], false, false)
+end
+link_of(K::Card) = K.L.R.S.P.host.link
+is_split(Z::Years) = link_of(Z.cards[1]) !== nothing
+"f(card) on every card of a split year, in step"
+in_step(f, Z::Years) = on_cards(K -> guarded(() -> f(K), link_of(K)), Z.cards)
+"`force!` of the split year: the same call on every card"
+function force_split!(Z::Years, c; check=0, cost=nothing, whole=true, more...)
+    A = lead(Z); y = Z.years[1]; step = A.step; copies = [K.L === A ? A.shares : deepcopy(A.shares) for K in Z.cards]
+    sec = in_step(Z) do K
+        L = K.L; L.step = step; L.shares = copies[findfirst(x -> x === K, Z.cards)]; t1 = @elapsed force!(L, c; whole, more...); side = nothing; t2 = @elapsed check == 0 || (side = side_check!(L, cost; rounds=check)); (t1, t2, side)
+    end
+    parked!(y, A); y.side = sec[1][3]; y.seconds = sec[1][1:2]; return A.force
+end
 "the most bytes taken from a card at this moment"
 taken(Z::Years) = maximum(on_cards(K -> K.free - CUDA.free_memory(), Z.cards))
 """
 The force at the capacities c: `force!` for every year from its own last centre, then their mean, always summed in the order of the list; on a card the year that is there comes first, which saves a copy. check: rounds of a side check of every year right after its force (0: none), cost: `side_check!`. The lead has the mean force and the new capacities.
 """
 function force!(Z::Years, c; check=0, cost=nothing, whole=true, more...)
+    is_split(Z) && return force_split!(Z, c; check, cost, whole, more...)
     A = lead(Z); old = copy(A.kap); step = A.step; first_seed = Z.years[1].seed; Y = length(Z.years)
     on_cards(Z.cards) do K
         L = K.L; i = findfirst(y -> y.number == K.on, K.years)
@@ -110,6 +133,6 @@ end
 function together_checked(Z::Years); C = [y.side for y in Z.years]; Y = length(C); Y == 1 && return C[1]; return (; b=sum(c.b for c in C) ./ Y, se=sqrt.(sum(c.se .^ 2 for c in C)) ./ Y, ok=sum(c.ok for c in C), (haskey(C[1], :ran) ? (; ran=any(c.ran for c in C), base=sum(c.base for c in C) ./ Y) : (;))...); end
 "What the chain needs to go on bit by bit, in two parts: `state` of the lead, and per year centre, rounds done, open (one year: none). With several years its centre is that of the first, cx and cu (for the reader alone) too, not the dispatch of the rounds"
 function state(Z::Years)
-    A = lead(Z); length(Z.years) == 1 && return state(A), NamedTuple[]; P = A.R.S.P; S = [(; x=to_cpu(P, y.centre.x), u=limits_back(P, y.centre.u), p=limits_back(P, y.centre.p), y.round, y.open) for y in Z.years]
+    A = lead(Z); is_split(Z) && return in_step(K -> state(K.L), Z)[1], NamedTuple[]; length(Z.years) == 1 && return state(A), NamedTuple[]; P = A.R.S.P; S = [(; x=to_cpu(P, y.centre.x), u=limits_back(P, y.centre.u), p=limits_back(P, y.centre.p), y.round, y.open) for y in Z.years]
     return (; cx=S[1].x, cu=S[1].u, A.kap, v=copy(A.v), sig=copy(A.W.D), A.force, S[1].x, S[1].u, S[1].p, A.step, S[1].round, S[1].open), S
 end

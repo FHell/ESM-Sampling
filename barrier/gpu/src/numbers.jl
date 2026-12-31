@@ -8,19 +8,20 @@ const SCORE, NOISE, SHIFT, WALL, WALLZ, THIN, TEST, TRIAL, FIRST = UInt32.(1:9) 
     end
     return c
 end
-struct Keys; key::NTuple{2,UInt32}; round::UInt32; end
-Keys(seed::Integer, round::Integer) = (s = seed % UInt64; Keys((s % UInt32, (s >> 32) % UInt32), UInt32(round)))
+struct Keys; key::NTuple{2,UInt32}; round::UInt32; from::Int; end      # from: steps of the year before step 1 of the arrays (split.jl)
+Keys(key::NTuple{2,UInt32}, round::UInt32) = Keys(key, round, 0)
+Keys(seed::Integer, round::Integer, from::Integer=0) = (s = seed % UInt64; Keys((s % UInt32, (s >> 32) % UInt32), UInt32(round), Int(from)))
 @inline counter(K::Keys, stream, i, t, try_=0) = (i % UInt32, t % UInt32, K.round, stream << 24 | try_ % UInt32)
 @inline unit(a::UInt32, b::UInt32) = (Float64((UInt64(a) << 32 | b) >> 12) + 0.5) * 2.0^-52      # in (0, 1), ends excluded
 @inline uniform(K::Keys, stream, i, t, try_=0) = (c = philox(counter(K, stream, i, t, try_), K.key); unit(c[1], c[2]))
 @inline normal(K::Keys, stream, i, t) = (c = philox(counter(K, stream, i, t), K.key); sqrt(-2log(unit(c[1], c[2]))) * cospi(2unit(c[3], c[4])))
 
-@inline score(K::Keys, a, t) = normal(K, SCORE, a, t)                          # limit a of the grid and of the levels
-@inline first_score(K::Keys, a, t) = normal(K, FIRST, a, t)                    # before the first round after a centre
-@inline noise(K::Keys, a, t) = normal(K, NOISE, a, t)                          # the same and the walls
+@inline score(K::Keys, a, t) = normal(K, SCORE, a, t + K.from)                          # limit a of the grid and of the levels
+@inline first_score(K::Keys, a, t) = normal(K, FIRST, a, t + K.from)                    # before the first round after a centre
+@inline noise(K::Keys, a, t) = normal(K, NOISE, a, t + K.from)                          # the same and the walls
 @inline shift_number(K::Keys, q, n) = uniform(K, SHIFT, q, 0, n)               # uniform, try n
-@inline wall_exp(K::Keys, q, t) = -log(uniform(K, WALL, q, t))
-@inline wall_normal(K::Keys, q, t) = normal(K, WALLZ, q, t)
+@inline wall_exp(K::Keys, q, t) = -log(uniform(K, WALL, q, t + K.from))
+@inline wall_normal(K::Keys, q, t) = normal(K, WALLZ, q, t + K.from)
 @inline thin_start(K::Keys, q, T) = min(unsafe_trunc(Int, uniform(K, THIN, q, 0) * T), T - 1)
 test_exp(K::Keys) = -log(uniform(K, TEST, 0, 0))
 const Given = NamedTuple                                   # score (limit, step), noise (limit or wall, step), shift (store, try), wexp and wnormal (store, step), start (store), test

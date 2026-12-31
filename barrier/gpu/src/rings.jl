@@ -19,7 +19,7 @@ addresses(A::CuArray{F}, places) where F = CuArray([reinterpret(Ptr{F}, pointer(
 "Factors in precision F (before `factor!`: the couplings K in E, the row sums g in F), H1, E1, F1 of the single rows, V, X: work, in the precision of the vectors; what a solve by cuBLAS needs (lists of addresses), per round. The difference form (diff; below) has B in E, A_g in F, `left`, and the work P, Q"
 struct Ring{F,G,L}
     b::Int; nb::Int; n1::Int; T::Int; H::CuArray{F,4}; E::CuArray{F,4}; F::CuArray{F,4}; H1::CuMatrix{G}; E1::CuMatrix{G}; F1::CuMatrix{G}; V::CuMatrix{G}; X::CuMatrix{G}; left::CuMatrix{Bool}; P::CuMatrix{G}; Q::CuMatrix{G}
-    gone::Vector{CuMatrix{Int32}}; keep::Vector{CuMatrix{Int32}}; order::NamedTuple; lists::L; bad::Base.RefValue{Int}
+    gone::Vector{CuMatrix{Int32}}; keep::Vector{CuMatrix{Int32}}; order::NamedTuple; lists::L; bad::Base.RefValue{Int}; knot::Union{Nothing,Knot}      # knot: of a split year the ring that is left; then T are the columns, one more than the steps, and `order` keeps the first and the last
 end
 "take: memory of V, X, P, Q, which hold nothing between the solves. E and F stand in one piece of memory, one after the other: `lent`"
 function Ring{F,N}(b, nb, n1, T, order, take; library, diff=false) where {F,N}
@@ -28,8 +28,11 @@ function Ring{F,N}(b, nb, n1, T, order, take; library, diff=false) where {F,N}
         down=[(e = [(q[1], q[2]) for q in eachcol(K) if q[2] > 0]; f = [(q[1], q[3]) for q in eachcol(K) if q[3] > 0]; two(M, l) = (; n=nb * length(l), M=at(M, m, last.(l)), x=at(V, v, last.(l)), y=at(V, v, first.(l))); (; E=two(E, e), F=two(G, f))) for K in order.keep],
         up=[(; n=nb * size(g, 2), H=at(H, m, g[1, :]), F=at(G, m, g[1, :]), E=at(E, m, g[1, :]), v=at(V, v, g[1, :]), l=at(X, v, g[2, :]), r=at(X, v, g[3, :]), y=at(X, v, g[1, :])) for g in order.gone],
         rest=(; n=nb, H=at(H, m, [order.rest]), v=at(V, v, [order.rest]), y=at(X, v, [order.rest]))))
-    return Ring{F,N,typeof(lists)}(b, nb, n1, T, H, E, G, v_(n1, T), v_(n1, T), v_(n1, T), V, X, CUDA.zeros(Bool, d_, T), take(N, d_, T), take(N, d_, T), [CuArray(Int32.(g)) for g in order.gone], [CuArray(Int32.(k)) for k in order.keep], order, lists, Ref(0))
+    return Ring{F,N,typeof(lists)}(b, nb, n1, T, H, E, G, v_(n1, T), v_(n1, T), v_(n1, T), V, X, CUDA.zeros(Bool, d_, T), take(N, d_, T), take(N, d_, T), [CuArray(Int32.(g)) for g in order.gone], [CuArray(Int32.(k)) for k in order.keep], order, lists, Ref(0), left_over(get(order, :link, nothing), F, N, b, nb, n1; library, diff))
 end
+
+left_over(::Nothing, a...; more...) = nothing
+left_over(K::Link, ::Type{F}, ::Type{N}, b, nb, n1; more...) where {F,N} = Knot(K, Ring{F,N}(b, nb, n1, K.team.n, ring_rounds(K.team.n), (X, d...) -> CUDA.zeros(X, d...); more...), nothing, nothing, nothing)
 
 # ---- factorisation, in place if the chain has the same precision: a step that goes leaves its K and g to its factors, one that stays has them until its turn
 "GB of a chain with such numbers, without what it takes from others"
@@ -37,12 +40,12 @@ ring_gb(F, N, b, nb, n1, T) = (3sizeof(F) * b^2 * nb + 3sizeof(N) * n1 + b * nb 
 "the memory of E and F of a single chain as matrices (r, r, step) in double, for use before `factor!`"
 lent(R::Ring{Float32}) = (r = R.b; A = CUDA.unsafe_wrap(CuArray, reinterpret(CuPtr{Float64}, pointer(R.E)), (r, r, R.T)); A)
 "Work of the factorisation, in its precision F: couplings K and row sums g (the arrays E and F of the chain, if that has the same precision), matrices S (b, b) and right-hand sides W (b, 3b; difference form: 4b) for as many eliminated blocks at a time as fit into `room` (and into one launch: 65535), the scales; lists of addresses per round and piece"
-struct RingWork{F}; K::CuArray{F,4}; g::CuArray{F,4}; S::CuArray{F,3}; W::CuArray{F,3}; s::CuMatrix{F}; info::CuVector{Int32}; jobs::Vector{Any}; end
+struct RingWork{F}; K::CuArray{F,4}; g::CuArray{F,4}; S::CuArray{F,3}; W::CuArray{F,3}; s::CuMatrix{F}; info::CuVector{Int32}; jobs::Vector{Any}; room::Any; end
 function RingWork(R::Ring, room, K::CuArray{F,4}=R.E, g::CuArray{F,4}=R.F) where F
     b, nb = R.b, R.nb; y = isempty(R.left) ? 3 : 4; steps = clamp(8length(room) ÷ (sizeof(F) * (1 + y) * b * b * nb) - 1, 1, min(65535 ÷ nb, maximum(x -> size(x, 2), R.order.gone))); most = nb * steps; q = Taker(room, 0); S = q(F, b, b, most); W = q(F, b, y * b, most); m(k, p) = b * b * ((k - 1) + nb * (p - 1)); at(M, ps) = addresses(M, [m(k, p) for p in ps for k in 1:nb])
     jobs = [[(q = G[:, J]; c = nb * length(J); (; c, list=CuArray(Int32.(q)), S=addresses(S, b * b .* (0:c-1)), W=addresses(W, y * b * b .* (0:c-1)), F=addresses(W, y * b * b .* (0:c-1) .+ b * b), E=addresses(W, y * b * b .* (0:c-1) .+ 2b * b), gp=at(g, q[1, :]), gl=at(g, q[2, :]), gr=at(g, q[3, :]), Kp=at(K, q[1, :]), Kl=at(K, q[2, :])))
              for J in chunks(size(G, 2), steps)] for G in R.order.gone]
-    return RingWork{F}(K, g, S, W, CUDA.zeros(F, b, most), CUDA.zeros(Int32, most), jobs)
+    return RingWork{F}(K, g, S, W, CUDA.zeros(F, b, most), CUDA.zeros(Int32, most), jobs, room)
 end
 "S = H scaled to unit diagonal, W = (1, K_l', K_p), difference form also g_p, times the scales s, for the blocks of the list"
 function ring_start!(S::CuDeviceArray{T}, W, s, K, g, left, list, more) where T
@@ -66,7 +69,7 @@ function cholesky_!(w::RingWork{F}, j, b) where F
 end
 "the factors of R; returns the number of pieces in which a block needed more on its diagonal"
 function factor!(R::Ring, w::RingWork{F}, K1, g1) where F
-    (; K, g) = w; b = R.b; n = size(w.W, 2); least = F === Float64 ? 1e-14 : 1e-6; R.bad[] = 0
+    (; K, g) = w; b = R.b; n = size(w.W, 2); R.knot === nothing || (view(g, :, :, :, R.T) .= 0; R.n1 > 0 && (view(g1, :, R.T) .= 0)); least = F === Float64 ? 1e-14 : 1e-6; R.bad[] = 0
     for (q, jobs) in enumerate(w.jobs)
         for j in jobs
             more = 0.0; while true
@@ -77,8 +80,14 @@ function factor!(R::Ring, w::RingWork{F}, K1, g1) where F
         end
         R.n1 > 0 && (n_ = size(R.gone[q], 2); @cuda threads=NL blocks=(cld(R.n1, NL), n_) single_gone!(R.H1, R.E1, R.F1, K1, g1, R.gone[q]); @cuda threads=NL blocks=(cld(R.n1, NL), size(R.keep[q], 2)) single_keep!(g1, K1, R.keep[q]))
     end
+    R.knot === nothing || return factor_knot!(R, w, K1, g1)
     rest = R.order.rest; G = Float64.(Array(g[:, :, :, rest])); V = zeros(eltype(R.H), size(G)); for k in 1:R.nb; Z = view(G, :, :, k); d = diag(Z); Z .= [d[max(i, j) == j ? i : j] < d[max(i, j)] ? Z[max(i, j), min(i, j)] : Z[min(i, j), max(i, j)] for i in 1:b, j in 1:b]; s = Diagonal(1 ./ sqrt.(d)); V[:, :, k] .= s * inv(cholesky(Symmetric(s * Z * s))) * s; end
     view(R.H, :, :, :, rest) .= CuArray(V); R.n1 > 0 && (view(R.H1, :, rest) .= 1 ./ view(g1, :, rest)); return R
+end
+"the ring that is left of a split year, from what all cards have found; `room` of w is free again"
+function factor_knot!(R::Ring, w::RingWork{F}, K1, g1) where F
+    N = R.knot; if N.work === nothing; n = N.link.team.n; N.work = RingWork(N.ring, w.room, CUDA.zeros(F, R.b, R.b, R.nb, n), CUDA.zeros(F, R.b, R.b, R.nb, n)); N.K1, N.g1 = CUDA.zeros(eltype(K1), R.n1, n), CUDA.zeros(eltype(g1), R.n1, n); end
+    tie!(N, N.work.K, N.work.g, w.K, w.g); R.n1 > 0 && tie!(N, N.K1, N.g1, K1, g1); factor!(N.ring, N.work, N.K1, N.g1); R.bad[] += N.ring.bad[]; return R
 end
 function single_gone!(H, E, F, K, g, list)                 # K_p and g_p, not needed any more, then hold what p gives the row sums of r and of l
     i = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; q = Int(blockIdx().y)
@@ -155,7 +164,7 @@ function solve!(R::Ring{F,N}) where {F,N}
     if R.lists === nothing
         n = b * R.nb + R.n1; A = (; b, R.nb, R.n1, R.H, R.E, R.F, R.H1, R.E1, R.F1)
         if !isempty(R.left)
-            l = group(n, b); t = teams(l); G = cld(n, l); for (g, k) in zip(R.gone, R.keep); @cuda threads=l*t blocks=(size(g, 2), G) shmem=8l*(1+2t) diff_down!(R.V, R.P, R.Q, R.left, A, g, l, Val(t)); @cuda threads=NL blocks=(cld(n, NL), size(k, 2)) diff_keep!(R.V, R.P, R.Q, k); end; @cuda threads=l blocks=G shmem=8l ring_rest!(R.V, A, rest, l)
+            R.knot === nothing || (view(R.V, :, R.T) .= 0); l = group(n, b); t = teams(l); G = cld(n, l); for (g, k) in zip(R.gone, R.keep); @cuda threads=l*t blocks=(size(g, 2), G) shmem=8l*(1+2t) diff_down!(R.V, R.P, R.Q, R.left, A, g, l, Val(t)); @cuda threads=NL blocks=(cld(n, NL), size(k, 2)) diff_keep!(R.V, R.P, R.Q, k); end; R.knot === nothing ? (@cuda threads=l blocks=G shmem=8l ring_rest!(R.V, A, rest, l)) : close!(R.knot, R.V)
             for g in Iterators.reverse(R.gone); @cuda threads=l*t blocks=(size(g, 2), G) shmem=8l*(3+t) diff_up!(R.V, R.left, A, g, l, Val(t)); end; return R.V
         end
         for k in R.keep; @cuda threads=n blocks=size(k, 2) shmem=16n ring_down!(R.V, A, k); end; @cuda threads=n shmem=8n ring_rest!(R.V, A, rest, n)

@@ -26,7 +26,7 @@ end
 function window_limits!(g, lam, J, steps); x = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s = Int(blockIdx().y); n = size(g, 1); w = size(g, 4); x <= n * n || return; j = (x - 1) ÷ n + 1; i = x - (j - 1) * n; @inbounds begin; (s == 1 || s == w) || (g[i, j, 1, s] = 0.0); i == j && (g[i, j, 1, s] += lam[J[i], steps[s+1]]); end; return; end
 "the blocks for the round's energies, or none; after the blocks' energies, before the factors of the steps are given up. notes: window (the blocks in use), window_seen (what was found), window_kept (all that were ever made)"
 function window!(S::Solver)
-    o = S.P.opts.window; S.notes[:window] = Window[]; S.notes[:shorts] = nothing; o === nothing && return S; h = o.hours; shorts!(S, get(o, :given, nothing)); found, next_ = window_choice(Array(S.own2), o.stores, h, o.least, o.most); S.notes[:window_seen] = (; firsts=[z.first for z in found], rises=[z.rise for z in found], next=next_)
+    o = S.P.opts.window; S.notes[:window] = Window[]; S.notes[:shorts] = nothing; o === nothing && return S; S.P.host.link === nothing || return window_split!(S, S.P.host.link); h = o.hours; shorts!(S, get(o, :given, nothing)); found, next_ = window_choice(Array(S.own2), o.stores, h, o.least, o.most); S.notes[:window_seen] = (; firsts=[z.first for z in found], rises=[z.rise for z in found], next=next_)
     kept_ = get!(() -> Window[], S.notes, :window_kept); for (i, z) in enumerate(found); i > length(kept_) && push!(kept_, Window(S, o.stores, h)); window_factor!(S, kept_[i], z); push!(S.notes[:window], kept_[i]); end; return S
 end
 function window_factor!(S::Solver, B::Window, z)
@@ -39,8 +39,43 @@ end
 function window_take!(V, b, J, a); i = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s = Int(blockIdx().y); @inbounds i <= size(V, 1) && (V[i, s] = b[J[i], mod1(a + s - 1, size(b, 2))]); return; end
 function window_give!(y, V, J, a); i = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s = Int(blockIdx().y); @inbounds i <= size(V, 1) && (y[J[i], mod1(a + s - 1, size(y, 2))] += V[i, s]); return; end
 "y <- y + the windows' answers to b"
-window_answer!(S::Solver, y, b) = (for B in get(S.notes, :window, ()); window_answer!(B, y, b); end; B = get(S.notes, :shorts, nothing); B === nothing || window_answer!(B, y, b); nothing)
+window_answer!(S::Solver, y, b) = (for B in get(S.notes, :window, ()); window_answer!(B, y, b); end; isempty(get(S.notes, :linked, ())) || linked_answers!(S, S.P.host.link, y, b); B = get(S.notes, :shorts, nothing); B === nothing || window_answer!(B, y, b); nothing)
 function window_answer!(B::Window, y, b); R = B.ring; g = (grid(R.b), R.T); @cuda threads=NL blocks=g window_take!(R.V, b, B.stores, B.first[]); @cuda threads=NL blocks=g window_give!(y, solve!(R), B.stores, B.first[]); return; end
+
+# ---- in a split year. A window belongs to one card: the one with most of its steps, unless that has its share of the windows already. If all its steps, and the one before, are there, it is a window as above; else it is `Linked`: the cards with steps of it send what the set-up and every answer need through main memory
+"a window of which steps or the block are elsewhere. B: the block, on the card that has it; own: the window's steps on this card, as places in it, `at`: the first of them in the stretch; rhs, answer: main memory of all cards (store, step); V: work on the card for this card's part"
+struct Linked; B::Any; own::UnitRange{Int}; at::Int; stores::CuVector{Int32}; rhs::Matrix{Float64}; answer::Matrix{Float64}; V::CuMatrix{Float64}; end
+"places 1:n of a window from step `first` of the year on that lie in the stretch, and the step of the stretch at the first"
+function part_of_window(K::Link, first_, n); r = steps_in(K.team, K.k); s = [i for i in 1:n if mod1(first_ + i - 1, K.team.T) in r]; isempty(s) && return 1:0, 0; s == s[1]:s[end] || error("a window that is longer than what lies between two stretches"); return s[1]:s[end], mod1(first_ + s[1] - 1, K.team.T) - first(r) + 1; end
+"which card has each window of the list: (first step, ...) -> card"
+function owners(t::Team, found, h)
+    most = cld(length(found), t.n); has = zeros(Int, t.n); return [(n = [length(part_of_window(Link(t, k), z.first, h)[1]) for k in 1:t.n]; k = argmax([(has[k] < most, n[k], -k) for k in 1:t.n]); has[k] += 1; k) for z in found]
+end
+function window_split!(S::Solver, K::Link)
+    P = S.P; o = P.opts.window; get(o, :given, nothing) === nothing || error("a split year: no list of short windows"); h = o.hours; S.notes[:linked] = Linked[]; E = whole(P, S.own2); found, next_ = told(P, E === nothing ? nothing : window_choice(E, o.stores, h, o.least, o.most)); S.notes[:window_seen] = (; firsts=[z.first for z in found], rises=[z.rise for z in found], next=next_)
+    kept_ = get!(() -> Window[], S.notes, :window_kept); mine = 0; for (z, k) in zip(found, owners(K.team, found, h))
+        B = nothing; if k == K.k; mine += 1; mine > length(kept_) && push!(kept_, Window(S, o.stores, h)); B = kept_[mine]; end; here = [length(part_of_window(Link(K.team, j), z.first - 1, h + 1)[1]) for j in 1:K.team.n]
+        if here[k] == h + 1; B === nothing || (window_factor!(S, B, merge(z, (; first=z.first - P.dims.from))); push!(S.notes[:window], B)); else; push!(S.notes[:linked], linked!(S, K, B, z)); end
+    end; return S
+end
+"the block of such a window: every card makes the energies of its steps, the one with the block takes them from main memory"
+function linked!(S::Solver, K::Link, B, z)
+    h = S.P.opts.window.hours; n = length(z.stores); Js = CuArray(Int32.(z.stores)); mine = B !== nothing; (; V_, own_, lam_, rhs, answer) = of_one(K, mine ? get!(() -> (; V_=zeros(n, n, h + 1), own_=zeros(n, h + 1), lam_=zeros(n, h + 1), rhs=zeros(n, h), answer=zeros(n, h)), get!(() -> Dict{Any,Any}(), S.notes, :linked_memory), B) : nothing)
+    r, at = part_of_window(K, z.first - 1, h + 1); for J in pieces(S, length(r), answer_size(S, n) + n^2)
+        t = collect(at - 1 .+ J); q = Taker(S.mk.room, 0); V = q(Float64, n, n, length(t)); U = answers!(S, t, n, (; who=Js, first=CUDA.zeros(Int32, length(t))), nothing; q); for s in eachindex(t); X = view(U, :, :, s); mul!(view(V, :, :, s), X, X'); end; copyto!(V_, n^2 * (r[J[1]] - 1) + 1, V, 1, length(V)); end
+    isempty(r) || (I = at:at+length(r)-1; own_[:, r] .= Array(S.own[Js, I]); lam_[:, r] .= Array(S.lam[Js, I])); meet!(K)
+    if mine
+        copyto!(B.stores, Int32.(z.stores)); B.first[] = z.first; w = B.work; o, l = CuArray(own_), CuArray(lam_); all_, st = CuArray(Int32.(1:n)), CuArray(Int32.(1:h+1)); for J in pieces(S, h + 1, n^2); V = Taker(S.mk.room, 0)(Float64, n, n, length(J)); copyto!(V, 1, V_, n^2 * (J[1] - 1) + 1, length(V)); @cuda threads=NL blocks=(grid(n^2), length(J)) window_couplings!(w.K, w.g, V, o, all_, st, J[1] - 1); CUDA.synchronize(); end
+        @cuda threads=NL blocks=(grid(n^2), h) window_limits!(w.g, l, all_, st); factor!(B.ring, B.work, S.mk.K1, S.mk.g1)
+    end
+    r, at = part_of_window(K, z.first, h); return Linked(B, r, at, Js, rhs, answer, CuArray{Float64}(undef, n, length(r)))
+end
+"y <- y + the answers of these windows to b: right sides to main memory, the blocks, their answers back"
+function linked_answers!(S::Solver, K::Link, y, b)
+    L = S.notes[:linked]::Vector{Linked}; for Q in L; isempty(Q.own) && continue; n = size(Q.V, 1); @cuda threads=NL blocks=(grid(n), length(Q.own)) window_take!(Q.V, b, Q.stores, Q.at); copyto!(Q.rhs, n * (Q.own[1] - 1) + 1, Q.V, 1, length(Q.V)); end; meet!(K)
+    for Q in L; Q.B === nothing && continue; R = Q.B.ring; copyto!(R.V, Q.rhs); copyto!(Q.answer, solve!(R)); end; meet!(K)
+    for Q in L; isempty(Q.own) && continue; n = size(Q.V, 1); copyto!(Q.V, 1, Q.answer, n * (Q.own[1] - 1) + 1, length(Q.V)); @cuda threads=NL blocks=(grid(n), length(Q.own)) window_give!(y, Q.V, Q.stores, Q.at); end; return
+end
 
 # Many short windows of few stores each, given as a list of (; steps, stores) (theory/36 par. 36.13): one chain with a block per window, all windows made as large as the largest (rows without a store: 1; steps past a window's end: 1, tied to nothing), so that all go together in one solve.
 struct Shorts{R,W}; ring::R; work::W; who::CuVector{Int32}; first::CuVector{Int32}; long::CuVector{Int32}; at::NamedTuple; list::Any; end

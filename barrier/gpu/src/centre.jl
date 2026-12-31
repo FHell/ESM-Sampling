@@ -13,14 +13,16 @@ mutable struct Centre
 end
 "d: the fixed data (scripts/centre_host.jl); x, s: a start in the CPU's order, s its distances (nothing: made from x), p: prices (nothing: 0). zone, lists: the present choice"
 function Centre(S::Solver, d; x, s=nothing, p=nothing, g=nothing, tol=1e-2, rel=5e-2, lag=2, most=1000, own=64, above=30, lists=nothing, zone=S.P.host.zone, correctors=0, longer=0.3, warm=true, cap=16, nodes=nothing)
-    P = S.P; (; T, nx, mx, ns, ml) = P.dims; m = mx + 2ns; a0 = limits_here(P, d.a0); here(v) = CuArray(limits_here(P, v)); z_(n...) = CUDA.zeros(Float64, n...); a0_ = (; a0=CuArray(a0[1:mx, :]), lo=CuArray(a0[mx+1:mx+ns, 1]), up=CuArray(a0[mx+ns+1:m, 1]))
-    C = Centre(S, a0_, CuArray(to_here(P, x)), z_(m, T), z_(m, T), z_(m, T), CUDA.ones(Float64, m, T), z_(ml, T), z_(m, T), z_(m, T), z_(nx + ns, T), z_(8, T), zeros(8, T), tol, rel, lag, most, (; own=min(own, ns), most=cap, least=0.002, few=16, above, d.base, warm, nodes), false, NamedTuple[], something(lists, d.lists), copy(zone), Int[], 0, 0, 0.0, 0, 0, S.time, correctors, longer, 0, correctors > 0 ? z_(m, T) : z_(0, 0), true, NaN)
+    P = S.P; (; T, Th, Ta, nx, mx, ns, ml) = P.dims; m = mx + 2ns; P.host.link === nothing || own == 0 && above == typemax(Int) || error("a split year: no choice of blocks on the way"); a0 = limits_here(P, d.a0); here(v) = CuArray(limits_here(P, v)); z_(n...) = CUDA.zeros(Float64, n...); a0_ = (; a0=CuArray(a0[1:mx, :]), lo=CuArray(a0[mx+1:mx+ns, 1]), up=CuArray(a0[mx+ns+1:m, 1]))
+    C = Centre(S, a0_, CuArray(to_here(P, x)), z_(m, T), z_(m, T), z_(m, T), CUDA.ones(Float64, m, T), z_(ml, T), z_(m, T), z_(m, T), z_(nx + ns, Th), z_(8, T), zeros(8, Ta), tol, rel, lag, most, (; own=min(own, ns), most=cap, least=0.002, few=16, above, d.base, warm, nodes), false, NamedTuple[], something(lists, d.lists), copy(zone), Int[], 0, 0, 0.0, 0, 0, S.time, correctors, longer, 0, correctors > 0 ? z_(m, T) : z_(0, 0), true, NaN)
     distances!(C); s === nothing ? (C.s .= C.u) : (C.s .= here(s)); p === nothing || (C.p .= here(p)); g === nothing || (C.g .= here(g)); return C
 end
 "GB on the card that a search takes beside its solver; passing: one array of the limits on its way there (the vectors for the slow directions stay on the card only where there is room for them: `keeper`)"
 function needs_centre(P::Problem; correctors=4); (; T, nx, mx, ns, ml) = P.dims; g(n) = 8n * T / 1e9; m = mx + 2ns; return (; state=g(nx + ns + 5m), weights_of_a_step=g(ml), changes=g(2m + nx + ns), kept=correctors > 0 ? g(m) : 0.0, distances_at_0=g(mx), passing=g(m)); end
 "sums or largest values over the steps, made on the CPU"
-parts!(C::Centre) = copyto!(C.host, C.part)
+parts!(C::Centre) = steps_on_host!(C.S.P, C.host, C.part)
+"limits of the year"
+limits_of(C::Centre) = size(C.s, 1) * C.S.P.dims.Ta
 highest(C::Centre, i) = maximum(@view C.host[i, :]); summed(C::Centre, i) = sum(@view C.host[i, :])
 
 # ---- one number per limit
@@ -53,7 +55,7 @@ function gain_kernel!(part, x, q, G, nx, mx, ns)
     @inbounds begin; @mine a mx + 2ns NL begin; r = abs((along(G, x, nx, mx, ns, a, t, t2) + (q.u[a, t] - q.s[a, t])) / q.s[a, t]); y = q.g[a, t] * r^2; d += y; w += y / (1 + r); end; w = lane_sum(w, buf); d = lane_sum(d, buf); l == 1 && (part[1, t] = w; part[2, t] = d); end; return
 end
 "the square of (first sum) / root(second sum): to this, times a share, the error of a solve may add up"
-function gain!(C::Centre, q, x); P = C.S.P; (; T, nx, mx, ns) = P.dims; @cuda threads=NL blocks=T shmem=8NL gain_kernel!(C.part, x, q, P.G, nx, mx, ns); parts!(C); w, d = summed(C, 1), summed(C, 2); isfinite(d) || error(LOST); C.gain = w; return d == 0 ? 0.0 : w^2 / d; end
+function gain!(C::Centre, q, x); P = C.S.P; (; T, nx, mx, ns) = P.dims; next_level!(P, x, nx); @cuda threads=NL blocks=T shmem=8NL gain_kernel!(C.part, x, q, P.G, nx, mx, ns); parts!(C); w, d = summed(C, 1), summed(C, 2); isfinite(d) || error(LOST); C.gain = w; return d == 0 ? 0.0 : w^2 / d; end
 const EVERY = 5      # iterations between two looks at `gain!`
 const LOST = "the solve lost its numbers"
 "e = pull - h A f of the steps o + 1, ...; `residual_kernel!` makes R of it"
@@ -62,7 +64,7 @@ function pull_kernel!(e, f, h, q, kind, G, nx, ns, mx, o)
 end
 "R = A'e - cost beta c - A'h A f from f itself"
 function left!(C::Centre, q, kind)
-    S = C.S; P = S.P; (; T, nx, ns, mx) = P.dims; (; R, up, f, e) = S.v; for J in chunks(T, size(e, 2)); n = length(J); o = J[1] - 1; @cuda threads=NL blocks=(grid(size(e, 1)), n) pull_kernel!(e, f, C.h, q, kind, P.G, nx, ns, mx, o); @cuda threads=NL blocks=(grid(nx + ns), n) residual_kernel!(R, up, e, P.V.bc, cost(kind), P.G, nx, ns, mx, o); end; @cuda threads=NL blocks=T residual_ends!(R, up, nx); return
+    S = C.S; P = S.P; (; T, nx, ns, mx) = P.dims; (; R, up, f, e) = S.v; next_level!(P, f, nx); for J in chunks(T, size(e, 2)); n = length(J); o = J[1] - 1; @cuda threads=NL blocks=(grid(size(e, 1)), n) pull_kernel!(e, f, C.h, q, kind, P.G, nx, ns, mx, o); @cuda threads=NL blocks=(grid(nx + ns), n) residual_kernel!(R, up, e, P.V.bc, cost(kind), P.G, nx, ns, mx, o); end; last_step!(P, up); @cuda threads=NL blocks=T residual_ends!(R, up, nx); return
 end
 """
 y with A'h A y = b, from 0, in S.v.f; b by `pull`. The coarse guess, then `descend!` until the last `lag` iterations gained less than max(tol^2, rel^2 times all), as `solve` of volumetric.jl. Then the residual from y itself and one step more along its answer: that shows what the solver believed of itself wrongly, and a solve that is
@@ -92,7 +94,7 @@ function distances_kernel!(part, u, x, s, p, g, a0, G, nx, mx, ns)
 end
 "the same as numbers: low, off, miss, mean product, top"
 function distances!(C::Centre)
-    P = C.S.P; (; T, nx, mx, ns) = P.dims; @cuda threads=NL blocks=T shmem=8NL distances_kernel!(C.part, C.u, C.x, C.s, C.p, C.g, C.a0, P.G, nx, mx, ns); parts!(C); return (; low=-highest(C, 1), off=highest(C, 2), miss=highest(C, 3), mean=summed(C, 4) / length(C.s), top=highest(C, 5))
+    P = C.S.P; (; T, nx, mx, ns) = P.dims; next_level!(P, C.x, nx); @cuda threads=NL blocks=T shmem=8NL distances_kernel!(C.part, C.u, C.x, C.s, C.p, C.g, C.a0, P.G, nx, mx, ns); parts!(C); return (; low=-highest(C, 1), off=highest(C, 2), miss=highest(C, 3), mean=summed(C, 4) / limits_of(C), top=highest(C, 5))
 end
 "ds <- A f + u - s; part: the largest -ds / s and -dp / p"
 function change_kernel!(part, ds, f, q, kind, G, nx, mx, ns)
@@ -112,7 +114,7 @@ function move_limits!(s, p, ds, q, kind, ap, ad)
 end
 "A direction with the present set-up: the change of x in S.v.f, that of s in ds; returns the largest -ds / s and -dp / p"
 function direction!(C::Centre, ds, q, kind; warm=C.pick.warm && ds !== C.d1, even=0.0)
-    part(() -> answer!(C, q, kind; warm, even), C.S, "solves"); P = C.S.P; (; T, nx, mx, ns) = P.dims; C.pick.above < C.its[end] && isempty(C.chosen) && (C.due = true); @cuda threads=NL blocks=T shmem=8NL change_kernel!(C.part, ds, C.S.v.f, q, kind, P.G, nx, mx, ns); parts!(C); return highest(C, 1), highest(C, 2)
+    part(() -> answer!(C, q, kind; warm, even), C.S, "solves"); P = C.S.P; (; T, nx, mx, ns) = P.dims; next_level!(P, C.S.v.f, nx); C.pick.above < C.its[end] && isempty(C.chosen) && (C.due = true); @cuda threads=NL blocks=T shmem=8NL change_kernel!(C.part, ds, C.S.v.f, q, kind, P.G, nx, mx, ns); parts!(C); return highest(C, 1), highest(C, 2)
 end
 lengths(r, f=0.95) = min.(1.0, f ./ max.(1e-9, r))
 function move!(C::Centre, dx, ds, q, kind, ap, ad)
@@ -121,7 +123,7 @@ end
 function weight_kernel!(h, s, p); a = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; t = Int(blockIdx().y); @inbounds a <= size(s, 1) && (h[a, t] = p[a, t] / s[a, t]); return; end
 "The set-up with the weights h; before it the choice of blocks if one is due. Where many steps fail the test of the half solves they would be made twice: once a fifth of them has, full answers at once, until the next pass (at 256 nodes, 2 920 steps: a fifteenth at most)"
 function matrix!(C::Centre)
-    C.due && choose!(C); C.matrices += 1; part(() -> setup!(C.S, C.h; half=C.half ? C.S.P.opts.half : false), C.S, "set-ups"); (; T, r) = C.S.P.dims; worth_half(T, r) && C.S.notes[:coarse][3] > T ÷ 5 && (C.half = false); C.capped = max(C.capped, C.S.notes[:capped].limits); return C
+    C.due && choose!(C); C.matrices += 1; part(() -> setup!(C.S, C.h; half=C.half ? C.S.P.opts.half : false), C.S, "set-ups"); (; Ta, r) = C.S.P.dims; worth_half(Ta, r) && agreed(+, C.S.P, C.S.notes[:coarse][3]) > Ta ÷ 5 && (C.half = false); C.capped = max(C.capped, C.S.notes[:capped].limits); return C
 end
 prices!(C::Centre) = ((; T, mx, ns) = C.S.P.dims; @cuda threads=NL blocks=(grid(mx + 2ns), T) weight_kernel!(C.h, C.s, C.p); matrix!(C))
 "The largest |beta c - A'p| / (|beta c| + |A|'p) over the coordinates; D (in S.v.z): the second sum alone"
@@ -135,7 +137,7 @@ end
 function ends_kernel!(R, D, up, un, nx); @at_level(size(up, 1)); t0 = before(t, size(up, 2)); @inbounds begin; R[nx+q, t] -= up[q, t0]; D[nx+q, t] += un[q, t0]; end; return; end
 function ratio_kernel!(part, R, D, bc); l = Int(threadIdx().x); t = Int(blockIdx().x); buf = shared(NL, 0); m = 0.0; @inbounds @mine i size(R, 1) NL (m = max(m, abs(R[i, t]) / (abs(bc[i, t]) + D[i, t]))); m = lane_max(m, buf); @inbounds l == 1 && (part[1, t] = m); return; end
 function balance!(C::Centre)
-    S = C.S; P = S.P; (; T, nx, mx, ns) = P.dims; (; R, z, up, c) = S.v; @cuda threads=NL blocks=(grid(nx + ns), T) balance_kernel!(R, z, up, c, C.p, P.V.bc, P.G, nx, ns, mx); levels_(ends_kernel!, S, R, z, up, c, nx); @cuda threads=NL blocks=T shmem=8NL ratio_kernel!(C.part, R, z, P.V.bc); parts!(C); return highest(C, 1)
+    S = C.S; P = S.P; (; T, nx, mx, ns) = P.dims; (; R, z, up, c) = S.v; @cuda threads=NL blocks=(grid(nx + ns), T) balance_kernel!(R, z, up, c, C.p, P.V.bc, P.G, nx, ns, mx); last_step!(P, up); last_step!(P, c); levels_(ends_kernel!, S, R, z, up, c, nx); @cuda threads=NL blocks=T shmem=8NL ratio_kernel!(C.part, R, z, P.V.bc); parts!(C); return highest(C, 1)
 end
 
 "One step to the plain centre from s, p as they are: the pure direction, its mean product gives mu, then the corrected one. Returns mu and the step's numbers"
@@ -217,8 +219,8 @@ end
 keeper(S::Solver, n) = ((; T, ns) = S.P.dims; CUDA.reclaim(); 4 * n * ns * T < CUDA.free_memory() / 2 ? identity : x -> (y = Array(x); CUDA.unsafe_free!(x); y))
 "the shares of the stores in the slow directions, from the vectors Z and the numbers al, be of a solve (`watch` of `descend!`); Z is given back"
 function shares_of(S::Solver, Z, al, be; below, most)
-    (; T, ns) = S.P.dims; m = length(al); J = zeros(ns); m < 2 && return (; shares=J, seen=0, least=NaN); e = eigen(SymTridiagonal([1 / al[i] + (i > 1 ? be[i] / al[i-1] : 0.0) for i in 1:m], [sqrt(be[i+1]) / al[i] for i in 1:m-1])); seen = min(most, max(1, count(<(below), e.values))); together = Z[1] isa CuArray ? 1 : 8
-    for V in chunks(seen, together); W = [CUDA.zeros(Float32, ns, T) for _ in V]; for i in 1:m; z = Z[i] isa CuArray ? Z[i] : CuArray(Z[i]); for (w, v) in zip(W, V); w .+= Float32((-1)^i * e.vectors[i, v]) .* z; end; z === Z[i] || CUDA.unsafe_free!(z); end; for w in W; part_ = Array(sum(S.own2 .* Float64.(w .- circshift(w, (0, -1))) .^ 2; dims=2))[:]; J .+= part_ ./ sum(part_) ./ seen; CUDA.unsafe_free!(w); end; end
+    (; T, Th, ns) = S.P.dims; m = length(al); J = zeros(ns); m < 2 && return (; shares=J, seen=0, least=NaN); e = eigen(SymTridiagonal([1 / al[i] + (i > 1 ? be[i] / al[i-1] : 0.0) for i in 1:m], [sqrt(be[i+1]) / al[i] for i in 1:m-1])); seen = min(most, max(1, count(<(below), e.values))); together = Z[1] isa CuArray ? 1 : 8
+    for V in chunks(seen, together); W = [CUDA.zeros(Float32, ns, Th) for _ in V]; for i in 1:m; z = Z[i] isa CuArray ? Z[i] : CuArray(Z[i]); for (w, v) in zip(W, V); w .+= Float32((-1)^i * e.vectors[i, v]) .* z; end; z === Z[i] || CUDA.unsafe_free!(z); end; for w in W; part_ = S.P.host.link === nothing ? Array(sum(S.own2 .* Float64.(w .- circshift(w, (0, -1))) .^ 2; dims=2))[:] : (next_level!(S.P, w); agreed(+, S.P, Array(sum(view(S.own2, :, 1:T) .* Float64.(view(w, :, 1:T) .- view(w, :, 2:Th)) .^ 2; dims=2))[:])); J .+= part_ ./ sum(part_) ./ seen; CUDA.unsafe_free!(w); end; end
     foreach(z -> z isa CuArray && CUDA.unsafe_free!(z), Z); CUDA.reclaim(); return (; shares=J, seen, least=e.values[1])
 end
 "The same for the rounds of a chain: `rounds` of them, the mean of their shares; a solve that begins again counts up to there"
