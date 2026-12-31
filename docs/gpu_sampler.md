@@ -586,7 +586,7 @@ In main memory alone, changed with the turn: the levels' upper limits and the co
 
 A change of turns takes about 6 ms for 0.27 GB. Rounds add some 6.5 s for every year that has them, so on several cards the shift of the measurements costs time: a card without rounds waits for the one with them. In turns it makes the steps even.
 
-**Open.** With several cards a common step of the rounds may be the better choice (not built: `same=1` also gives all years the same random numbers). Really different years have not been run. Their files need the same blocks and the same rows that move with the capacities. (c) of X77, the law with two copies that have their own random numbers, is prepared as `campaigns/H117`, not run. The mixed year does not go with several years.
+**Open.** With several cards a common step of the rounds may be the better choice (not built: `same=1` also gives all years the same random numbers). Really different years have not been run. Their files need the same blocks and the same rows that move with the capacities. (c) of X77, the law with two copies that have their own random numbers, passed (`campaigns/H117/verdict.txt`): every sum within 0.028 spreads of the reference, side checks at most 0.08. The mixed year does not go with several years.
 
 ## Income by week (X80, 2026-12-31)
 Code: `income_kernel!`, `parts_by_kind`, `income_of` in `src/capacity.jl`; tests: `test/shares_steps.jl`, `test/capacity_records.jl`, `test/years.jl`. Theory: theory/34 §34.15.
