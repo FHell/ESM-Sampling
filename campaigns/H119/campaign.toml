@@ -1,0 +1,12 @@
+# Campaign H119 (docs/campaigns.md, row H119; docs/system/hpc.md)
+id = "H119"
+commit = "321db0d3"
+created = "2026-12-31"
+code = "/p/projects/coen/esm/campaigns/H119/code"
+runs = "/p/tmp/hellmann/esm/runs/H119"
+question = "Which of the 22 weather years 2001 to 2022, and which of their weeks, pay for which capacities? (X82 b) Deterministic screening, no chain."
+design = "40 nodes hourly, capacities common to all years: the mean of H118's four R runs after step 480. The centre of every year, its income by kind and week, the value of its problem; the network's own 2013 beside NASA POWER's, not in the mean."
+rules = "Fixed 2026-12-31, 15:53, before any number (theory/NEXT_EXPERIMENTS.md, X82): if the mean over the 22 years of a kind's income is above 1.3 times its capital cost, one factor for the kind until the mean is within 10 % of it, all years again; other kinds stay. The ranking is read from the last pass, all passes are reported."
+inputs = "data/processed/model40_power.h5 (hpc/prepare_data.sh power40); runs/H118/R; runs/H69/input/free_40_t1.jls"
+submit = """In the pinned code: sbatch --array=1-23 campaigns/H119/prepare.sbatch; then sbatch campaigns/H119/screen.sbatch"""
+gaps = "The first trial factor, (income / capital cost)^(1/4), and the later ones by the slope between two passes are the implementing session's choice; at most 6 passes."

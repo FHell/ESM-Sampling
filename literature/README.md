@@ -99,3 +99,14 @@
 | Klartag 2011, [1104.2791](https://arxiv.org/abs/1104.2791) | moment maps: a convex function whose gradient carries $e^{-\psi}$ to a given law; inequalities of Poincaré's type from the curvature of its Hessian metric; the simplex exactly (theory/31 §31.23) | introduction and §3 |
 | Kolesnikov 2012, [1201.2342](https://arxiv.org/abs/1201.2342); Klartag, Kolesnikov 2014, [1402.2636](https://arxiv.org/abs/1402.2636) | curvature of the Hessian metric of a transport between two laws, Cor. 4.2: $\frac14Q+\frac12\nabla^2V+\frac12g\nabla^2Wg$ (used in 31 §31.23) | introduction and §4; abstract |
 | Chen 2026, [2608.28566](https://arxiv.org/abs/2608.28566) | random walks in the ellipsoids of a weighted barrier need about $d^2$ steps on a polytope; good behaviour of the metric only where the law has its mass | abstract and introduction |
+
+## Long time scales: REMIND, its couplings, pathways (31 December 2026, for theory/39)
+| paper | gives | read |
+|---|---|---|
+| Gong et al. 2023, [GMD 16, 4977](https://gmd.copernicus.org/articles/16/4977/2023/) | REMIND with the hourly model DIETER: exchange of market values and capacity factors; consistency with one optimum for a reduced case, convergence not proved | S |
+| Odenweller et al. 2026, [Prog. Energy 8, 025001](https://doi.org/10.1088/2516-1083/ae3ffe), [2510.04388](https://arxiv.org/abs/2510.04388) | REMIND with PyPSA-Eur, Germany, 4 nodes, one weather year | S |
+| Baumstark et al. 2021, [GMD 14, 6571](https://gmd.copernicus.org/articles/14/6571/2021/) | REMIND2.1, the model description | A |
+| Böhringer, Rutherford 2006, [ZEW 06-007](https://madoc.bib.uni-mannheim.de/1222/) | economy and energy system solved in turns, with a fitted demand function | A |
+| Zeyen, Victoria, Brown 2023, [2205.11901](https://arxiv.org/abs/2205.11901) | endogenous learning in a European pathway | A |
+| Schricker et al. 2026, [2611.21531](https://arxiv.org/abs/2611.21531); van Greevenbroek et al. 2025, [2412.07464](https://arxiv.org/abs/2412.07464) | near-optimal alternatives over pathways | A |
+| Coolen, Penney, Sherrington 1993, [NIPS](https://papers.neurips.cc/paper_files/paper/1993/file/c0f168ce8900fa56e57789e2a2f2c9d0-Paper.pdf) | two temperatures as partial annealing | A |

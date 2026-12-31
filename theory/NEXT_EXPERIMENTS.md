@@ -2295,6 +2295,8 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 
 **Not asked for:** pieces in turns on one card for one year (that is X79), runs with different years, a sector model.
 
+**(b), two cards, full grid hourly, 16:41** (jobs 4225793, 4226500; four cards still queued). On one card the new code gives main's bits, full grid included. Two cards: memory 33.05 against 64.89 GB per card, 0.51 (limit 0.60); time per step 0.59, per iteration 0.55. Same number of ways and iterations up to the rounds, capacities within 8.6e-6, forces without rounds within 4.2e-4 widths. In the rounds 12 equal decisions, then the thirteenth falls the other way and the two chains part (3 of 41 differ, 35 and 32 accepted). Read as a difference of the size of the solver's tolerance that flips one test, both chains being valid; to be confirmed from the margin of that one decision if it is recorded.
+
 ### X80. Few measurements: the learned line in place of the held value, judged by limits that mean something
 *31 December 2026, 10:15, before any run. For the implementing session; asked for by the user ("Yes please"). Theory: [34 §34.15](34_faster_steps.md). 40 nodes hourly, `gpupreempt`; not in the way of H112's counted steps.*
 
@@ -2503,3 +2505,75 @@ The rounds in between were not run, so the saving over the step is an *estimate*
 | 2 | the mean gas capacity is above that of 2013 alone | 85 % |
 | 3 | R mixes as with one year: correlation times of the sums at most 1.5 times | 75 % |
 | 4 | L's prices within 2 % of the capital cost, the mean over the years, for every kind | 70 % |
+
+### X82. All real years, and which events pay for the capacities
+*31 December 2026, 15:50. A plan, asked for by the user ("Start preparing this"). Theory: [38 §38.7](38_pieces.md), [32 §32.4](32_weather_cost.md). Preparation (a), (b) now; **(c), (d) not before H112 has passed**, and after X81.*
+
+- **(a) Data.** 40 nodes hourly, all 22 years from NASA POWER, each a problem with the same rows. Then, if the user agrees to the space, ERA5 1940 to 2025, extracts on `/p/tmp`.
+- **(b) Screening, no chain.** Capacities fixed at the mean of the 40-node runs; the centre of every year; income by kind and week. Gives a first law of the driving events, and the first shares $p_y$. *Caution:* these capacities are made for one year. In harsher ones the prices will be exaggerated, so this ranks and does not measure.
+- **(c) All years in every step,** 1 500 steps, two far-apart starts, records: income by kind, week and year; the value of every year's centre problem. Results: mean capacities; who pays (years, weeks, kinds); $J_y$ and the error bar for the choice of years.
+- **(d) Drawn years** (Lemma 139), on average 5 of 22, against (c), with the limits of X80 and the shares of the *years* in the income of every kind within 0.05.
+
+| | prediction, before any data | how sure |
+|---|---|---|
+| 1 | (b): the five highest of the 22 years have at least 60 % of the income of gas | 75 % |
+| 2 | (b): rank correlation of a year's gas income with its worst 7 days (38 §38.6) at least 0.7 | 65 % |
+| 3 | (c): the income of gas is less concentrated than in (b), as the capacities adapt to the harsh years | 85 % |
+| 4 | (c): the error bar for the choice of years exceeds the spread of the ensemble for gas, not for solar | 60 % |
+| 5 | (d): holds the limits | 60 % |
+
+**Preparation, 15:53** (implementing session). `model40_power.h5`: 22 years for the present 40-node network; the four years of X81 have the same capacities, limits, order of limits and costs. ERA5 works at 40 nodes too (four years; correlation with POWER in 2013: onshore 0.95, offshore 0.88, solar 0.995); 85 years need about 55 GB, proposed for `/p/tmp`, waiting for the user. *Screening, fixed before any number:* pass 1 at the mean of H118's four R runs after step 480, all 22 years, with 2013 from both sources. If then the mean over the years of a kind's income is above 1.3 times its capital cost, all capacities of that kind get one factor, so that it comes to its capital cost within 10 %, and all years are computed again: pass 2. The ranking and predictions 1 and 2 are read from the last pass; both are reported. *Predicted:* pass 2 is needed, because of gas (70 %).
+
+**Synthetic years, 16:03** (theory: [38 §38.8](38_pieces.md)). Part (e), after (b), no chain: draw 1 000 years from the weather model at 40 nodes, score them by the income of the centre at the capacities of (b), keep 30 with weights. Nothing to build before (b) is judged.
+*First a check here, minutes, no dispatch:* does the weather model make scarce weeks like the real ones? Fitted to the 22 years at 40 nodes, daily steps, levels (10, 24 h) and (40, 24 h), four regimes; 440 synthetic years = 20 lists of 22. Largest mean over 7 and 30 days of demand less wind and solar over the region, with the mean capacities of H118 (as in 38 §38.6).
+
+| | prediction, before any number | how sure |
+|---|---|---|
+| A | the median over the years of the worst 7 days: model and history within 7 GW | 60 % |
+| B | the worst 7 days in 22 years: the real one is above the median of the 20 synthetic lists | 70 % |
+| C | the same for 30 days, and with a larger gap than for 7 | 65 % |
+
+**Result, 16:06** (table in 38 §38.8). A **wrong**: the median worst week is 157 GW in the history and 147 in the model, a gap of 10. B right, but barely: 169 against 167, 11 of 20 lists below the real one. C **wrong**: 140 against 141, no gap at 30 days. *So the present model is usable for rare weeks and too mild in ordinary years;* the synthetic years need the factors $u_i$ of §38.8 before they are scored. The real years stay the main list.
+
+**(a), (b), 16:06** (implementing session, H119 / E105): the user agreed to the ERA5 cuts there as well; 1940 to 1942 done, 0.63 GB and two minutes a year, the other 83 submitted. The screening's problems for the 22 years are ready, the card trial is queued. Its choice where the rule was open: first factor (income over capital cost)$^{1/4}$, then the slope between two passes, at most six passes. Agreed; the ranking is read from the last pass as fixed.
+
+**A second screening beside the first, fixed 16:15, after three trial numbers were seen.** The trial (implementing session) at the *mean* capacities of H118: gas earns 0.10 of its capital cost in POWER's 2013, 0.15 in 2010, 0.19 in the network's own 2013; in the states of run 1 the centre gives 0.66 in the mean, the middle half of the states 0.20 to 0.83. So my rule asked at the wrong place: what enters the law is the mean of the incomes over states, not the income at the mean state. (An error of the script is still being excluded with a recorded state.)
+- *Pass 1 at the mean capacities stays as fixed and is reported;* predictions 1 and 2 are judged on it by the old rule. The sentence that a pass 2 is needed because of gas will probably fail, for this reason and not because the years are mild.
+- *Second screening:* 16 states, four from each of H118's R runs: the steps with rounds nearest to 1/8, 3/8, 5/8, 7/8 of the stretch after step 480, chosen without looking at their incomes. All 22 years and the network's 2013 at every state. Order: first two states of every run (3/8, 7/8), then the other two; the two halves show the error.
+- *What counts as "pays for itself"* is not the capital cost (by the dilation gas has a quarter less) but the income in the network's 2013 averaged over the same states: for that year these states are the law. $R_a$ = mean over the 22 years and the states, divided by it. If $R_a$ lies outside 1/1.3 to 1.3, the kind gets one factor on all states until $R_a$ is within 10 % of 1. *The lower side is new:* a mean of mild years pays less, and then the capacities would shrink.
+- *Kept for every year and state:* income by kind and week, and the value of the centre's problem. The latter gives a first $J_y$ (Lemma 140) with 16 states, rough.
+
+| | prediction for the second screening, before its numbers | how sure |
+|---|---|---|
+| 1' | the five highest years have at least 60 % of the income of gas (as 1) | 55 % |
+| 2' | rank correlation with the worst 7 days at least 0.7 (as 2), and higher than in pass 1 | 65 % |
+| 6 | gas is less concentrated on few years than in pass 1, because scarcity here also comes from states with little capacity | 75 % |
+| 7 | $R$ of gas below 1: the 22 years pay gas less than the network's 2013 does | 60 % |
+
+**Pass 1 judged, 16:25** (H119, `campaigns/H119/pass1.txt`; `scripts/check_years_pay.jl`, seconds). At the mean capacities, 22 years; income over capital cost: onshore 0.94, solar 0.74, offshore 0.72, gas 0.08, batteries 0.81, hydrogen 0.40. None above 1.3, so no second pass by the fixed rule, against my prediction.
+
+| gas at the mean capacities | raw | less the centre's surplus (1.01 units per capacity and hour, 34 §34.16) |
+|---|---|---|
+| mean over the years, of its capital cost | 0.077 | 0.052 |
+| share of the five highest years (22 equal ones: 0.23) | 0.34 | 0.39 |
+| share of the ten dearest of 1 166 weeks | 0.15 | 0.22 |
+| rank correlation with the worst 7 days | 0.47 | 0.47 |
+
+- **Predictions 1 (at least 0.60) and 2 (at least 0.7) both fail,** with the surplus taken off as well. The surplus itself is as expected: 1.00 units in the least week, 1.07 in the middle one, a third of the little that gas earns here.
+- 2007 and 2022 have the worst weeks of the region (168, 169 GW) and are 14th and 18th in the income of gas; 2003 and 2010 lead. Looked at afterwards, so only a hint: the rank correlation is 0.42 with the worst day, **0.64 with the worst 3 days**, 0.46 with 7, 0.38 with 14, 0.22 with 30, 0.55 with the mean demand of the year. *No single number of the whole region names the years that pay.* So 38 §38.6 ranks the weather, not its cost, and a score for synthetic years has to come from a dispatch, as §38.8 proposes, not from such a window. The factors $u_i$ of §38.8 would also have to be made with the incomes, not with the worst weeks alone.
+- *How far this carries:* at the mean capacities gas is hardly ever scarce, 5 % of its cost. The answer for the law is the second screening.
+
+**The measure, 16:28** (theory: [38 §38.9](38_pieces.md); the user: "The measure should be derived/learned from the results of the energy model"). Comparisons with windows of the weather end here; prediction 2' is still reported, as it was made, and decides nothing. From the second screening, from what it records anyway: $S_y$ (how much a year matters for the law) from the values of the centre at the 16 states, the signed influence $J_y$ on the gas capacity and on the total capital cost, and the weeks with the largest $S$ from the incomes by week. *Caution:* the states are those of the network's 2013, not of the law with 22 years, and 16 states give a standard deviation to about 18 %.
+
+| | prediction, before the numbers of the 16 states (pass 1 is known) | how sure |
+|---|---|---|
+| 8 | at least two of the five years with the largest $S$ are among the ten that pay least for gas: mild years matter through wind and solar | 65 % |
+| 9 | $S$ from the incomes and the covariance of the capacities ranks the years like $S$ from the values: rank correlation at least 0.8 | 70 % |
+
+**(f) 86 years of ERA5 through the energy model, 16:41.** All years 1940 to 2025 are cut out (4 128 files). They are rated by the same screening as the 22 years, not by their weather: the centre at the states 880 and 1380 of the four runs (8 states), every year; income by kind and week and the value of the centre. About 1.7 hours on one card (86 x 8 x 9 s), after the second screening. The years 2001 to 2022 exist in both sources and give the error of the source in the model's own terms.
+
+| | prediction, before any number | how sure |
+|---|---|---|
+| 10 | over the 22 common years the income of gas ranks alike in both sources: rank correlation at least 0.8 | 60 % |
+| 11 | at least one year before 2001 pays gas more than every year since (by chance alone about 0.7) | 80 % |
+| 12 | $S_y$ (38 §38.9) ranks the common years more alike in the two sources than the income of gas does | 65 % |

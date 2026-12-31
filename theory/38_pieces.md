@@ -201,3 +201,119 @@ Into the sum of a kind, work and noise (limit so far 0.3):
 - *Checked against ERA5, 15:04* (the implementing session's idea; `model256_era5.h5` has four of the years). Worst 7 days, GW, NASA POWER and ERA5: 2010 162 and 160, 2003 160 and 159, 2017 159 and 158, 2013 158 and 153; the same order and the same weeks. 2013 from the network's own series: 156. So a year is uncertain by some 5 GW from the source, against 23 GW between the harshest and the mildest. 2007, 2022 and 2011 are not in the ERA5 file. Hourly sums over the region agree between the sources with correlations of 0.93 to 0.99 for wind and sun.
 
 **Proposal, to be run only after H112 has passed** ([NEXT_EXPERIMENTS](NEXT_EXPERIMENTS.md), X81): the four years 2007, 2010, 2013 and 2011. Two scarce ones with the scarce week in different seasons, the known one, and a mild one that hardly earns anything and shows whether a year may be renewed rarely.
+
+## 38.7 Expensive weather: many real years, the uncertain ones computed most often
+*31 December 2026, 15:50. The user, on the plan of [32](32_weather_cost.md) §32.4: "Start preparing this". Preparation only; chains with different years wait for H112. Not refereed.*
+
+**What changes against 32.** There the weather is a state of the chain and expensive years are drawn from a tilted law, whose means need weights. With a list of $Y$ real years that is not necessary: all years stand in the law $\rho_Y$ with their own weights $w_y$ (§38.1, $\sum w_y=1$), and "more often" is only a matter of *computing*. The law is untouched, there are no weights to carry along, and there is no way to the rare years to be found.
+
+**Forecast and coin.** Every year has a cheap forecast $f_y(\kappa)$ of its rents (the learned line of 34, or §38.4d). In a step year $y$ is computed with probability $p_y$, independently, and the force uses
+$$\hat\varrho=\sum_yw_y\Big[f_y+\frac{1_y}{p_y}(\varrho_y-f_y)\Big].$$
+
+**Lemma 139.** *(a) $\mathbb E\,\hat\varrho=\sum w_y\varrho_y$ whatever the forecasts are. (b) Let $\delta_y^2$ be the mean square of $\varrho_y-f_y$ along a direction. The heat of the coins there is $\frac\epsilon{2\gamma}\sum_yw_y^2\frac{1-p_y}{p_y}\delta_y^2$. (c) At a given mean number $n=\sum p_y$ of years per step it is least for $p_y\propto w_y\delta_y$ (as long as none exceeds 1). Against equal $p_y$ the part with $1/p$ falls by the factor $1+\mathrm{cv}^2$, cv the coefficient of variation of $w_y\delta_y$ over the years.*
+*Proof.* (a) $\mathbb E1_y=p_y$. (b) The coins are independent, so the variances add; for one coin it is the formula of 34 §34.3. (c) Cauchy–Schwarz: $\big(\sum w_y\delta_y\big)^2\le\sum p_y\cdot\sum w_y^2\delta_y^2/p_y$, equal for $p_y\propto w_y\delta_y$. Equal $p$ gives $\frac Yn\sum w_y^2\delta_y^2$, the best $\frac1n\big(\sum w_y\delta_y\big)^2$; their ratio is $1+\mathrm{cv}^2$. $\square$
+
+- *So a year is computed as often as its income is **uncertain**, not as it is high.* The two go together: all of the variance of gas's correction sits in the three dearest weeks (34 §34.16). A mild year whose income a forecast knows is hardly computed, however much its wind and sun earn.
+- *Several kinds:* $p_y\propto w_y\big(\sum_a\lambda_a\delta_{ya}^2\big)^{1/2}$ with $\lambda_a$ one over the allowed heat of kind $a$. The $\delta$ are learned during the run, from the same differences that correct the forecasts. No rule names a technology or a year. A floor under $p_y$ keeps a year that becomes scarce from being overlooked.
+- *Held in place of kicked* (34 §34.3): year $y$ every $M_y$ steps, the difference held. If it changes like a random walk, the mean square error is $\sum w_y^2\delta_y^2M_y$ up to a factor at the cost $\sum1/M_y$: the same rule, $M_y\propto1/(w_y\delta_y)$. The lag of §38.4d remains and has to be tested.
+
+**Who pays: the law of the driving events.** In every state year $y$ has the incomes $I_{aw}(y)$ by kind and week, as recorded since today. Their means times $w_y$ are the law $\rho^R$ of 32 §32.4 (1): which week of which year pays which euro of capital cost. *These are means over states, not incomes at the mean state* (16:15): the income of gas is convex in the capacities, $\mathbb E\,I(\kappa)-I(\mathbb E\kappa)\approx\frac12\mathrm{tr}(I''\,\mathrm{Cov}\,\kappa)>0$; at the mean of the 40-node runs it is 0.19 of the capital cost, in the mean over states 0.66 (implementing session). By the dilation the sum over all of them is the capital cost less one unit of noise per capacity; for gas a quarter is missing at today's temperature, so rare backup wants a colder arm.
+
+**How much hangs on one year.** Only 22 or 85 years are known; how would the capacities differ with others?
+
+**Lemma 140.** *Let $f$ be a function of the capacities. Moving weight to year $y$, $w\to(1-\eta)w+\eta e_y$, changes its mean at the rate*
+$$J_y=r\,\mathrm{Cov}\Big(f,\ \log Z_y-\sum_{y'}w_{y'}\log Z_{y'}\Big).$$
+*Proof.* $\log\rho_Y$ is linear in $w$ with the coefficients $r\log Z_y$; differentiate the mean. $\square$
+- *From one run:* $\log Z_y$ up to a constant is, to the accuracy of the centre, the value of the centre's own problem in year $y$, whose slopes are the centre's prices, plus the constant income of the correction times $\log\sum\kappa$. No additional solve.
+- *An error bar for the choice of years:* if the years are $Y$ independent draws from the climate, the variance of $\mathbb Ef$ from having these and not others is about $\frac1{Y^2}\sum_yJ_y^2$ (infinitesimal jackknife). It is large exactly where one or two years carry a capacity, that is for the rare events. *This is the number that says whether 22 years are enough.*
+- $J_y$ for gas is the "capacity built for this year" of 32 §32.4 (4), to first order.
+
+**More real years.** The cluster holds ERA5 from 1940 to 2025 (23 of the years tested, January and December of the four variables). An event of once in 16 years is seen once or twice in 22 years, about five times in 85. So the first step to rare events needs no weather model. *Caveats:* the climate has warmed, so old winters are colder than today's (their demand comes from the temperature); before 1979 there are no satellites in the analysis; the power curves are fitted to 2013. An extract of the region takes 0.67 GB a year (measured from the four present years), some 57 GB for 85. They can be made again at any time, so `/p/tmp` is the place, not the project's disk with its 0.2 TiB of room.
+
+**What it costs** (from H118: 0.78 s a centre, 8.6 s with rounds at 40 nodes hourly; full grid 38 s; estimates):
+
+| | per step, all years | 1 500 steps with one measurement per year in 100 steps |
+|---|---|---|
+| 40 nodes hourly, 22 years | 17 s | 9 hours on one card |
+| 40 nodes hourly, 85 years | 66 s | 35 hours on one card, 9 on four |
+| full grid, 22 years, all | 14 min | 15 days on one card, without the measurements |
+| full grid, 22 years, five drawn per step | 3 min | 3.5 days, without the measurements |
+
+*So at 40 nodes nothing has to be drawn:* all years in every step, the exact reference. Drawing is for the full grid and is tested against that reference first (X82).
+
+## 38.8 Synthetic years: many drawn once, the expensive ones kept with weights
+*31 December 2026, 16:03. The user: "Also, I don't mind if the weather model isn't fantastic." So years from the weather model of [docs/system/weather_model.md](../docs/system/weather_model.md) may stand beside the real ones. On paper, with one small calculation; not refereed.*
+
+**The scheme.** The weather model draws whole years exactly and cheaply, independent of each other. So no chain has to move the weather, which was the hard part of every earlier plan.
+1. Draw $N$ years once (say 1 000).
+2. Give each a score $s_i>0$ from the energy model, best the $S$ of §38.9.
+3. Keep about $Y$ of them (say 30), year $i$ with probability $\pi_i=\frac Y2\big(\frac1N+\frac{s_i}{\sum s}\big)$ (at most 1), and give it the weight $w_i\propto1/\pi_i$.
+4. The kept years form the list of §38.7. From here on nothing is new.
+
+**Lemma 141.** *Let $g(\omega)$ be any function of a year, for instance the income of a capacity at fixed $\kappa$. (a) $\frac1N\sum_{\rm kept}g(\omega_i)/\pi_i$ has the mean $\mathbb Eg$ over the weather model, whatever the scores are. (b) If every year is kept by its own coin, the variance from keeping is $\frac1{N^2}\sum\frac{1-\pi_i}{\pi_i}g_i^2$. With $\pi$ as in step 3 its bound $\frac1{N^2}\sum g_i^2/\pi_i$ is at most twice that of keeping by chance and at most twice that of keeping by the score alone, for every $g$ at once.*
+*Proof.* (a) $\mathbb E1_i=\pi_i$ given the years, and the years are draws from the model. (b) Independent coins; $\pi_i\ge\frac12\frac YN$ and $\pi_i\ge\frac12Ys_i/\sum s$ as long as no $\pi$ is cut at 1, and where it is cut the year contributes nothing. $\square$
+
+- *Half by chance, half by score* protects what the score does not know: no weight exceeds $2/Y$, so an ordinary year never dominates the income of solar.
+- *A comb in place of coins:* lay the years end to end, *in the order of their scores*, with lengths $\pi_i$, and keep those hit by a comb with teeth at distance 1 and a random start. The probabilities are the same, so (a) holds, and exactly $Y$ years are kept, spread evenly over the scores. If $g$ follows the score, almost no error is left, where coins leave $1/\sqrt Y$.
+- *A wrong score costs accuracy, never correctness.* Scores are taken at fixed capacities; if the capacities move far, score again.
+- The weights are divided by their sum, so that they add up to one year. That bias is of order $1/Y$.
+
+**How good must the score be?** Error of the mean income of a rare backup, 500 years scored, chances as in step 3, comb in the order of the scores (`scripts/check_kept_years.py`, 5 s; made-up incomes; *16:06: replaces a first table that had another mixture than step 3*):
+
+| income over the years | kept | by chance | score exact | score wrong by a factor 1.6 | by 2.7 |
+|---|---|---|---|---|---|
+| spread by a factor 2.7 | 30 | 23 % | 2 % | 8 % | 15 % |
+| by 4.5 | 30 | 52 % | 2 % | 9 % | 18 % |
+| one year in 16 pays | 30 | 66 % | 2 % | 7 % | 14 % |
+| one year in 16 pays | 10 | 125 % | 7 % | 17 % | 32 % |
+
+With coins the same lists have 15 to 20 % even for an exact score, with a comb in random order 7 to 15 %.
+
+So a score right to a factor 1.6 is good enough. *At 40 nodes the score can be the thing itself,* the income of the centre at fixed capacities: some 0.8 s a year from a warm start, 1 000 years in a quarter of an hour to an hour of one card (estimate). For the full grid the 40-node income of the same year may serve as score; a table of prices (Lemma 110 of 32) is cheaper still and probably not needed.
+
+**What the weather model has to get right.**
+
+**Lemma 142.** *If no store carries energy from one stretch of the year to the next, or the stretches meet at fixed prices, then $\log Z_y=\sum_b\log Z_{yb}$ over the stretches $b$. The law of the capacities then depends on the weather only through the law of the single stretches, not through how they follow each other. In particular all ways of putting together new years from stretches of $Y$ real years give the same law as the $Y$ years themselves.*
+*Proof.* The program splits, so $Z$ is a product. $\log\rho$ contains $\mathbb E\log Z_y=\sum_b\mathbb E\log Z_{yb}$; the mean over all combinations of a sum is the sum of the means. $\square$
+
+- *So a shuffled history adds nothing,* except for what lasts longer than a stretch: seasonal stores (hydrogen, reservoirs).
+- A weather model is needed only for **single weeks worse than any seen**: their depth, length, extent and how often they come. The rest of a synthetic year can be poor. That is a small demand on the model, and one that can be checked on weeks: 22 years have some 200 winter weeks.
+- It does have to be checked. The model has four regimes and a memory of one step at the coarse level, noise that is Gaussian given the regime, inflow constant. I expected it to make long lulls too rarely.
+
+**First check of the model, 16:06** (`scripts/check_synthetic_weeks.jl`, one minute; 40 nodes, daily steps, 22 real years against 440 synthetic ones in 20 lists of 22; demand less wind and solar over the region, GW, mean capacities of H118; no grid, no storage):
+
+| window | median year, real | synthetic | spread over the years, real | synthetic | worst of 22 years, real | synthetic lists: median (lowest to highest) |
+|---|---|---|---|---|---|---|
+| 1 day | 180 | 175 | 6 | 12 | 189 | 200 (184 to 217) |
+| **7 days** | 157 | 147 | 8 | 10 | **169** | **167** (156 to 186) |
+| 14 days | 145 | 136 | 11 | 10 | 160 | 159 (146 to 173) |
+| 30 days | 126 | 124 | 8 | 9 | 140 | 141 (129 to 163) |
+
+- *The worst week in 22 years comes out right, for 7 to 30 days.* The lulls are not too short.
+- *An ordinary year is too mild,* by 10 GW in its worst week, more than 22 years leave open (about 2 GW), and single days are too extreme. In such weather gas would earn its cost in too few years.
+- *A simple repair, without a new model:* the chance of every synthetic year gets a factor $u_i$, so that the worst weeks fall into, say, four classes as often as in the real years; above the worst class the model alone speaks. Then $\pi_i\propto u_i$ and $\propto u_is_i$ in step 3 and $w_i\propto u_i/\pi_i$; Lemma 141 holds for the corrected law. Not done yet. *16:25, after the first screening (X82):* the worst week of the region is a poor guide to what gas earns (rank correlation 0.47 over the 22 years), so the classes should be made with the incomes of the centre, not with the worst weeks.
+- *Caution:* the model was fitted to the same 22 years, and the region as a whole is one number: nothing is shown about grid bottlenecks, nor about weeks beyond the worst seen.
+
+**Real and synthetic years are not mixed silently.** The real years remain the main list. The synthetic list is a second answer beside it, valid as far as the weather model is; its check is how it does on weeks and on the income of gas against 22 real years (85 if ERA5 comes).
+
+## 38.9 How much a year or a week matters: a measure from the energy model alone
+*31 December 2026, 16:28. The user: "We don't want a simple weather measure. The measure should be derived/learned from the results of the energy model." So no window of wind and sun, neither as a score nor to sort years into classes (as I did in §38.6 and in prediction 2 of X82). Not refereed.*
+
+Let $\rho$ be the law with weights $w$ and
+$$\varphi_y(\kappa)=r\Big(\log Z_y(\kappa)-\sum_{y'}w_{y'}\log Z_{y'}(\kappa)\Big)-\text{its mean over }\rho,\qquad S_y=\mathrm{sd}_\rho(\varphi_y).$$
+
+**Lemma 143.** *(a) For every quantity $f$ of the capacities the influence of year $y$ (Lemma 140) is $J_y(f)=\mathrm{Cov}_\rho(f,\varphi_y)$, so $|J_y(f)|\le S_y\,\mathrm{sd}_\rho(f)$, with equality for $f=\varphi_y$. (b) Moving weight $\eta$ to year $y$ changes the law by the relative entropy $\frac12\eta^2S_y^2+O(\eta^3)$. (c) Let years be kept by independent coins with probabilities $\pi_y$ and weights $w_y/\pi_y$, brought to sum 1. To second order the mean relative entropy between the law of the kept years and the full one is $\frac12\sum_yw_y^2\frac{1-\pi_y}{\pi_y}S_y^2$. At a given mean number of kept years it is least for $\pi_y\propto w_yS_y$ (as long as none exceeds 1).*
+*Proof.* (a) Lemma 140 and Cauchy–Schwarz. (b) $\log\rho$ is linear in $w$, so along the line the relative entropy is half the variance of the direction. (c) The kept list has the weights $w_y(1+a_y)$ with independent $a_y$, mean 0, variance $(1-\pi_y)/\pi_y$. Bringing the sum to 1 changes $\log\rho$ to first order by $\sum_yw_ya_y\varphi_y$, as $\varphi$ is taken against the mean year; the mean of its variance is $\sum w_y^2\mathrm{Var}(a_y)S_y^2$. The minimum is that of Lemma 139 (c). $\square$
+
+**In words.** $S_y$ is the largest shift, in units of its own spread, that a year can cause in *any* result about the capacities. It has no threshold, no window, no chosen variable, and it is the right score for keeping years. It is the Fisher information of the list of years.
+
+**What it is made of.** To first order in $\log\kappa$, with $\Delta I_i(y)$ the income of capacity $i$ in year $y$ less that in the mean year, in units of the noise,
+$$S_y^2\approx\Delta I(y)^{\sf T}\,\mathrm{Cov}_\rho(\log\kappa)\,\Delta I(y):$$
+what the year pays to every capacity, weighted by how freely these capacities move together in the sampled law. A euro paid to a capacity that is held tightly counts little.
+
+- *Events:* the same with the incomes of one week, or of any stretch (Lemma 142), says how much the law would change without that week. So the driving events are found by leaving out, not by looking at the weather.
+- *Matters and expensive are two questions.* A mild, windy year can have a large $S$ too: it pushes the capacities down. The sign is in $J_y$: $J_y(\sum\kappa_{\rm gas})$ for the backup, $J_y(K\kappa)$ for the total capital cost. "Who pays" remains the income itself (32 §32.4 (1)). All three come out of the same dispatch.
+- *From a run:* $\log Z_y$ up to a constant is the value of the centre's problem, recorded for every year; $S_y$ is the standard deviation of its difference from the mean year over the states. No extra solve.
+
+**Learned for years that were not computed.** The dispatch of year $\omega$ is $Q(\kappa,\omega)=\max_{p}p^{\sf T}b(\kappa,\omega)$ over price patterns $p$ (Lemma 110). Every dispatch that is computed gives one such pattern, that is, one learned way in which weather costs money: which hours, which places, which stores. The largest value over the patterns learned so far is a lower bound for the cost of any other year and at the same time an estimate of its incomes. It costs one pass over the data and gets better with every computed year. So this is a learned measure whose features are the model's own prices. How good it is is not known (32 §32.2 was stopped before its result). At 40 nodes it is not needed, a centre costs 9 s; it is for the full grid or for many thousands of years.
+
