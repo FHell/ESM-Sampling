@@ -615,6 +615,30 @@ Code: `income_kernel!`, `parts_by_kind`, `income_of` in `src/capacity.jl`; tests
 
 Not run with it: a chain with `mixed` (only its weeks are tested).
 
+## The learned line alone (X80, 2026-12-31)
+Code: `src/shares.jl` (`alone!`, `lone`, `enters`, `line`), option `alone=FROM:EVERY` of `scripts/capacity_chain.jl`; tests: `test/shares.jl` (plain numbers), `test/alone.jl` (two records of a chain). Theory: theory/34 §34.15; campaign H118.
+
+**What.** With `hold=M` the force between two measurements is that of the prices of the centre + learned line + held value. With `alone=FROM:EVERY` this ends after step FROM: from then on the force of every step is that of centre + line, nothing is held.
+- *Which line.* One of its own: all measurements after the first `always` steps up to FROM, then the first one in every EVERY steps. With `hold=50 always=30 alone=480:200` these are 80, 130, ..., 480, then 680, 880, and so on. The measurements of the `always` steps in a row stay out, they see almost one state. Its formula is that of the line in use before (slope in log(1 + kappa / w), held back by 1 % of the variance).
+- *No restart.* The sums of this line are gathered from the first step on. At FROM one line takes the place of another, both with means and slopes of real measurements; none is dropped, neither the slopes nor the means. At least 3 measurements have to be in it at FROM, else the chain does not start. What a measurement is (rounds thrown away and used) does not change.
+- *Blind measurements.* The others are made and recorded as ever (`gpu.share.res`: measured less used; `s`: measured), but enter neither line nor force. `gpu.share.enters` says which entered.
+- *The step of a measurement that enters.* Its force too is that of centre + line, the line before it; the measurement counts from the next step on. So the force is one function of the capacities, which changes only when the line does, and a step with rounds moves the capacities exactly as one without. The noise of 20 rounds never gets into the force directly.
+- *The watch* judges after FROM as before (`beyond`), but no longer halves M: through it a blind measurement would have an influence.
+- *Side checks* after FROM judge the prices of the force, centre + line, in steps with rounds too (`b` = `base`).
+
+Up to step FROM every number is that without the option. It is an option of the run: a chain begun without it is not gone on with under it. Not with `share` (the coin) or `mixed`. With several years every year has its own line.
+
+**Tests.** On plain numbers (`test/shares.jl`), 1 500 steps as arm F of H118: the bits of the chain without the option up to step 480; then the line of the 9 and later 14 measurements against a least-squares fit made directly from the points (1e-6, relative); wild numbers in place of the 15 blind ones change nothing; residuals of 9 widths do not halve M; the same after a restart. In the chain (40 nodes hourly, 34 steps with `hold=4 always=4 alone=16:8`, jobs 4224619, 4224623, 4224631; one H100):
+
+| test | result |
+|---|---|
+| up to step 16 against the chain without the option | the same bits in all fields; the capacities part in step 18, the first that a force of step 17 moves |
+| forces of steps 17 to 34 (24 and 32 enter, 20 and 28 blind) against centre + line, the line fitted anew from the recorded points | apart by at most 2e-6 widths (the record has the price sums in single precision); the measured prices would have changed them by up to 0.39 |
+| stopped after step 22, behind a blind measurement, and gone on with | the same bits |
+| gone on with under other numbers | refused |
+| two years | runs; the second year's measurement at step 26 enters, the first's at 24 |
+| arms F1 and F4 of H118, 33 steps, against H116's records | the same bits |
+
 ## Setting of new chains: k, alpha, no `thin` (2026-12-29)
 Both changes leave the law as it is. Rules and predictions before the data in theory/NEXT_EXPERIMENTS.md (X50, X51); two starts, 2 500 rounds each time.
 
