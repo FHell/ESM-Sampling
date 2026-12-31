@@ -1,0 +1,8 @@
+#!/bin/bash
+# H112: the second count's E68 again from its start (step 792) to the odd measurement at step 813, the same bits, with every round of the steps 793 and 813 written down (trace) and 160 more rounds after those of step 813: does a chain of rounds sit in a scarcer state of the January week and leave it? Results: runs/H112/side_long/trace_E68_813.jls, after_E68_813.jls
+#   sbatch campaigns/H112/again813.sbatch        from the root of the pinned code (code_long)
+#SBATCH --partition=gpu --qos=gpupreempt --account=icone --gres=gpu:1 --job-name=h112-813 --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=250G --time=4:00:00 --exclude=csl14c243 --open-mode=append --output=/p/tmp/hellmann/esm/runs/H112/again813.txt
+set -eo pipefail; R=/p/tmp/hellmann/esm/runs; n=E68; O=$R/H112/side_long; W=$O/work_813; rm -rf $W; mkdir -p $W
+bash barrier/gpu/run.sh 16 barrier/gpu/scripts/capacity_chain.jl $R/H109/fixed.jls $R/H112/long0/K_$n.jls 813 dir=$W minutes=600 trace=$O/trace_${n}_813.jls eps=0.1 calm=80 relax=20 hold=20 correctors=4 most=200 way=short shortmost=80 shorteta=0.3 shortguard=0.25 shortearly=0.02 patience=0 shorten=10 always=1 learned=level rough=0.02 check=1 checks=813:813 checkrounds=160 wall=0.25 labels=-1 cgmost=1200 window=800 direction=$R/H112/again/${n}_301/direction.jls
+bash $R/perf/j.sh 4 -e 'using Serialization; a, b = deserialize("'$W/K_$n.jls'"), deserialize("/p/tmp/hellmann/esm/theory/jump813/K_E68.jls"); m = size(a.kap, 2); println("the same bits as the run up to step ", a.state.step, ": ", a.kap == b.kap[:, 1:m] && a.vel == b.vel[:, 1:m] && a.force[:, m] == b.force[:, m])'
+bash $R/perf/j.sh 4 $PWD/campaigns/H112/side.jl keep $W/K_$n.jls $O/after_${n}_813.jls; rm -rf $W
