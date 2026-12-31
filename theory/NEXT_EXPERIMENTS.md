@@ -1929,6 +1929,17 @@ The bold ones miss 0.25 by more than two errors in both readings, batteries just
 
 **Test before $M=50$** (fixed 07:58; no measurement with 80 + 20 had been written then). $M=50$ holds a bad measurement 2.5 times as long, so it is used only if the jumps are gone. From the measurements of the 100 uncounted steps, both starts together (about ten; `check_measured_series.jl RECORD 512:792` and `512:703`, so in the spreads used above): gas less the mean of the start's long checks (E68 −6.67, big −5.10). *$M=50$* if the root mean square is at most **0.5** and none is off by more than **1.0**. *Otherwise* the count keeps $M=20$ with 80 + 20 rounds (by the implementing session's estimate 110 s a step, 45 hours). *Predicted:* passes (80 %); root mean square 0.2 to 0.4 (65 %).
 
+**Outcome of the test: failed** (09:07, with the second measurement of each start; more of them cannot turn it). Gas against the start's long checks:
+
+| | first | second |
+|---|---|---|
+| E68 | 793: −6.62 (+0.05) | 813: **−4.87 (+1.80)** |
+| big | 704: −4.44 (+0.66) | 724: −4.93 (+0.17) |
+
+So by the rule the counted steps keep $M=20$ with 80 + 20 rounds. My prediction (passes, 80 %) was wrong, and with it the claim that the jumps are only rounds that have not arrived.
+- *Shape at 813:* all gas plants shift together (scatter over the 200 largest 0.05 at a shift of 0.26, in shares of the price; `gas` 74.0 GW against 74.4 at 793). It is one number, the price of the scarce hours.
+- *Open:* a bad measurement, or a real change of the price at these capacities (gas sum 1.3 spreads low). A long check from the record of step 813 decides (copy kept: `/p/tmp/hellmann/esm/theory/jump813/`). *Fixed before it:* last 60 of 160 rounds within 0.5 of −6.67: bad measurement; within 0.5 of −4.87: the price moves with the state; else open. *Predicted:* real 50 %, bad 35 %, open 15 %.
+
 **A point more for the long run, fixed 09:04, before its counted steps** (after review 23): the *spread* from the held values, `check_held_work.jl`, heat $\times(1+\gamma M\epsilon)$. It says how much the variance of a kind's sum is off because a correction is held. Limit 0.3 for every kind's sum (15 % of its standard deviation, the size already allowed for $v^2$); missed if it is beyond by more than two errors, open if the error is too large to tell. If missed with $M=50$, the correction has to be measured more often. *Predicted:* within 0.15 for all kinds but gas (75 %), gas within 0.3 (60 %). At smaller sizes: at most 0.09 (34 §34.14).
 
 **Point 4 of the long run, sharpened before its data:** the limit stays 0.25 spreads, the checks must have arrived as before. At least **6** counted checks per start in place of 4, two of them 35 steps or more after a measurement; with four, one bad check decides the mean. Beside it, as a report and not as the verdict: the mean residual of all counted measurements of a start (about 30), which shows an error at the end of a hold with a much smaller noise.
