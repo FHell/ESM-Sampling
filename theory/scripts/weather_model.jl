@@ -12,11 +12,10 @@ function read_weeks(file,caps,cbar)
     for v in VARS; a=read(h["weather/$v/data"]); nd=Int.(read(h["weather/$v/nodes"])).+1; n=length(nd); a=reshape(a,n,:); g=v=="load" ? fill(1f-3,n) : Float32[sum(cbar[i] for i in eachindex(caps) if String(caps[i].carrier)==v && caps[i].node==m;init=0.0)/1e3 for m in nd]
       Z=Matrix{Float32}(undef,n*H,W); for y in eachindex(ys), w in 1:NW; o=first_hour(ys,y,w); Z[:,(y-1)*NW+w]=vec(@view(a[:,o:o+H-1]).*g); end; push!(X,Z); append!(scale,repeat(g,H)); append!(names,repeat([(v,m) for m in nd],H)); end
     (; X=reduce(vcat,X), ys, scale, names); end; end
-"price patterns: for the dearest weeks of recorded dispatches (prices hours x nodes x records) what a week costs at their prices, one row of factors per component"
-function patterns(price,names,most)
-  T,N,R=size(price); c=[(sum(@view price[H*(w-1)+1:H*w,:,r]),w,r) for w in 1:NW, r in 1:R]; pick=Tuple{Int,Int}[]; for (_,w,r) in sort(vec(c);rev=true); length(pick)<most && count(==(w),first.(pick))<2 && push!(pick,(w,r)); end
-  G=zeros(length(names),length(pick)); hour=Dict{String,Int}(); cnt=Dict{Tuple{String,Int},Int}()
-  for (i,nm) in enumerate(names); t=cnt[nm]=get(cnt,nm,0)+1; for (j,(w,r)) in enumerate(pick); G[i,j]=(nm[1]=="load" ? 1 : -1)*price[H*(w-1)+t,nm[2],r]; end; end; G,pick; end
+"price patterns: the dearest weeks of recorded dispatches (recs: (year, prices hours x nodes)), each week of a weather year once, at most `each` of a year; what a week costs at their prices, one row of factors per component"
+function patterns(recs,names,most;each=2)
+  c=sort([(sum(@view P[H*(w-1)+1:H*w,:]),y,w,r) for (r,(y,P)) in enumerate(recs) for w in 1:NW];rev=true); pick=Tuple{String,Int,Int}[]; for (_,y,w,r) in c; length(pick)<most && !any(p->p[1]==y && p[2]==w,pick) && count(p->p[1]==y,pick)<each && push!(pick,(y,w,r)); end
+  G=zeros(length(names),length(pick)); cnt=Dict{Tuple{String,Int},Int}(); for (i,nm) in enumerate(names); t=cnt[nm]=get(cnt,nm,0)+1; for (j,(_,w,r)) in enumerate(pick); G[i,j]=(nm[1]=="load" ? 1 : -1)*recs[r][2][H*(w-1)+t,nm[2]]; end; end; G,pick; end
 gauss(z,L,mu)=(x=L\(z.-mu); -0.5*sum(abs2,x)-sum(log,diag(L))-0.5length(z)*log(2pi))
 "mixture with shares by season; shrink: how far the covariances go to the diagonal"
 function fit_parts(E,woy,K;shrink=0.2,iters=60,width=4.0,rng=MersenneTwister(1))
@@ -29,24 +28,25 @@ function fit_parts(E,woy,K;shrink=0.2,iters=60,width=4.0,rng=MersenneTwister(1))
   (; mu,L,pi_,q,ll=ll/W); end
 loglik(f,E,woy)=mean(begin v=[gauss(E[:,i],f.L[k],f.mu[:,k])+log(f.pi_[k,woy[i]]) for k in axes(f.mu,2)]; m=maximum(v); m+log(sum(exp.(v.-m))) end for i in axes(E,2))
 # ---- drawing. A year starts from z = 0, AHEAD weeks before its first; so z_w = sum_i phi^i .* e_{w-i}. The score of pattern j in week w: s_jw(z) = base[j,:].h(w) + S[j,:].z_w.
-# Years with an event: density proportional to F(year) = sum_{j,w,l} exp(lambda_l s_jw) / N_l, N_l = E sum_{jw} exp(lambda_l s_jw), in closed form (`event_table`); drawn exactly: l, then (j,w), then every e with its parts and means shifted.
+# Years with an event: the density is the model's times F(year) = (1/J) sum_j sum_w exp(lambda_j s_jw) / N_j, N_j = E sum_w exp(lambda_j s_jw), in closed form (`events`), lambda_j = strength over the spread of score j in a winter week; drawn exactly: (j,w), then every e with its parts and means shifted.
 const AHEAD=6; wk(w)=mod1(w,NW)
 lsum(v)=(m=maximum(v); m+log(sum(exp.(v.-m))))
 "log E exp(t.e) of the week w's e, and the log shares of its parts under that tilt"
 tilt(f,w,t)=(v=[log(f.pi_[k,wk(w)])+dot(t,@view f.mu[:,k])+0.5sum(abs2,f.L[k]'*t) for k in axes(f.mu,2)]; m=lsum(v); (m,v.-m))
 score_base(f)=f.base*harm(1:NW)'                                                                                # patterns x weeks
-event_table(f,lam)=[lam*score_base(f)[j,w]+sum(tilt(f,w-i,lam.*f.S[j,:].*f.phi.^i)[1] for i in 0:w-1+AHEAD) for j in axes(f.S,1), w in 1:NW]
+spreads(f)=(I=in.(f.woy,Ref([1:9;46:52])); [std(vec(f.S[j,:]'*f.z[:,I])) for j in axes(f.S,1)])
+"lambda per pattern, log chance of the event (j,w), log constants so that F = sum exp(lambda_j s_jw + c_j) has the mean 1"
+function events(f,strength); lam=strength./spreads(f); B=score_base(f); J=length(lam); t=[lam[j]*B[j,w]+sum(tilt(f,w-i,lam[j].*f.S[j,:].*f.phi.^i)[1] for i in 0:w-1+AHEAD) for j in 1:J, w in 1:NW]; c=[-lsum(t[j,:])-log(J) for j in 1:J]; (; lam,logp=t.+c,c); end
+logF(ev,s)=lsum(vec(ev.lam.*s.+ev.c))
 pickof(rng,lp)=(u=rand(rng); c=0.0; for i in eachindex(lp); c+=exp(lp[i]); u<=c && return i; end; lastindex(lp))
 "z of one year (components x weeks); event: nothing or (j, w, lambda)"
 function draw_z(rng,f,event=nothing)
   d=length(f.phi); z=zeros(d); Z=zeros(d,NW); for w in 1-AHEAD:NW
     t=event===nothing || w>event[2] ? nothing : event[3].*f.S[event[1],:].*f.phi.^(event[2]-w); k=pickof(rng,t===nothing ? log.(f.pi_[:,wk(w)]) : tilt(f,w,t)[2]); L=f.L[k]; e=f.mu[:,k].+L*randn(rng,d); t===nothing || (e.+=L*(L'*t)); z=f.phi.*z.+e; w>0 && (Z[:,w]=z); end; Z; end
 scores(f,Z)=score_base(f).+f.S*Z
-"years: n of them, a share a0 plain, the others with one event each, the strengths lams alike; the weights are exact and at most 1/a0"
-function draw_years(rng,f,n,a0,lams)
-  tab=[event_table(f,l) for l in lams]; N=[lsum(vec(t)) for t in tab]; Z=Matrix{Float64}[]; ev=Any[]; W=zeros(n); for i in 1:n
-    e=i<=round(Int,a0*n) ? nothing : (l=mod1(i,length(lams)); c=CartesianIndices(tab[l])[pickof(rng,vec(tab[l]).-N[l])]; (c[1],c[2],lams[l])); z=draw_z(rng,f,e); s=scores(f,z); a=round(Int,a0*n)/n; cnt=[count(m->m>round(Int,a0*n) && mod1(m,length(lams))==l,1:n)/n for l in eachindex(lams)]
-    W[i]=1/(a+sum(cnt[l]*exp(lsum(vec(lams[l].*s))-N[l]) for l in eachindex(lams))); push!(Z,z); push!(ev,e); end; Z,ev,W; end
+"years: n of them, a share a0 plain, the others with one event each; the weights are exact and at most 1/a0"
+function draw_years(rng,f,n,a0,strength)
+  e=events(f,strength); p=round(Int,a0*n); a=p/n; Z=Matrix{Float64}[]; ev=Any[]; W=zeros(n); for i in 1:n; x=i<=p ? nothing : (c=CartesianIndices(e.logp)[pickof(rng,vec(e.logp))]; (c[1],c[2],e.lam[c[1]])); z=draw_z(rng,f,x); W[i]=1/(a+(1-a)*exp(logF(e,scores(f,z)))); push!(Z,z); push!(ev,x); end; Z,ev,W; end
 "the weather of a year from its z, in the units of the files: components x weeks; the weeks whose rest was taken"
 function weather_of(rng,f,Z,lo,hi,map=hasproperty(f,:map) ? f.map : nothing)
   X=Matrix{Float32}(undef,length(f.scale),NW); src=zeros(Int,NW); for w in 1:NW; c=[i for i in eachindex(f.woy) if min(mod(f.woy[i]-w,NW),mod(w-f.woy[i],NW))<=3]; v=[-sum(abs2,Z[1:10,w].-f.z[1:10,i]) for i in c]; r=c[pickof(rng,v.-lsum(v))]; src[w]=r
