@@ -246,7 +246,7 @@ $$J_y=r\,\mathrm{Cov}\Big(f,\ \log Z_y-\sum_{y'}w_{y'}\log Z_{y'}\Big).$$
 
 **The scheme.** The weather model draws whole years exactly and cheaply, independent of each other. So no chain has to move the weather, which was the hard part of every earlier plan.
 1. Draw $N$ years once (say 1 000).
-2. Give each a score $s_i>0$: what it would pay to scarce capacity.
+2. Give each a score $s_i>0$ from the energy model, best the $S$ of §38.9.
 3. Keep about $Y$ of them (say 30), year $i$ with probability $\pi_i=\frac Y2\big(\frac1N+\frac{s_i}{\sum s}\big)$ (at most 1), and give it the weight $w_i\propto1/\pi_i$.
 4. The kept years form the list of §38.7. From here on nothing is new.
 
@@ -295,3 +295,25 @@ So a score right to a factor 1.6 is good enough. *At 40 nodes the score can be t
 - *Caution:* the model was fitted to the same 22 years, and the region as a whole is one number: nothing is shown about grid bottlenecks, nor about weeks beyond the worst seen.
 
 **Real and synthetic years are not mixed silently.** The real years remain the main list. The synthetic list is a second answer beside it, valid as far as the weather model is; its check is how it does on weeks and on the income of gas against 22 real years (85 if ERA5 comes).
+
+## 38.9 How much a year or a week matters: a measure from the energy model alone
+*31 December 2026, 16:28. The user: "We don't want a simple weather measure. The measure should be derived/learned from the results of the energy model." So no window of wind and sun, neither as a score nor to sort years into classes (as I did in §38.6 and in prediction 2 of X82). Not refereed.*
+
+Let $\rho$ be the law with weights $w$ and
+$$\varphi_y(\kappa)=r\Big(\log Z_y(\kappa)-\sum_{y'}w_{y'}\log Z_{y'}(\kappa)\Big)-\text{its mean over }\rho,\qquad S_y=\mathrm{sd}_\rho(\varphi_y).$$
+
+**Lemma 143.** *(a) For every quantity $f$ of the capacities the influence of year $y$ (Lemma 140) is $J_y(f)=\mathrm{Cov}_\rho(f,\varphi_y)$, so $|J_y(f)|\le S_y\,\mathrm{sd}_\rho(f)$, with equality for $f=\varphi_y$. (b) Moving weight $\eta$ to year $y$ changes the law by the relative entropy $\frac12\eta^2S_y^2+O(\eta^3)$. (c) Let years be kept by independent coins with probabilities $\pi_y$ and weights $w_y/\pi_y$, brought to sum 1. To second order the mean relative entropy between the law of the kept years and the full one is $\frac12\sum_yw_y^2\frac{1-\pi_y}{\pi_y}S_y^2$. At a given mean number of kept years it is least for $\pi_y\propto w_yS_y$ (as long as none exceeds 1).*
+*Proof.* (a) Lemma 140 and Cauchy–Schwarz. (b) $\log\rho$ is linear in $w$, so along the line the relative entropy is half the variance of the direction. (c) The kept list has the weights $w_y(1+a_y)$ with independent $a_y$, mean 0, variance $(1-\pi_y)/\pi_y$. Bringing the sum to 1 changes $\log\rho$ to first order by $\sum_yw_ya_y\varphi_y$, as $\varphi$ is taken against the mean year; the mean of its variance is $\sum w_y^2\mathrm{Var}(a_y)S_y^2$. The minimum is that of Lemma 139 (c). $\square$
+
+**In words.** $S_y$ is the largest shift, in units of its own spread, that a year can cause in *any* result about the capacities. It has no threshold, no window, no chosen variable, and it is the right score for keeping years. It is the Fisher information of the list of years.
+
+**What it is made of.** To first order in $\log\kappa$, with $\Delta I_i(y)$ the income of capacity $i$ in year $y$ less that in the mean year, in units of the noise,
+$$S_y^2\approx\Delta I(y)^{\sf T}\,\mathrm{Cov}_\rho(\log\kappa)\,\Delta I(y):$$
+what the year pays to every capacity, weighted by how freely these capacities move together in the sampled law. A euro paid to a capacity that is held tightly counts little.
+
+- *Events:* the same with the incomes of one week, or of any stretch (Lemma 142), says how much the law would change without that week. So the driving events are found by leaving out, not by looking at the weather.
+- *Matters and expensive are two questions.* A mild, windy year can have a large $S$ too: it pushes the capacities down. The sign is in $J_y$: $J_y(\sum\kappa_{\rm gas})$ for the backup, $J_y(K\kappa)$ for the total capital cost. "Who pays" remains the income itself (32 §32.4 (1)). All three come out of the same dispatch.
+- *From a run:* $\log Z_y$ up to a constant is the value of the centre's problem, recorded for every year; $S_y$ is the standard deviation of its difference from the mean year over the states. No extra solve.
+
+**Learned for years that were not computed.** The dispatch of year $\omega$ is $Q(\kappa,\omega)=\max_{p}p^{\sf T}b(\kappa,\omega)$ over price patterns $p$ (Lemma 110). Every dispatch that is computed gives one such pattern, that is, one learned way in which weather costs money: which hours, which places, which stores. The largest value over the patterns learned so far is a lower bound for the cost of any other year and at the same time an estimate of its incomes. It costs one pass over the data and gets better with every computed year. So this is a learned measure whose features are the model's own prices. How good it is is not known (32 §32.2 was stopped before its result). At 40 nodes it is not needed, a centre costs 9 s; it is for the full grid or for many thousands of years.
+

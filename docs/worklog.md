@@ -311,6 +311,7 @@ concrete next steps. Update it at the end of every work session.
   16:06: check of the weather model at 40 nodes, daily: worst week in 22 years right (169 GW real, 167 synthetic), ordinary years too mild (157, 147); two of three predictions wrong; repair by weights proposed (theory/38 §38.8). ERA5 1940 to 2025 is being cut out by the other session.
   16:15: X82, a second screening at 16 states beside the one at the mean capacities (income of gas at the mean state 0.19 of its cost, mean over states 0.66); rule and four predictions fixed before its numbers, after three trial numbers.
   16:25: X82 pass 1 judged: predictions 1 and 2 fail (five highest years 0.39 of the income of gas, rank correlation with the worst week 0.47); no window of the whole region names the years that pay. A subagent prepares a report on REMIND-type long time scales for the user.
+  16:28: the user wants the measure of a weather year derived or learned from the energy model, no weather window. Theory/38 §38.9, Lemma 143: S_y, the largest shift a year can cause in any result about the capacities, from values the runs record; it is also the best score for keeping years. Predictions 8, 9 in X82.
 - To do: joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder
