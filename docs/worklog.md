@@ -289,6 +289,7 @@ concrete next steps. Update it at the end of every work session.
   09:33: the year in two halves with moved cuts holds on the harder systems (forgets all but 0.14 a sweep at 40 nodes hourly, 0.38 at 256 daily, with the sampler's own shift); four and more pieces do not (38 §38.4b). Experiment X79 for the implementing session, after X78 (a).
   09:56: long check at step 814: gas -7.38, by the fixed reading open; the replay of 813 decides (reading fixed). Holding a mean or median of the last measurements helps gas and hurts batteries, so nothing is changed; the counted steps of H112 may begin as planned (X65, `check_what_is_held.jl`).
   10:15: accuracy limits in terms of the law, agreed with the user (34 §34.15, Prop. 137): a constant price error is another capital cost; 2 % of it, 30 % variance, and the income by week. A line learned from 8 measurements apart and renewed every 200 steps is within that for all kinds but gas in single runs (2.5 %, `check_frozen_line.jl`). Experiment X80; H112 keeps its old limits.
+  10:55: H112, big misses one limit of its uncounted steps (offshore wind); limits unchanged, count from the first block that passes, at most three blocks (X65; how often sound chains miss: `check_uncounted_limit.jl`).
 - To do: joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder

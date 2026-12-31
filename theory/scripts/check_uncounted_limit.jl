@@ -1,0 +1,8 @@
+# X65: how often does a sound chain miss the rule for the uncounted steps (means of the two halves of 100 steps within two spreads, every kind)? On long runs that have passed everything else.
+#   julia --project=. -t 2 theory/scripts/check_uncounted_limit.jl RECORD.jls [RECORD.jls ...]        blocks of 100 steps from step 201 on; spreads: standard deviation of the sum over the same steps of all records
+# short: the same with a spread taken too small by the factor 0.13 / 0.22 = 0.6 for one kind at a time, as for offshore wind in H112
+using Serialization, Statistics, Printf
+R = [(q = deserialize(f); (; car=[c.carrier for c in q.caps], kap=q.kap[:, 202+q.gpu.first_:end])) for f in ARGS]; kinds = unique(R[1].car); S = [[vec(sum(r.kap[r.car .== k, :]; dims=1)) for k in kinds] for r in R]; sd = [sqrt(mean(var(s[i]) for s in S)) for i in eachindex(kinds)]
+z = reduce(hcat, [[(mean(s[i][a+50:a+99]) - mean(s[i][a:a+49])) / sd[i] for i in eachindex(kinds)] for s in S for a in 1:100:length(s[1])-99]); n = size(z, 2)
+println("$(length(R)) runs, $n blocks of 100 steps"); for (i, k) in enumerate(kinds); @printf("  %-8s root mean square of the difference %.2f spreads, beyond 2: %.0f %%, beyond 1.2 (spread too small by 0.6): %.0f %%, largest %.1f\n", k, sqrt(mean(abs2, z[i, :])), 100mean(abs.(z[i, :]) .> 2), 100mean(abs.(z[i, :]) .> 1.2), maximum(abs, z[i, :])); end
+any_ = vec(any(abs.(z) .> 2; dims=1)); @printf("  a block misses in some kind: %.0f %%; with one spread too small by 0.6: %.0f %% (mean over which kind)\n", 100mean(any_), 100mean(mean(any(abs.(z) .> 2 .- 0.8 .* (1:length(kinds) .== i); dims=1)) for i in eachindex(kinds)))
