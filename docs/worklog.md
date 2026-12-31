@@ -28,7 +28,7 @@ concrete next steps. Update it at the end of every work session.
 - H115 judged (`campaigns/H115/verdict.txt`): rounds in every 20th step pass every point at hourly steps, 40 nodes; the mixed year is put aside (watch halved M in one run, batteries' heat not decided).
 - H112, phase 2: arrival ended after block 4 (steps 411 and 401); new widths, eps 0.1, old labels (new ones need 3 and 31 % more iterations); 100 uncounted steps since 23:30. The watch no longer judges the first five measurements (`shares.jl`; false alarm in both arrivals).
 - H116 (X75) judged: rounds in every 50th step, 20 used, pass every point at 40 nodes hourly; the default after H112.
-- H112: both starts passed the 100 uncounted steps (`campaigns/H112/uncounted_{E68,big}.txt`: halves within 1.31 and 0.89 spreads, squared velocity 0.979 and 0.969, eps x frequency x rho 0.51 and 0.56); the count of 1 500 steps runs since 31 December, 01:21 and 01:29.
+- H112: both starts passed the 100 uncounted steps (`campaigns/H112/uncounted_{E68,big}.txt`: halves within 1.31 and 0.89 spreads, squared velocity 0.979 and 0.969, eps x frequency x rho 0.51 and 0.56); the count of 1 500 steps runs since 31 December, 01:20 and 01:22.
 - Ways ended early in steps without rounds (`rough=`, theory/34 §34.12), built and judged way by way (`campaigns/H112/early_rule.jl`).
 - To do: `shares.jl`, empty the watch's window at the end of the first steps and let it act from 10 changes on (theory session; after H110).
 
