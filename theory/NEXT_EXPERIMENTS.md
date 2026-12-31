@@ -2491,7 +2491,7 @@ The rounds in between were not run, so the saving over the step is an *estimate*
 
 **Question.** Does the capacity chain with years of its own per piece (X77) work when the years differ, that is when some of them are scarce and others are not?
 
-**Runs.** The years 2007, 2010, 2013, 2011, exponent $r/4$ each, equal weights. *Where:* the data of 22 years exist for the 256-node network (`model256.h5`), so 256 nodes daily first; at 40 nodes hourly the series of the present network cover 2013 only and would have to be made. Which one is less work is for the implementing session to say.
+**Runs.** The years 2007, 2010, 2013, 2011, exponent $r/4$ each, equal weights. *Where:* the data of 22 years exist for the 256-node network (`model256.h5`), so 256 nodes daily first; at 40 nodes hourly the series of the present network cover 2013 only and would have to be made. Which one is less work is for the implementing session to say. *Its answer, 15:04: 40 nodes hourly,* with NASA POWER's 22 years for the composed 40-node network by the usual script; open is whether the four years give the same rows. The one-year reference is then 2013 from POWER, not the 2013 of the runs so far.
 - **R:** every year measured every 50th step, the years shifted against each other; two far-apart starts with two seeds each, 1 500 steps.
 - **L:** the learned line alone, one line per year, a measurement in every 100th step, only the later half counts (X80); used less measured, before a measurement enters, is its check.
 
