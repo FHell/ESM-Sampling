@@ -11,6 +11,8 @@ jack(f) = (x = [f(setdiff(J, j)) for j in J]; (f(collect(J)), sqrt(3 / 4 * sum(a
 over_runs(x) = (mean(x), std(x) / 2)
 "beyond: by how much the limit is exceeded, negative inside"
 verdict(beyond, e, limit) = beyond > 2e ? "MISSED" : e > limit ? "OPEN" : beyond > 0 ? "holds (just)" : "holds"
+"limit 3: the noise compares two runs with two, F against R four with four, so by chance alone it is sqrt(2) times larger; a pass that needs more than noise / sqrt(2) is narrow (theory session, 31 December, 11:27, before any result; the rule stays)"
+narrow(v, over, noise) = startswith(v, "holds") && over > noise / sqrt(2) ? v * ", NARROW" : v
 "steps with the same bits in all fields two records share, up to step n; the names of the others"
 function others(a, b, n)
     m = n - a.gpu.first_; cut(v, i) = selectdim(v, ndims(v), 1:i); bad = [String(k) for k in (:kap, :vel, :force, :s, :noise, :cut, :hit, :cost, :capital, :drag, :its, :ok, :fix, :small) if !isequal(cut(getfield(a, k), n + 1), cut(getfield(b, k), n + 1))]
@@ -46,12 +48,12 @@ function main(a)
     how(z, I) = (t = reduce(vcat, T[z][I]); [count(==(u), t) / length(t) for u in 1:nw]); cost = [mean(sum(K[i] .* q.kap[i, w]) for q in R) for i in is]; cost ./= sum(cost)
     println("   (i) half the sum over the weeks of |share in F - share in R|, beyond that between R's runs 1, 2 and 3, 4 (0.05)")
     for (n, k) in enumerate(kinds)
-        q(z, I) = av(Q[z], I)[n, :]; d(I) = far(q((:F, :rounds), I), q((:R, :rounds), I)); noise(I) = far(q((:R, :rounds), some(I, 1:2)), q((:R, :rounds), some(I, 3:4))); m, e = jack(I -> d(I) - noise(I)); counts = cost[n] >= 0.03; v = verdict(m - 0.05, e, 0.05); counts && push!(ok[3], v); c = jack(I -> far(q((:R, :centre), I), q((:R, :rounds), I))); u = sortperm(q((:R, :rounds), J); rev=true)[1:3]
-        @printf("   %-8s %.3f less %.3f: %+.3f +- %.3f %s | %.1f %% of the capital cost (3 count) | dearest weeks of R %s | report: centre alone against the rounds in R %.3f +- %.3f\n", k, d(J), noise(J), m, e, counts ? v : "(does not count)", 100cost[n], join((@sprintf("%d (%.2f, F %.2f)", i, q((:R, :rounds), J)[i], q((:F, :rounds), J)[i]) for i in u), ", "), c...)
+        q(z, I) = av(Q[z], I)[n, :]; d(I) = far(q((:F, :rounds), I), q((:R, :rounds), I)); noise(I) = far(q((:R, :rounds), some(I, 1:2)), q((:R, :rounds), some(I, 3:4))); m, e = jack(I -> d(I) - noise(I)); counts = cost[n] >= 0.03; v = narrow(verdict(m - 0.05, e, 0.05), d(J) - 0.05, noise(J)); counts && push!(ok[3], v); c = jack(I -> far(q((:R, :centre), I), q((:R, :rounds), I))); u = sortperm(q((:R, :rounds), J); rev=true)[1:3]
+        @printf("   %-8s %.3f less %.3f: %+.3f +- %.3f %s | %.1f %% of the capital cost (3 count) | dearest weeks of R %s | report: centre alone against the rounds in R %.3f +- %.3f\n", k, d(J), noise(J), m, e, counts ? v : d(J) > 0.05 ? "(does not count; A FINDING: above 0.05)" : "(does not count)", 100cost[n], join((@sprintf("%d (%.2f, F %.2f)", i, q((:R, :rounds), J)[i], q((:F, :rounds), J)[i]) for i in u), ", "), c...)
     end
     println("   (ii) share of the measured states in which a week is the dearest, |F - R| beyond that between R's runs 1, 2 and 3, 4 (0.10); weeks that are the dearest nowhere left out")
     for u in 1:nw
-        p(z, I) = how(z, I)[u]; p((:F, :rounds), J) + p((:R, :rounds), J) > 0 || continue; d(I) = abs(p((:F, :rounds), I) - p((:R, :rounds), I)); noise(I) = abs(p((:R, :rounds), some(I, 1:2)) - p((:R, :rounds), some(I, 3:4))); m, e = jack(I -> d(I) - noise(I)); v = verdict(m - 0.10, e, 0.10); push!(ok[3], v)
+        p(z, I) = how(z, I)[u]; p((:F, :rounds), J) + p((:R, :rounds), J) > 0 || continue; d(I) = abs(p((:F, :rounds), I) - p((:R, :rounds), I)); noise(I) = abs(p((:R, :rounds), some(I, 1:2)) - p((:R, :rounds), some(I, 3:4))); m, e = jack(I -> d(I) - noise(I)); v = narrow(verdict(m - 0.10, e, 0.10), d(J) - 0.10, noise(J)); push!(ok[3], v)
         @printf("   week %2d  F %.3f, R %.3f, noise %.3f: %+.3f +- %.3f %s | report: by the centre in R %.3f\n", u, p((:F, :rounds), J), p((:R, :rounds), J), noise(J), m, e, v, p((:R, :centre), J))
     end
     same(z) = over_runs([mean(T[(z, :centre)][j] .== T[(z, :rounds)][j]) for j in J]); @printf("   report: the centre has the same dearest week as the rounds in %.0f +- %.0f %% of R's states, %.0f +- %.0f %% of F's\n", (100 .* same(:R))..., (100 .* same(:F))...)
