@@ -1,6 +1,6 @@
 # Campaign H120 (docs/campaigns.md, row H120; docs/system/hpc.md)
 id = "H120"
-commit = "to be filled when submitted"
+commit = "9540dc69"
 created = "2026-12-31"
 code = "/p/projects/coen/esm/campaigns/H120/code"
 runs = "/p/tmp/hellmann/esm/runs/H120"
