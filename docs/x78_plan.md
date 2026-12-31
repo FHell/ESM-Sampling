@@ -139,11 +139,27 @@ The capped limits are the same in every step again.
 
 **One card keeps its bits, once more**: `test/same_bits.sbatch`, job 4224976, this branch with the least pivot per step in it, against main 0790baa8 (its `barrier/` and `hpc/`): the same two comparisons as above, 40 nodes and the full grid, all the same bits.
 
-**X78 (b), prepared, not submitted:** `test/split_full.sbatch`, the full grid from a copy of H112's record at step 792 on 1, 2 and 4 cards: three steps without rounds and one with 41, then `split_records.jl` compares memory per card, time per step and iterations. To hold: at most 0.60 and 0.35 of one card's memory, and no longer time.
+**X78 (b), the full grid** (`test/split_full.sbatch`, from a copy of H112's record at step 792: three steps without rounds and one with 41; jobs 4226499, 4226500, 4226501):
+
+| cards | taken from a card, GB | share (limit) | a step, s (mean of 794 to 796) | without rounds, s | 41 rounds, s |
+|---|---|---|---|---|---|
+| 1 | 64.89 | 1 | 238.7 | 47.6 | 577 |
+| 2 | 33.05 | 0.51 (0.60) | 140.1 | 29.3 | 334 |
+| 4 | 18.19 | 0.28 (0.35) | 97.0 | 19.4 | 234 |
+
+Ways with the same steps and iterations in all four steps. A few of the seconds of the rounds are luck: 184 iterations a round on one card, 172 and 171 on two and four.
+
+**Round 13, looked at because it did not look like chance.** One card decided 3 of the 41 rounds otherwise than two and four cards, which decided all alike, and before any round (step 794) its forces were 2.7e-5 widths (root mean square) from theirs, while two and four were 3e-7 apart. It is round-off all the same:
+
+- *Step 794 with solves a hundred times tighter* (job 4226916): one card and two then agree to 3.3e-7 widths. Today's solves are 1.1e-4 (one card) and 1.3e-4 (two) from that, so neither side is the less exact one, and the 2.7e-5 between them lies within the tolerance of a step.
+- *One card with something else that only moves the round-off* (jobs 4226913 to 4226915): the pieces of work four times smaller (`room=1`) give forces 1e-6 from two and four cards and 2.6e-5 from one card's usual run; the order of the elimination of two and of four stretches 1.0e-5 and 2.6e-5 from it. All three decide round 13 as the split runs do: that decision was close, and the usual run on one card is the odd one.
+- The capped limits (95 846 in the fullest round on one card, 79 766 on two) are capped in the factor alone; residual, energy and forces read the full weights.
 
 **A card that fails:** `test/meetings.jl` (plain Julia, no card) lets one or several of 2, 3 or 4 tasks fail at changing meetings: all leave the piece of work, agree on the reason, and go on in step; after an error that nobody catches all end and none waits for ever (1 500 tests). With real cards this has not been provoked.
 
-**Not tested:** four stretches on four cards (job 4225689, waiting for a node with four free cards); capped limits on the full grid over several cards; time and memory on the full grid.
+**Four stretches on four cards** at 40 nodes: all 83 tests pass (job 4225799).
+
+**Not tested:** a long chain on several cards.
 
 ## When the work resumes (theory session's reading, 31 Dec 2026)
 
