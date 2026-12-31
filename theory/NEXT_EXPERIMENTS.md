@@ -2251,6 +2251,13 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 | 3 | (b) time within 2.2 | 75 % |
 | 4 | (c) holds | 85 % |
 
+**Result, 11:44: X77 has passed** (H117, `campaigns/H117/verdict.txt`; all four predictions hold).
+- (a), (b): the same bits; peak 7.15 GB as with one year, time 2.00 times in turns.
+- (c): every kind's sum within 0.028 spreads of the reference (limit 0.10), errors at most 0.012; side checks at most 0.07 for the mean force and 0.08 for each year alone (limit 0.25), both gas.
+- (d): the held corrections of the two copies are wrong independently of each other. Along the gas sum by 0.381 and 0.314 widths, in the mean force by 0.247, which is $\frac12\sqrt{0.381^2+0.314^2}$. So the error of holding falls like $1/\sqrt Y$, as §38.2 says. Against the one-year run (0.298) gas falls less than that, as its two copies happen to be somewhat worse; the other kinds fall by 1.4.
+
+*What it does not show:* the copies have the same scarce week. With really different years the scarce weeks differ, and the years take the lead in turn. That is the next question, after H112.
+
 ### X78. Linked pieces: one year over several cards
 *31 December 2026, 08:46, before any run. For the implementing session, after X77's (a) and (b). Theory: [38](38_pieces.md) §38.3 (a).*
 
