@@ -2547,3 +2547,23 @@ The rounds in between were not run, so the saving over the step is an *estimate*
 | 2' | rank correlation with the worst 7 days at least 0.7 (as 2), and higher than in pass 1 | 65 % |
 | 6 | gas is less concentrated on few years than in pass 1, because scarcity here also comes from states with little capacity | 75 % |
 | 7 | $R$ of gas below 1: the 22 years pay gas less than the network's 2013 does | 60 % |
+
+**Pass 1 judged, 16:25** (H119, `campaigns/H119/pass1.txt`; `scripts/check_years_pay.jl`, seconds). At the mean capacities, 22 years; income over capital cost: onshore 0.94, solar 0.74, offshore 0.72, gas 0.08, batteries 0.81, hydrogen 0.40. None above 1.3, so no second pass by the fixed rule, against my prediction.
+
+| gas at the mean capacities | raw | less the centre's surplus (1.01 units per capacity and hour, 34 §34.16) |
+|---|---|---|
+| mean over the years, of its capital cost | 0.077 | 0.052 |
+| share of the five highest years (22 equal ones: 0.23) | 0.34 | 0.39 |
+| share of the ten dearest of 1 166 weeks | 0.15 | 0.22 |
+| rank correlation with the worst 7 days | 0.47 | 0.47 |
+
+- **Predictions 1 (at least 0.60) and 2 (at least 0.7) both fail,** with the surplus taken off as well. The surplus itself is as expected: 1.00 units in the least week, 1.07 in the middle one, a third of the little that gas earns here.
+- 2007 and 2022 have the worst weeks of the region (168, 169 GW) and are 14th and 18th in the income of gas; 2003 and 2010 lead. Looked at afterwards, so only a hint: the rank correlation is 0.42 with the worst day, **0.64 with the worst 3 days**, 0.46 with 7, 0.38 with 14, 0.22 with 30, 0.55 with the mean demand of the year. *No single number of the whole region names the years that pay.* So 38 §38.6 ranks the weather, not its cost, and a score for synthetic years has to come from a dispatch, as §38.8 proposes, not from such a window. The factors $u_i$ of §38.8 would also have to be made with the incomes, not with the worst weeks alone.
+- *How far this carries:* at the mean capacities gas is hardly ever scarce, 5 % of its cost. The answer for the law is the second screening.
+
+**The measure, 16:28** (theory: [38 §38.9](38_pieces.md); the user: "The measure should be derived/learned from the results of the energy model"). Comparisons with windows of the weather end here; prediction 2' is still reported, as it was made, and decides nothing. From the second screening, from what it records anyway: $S_y$ (how much a year matters for the law) from the values of the centre at the 16 states, the signed influence $J_y$ on the gas capacity and on the total capital cost, and the weeks with the largest $S$ from the incomes by week. *Caution:* the states are those of the network's 2013, not of the law with 22 years, and 16 states give a standard deviation to about 18 %.
+
+| | prediction, before the numbers of the 16 states (pass 1 is known) | how sure |
+|---|---|---|
+| 8 | at least two of the five years with the largest $S$ are among the ten that pay least for gas: mild years matter through wind and solar | 65 % |
+| 9 | $S$ from the incomes and the covariance of the capacities ranks the years like $S$ from the values: rank correlation at least 0.8 | 70 % |
