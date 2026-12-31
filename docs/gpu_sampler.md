@@ -588,6 +588,33 @@ A change of turns takes about 6 ms for 0.27 GB. Rounds add some 6.5 s for every 
 
 **Open.** With several cards a common step of the rounds may be the better choice (not built: `same=1` also gives all years the same random numbers). Really different years have not been run. Their files need the same blocks and the same rows that move with the capacities. (c) of X77, the law with two copies that have their own random numbers, is prepared as `campaigns/H117`, not run. The mixed year does not go with several years.
 
+## Income by week (X80, 2026-12-31)
+Code: `income_kernel!`, `parts_by_kind`, `income_of` in `src/capacity.jl`; tests: `test/shares_steps.jl`, `test/capacity_records.jl`, `test/years.jl`. Theory: theory/34 §34.15.
+
+**What.** For every kind a of capacity (the names in the data, in their order; nothing in the code knows them) and every week w of 168 hours, I_a(w) = sum over the capacities i of kind a of kappa_i times the part of the hours of w in the price sum of i, clipped as the price sum is. Its sum over the weeks is that of kappa_i s_i. The 53rd week has the 24 hours that are left. A step of the year belongs to the week it begins in; its hours are those of a year over the number of steps (the data files do not name them), so 3-hour and daily years have the same weeks. It is only read: no number of the chain depends on it.
+
+**Where in the record.** Always on, no option.
+- `gpu.income` (several years: `gpu.years[y].income`), one entry for every step with rounds: `kinds`, `step`, `rounds` (kinds x weeks x entries, mean over the rounds used), `centre` (the same from the prices of the centre those rounds started from). 5 kB an entry.
+- `checks[i].income` (several years: those in `gpu.years[y].checks`; the check of the mean force has none): `kinds`, `rounds` (mean over the later half), `centre`, `tens` (kinds x weeks x tens, the mean of every ten rounds itself, not less the later half as in `checks[i].tens`).
+- Records without it stay readable. A run begun by older code goes on; its `gpu.income` then starts with the first measurement made by this code, so match by `step`.
+
+**Results** (one H100; 40 nodes hourly with the options of H116's arm E, start E68; the full grid from H112's record of step 792; jobs 4224577, 4224578, 4224590).
+
+| test | result |
+|---|---|
+| sum over the weeks against kappa s of the kind, in double precision: rounds, centre, side check, tens | apart by at most 6e-16, relative |
+| every week of the centre against plain loops on the CPU | apart by at most 3e-15 of the largest |
+| H116's first 60 steps again (30 with rounds, one side check) | the same bits in all fields of its record |
+| H116's last record gone on with, 35 steps, by the code before and by this one | the same bits |
+| stopped after 34 of 60 steps; two years stopped after 11 of 21 | the same bits, the income too |
+| two years, code before and this one; `test/years.jl` with the income | the same bits |
+| the full grid, one step and a side check of 20 rounds, code before and this one | the same bits |
+| time, 40 nodes | 6 ms a round more, of some 250 (the prices are gone through a second time) |
+| time, full grid | side check of 20 rounds 234.7 s in place of 230.3: 0.2 s a round, 2 %, compilation included; steps without rounds as before |
+| memory, full grid | 62.65 GB taken from the card, as before (the lists and the table are 0.1 MB) |
+
+Not run with it: a chain with `mixed` (only its weeks are tested).
+
 ## Setting of new chains: k, alpha, no `thin` (2026-12-29)
 Both changes leave the law as it is. Rules and predictions before the data in theory/NEXT_EXPERIMENTS.md (X50, X51); two starts, 2 500 rounds each time.
 
