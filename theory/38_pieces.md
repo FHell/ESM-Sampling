@@ -132,8 +132,33 @@ for $P$ pieces: 0, 0.5, 0.93 for 2, 4, 12. *Proof.* Given set 1 the mean of a qu
 
 So caps do not stand in the way of all sectors. Few pieces are wanted for them too.
 
+## 38.4d A few years anew at every step, the others forecast
+*31 December, 09:22; question 2 of §38.5. Not refereed. `scripts/check_years_in_turn.jl` on the four runs of H116 (40 nodes hourly, 1 500 steps each, the centre's price kept at every step); slopes from three runs, judged on the fourth.*
+
+Every year gets its centre at every $A$-th step in turn, and a forecast from its last value in between. The check takes all years alike: that is the part of the error which does not average out. An error adds to $v^2$ in two ways: by its **work** on the chain's way (it lags behind, so it drives), and by its **noise** (power at the chain's frequency over $2\gamma$). The noise falls like $1/Y$ for years with independent errors, the work does not.
+
+Into the sum of a kind, work and noise (limit so far 0.3):
+
+| every $A$-th step, forecast | solar | onshore wind | batteries | gas |
+|---|---|---|---|---|
+| 2, held | **0.62**, 0.06 | 0.38, 0.04 | 0.20, 0.01 | −0.03, −0.05 |
+| 2, own change and sums of the kinds | −0.01, 0.01 | 0.00, 0.01 | −0.03, 0.01 | −0.23, 0.46 |
+| 5, held | **1.89**, 0.06 | **1.25**, 0.13 | **0.78**, 0.19 | −0.03, 0.66 |
+| 5, own change only | **1.67**, 0.04 | **0.92**, 0.05 | 0.44, 0.10 | −0.05, 0.66 |
+| 5, own change and sums of the kinds | −0.05, 0.18 | 0.00, 0.10 | −0.08, 0.15 | −0.66, **5.99** |
+| 10, own change and sums of the kinds | −0.17, 0.71 | −0.05, 0.34 | −0.09, 1.98 | −0.78, **13.4** |
+
+*Predictions* (before the run, singles at $A=5$): held about 0.2: right (0.17 + 0.03). A slope for every capacity about 0.1: too high ($-0.01$ + 0.02). A full matrix at most 0.03: **wrong**, it overfits rare scarce states (noise 6). The arm with the sums came after these numbers. The first two versions of the script were in error (factor of the capacity held along; slopes in the chain's coordinate) and are not shown.
+*Reading.*
+- Holding a year's price is out, even over one step: the sums of wind and solar are stiff, and a late force drives them.
+- Seven numbers per capacity (its own change, the sums of the kinds) take the lag away for all kinds.
+- What they leave is the price of the scarce hours, which no linear forecast knows. For gas a held value is better than a forecast one.
+- *Taking for every group the better of the two on runs left out* (a rule chosen after these numbers), ten years with independent errors would stay below the limit at $A=5$: work at most 0.08, noise a tenth of 0.66 at most. That would save up to four fifths of the centres.
+- *Not known from one year:* whether the errors of different years are independent, and how large the rare ones are; the noise of gas jumps about between the rows (0.46, 0.66, $-0.02$ held at $A=10$), so a few scarce states decide it.
+- **So:** worth a test once really different years run, with every year at every step as the reference. Until then every year at every step.
+
 ## 38.5 Questions, in this order
 1. **How many passes do linked pieces need for a linear solve?** *First answer in §38.4a.* The system for the levels at the cuts: its condition with a preconditioner made of what each piece knows alone, and how that depends on the number and length of the pieces and on seasonal stores.
-2. **A few years anew at every step, the others forecast.** Which error does a linear forecast leave, how often must a year be renewed, and what heat does it bring? The theory of the held correction carries over; the size is open.
+2. **A few years anew at every step, the others forecast.** *First answer in §38.4d.* Which error does a linear forecast leave, how often must a year be renewed, and what heat does it bring? The theory of the held correction carries over; the size is open.
 3. **Limits over the whole year.** *Answered on paper in §38.4c.* Few rows that touch all hours and nodes: as a correction of low rank in the solver cheap; as a direction of the law possibly slow (all emitters exchange with each other over the year). Between pieces they are one more shared number each.
 4. **Review:** done for Prop. 133, 34 §34.3, §38.1 to §38.3, Theorems 105 and 123, Props. 126 to 132 ([review 23](reviews/23_held_forces_pieces.md)): no formula wrong, several readings corrected. Open: Theorem 104, Lemmas 110 to 121 and 125, §38.4a.

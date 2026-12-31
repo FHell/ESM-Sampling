@@ -1,0 +1,19 @@
+# 38 §38.4d: Y years, every one renewed at every A-th step in turn, the others forecast from their last value. How far off is the mean force, and what does it do to the chain?
+#   julia --project=. -t 2 theory/scripts/check_years_in_turn.jl RECORD RECORD [RECORD ...]        records of one system with the centre's price kept at every step (H116); one is the test, the others give the slopes, in turn
+# All years alike: the part of the error that does not average out over the years. Forecast from the value a steps ago: hold | own: plus a slope for every capacity times its own way (in the capacity itself, not in the chain's coordinate, which runs away near 0) | full: plus a matrix (ridge, from differences over a steps) times the way of all | sums: own, plus a slope for the sum of every kind (7 numbers per capacity).
+# In units of the widths, the known factor 1 - exp(-kappa / W) always that of today. error: root mean square of the mean over the ages 0..A-1. What it adds to v^2: work, on the way of the test run per gamma eps (first order: the run itself had the right force), and noise, its power at the frequency 1 over 2 gamma (second order, not seen by that run).
+# For the sum of every kind the same along D / |D|. Years whose errors are independent: noise / Y.
+using Serialization, Statistics, LinearAlgebra, Printf; const FIRST = 100
+R = map(ARGS) do f; q = deserialize(f); g = q.gpu.share; D = q.widths[end][2]; W = haskey(q.law, :wall) ? q.law.wall : q.law.w; o = q.gpu.first_ + 1; n = size(g.centre, 2)
+    k = q.kap[:, o+1:o+n]; z = W .* (k ./ W .+ log.(-expm1.(-k ./ W))) ./ D; (; z, x=k ./ D, y=D .* q.set.r .* g.centre, u=-expm1.(-k ./ W), D, car=[c.carrier for c in q.caps], q.set.gamma, q.set.eps, last=o) end
+tr_(M) = tr(M) / size(M, 1); d(r, X, a) = X[:, FIRST+a:end-1] .- X[:, FIRST:end-1-a]; nk = length(R[1].D); kinds = unique(R[1].car); As = (2, 5, 10); println("$(length(R)) records, $nk capacities, $(size(R[1].z, 2)) steps; size of the centre's force $(round(sqrt(mean(mean(var(r.u[:, FIRST:end] .* r.y[:, FIRST:end]; dims=2)) for r in R)); digits=2))")
+SUM = reduce(vcat, [permutedims(R[1].D .* (R[1].car .== k)) for k in kinds]); slopes = map(eachindex(R)) do i; tr = [R[j] for j in eachindex(R) if j != i]; map(1:maximum(As)-1) do a
+        Zz = sum(d(r, r.x, a) * d(r, r.x, a)' for r in tr); Yz = sum(d(r, r.y, a) * d(r, r.x, a)' for r in tr); U = SUM * Zz; few = zeros(nk, nk); for i in 1:nk; M = [Zz[i, i] U[:, i]'; U[:, i] U*SUM']; b = [Yz[i, i]; SUM * Yz[i, :]]; s = 1 ./ sqrt.(diag(M)); c = s .* (Symmetric(s .* M .* s' + 1e-3I) \ (s .* b)); few[i, :] .= SUM' * c[2:end]; few[i, i] += c[1]; end
+        (diag(Yz) ./ diag(Zz), Yz / Symmetric(Zz + 0.02 * tr_(Zz) * I), few) end; end
+for A in As, (n, name) in enumerate(("hold", "own", "full", "sums"))
+    out = map(eachindex(R)) do i; r = R[i]; w = FIRST+A:size(r.z, 2)-1; e = zeros(nk, length(w))
+        for a in 1:A-1; dx = r.x[:, w] .- r.x[:, w .- a]; f = r.y[:, w .- a] .- r.y[:, w]; n == 2 && (f .+= slopes[i][a][1] .* dx); n >= 3 && (f .+= slopes[i][a][n-1] * dx); e .+= r.u[:, w] .* f ./ A; end
+        go = r.z[:, w .+ 1] .- r.z[:, w]; h = r.gamma * r.eps; e .-= mean(e; dims=2); L = 3A; noise(x) = r.eps / 2r.gamma * (mean(abs2, x) + 2sum(l -> cos(l * r.eps) * mean(view(x, 1:length(x)-l) .* view(x, 1+l:length(x))), 1:L))
+        s = map(kinds) do k; c = r.car .== k; v = vec(sum(r.D[c] .* e[c, :]; dims=1)) ./ norm(r.D[c]); [mean(v .* vec(sum(r.D[c] .* go[c, :]; dims=1))) / norm(r.D[c]) / h, noise(v)]; end; [sqrt(mean(abs2, e)); mean(e .* go) / h; mean(noise(e[i, :]) for i in 1:nk); reduce(vcat, s)] end
+    m = mean(out); @printf("every %2d-th step, %-4s: error %.3f | single: work %+.3f, noise %+.3f | sums, work and noise: %s\n", A, name, m[1], m[2], m[3], join([@sprintf("%s %+.2f %+.2f", kinds[k], m[2+2k], m[3+2k]) for k in eachindex(kinds)], ", "))
+end
