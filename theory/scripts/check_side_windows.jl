@@ -1,6 +1,7 @@
-# What a window of rounds after a centre is above rounds 101 to 160, in spreads of the kinds' sums, from two repaired side checks (runs/H112/side). X65.
-#   julia --project=. -t 2 theory/scripts/check_side_windows.jl RECORD.jls SIDE_E68.jls SIDE_big.jls
-using Serialization, Statistics, Printf
-sp=Dict("offwind"=>1.05,"onwind"=>1.75,"solar"=>1.5,"gas"=>.375,"battery"=>1.08,"H2"=>1.03)      # mean of the two runs' spreads per 1 %
-q=deserialize(ARGS[1]); car=[c.carrier for c in q.caps]; q=nothing; GC.gc(); println("what a window of rounds is above rounds 101 to 160, in spreads of the sum; E68, big")
-for k in unique(car); i=car.==k; print(rpad(k,9)); for (nm,W) in (("31-40",4:4),("41-60",5:6),("61-80",7:8),("81-100",9:10)); print(" | ",nm); for f in ARGS[2:3]; s=deserialize(f); x=s.kap[i]; t=[100*sum(s.check.tens[i,j].*x)/sum(x) for j in 1:16]; @printf(" %+.2f",(mean(t[W])-mean(t[11:16]))*sp[k]); end; end; print(" | the step itself"); for f in ARGS[2:3]; s=deserialize(f); x=s.kap[i]; t=[100*sum((s.check.tens[i,j].-s.check.b[i]).*x)/sum(x) for j in 11:16]; @printf(" %+.2f",-mean(t)*sp[k]); end; println(); end
+# What a window of rounds after a centre is above the last 60 rounds of a side check of 160, in spreads of the kinds' sums, mean over the checks of H112 (runs/H112/side); a check after a step with rounds (_after) begins 41 rounds after the centre. X65.
+#   julia --project=. -t 2 theory/scripts/check_side_windows.jl RECORD.jls SIDE.jls [SIDE.jls ...]
+using Serialization, Statistics, LinearAlgebra, Printf
+sp=Dict("offwind"=>1.22,"onwind"=>1.73,"solar"=>1.66,"gas"=>.335,"battery"=>.98,"H2"=>1.01); q=deserialize(ARGS[1]); car=[c.carrier for c in q.caps]; q=nothing; GC.gc(); F=ARGS[2:end]
+rows=Dict(k=>Vector{Vector{Float64}}() for k in unique(car)); off=Int[]; for f in F; s=deserialize(f); push!(off,occursin("after",f) ? 41 : 0); for k in unique(car); i=car.==k; x=s.kap[i]; t=[100*sum(s.check.tens[i,j].*x)/sum(x) for j in 1:16]; push!(rows[k],(t.-mean(t[11:16])).*sp[k]); end; end
+println("windows of rounds counted from the centre, above the last 60 rounds of the check, spreads: mean of ",length(F)," checks +- error; after: ",count(>(0),off))
+for k in unique(car); print(rpad(k,9)); for (a,b) in ((41,60),(61,80),(81,100),(101,120),(121,140)); v=Float64[]; for (o,t) in zip(off,rows[k]); J=[j for j in 1:10 if a-3<=o+10j-9 && o+10j<=b+3]; isempty(J) || push!(v,mean(t[J])); end; @printf(" | %d-%d %+.2f +- %.2f (%d)",a,b,mean(v),length(v)>1 ? std(v)/sqrt(length(v)) : NaN,length(v)); end; m=mean(rows[k]); n=mean([mean(t[9:12])-mean(t[13:16]) for t in rows[k]]); @printf(" | rounds 81-120 less 121-160 of the check %+.3f\n",n); end
