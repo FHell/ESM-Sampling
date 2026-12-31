@@ -1893,7 +1893,7 @@ So it was a false alarm: from the 6th measurement on the residuals are 0.10 to 0
 The steps use rounds 34 to 41: same sign, same size as the shifts. My fit to H109's trace (at most 0.1 left in hydrogen and batteries) was wrong: it took the last eight rounds it had for the end.
 *The remedy changed, the rule not:* rounds 61 to 80, as fixed at 02:23, would still leave up to 0.23 in hydrogen, next to the limit. Instead **80 thrown away and 20 used in every 50th step**: 2.0 rounds a step as before, $M=50$ is what X75 passed with. After the change 100 uncounted steps with $M=20$ and 80 + 20 rounds, so that the held correction is learned from arrived prices alone (what it has learned so far is dropped); then $M=50$ and 1 500 counted steps. Whether it comes to that is decided by the first four counted checks of each start, by the mean per kind and start against 0.25; a miss by more than two errors ends the present count at once.
 *Second checks* (E68 593, big 586; entered 05:59): both arrived. Means of two, in spreads: hydrogen +0.51 (E68) and +1.03 ± 0.29 (big), batteries +0.21 and +0.51, gas +0.24 and +0.53 ± 0.35, solar −0.19 and −0.12, onshore wind −0.19 and −0.01, offshore −0.05 and −0.09. The first ones hold up. For the restart (implementing session): a kind has to miss in both ways of taking the spreads, since the new law and from the counted steps alone; 28 to 32 hours for 1 500 steps by the seconds seen, 4 for the uncounted ones.
-*The held corrections do not heat* (`check_held_work.jl`, measurements 6 to 15 of E68, 6 to 13 of big): work into the sum of the batteries −0.05 ± 0.03 and −0.02 ± 0.10, into no kind's sum more than 1.6 errors (solar +0.11 ± 0.10 and +0.13 ± 0.13, open), per capacity −0.003. $v^2$ along the batteries' sum in the counted steps is 1.25 and 0.95: the 1.46 and 1.98 before were chance. So what is wrong in the prices comes from the rounds thrown away, not from holding.
+*(Corrected 31 December, 09:04, review 23: heat is not the measure, and the script took two different directions. By the spread, 34 §34.14, the first count has offshore wind −0.10 ± 0.04, solar +0.02 ± 0.08, gas −0.5 ± 0.5 of the variance of the sums, the last one open. The numbers in the next sentence are the old ones.)* *The held corrections do not heat* (`check_held_work.jl`, measurements 6 to 15 of E68, 6 to 13 of big): work into the sum of the batteries −0.05 ± 0.03 and −0.02 ± 0.10, into no kind's sum more than 1.6 errors (solar +0.11 ± 0.10 and +0.13 ± 0.13, open), per capacity −0.003. $v^2$ along the batteries' sum in the counted steps is 1.25 and 0.95: the 1.46 and 1.98 before were chance. So what is wrong in the prices comes from the rounds thrown away, not from holding.
 *The checks after a step with rounds* (E68 652, big 622; entered 06:10; not counted, seen first by the implementing session, checked here): the window of rounds 34 to 41 alone stands too high by, in spreads, hydrogen 0.75 and 1.03, gas 0.46 and 0.47, batteries 0.30 and 0.32 (spreads since the new law; from the counted steps hydrogen 0.44 and 0.58). That is the whole error.
 *What 80 + 20 will leave,* all six checks together (`check_side_windows.jl`, against the last 60 rounds of each check): rounds 81 to 100 hydrogen +0.07, gas +0.07, batteries +0.04, onshore wind −0.07, **solar −0.13**, offshore −0.02, each ± 0.02 or less. Solar and onshore wind have a slow tail: solar still moves by 0.08 from rounds 81–120 to 121–160, so against the true end it is rather −0.16 to −0.2, and a check of 160 rounds sees only part of it. Inside 0.25, so the setting stays. One check of 240 rounds per start is to show the tail.
 *Predictions for point 4 of the long run* (before its first step): shifts by the checks of 160 rounds within 0.15 in every kind (70 %), within 0.25 (85 %); solar's negative (75 %), hydrogen's between −0.05 and +0.15 (65 %).
@@ -1928,6 +1928,19 @@ The bold ones miss 0.25 by more than two errors in both readings, batteries just
 - *They belong to the arrival:* in all ten long checks the rounds 81 to 100 lie within 0.13 spreads of the last 60 (gas; scatter 0.04, mean +0.05), and no window of ten after round 80 is off by more than 0.16. At rounds 31 to 40 it is up to 0.8. So 80 + 20 rounds should remove the jumps, not only the shift. *Limit of this:* ten chains; a jump as rare as 3 in 25 stays unseen in ten chains with 28 % probability.
 
 **Test before $M=50$** (fixed 07:58; no measurement with 80 + 20 had been written then). $M=50$ holds a bad measurement 2.5 times as long, so it is used only if the jumps are gone. From the measurements of the 100 uncounted steps, both starts together (about ten; `check_measured_series.jl RECORD 512:792` and `512:703`, so in the spreads used above): gas less the mean of the start's long checks (E68 −6.67, big −5.10). *$M=50$* if the root mean square is at most **0.5** and none is off by more than **1.0**. *Otherwise* the count keeps $M=20$ with 80 + 20 rounds (by the implementing session's estimate 110 s a step, 45 hours). *Predicted:* passes (80 %); root mean square 0.2 to 0.4 (65 %).
+
+**Outcome of the test: failed** (09:07, with the second measurement of each start; more of them cannot turn it). Gas against the start's long checks:
+
+| | first | second |
+|---|---|---|
+| E68 | 793: −6.62 (+0.05) | 813: **−4.87 (+1.80)** |
+| big | 704: −4.44 (+0.66) | 724: −4.93 (+0.17) |
+
+So by the rule the counted steps keep $M=20$ with 80 + 20 rounds. My prediction (passes, 80 %) was wrong, and with it the claim that the jumps are only rounds that have not arrived.
+- *Shape at 813:* all gas plants shift together (scatter over the 200 largest 0.05 at a shift of 0.26, in shares of the price; `gas` 74.0 GW against 74.4 at 793). It is one number, the price of the scarce hours.
+- *Open:* a bad measurement, or a real change of the price at these capacities (gas sum 1.3 spreads low). A long check from the record of step 813 decides (copy kept: `/p/tmp/hellmann/esm/theory/jump813/`). *Fixed before it:* last 60 of 160 rounds within 0.5 of −6.67: bad measurement; within 0.5 of −4.87: the price moves with the state; else open. *Predicted:* real 50 %, bad 35 %, open 15 %.
+
+**A point more for the long run, fixed 09:04, before its counted steps** (after review 23): the *spread* from the held values, `check_held_work.jl`, heat $\times(1+\gamma M\epsilon)$. It says how much the variance of a kind's sum is off because a correction is held. Limit 0.3 for every kind's sum (15 % of its standard deviation, the size already allowed for $v^2$); missed if it is beyond by more than two errors, open if the error is too large to tell. If missed with $M=50$, the correction has to be measured more often. *Predicted:* within 0.15 for all kinds but gas (75 %), gas within 0.3 (60 %). At smaller sizes: at most 0.09 (34 §34.14).
 
 **Point 4 of the long run, sharpened before its data:** the limit stays 0.25 spreads, the checks must have arrived as before. At least **6** counted checks per start in place of 4, two of them 35 steps or more after a measurement; with four, one bad check decides the mean. Beside it, as a report and not as the verdict: the mean residual of all counted measurements of a start (about 30), which shows an error at the end of a hold with a much smaller noise.
 
@@ -2116,7 +2129,7 @@ Squared velocity along the sums at most 0.032 above the reference (offshore); ga
 | N | −0.0018 ± 0.0004 | −0.0022 |
 | X, both held parts | +0.0031 − 0.0017 = +0.0014 | +0.0022 |
 
-Along the batteries' sum X has +0.039 ± 0.022 measured, +0.082 ± 0.029 put in (some of it passes on to coupled directions). So the formula holds where it can be tested.
+Along the batteries' sum X has +0.039 ± 0.022 measured, +0.082 ± 0.029 put in (some of it passes on to coupled directions). (*Withdrawn, review 23:* "so the formula holds where it can be tested"; the errors allow zero as well. Prop. 133 rests on its proof.)
 
 ### X75. Rounds in every 50th step at hourly resolution
 *30 December 2026, 21:45, before any run. For the implementing session, after H115's verdict and only if N passes; not in the way of H112, whose count keeps $M=20$.*
@@ -2173,7 +2186,7 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 **Rule for a trial.** On at least 12 long checks not used in the fit: root mean square of what is left in each kind's sum at most 0.15 spreads and its mean at most two errors from zero. Otherwise the long warm-up stays.
 
 ### X77. Independent pieces: several weather years in the capacity chain
-*31 December 2026, 08:50, before any run. For the implementing session; the user has said yes to building this. Theory: [38](38_pieces.md) §38.1, §38.2. Beside H112, not in its way: a branch, small systems, `gpupreempt` or CPU standby.*
+*31 December 2026, 08:46, before any run. For the implementing session; the user has said yes to building this. Theory: [38](38_pieces.md) §38.1, §38.2. Beside H112, not in its way: a branch, small systems, `gpupreempt` or CPU standby.*
 
 **To build.** The capacity chain takes a list of years (problems with the same grid and the same capacities) in place of one. Force: the mean of the years' price sums; exponent $r/Y$ in every year; one set of capacities, widths, directions, velocities. Every year has its own centre, its own rounds with their own random numbers and its own held correction, measured every $M$ steps, the years evenly shifted against each other. Two ways to run: in turns on one card (state of the resting years in main memory) and one card per year. The list may hold one year: then every number is that of today.
 
@@ -2181,7 +2194,7 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 - (a) *Two copies, the same random numbers in both,* 40 nodes hourly: from the same state the force of 5 steps equals the single year's to $10^{-6}$ widths.
 - (b) *In turns against side by side:* the same numbers to round-off. In turns: peak on the card at most 1.1 times a single year's, time at most 2.2 times.
 - (c) *Two copies with their own random numbers,* arm E of H116 otherwise ($M=50$ per year, shifted by 25), its four starts, 1 500 steps: point 1 of X71 against H115's reference (every kind's sum within 0.10 spreads), side checks at most 0.25.
-- (d) *Report:* squared velocity along the sums against one year (38 §38.2 expects half the heat of the held scatter).
+- (d) *Report:* the spread of the sums from the held values (`theory/scripts/check_held_work.jl`) against one year. (*Changed 09:04, before any run, review 23:* "half the heat" cannot be seen at the size it has.)
 
 *What follows:* (a) to (c) hold: ready for really different years. Those wait for H112's verdict, then 40 nodes hourly first; the choice of the years is mine to propose.
 
@@ -2193,9 +2206,9 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 | 4 | (c) holds | 85 % |
 
 ### X78. Linked pieces: one year over several cards
-*31 December 2026, 08:50, before any run. For the implementing session, after X77's (a) and (b). Theory: [38](38_pieces.md) §38.3 (a).*
+*31 December 2026, 08:46, before any run. For the implementing session, after X77's (a) and (b). Theory: [38](38_pieces.md) §38.3 (a).*
 
-**To build.** All arrays with a time index are split into $P$ stretches of the year, one per card of a node. Step solves, limits, noise: local. Chains (blocks, coarse chain): every card eliminates its stretch to its two ends, the ring of $P$ links that is left is solved on one card. Sums: one number each. No other change: same iterations, same rounds, same tests. **Not** the weeks solved on their own (X68, dropped). Libraries that are there already; no new packages without asking the user.
+**To build.** All arrays with a time index are split into $P$ stretches of the year, one per card of a node. Step solves, limits, noise: local. Chains (blocks, coarse chain): every card eliminates its stretch to its two ends, the ring of $P$ links that is left is solved on one card. Sums: one number each. The shift of a store's whole level path needs its smallest room over the year: two numbers per store over all cards before the draw (added 09:04, review 23). No other change: same iterations, same rounds, same tests. **Not** the weeks solved on their own (X68, dropped). Libraries that are there already; no new packages without asking the user.
 
 **Tests:**
 - (a) 40 nodes hourly, $P=1,2,4$: the same centre (forces to $10^{-4}$ widths), iterations of every solve within 3 %, the first 5 rounds with the same decisions. Later differences from round-off are no fault.

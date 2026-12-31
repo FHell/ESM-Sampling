@@ -48,7 +48,7 @@ So 80 to 260 s a step and 2 300 to 7 500 steps a week; still 2 to 6 times today'
 *30 December 2026, 11:56. §§34.3 to 34.7 answer the owner's question for further principled savings. Tests on recorded runs and small simulations; nothing of it is in the sampler yet.*
 
 **The point.** The force needs to be right in the mean only; what a step computes may be cheap and wrong as long as the error is measured now and then and given back. X58 gives it back at once, times $1/p$. All capacities get this kick together, so along a sum it heats by $\frac{\epsilon}{2\gamma}\frac{1-p}p\delta^2$ (27 §27.16), which forbids small $p$.
-**Instead:** measure at every $M$-th step and *hold* the measured correction (what the learned part misses) until the next measurement. The impulse is the same up to the change of the correction in between, but smooth: a constant error of a kind gives no heat at all; only the noise of the rounds does.
+**Instead:** measure at every $M$-th step and *hold* the measured correction (what the learned part misses) until the next measurement. The impulse is the same up to the change of the correction in between, but smooth: a constant error of a kind gives no heat at all; the noise of the rounds does, and so does the part of the correction that changes with the capacities during a hold (§34.14; corrected 31 December after [review 23](reviews/23_held_forces_pieces.md)).
 
 *Simulation* (`check_held_correction.py`: 400 capacities in 4 kinds, half at a wall, common errors 0.4, 0.25, 0.1, 0.4 of a sum's spread, $\epsilon=0.15$):
 | | variance of the four sums over the right one | shift, spreads (error 0.012) |
@@ -134,7 +134,7 @@ Exact for a unit that takes the prices as they are; one kernel over the limits, 
 **Proposition 126 (the other branch).** *Let $\alpha=1$ and let a limit with $|\delta_a|<1$ take the proposal that shrinks: $p_a^+=p_a(1-\delta_a)$ for $\delta_a>0$, $s_a^+=s_a(1+\delta_a)$ for $\delta_a<0$, the other $g_a$ over it. Then the identity of Theorem 123 holds with $m_a$ replaced by $1/m_a$: $z_a^+$ for $\delta_a>0$, $1/z_a^+$ for $\delta_a<0$.*
 *Proof.* $\delta>0$: $z^+=z/(1-\delta)$, so $z^++\frac1{z^+}-z-\frac1z=\frac{z\delta}{1-\delta}-\frac\delta z=\delta\big(z-\frac1z\big)+\delta^2z^+$. Insert (*) of §27.14. $\delta<0$: exchange $z$ and $1/z$. $\square$
 
-So the two branches are exact opposites: *the cautious one pays for stopping short and nothing for going too far, the bold one pays for going too far and nothing for stopping short.* Who knew on which side the goal lies would be there in one step. One bit of memory tells most of it: a limit that has moved by more than half its distance in the last step and wants to do so again was not stopped by its room, or was thrown too far before. **Rule:** if $|\delta|>\frac12$ in the last step and $\frac12<|\delta|<1$ now, take the bold branch. No solve, one number per limit, no unit type. I know of no method that chooses the branch per limit in this way.
+So the two branches are exact opposites: *the cautious one pays for stopping short and nothing for going too far, the bold one pays for going too far and nothing for stopping short.* (*Struck out 31 December, [review 23](reviews/23_held_forces_pieces.md):* "who knew on which side the goal lies would be there in one step". With one variable, $5x-\log x-\log(1-x)$, all four choices of branches leave a rest. The bold branch also pays for limits that move away.) One bit of memory tells most of it: a limit that has moved by more than half its distance in the last step and wants to do so again was not stopped by its room, or was thrown too far before. **Rule:** if $|\delta|>\frac12$ in the last step and $\frac12<|\delta|<1$ now, take the bold branch. No solve, one number per limit, no unit type. I know of no method that chooses the branch per limit in this way.
 
 *Predictions (12:18, before any run with it):* way 1102 at 256 nodes from 14 to at most 9 steps (65 %); on the full grid at daily steps the mean count falls to at most 0.6 of today's (60 %); no way in ten takes more than 2 steps more (70 %).
 
@@ -268,7 +268,7 @@ So one step with rounds at the start is enough, and caution with the slope is ha
 
 **The point.** The way ends when every limit has $s_ap_a=1$ and $s=u$ to 1 %. That is needed where rounds start from $x$. A step *without* rounds takes one thing from it: the price sums, at most a few thousand numbers. The tests of §34.10 show that these stand long before: after 6 of 10 and 8 of 15 steps at 40 nodes hourly, 12 of 15 and 20 of 29 on the full grid daily. The rest is spent on a few hard hours (§34.9), whose prices weigh nothing in the sums.
 **The rule.** In a step without rounds end the way as soon as a Newton step changes the force by less than 0.02 widths (root mean square), 0.2 (largest) and 0.1 along the sum of every kind; go on from there in the next step, with the distances $s$ as they are (they may differ from $u(x)$; the method starts from outside anyway). A step with rounds goes all the way.
-**Why no harm to the law:** whatever the ended way leaves out is part of what the rounds measure and the held correction gives back (§34.3), if it changes slowly. Only its scatter counts, and that is asked to be small.
+**Why no harm to the law:** whatever the ended way leaves out is part of what the rounds measure and the held correction gives back (§34.3), if it changes slowly. Its scatter is asked to be small. (*Corrected 31 December, [review 23](reviews/23_held_forces_pieces.md):* that is not all. The error of an ended way depends on the last move, so the force has no potential, and the part of the error $e$ that goes with the velocity heats by $E[e\cdot v]/\gamma$ in first order, at most 0.05 per capacity at the errors allowed. That H114 passed is evidence, not a proof.)
 *Not possible: a single Newton step from the last centre* (linear response, no set-up at all): its force is off by 0.2 to 2.9 widths along the sum of a kind even for one step ahead (40 nodes daily).
 
 *Seen before the predictions* (40 nodes daily, four ways in a row, `check_early_end.jl`): whole 5.5 steps, ended early 4.5; errors at most 0.021, 0.22, 0.08.
@@ -316,9 +316,11 @@ Error of the force at most 0.025 root mean square in 23 of 24 ways. All five pre
 *Proof.* 1 is a telescoping sum. 2: $\tfrac{d}{dt}E\tfrac12|v|^2=-\tfrac{d}{dt}E(U+\varphi)(z)+E[h\cdot v]-\gamma(E|v|^2-n)$. Over one hold the left side and the first term give 0, as the law returns; $\int h\cdot v\,dt=h\cdot\Delta z$. $E\Delta z=0$, so a constant does nothing. 3: with $h_0=G(z_0)$, $E[h_0\cdot\Delta z]=E[z_H\cdot G(z_0)]-E[z_0\cdot G(z_0)]$; to first order the law is that of the unchanged chain, which run backwards is the same for positions, so $E[z_H\cdot G(z_0)]=E[z_0\cdot G(z_H)]$, and the four terms of $-\tfrac12E[\Delta h\cdot\Delta z]$ add up to the same. ∎
 
 **What it means.**
-- Only the part of $G$ that *follows* the capacities on the scale of a hold heats. One sum of stiffness $c$, a held restoring force of $\delta$ per width: $\overline{v^2}-1=\delta\,(1-\varrho_H)/(c\,\gamma H)$, $\varrho_H$ its correlation over a hold. For $H=2$, $\gamma=\tfrac12$: 0.65 to 1.4 $\delta$ for $c$ from 2.7 to 0.5; the variance rises by 1.0 to 2.0 $\delta$. A held part of the same size that varies by itself does next to nothing (change 0.45: at most +0.02).
+- Only the part of $G$ that *follows* the capacities on the scale of a hold heats. One sum of stiffness $c$, a held restoring force of $\delta$ per width: $\overline{v^2}-1=\delta\,(1-\varrho_H)/(c\,\gamma H)$, $\varrho_H$ its correlation over a hold. For $H=2$, $\gamma=\tfrac12$: 0.65 to 1.4 $\delta$ for $c$ from 2.7 to 0.5; the variance rises by 1.0 to 2.0 $\delta$.
+- **The heat is not the error of the law** (added 31 December, [review 23](reviews/23_held_forces_pieces.md)). For long holds the heat falls like $1/H$, but the held part no longer follows, and the variance of the sum stays wrong by $\delta/c$. So a longer hold always looks better in $v^2$ than it is: the variance is off by 1.4 times the heat at $M=20$, $\epsilon=0.1$, by 2 to 5 times at $M=50$. *What to report:* with $w=E[h\cdot\Delta z]$ the heat is $w/\gamma H$ and the **spread** $w\,(1+\frac1{\gamma H})$, from the balance of $E[z\cdot v]$; in linear models 0.9 to 1.6 times the true excess of $c\operatorname{Var}z-1$.
+- **Noise that is new at every measurement heats too:** with standard deviation $\sigma$, $\overline{v^2}-1=\sigma^2(1-\varrho_H)/(c\,\gamma H)$, like a part that follows with $\delta=\sigma^2$. (*Withdrawn:* "a held part that varies by itself does next to nothing, at most +0.02". That number was the difference to a chain that the same outside force had already heated by 0.16.)
 - The *total* is exact. For one direction $u$, $E[(u\cdot h)(u\cdot\Delta z)]$ is the heat put into it; coupled directions pass it on (model with two capacities: total 0.057 for 0.057, 0.114 for 0.108, single ones not).
-- It is measured far more sharply than $v^2$ itself, since $h$ and $\Delta z$ are known at every setting.
+- For the mean over all capacities it is measured far more sharply than $v^2$ itself, since $h$ and $\Delta z$ are known at every setting; for a single sum it is not.
 
 | check (`check_held_heat.py`, one sum, $M=20$, $\epsilon=0.1$) | measured | by 3 |
 |---|---|---|
@@ -330,4 +332,16 @@ Error of the force at most 0.025 root mean square in 23 of 24 ways. All five pre
 
 **On the runs of H115** (40 nodes hourly, four pairs each against rounds in every step): N, corrections held for 20 steps, −0.0018 ± 0.0004 from the held values, −0.0022 measured; X, with the mixed year held as well, +0.0014 and +0.0022.
 
-*Limits:* continuous time (the scheme adds terms of order $\epsilon^2$ to small numbers); says how much the velocities are heated, the shift of the means follows only through a model of the law.
+**The runs judged again by the spread** (31 December, 09:03; `check_held_work.jl`, which until then took the work along the sum of the *coordinates* and $v^2$ along the sum of the *capacities*; both are now along the latter). What the held value adds to the variance of a kind's sum / of single capacities, relative, largest of the six kinds:
+
+| | sums | single |
+|---|---|---|
+| 40 nodes hourly, $M=20$ (H115 N, four runs) | batteries −0.038 ± 0.013 | solar −0.012 |
+| 40 nodes hourly, $M=50$ (H116 E, four runs) | gas −0.018 ± 0.010 | solar −0.022 |
+| 256 nodes daily, $M=20$ (H111 D, four) | solar −0.054 ± 0.011 | solar −0.012 |
+| 256 nodes daily, $M=50$ (H111 E, two) | solar −0.089 ± 0.042 | solar −0.015 |
+| 1 730 nodes hourly, $M=20$ (H112, first count) | offshore wind −0.10 ± 0.04, solar +0.02 ± 0.08, both starts together; gas −0.5 ± 0.5, open | hydrogen −0.018 |
+
+So the conclusions of X64, X71 and X75 stand: standard deviations of the sums are off by at most about 5 % up to 256 nodes. Most signs are negative: the law is rather a little too narrow than too wide (an exception: solar at 40 nodes, $M=20$, +0.025 ± 0.006).
+
+*Limits:* continuous time (the scheme adds terms of order $\epsilon^2$ to small numbers); the cheap force must have a potential that does not change in time, which the learned line and ended ways meet only nearly; says how much the velocities are heated, the shift of the means follows only through a model of the law.
