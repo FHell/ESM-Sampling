@@ -1,5 +1,5 @@
 #!/bin/bash
-# X78 (a), the script: capacity_chain.jl at 40 nodes hourly with the options of H116 and windows. One card with the code before (OLD, a folder with barrier/ and hpc/ of e47cd82d) and with this one: the same bits; then on P cards; one card, then P from its record, and back.
+# X78 (a), the script: capacity_chain.jl at 40 nodes hourly with the options of H116 and windows. One card with the code before (OLD, a folder with barrier/ and hpc/ of the commit of main the branch is merged with; `ONLY` set: without it, same_bits.sbatch does that) and with this one: the same bits; then on P cards; one card, then P from its record, and back.
 #   sbatch --gres=gpu:P --export=ALL,P=2 barrier/gpu/test/split_chain.sbatch
 #SBATCH --partition=gpu --qos=gpupreempt --account=icone --gres=gpu:2 --job-name=x78 --nice=2000 --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=120G --time=0:30:00 --exclude=csl14c243 --output=/p/tmp/hellmann/esm/runs/X78/chain_%j.txt
 set -eo pipefail; R=/p/tmp/hellmann/esm/runs; D=$R/H108/start1; T=$R/X78/chain_$P; OLD=$R/X78/old; rm -rf $T; mkdir -p $T; git log --oneline -1 | cat

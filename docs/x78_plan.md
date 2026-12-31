@@ -77,6 +77,34 @@ Which arrays these are (columns are steps; rows in brackets, n = 5 548 + 3 664, 
 - *Nodes:* two cards of csl14c256 have NVLink (NV6), not used.
 - *Beside X78:* in `capacity_chain.jl` the tasks that set up the years shared variables of `main`, a race with `cards` of 3 or more. Corrected on this branch only.
 
+## State on 31 December, afternoon (after the two questions below)
+The section above is the state in the morning; where the two differ, this one holds. main is merged up to d25a9e2e (income by week, `alone`, the log line of the windows).
+
+**The 15 for 10 iterations was an error, corrected.** A window of scarce hours that lies over a cut is kept in a list of its own (`linked`). `window!` emptied that list only where windows are wanted. The ways to centres want none, so after a round every solve of a way went on adding that window's answer, made for another matrix. The forces stayed right because the solves end by their residual. On one card there is no such list, so it never happened there.
+
+- *Test (b), what the last set-up of each way made, one card against two:* energies, couplings, coarse space, stiff steps, capped limits and extra columns agree. The first and only difference is the number of windows over a cut in use, 1 for 0 (job 4224649, code before the correction).
+- *Test (a), everything new:* in the same job the ways before the first solve of a round, from the same centre, have the same iterations on one card and on two; after that solve they have 15 for 10 and 28 steps for 27. With the correction both are as on one card (4224650).
+
+**A second difference, of the test and not of the solver.** The test calls rounds directly, and `force_split!` then went on from the solver's count of rounds where one card takes the year's. So the capacity steps compared different random numbers (0 of 17 rounds with the same iterations, forces apart by 1e-5 widths). A chain counts alike in both, so none was affected. `force_split!` now takes seed and count from the year.
+
+**One card keeps its bits** (`test/same_bits.sbatch`, job 4224654, against main d25a9e2e): 40 nodes, ten steps with the full grid's options (20 stores in a window), four of them with 29 rounds; the full grid, steps 793 to 795 of H112's E68, one with 17 rounds. Capacities, velocities, forces, price sums, iterations, decisions, what is learned, income by week: all the same bits. No side check fell into these steps. After that job only `force_split!` changed, which one card does not call.
+
+**Two cards against one with the same order of elimination** (40 nodes, windows of 20 stores, one over the cut, job 4224669, all 101 tests passed):
+
+| | |
+|---|---|
+| one linear solve | 80 and 80 iterations |
+| three ways to centres | the same iterations in every solve; forces apart by at most 1.3e-8 widths |
+| 40 rounds | the same decisions; the same iterations in 24, never more than 3 % apart in the first five |
+| five capacity steps | ways with the same iterations; forces apart by 1.1e-8 widths (root mean square), 2.4e-6 in the last |
+| its 34 rounds | 2 decided differently, iterations apart by 2 at most |
+| income by week | apart by 1.4e-6 and 1.3e-4 of its largest number |
+| taken from the cards | 6.1 GB on one, 3.2 and 3.7 on two |
+
+The two decisions are round-off: what decides a round (its log ratio and the correction for the unfinished solve) differs by 0.04 between one card and two, by 0.03 between the two orders on one card, and one card with the other order also decides one of these 34 rounds differently.
+
+**Not tested:** capped limits over several cards (at 40 nodes no limit is capped, on the full grid they take 8 GB); 4 cards; the script with `split`; records from one to several cards and back (`test/split_chain.sbatch`); the race correction with 3 cards (found by reading); time and memory on the full grid. The script for X78 (b) is not written.
+
 ## When the work resumes (theory session's reading, 31 Dec 2026)
 
 1. **15 against 10 iterations on a way: an error until explained.** The solves end by their

@@ -94,11 +94,11 @@ link_of(K::Card) = K.L.R.S.P.host.link
 is_split(Z::Years) = link_of(Z.cards[1]) !== nothing
 "f(card) on every card of a split year, in step"
 in_step(f, Z::Years) = on_cards(K -> guarded(() -> f(K), link_of(K)), Z.cards)
-"`force!` of the split year: the same call on every card"
+"`force!` of the split year: the same call on every card; seed and count of the rounds are the year's, as after `turn!`"
 function force_split!(Z::Years, c; check=0, cost=nothing, whole=true, more...)
     A = lead(Z); y = Z.years[1]; step = A.step; copies = [K.L === A ? A.shares : deepcopy(A.shares) for K in Z.cards]
     sec = in_step(Z) do K
-        L = K.L; L.step = step; L.shares = copies[findfirst(x -> x === K, Z.cards)]; t1 = @elapsed force!(L, c; whole, more...); side = nothing; t2 = @elapsed check == 0 || (side = side_check!(L, cost; rounds=check)); (t1, t2, side)
+        L = K.L; L.step = step; L.open = y.open; L.R.seed = UInt64(y.seed); L.R.round = y.round; L.shares = copies[findfirst(x -> x === K, Z.cards)]; t1 = @elapsed force!(L, c; whole, more...); side = nothing; t2 = @elapsed check == 0 || (side = side_check!(L, cost; rounds=check)); (t1, t2, side)
     end
     parked!(y, A); y.side = sec[1][3]; y.seconds = sec[1][1:2]; return A.force
 end
