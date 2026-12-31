@@ -1911,6 +1911,26 @@ The steps use rounds 34 to 41: same sign, same size as the shifts. My fit to H10
 The bold ones miss 0.25 by more than two errors in both readings, batteries just. *Predictions of 02:23:* point 4 holds (45 %): wrong; solar's shift positive (60 %): wrong; stores and gas within 0.25 (65 %): wrong. The count ends, the long run with 80 + 20 rounds in every 50th step follows from the states reached. *To watch there:* gas was 5.0 % too dear 17 steps after a measurement (big 679), against 0.5 to 2.8 % in the other checks; errors of one sign late in a hold would weigh more with $M=50$, so two of its counted checks per start are to stand 35 steps or more after a measurement.
 *Limit along the stiff directions, changed 23:24, before any of these steps:* 1.3 over 100 steps would fail 20 to 23 % of sound chains (`check_direction_noise.py`: mean 0.95 to 0.99, scatter 0.55, since $v^2$ stays alike for some 20 steps; the arrival at $\epsilon=0.05$ gave 0.50 to 1.95). New: at most **2.5** over the 100 steps (2 % of sound chains fail), and as the sharper test from the changes of the force (`check_stiff_direction.jl`) $\epsilon\omega\varrho\le1$ along the chain's own direction and at most 1 for what it leaves over. In the count 1.3 stays (scatter 0.16, 3 %). The limits for the mean (1.15) and the kinds (1.3) stay.
 
+**The long run has begun** (31 December, 07:42, both starts on cards; E68 from step 792, big from 703): 100 uncounted steps with 80 + 20 rounds in every 20th step and an empty correction, then every 50th and 1 500 counted.
+
+**E68's fourth check, step 770, 18 steps after a measurement** (07:52; 151 of 160 rounds taken, arrived). Shifts in the counted steps' spreads: gas **+1.79**, batteries +0.85, hydrogen +0.75, solar +0.53, onshore +0.47, offshore +0.32. Mean of E68's four: gas +0.66 ± 0.38, hydrogen +0.44 ± 0.10, batteries +0.34 ± 0.17: beyond 0.25, none by two errors. The verdict rests on big, as before.
+
+**Why the late checks are off: single measurements jump, the price does not** (07:58; `check_measured_series.jl`, `check_late_jumps.jl`). What exact rounds add to the price of the centre, as a shift of the gas sum in spreads:
+
+| | long checks (last 60 of 160 rounds) | measurements of the run (rounds 34 to 41) |
+|---|---|---|
+| E68 | −6.27, −6.54, −7.06, −6.89, −6.60 | 15, on average 0.5 higher; 752: **−4.80**, 772: **−5.26**, 572: −7.28 |
+| big | −5.09, −5.29, −5.12, −5.11, −4.90 | 10, on average 0.5 higher; 662: **−3.57** |
+
+- The long checks scatter by 0.31 and 0.14 over 220 and 130 steps. So for gas the correction hardly changes with the state, and it does not go bad with age.
+- The measurements lie 0.74 and 0.64 (root mean square) off the long checks; 3 of 25 by more than one spread. Each stands until the next one. Check 679 came after 662, check 770 after 752. This is the implementing session's reading, and it is right; I had first doubted it.
+- The number of accepted rounds does not explain the jumps.
+- *They belong to the arrival:* in all ten long checks the rounds 81 to 100 lie within 0.13 spreads of the last 60 (gas; scatter 0.04, mean +0.05), and no window of ten after round 80 is off by more than 0.16. At rounds 31 to 40 it is up to 0.8. So 80 + 20 rounds should remove the jumps, not only the shift. *Limit of this:* ten chains; a jump as rare as 3 in 25 stays unseen in ten chains with 28 % probability.
+
+**Test before $M=50$** (fixed 07:58; no measurement with 80 + 20 had been written then). $M=50$ holds a bad measurement 2.5 times as long, so it is used only if the jumps are gone. From the measurements of the 100 uncounted steps, both starts together (about ten; `check_measured_series.jl RECORD 512:792` and `512:703`, so in the spreads used above): gas less the mean of the start's long checks (E68 −6.67, big −5.10). *$M=50$* if the root mean square is at most **0.5** and none is off by more than **1.0**. *Otherwise* the count keeps $M=20$ with 80 + 20 rounds (by the implementing session's estimate 110 s a step, 45 hours). *Predicted:* passes (80 %); root mean square 0.2 to 0.4 (65 %).
+
+**Point 4 of the long run, sharpened before its data:** the limit stays 0.25 spreads, the checks must have arrived as before. At least **6** counted checks per start in place of 4, two of them 35 steps or more after a measurement; with four, one bad check decides the mean. Beside it, as a report and not as the verdict: the mean residual of all counted measurements of a start (about 30), which shows an error at the end of a hold with a much smaller noise.
+
 ### X66. The upper bound inside the coordinate
 *30 December 2026, 13:42; theory/35 §35.1. Not a condition for X65.* **Change:** `place`, `capacity` and their slope with the two-sided map; no reflection. The law stays. **Test:** 256 nodes daily, two runs of 300 steps from one state, wall and smooth, same widths rule and $\varepsilon$; before it the deterministic checks (slope against differences, there and back). **Good if** the six sums agree within 2.8 errors and the 90 % time of single capacities falls by a quarter or more.
 *Predictions:* sums agree (90 %). 90 % time falls by a quarter or more (65 %; in the model law of the full hourly grid by half). The sums mix no faster (75 %).
@@ -2123,7 +2143,7 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 
 ### X76. A short warm-up with its error measured rarely
 
-*Status: an idea for runs after H112's long run; nothing in H112 changes. Written 2026-12-31, 07:48; the prediction for step 770 was fixed before that check was read.*
+*Status: tested the same morning and dropped. Written 2026-12-31, 07:48; the prediction for step 770 was fixed before that check was read.*
 
 **Why.** The rounds of a measurement start from a jump to a new centre and must arrive first. H112's first count used rounds 34 to 41 and left hydrogen up to 1.4 spreads too high (X65). The long run throws 80 rounds away. If what a short warm-up leaves is *regular*, it can be measured rarely by a long check and taken off, and the frequent measurements stay short. This is the two-level form of multilevel Monte Carlo: mean of the short ones + mean of (long − short), the second with few samples because it varies little.
 
@@ -2143,6 +2163,10 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 - *Warning:* the line in solar was found by looking. About five explanations (drift, age of the correction, last move, move over ten steps, level), each for six kinds, were tried on seven points. It counts only if new checks confirm it.
 
 **Test on new data.** Line for hydrogen: $1.03-0.56\,s$, $s$ the level of total solar in its own spreads (steps 402 on). E68 at step 770 has $s=-1.14$, outside the fitted range (−0.8 to +0.8). *Predicted:* hydrogen +1.68, gas +0.81, batteries +0.63, solar +0.33, onshore +0.22, offshore +0.15. *Confirmed* if hydrogen is above +1.34 (nearer to the line than to the mean) and gas above +0.65; I give this 65 %. The long run's checks of 160 rounds and more test it further, with the line kept as it is here.
+
+**Outcome of the test: refuted** (07:53, step 770). Leftover against the line: hydrogen +0.78 (+1.68), gas +0.19 (+0.81), batteries +0.25 (+0.63), solar −0.13 (+0.33), onshore −0.10 (+0.22), offshore −0.06 (+0.15). All six lie on the other side of the mean. The line in solar was chance, found by trying many; no other line is tried.
+
+**And the idea rests.** The mean of the leftover could still be taken off, but the measurements of the run show a second trouble: at rounds 34 to 41 they scatter by 0.4 to 0.6 spreads in gas from one warm-up to the next, with jumps up to 1.9 (X65), at rounds 81 to 100 by 0.04 in the checks. A correction of the mean leaves that scatter in, and it is held until the next measurement. A long warm-up removes both. The scheme and its rule below are kept for the record only.
 
 **If it holds: the scheme.** A short measurement (33 + 8 rounds) at each refresh; at every tenth one the warm-up runs on to 160 rounds and gives long − short from the same chain. The correction per capacity is the mean of these differences plus a line in few levels, learned with a ridge from the data. The levels must be found by the fit, not named: a model without solar or with a new unit type has to work too. *Cost, estimated:* 53 rounds in the mean instead of 100 in every 50 steps, so about 14 of 68 s a step. *Not worth building* before the long run has shown what else has to change; its own leftover is estimated at 0.07 spreads for hydrogen.
 
