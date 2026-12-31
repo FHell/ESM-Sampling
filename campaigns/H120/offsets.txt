@@ -1,0 +1,20 @@
+income of gas over its capital cost, state by state (8 states of the first half); factor: largest over smallest of -14, -7, 0, +7
+2022 -14:   0.14   0.16   0.16   0.20   0.16   0.15   0.41   0.22  mean 0.20  weeks 50: 0.12, 49: 0.03
+2022  -7:   0.76   4.82   2.85   4.92   2.40   0.38   5.14   1.96  mean 2.90  weeks 50: 2.80, 49: 0.04
+2022   0:   0.62   9.05   9.14   9.14   8.89   9.07   9.22   8.52  mean 7.96  weeks 50: 6.45, 49: 1.43
+2022  +7:   0.14   0.21   0.21   0.27   0.21   0.20   0.44   0.21  mean 0.24  weeks 50: 0.10, 49: 0.05
+2022 +14:   0.06   0.06   0.06   0.08   0.07   0.07   0.06   0.07  mean 0.07  weeks 48: 0.01, 49: 0.01
+  factor per state [5.6, 54.9, 57.8, 45.1, 55.9, 60.3, 22.8, 39.7]; above 3 in 8 of 8; mean over the five offsets 2.27, without +14 2.82
+2003 -14:   0.08   0.09   0.08   0.13   0.10   0.09   0.08   0.10  mean 0.09  weeks 52: 0.01, 48: 0.01
+2003  -7:   0.07   0.09   0.07   0.10   0.07   0.08   0.07   0.09  mean 0.08  weeks 48: 0.01, 49: 0.01
+2003   0:   4.18   4.10   4.09   4.09   4.46   1.93   4.14   4.54  mean 3.94  weeks 2: 3.27, 1: 0.60
+2003  +7:   4.19   4.09   4.08   4.09   4.47   3.97   4.14   4.13  mean 4.15  weeks 2: 3.49, 1: 0.58
+2003 +14:   4.28   4.32   4.11   4.14   4.39   4.08   4.19   4.44  mean 4.24  weeks 2: 3.55, 1: 0.63
+  factor per state [59.1, 47.3, 56.2, 42.0, 61.8, 51.9, 56.2, 52.6]; above 3 in 8 of 8; mean over the five offsets 2.5, without +14 2.06
+2010 -14:   0.23   0.30   0.31   0.41   0.36   0.33   0.30   0.28  mean 0.32  weeks 49: 0.09, 52: 0.06
+2010  -7:   0.19   0.21   0.21   0.34   0.31   0.26   0.21   0.20  mean 0.24  weeks 49: 0.10, 51: 0.02
+2010   0:   0.46   0.64   0.92   6.98   2.52   2.13   3.81   3.18  mean 2.58  weeks 1: 1.18, 49: 1.01
+2010  +7:   0.34   0.44   3.27   3.84   0.59   0.55   3.56   3.25  mean 1.98  weeks 1: 1.47, 2: 0.24
+2010 +14:   0.22   0.32   3.29   3.41   0.37   0.37   3.29   3.24  mean 1.81  weeks 1: 1.48, 2: 0.25
+  factor per state [2.4, 3.1, 15.4, 20.8, 8.0, 8.3, 17.9, 16.5]; above 3 in 7 of 8; mean over the five offsets 1.39, without +14 1.28
+Reading (rule fixed before): passed the limit; the irregularity has to be drawn and averaged over. Holiday weeks: 2003 week 2 at -7 and -14, and 2010 week 1 in part, take 2013's first week of January (days before 1 January go back into the year); 2022 week 50 at +14 takes 26 to 29 December and at +7 the days before Christmas. Without these 2022 still changes from 0.20 to 2.90 to 7.96 (-14, -7, 0), while 2003 stands at 3.9 to 4.2 (0, +7, +14).
