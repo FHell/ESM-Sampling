@@ -27,6 +27,8 @@
 #        before anything is read. hpc/jobs/era5_cut.sbatch, an array over the years, few at a time.
 #   bash hpc/prepare_data.sh era5long40     model40_era5.h5: the esm40 network with all years that are complete there; needs
 #        power40 first; some 100 GB of memory for 85 years (hpc/jobs/era5_long40.sbatch)
+#   bash hpc/prepare_data.sh ownload40      model40_power_own.h5, model40_era5_own.h5: these two with the irregularity of the network's
+#        own demand of 2013 in every year (scripts/own_load.py); needs series and power40 or era5long40; a minute
 #
 # Re-running is safe: downloads, NASA POWER points (data/raw/power) and snakemake outputs are
 # kept and reused; a requeued job continues where it stopped.
@@ -34,7 +36,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/env.sh"
 esm_dirs
-what="${1:?usage: prepare_data.sh small|pypsa256|pypsa256ts|pypsa40|pypsaall|series|power40|all|era5|era5cut|era5long40}"
+what="${1:?usage: prepare_data.sh small|pypsa256|pypsa256ts|pypsa40|pypsaall|series|power40|ownload40|all|era5|era5cut|era5long40}"
 cd "$ESM_CODE"
 [ -e data ] || ln -s "$ESM_PROJ/data" data
 cores="${SLURM_CPUS_PER_TASK:-4}"
@@ -183,6 +185,12 @@ build_era5long40() {
     record "$out" "era5_subset.py from $ESM_ERA5 (complete years in $ESM_ERA5_CUTS); prepare_era5.py --base $base $opts"
 }
 
+build_ownload40() {   # the demand of the modelled years gets the irregularity of the network's own 2013
+    local x f
+    for x in power era5; do f="data/processed/model40_$x.h5"; [ -f "$f" ] || { echo "prepare_data.sh ownload40: no $f, left out" >&2; continue; }
+        py scripts/own_load.py --weather "$f" --own data/processed/model40_series.h5 --out "data/processed/model40_${x}_own.h5"
+        record "data/processed/model40_${x}_own.h5" "own_load.py --weather $f --own data/processed/model40_series.h5"; done
+}
 build_era5() {
     local years="${1:-2003,2010,2013,2017}"
     local pe="$ESM_PROJ/external/pypsa-eur"
@@ -209,6 +217,7 @@ case "$what" in
     era5)     build_era5 "${2:-}" ;;
     era5cut)  build_era5cut "${2:-}" ;;
     era5long40) build_era5long40 ;;
-    *)        echo "prepare_data.sh: small, pypsa256, pypsa256ts, pypsa40, pypsaall, series, power40, all, era5 [years], era5cut YEAR or era5long40" >&2; exit 2 ;;
+    ownload40) build_ownload40 ;;
+    *)        echo "prepare_data.sh: small, pypsa256, pypsa256ts, pypsa40, pypsaall, series, power40, ownload40, all, era5 [years], era5cut YEAR or era5long40" >&2; exit 2 ;;
 esac
 echo "prepare_data.sh: done ($what); provenance in $ESM_PROJ/data/processed/PROVENANCE.toml"
