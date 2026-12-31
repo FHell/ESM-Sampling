@@ -501,7 +501,7 @@ Line draws at the optimal capacities are slow in the contrast of the pumped stor
 ## 3b. Towards the full grid
 Added 2026-12-24, 21:30. The project owner: *"Let's keep to working out fixed weather completely. As long as we are not building anything that systematically obstructs bringing weather back. Given the preliminary scaling evidence, I guess the next goal would be to try to get a PyPSA Europe version sampling that has hourly resolution and full spatial resolution using the full unaggregated network."* And: *"take whatever intermediate steps you think are required."* Theory behind this section: [30](30_current_sampler.md), above all §30.6 (sizes) and §30.7 (temperature).
 
-**What "full" means:** PyPSA-Eur with `clusters: all` gives 1 730 nodes for our ten countries (one voltage level, stubs removed); the raw grid has 2 810. First the former, then the latter. All of Europe is about 6 900 raw nodes, later.
+**What "full" means:** PyPSA-Eur with `clusters: all` gives 1 730 nodes for our ten countries (one voltage level, stubs removed); the raw grid has 2 810. **Decided by the user on 31 December 2026:** "Clusters all is appropriate as the highest resolution setting we study." So 1 730 nodes is the goal for these countries and the raw grid is not a rung any more. A larger area (all of Europe is about 6 900 raw nodes, fewer with `clusters: all`) is a separate question, later.
 
 **The temperature comes first.** Every rung runs at the same *relative* distance to the optimum as the 40 nodes at daily steps have had: $\beta=4\cdot10^{-5}\cdot n/99\,645$ per € (same countries, cost about the same). Per variable that is the same coldness at every size (30, Prop. 31).
 
@@ -511,7 +511,7 @@ Added 2026-12-24, 21:30. The project owner: *"Let's keep to working out fixed we
 | B | 256 × 1 h | $1.3\cdot10^7$ | 130 | 41 | hourly steps, both sizes large | leaner memory; X27 (**X31**) |
 | C | 1 730 × 24 h | $4\cdot10^6$ | 38 | 39 | the grid without clusters | a PyPSA-Eur build with `all`; capacities (X28) (**X29**) |
 | D | 1 730 × 3 h, then 1 h | $3\cdot10^7$, $9\cdot10^7$ | 300, 900 | 43, 45 | the goal, by PyPSA-Eur's definition | the GPU form (**X30**) |
-| E | 2 810 × 1 h | $1.5\cdot10^8$ | 1 500 | 46 | transformers and stubs | D |
+| ~~E~~ (dropped 31 December 2026, see above) | 2 810 × 1 h | $1.5\cdot10^8$ | 1 500 | 46 | transformers and stubs | D |
 
 Moving capacities (X17) is a rung of its own: at 40 nodes as early as possible, since on the full grid the capacities are what one wants to know. B and C do not need each other. **Order: X25, X27, X17 at 40 nodes, X28, then B and C, then X30, D, E.** (X17 decided and moved forward on 2026-12-24, see there.)
 
