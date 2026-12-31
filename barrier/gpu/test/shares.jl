@@ -75,3 +75,15 @@ end
     # a year that measures 25 steps later: again the first one in every stretch of 200
     Q = alone!(new_(), 480, 200); s_ = Int[]; for step in 1:1500; step == 31 && (Q.at -= 25); due(Q, step, 0.0) || continue; enters(Q, step) && step > 480 && push!(s_, step); learn!(Q, step, randn(rng, 4), randn(rng, 4), zeros(4)); end; @test s_ == [705, 905, 1105, 1305]
 end
+
+@testset "the line alone, from the later half" begin      # theory/34 par. 34.16: a measurement in 100 steps, every one enters; of m only the last max(8, half) count
+    new_() = holding(100, 1, 0, 4; w=[1.0, 2, 3, 4]); half_() = alone!(new_(), 400, 100; half=true); rng = Xoshiro(7); Q, R = half_(), new_(); Z, Y = Vector{Float64}[], Vector{Float64}[]; u = [0.2, 0.9, 1, 0.5]; counts = Int[]; most = 0
+    for step in 1:4000
+        z = [3.0, -5, 0.1, 7] .+ randn(rng, 4) ./ 3; d = expected(Q, z, step); step <= 400 && @test d == expected(R, z, step)
+        if step > 400; n = length(Z); T = max(1, n - max(8, cld(n, 2)) + 1):n; mz, my = sum(Z[T]) ./ length(T), sum(Y[T]) ./ length(T); V = sum(x -> (x .- mz) .^ 2, Z[T]) ./ length(T); b = sum(((x, y),) -> (x .- mz) .* (y .- my), zip(Z[T], Y[T])) ./ length(T) ./ (V .+ 0.01 .* (V .+ sum(V) / 4)); @test d ≈ my .+ b .* (z .- mz) rtol = 1e-6; end
+        due(Q, step, 0.0) || continue; y = 0.1 .* z .+ randn(rng, 4) ./ 15; length(Z) < 5 && (y = y .+ 1e3); @test enters(Q, step); learn!(Q, step, z, y, y .- d); step <= 400 && learn!(R, step, z, y, y .- d); step > 1 && (push!(Z, z); push!(Y, y)); push!(counts, used(Q)); most = max(most, length(Q.points))
+        step == 2101 && (Q = Shares(deepcopy(kept(Q))))      # a restart
+        step > 400 && @test maximum(abs, expected(Q, z, step + 1)) < 5 || length(Z) < 5 + 8 || error("the early measurements are still in the line at step $step, $(length(Z)) of them")
+    end
+    println("of 1 to $(length(Z)) measurements count: ", counts[2:end]); @test length(Z) == 39 && counts[end] == 20 == most && Q.m == 39 && size(kept(Q).points) == (20,) && !haskey(kept(alone!(new_(), 400, 100)), :half) && !Shares(kept(alone!(new_(), 400, 100))).half
+end
