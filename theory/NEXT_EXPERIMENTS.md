@@ -2579,3 +2579,23 @@ The rounds in between were not run, so the saving over the step is an *estimate*
 | 10 | over the 22 common years the income of gas ranks alike in both sources: rank correlation at least 0.8 | 60 % |
 | 11 | at least one year before 2001 pays gas more than every year since (by chance alone about 0.7) | 80 % |
 | 12 | $S_y$ (38 §38.9) ranks the common years more alike in the two sources than the income of gas does | 65 % |
+
+**A fault of the data, found in the first half of the 16 states, 17:13.** Gas earns in the mean of the 22 years only 0.10 of what it earns in the network's own 2013 ($R$; the other kinds 0.76 to 0.94). It is not the years, POWER's 2013 has it too: *the demand of the modelled years is too smooth.* It comes from a model of temperature, hour of the week and season, without the irregular part. Region, 40 nodes, 2013, GW (`scripts/check_two_sources.jl`, `check_load_deviation.jl`):
+
+| | network's own series | POWER | ERA5 |
+|---|---|---|---|
+| demand, highest hour | 256 | 249 | 248 |
+| demand less wind and solar, highest hour | 239 | 224 | 228 |
+| the same, tenth hour | 229 | 220 | 220 |
+
+Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the mean of the 100 highest modelled hours. *Proposed repair:* add to every year's modelled demand the difference of 2013 (own less modelled, per node and hour, weekdays aligned). For 2013 this is the network's demand exactly. The highest hours rise by 7 to 12 GW.
+- H119 goes on by its fixed rule with the data as they are and is judged as written. Its statements on *backup* hold for years with too smooth a demand.
+- Beside it: the 22 years with the repaired demand at the same 16 states, no factors; then (f) with the repaired demand only.
+- No chain with modelled years before the repair (X81, X82 (c)). H112 and all runs so far use the network's own 2013 and are not touched.
+- *With hindsight:* the comparison of sources in 38 §38.6 looked at windows of a day and longer and at correlations; it could not see this. Gas is paid by single hours.
+
+| | prediction for the repaired demand, before its numbers | how sure |
+|---|---|---|
+| 13 | $R$ of gas at least 0.4 | 60 % |
+| 14 | gas in POWER's 2013 at least 0.5 of that in the network's 2013: what is left comes from wind and sun | 60 % |
+
