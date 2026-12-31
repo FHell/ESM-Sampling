@@ -110,6 +110,11 @@ def read_year(root, var, year):
             arrs.append(np.ma.filled(x, np.nan).reshape(x.shape[0], -1).astype(np.float32))
             times.append(pd.to_datetime(d["time"][:].data, unit="s", utc=True))
     x, t = np.concatenate(arrs), times[0].append(times[1:])
+    late = int((t[0] - pd.Timestamp(f"{year}-01-01", tz="UTC")) / pd.Timedelta(hours=1))
+    if var == "ssrd" and year == 1940 and 0 < late <= 7:
+        # ERA5's accumulated fields begin at 07:00 on 1 January 1940: the hours before, night over Europe, get no radiation
+        x = np.concatenate([np.zeros((late, x.shape[1]), np.float32), x])
+        t = pd.date_range(f"{year}-01-01", periods=late, freq="h", tz="UTC").append(t)
     assert ((t[1:] - t[:-1]) == pd.Timedelta(hours=1)).all() and t[0] == pd.Timestamp(f"{year}-01-01", tz="UTC"), \
         f"{var} {year}: time axis not hourly-contiguous from Jan 1"
     if var == "ssrd":

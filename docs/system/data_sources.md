@@ -80,7 +80,7 @@ node's mean load over the network's snapshot window equals the network's nodal m
 
 **Source.** The ERA5 reanalysis on the PIK cluster, reached through a gvfs sftp mount at
 `/run/user/1000/gvfs/sftp:host=hpc/p/projects/climate_data_central/reanalysis/ERA5`: one file
-per variable and month, `<variable>/<variable>_YYYYMM.nc`, 1940-01 to 2026-01, global 0.25°
+per variable and month, `<variable>/<variable>_YYYYMM.nc`, 1940-01 to 2026-01 (`ssrd` begins at 07:00 on 1 January 1940; `prepare_era5.py` sets the night hours before to zero), global 0.25°
 (1440 × 721), hourly, float32. The fields used are `10m_u_component_of_wind`,
 `10m_v_component_of_wind`, `2m_temperature` and `surface_solar_radiation_downwards`; 100 m
 wind and direct or top-of-atmosphere radiation are not on the mount. The four fields take
