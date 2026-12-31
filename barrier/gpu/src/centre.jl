@@ -80,7 +80,7 @@ function answer!(C::Centre, q, kind; tol=C.tol, rel=C.rel, most=C.most, watch=no
         left!(C, q, kind); steps_first!(S, z, R); why = descend!((n, _) -> enough(n), S, gains, 1.0; most, watch); why === :number && error(LOST); put!(S, z, l); steps_last!(S, z, l); add!(f, 1.0, z); watch === nothing || break; even > 0 && aimed(f)
         warm && (all_ = energy(S, f, C.h) - sum(gains)); left!(C, q, kind); precondition!(S, z, R); err = dot_(S, z, R); isfinite(err) || error(LOST); C.error = max(C.error, err / asked()); err > 0 && (add!(f, err / energy(S, z, C.h), z); all_ += err); fine = 0 <= err <= 4asked(); (fine || why === :most) && break; C.more += go < AGAIN
     end
-    push!(C.its, length(gains)); C.gave += !fine; return C
+    push!(C.its, length(gains)); C.gave += !fine; haskey(S.notes, :gains) && push!(S.notes[:gains], (; gains, goal)); return C
 end
 
 # ---- the step

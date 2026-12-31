@@ -63,9 +63,9 @@ grid(n) = cld(n, NL)
 
 """
 Below which share of its diagonal, over the root of that, a pivot is short of digits: `digits` eps/2 max|G| / sqrt(least / 100), least: the smallest energy that a change of one store's level costs in its own limits (largest charge and release, wall; `own_kernel!`), over stores and steps (theory/33 §33.17, Lemma 121: 1 allows an
-error of a hundredth of it, 10, the default, keeps a distance). It knows neither the size of a reservoir nor the length of the year. A store without such a limit in a step (energy 0) says nothing and is left out. The larger the safer; it costs memory. The option `need` of `Problem` gives the number itself.
+error of a hundredth of it, 10, the default, keeps a distance). It knows neither the size of a reservoir nor the length of the year. A store without such a limit in a step (energy 0) says nothing and is left out. The larger the safer; it costs memory. The option `need` of `Problem` gives the number itself, or one for each step of the year.
 """
-threshold(S::Solver) = (P = S.P; P.opts.need !== nothing ? P.opts.need : P.opts.digits * eps() / 2 * maximum(abs, P.host.G.v) / sqrt(agreed(min, P, mapreduce(x -> x > 0 ? x : Inf, min, S.own)) / 100))
+threshold(S::Solver) = (P = S.P; P.opts.need isa AbstractVector ? CuArray(P.opts.need[P.dims.from+1:P.dims.from+P.dims.T]) : P.opts.need !== nothing ? P.opts.need : P.opts.digits * eps() / 2 * maximum(abs, P.host.G.v) / sqrt(agreed(min, P, mapreduce(x -> x > 0 ? x : Inf, min, S.own)) / 100))
 "thrown where the capped limits do not fit on the card any more; the solver is of no use then"
 struct Outgrown <: Exception; what::String; end
 Base.showerror(io::IO, e::Outgrown) = print(io, e.what)

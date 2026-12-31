@@ -30,14 +30,17 @@ end
 @inline function add_row!(v, M, a, e, m, col...); o = Int(M.p[a]) - 1; n = Int(M.p[a+1]) - 1 - o; @inbounds @mine k n m (v[M.i[o+k], col...] += M.v[o+k] * e); sync_threads(); end
 
 # ---- factors
+"x of the step t; a number is that of all steps"
+@inline at_step(x::Number, t) = x
+@inline at_step(x, t) = @inbounds x[t]
 """
 The factors L of all steps from the energies w of their limits (lower triangle on the pattern Lp, Li), D: the diagonals of the matrices, wc: the weights that the factors have. Where a pivot is short of digits, below `need` of its diagonal, the limits with
-several coordinates are capped until none is, as in `cap_step!` of barrier/src/cg.jl; need: what `threshold` gives there. A pivot below 1e-12 decouples its column. info: factorisations, capped limits, pivots dropped.
+several coordinates are capped until none is, as in `cap_step!` of barrier/src/cg.jl; need: what `threshold` gives there, a number or one per step. A pivot below 1e-12 decouples its column. info: factorisations, capped limits, pivots dropped.
 """
 function factor_kernel!(L, D, wc, info, w, S, need_, W)
     l = Int(threadIdx().x); t = Int(blockIdx().x); nx = S.nx; buf = shared(NL, 0); low = place(W, nx, NL, t); mark = shared(Int32, nx, NL + apart(W, nx)); f = S.f; aim = 1e-9; n = 0
     @inbounds begin
-        need(j) = max(1e-9, need_ * CUDA.sqrt(D[j, t])); @mine a S.m0 NL (wc[a, t] = w[a, t])
+        need(j) = max(1e-9, at_step(need_, t) * CUDA.sqrt(D[j, t])); @mine a S.m0 NL (wc[a, t] = w[a, t])
         while true
             sync_threads(); @mine e S.nnz NL begin; s = 0.0; for p in S.asm.p[e]:S.asm.p[e+1]-1; s = muladd(wc[S.asm.i[p], t], S.asm.v[p], s); end; L[e, t] = s; end; sync_threads()
             @mine j nx NL (D[j, t] = L[S.Lp[j], t]); sync_threads()

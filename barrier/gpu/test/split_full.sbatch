@@ -1,0 +1,10 @@
+#!/bin/bash
+# X78 (b): the full grid hourly on P cards of one node, from a copy of the record at the end of H112's first count (runs/H112/long0/K_E68.jls, step 792; what was learned from rounds is not in it). Four steps: 793 to 795 without rounds, 796 with 33 + 8; the other options are those of the count (campaigns/H112/count.sbatch). P=1 is the measure: the same steps with the same code.
+#   for P in 1 2 4: P=$P sbatch --gres=gpu:$P barrier/gpu/test/split_full.sbatch        from the root of the code; each writes runs/X78/full/P<P>
+#   then: bash /p/tmp/hellmann/esm/runs/perf/j.sh 2 barrier/gpu/test/split_records.jl /p/tmp/hellmann/esm/runs/X78/full P1 P2 P4
+# Limits (theory/NEXT_EXPERIMENTS.md, X78): taken from a card at most 0.60 (P=2) and 0.35 (P=4) of one card's; time per step no longer than on one card. The means the script prints leave out the first step, which compiles; the means of the ways are over steps 794 to 796.
+# room=4 is that of all cards together, so each has 4 / P GB for work in pieces.
+#SBATCH --partition=gpu --qos=gpupreempt --account=icone --gres=gpu:2 --job-name=x78-full --nice=2000 --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=250G --time=1:00:00 --exclude=csl14c243 --export=ALL --output=/p/tmp/hellmann/esm/runs/X78/full_%j.txt
+set -eo pipefail; R=/p/tmp/hellmann/esm/runs; T=$R/X78/full; IN=$T/in_$SLURM_JOB_ID; rm -rf $T/P${P:?}; mkdir -p $T/P$P $IN; trap "rm -rf $IN" EXIT; cat commit 2>/dev/null || git log --oneline -1 | cat; cp $R/H112/long0/K_E68.jls $IN/
+nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv,noheader; nvidia-smi topo -m | head -8
+bash barrier/gpu/run.sh 16 barrier/gpu/scripts/capacity_chain.jl $R/H109/fixed.jls $IN/K_E68.jls 796 dir=$T/P$P split=$P minutes=60 eps=0.1 calm=33 relax=8 correctors=4 most=200 way=short shortmost=80 shorteta=0.3 shortguard=0.25 shortearly=0.02 patience=0 shorten=10 hold=4 always=0 learned=level rough=0.02 check=23 checks=1:1 wall=0.25 labels=-1 cgmost=1200 window=800 direction=$R/H112/again/E68_301/direction.jls
