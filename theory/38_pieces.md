@@ -418,3 +418,67 @@ $$\mathbb E\,\partial_\kappa\log Z=\sum_w\mathbb E_{\alpha\sim A_{w-1}}\,\mathbb
 
 **First test, cheap, later** (after H120's offsets and years, fixed capacities, the same states): demand lower by 5 % at all nodes in the ten dearest weeks of the 22 years. 5 % is some 11 GW in December 2022, as much as the irregularity of demand that made the shortage.
 
+## 38.13 Adequacy and the impact of extreme events
+*31 December 2026, 20:06. The user: "using this setup of events in the context of a perfect foresight model we could do adequacy and extreme event impacts, too." On paper with one exact example; not refereed; nothing built.*
+
+**Adequacy.** For a system $\kappa$ and a year $\omega$ let $U(\kappa,\omega)$ be the energy not served. Wanted: its mean over the weather, $\mathbb E_\omega U(\kappa,\omega)$, for *every* system of the law, not for one.
+
+**Lemma 148.** *Let $\kappa_1,\kappa_2,\dots$ be recorded states of a chain and $\omega_1,\dots,\omega_Y$ years with events, drawn by §38.11 A independently of the chain, with weights $W_y\le1/\alpha_0$. Then $\frac1Y\sum_yW_yU(\kappa_i,\omega_y)$ has the mean $\mathbb E_\omega U(\kappa_i,\omega)$ for every $i$, and variance at most $\mathbb E_\omega U^2/(\alpha_0Y)$. The law of the capacities is not touched.* *Proof.* Lemma 145 (b) for fixed $\kappa_i$; $\mathbb E_q[W^2U^2]=\mathbb E_\omega[WU^2]$. $\square$
+- So adequacy is a calculation *after* the run, at recorded states, with years the capacities have never seen. That matters: a system judged on the years it was built for looks too safe.
+- The result is a distribution over near-optimal systems: which of them, at nearly the same cost, are safe, and what they have in common. A standard studied in advance ("at most so much energy not served") can also enter the law as a limit or a price.
+- Years with events are the efficient ones here even more than for the capacities, because nearly all years contribute nothing.
+
+**Impact of one event.** The same years with and without the event, or with the event at another time, strength or place, at the same capacities: extra cost, energy not served, prices, stores before and after. The mixture gives the probability with it, *as good as the weather model's tail, which is its weakest part.* For a named event (December 2022) no probability is needed.
+
+**Three things to settle first.**
+1. *Hours of shortage are not defined by costs that are linear.* The energy not served in a lull is; when it falls within the hours linked by stores is free. The law spreads it over all of them: in December 2022 the shed price holds for some 140 hours. A standard in hours (three hours a year) needs a rule for how shortage is spread. Energy not served has no such problem.
+2. *The centre's constant surplus.* Each node and hour carries about $1/(3000\,\beta_v)\approx0.09$ MWh of demand not served that is only the temperature, at 40 nodes some 30 GWh a year (estimated). Known and nearly constant, so it can be taken off, but it is as large as the standards themselves.
+3. *Foresight.* The dispatch knows the lull and fills the stores. Its cost is a lower bound for every way of running the system without that knowledge.
+
+**How much shortage does foresight hide?** Exact example (`scripts/check_foresight_shortage.jl`, 8 s; the systems of §38.11, 60, 60 and 40 years). The same capacities and weather, knowing the year, only the week that begins, or only the day; beyond that the expected value of stored energy for the season is known. Energy not served, against that with full knowledge:
+
+| store | knows the week | knows the day | days with shortage (year, week, day) |
+|---|---|---|---|
+| 2 days | 1.9 ± 0.2 times | 3.8 ± 0.5 times | 2.0, 2.5, 2.9 |
+| 2 weeks | 1.05 ± 0.01 | 1.2 ± 0.1 | 2.3, 2.5, 2.5 |
+| 5 weeks | 1.1 ± 0.04 | 1.5 ± 0.2 | 1.1, 1.2, 1.2 |
+
+- Small for the long stores, because an operator who knows the season keeps them full; large for the short one, which can be empty on the wrong day. *I had expected about a factor 2 for all, from the column "levels drawn" of §38.11; that was wrong, a store is not run blindly.*
+- One place, made-up numbers, an operator who knows the statistics perfectly: a direction, not a size for Europe. For the real model the two dispatches would give a range, not strict bounds: a real operator has forecasts beyond a day, but knows the statistics less well.
+
+**What the model lacks for adequacy.** Outages of plants and lines (nuclear, hydro and thermal plants have constant availability), bad hydro years, reserves, and at 40 nodes most of the grid's bottlenecks. Outages are one more random input: independent, or with a common cause as in France in 2022, they join the mixture of §38.10 as further parts, with exact weights.
+
+**Asked for now** (cheap while H120 runs): demand not served per node and hour and the store levels at the start of each week, beside the hourly prices.
+
+## 38.14 The weather model as built: whole years from weeks, with events at the energy model's prices
+*31 December 2026, 22:54. The model of §38.10 and §38.11 A for whole years at 40 nodes, hourly. Written and checked against the real weeks; no dispatch of a synthetic year yet. Not refereed.*
+
+**The model** (`scripts/weather_model.jl`; fit 20 s, `fit_weather.jl`). A week is demand, onshore, offshore and sun at all nodes and hours, 23 016 numbers in GW at the law's mean capacities, weeks aligned by weekday, less their season (three harmonics). Coordinates $z$: first six price patterns of recorded dispatches, then principal components, 30 in all, together 0.68 of the variance. $z_w=\varphi\,z_{w-1}+e_w$, $e_w$ from a mixture of three Gaussians with shares by season. The rest comes from a real week of the season that is near in $z$. The irregularity of demand (own less modelled 2013) comes from a week of 2013 at most three weeks away, *anew for every week, so years no longer share one.* Wind is not cut at its limits but mapped, per node and season, to the distribution of the real hours, then the region's total likewise; the sun by a factor.
+- Number of parts by left-out years (22 years of NASA POWER): log-likelihood per week for 1, 2, 3, 4, 6 parts −38.5, −37.5, −37.5, −37.7, −38.1.
+- Weeks remember little of the week before, beyond the season: correlations of −0.2 to 0.3.
+
+**Lemma 149** (events when weeks remember). *Let $s_{jw}(z_w)=b_{jw}+a_j\cdot z_w$ be the cost of week $w$ at the prices of pattern $j$, $F=\sum_{jw}e^{\lambda s_{jw}}$ and $N=\mathbb E_\rho F$. (a) $\Lambda_{jw}=\mathbb E e^{\lambda s_{jw}}=e^{\lambda b_{jw}}\prod_{i\ge0}\mathbb E\,e^{\lambda(\varphi^ia_j)\cdot e_{w-i}}$, each factor a sum over the parts in closed form; $N=\sum_{jw}\Lambda_{jw}$. (b) The law $\rho F/N$ is drawn exactly: $(j,w)$ with probability $\Lambda_{jw}/N$, then every $e_{w-i}$ independently from its mixture tilted by $\lambda\varphi^ia_j$. (c) With a share $\alpha_0$ of plain years the exact weight is $1/(\alpha_0+(1-\alpha_0)F/N)\le1/\alpha_0$.* *Proof.* $a_j\cdot z_w=\sum_i(\varphi^ia_j)\cdot e_{w-i}$, the $e$ are independent, and $\rho F$ is the sum of the $\rho e^{\lambda s_{jw}}$. $\square$ So the season in which an event falls, the pattern and the build-up in the weeks before come out by themselves.
+
+**Checks.**
+
+| cost of a winter week at the prices of the dearest recorded week of 2013, bn EUR | real, 22 years | model, 100 years (two seeds) |
+|---|---|---|
+| median; 95 %; 99 % | 7.4; 11.6; 12.4 | 7.2; 11.6 to 11.7; 12.9 to 13.1 |
+| dearest week of a year, mean and spread | 11.8 ± 0.6 | 11.7 to 11.9 ± 1.0 to 1.2 |
+| dearest of 22 years | 12.8 | 13.6 to 14.3 |
+| demand less wind and sun, winter hours, 99 and 99.9 %, GW | 205, 221 | 206 to 207, 226 to 227 |
+| onshore, mean over the year, GW | 57 | 56 to 57 |
+
+- *Faults:* the worst weeks are 7 to 12 % too dear and vary twice as much from year to year as the real ones, and the highest hours of demand less wind and sun are some 5 GW too high. §38.12 shows what a few GW do, *so the model probably pays gas too much; prediction 15, made before, allows a factor 1.5 and may fail for this reason.* Small steps at the ends of the weeks. An event of more than two weeks comes out only by chance.
+- These scores say how well weeks are drawn, not how dear a year is. That is for the dispatch.
+
+**What events buy** (`check_weather_model.jl`; a payment that begins at a score reached in one year of ten; 100 lists of 30 years each; mean weight 1.00 ± 0.01 in all). Error of the mean payment from one list:
+
+| 30 years | plain | half with events, strength 2 | 3 | 4 | 0.7 with events, 3 |
+|---|---|---|---|---|---|
+| error | 74 % | 39 % | **25 %** | 41 % | 21 % |
+
+Strength is counted in spreads of the score in winter; 3 is taken, half and half. 30 such years are worth some 260 plain ones *for a payment that follows this score;* for shortages in the full dispatch it will be less.
+
+**Next.** The patterns so far come from one weather year. Those of 2022, 2003 and 2010, which pay for the gas, follow with H120's prices; then 60 synthetic years at fixed capacities against the real ones (X82 g1, predictions 15 and 16).
+

@@ -2641,3 +2641,5 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | | prediction, before any number | how sure |
 |---|---|---|
 | 17 | demand lower by 5 % in the ten dearest weeks (38 §38.12) cuts the income of gas over the 22 years, surplus taken off, by more than a factor 3 at the same capacities | 75 % |
+
+**(g1), state 22:54.** The weather model is written and checked against the real weeks (38 §38.14, `theory/scripts/{weather_model,fit_weather,draw_weather}.jl`). It writes years in the format of `model40_power.h5`. Waiting for the hourly prices of H120's offsets for the patterns of 2022, 2003 and 2010; then 60 years, 30 plain and 30 with an event of strength 3, at the 8 states of the first half, centre only. Prediction 16 is read on 15 plain and 15 with an event against the 30 plain ones.
