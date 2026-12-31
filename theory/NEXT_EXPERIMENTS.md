@@ -1942,6 +1942,22 @@ So by the rule the counted steps keep $M=20$ with 80 + 20 rounds. My prediction 
 
 - *Seen after the fact, so only a hint* (09:18; 29 measurements from step 512 on). The measured gas follows neither the gas sum (correlation 0.11) nor the centre's gas rent (6 % of the variance when left out). But in the eight states with the highest gas rent at the centre it scatters by 0.028, in the other 21 by 0.007. All odd values, the high ones (752, 772, 813, 662) and the low one (572), come from such scarce states. The implementing session finds that scarcity set from the first round on and flat over all rounds of a step. So: a scarce state makes either the measurement noisier or the price more sensitive. Its two checks (814 from the copy; steps 793 to 813 again with every round written down, then 160 more) separate these.
 
+**The long check at 814** (09:53; 148 of 160 rounds taken): gas **−7.38**. 0.71 below the long checks' mean, 2.51 below the measurement at 813. By the reading fixed before it: **open** (limit 0.5), on the far side of the value of 813. My prediction (real 50 %, bad 35 %, open 15 %) says little about it.
+- *814 is not the state of 813.* The centre's own gas price jumps from step to step (in spreads, 810 to 815: 28.1, 35.0, 51.8, 50.8, 40.8, 32.1), at a gas sum that moves by 0.3 GW.
+- *It arrives like the others:* its windows of ten rounds lie +6.3, +2.7, +2.4, +0.7, +0.3 above its end, those of check 702 +5.7, +4.3, +1.5, +0.8, +0.3. I see no plateau of its own; the implementing session does.
+- *What decides:* step 813 again round by round, then 160 rounds more at its own capacities. *Reading fixed 09:56, before it:* last 60 within 0.5 of −4.87: the price is real; at −5.87 or below: the 100 rounds were off; else open.
+
+**What to hold** (09:56; `check_what_is_held.jl`). The last measurement, or the mean or median of the last few? Against the eight long checks of the first count that stand between measurements, root mean square in spreads, E68 / big:
+
+| held | gas | batteries | hydrogen | solar |
+|---|---|---|---|---|
+| **last (today)** | 0.93 / 0.76 | 0.45 / 0.61 | 0.48 / 0.41 | 0.30 / 0.13 |
+| mean of 3 | 0.50 / 0.53 | 0.62 / 0.81 | 0.50 / 0.51 | 0.21 / 0.13 |
+| median of 3 | 0.42 / 0.50 | 0.75 / 0.96 | 0.52 / 0.50 | 0.21 / 0.16 |
+| learned line alone | 0.48 / 0.50 | 0.82 / 0.98 | 0.47 / 0.49 | 0.21 / 0.23 |
+
+Better for gas, worse for batteries, whose price follows the state. No clear gain, so nothing is changed before the main run: the counted steps begin as planned with the last measurement held. If one measurement in six stays off by two spreads, the mean shift of gas comes near the limit of point 4 (0.25); the six checks per start will tell.
+
 **A point more for the long run, fixed 09:04, before its counted steps** (after review 23): the *spread* from the held values, `check_held_work.jl`, heat $\times(1+\gamma M\epsilon)$. It says how much the variance of a kind's sum is off because a correction is held. Limit 0.3 for every kind's sum (15 % of its standard deviation, the size already allowed for $v^2$); missed if it is beyond by more than two errors, open if the error is too large to tell. If missed with $M=50$, the correction has to be measured more often. *Predicted:* within 0.15 for all kinds but gas (75 %), gas within 0.3 (60 %). At smaller sizes: at most 0.09 (34 §34.14).
 
 **Point 4 of the long run, sharpened before its data:** the limit stays 0.25 spreads, the checks must have arrived as before. At least **6** counted checks per start in place of 4, two of them 35 steps or more after a measurement; with four, one bad check decides the mean. Beside it, as a report and not as the verdict: the mean residual of all counted measurements of a start (about 30), which shows an error at the end of a hold with a much smaller noise.

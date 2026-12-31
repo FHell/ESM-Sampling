@@ -287,6 +287,7 @@ concrete next steps. Update it at the end of every work session.
   09:19: the year in turns on one card, with exact rounds in every piece and the cuts moved between half sweeps (38 §38.4b, Prop. 135; check `check_alternating_cuts.jl`, harder systems running); limits over the whole year on paper (§38.4c, Lemma 136): cheap in the solver, one stiff direction each, one held number per piece.
   09:22: many years with a few renewed per step (38 §38.4d, `check_years_in_turn.jl`): holding a year's price is out; own change plus sums of the kinds takes the lag away; the scarce hours' price stays unknown, so the saving can only be judged with really different years.
   09:33: the year in two halves with moved cuts holds on the harder systems (forgets all but 0.14 a sweep at 40 nodes hourly, 0.38 at 256 daily, with the sampler's own shift); four and more pieces do not (38 §38.4b). Experiment X79 for the implementing session, after X78 (a).
+  09:56: long check at step 814: gas -7.38, by the fixed reading open; the replay of 813 decides (reading fixed). Holding a mean or median of the last measurements helps gas and hurts batteries, so nothing is changed; the counted steps of H112 may begin as planned (X65, `check_what_is_held.jl`).
 - To do: joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder
