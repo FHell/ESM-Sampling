@@ -24,9 +24,9 @@ function window_couplings!(K, g, V, own, J, steps, o)      # K_s = F of the step
     @inbounds begin; t = Int(steps[s+1]); q = Int(J[i]); f = V[i, j, m]; i == j && (f += own[q, t]); s == 0 || (K[i, j, 1, s] = s == w ? 0.0 : f); s == 0 && (g[i, j, 1, 1] = f); s == w && (g[i, j, 1, w] = f); end; return
 end
 function window_limits!(g, lam, J, steps); x = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s = Int(blockIdx().y); n = size(g, 1); w = size(g, 4); x <= n * n || return; j = (x - 1) ÷ n + 1; i = x - (j - 1) * n; @inbounds begin; (s == 1 || s == w) || (g[i, j, 1, s] = 0.0); i == j && (g[i, j, 1, s] += lam[J[i], steps[s+1]]); end; return; end
-"the blocks for the round's energies, or none; after the blocks' energies, before the factors of the steps are given up. notes: window (the blocks in use), window_seen (what was found), window_kept (all that were ever made)"
+"the blocks for the round's energies, or none; after the blocks' energies, before the factors of the steps are given up. notes: window (the blocks in use), linked (those of a split year that lie in several stretches); both are emptied first, also where no block is wanted (the ways): one of an earlier round has nothing to do with this matrix; window_seen (what was found), window_kept (all that were ever made)"
 function window!(S::Solver)
-    o = S.P.opts.window; S.notes[:window] = Window[]; S.notes[:shorts] = nothing; o === nothing && return S; S.P.host.link === nothing || return window_split!(S, S.P.host.link); h = o.hours; shorts!(S, get(o, :given, nothing)); found, next_ = window_choice(Array(S.own2), o.stores, h, o.least, o.most); S.notes[:window_seen] = (; firsts=[z.first for z in found], rises=[z.rise for z in found], next=next_)
+    o = S.P.opts.window; S.notes[:window] = Window[]; S.notes[:linked] = Linked[]; S.notes[:shorts] = nothing; o === nothing && return S; S.P.host.link === nothing || return window_split!(S, S.P.host.link); h = o.hours; shorts!(S, get(o, :given, nothing)); found, next_ = window_choice(Array(S.own2), o.stores, h, o.least, o.most); S.notes[:window_seen] = (; firsts=[z.first for z in found], rises=[z.rise for z in found], next=next_)
     kept_ = get!(() -> Window[], S.notes, :window_kept); for (i, z) in enumerate(found); i > length(kept_) && push!(kept_, Window(S, o.stores, h)); window_factor!(S, kept_[i], z); push!(S.notes[:window], kept_[i]); end; return S
 end
 function window_factor!(S::Solver, B::Window, z)
@@ -52,7 +52,7 @@ function owners(t::Team, found, h)
     most = cld(length(found), t.n); has = zeros(Int, t.n); return [(n = [length(part_of_window(Link(t, k), z.first, h)[1]) for k in 1:t.n]; k = argmax([(has[k] < most, n[k], -k) for k in 1:t.n]); has[k] += 1; k) for z in found]
 end
 function window_split!(S::Solver, K::Link)
-    P = S.P; o = P.opts.window; get(o, :given, nothing) === nothing || error("a split year: no list of short windows"); h = o.hours; S.notes[:linked] = Linked[]; E = whole(P, S.own2); found, next_ = told(P, E === nothing ? nothing : window_choice(E, o.stores, h, o.least, o.most)); S.notes[:window_seen] = (; firsts=[z.first for z in found], rises=[z.rise for z in found], next=next_)
+    P = S.P; o = P.opts.window; get(o, :given, nothing) === nothing || error("a split year: no list of short windows"); h = o.hours; E = whole(P, S.own2); found, next_ = told(P, E === nothing ? nothing : window_choice(E, o.stores, h, o.least, o.most)); S.notes[:window_seen] = (; firsts=[z.first for z in found], rises=[z.rise for z in found], next=next_)
     kept_ = get!(() -> Window[], S.notes, :window_kept); mine = 0; for (z, k) in zip(found, owners(K.team, found, h))
         B = nothing; if k == K.k; mine += 1; mine > length(kept_) && push!(kept_, Window(S, o.stores, h)); B = kept_[mine]; end; here = [length(part_of_window(Link(K.team, j), z.first - 1, h + 1)[1]) for j in 1:K.team.n]
         if here[k] == h + 1; B === nothing || (window_factor!(S, B, merge(z, (; first=z.first - P.dims.from))); push!(S.notes[:window], B)); else; push!(S.notes[:linked], linked!(S, K, B, z)); end
