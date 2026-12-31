@@ -240,3 +240,42 @@ $$J_y=r\,\mathrm{Cov}\Big(f,\ \log Z_y-\sum_{y'}w_{y'}\log Z_{y'}\Big).$$
 | full grid, 22 years, five drawn per step | 3 min | 3.5 days, without the measurements |
 
 *So at 40 nodes nothing has to be drawn:* all years in every step, the exact reference. Drawing is for the full grid and is tested against that reference first (X82).
+
+## 38.8 Synthetic years: many drawn once, the expensive ones kept with weights
+*31 December 2026, 16:03. The user: "Also, I don't mind if the weather model isn't fantastic." So years from the weather model of [docs/system/weather_model.md](../docs/system/weather_model.md) may stand beside the real ones. On paper, with one small calculation; not refereed.*
+
+**The scheme.** The weather model draws whole years exactly and cheaply, independent of each other. So no chain has to move the weather, which was the hard part of every earlier plan.
+1. Draw $N$ years once (say 1 000).
+2. Give each a score $s_i>0$: what it would pay to scarce capacity.
+3. Keep about $Y$ of them (say 30), year $i$ with probability $\pi_i=\frac Y2\big(\frac1N+\frac{s_i}{\sum s}\big)$ (at most 1), and give it the weight $w_i\propto1/\pi_i$.
+4. The kept years form the list of §38.7. From here on nothing is new.
+
+**Lemma 141.** *Let $g(\omega)$ be any function of a year, for instance the income of a capacity at fixed $\kappa$. (a) $\frac1N\sum_{\rm kept}g(\omega_i)/\pi_i$ has the mean $\mathbb Eg$ over the weather model, whatever the scores are. (b) If every year is kept by its own coin, the variance from keeping is $\frac1{N^2}\sum\frac{1-\pi_i}{\pi_i}g_i^2$. With $\pi$ as in step 3 its bound $\frac1{N^2}\sum g_i^2/\pi_i$ is at most twice that of keeping by chance and at most twice that of keeping by the score alone, for every $g$ at once.*
+*Proof.* (a) $\mathbb E1_i=\pi_i$ given the years, and the years are draws from the model. (b) Independent coins; $\pi_i\ge\frac12\frac YN$ and $\pi_i\ge\frac12Ys_i/\sum s$ as long as no $\pi$ is cut at 1, and where it is cut the year contributes nothing. $\square$
+
+- *Half by chance, half by score* protects what the score does not know: no weight exceeds $2/Y$, so an ordinary year never dominates the income of solar.
+- *A comb in place of coins:* lay the years end to end in random order with lengths $\pi_i$ and keep those hit by a comb with teeth at distance 1. The probabilities are the same, so (a) holds, and exactly $Y$ years are kept. A score proportional to $g$ then leaves almost no error, where coins leave $1/\sqrt Y$.
+- *A wrong score costs accuracy, never correctness.* Scores are taken at fixed capacities; if the capacities move far, score again.
+- The weights are divided by their sum, so that they add up to one year. That bias is of order $1/Y$.
+
+**How good must the score be?** Error of the mean income of a rare backup, 500 years scored, comb (`scripts/check_kept_years.py`, 8 s; made-up incomes):
+
+| income over the years | kept | by chance | score exact | score wrong by a factor 1.6 | by 2.7 |
+|---|---|---|---|---|---|
+| spread by a factor 2.7 | 30 | 24 % | 1 % | 8 % | 20 % |
+| by 4.5 | 30 | 51 % | 2 % | 7 % | 18 % |
+| one year in 16 pays | 30 | 67 % | 2 % | 5 % | 13 % |
+| one year in 16 pays | 10 | 136 % | 3 % | 14 % | 36 % |
+
+So a score right to a factor 1.6 is good enough. *At 40 nodes the score can be the thing itself,* the income of the centre at fixed capacities: some 0.8 s a year from a warm start, 1 000 years in a quarter of an hour to an hour of one card (estimate). For the full grid the 40-node income of the same year may serve as score; a table of prices (Lemma 110 of 32) is cheaper still and probably not needed.
+
+**What the weather model has to get right.**
+
+**Lemma 142.** *If no store carries energy from one stretch of the year to the next, or the stretches meet at fixed prices, then $\log Z_y=\sum_b\log Z_{yb}$ over the stretches $b$. The law of the capacities then depends on the weather only through the law of the single stretches, not through how they follow each other. In particular all ways of putting together new years from stretches of $Y$ real years give the same law as the $Y$ years themselves.*
+*Proof.* The program splits, so $Z$ is a product. $\log\rho$ contains $\mathbb E\log Z_y=\sum_b\mathbb E\log Z_{yb}$; the mean over all combinations of a sum is the sum of the means. $\square$
+
+- *So a shuffled history adds nothing,* except for what lasts longer than a stretch: seasonal stores (hydrogen, reservoirs).
+- A weather model is needed only for **single weeks worse than any seen**: their depth, length, extent and how often they come. The rest of a synthetic year can be poor. That is a small demand on the model, and one that can be checked on weeks: 22 years have some 200 winter weeks.
+- It does have to be checked. The model has four regimes and a memory of one step at the coarse level, noise that is Gaussian given the regime, inflow constant. Such models tend to make long lulls too rarely.
+
+**Real and synthetic years are not mixed silently.** The real years remain the main list. The synthetic list is a second answer beside it, valid as far as the weather model is; its check is how it does on weeks and on the income of gas against 22 real years (85 if ERA5 comes).
