@@ -9,7 +9,11 @@ when done, and the affected document is updated in the same change.
 
 **Scope** (2026-12-28, the user: "For now we stick to the electricity question. We get back to the rest once we have
 actually succeeded in sampling a full resolution hourly system."): other sectors, and changes that only they need, wait
-until the full electricity grid (1 730 nodes) has been sampled at hourly steps.
+until the full electricity grid (1 730 nodes) has been sampled at hourly steps. Widened on 2026-12-31
+(the user, to the theory session: "With the electricity only system basically established, weather and all technologies are
+on the table again."): the code for several weather years and for one year split over several cards is built and tested now,
+on copies of the fixed year and on small electricity systems only (theory/38, X77, X78). Runs with really different years
+and a sector model wait until the full grid has passed (E98); `clusters: all` (1 730 nodes) is the highest resolution studied.
 
 The question that decides the project (the user, 2026-11-18; CLAUDE.md, design rules): is there a
 hierarchy of moves whose sweep costs $O(TN\log(TN))$ **and** that mixes, i.e. whose number of
