@@ -1,0 +1,9 @@
+#!/bin/bash
+# H112: does another chain of rounds find the gas price of step 813 of the second count's E68 (-4.87 spreads, the same after 160 more rounds of its own chain)? Its capacities, rounds from the centre, other random numbers, 160 rounds. Reading fixed by the theory session on 31 December, 11:05, before the run, gas, last 60 rounds: within 0.5 of -4.87: the price is real and changes that fast; -6.2 or below: two places, single measurements cannot be trusted; between: open. Before it the same option on a small record (40 nodes, H116), for a look. Result: runs/H112/side_long/fresh_E68_813.jls
+#   sbatch campaigns/H112/fresh813.sbatch        from the root of a pinned checkout
+#SBATCH --partition=gpu --qos=gpupreempt --account=icone --gres=gpu:1 --job-name=h112-fresh --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=250G --time=2:00:00 --exclude=csl14c243 --open-mode=append --output=/p/tmp/hellmann/esm/runs/H112/fresh813.txt
+set -eo pipefail; R=/p/tmp/hellmann/esm/runs; O=$R/H112/side_long; W=$O/work_fresh; git log --oneline -1 | cat; rm -rf $W; mkdir -p $W/small $W/big; C="bash barrier/gpu/run.sh 16 barrier/gpu/scripts/capacity_chain.jl"
+way="correctors=4 most=200 way=short shortmost=80 shorteta=0.3 shortguard=0.25 shortearly=0.02 patience=0 shorten=10 learned=level rough=0.02 wall=0.25"
+cp $R/H116/E/1/*.jls $W/small/; K=$(ls $W/small); $C $R/H108/start1/fixed.jls $R/H108/start1/$K 1501 dir=$W/small $way hold=50 check=23 calm=9 relax=20 checkrounds=80 labels=16 direction=$R/H108/widths/direction.jls fresh=7 out=$W/small.jls
+cp $R/../theory/jump813/K_E68.jls $W/big/; $C $R/H109/fixed.jls $R/H112/long0/K_E68.jls 814 dir=$W/big $way eps=0.1 calm=80 relax=20 hold=20 always=1 check=23 checks=1:1 checkrounds=160 labels=-1 cgmost=1200 window=800 direction=$R/H112/again/E68_301/direction.jls fresh=7 out=$O/fresh_E68_813.jls
+rm -rf $W
