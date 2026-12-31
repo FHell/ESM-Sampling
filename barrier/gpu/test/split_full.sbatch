@@ -6,5 +6,5 @@
 # room=4 is that of all cards together, so each has 4 / P GB for work in pieces.
 #SBATCH --partition=gpu --qos=gpupreempt --account=icone --gres=gpu:2 --job-name=x78-full --nice=2000 --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=250G --time=1:00:00 --exclude=csl14c243 --export=ALL --output=/p/tmp/hellmann/esm/runs/X78/full_%j.txt
 set -eo pipefail; R=/p/tmp/hellmann/esm/runs; T=$R/X78/full; IN=$T/in_$SLURM_JOB_ID; rm -rf $T/P${P:?}; mkdir -p $T/P$P $IN; trap "rm -rf $IN" EXIT; cat commit 2>/dev/null || git log --oneline -1 | cat; cp $R/H112/long0/K_E68.jls $IN/
-nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv,noheader; nvidia-smi topo -m | head -8
+nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv,noheader; { nvidia-smi topo -m | head -8; } || true
 bash barrier/gpu/run.sh 16 barrier/gpu/scripts/capacity_chain.jl $R/H109/fixed.jls $IN/K_E68.jls 796 dir=$T/P$P split=$P minutes=60 eps=0.1 calm=33 relax=8 correctors=4 most=200 way=short shortmost=80 shorteta=0.3 shortguard=0.25 shortearly=0.02 patience=0 shorten=10 hold=4 always=0 learned=level rough=0.02 check=23 checks=1:1 wall=0.25 labels=-1 cgmost=1200 window=800 direction=$R/H112/again/E68_301/direction.jls
