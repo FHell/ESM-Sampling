@@ -125,11 +125,14 @@ In all of them the capped limits are the same in every step, gains of the solves
 
 | least pivot, on | solve | 40 rounds decided alike | rounds of the capacity steps | forces of the steps, widths |
 |---|---|---|---|---|
-| none, one card (4224924) | 80 and 80 | 40 | 33 of 34 | 1e-8 |
+| none, one card (4224924) and two (4225540) | 80 and 80 | 40 | 33 of 34 | 1e-8 |
 | 1e-5 everywhere, two cards (4225076) | 80 and 80 | 37 | 34 of 34 | 3e-8 |
 | 3e-5 in steps 1 to 2190, all in stretch 1, two cards (4225076) | 80 and 80 | 36 | 32 of 34 | 2e-8, 2.4e-6 after a round decided differently |
+| 1e-3 in steps 4300 to 4460, on both sides of the middle cut, up to 273 in a step beside it, two cards (4225540) | 80 and 80 | 38 | 34 of 34 | 2e-8 |
 
-The capped limits are the same in every step again. Rounds took 7 to 13 times the time of one card there, which two stretches on two cards do not (about the same time as one). The likely reason is several tasks sharing a card at kernels this short, but that is not shown; the time of four stretches on four cards is open until job 4225333 has run.
+The capped limits are the same in every step again.
+
+**An error of speed found there, corrected.** Rounds in four stretches took 7 to 13 times those of one card. The tasks that wait for each other called `yield` at every look; with three tasks and more that slows whoever still works (a solve with four stretches on one card 5.5 s, with three 1.7 to 5.6 s; two stretches showed nothing). `meet!` now keeps its thread for about 100 000 looks before it lets others have it, where there are two threads per card (jobs 4225507, 4225525): the solve takes 0.55 s, and four stretches on two cards 0.29 s for 0.25 s on one card; 17 rounds 8.8 to 9.7 s for 8.1 s. The numbers do not depend on it. At 40 nodes nothing is gained by more cards; what they gain on the full grid is for X78 (b) to show.
 
 *A second case where one card fails by itself:* a least pivot of 1e-3 in the steps 2110 to 2270 alone ends on one card, before anything is split, in "prices that are no numbers" (4225076). The same value in steps 4300 to 4460 does not.
 
@@ -139,7 +142,7 @@ The capped limits are the same in every step again. Rounds took 7 to 13 times th
 
 **A card that fails:** `test/meetings.jl` (plain Julia, no card) lets one or several of 2, 3 or 4 tasks fail at changing meetings: all leave the piece of work, agree on the reason, and go on in step; after an error that nobody catches all end and none waits for ever (1 500 tests). With real cards this has not been provoked.
 
-**Not tested:** four stretches on four cards (job 4225333, waiting for a node with four free cards); capped limits on the full grid over several cards; time and memory on the full grid.
+**Not tested:** four stretches on four cards (job 4225689, waiting for a node with four free cards); capped limits on the full grid over several cards; time and memory on the full grid.
 
 ## When the work resumes (theory session's reading, 31 Dec 2026)
 

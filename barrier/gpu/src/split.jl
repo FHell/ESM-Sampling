@@ -23,11 +23,15 @@ sizes_of(K::Link, T) = (r = steps_in(K.team, K.k); T == K.team.T || error("anoth
 first_card(P) = P.host.link === nothing || P.host.link.k == 1
 
 # ---- meetings
-"waits until all are here; an error where one of them has failed"
+"looks at a meeting before a waiting task lets others use its thread, a few milliseconds"
+const PATIENCE = 100_000
+"""
+Waits until all are here; an error where one of them has failed. It keeps its thread meanwhile where there are two threads per card (a thread left for whoever waits for a card): with `yield` at every look three tasks and more made a solve at 40 nodes ten times as long (four on one card: 5.5 s for 0.55), two did not.
+"""
 function meet!(K::Link)
     t = K.team; t.broken[] && throw(Broken()); turn = t.turn[]
     if Threads.atomic_add!(t.came, 1) == t.n - 1; t.came[] = 0; t.turn[] = turn + 1
-    else; while t.turn[] == turn; t.broken[] && throw(Broken()); yield(); end; end; return
+    else; own = Threads.nthreads() >= 2t.n; i = 0; while t.turn[] == turn; t.broken[] && throw(Broken()); i += 1; own && i % PATIENCE != 0 ? (ccall(:jl_cpu_pause, Cvoid, ()); GC.safepoint()) : yield(); end; end; return
 end
 "f(what all have brought), here x; nobody goes on before all have read"
 function among(f, K::Link, x); K.team.box[K.k] = x; meet!(K); y = f(K.team.box); meet!(K); return y; end
