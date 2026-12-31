@@ -1,8 +1,8 @@
 # Campaign H118 (docs/campaigns.md, row H118; docs/system/hpc.md)
 id = "H118"
-commit = ""   # at submission
+commit = "4ef23569"
 created = "2026-12-31"
-code = ""   # at submission: a checkout pinned to the commit
+code = "/p/projects/coen/esm/campaigns/H118/code"
 runs = "/p/tmp/hellmann/esm/runs/H118"
 archive = "/p/projects/coen/esm/archive/H118"
 reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
@@ -12,3 +12,4 @@ rules = "Fixed 2026-12-31, 10:15, by the theory session before any run (theory/N
 inputs = "runs/H108/start1, start2, widths; runs/H115/start3, start4; for the comparison of bits runs/H116/E"
 analysis = "bash campaigns/H118/judge.sh"   # tried on made-up records: campaigns/H118/judge_test.jl
 estimates = "some 60 min on one H100 each (H116: 1.06 s a step and 64 side checks of 23 s), eight tasks."
+gaps = "Filled before any run, where X80 leaves them open: a measurement that enters the line acts from the next step on, its own step has the force of centre + line as every other; after step 480 the watch reports but does not halve M; errors from the four runs, of ratios and distances by leaving out one start."
