@@ -292,6 +292,7 @@ concrete next steps. Update it at the end of every work session.
   10:55: H112, big misses one limit of its uncounted steps (offshore wind); limits unchanged, count from the first block that passes, at most three blocks (X65; how often sound chains miss: `check_uncounted_limit.jl`).
   10:58: E68 misses its first block too (gas). Cause: the learned slopes were dropped at the switch to 80 + 20 rounds, hydrogen's and batteries' income was too low by 5 to 7 and 3.5 % for the first 20 steps in both starts; block 2 is a fair one (X65). `check_price_bias.jl` takes a first step per record.
   11:04: replay of step 813: the odd gas value stands over 160 further rounds (by the fixed reading real); gas earns 130 % of its capital cost there and 95 % one step later, so the state is odd, not the measurement. A check from the centre at the same capacities is asked for, reading fixed (X65).
+  11:25: X80 (H118, submitted, no result seen): the implementing session's choices are as meant; added what an open limit means and that the noise in limit 3 is taken about a factor 1.4 too large (raw distances printed too).
 - To do: joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder

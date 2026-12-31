@@ -2297,6 +2297,11 @@ Reported beside them: the time; the same two numbers for the centre alone agains
 | 3 | weeks (i) and (ii) hold | 80 % |
 | 4 | the centre alone has the same dearest week as the rounds in at least 90 % of the states | 75 % |
 
+**Before the data, 11:25** (H118 submitted, code 4ef23569, no result seen). The gaps filled by the implementing session are as meant: a measurement acts from the next step on; the line alone has its own means and slopes from step 80; the watch only reports after 480; errors over the four runs, of ratios and distances by leaving out one start. Limits and predictions stay. Added:
+- *Open is not passed.* An open kind in limit 2 (likely offshore wind, error of its variance ratio about 0.31) stops nothing if no kind misses, but the finding is then "not shown for this kind", and it is looked at again in the next longer run. Prediction 2 counts as right if no kind misses.
+- *The noise in limit 3 is taken a little too large:* F against R compares four runs with four, the noise two with two, so by chance alone it is about $\sqrt2$ larger. The rule stays as it is, but the distances are printed raw as well, and a pass that needs more than $1/\sqrt2$ of the noise is called narrow.
+- Hydrogen (2.8 % of the capital cost) does not count in 3 (i), but is printed; a distance above 0.05 there is reported as a finding.
+
 **For H112, without touching its run:** the income by week in its side checks, centre and rounds, if the side jobs' code can take it before the first of them.
 
 ### X79. The rounds in two halves of the year
