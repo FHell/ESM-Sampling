@@ -1989,6 +1989,20 @@ Gas in per cent of its capital cost, from the trace:
 **The check from the centre, 11:55** (seed of its own, 148 of 160 taken; both sessions, same numbers): gas **−4.85** against −4.87 measured, every other kind within 0.09. **The price of step 813 is real,** there is one place; the prediction (85 %) holds, the worry about two places is refuted. Arrival from the centre: gas after 20 rounds, batteries after 40, hydrogen after about 70. So it is hydrogen that needs the 80 rounds thrown away.
 *Hydrogen earns only 42 % of its capital cost in this state: expected.* By the dilation of the capacities the mean of $\beta_k\sum_i\kappa_i(K_i-\varrho_i)$ is one per unit (less what the lower bound takes). Hydrogen has 1 721 units and $\beta_kK\kappa=2\,460$ in all: up to 70 % missing in the mean; gas 6 700: 26 %; batteries 8 100: 21 %. It is the noise of small capacities, not a fault.
 
+**Second blocks of uncounted steps, 14:10: both meet every limit, the counts may begin** (`uncounted.jl` and `check_stiff_direction.jl`, run by the theory session; E68 893 to 992, big 804 to 903). The first block of each start was missed (E68 gas +2.21 spreads, big offshore wind -3.02), so one missed block each has to be reported with the result.
+
+| | limit | E68 | big |
+|---|---|---|---|
+| shift between the halves, spreads: the largest of the kinds | 2 | +0.58 (hydrogen); gas -0.10 | -0.73 (gas) |
+| squared velocity; largest of a kind | 1.15; 1.3 | 1.000; 1.05 | 0.989; 1.02 |
+| along the two stiff directions | 2.5 | 2.20, 1.93 (+- 0.57) | 1.00, 1.13 |
+
+- *Stiff direction of E68:* near its limit, but one direction over 100 steps scatters by 0.55, and the frequency left is 0.20 to 0.26 per step, far from the 2 where steps become unstable.
+- *Prices,* measured less used, % of the capital cost: hydrogen within 0.3, where it was 5 to 7 off in the first block; batteries -0.7 to -1.3; gas +0.6 to -2.1 in E68, +1.3 to -1.8 in big.
+- *Ten of E68's 500 rounds* did not finish within 1 200 iterations, six of them in the scarcest step (953); three used rounds were left out of a mean. Harmless at this number. To be watched: such rounds are lost where it is scarce, so many of them would make gas look too cheap.
+
+Predictions right (E68 passes 70 %, big 75 %). The count: 1 500 steps, E68 993 to 2 492, big 904 to 2 403, with the income by week.
+
 **A point more for the long run, fixed 09:04, before its counted steps** (after review 23): the *spread* from the held values, `check_held_work.jl`, heat $\times(1+\gamma M\epsilon)$. It says how much the variance of a kind's sum is off because a correction is held. Limit 0.3 for every kind's sum (15 % of its standard deviation, the size already allowed for $v^2$); missed if it is beyond by more than two errors, open if the error is too large to tell. If missed with $M=50$, the correction has to be measured more often. *Predicted:* within 0.15 for all kinds but gas (75 %), gas within 0.3 (60 %). At smaller sizes: at most 0.09 (34 §34.14).
 
 **Point 4 of the long run, sharpened before its data:** the limit stays 0.25 spreads, the checks must have arrived as before. At least **6** counted checks per start in place of 4, two of them 35 steps or more after a measurement; with four, one bad check decides the mean. Beside it, as a report and not as the verdict: the mean residual of all counted measurements of a start (about 30), which shows an error at the end of a hold with a much smaller noise.
