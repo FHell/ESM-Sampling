@@ -74,6 +74,8 @@ def parse_args():
     p.add_argument("--resources", default="external/pypsa-eur/resources/esm256")
     p.add_argument("--raw", default="data/raw", help="OPSD weather_data.csv and time_series_60min_singleindex.csv")
     p.add_argument("--countries", default=",".join(pdat.DEFAULT_COUNTRIES))
+    p.add_argument("--min-reservoir-hours", type=float, default=0.0, help="as prepare_data.py had it for --base")
+    p.add_argument("--min-potential", type=float, default=0.0, help="as prepare_data.py had it for --base")
     p.add_argument("--force", action="store_true", help="overwrite --out")
     return p.parse_args()
 
@@ -222,7 +224,8 @@ def main():
     # ---- network: generator targets and nodal mean load, checked against the base file
     countries = a.countries.split(",")
     defaults = dict(co2_price=150.0, battery_hours=6.0, h2_hours=168.0, hydro_inflow_cf=0.3, ror_cf=0.5,
-                    kbar_dispatch=1.5, dc_eta_static=0.98, dc_eta_per_1000km=0.977, thermal_avail=0.9)
+                    kbar_dispatch=1.5, dc_eta_static=0.98, dc_eta_per_1000km=0.977, thermal_avail=0.9,
+                    min_reservoir_hours=a.min_reservoir_hours, min_potential=a.min_potential)
     n = pypsa.Network(a.network)
     n.calculate_dependent_values()
     net, gens, stores, snaps = pdat.extract_network_elec(n, countries, argparse.Namespace(**defaults))
