@@ -1,6 +1,6 @@
 # A simple model of weather years as chains of weeks (theory/38 §38.10, §38.11 A; NEXT_EXPERIMENTS X82 g1): fit, draw plain years and years with an expensive event, exact weights. Included by fit_weather.jl and draw_weather.jl.
 # A week: demand, onshore, offshore, solar at all nodes and 168 hours, in GW at the law's mean capacities; less its season (three harmonics) it is U z + rest. U: first the price patterns of the energy model, then principal components of what is left.
-# z = phi .* z_before + e, e ~ sum_k pi_k(week of the year) N(mu_k, S_k), the part k drawn anew every week. The rest comes from a real week of the same season, near in z. Demand's irregularity (the network's own 2013 less the modelled 2013) comes from a week of 2013 at most three weeks away.
+# z = phi .* z_before + e, e ~ sum_k pi_k(week of the year) N(mu_k, S_k), the part k drawn anew every week. The rest comes from a real week of the same season, near in z. Demand's irregularity (the network's own 2013 less the modelled 2013) comes from a week of 2013 at most three weeks away; 17 December to 7 January (weeks 51, 52, 1: the holidays) keep their own and are lent to no other week.
 using HDF5, Serialization, Statistics, LinearAlgebra, Random, Printf, Dates
 const VARS=("load","onwind","offwind","solar"); const NW=52; const H=168
 harm(w)=reduce(hcat,[[ones(length(w))];[f.(2pi*m*w/NW) for m in 1:3 for f in (sin,cos)]])

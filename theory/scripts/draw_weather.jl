@@ -6,7 +6,7 @@ E=events(f,o["strength"]); a0=np/n; lo,hi=limits_of(f)
 W=zeros(n); ev=Any[]; src=zeros(Int,NW,n); isrc=zeros(Int,NW,n); cum=cumsum([0;[count(x->x[1]==v,f.names)÷H for v in VARS]]); cnt=diff(cum); out=[zeros(Float32,c,8760,n) for c in cnt]; pos=[findall(x->x[1]==v,f.names) for v in VARS]; peak=zeros(n)
 for y in 1:n
   e=y<=np ? nothing : (c=CartesianIndices(E.logp)[pickof(rng,vec(E.logp))]; (c[1],c[2],E.lam[c[1]])); z=draw_z(rng,f,e); W[y]=1/(a0+(1-a0)*exp(logF(E,scores(f,z)))); push!(ev,e); X,src[:,y]=weather_of(rng,f,z,lo,hi)
-  for w in 1:NW; r=w in (1,NW) ? w : rand(rng,[k for k in w-3:w+3 if 1<k<NW]); isrc[w,y]=r; T=H*(w-1)+1:H*w; for k in 1:4; out[k][:,T,y]=reshape(X[pos[k],w],cnt[k],H); end; out[1][:,T,y]=max.(out[1][:,T,y].+f.irr[:,H*(r-1)+1:H*r],0f0); end
+  for w in 1:NW; r=w in (1,51,52) ? w : rand(rng,[k for k in w-3:w+3 if 1<k<51]); isrc[w,y]=r; T=H*(w-1)+1:H*w; for k in 1:4; out[k][:,T,y]=reshape(X[pos[k],w],cnt[k],H); end; out[1][:,T,y]=max.(out[1][:,T,y].+f.irr[:,H*(r-1)+1:H*r],0f0); end
   for k in 1:4; out[k][:,8737:8760,y]=out[k][:,8737-H:8760-H,y]; end; peak[y]=maximum(sum(out[1][:,:,y];dims=1))/1e3; end
 h5open(ARGS[2]) do t; h5open(ARGS[3],"w") do g
   for k in keys(t); k=="weather" || HDF5.copy_object(t,k,g,k); end; for (k,v) in enumerate(VARS); g["weather/$v/data",chunk=(cnt[k],8760,1),deflate=3]=out[k]; HDF5.copy_object(t["weather/$v"],"nodes",g["weather/$v"],"nodes"); end
