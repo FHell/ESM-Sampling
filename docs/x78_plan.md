@@ -151,7 +151,7 @@ Ways with the same steps and iterations in all four steps. A few of the seconds 
 
 **Round 13, looked at because it did not look like chance.** One card decided 3 of the 41 rounds otherwise than two and four cards, which decided all alike, and before any round (step 794) its forces were 2.7e-5 widths (root mean square) from theirs, while two and four were 3e-7 apart. It is round-off all the same:
 
-- *Step 794 with solves a hundred times tighter* (job 4226916): one card and two then agree to 3.3e-7 widths. Today's solves are 1.1e-4 (one card) and 1.3e-4 (two) from that, so neither side is the less exact one, and the 2.7e-5 between them lies within the tolerance of a step.
+- *Step 794 with solves a hundred times tighter* (job 4226916): one card and two then agree to 3.3e-7 widths, and to 1.9e-9 if the way is also gone to its end (12 steps in place of 8). Today's step is 4e-4 from that, by its early end. Today's solves are 1.1e-4 (one card) and 1.3e-4 (two) from that, so neither side is the less exact one, and the 2.7e-5 between them lies within the tolerance of a step.
 - *One card with something else that only moves the round-off* (jobs 4226913 to 4226915): the pieces of work four times smaller (`room=1`) give forces 1e-6 from two and four cards and 2.6e-5 from one card's usual run; the order of the elimination of two and of four stretches 1.0e-5 and 2.6e-5 from it. All three decide round 13 as the split runs do: that decision was close, and the usual run on one card is the odd one.
 - The capped limits (95 846 in the fullest round on one card, 79 766 on two) are capped in the factor alone; residual, energy and forces read the full weights.
 
