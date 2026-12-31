@@ -254,18 +254,20 @@ $$J_y=r\,\mathrm{Cov}\Big(f,\ \log Z_y-\sum_{y'}w_{y'}\log Z_{y'}\Big).$$
 *Proof.* (a) $\mathbb E1_i=\pi_i$ given the years, and the years are draws from the model. (b) Independent coins; $\pi_i\ge\frac12\frac YN$ and $\pi_i\ge\frac12Ys_i/\sum s$ as long as no $\pi$ is cut at 1, and where it is cut the year contributes nothing. $\square$
 
 - *Half by chance, half by score* protects what the score does not know: no weight exceeds $2/Y$, so an ordinary year never dominates the income of solar.
-- *A comb in place of coins:* lay the years end to end in random order with lengths $\pi_i$ and keep those hit by a comb with teeth at distance 1. The probabilities are the same, so (a) holds, and exactly $Y$ years are kept. A score proportional to $g$ then leaves almost no error, where coins leave $1/\sqrt Y$.
+- *A comb in place of coins:* lay the years end to end, *in the order of their scores*, with lengths $\pi_i$, and keep those hit by a comb with teeth at distance 1 and a random start. The probabilities are the same, so (a) holds, and exactly $Y$ years are kept, spread evenly over the scores. If $g$ follows the score, almost no error is left, where coins leave $1/\sqrt Y$.
 - *A wrong score costs accuracy, never correctness.* Scores are taken at fixed capacities; if the capacities move far, score again.
 - The weights are divided by their sum, so that they add up to one year. That bias is of order $1/Y$.
 
-**How good must the score be?** Error of the mean income of a rare backup, 500 years scored, comb (`scripts/check_kept_years.py`, 8 s; made-up incomes):
+**How good must the score be?** Error of the mean income of a rare backup, 500 years scored, chances as in step 3, comb in the order of the scores (`scripts/check_kept_years.py`, 5 s; made-up incomes; *16:06: replaces a first table that had another mixture than step 3*):
 
 | income over the years | kept | by chance | score exact | score wrong by a factor 1.6 | by 2.7 |
 |---|---|---|---|---|---|
-| spread by a factor 2.7 | 30 | 24 % | 1 % | 8 % | 20 % |
-| by 4.5 | 30 | 51 % | 2 % | 7 % | 18 % |
-| one year in 16 pays | 30 | 67 % | 2 % | 5 % | 13 % |
-| one year in 16 pays | 10 | 136 % | 3 % | 14 % | 36 % |
+| spread by a factor 2.7 | 30 | 23 % | 2 % | 8 % | 15 % |
+| by 4.5 | 30 | 52 % | 2 % | 9 % | 18 % |
+| one year in 16 pays | 30 | 66 % | 2 % | 7 % | 14 % |
+| one year in 16 pays | 10 | 125 % | 7 % | 17 % | 32 % |
+
+With coins the same lists have 15 to 20 % even for an exact score, with a comb in random order 7 to 15 %.
 
 So a score right to a factor 1.6 is good enough. *At 40 nodes the score can be the thing itself,* the income of the centre at fixed capacities: some 0.8 s a year from a warm start, 1 000 years in a quarter of an hour to an hour of one card (estimate). For the full grid the 40-node income of the same year may serve as score; a table of prices (Lemma 110 of 32) is cheaper still and probably not needed.
 
@@ -276,6 +278,20 @@ So a score right to a factor 1.6 is good enough. *At 40 nodes the score can be t
 
 - *So a shuffled history adds nothing,* except for what lasts longer than a stretch: seasonal stores (hydrogen, reservoirs).
 - A weather model is needed only for **single weeks worse than any seen**: their depth, length, extent and how often they come. The rest of a synthetic year can be poor. That is a small demand on the model, and one that can be checked on weeks: 22 years have some 200 winter weeks.
-- It does have to be checked. The model has four regimes and a memory of one step at the coarse level, noise that is Gaussian given the regime, inflow constant. Such models tend to make long lulls too rarely.
+- It does have to be checked. The model has four regimes and a memory of one step at the coarse level, noise that is Gaussian given the regime, inflow constant. I expected it to make long lulls too rarely.
+
+**First check of the model, 16:06** (`scripts/check_synthetic_weeks.jl`, one minute; 40 nodes, daily steps, 22 real years against 440 synthetic ones in 20 lists of 22; demand less wind and solar over the region, GW, mean capacities of H118; no grid, no storage):
+
+| window | median year, real | synthetic | spread over the years, real | synthetic | worst of 22 years, real | synthetic lists: median (lowest to highest) |
+|---|---|---|---|---|---|---|
+| 1 day | 180 | 175 | 6 | 12 | 189 | 200 (184 to 217) |
+| **7 days** | 157 | 147 | 8 | 10 | **169** | **167** (156 to 186) |
+| 14 days | 145 | 136 | 11 | 10 | 160 | 159 (146 to 173) |
+| 30 days | 126 | 124 | 8 | 9 | 140 | 141 (129 to 163) |
+
+- *The worst week in 22 years comes out right, for 7 to 30 days.* The lulls are not too short.
+- *An ordinary year is too mild,* by 10 GW in its worst week, more than 22 years leave open (about 2 GW), and single days are too extreme. In such weather gas would earn its cost in too few years.
+- *A simple repair, without a new model:* the chance of every synthetic year gets a factor $u_i$, so that the worst weeks fall into, say, four classes as often as in the real years; above the worst class the model alone speaks. Then $\pi_i\propto u_i$ and $\propto u_is_i$ in step 3 and $w_i\propto u_i/\pi_i$; Lemma 141 holds for the corrected law. Not done yet.
+- *Caution:* the model was fitted to the same 22 years, and the region as a whole is one number: nothing is shown about grid bottlenecks, nor about weeks beyond the worst seen.
 
 **Real and synthetic years are not mixed silently.** The real years remain the main list. The synthetic list is a second answer beside it, valid as far as the weather model is; its check is how it does on weeks and on the income of gas against 22 real years (85 if ERA5 comes).
