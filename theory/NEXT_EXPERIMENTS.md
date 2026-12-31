@@ -2643,3 +2643,17 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 17 | demand lower by 5 % in the ten dearest weeks (38 §38.12) cuts the income of gas over the 22 years, surplus taken off, by more than a factor 3 at the same capacities | 75 % |
 
 **(g1), state 22:54.** The weather model is written and checked against the real weeks (38 §38.14, `theory/scripts/{weather_model,fit_weather,draw_weather}.jl`). It writes years in the format of `model40_power.h5`. Waiting for the hourly prices of H120's offsets for the patterns of 2022, 2003 and 2010; then 60 years, 30 plain and 30 with an event of strength 3, at the 8 states of the first half, centre only. Prediction 16 is read on 15 plain and 15 with an event against the 30 plain ones.
+
+**H120, the irregularity of demand moved by whole weeks, judged 00:14, 1 January 2027** (8 states, fixed capacities, the centre; table `campaigns/H120/offsets.txt`). Income of gas over its capital cost, mean of the states:
+
+| year | −14 days | −7 | 0 | +7 | +14 |
+|---|---|---|---|---|---|
+| 2022 | 0.20 | 2.90 | 7.96 | 0.24 | 0.07 (Christmas) |
+| 2003 | 0.09 (New Year) | 0.08 (New Year) | 3.94 | 4.15 | 4.24 |
+| 2010 | 0.32 | 0.24 | 2.58 | 1.98 | 1.81 |
+
+- *By the rule fixed before* (in 2022 a factor 3 in at least half of the states): 8 of 8, factors 6 to 60. **The irregularity of demand has to be drawn and averaged over like the weather.** Single years with one fixed irregularity, those of H120 and the ERA5 years that are running, can be read as "how dear could this year be", not as "how dear is it".
+- *What is robust:* 2003 is dear with every ordinary week (the low values are New Year's demand). 2022 is dear only if its lull meets a high demand; it had seemed the dearest year.
+- *Energy not served is small* (`shed` of the price files, the constant floor taken off, eight states): 2022 at −7: 0 to 277 GWh, half of the states 20 or less; 2003 at +7: 37 to 319; 2010 at +7: 0 to 130; the network's 2013: 0 to 3. In 2003 it falls within some 60 hours, at most 4 to 15 GW at a time. *A few tens of GWh, a thousandth of a week's demand, decide about several years' income of gas.* For the user's policy (38 §38.12): to end such a shortage very little demand has to go, *if it goes in the right hours;* 5 % for a week is far more. Prices stay above 1 000 EUR/MWh for 60 to 100 hours around it, since every MWh in the stores is then worth a part of the missing one.
+
+**(g1), the 60 years, 00:14.** `runs/H121/synthetic_60.h5`: 5001 to 5030 plain, 5031 to 5060 with an event, strength 3, seed 1; exact weights in `synthetic_60.jls`. Price patterns: weeks 50 of 2022, 2 and 1 of 2003, 1 and 2 of 2010, 4 of the network's 2013 (from the offsets −7, +7, +7). The irregularity of every week is drawn from at most three weeks away; the weeks from 17 December to 7 January keep their own (the implementing session's advice). *What this means for prediction 15:* the real years it is compared with have one fixed irregularity each. The fair comparison is the mean over the offsets that draw no holiday; both are shown.

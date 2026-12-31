@@ -480,5 +480,5 @@ $$\mathbb E\,\partial_\kappa\log Z=\sum_w\mathbb E_{\alpha\sim A_{w-1}}\,\mathbb
 
 Strength is counted in spreads of the score in winter; 3 is taken, half and half. 30 such years are worth some 260 plain ones *for a payment that follows this score;* for shortages in the full dispatch it will be less.
 
-**Next.** The patterns so far come from one weather year. Those of 2022, 2003 and 2010, which pay for the gas, follow with H120's prices; then 60 synthetic years at fixed capacities against the real ones (X82 g1, predictions 15 and 16).
+**With the prices of the shortages** (1 January, 00:14): six patterns, week 50 of 2022, weeks 2 and 1 of 2003, 1 and 2 of 2010, 4 of 2013. The checks as above, with these and two more: the dearest of 22 years 3 to 11 % too dear for the three shortages; the error of a rare payment from 30 years 71 to 74 % plain, 29 to 37 % with half of them events (now spread over all patterns). 60 years are drawn; their dispatch at fixed capacities against the real years is the next step (X82 g1, predictions 15 and 16).
 
