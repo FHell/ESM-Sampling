@@ -22,6 +22,11 @@
 #        model256_era5.h5 from the cluster's ERA5 folder: no internet, needs pypsa256 first;
 #        run it on a compute node (hpc/jobs/era5.sbatch, standby). The window year 2013 must be
 #        among the years.
+#   bash hpc/prepare_data.sh era5cut YEAR   the European cut-outs of one year into the scratch folder $ESM_ERA5_CUTS (0.63 GB a
+#        year; made again from the shared folder at any time, so not in the project); a year that lacks a file is refused
+#        before anything is read. hpc/jobs/era5_cut.sbatch, an array over the years, few at a time.
+#   bash hpc/prepare_data.sh era5long40     model40_era5.h5: the esm40 network with all years that are complete there; needs
+#        power40 first; some 100 GB of memory for 85 years (hpc/jobs/era5_long40.sbatch)
 #
 # Re-running is safe: downloads, NASA POWER points (data/raw/power) and snakemake outputs are
 # kept and reused; a requeued job continues where it stopped.
@@ -29,7 +34,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/env.sh"
 esm_dirs
-what="${1:?usage: prepare_data.sh small|pypsa256|pypsa256ts|pypsa40|pypsaall|series|power40|all|era5}"
+what="${1:?usage: prepare_data.sh small|pypsa256|pypsa256ts|pypsa40|pypsaall|series|power40|all|era5|era5cut|era5long40}"
 cd "$ESM_CODE"
 [ -e data ] || ln -s "$ESM_PROJ/data" data
 cores="${SLURM_CPUS_PER_TASK:-4}"
@@ -147,6 +152,37 @@ build_power40() {   # as model40_series.h5, without --pypsa-series
     record "$out" "prepare_data.py --network $net $opts --out $out"
 }
 
+cut_year() {   # YEAR FOLDER: one file at a time, paths constructed (never a listing or glob of the shared folder), finished months kept
+    local y="$1" out="$2" m v f dst
+    for m in 01 02 03 04 05 06 07 08 09 10 11 12; do
+        for v in $ERA5_VARS; do
+            f=${v}_${y}${m}.nc; dst="$out/$v/$f"
+            [ -s "$dst" ] && continue
+            mkdir -p "$out/$v"
+            ionice -c3 nice -n 10 uv run --frozen python -I scripts/era5_subset.py "$ESM_ERA5/$v/$f" "$dst.part" \
+                && mv "$dst.part" "$dst" || { echo "prepare_data.sh: subset of $v/$f failed" >&2; rm -f "$dst.part"; exit 1; }
+        done
+    done
+    echo "prepare_data.sh: year $y cut"
+}
+ERA5_VARS="2m_temperature 10m_u_component_of_wind 10m_v_component_of_wind surface_solar_radiation_downwards"
+ESM_ERA5_CUTS="${ESM_ERA5_CUTS:-/p/tmp/$USER/esm/era5/europe}"
+
+build_era5cut() {
+    local y="${1:?prepare_data.sh era5cut YEAR}" m v
+    for m in 01 02 03 04 05 06 07 08 09 10 11 12; do for v in $ERA5_VARS; do
+        [ -s "$ESM_ERA5/$v/${v}_${y}${m}.nc" ] || { echo "prepare_data.sh era5cut: year $y is not complete: ${v}_${y}${m}.nc" >&2; exit 3; }
+    done; done
+    cut_year "$y" "$ESM_ERA5_CUTS"
+}
+
+build_era5long40() {
+    local res="$ESM_PROJ/external/pypsa-eur/resources/esm40" base="data/processed/model40_power.h5" out="data/processed/model40_era5.h5" opts="--min-reservoir-hours 24 --min-potential 1"
+    [ -f "$base" ] || { echo "prepare_data.sh era5long40: run power40 first" >&2; exit 2; }
+    py scripts/prepare_era5.py --base "$base" --out "$out" --era5 "$ESM_ERA5_CUTS" --network "$res/networks/composed_2050.nc" --resources "$res" --raw data/raw --force $opts
+    record "$out" "era5_subset.py from $ESM_ERA5 (complete years in $ESM_ERA5_CUTS); prepare_era5.py --base $base $opts"
+}
+
 build_era5() {
     local years="${1:-2003,2010,2013,2017}"
     local pe="$ESM_PROJ/external/pypsa-eur"
@@ -154,22 +190,7 @@ build_era5() {
     [ -f data/processed/model256.h5 ] && [ -d "$pe/resources/esm256" ] \
         || { echo "prepare_data.sh era5: run pypsa256 first (model256.h5 and the esm256 resources)" >&2; exit 2; }
     [[ ",$years," == *",2013,"* ]] || { echo "prepare_data.sh era5: the years must include 2013 (the calibration window)" >&2; exit 2; }
-    # European cut-outs of the monthly global files, read in place from the shared folder: one file
-    # at a time, paths constructed (never a listing or glob of the folder), finished months kept
-    local vars="2m_temperature 10m_u_component_of_wind 10m_v_component_of_wind surface_solar_radiation_downwards"
-    local y m v f dst
-    for y in ${years//,/ }; do
-        for m in 01 02 03 04 05 06 07 08 09 10 11 12; do
-            for v in $vars; do
-                f=${v}_${y}${m}.nc; dst="$out/$v/$f"
-                [ -s "$dst" ] && continue
-                mkdir -p "$out/$v"
-                ionice -c3 nice -n 10 uv run --frozen python -I scripts/era5_subset.py "$ESM_ERA5/$v/$f" "$dst.part" \
-                    && mv "$dst.part" "$dst" || { echo "prepare_data.sh era5: subset of $v/$f failed" >&2; rm -f "$dst.part"; exit 1; }
-            done
-        done
-        echo "prepare_data.sh era5: year $y cut"
-    done
+    local y; for y in ${years//,/ }; do cut_year "$y" "$out"; done
     py scripts/prepare_era5.py --base data/processed/model256.h5 --out data/processed/model256_era5.h5 \
         --era5 "$out" --years "$years" --network "$pe/resources/esm256/networks/composed_2050.nc" \
         --resources "$pe/resources/esm256" --raw data/raw --force
@@ -186,6 +207,8 @@ case "$what" in
     power40)  build_power40 ;;
     all)      build_small; build_pypsa256 ;;
     era5)     build_era5 "${2:-}" ;;
-    *)        echo "prepare_data.sh: small, pypsa256, pypsa256ts, pypsa40, pypsaall, series, power40, all or era5 [years]" >&2; exit 2 ;;
+    era5cut)  build_era5cut "${2:-}" ;;
+    era5long40) build_era5long40 ;;
+    *)        echo "prepare_data.sh: small, pypsa256, pypsa256ts, pypsa40, pypsaall, series, power40, all, era5 [years], era5cut YEAR or era5long40" >&2; exit 2 ;;
 esac
 echo "prepare_data.sh: done ($what); provenance in $ESM_PROJ/data/processed/PROVENANCE.toml"
