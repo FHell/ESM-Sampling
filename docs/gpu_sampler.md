@@ -588,42 +588,8 @@ A change of turns takes about 6 ms for 0.27 GB. Rounds add some 6.5 s for every 
 
 **Open.** With several cards a common step of the rounds may be the better choice (not built: `same=1` also gives all years the same random numbers). Really different years have not been run. Their files need the same blocks and the same rows that move with the capacities. (c) of X77, the law with two copies that have their own random numbers, is prepared as `campaigns/H117`, not run. The mixed year does not go with several years.
 
-## One year split over several cards (X78, 2026-12-31)
-Theory: theory/38 §38.3 (a). Code: `src/split.jl` and hooks in the other files that do nothing on one card. *Plan, written before the code; results below as they come.*
-
-**Form.** The year is cut into P stretches of nearly equal length, stretch k on card k. Every card has a complete solver, search and chain of its own for its stretch, and a task that runs today's code on it (`round!`, `jump!`, `force!`); the tasks go in step and meet where a number has to cross. All decisions (steps, lengths, ends of solves, refusals, halvings) are taken on every card from the same collected numbers, so they are the same everywhere. The momentum move of the capacities is made once, for all.
-
-Three numbers in `dims`: T, the steps of the stretch (what kernels run over); Th, the columns of arrays that are read across a step: T + 1 when split; Ta, the steps of the year. The last column belongs to the neighbours: in an array of levels it is the next stretch's first step, in an array of steps' forces or energies the last step of the stretch before. The kernels read "after the last" and "before the first" there already, as in the ring of a whole year, so they need no change.
-
-**Arrays with a time index, the full grid at hourly steps** (1 730 nodes, 8 760 steps, 5 548 coordinates, 3 664 stores and 25 465 limits of the grid in a step, 292 labels; GB on one card, from the log of `runs/H112/side_1.txt`):
-
-| | GB | split |
-|---|---|---|
-| costs and start of the solves (`V`), in "tables" | 1.29 | yes |
-| patterns, orders, addresses, in "tables" | 0.05 | no, whole on every card |
-| weights of merged rows and groups | 1.70 | yes |
-| levels: own energies, weights Z | 1.11 | yes |
-| capped limits | 8.33 | yes, but they stand where hours are scarce: uneven |
-| chains of the blocks | 3.63 | yes |
-| coarse chain | 8.97 | yes |
-| pool: factors, energies in double, vectors, products of the layers | 16.3 | yes |
-| pool: room for work in pieces | 4.0 | made smaller by P: a card has 1/P of the steps |
-| search and rounds: state 12.14, weights 2.55, changes 5.24, kept 2.30, distances at 0 1.78, on the way 2.30, walls 0.51, moved limits 0.35 | 27.17 | yes |
-| windows of scarce hours, up to 4 | 4.42 | whole windows, shared out evenly |
-| sum | 77.0 | |
-
-Expected per card: 77.0 / P + 0.1 GB if the capped limits are even: 38.6 (0.50) and 19.4 (0.25). All capped limits on one card: 42.8 (0.56) and 25.6 (0.33). So 0.60 / 0.35 can be met. The parallel form of the elimination already keeps two matrices beside each inverse: the filling that the theory expects costs nothing more here.
-
-**What crosses a cut:**
-- *Chains (blocks, single stores, coarse):* elimination of the steps 2..T of a stretch, all cards side by side, towards its own first step and the next stretch's first step; left is a ring with one step per card. Couplings, row sums and right sides of this ring go to all cards, each solves it for itself (at most a few steps of 292 rows: cheaper than sending it to one card and back).
-- *Levels of the next step / forces and energies of the step before:* one column, before each use.
-- *Per step sums* (products of vectors, tests, energies, gains): the numbers of all steps go to all cards and are added there in the order of today.
-- *Extremes and sums over the year that are not sums of numbers per step:* listed below.
-- *Window of scarce hours:* chosen from the energies of the whole year; the cards that hold its steps send energies (set-up) and right sides (solve) to the card that has the window. The card is the one that holds most of it, unless that has its share of the windows already.
-
-**Transport:** through main memory of the one process, no device-to-device copies: a column has at most 9 212 numbers (74 KB), the ring's matrices 1.4 MB, a window's energies 370 MB once a set-up. About 10 meetings in an iteration, each estimated at 50 to 100 µs, against 30 to 60 ms for an iteration on the full grid. It needs nothing of the node (NVLink or not). Cards side by side at 40 nodes will be slower than one.
-
-**Not with a split year:** several years, the mixed year, `gains`, `trace`, `thin`, the choice of blocks and the volumetric passes of the search, chains not in the difference form.
+## One year split over several cards (X78)
+Work in progress on the branch `cards`, not finished and not for use: plan, state and first tests in [x78_plan.md](x78_plan.md).
 
 ## Setting of new chains: k, alpha, no `thin` (2026-12-29)
 Both changes leave the law as it is. Rules and predictions before the data in theory/NEXT_EXPERIMENTS.md (X50, X51); two starts, 2 500 rounds each time.
