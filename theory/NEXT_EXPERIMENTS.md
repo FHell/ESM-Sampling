@@ -1972,6 +1972,20 @@ Better for gas, worse for batteries, whose price follows the state. No clear gai
 At the switch the learned line was dropped with the old measurements, and with it the slopes. For the first 20 steps the correction was a constant, the income of hydrogen and batteries was taken too low by 5 to 7 and 3.5 per cent, and both starts answered alike. So block 1 was still arrival. From the third measurement on hydrogen is within 1 %. Block 2 is a fair block. *Predicted before it:* E68 passes (70 %), big passes (75 %). The rule of 10:55 stays: at most three blocks.
 *Lesson for later switches:* when the measurement changes, keep the learned slopes and drop the means only; the slopes should depend little on the number of rounds (not tested).
 
+**The replay of step 813** (implementing session, 11:01; same bits as the run up to 813, then 160 rounds more at its capacities, 154 taken): gas **−4.87**, the measured value. By the reading fixed at 09:56: **the price is real.** Hydrogen and batteries agree too. *Objection of the implementing session, and right:* these rounds go on from the measurement's own chain, so they cannot tell a real price from a chain that is slow. A check from the centre at the same capacities, with other random numbers, does; asked for. *Reading fixed 11:04, before it:* within 0.5 of −4.87: real; at −6.2 or below: two places; else open. *Predicted:* real 85 %.
+
+Gas in per cent of its capital cost, from the trace:
+
+| | centre | exact rounds | what they add |
+|---|---|---|---|
+| 793 | 91 | 72.5 | −19 |
+| **813** | **144** | **130.5** (steady within 0.4 from round 21 to 260) | −14 |
+| 814 | 116 | about 95 | −21 |
+
+- The gas price itself moves by 35 points in one capacity step, at a gas sum that moves by 0.02 GW. Not the rounds are odd but the state: for a step or two the January week is very scarce.
+- Two places are unlikely for another reason: at fixed capacities the law of the dispatch is log-concave, it has one place.
+- *If the check agrees,* the high values (662, 752, 772, 813) are right measurements of rare states. Then they do **not** bias the count, as the mean over measured steps is the right mean, and my worry of this morning about the limit of point 4 falls. What stays: the value is held up to 20 steps after its state is gone. For the line alone (X80) that is an argument: the mean over states guesses the next steps better than the last state does. It is then short by up to 7 points in the scarce states themselves, at a price of 130.
+
 **A point more for the long run, fixed 09:04, before its counted steps** (after review 23): the *spread* from the held values, `check_held_work.jl`, heat $\times(1+\gamma M\epsilon)$. It says how much the variance of a kind's sum is off because a correction is held. Limit 0.3 for every kind's sum (15 % of its standard deviation, the size already allowed for $v^2$); missed if it is beyond by more than two errors, open if the error is too large to tell. If missed with $M=50$, the correction has to be measured more often. *Predicted:* within 0.15 for all kinds but gas (75 %), gas within 0.3 (60 %). At smaller sizes: at most 0.09 (34 §34.14).
 
 **Point 4 of the long run, sharpened before its data:** the limit stays 0.25 spreads, the checks must have arrived as before. At least **6** counted checks per start in place of 4, two of them 35 steps or more after a measurement; with four, one bad check decides the mean. Beside it, as a report and not as the verdict: the mean residual of all counted measurements of a start (about 30), which shows an error at the end of a hold with a much smaller noise.
