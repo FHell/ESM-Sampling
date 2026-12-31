@@ -1,0 +1,35 @@
+F and R the same bits up to step 480: yes, in all four
+R repeats H116's arm E to the bit: NO: [["checks"], ["checks"], ["checks"], ["checks"]]
+in the line after step 480: [680, 880, 1080, 1280, 1480]; blind: 15
+== 1. prices, used less measured at the blind measurements, % of the capital cost (limit 2)
+   onwind   +0.04 +- 0.04 (-0.06 +0.11 -0.01 +0.11) holds | scatter of one 0.1 | report: held value of R there -0.02 +- 0.01; by the side checks, centre + line (F) -0.03 +- 0.05, centre + held (R) -0.07 +- 0.01
+   solar    -0.03 +- 0.05 (-0.13 +0.05 -0.10 +0.07) holds | scatter of one 0.2 | report: held value of R there -0.10 +- 0.01; by the side checks, centre + line (F) -0.01 +- 0.05, centre + held (R) -0.07 +- 0.01
+   offwind  +0.02 +- 0.06 (-0.10 +0.12 -0.06 +0.14) holds | scatter of one 0.1 | report: held value of R there -0.09 +- 0.01; by the side checks, centre + line (F) -0.02 +- 0.06, centre + held (R) -0.10 +- 0.01
+   gas      +0.86 +- 0.89 (-1.19 +2.55 -0.05 +2.14) holds | scatter of one 1.5 | report: held value of R there +0.35 +- 0.10; by the side checks, centre + line (F) +1.56 +- 0.83, centre + held (R) +0.51 +- 0.16
+   battery  +0.56 +- 0.13 (+0.38 +0.78 +0.31 +0.79) holds | scatter of one 0.5 | report: held value of R there +0.32 +- 0.04; by the side checks, centre + line (F) +0.35 +- 0.10, centre + held (R) -0.11 +- 0.02
+   H2       -0.28 +- 0.07 (-0.29 -0.30 -0.44 -0.08) holds | scatter of one 0.5 | report: held value of R there -0.17 +- 0.06; by the side checks, centre + line (F) -0.28 +- 0.07, centre + held (R) -0.23 +- 0.05
+== 2. temperature: variance of the sum of a kind, each run about its own mean, F over R (0.7 to 1.3)
+   onwind   1.01 +- 0.02 holds | report: sum of F less that of R -0.00 +- 0.01 spreads (spread of R 6.69 GW); squared velocity along the sum 1.04 +- 0.05, R 1.05 +- 0.05; correlation time, steps 21, R 19
+   solar    1.00 +- 0.01 holds | report: sum of F less that of R +0.04 +- 0.01 spreads (spread of R 14.63 GW); squared velocity along the sum 1.03 +- 0.08, R 1.04 +- 0.07; correlation time, steps 10, R 10
+   offwind  0.98 +- 0.01 holds | report: sum of F less that of R -0.02 +- 0.02 spreads (spread of R 1.86 GW); squared velocity along the sum 1.02 +- 0.05, R 1.01 +- 0.05; correlation time, steps 34, R 38
+   gas      1.06 +- 0.02 holds | report: sum of F less that of R -0.00 +- 0.02 spreads (spread of R 1.76 GW); squared velocity along the sum 0.98 +- 0.11, R 0.98 +- 0.11; correlation time, steps 28, R 28
+   battery  1.03 +- 0.03 holds | report: sum of F less that of R +0.06 +- 0.02 spreads (spread of R 5.36 GW); squared velocity along the sum 1.02 +- 0.07, R 1.04 +- 0.07; correlation time, steps 14, R 14
+   H2       0.99 +- 0.01 holds | report: sum of F less that of R -0.02 +- 0.01 spreads (spread of R 0.56 GW); squared velocity along the sum 0.97 +- 0.07, R 0.97 +- 0.07; correlation time, steps 38, R 39
+   mean v^2 1.003 +- 0.003 (at most 1.15) holds | R 1.004 +- 0.002
+== 3. weeks
+   (i) half the sum over the weeks of |share in F - share in R|, beyond that between R's runs 1, 2 and 3, 4 (0.05)
+   onwind   0.002 less 0.007: -0.005 +- 0.006 holds | 42.8 % of the capital cost (3 count) | dearest weeks of R 4 (0.05, F 0.05), 8 (0.05, F 0.05), 47 (0.04, F 0.04) | report: centre alone against the rounds in R 0.006 +- 0.000
+   solar    0.001 less 0.006: -0.004 +- 0.003 holds | 34.8 % of the capital cost (3 count) | dearest weeks of R 4 (0.04, F 0.04), 7 (0.03, F 0.03), 6 (0.03, F 0.03) | report: centre alone against the rounds in R 0.009 +- 0.000
+   offwind  0.001 less 0.009: -0.008 +- 0.006 holds | 4.2 % of the capital cost (3 count) | dearest weeks of R 4 (0.07, F 0.07), 47 (0.05, F 0.05), 8 (0.04, F 0.04) | report: centre alone against the rounds in R 0.005 +- 0.000
+   gas      0.015 less 0.086: -0.070 +- 0.074 OPEN | 7.2 % of the capital cost (3 count) | dearest weeks of R 4 (0.78, F 0.77), 3 (0.12, F 0.13), 7 (0.01, F 0.01) | report: centre alone against the rounds in R 0.043 +- 0.005
+   battery  0.007 less 0.022: -0.015 +- 0.031 holds | 8.2 % of the capital cost (3 count) | dearest weeks of R 4 (0.11, F 0.10), 36 (0.04, F 0.04), 33 (0.03, F 0.03) | report: centre alone against the rounds in R 0.019 +- 0.000
+   H2       0.021 less 0.069: -0.048 +- 0.093 (does not count) | 2.8 % of the capital cost (3 count) | dearest weeks of R 4 (0.27, F 0.25), 1 (0.07, F 0.07), 33 (0.05, F 0.05) | report: centre alone against the rounds in R 0.186 +- 0.002
+   (ii) share of the measured states in which a week is the dearest, |F - R| beyond that between R's runs 1, 2 and 3, 4 (0.10); weeks that are the dearest nowhere left out
+   week  4  F 0.750, R 0.775, noise 0.150: -0.125 +- 0.060 holds | report: by the centre in R 0.850
+   week  8  F 0.250, R 0.225, noise 0.150: -0.125 +- 0.060 holds | report: by the centre in R 0.150
+   report: the centre has the same dearest week as the rounds in 92 +- 1 % of R's states, 91 +- 4 % of F's
+== report: time
+   R: a step without rounds 0.78 s, with 9.06 s; steps 481 to 1500 16.0 minutes without side checks; ways that fell back 0
+   F: a step without rounds 0.78 s, with 8.61 s; steps 481 to 1500 15.8 minutes without side checks, 13.8 if the 15 blind measurements were steps without rounds; ways that fell back 0
+== limits: 1 holds | 2 holds | 3 OPEN
+   predictions of X80: 1 holds, missed or open by String[] | 2 holds | 3 OPEN | 4 the centre alone knows the dearest week in at least 90 % of the states: true

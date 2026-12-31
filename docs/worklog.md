@@ -38,7 +38,7 @@ concrete next steps. Update it at the end of every work session.
 - H112, step 813: 160 further rounds of the same chain keep the gas value (-4.87 spreads). That does not tell a real price from a slow chain, so a check from the centre with other random numbers was made (`fresh=`, `fresh813.sbatch`): -4.85. The price is real: a short, very scarce state (week 4 carries 92 % of the income of gas), no bad measurement.
 - H117 (X77 (c), (d)) judged: two copies of the year with their own random numbers pass every point (sums within 0.028 spreads, side checks at most 0.08); X77 is done, really different years wait for H112.
 - X80, stage 1 (merged): income by week and kind in every record and side check; same bits with and without. Its bit test in a full-grid step with rounds found a crash from X77 in a log line that only `window=` reaches (fixed, f7b60d1d): tests at 40 nodes need the full grid's options, `window=20` among them.
-- X80, stage 2 (merged): `alone=FROM:EVERY`, the learned line without a held value; H118 submitted (E104). X78 (one year over several cards) goes on on branch `cards`: first why a way takes 15 in place of 10 iterations.
+- X80, stage 2 (merged): `alone=FROM:EVERY`, the learned line without a held value; H118 judged the same day (E104): no limit missed, prices and temperature hold, the weeks of gas open. Two of four runs have gas 2.1 and 2.6 % off, so gas is the kind to watch. X78 (one year over several cards) goes on on branch `cards`: first why a way takes 15 in place of 10 iterations.
 
 ## 2026-12-28 (login01): capacity steps at 256 nodes, first GPU test
 - H86 (capacity steps at 256 nodes) runs calmly after two false starts (H84, H85: widths from the model law far too large for units that earn nothing).
