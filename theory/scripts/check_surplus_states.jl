@@ -1,0 +1,8 @@
+# What the centre pays too much, by week and state: the predictions A, B, C of X80 (theory/34 §34.16). julia check_surplus_states.jl FROM RECORD...   (states measured after step FROM; dearest weeks of a state: by the rounds, all kinds together)
+using Serialization, Printf, Statistics
+from=parse(Int,ARGS[1]); Q=map(deserialize,ARGS[2:length(ARGS)]); kinds=Q[1].gpu.income.kinds; car=[c.carrier for c in Q[1].caps]
+for (n,c) in enumerate(kinds); N=count(==(c),car); out=Float64[]; per=Float64[]; whole=Float64[]; top=Float64[]; rest=Float64[]; run=Int[]; same=Bool[]; near=Float64[]; hrs=[fill(168.0,52);24.0]
+  for (j,q) in enumerate(Q); I=q.gpu.income; for i in findall(>(from),I.step); r=I.rounds[n,:,i]; m=I.centre[n,:,i]; d=m.-r; o=sortperm(r;rev=true); w=o[1]
+    push!(out,1-d[w]/sum(d)); push!(near,m[w]/r[w]); append!(per,(d./(N.*hrs))[setdiff(1:52,o[1:3])]); push!(whole,sum(d)); push!(top,sum(d[o[1:3]])); push!(rest,sum(d)-sum(d[o[1:3]])); push!(run,j); push!(same,argmax(m)==w); end; end
+  v(x)=mean(var(x[run.==j]) for j in eachindex(Q)); e(x)=std([mean(x[run.==j]) for j in eachindex(Q)])/sqrt(length(Q)); u=1/(N*8760)
+  @printf("%-8s units %3d, %d states | A outside the dearest week %.2f +- %.2f, least %.2f | centre/rounds in it %.3f, most %.3f, same week %.0f %% | B per unit and hour outside the 3 dearest: median %.2f, 5 to 95 %% %.2f to %.2f, in 0.8 to 1.6 %.0f %% | C surplus sd %.3f of %.3f; variance: 3 dearest %.2f, rest %.2f of the whole\n",c,N,length(out),mean(out),e(out),minimum(out),mean(near),maximum(near),100mean(same),median(per),quantile(per,0.05),quantile(per,0.95),100mean(0.8 .<=per.<=1.6),u*sqrt(v(whole)),u*mean(whole),v(top)/v(whole),v(rest)/v(whole)); end

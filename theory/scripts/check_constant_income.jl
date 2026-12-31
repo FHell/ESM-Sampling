@@ -1,0 +1,22 @@
+# The correction of the rounds as a constant income per capacity (theory/34 §34.16: kappa_i (s_i - s_i of the centre) = -c_i whatever the state) against the learned line with slopes. Learned from few measurements, judged on those after step TEST.
+#   julia --project=. -t 2 theory/scripts/check_constant_income.jl TEST RECORD.jls ...
+# price and income: a constant part of the price and a constant income together, y = a + c F.
+# line, sums held: the line, all prices of a kind shifted alike so that the income of the kind differs from the centre's by a constant, its mean over the measurements.
+# error, used less measured: per kind in % of the capital cost, root mean square of the runs' means and the largest | scatter within a run; single: root mean square over the capacities in widths, of the mean over time and of single measurements (with the noise of the rounds)
+using Serialization, Statistics, LinearAlgebra, Printf
+include(joinpath(@__DIR__, "..", "..", "barrier", "gpu", "src", "shares.jl")); test = parse(Int, ARGS[1]); kinds = ["gas", "battery", "H2", "solar", "onwind", "offwind"]; R = Dict{Any,Any}(); names_ = String[]
+for f in ARGS[2:end]; q = deserialize(f); g = q.gpu.share; st = g.state; D = q.widths[end][2]; w = q.law.w; W = haskey(q.law, :wall) ? q.law.wall : w; o = q.gpu.first_ + 1; car = [c.carrier for c in q.caps]; nk = length(D); r = q.set.r
+    x(k) = W .* (k ./ W .+ log.(-expm1.(-k ./ W))) ./ D; gg(k) = -expm1.(-k ./ W); Q = holding(20, st.always, st.from, nk; slope=st.slope, w=st.w); J = findall(g.ran); Z = zeros(nk, 0); Y = zeros(nk, 0)
+    for j in J; k = q.kap[:, j+o]; z = abscissa(Q, k, x(k)); u = D .* r .* gg(k); y = expected(Q, z) .+ u .* g.res[:, j]; learn!(Q, j, z, y, u .* g.res[:, j]); Z = hcat(Z, z); Y = hcat(Y, y); end
+    K = q.kap[:, J.+o]; G = reduce(hcat, [gg(K[:, j]) for j in eachindex(J)]); F = D .* r .* G ./ K; C = Y ./ F        # C: income, F: what a unit of it is in y
+    apart = [j for j in 2:length(J) if j == length(J) || J[j+1] - J[j] >= 10]; late = [j for j in apart if J[j] > test]; before = [j for j in apart if J[j] <= test]
+    # price and income: y = a + c F, the straight line in F; kept near a = 0 by one more point at F = 0, y = 0 of weight one measurement
+    both(T) = (n = length(T) + 1; mf = vec(sum(F[:, T]; dims=2)) ./ n; my = vec(sum(Y[:, T]; dims=2)) ./ n; sxy = vec(sum((F[:, T] .- mf) .* (Y[:, T] .- my); dims=2)) .+ mf .* my; sxx = vec(sum(abs2, F[:, T] .- mf; dims=2)) .+ mf .^ 2; c = sxy ./ sxx; (my .- c .* mf, c))
+    fit(V, T) = (mz = vec(mean(Z[:, T]; dims=2)); mv = vec(mean(V[:, T]; dims=2)); v = vec(mean(abs2, Z[:, T] .- mz; dims=2)); s = vec(mean((Z[:, T] .- mz) .* (V[:, T] .- mv); dims=2)) ./ max.(v .+ LITTLE .* (v .+ mean(v)), floatmin()); (mz, mv, s))
+    sets = [("the $(length(before)) apart", before), ("3 of them", before[round.(Int, range(1, length(before), 3))]), ("the last alone", before[end:end]), ("first 20 in a row", 2:21)]
+    for (a, T) in sets, form in ("line", "constant income", "income with slope", "price and income", "line, sums held"); form in ("line", "income with slope", "line, sums held") && length(T) < 5 && continue
+        (mz, mv, s) = fit(startswith(form, "line") ? Y : C, T); (a0, c0) = both(T); P = reduce(hcat, [form == "price and income" ? a0 .+ c0 .* F[:, j] : startswith(form, "line") ? mv .+ s .* (Z[:, j] .- mz) : F[:, j] .* (form == "constant income" ? mv : mv .+ s .* (Z[:, j] .- mz)) for j in late])
+        form == "line, sums held" && for c in kinds, I in (findall(==(c), car),); total = mean(sum(C[I, T]; dims=1)); for (i, j) in enumerate(late); u = D[I] .* (r .* ones(nk))[I] .* G[I, j]; P[I, i] .+= u .* (total - sum(K[I, j] .* P[I, i] ./ u)) / sum(K[I, j]); end; end; e = P .- Y[:, late]
+        M = reduce(hcat, [(k = K[:, j]; v = e[:, i] ./ ((D ./ w) .* G[:, j]); [100sum(v[car .== c] .* k[car .== c]) / sum(k[car .== c]) for c in kinds]) for (i, j) in enumerate(late)])
+        key = rpad(a, 18) * rpad(form, 18); key in names_ || push!(names_, key); push!(get!(R, key, []), (vec(mean(M; dims=2)), vec(std(M; dims=2)), mean(abs2, mean(e; dims=2)), mean(abs2, e))); end; end
+for k in names_; A = R[k]; m = reduce(hcat, first.(A)); s = reduce(hcat, getindex.(A, 2)); @printf("%s %s | single %.3f, %.3f\n", k, join([@sprintf("%s %.1f, %.1f (%.1f)", kinds[i], sqrt(mean(abs2, m[i, :])), maximum(abs, m[i, :]), mean(s[i, :])) for i in eachindex(kinds)], " | "), sqrt(mean(getindex.(A, 3))), sqrt(mean(getindex.(A, 4)))); end

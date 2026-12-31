@@ -2314,6 +2314,8 @@ Reported beside them: the time; the same two numbers for the centre alone agains
 
 **First income by week on the full grid, 11:55** (step 813, one state): the centre names the dearest week of every kind, and gas's income in it to 2 %; its surplus sits in the ordinary weeks, about one unit per limit and hour ([34 §34.16](34_faster_steps.md)). *Predicted from that for H118's arm R, no result seen; I evaluate them myself, they are no limits:* (A) gas: outside the dearest week lies at least 70 % of the surplus, mean over the measured states (85 %). (B) gas: outside the three dearest weeks of a state the surplus is 0.8 to 1.6 per unit and hour in at least 90 % of the weeks (75 %). (C) gas: more than half of the variance of the surplus from state to state comes from the three dearest weeks (65 %).
 
+**A, B, C at 40 nodes, 12:50** (arm R complete, `scripts/check_surplus_states.jl`): (A) 0.62 +- 0.04, not 0.70: **wrong.** The centre pays gas in the dearest week 16 % too much here, not 2 % as in the one state of the full grid. (B) 98 % of the weeks, 1.01 in the middle: right. (C) all of the variance: right. The dearest week of gas is named rightly in every state. What this gives for the learning of the correction (one constant number per kind): [34 §34.16](34_faster_steps.md).
+
 **For H112, without touching its run:** the income by week in its side checks, centre and rounds, if the side jobs' code can take it before the first of them.
 
 ### X79. The rounds in two halves of the year
