@@ -5,7 +5,7 @@
 set -eo pipefail; R=/p/tmp/hellmann/esm/runs; I=$R/H120/offsets; H=$R/H118/R; mkdir -p $I; shifts=(-14 -7 7 14); years=(2022 2003 2010); name() { local s=${1#-}; [ $1 -lt 0 ] && echo e$s || echo l$s; }; cat commit 2>/dev/null || git log --oneline -1 | cat
 if [ -z "$SLURM_ARRAY_TASK_ID" ]; then for x in first fixed; do ln -sf $R/H119/${x}_net2013.jls $I/; done
   n=$(for y in ${years[@]}; do for s in ${shifts[@]}; do echo ${y}$(name $s); done; done | paste -sd,)
-  exec bash barrier/gpu/run.sh 16 barrier/gpu/scripts/screen_states.jl $I $I/states.jls $n against=net2013 from=480 states=0.375,0.875 band=Inf passes=1 prices=$I/prices dump=$(cat $R/H120/dump) $H/1/K_E68.jls $H/2/K_big.jls $H/3/K_E68.jls $H/4/K_big.jls; fi
+  exec bash barrier/gpu/run.sh 16 barrier/gpu/scripts/screen_states.jl $I $I/states.jls $n against=net2013 from=480 states=0.375,0.875 band=Inf passes=1 prices=$I/prices problem=$R/X81/free_40_2013.jls $H/1/K_E68.jls $H/2/K_big.jls $H/3/K_E68.jls $H/4/K_big.jls; fi
 a=$SLURM_ARRAY_TASK_ID; y=${years[a / 4]}; s=${shifts[a % 4]}; n=$y$(name $s); P=/p/projects/coen/esm/data/processed; W=$I/model40_power_own_$n.h5; D=$I/free_40_$n.jls; j="bash $R/perf/j.sh 4"
 .venv/bin/python scripts/own_load.py --weather $P/model40_power.h5 --own $P/model40_series.h5 --out $W --shift $s
 $j barrier/scripts/extract_series.jl campaigns/H69/configs/t1.toml $D data=$W dt=1 year=$y; $j campaigns/H120/same_problem.jl $R/X81/free_40_2013.jls $D; rm $W
