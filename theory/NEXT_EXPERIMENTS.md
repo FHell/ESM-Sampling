@@ -2534,3 +2534,16 @@ The rounds in between were not run, so the saving over the step is an *estimate*
 **Result, 16:06** (table in 38 §38.8). A **wrong**: the median worst week is 157 GW in the history and 147 in the model, a gap of 10. B right, but barely: 169 against 167, 11 of 20 lists below the real one. C **wrong**: 140 against 141, no gap at 30 days. *So the present model is usable for rare weeks and too mild in ordinary years;* the synthetic years need the factors $u_i$ of §38.8 before they are scored. The real years stay the main list.
 
 **(a), (b), 16:06** (implementing session, H119 / E105): the user agreed to the ERA5 cuts there as well; 1940 to 1942 done, 0.63 GB and two minutes a year, the other 83 submitted. The screening's problems for the 22 years are ready, the card trial is queued. Its choice where the rule was open: first factor (income over capital cost)$^{1/4}$, then the slope between two passes, at most six passes. Agreed; the ranking is read from the last pass as fixed.
+
+**A second screening beside the first, fixed 16:15, after three trial numbers were seen.** The trial (implementing session) at the *mean* capacities of H118: gas earns 0.10 of its capital cost in POWER's 2013, 0.15 in 2010, 0.19 in the network's own 2013; in the states of run 1 the centre gives 0.66 in the mean, the middle half of the states 0.20 to 0.83. So my rule asked at the wrong place: what enters the law is the mean of the incomes over states, not the income at the mean state. (An error of the script is still being excluded with a recorded state.)
+- *Pass 1 at the mean capacities stays as fixed and is reported;* predictions 1 and 2 are judged on it by the old rule. The sentence that a pass 2 is needed because of gas will probably fail, for this reason and not because the years are mild.
+- *Second screening:* 16 states, four from each of H118's R runs: the steps with rounds nearest to 1/8, 3/8, 5/8, 7/8 of the stretch after step 480, chosen without looking at their incomes. All 22 years and the network's 2013 at every state. Order: first two states of every run (3/8, 7/8), then the other two; the two halves show the error.
+- *What counts as "pays for itself"* is not the capital cost (by the dilation gas has a quarter less) but the income in the network's 2013 averaged over the same states: for that year these states are the law. $R_a$ = mean over the 22 years and the states, divided by it. If $R_a$ lies outside 1/1.3 to 1.3, the kind gets one factor on all states until $R_a$ is within 10 % of 1. *The lower side is new:* a mean of mild years pays less, and then the capacities would shrink.
+- *Kept for every year and state:* income by kind and week, and the value of the centre's problem. The latter gives a first $J_y$ (Lemma 140) with 16 states, rough.
+
+| | prediction for the second screening, before its numbers | how sure |
+|---|---|---|
+| 1' | the five highest years have at least 60 % of the income of gas (as 1) | 55 % |
+| 2' | rank correlation with the worst 7 days at least 0.7 (as 2), and higher than in pass 1 | 65 % |
+| 6 | gas is less concentrated on few years than in pass 1, because scarcity here also comes from states with little capacity | 75 % |
+| 7 | $R$ of gas below 1: the 22 years pay gas less than the network's 2013 does | 60 % |
