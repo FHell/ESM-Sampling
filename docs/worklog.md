@@ -31,6 +31,7 @@ concrete next steps. Update it at the end of every work session.
 - H112: both starts passed the 100 uncounted steps (`campaigns/H112/uncounted_{E68,big}.txt`: halves within 1.31 and 0.89 spreads, squared velocity 0.979 and 0.969, eps x frequency x rho 0.51 and 0.56); the count of 1 500 steps runs since 31 December, 01:20 and 01:22.
 - Ways ended early in steps without rounds (`rough=`, theory/34 §34.12), built and judged way by way (`campaigns/H112/early_rule.jl`).
 - To do: `shares.jl`, empty the watch's window at the end of the first steps and let it act from 10 changes on (theory session; after H110).
+- H112, night to 31 December: count from 01:20; side checks of its own useless (first rounds from a centre not shortened; found by the theory session); repaired and moved to other cards (`side.sbatch`), checked at 40 nodes: same bits of the chain. They show that rounds 34 to 41 have not arrived on the full grid; point 4 missed (`campaigns/H112/verdict_first.txt`). Second count with 80 + 20 rounds, M 50, from the states reached, since 07:42 (`long.sbatch`); `hold` may change on a restart, keeping what was learned (`long_test.sbatch`). E68 was preempted twice in the night, about 30 minutes lost.
 
 ## 2026-12-28 (login01): capacity steps at 256 nodes, first GPU test
 - H86 (capacity steps at 256 nodes) runs calmly after two false starts (H84, H85: widths from the model law far too large for units that earn nothing).
