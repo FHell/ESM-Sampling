@@ -418,3 +418,35 @@ $$\mathbb E\,\partial_\kappa\log Z=\sum_w\mathbb E_{\alpha\sim A_{w-1}}\,\mathbb
 
 **First test, cheap, later** (after H120's offsets and years, fixed capacities, the same states): demand lower by 5 % at all nodes in the ten dearest weeks of the 22 years. 5 % is some 11 GW in December 2022, as much as the irregularity of demand that made the shortage.
 
+## 38.13 Adequacy and the impact of extreme events
+*31 December 2026, 20:06. The user: "using this setup of events in the context of a perfect foresight model we could do adequacy and extreme event impacts, too." On paper with one exact example; not refereed; nothing built.*
+
+**Adequacy.** For a system $\kappa$ and a year $\omega$ let $U(\kappa,\omega)$ be the energy not served. Wanted: its mean over the weather, $\mathbb E_\omega U(\kappa,\omega)$, for *every* system of the law, not for one.
+
+**Lemma 148.** *Let $\kappa_1,\kappa_2,\dots$ be recorded states of a chain and $\omega_1,\dots,\omega_Y$ years with events, drawn by §38.11 A independently of the chain, with weights $W_y\le1/\alpha_0$. Then $\frac1Y\sum_yW_yU(\kappa_i,\omega_y)$ has the mean $\mathbb E_\omega U(\kappa_i,\omega)$ for every $i$, and variance at most $\mathbb E_\omega U^2/(\alpha_0Y)$. The law of the capacities is not touched.* *Proof.* Lemma 145 (b) for fixed $\kappa_i$; $\mathbb E_q[W^2U^2]=\mathbb E_\omega[WU^2]$. $\square$
+- So adequacy is a calculation *after* the run, at recorded states, with years the capacities have never seen. That matters: a system judged on the years it was built for looks too safe.
+- The result is a distribution over near-optimal systems: which of them, at nearly the same cost, are safe, and what they have in common. A standard studied in advance ("at most so much energy not served") can also enter the law as a limit or a price.
+- Years with events are the efficient ones here even more than for the capacities, because nearly all years contribute nothing.
+
+**Impact of one event.** The same years with and without the event, or with the event at another time, strength or place, at the same capacities: extra cost, energy not served, prices, stores before and after. The mixture gives the probability with it, *as good as the weather model's tail, which is its weakest part.* For a named event (December 2022) no probability is needed.
+
+**Three things to settle first.**
+1. *Hours of shortage are not defined by costs that are linear.* The energy not served in a lull is; when it falls within the hours linked by stores is free. The law spreads it over all of them: in December 2022 the shed price holds for some 140 hours. A standard in hours (three hours a year) needs a rule for how shortage is spread. Energy not served has no such problem.
+2. *The centre's constant surplus.* Each node and hour carries about $1/(3000\,\beta_v)\approx0.09$ MWh of demand not served that is only the temperature, at 40 nodes some 30 GWh a year (estimated). Known and nearly constant, so it can be taken off, but it is as large as the standards themselves.
+3. *Foresight.* The dispatch knows the lull and fills the stores. Its cost is a lower bound for every way of running the system without that knowledge.
+
+**How much shortage does foresight hide?** Exact example (`scripts/check_foresight_shortage.jl`, 8 s; the systems of §38.11, 60, 60 and 40 years). The same capacities and weather, knowing the year, only the week that begins, or only the day; beyond that the expected value of stored energy for the season is known. Energy not served, against that with full knowledge:
+
+| store | knows the week | knows the day | days with shortage (year, week, day) |
+|---|---|---|---|
+| 2 days | 1.9 ± 0.2 times | 3.8 ± 0.5 times | 2.0, 2.5, 2.9 |
+| 2 weeks | 1.05 ± 0.01 | 1.2 ± 0.1 | 2.3, 2.5, 2.5 |
+| 5 weeks | 1.1 ± 0.04 | 1.5 ± 0.2 | 1.1, 1.2, 1.2 |
+
+- Small for the long stores, because an operator who knows the season keeps them full; large for the short one, which can be empty on the wrong day. *I had expected about a factor 2 for all, from the column "levels drawn" of §38.11; that was wrong, a store is not run blindly.*
+- One place, made-up numbers, an operator who knows the statistics perfectly: a direction, not a size for Europe. For the real model the two dispatches would give a range, not strict bounds: a real operator has forecasts beyond a day, but knows the statistics less well.
+
+**What the model lacks for adequacy.** Outages of plants and lines (nuclear, hydro and thermal plants have constant availability), bad hydro years, reserves, and at 40 nodes most of the grid's bottlenecks. Outages are one more random input: independent, or with a common cause as in France in 2022, they join the mixture of §38.10 as further parts, with exact weights.
+
+**Asked for now** (cheap while H120 runs): demand not served per node and hour and the store levels at the start of each week, beside the hourly prices.
+
