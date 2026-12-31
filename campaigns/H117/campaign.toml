@@ -1,6 +1,6 @@
 # Campaign H117 (docs/campaigns.md, row H117; docs/system/hpc.md)
 id = "H117"
-commit = ""   # to be set when the code is pinned: a commit of the branch `years` or of main after its merge
+commit = "7546c6a2"
 created = "2026-12-31"
 code = "/p/projects/coen/esm/campaigns/H117/code"
 runs = "/p/tmp/hellmann/esm/runs/H117"
