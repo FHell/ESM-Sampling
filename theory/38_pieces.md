@@ -198,4 +198,6 @@ Into the sum of a kind, work and noise (limit so far 0.3):
 - 2013 is a harsh year, but not the harshest. Capacities made for 2013 alone would probably be short in 2007 (not checked).
 - It is a ranking by one number for a region without a grid. Long stores change it: for them the 14 and 30 days count, where 2022 and 2010 lead.
 
+- *Checked against ERA5, 15:04* (the implementing session's idea; `model256_era5.h5` has four of the years). Worst 7 days, GW, NASA POWER and ERA5: 2010 162 and 160, 2003 160 and 159, 2017 159 and 158, 2013 158 and 153; the same order and the same weeks. 2013 from the network's own series: 156. So a year is uncertain by some 5 GW from the source, against 23 GW between the harshest and the mildest. 2007, 2022 and 2011 are not in the ERA5 file. Hourly sums over the region agree between the sources with correlations of 0.93 to 0.99 for wind and sun.
+
 **Proposal, to be run only after H112 has passed** ([NEXT_EXPERIMENTS](NEXT_EXPERIMENTS.md), X81): the four years 2007, 2010, 2013 and 2011. Two scarce ones with the scarce week in different seasons, the known one, and a mild one that hardly earns anything and shows whether a year may be renewed rarely.
