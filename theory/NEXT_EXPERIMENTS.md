@@ -2599,3 +2599,19 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 13 | $R$ of gas at least 0.4 | 60 % |
 | 14 | gas in POWER's 2013 at least 0.5 of that in the network's 2013: what is left comes from wind and sun | 60 % |
 
+**The second screening judged, 17:28** (H119 pass 1, 22 years and the network's 2013 at 16 states; `campaigns/H119/states_pass1.txt`, `scripts/check_year_influence.jl`). Demand not yet repaired, so *what follows about gas is about years with too smooth a demand.* $R$: onshore 0.95, offshore 0.89, batteries 0.92, solar 0.77, hydrogen 0.76, gas 0.11. By the rule gas, solar and hydrogen would get factors. **The passes with factors are left undone** (the implementing session's proposal, agreed): the factor of gas would measure the fault of the data, and the solver found no centre for the network's 2013 with 0.57 of the gas.
+
+| | result | |
+|---|---|---|
+| 1' five highest years at least 0.60 of the income of gas | 0.52 (halves of the states 0.44, 0.57); 2003 alone 0.27, nearly all from one or two states | **wrong** |
+| 2' rank correlation with the worst 7 days at least 0.7, higher than in pass 1 | 0.51 | **wrong** |
+| 6 gas less concentrated than in pass 1 | more: 0.52 against 0.39 | **wrong** |
+| 7 $R$ of gas below 1 | 0.11, but for another reason than I meant | right, worth nothing |
+| 8 two of the five years with the largest $S$ among the ten poorest for gas | one | **wrong** |
+| 9 $S$ from incomes and the covariance of $\log\kappa$ ranks like $S$ from the values, 0.8 | 0.74, and twice the size | **wrong** |
+
+- *Five of six wrong.* I expected single harsh years to carry gas; with this data hardly any year does.
+- *How to compute $S$.* From values at 16 states it is too rough (rank correlation between the halves 0.50). The logarithmic form of 38 §38.9 is off by a factor 2: capacities differ too much between states for it. **Better:** the mean price difference of year $y$ against the mean year, times the *recorded* capacities, over all 4 084 states of H118's four runs: the right size (1.03 of that from values), odd against even runs 0.94. It costs a second, and only the prices come from the 16 states.
+- *What it says, provisional:* a year with all the weight would move the capital cost by, in spreads of the law and to first order: 2003 +3.1, 2013 +2.7, 2001 and 2010 +2.3; 2007 -3.6, 2022 -3.2, 2020 -2.5. 2007 and 2022, which have the worst weeks of the region, are thus *mild* years for the energy system.
+- *Error bar for having these 22 years and no others* (38 Lemma 140), in spreads of the law: capital cost 0.41, onshore 0.32, solar 0.28, gas and batteries 0.18, hydrogen 0.04. Smaller than the freedom of the law itself. For gas not to be trusted before the repair.
+- *No single week stands out:* the fifteen weeks with the largest $S$ lie between 1.25 and 1.45, all between the end of December and the middle of March.
