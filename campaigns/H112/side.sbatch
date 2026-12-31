@@ -1,0 +1,11 @@
+#!/bin/bash
+# H112, point 4 of X65: side checks of 160 rounds from states of the running count, on a card of their own. Copies the count's last record, goes on to the next step without rounds, checks there, keeps the check alone in runs/H112/side/<start>_<step>.jls; again with a record at least 20 steps on, until there are K of them, the fifth after a step WITH rounds (<start>_<step>_after.jls: what is left after 33 + 8; not counted).
+#   sbatch --array=<1 or 2> --export=ALL,FIRST=<as in count.sbatch>[,K=7] campaigns/H112/side.sbatch        the same line goes on after a preemption
+#SBATCH --partition=gpu --qos=gpupreempt --account=icone --gres=gpu:1 --job-name=h112-side --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=250G --time=1-00:00:00 --exclude=csl14c243 --open-mode=append --output=/p/tmp/hellmann/esm/runs/H112/side_%a.txt
+set -eo pipefail; R=/p/tmp/hellmann/esm/runs; i=$SLURM_ARRAY_TASK_ID; : ${FIRST:?}; K=${K:-7}; F=(x $R/H109/fixed.jls $R/H112/big/fixed.jls); n=(x E68 big); n=${n[$i]}; A=$R/H112/again; O=$R/H112/side; W=$O/work_$n; J="bash $R/perf/j.sh 4 $PWD/campaigns/H112/side.jl"; mkdir -p $O; git log --oneline -1 | cat
+while k=$(ls $O | grep -c "^${n}_.*jls$" || true); [ $k -lt $K ]; do
+    rm -rf $W; mkdir -p $W; cp $R/H112/count/K_$n.jls $W/; s=$($J step $W/K_$n.jls); last=$(ls $O | sed -n "s/^${n}_\([0-9]*\).*jls$/\1/p" | sort -n | tail -1); [ -z "$last" ] || [ $s -ge $((last + 19)) ] || { sleep 180; continue; }
+    m=$((s + 1)); e=; if [ $k = 4 ]; then e=_after; while [ $(((m - FIRST - 1) % 20)) != 0 ]; do m=$((m + 1)); done; elif [ $(((m - FIRST - 1) % 20)) = 0 ]; then m=$((m + 1)); fi; echo "== $(date +%H:%M) check $((k + 1)) at step $m from the record of step $s"
+    bash barrier/gpu/run.sh 16 barrier/gpu/scripts/capacity_chain.jl ${F[$i]} $A/${n}_401/K_$n.jls $m dir=$W minutes=600 eps=0.1 calm=33 relax=8 correctors=4 most=200 way=short shortmost=80 shorteta=0.3 shortguard=0.25 shortearly=0.02 patience=0 shorten=10 hold=20 always=1 learned=level rough=0.02 check=1 checks=$m:$m checkrounds=${ROUNDS:-160} wall=0.25 labels=-1 cgmost=1200 window=800 direction=$A/${n}_301/direction.jls
+    $J keep $W/K_$n.jls $O/${n}_$m$e.jls
+done; rm -rf $W; echo "== $(date +%H:%M) done: $K checks"
