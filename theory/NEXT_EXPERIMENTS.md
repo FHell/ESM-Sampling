@@ -2243,6 +2243,34 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 
 **Not asked for:** pieces in turns on one card for one year (that is X79), runs with different years, a sector model.
 
+### X80. Few measurements: the learned line in place of the held value, judged by limits that mean something
+*31 December 2026, 10:15, before any run. For the implementing session; asked for by the user ("Yes please"). Theory: [34 §34.15](34_faster_steps.md). 40 nodes hourly, `gpupreempt`; not in the way of H112's counted steps.*
+
+**To build.**
+- *Income by week.* In a step with rounds, for every kind $a$ and week $w$: $I_a(w)=\sum_{i\in a}\kappa_i\sum_{t\in w}$ (part of hour $t$ in the price sum of $i$), as the mean over the rounds used, and the same for the centre. The sum over the weeks is the price sum in use today (check). Kinds are the carriers of the model as they come, no list of names. 53 numbers per kind and measurement. The same in side checks.
+- *Line alone.* From a step on the force without rounds is centre + learned line, nothing held ($h=0$); only some measurements enter the line, the others are made and recorded but used neither for the line nor for the force ("blind").
+
+**Runs,** 1 500 steps, H116's four starts and seeds:
+- **R**, the reference: H116's arm E as it was, with the income by week recorded. (It met every point against rounds in every step.)
+- **F**: as R up to step 480 (the same bits). From then on the line alone, made of the nine measurements at 80, 130, ..., 480; those of the first 30 steps in a row stay out of it, they see almost one state. A measurement at every 50th step as in R, of which 680, 880, 1080, 1280, 1480 enter the line and the other 15 are blind.
+
+**Limits,** steps 481 to 1 500, four runs together, errors from the runs; missed if beyond by more than two errors, open if the error is larger than the limit:
+1. *Prices:* mean of (used − measured) at the blind measurements, every kind: at most 2 % of its capital cost.
+2. *Temperature:* variance of every kind's sum, F over R, between 0.7 and 1.3; mean $v^2$ at most 1.15.
+3. *Weeks.* $q_a(w)$ the share of week $w$ in the income of kind $a$, mean over the measurements. (i) $\frac12\sum_w|q^F_a-q^R_a|\le0.05$ beyond the same distance between R's runs 1, 2 and 3, 4, for every kind with at least 3 % of all capital cost. (ii) The dearest week of every measured state (largest income of all kinds): the share of the states in which it is week $w$, F against R, within 0.10 beyond that same noise, every $w$.
+Reported beside them: the time; the same two numbers for the centre alone against the rounds in R (does the cheap centre already know the weeks?).
+
+*What follows:* all three hold: this is the way for the runs with several weather years and with all sectors, with a check of limit 1 by a few blind measurements in every run. Only (1) misses for gas: every second measurement in the line, or hold gas's last value beside it. (3) misses: the scarce weeks need their own correction, back to theory.
+
+| | prediction | how sure |
+|---|---|---|
+| 1 | prices within 2 % for all kinds; if one misses, it is gas | 75 %; 90 % |
+| 2 | temperature holds | 85 % |
+| 3 | weeks (i) and (ii) hold | 80 % |
+| 4 | the centre alone has the same dearest week as the rounds in at least 90 % of the states | 75 % |
+
+**For H112, without touching its run:** the income by week in its side checks, centre and rounds, if the side jobs' code can take it before the first of them.
+
 ### X79. The rounds in two halves of the year
 *31 December 2026, 09:33, before any run. For the implementing session, after X78's (a); not in the way of H112 or X77. Theory: [38](38_pieces.md) §38.4b.*
 
