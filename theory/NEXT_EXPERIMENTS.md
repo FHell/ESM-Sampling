@@ -2173,7 +2173,7 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 **Rule for a trial.** On at least 12 long checks not used in the fit: root mean square of what is left in each kind's sum at most 0.15 spreads and its mean at most two errors from zero. Otherwise the long warm-up stays.
 
 ### X77. Independent pieces: several weather years in the capacity chain
-*31 December 2026, 08:50, before any run. For the implementing session; the user has said yes to building this. Theory: [38](38_pieces.md) §38.1, §38.2. Beside H112, not in its way: a branch, small systems, `gpupreempt` or CPU standby.*
+*31 December 2026, 08:46, before any run. For the implementing session; the user has said yes to building this. Theory: [38](38_pieces.md) §38.1, §38.2. Beside H112, not in its way: a branch, small systems, `gpupreempt` or CPU standby.*
 
 **To build.** The capacity chain takes a list of years (problems with the same grid and the same capacities) in place of one. Force: the mean of the years' price sums; exponent $r/Y$ in every year; one set of capacities, widths, directions, velocities. Every year has its own centre, its own rounds with their own random numbers and its own held correction, measured every $M$ steps, the years evenly shifted against each other. Two ways to run: in turns on one card (state of the resting years in main memory) and one card per year. The list may hold one year: then every number is that of today.
 
@@ -2193,7 +2193,7 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 | 4 | (c) holds | 85 % |
 
 ### X78. Linked pieces: one year over several cards
-*31 December 2026, 08:50, before any run. For the implementing session, after X77's (a) and (b). Theory: [38](38_pieces.md) §38.3 (a).*
+*31 December 2026, 08:46, before any run. For the implementing session, after X77's (a) and (b). Theory: [38](38_pieces.md) §38.3 (a).*
 
 **To build.** All arrays with a time index are split into $P$ stretches of the year, one per card of a node. Step solves, limits, noise: local. Chains (blocks, coarse chain): every card eliminates its stretch to its two ends, the ring of $P$ links that is left is solved on one card. Sums: one number each. No other change: same iterations, same rounds, same tests. **Not** the weeks solved on their own (X68, dropped). Libraries that are there already; no new packages without asking the user.
 

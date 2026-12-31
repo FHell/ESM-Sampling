@@ -47,6 +47,33 @@ PyPSA's example network with carbon management (`data/raw/carbon_management.nc`;
 - Three more networks: the cut of a region then goes through four networks, the dense parts of the factor grow by up to the square of that. This is the dear part.
 - This is the fullest version of PyPSA-Eur. A leaner choice of sectors is a decision of the user.
 
+## 38.4a Passes of a linear solve over linked pieces
+*Question 1 of §38.5. Lemma and small check, 31 December, 08:51. Not refereed.*
+
+Let $S$ be the matrix of a solve on the store levels of the whole year, $R$ the restriction to the levels at the cuts, $S_c=(RS^{-1}R^\top)^{-1}$ the matrix that is left when everything inside the pieces is eliminated.
+
+**Lemma 134.** *Let $P$ be symmetric and positive with $c_1P\le S\le c_2P$ on the whole year. Then $c_1P_c\le S_c\le c_2P_c$ with $P_c=(RP^{-1}R^\top)^{-1}$.* So conjugate gradients on the cuts, preconditioned by $RP^{-1}R^\top$, need at most $\tfrac12\sqrt{c_2/c_1}\,\ln(2/\tau)$ passes for the error $\tau$, whatever the number and length of the pieces.
+*Proof.* $e^\top S_ce=\min\{x^\top Sx:\ Rx=e\}$, and the same for $P$. The minimum is monotone in the matrix and scales with it. $\square$
+
+- *What it is good for:* a preconditioner that is known without any solve inside the pieces and does not get worse with more of them. The inside of a piece is exact, so in truth fewer passes are needed than iterations for the year: only what crosses a cut is left.
+- *The simplest choice:* $P$ = every store by itself, its energies in every step with the other stores held (today's solver has these numbers). $RP^{-1}R^\top$ is then one small ring per store.
+
+**First check** (`scripts/check_cut_system.jl`; 40 nodes daily, 117 stores, step 1005; right side as in a round; passes until the error is 10 / 1 / 0.1 % in the norm of the matrix):
+
+| preconditioner | 2 pieces | 4 pieces | 12 pieces |
+|---|---|---|---|
+| diagonal | 2, 18, 23 | 3, 33, 43 | 8, 67, 162 |
+| every cut by itself, exactly | 2, 17, 22 | 3, 31, 37 | 6, 60, 145 |
+| every store by itself, exactly (needs the solution) | 1, 3, 4 | 1, 3, 5 | 2, 7, 10 |
+| **every store by itself, known beforehand** | – | **1, 3, 6** | **2, 8, 11** |
+| **the stores of a node together, known beforehand** | – | **1, 3, 5** | **2, 5, 8** |
+| the pieces' own inverses, averaged | 14, 33, 46 | 18, 55, 72 | 20, 59, 180 |
+| the exact matrix of 20 capacity steps before | 51, 119, 179 | 49, 130, 204 | 77, 197, 308 |
+
+The coupling *along the year* decides, not that between the stores at one cut.
+
+**Predictions for the harder systems** (before the jobs; known beforehand, by stores, passes to 1 %): 40 nodes hourly (step 1420, a scarce week): at most 5 with 2 and 4 pieces (70 %), at most 10 with 12 (60 %). 256 nodes daily (step 1098): at most 6 with 2 and 4 (60 %), at most 12 with 12 (60 %). By nodes never worse than by stores (80 %).
+
 ## 38.5 Questions, in this order
 1. **How many passes do linked pieces need for a linear solve?** The system for the levels at the cuts: its condition with a preconditioner made of what each piece knows alone, and how that depends on the number and length of the pieces and on seasonal stores.
 2. **A few years anew at every step, the others forecast.** Which error does a linear forecast leave, how often must a year be renewed, and what heat does it bring? The theory of the held correction carries over; the size is open.
