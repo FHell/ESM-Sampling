@@ -2295,6 +2295,8 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 
 **Not asked for:** pieces in turns on one card for one year (that is X79), runs with different years, a sector model.
 
+**(b), two cards, full grid hourly, 16:41** (jobs 4225793, 4226500; four cards still queued). On one card the new code gives main's bits, full grid included. Two cards: memory 33.05 against 64.89 GB per card, 0.51 (limit 0.60); time per step 0.59, per iteration 0.55. Same number of ways and iterations up to the rounds, capacities within 8.6e-6, forces without rounds within 4.2e-4 widths. In the rounds 12 equal decisions, then the thirteenth falls the other way and the two chains part (3 of 41 differ, 35 and 32 accepted). Read as a difference of the size of the solver's tolerance that flips one test, both chains being valid; to be confirmed from the margin of that one decision if it is recorded.
+
 ### X80. Few measurements: the learned line in place of the held value, judged by limits that mean something
 *31 December 2026, 10:15, before any run. For the implementing session; asked for by the user ("Yes please"). Theory: [34 §34.15](34_faster_steps.md). 40 nodes hourly, `gpupreempt`; not in the way of H112's counted steps.*
 
@@ -2567,3 +2569,11 @@ The rounds in between were not run, so the saving over the step is an *estimate*
 |---|---|---|
 | 8 | at least two of the five years with the largest $S$ are among the ten that pay least for gas: mild years matter through wind and solar | 65 % |
 | 9 | $S$ from the incomes and the covariance of the capacities ranks the years like $S$ from the values: rank correlation at least 0.8 | 70 % |
+
+**(f) 86 years of ERA5 through the energy model, 16:41.** All years 1940 to 2025 are cut out (4 128 files). They are rated by the same screening as the 22 years, not by their weather: the centre at the states 880 and 1380 of the four runs (8 states), every year; income by kind and week and the value of the centre. About 1.7 hours on one card (86 x 8 x 9 s), after the second screening. The years 2001 to 2022 exist in both sources and give the error of the source in the model's own terms.
+
+| | prediction, before any number | how sure |
+|---|---|---|
+| 10 | over the 22 common years the income of gas ranks alike in both sources: rank correlation at least 0.8 | 60 % |
+| 11 | at least one year before 2001 pays gas more than every year since (by chance alone about 0.7) | 80 % |
+| 12 | $S_y$ (38 §38.9) ranks the common years more alike in the two sources than the income of gas does | 65 % |
