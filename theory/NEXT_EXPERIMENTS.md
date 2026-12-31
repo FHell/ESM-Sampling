@@ -2617,3 +2617,10 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 - *No single week stands out:* the fifteen weeks with the largest $S$ lie between 1.25 and 1.45, all between the middle of December and the middle of March.
 
 **(g) Expensive weeks from a simple weather model, 19:47** (theory: [38 §38.10](38_pieces.md)). Asked for by the user. Order: hourly prices per node from a few of the dispatches of H120; the mixture in the space of price patterns and principal components, fitted to 1 144 or 4 472 weeks; draws with a closed-form tilt towards expensive weeks and exact weights; judged by the incomes of model weeks against real weeks in the dispatch. No chain before H112 has passed. *Predicted:* with 100 weeks, half of them tilted, the mean income of gas is met within 25 % of that from all real weeks (55 %).
+
+**(g) changed, 19:54.** The user wants the full model's law with sampled weather, weeks only with storage treated consistently ([38 §38.11](38_pieces.md)). So: *(g1)* whole synthetic years, hourly at 40 nodes: a chain of weekly stretches (mixture with memory, basis of price patterns and principal components), one expensive event put into a share of the years, exact weights; scored and checked by the centre at fixed capacities: income by kind and week of plain synthetic years against real years. *(g2)* After H112: the list of weighted synthetic years in the sampler, beside the list of real years, the full dispatch in both. *(g3)* Later: weeks with end functions from other years. The prediction made under (g) is void, since that experiment is not run.
+
+| | prediction for (g1), before any number | how sure |
+|---|---|---|
+| 15 | the mean income of gas over plain synthetic years is within a factor 1.5 of that over the real ones | 50 % |
+| 16 | with 30 weighted years, half with an event, the error bar for gas (38 Lemma 140) is at most half of that of 30 plain ones | 65 % |

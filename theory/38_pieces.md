@@ -341,7 +341,7 @@ what the year pays to every capacity, weighted by how freely these capacities mo
 | 100 | 78 % | 30 % | 18 % |
 | 300 | 46 % | 17 % | 10 % |
 
-**From weeks to the law.** By Lemma 142 the law needs only the mean of $\log Z$ over single stretches, if they meet at fixed prices of stored energy. So a list of weighted stretches replaces a list of years, in $\sum_iw_i\log Z_i(\kappa)$, and is drawn once at the start.
+**From weeks to the law.** *(Superseded by §38.11: the user does not want weeks with fixed prices at the ends, and the example there shows that they underpay the backup.)* By Lemma 142 the law needs only the mean of $\log Z$ over single stretches, if they meet at fixed prices of stored energy. So a list of weighted stretches replaces a list of years, in $\sum_iw_i\log Z_i(\kappa)$, and is drawn once at the start.
 - *What this gives:* winter weeks where they count instead of whole years with 40 idle weeks.
 - *What it costs:* the price of stored energy at the ends of a stretch must come from a run over whole years, by season. For batteries that is harmless, for hydrogen and reservoirs an approximation: a week cannot find the store empty because of the month before. Reports on *seasonal* storage need whole years.
 - *An event longer than the stretch is cut.* Two weeks rather than one.
@@ -349,4 +349,46 @@ what the year pays to every capacity, weighted by how freely these capacities mo
 **Against the weather model that exists** (`src/weather.jl`): that one is also a mixture of Gaussians, with four regimes and memory from day to day, in a spatial basis instead of principal components, and it draws whole years. A tilt has a closed form there too, given the regimes, but not in one line. For weeks the simple one is better: it can be read, fitted in minutes, tilted exactly. Its weakness is the same: Gaussian parts decide how bad the worst week is.
 
 **What is missing,** in this order: (1) hourly prices per node from a dispatch, for a few states and years (not recorded so far); (2) the fit, with the test that counts: weeks of the model against real weeks *in the income they give in the dispatch,* not in their weather; (3) the dispatch of single stretches with given prices at the ends; (4) then the list of stretches in the sampler, after H112.
+
+## 38.11 The full law with sampled weather: whole years with events put in, or weeks with consistent ends
+*31 December 2026, 19:54. The user: "I want to look at the full models law but with appropriately sampled weather. Not necessarily individual weeks, unless we can use the distribution of the storage at the start (and end) of the week in a self consistent way." On paper, with one exact example; not refereed.*
+
+The goal is $\rho(\kappa)\propto e^{-\beta_kK\kappa}\exp\big(r\,\mathbb E_\omega\log Z(\kappa,\omega)\big)$, $\omega$ a whole year from the weather model, all stores running through it. Both ways below have exactly this law as their aim.
+
+### A. Whole years, expensive events put in
+The weather model for a year: stretches $z_1,\dots,z_{52}$ with parts $k_w$ that follow a Markov chain with the season (memory), $z_w$ Gaussian given $k_w$, as in §38.10. A **year with an event** $(j,w)$: the stretch $w$ is tilted by the price pattern $S_j$, everything else follows the model.
+
+**Lemma 145.** *(a) The law $\propto\rho(\omega)e^{\lambda S_j(z_w)}$ of whole years is drawn exactly: the parts by one pass forward and one backward along the chain, with the factor $\Lambda_{jk}=\mathbb E[e^{\lambda S_j}|k]$ at $w$; then $z_w$ from the shifted Gaussian, all other stretches as always. (b) Draw a share $\alpha_0$ of plain years and shares $\alpha_{jw}$ of years with the event $(j,w)$. With the weights $1/(\alpha_0+\sum_{jw}\alpha_{jw}e^{\lambda S_j(z_w)}/\Lambda_{jw})$, $\Lambda_{jw}=\mathbb E_\rho e^{\lambda S_j(z_w)}$, every mean over years is exact and no weight exceeds $1/\alpha_0$.* *Proof.* (a) Given the parts, the stretches are independent, so the factor touches one of them. (b) As Lemma 144 (b). $\square$
+
+- The kept years with their weights are the list of §38.7. **Nothing in the sampler changes; the dispatch is that of the full model.** The error from having these years and no others is measured by Lemma 140.
+- One event per year is tilted, not all 52 weeks: tilting everything makes the weights useless.
+- Memory by the parts and, if wanted, by a linear memory of $z$ that is the same in all parts; with a different one in each part there is no closed form.
+- *Cost, estimated:* 40 nodes, 30 years: some 23 s a step, 1 500 steps in about half a day on one card, measurements included. Full grid, 30 years: some 19 minutes a step if all are computed; with five drawn per step (Lemma 139) 3 minutes, and the measurements come on top, days on four cards.
+
+### B. Weeks alone, with consistent ends
+A year is a chain in time: with $Z_w(s,s')$ the partition function of week $w$ from the levels $s$ of all stores at its start to $s'$ at its end, $Z=\int Z_1(s_0,s_1)\cdots Z_{52}(s_{51},s_{52})$. Let $\alpha_{w-1}(s)$ be the product of all weeks before, integrated, and $\gamma_w(s')$ that of all weeks after.
+
+**Lemma 146.** *Let the weather of different weeks be independent given the season (or: given the parts, which are then carried along). (a) Given the whole weather, the dispatch of week $w$ has the law $\alpha_{w-1}(s)\,Z_w(s,s')\,\gamma_w(s')$, normalised. (b) $\alpha_{w-1}$ depends only on the past, $\gamma_w$ only on the future. So the mean income over all years is*
+$$\mathbb E\,\partial_\kappa\log Z=\sum_w\mathbb E_{\alpha\sim A_{w-1}}\,\mathbb E_{\omega_w}\,\mathbb E_{\gamma\sim\Gamma_w}\big[\text{income of week }w\text{ under }\alpha Z_w\gamma\big],$$
+*the three drawn independently, where $A$ and $\Gamma$ are the laws of the two end functions up to a factor. (c) They are fixed by themselves: $A_w$ is the law of $\alpha Z_w$ with $\alpha\sim A_{w-1}$ and fresh weather, once around the year; likewise $\Gamma$ backwards.*
+*Proof.* (a) Integrate out everything else. (b) Independence. (c) Definition. $\square$ (For a sequence of years without end; PyPSA closes the year on itself, which for stores that carry energy over years is another convention.) *Forgetting:* if the products over some weeks are bounded above and below, the end functions forget their start exponentially (Birkhoff's contraction), so $A$ and $\Gamma$ exist, are unique and are found by a population of samples.
+
+**What "self consistent" has to mean.** The thing to be carried from week to week is not the distribution of the level but the pair of *end functions*: how likely each level is from the past, and how valuable it is for the future. The level's distribution is their product, and it *knows* the week: before a lull the stores are filled. Drawing levels from their distribution without regard to the week is wrong by a lot.
+
+**Exact example** (`scripts/check_consistent_weeks.jl`, 10 s: one place, one store, one backup, days as steps, weeks independent given the season, transfer matrices). Income of the backup per year:
+
+| store | whole years (truth) | **end functions from other years** | one fixed price of stored energy per week of the year | the same with 1, 3 weeks of margin | levels drawn from their distribution |
+|---|---|---|---|---|---|
+| 2 days | 28.3 | **28.4 ± 0.7** | 25.3 | 29.0, 29.1 | 48.6 |
+| 2 weeks | 33.2 | **33.2 ± 0.3** | 27.3 | 27.7, 28.5 | 57.4 |
+| 5 weeks | 16.3 | **16.1 ± 0.4** | 10.1 | 10.3, 10.0 | 34.3 |
+
+- The consistent form is right for every store. Fixed prices underpay the backup by 10 to 40 %, *so §38.10's way from weeks to the law is not good enough,* as the user suspected. Margins do not repair it for long stores.
+
+**What it would buy.** The expensive weeks are computed, not the 40 ordinary ones around each of them: a hundred weeks cost as much as two years. Every past goes with every future. A week of the full grid needs a fiftieth of the memory.
+
+**What is open.** In the example an end function is a table of 41 numbers. In the model it is a function of the levels of all stores, some 80 at 40 nodes and thousands on the full grid. Natural candidate: a quadratic form, that is a price of stored energy for every store and how the prices change with the levels; the factors that the solver builds along the year contain just this at the present state. Whether a quadratic form is enough where stores run empty, which is where the scarcity is, is not known. The end functions also change with the capacities and have to be renewed along the run.
+
+### Recommendation
+**A first.** It is the full law without any approximation in the dispatch and needs no new code in the sampler, only the weather. B is the way to many hundred expensive weeks on the full grid; its first test is the real years at 40 nodes at fixed capacities: weeks with quadratic end functions from other years against whole years.
 
