@@ -2530,3 +2530,7 @@ The rounds in between were not run, so the saving over the step is an *estimate*
 | A | the median over the years of the worst 7 days: model and history within 7 GW | 60 % |
 | B | the worst 7 days in 22 years: the real one is above the median of the 20 synthetic lists | 70 % |
 | C | the same for 30 days, and with a larger gap than for 7 | 65 % |
+
+**Result, 16:06** (table in 38 §38.8). A **wrong**: the median worst week is 157 GW in the history and 147 in the model, a gap of 10. B right, but barely: 169 against 167, 11 of 20 lists below the real one. C **wrong**: 140 against 141, no gap at 30 days. *So the present model is usable for rare weeks and too mild in ordinary years;* the synthetic years need the factors $u_i$ of §38.8 before they are scored. The real years stay the main list.
+
+**(a), (b), 16:06** (implementing session, H119 / E105): the user agreed to the ERA5 cuts there as well; 1940 to 1942 done, 0.63 GB and two minutes a year, the other 83 submitted. The screening's problems for the 22 years are ready, the card trial is queued. Its choice where the rule was open: first factor (income over capital cost)$^{1/4}$, then the slope between two passes, at most six passes. Agreed; the ranking is read from the last pass as fixed.
