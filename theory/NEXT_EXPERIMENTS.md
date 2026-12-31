@@ -1942,6 +1942,50 @@ So by the rule the counted steps keep $M=20$ with 80 + 20 rounds. My prediction 
 
 - *Seen after the fact, so only a hint* (09:18; 29 measurements from step 512 on). The measured gas follows neither the gas sum (correlation 0.11) nor the centre's gas rent (6 % of the variance when left out). But in the eight states with the highest gas rent at the centre it scatters by 0.028, in the other 21 by 0.007. All odd values, the high ones (752, 772, 813, 662) and the low one (572), come from such scarce states. The implementing session finds that scarcity set from the first round on and flat over all rounds of a step. So: a scarce state makes either the measurement noisier or the price more sensitive. Its two checks (814 from the copy; steps 793 to 813 again with every round written down, then 160 more) separate these.
 
+**The long check at 814** (09:53; 148 of 160 rounds taken): gas **−7.38**. 0.71 below the long checks' mean, 2.51 below the measurement at 813. By the reading fixed before it: **open** (limit 0.5), on the far side of the value of 813. My prediction (real 50 %, bad 35 %, open 15 %) says little about it.
+- *814 is not the state of 813.* The centre's own gas price jumps from step to step (in spreads, 810 to 815: 28.1, 35.0, 51.8, 50.8, 40.8, 32.1), at a gas sum that moves by 0.3 GW.
+- *It arrives like the others:* its windows of ten rounds lie +6.3, +2.7, +2.4, +0.7, +0.3 above its end, those of check 702 +5.7, +4.3, +1.5, +0.8, +0.3. I see no plateau of its own; the implementing session does.
+- *What decides:* step 813 again round by round, then 160 rounds more at its own capacities. *Reading fixed 09:56, before it:* last 60 within 0.5 of −4.87: the price is real; at −5.87 or below: the 100 rounds were off; else open.
+
+**What to hold** (09:56; `check_what_is_held.jl`). The last measurement, or the mean or median of the last few? Against the eight long checks of the first count that stand between measurements, root mean square in spreads, E68 / big:
+
+| held | gas | batteries | hydrogen | solar |
+|---|---|---|---|---|
+| **last (today)** | 0.93 / 0.76 | 0.45 / 0.61 | 0.48 / 0.41 | 0.30 / 0.13 |
+| mean of 3 | 0.50 / 0.53 | 0.62 / 0.81 | 0.50 / 0.51 | 0.21 / 0.13 |
+| median of 3 | 0.42 / 0.50 | 0.75 / 0.96 | 0.52 / 0.50 | 0.21 / 0.16 |
+| learned line alone | 0.48 / 0.50 | 0.82 / 0.98 | 0.47 / 0.49 | 0.21 / 0.23 |
+
+Better for gas, worse for batteries, whose price follows the state. No clear gain, so nothing is changed before the main run: the counted steps begin as planned with the last measurement held. If one measurement in six stays off by two spreads, the mean shift of gas comes near the limit of point 4 (0.25); the six checks per start will tell.
+
+**big's 100 uncounted steps (704 to 803) miss one limit** (judged by the implementing session, 10:50): offshore wind 2.23 to 1.84 GW, −3.02 spreads (limit 2). Gas −1.99, all else holds ($v^2$ 0.978, kinds at most 1.03, along the directions 1.19 and 1.26). Its count is not started.
+*How it goes on, fixed 10:55, before the next block:* limits unchanged. A start's count begins after its first block of 100 steps that meets every limit; at most three blocks, then the cause is looked for. Every missed block is reported beside the verdict. *Why one miss is no alarm* (`check_uncounted_limit.jl`, long chains that passed everything): a sound chain misses in some kind in 10 % of the blocks (40 nodes hourly) or 1 % (256 daily). With the spread of offshore wind too small by 0.6 that kind alone misses in 19 and 22 %; here the rule uses 0.13 GW from the model law, the first count had 0.20 to 0.24. By those the shift is 1.6 to 1.9 spreads. Said after seeing the miss: a reason to go on, not to call it passed.
+
+**E68's block 1 (793 to 892) misses as well** (implementing session, 10:57): gas 74.34 to 75.13 GW, +2.21 spreads; all else holds. *What I wrote above about one miss does not cover two at once* (by chance some 2 %). The implementing session saw the common cause: hydrogen dips alike in both starts 20 to 40 steps after the switch. **Confirmed** from the residuals (measured less used, per cent of the capital cost, at the end of every hold):
+
+| | 1st hold | 2nd | 3rd | 4th | in the first count |
+|---|---|---|---|---|---|
+| hydrogen, E68 / big | **+7.4 / +5.3** | +0.9 / +1.4 | +0.6 / +0.7 | −0.1 / −0.3 | about 0.5 |
+| batteries | **+3.5 / +3.7** | −2.6 / −2.3 | −2.0 / −2.1 | −1.7 / −1.7 | about 0.7 |
+| gas | +6.8 / −0.2 | −4.1 / −0.6 | −2.4 / 0.0 | −1.3 / −2.6 | 1.6 to 2.1 (root mean square) |
+
+At the switch the learned line was dropped with the old measurements, and with it the slopes. For the first 20 steps the correction was a constant, the income of hydrogen and batteries was taken too low by 5 to 7 and 3.5 per cent, and both starts answered alike. So block 1 was still arrival. From the third measurement on hydrogen is within 1 %. Block 2 is a fair block. *Predicted before it:* E68 passes (70 %), big passes (75 %). The rule of 10:55 stays: at most three blocks.
+*Lesson for later switches:* when the measurement changes, keep the learned slopes and drop the means only; the slopes should depend little on the number of rounds (not tested).
+
+**The replay of step 813** (implementing session, 11:01; same bits as the run up to 813, then 160 rounds more at its capacities, 154 taken): gas **−4.87**, the measured value. By the reading fixed at 09:56: **the price is real.** Hydrogen and batteries agree too. *Objection of the implementing session, and right:* these rounds go on from the measurement's own chain, so they cannot tell a real price from a chain that is slow. A check from the centre at the same capacities, with other random numbers, does; asked for. *Reading fixed 11:04, before it:* within 0.5 of −4.87: real; at −6.2 or below: two places; else open. *Predicted:* real 85 %.
+
+Gas in per cent of its capital cost, from the trace:
+
+| | centre | exact rounds | what they add |
+|---|---|---|---|
+| 793 | 91 | 72.5 | −19 |
+| **813** | **144** | **130.5** (steady within 0.4 from round 21 to 260) | −14 |
+| 814 | 116 | about 95 | −21 |
+
+- The gas price itself moves by 35 points in one capacity step, at a gas sum that moves by 0.02 GW. Not the rounds are odd but the state: for a step or two the January week is very scarce.
+- Two places are unlikely for another reason: at fixed capacities the law of the dispatch is log-concave, it has one place.
+- *If the check agrees,* the high values (662, 752, 772, 813) are right measurements of rare states. Then they do **not** bias the count, as the mean over measured steps is the right mean, and my worry of this morning about the limit of point 4 falls. What stays: the value is held up to 20 steps after its state is gone. For the line alone (X80) that is an argument: the mean over states guesses the next steps better than the last state does. It is then short by up to 7 points in the scarce states themselves, at a price of 130.
+
 **A point more for the long run, fixed 09:04, before its counted steps** (after review 23): the *spread* from the held values, `check_held_work.jl`, heat $\times(1+\gamma M\epsilon)$. It says how much the variance of a kind's sum is off because a correction is held. Limit 0.3 for every kind's sum (15 % of its standard deviation, the size already allowed for $v^2$); missed if it is beyond by more than two errors, open if the error is too large to tell. If missed with $M=50$, the correction has to be measured more often. *Predicted:* within 0.15 for all kinds but gas (75 %), gas within 0.3 (60 %). At smaller sizes: at most 0.09 (34 §34.14).
 
 **Point 4 of the long run, sharpened before its data:** the limit stays 0.25 spreads, the checks must have arrived as before. At least **6** counted checks per start in place of 4, two of them 35 steps or more after a measurement; with four, one bad check decides the mean. Beside it, as a report and not as the verdict: the mean residual of all counted measurements of a start (about 30), which shows an error at the end of a hold with a much smaller noise.
@@ -2213,7 +2257,7 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 **To build.** All arrays with a time index are split into $P$ stretches of the year, one per card of a node. Step solves, limits, noise: local. Chains (blocks, coarse chain): every card eliminates its stretch to its two ends, the ring of $P$ links that is left is solved on one card. Sums: one number each. The shift of a store's whole level path needs its smallest room over the year: two numbers per store over all cards before the draw (added 09:04, review 23). No other change: same iterations, same rounds, same tests. **Not** the weeks solved on their own (X68, dropped). Libraries that are there already; no new packages without asking the user.
 
 **Tests:**
-- (a) 40 nodes hourly, $P=1,2,4$: the same centre (forces to $10^{-4}$ widths), iterations of every solve within 3 %, the first 5 rounds with the same decisions. Later differences from round-off are no fault.
+- (a) 40 nodes hourly, $P=1,2,4$: the same centre (forces to $10^{-4}$ widths), iterations of every solve within 3 %, the first 5 rounds with the same decisions as on one card *with the same order of elimination* (made precise after the first trial: one card with another order already decides rounds 1 and 5 differently). Later differences from round-off are no fault. A solve ends by its residual, so equal forces do not show that the split preconditioner is right; the iterations do.
 - (b) The full grid hourly from a kept state of H112's first count, $P=2$ and 4: three capacity steps without rounds and one with 41. *Memory per card* at most 0.60 and 0.35 of the 75 GB of one card. *Time* no longer than on one card.
 
 *What follows:* (a) and the memory of (b) hold: this is the way to all sectors, and next comes a sector model at a small number of nodes. Time beyond one card's: still useful for memory, look for the cause first.
@@ -2226,6 +2270,34 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 | 4 | time no longer than one card's | 85 % |
 
 **Not asked for:** pieces in turns on one card for one year (that is X79), runs with different years, a sector model.
+
+### X80. Few measurements: the learned line in place of the held value, judged by limits that mean something
+*31 December 2026, 10:15, before any run. For the implementing session; asked for by the user ("Yes please"). Theory: [34 §34.15](34_faster_steps.md). 40 nodes hourly, `gpupreempt`; not in the way of H112's counted steps.*
+
+**To build.**
+- *Income by week.* In a step with rounds, for every kind $a$ and week $w$: $I_a(w)=\sum_{i\in a}\kappa_i\sum_{t\in w}$ (part of hour $t$ in the price sum of $i$), as the mean over the rounds used, and the same for the centre. The sum over the weeks is the price sum in use today (check). Kinds are the carriers of the model as they come, no list of names. 53 numbers per kind and measurement. The same in side checks.
+- *Line alone.* From a step on the force without rounds is centre + learned line, nothing held ($h=0$); only some measurements enter the line, the others are made and recorded but used neither for the line nor for the force ("blind").
+
+**Runs,** 1 500 steps, H116's four starts and seeds:
+- **R**, the reference: H116's arm E as it was, with the income by week recorded. (It met every point against rounds in every step.)
+- **F**: as R up to step 480 (the same bits). From then on the line alone, made of the nine measurements at 80, 130, ..., 480; those of the first 30 steps in a row stay out of it, they see almost one state. A measurement at every 50th step as in R, of which 680, 880, 1080, 1280, 1480 enter the line and the other 15 are blind.
+
+**Limits,** steps 481 to 1 500, four runs together, errors from the runs; missed if beyond by more than two errors, open if the error is larger than the limit:
+1. *Prices:* mean of (used − measured) at the blind measurements, every kind: at most 2 % of its capital cost.
+2. *Temperature:* variance of every kind's sum, F over R, between 0.7 and 1.3; mean $v^2$ at most 1.15.
+3. *Weeks.* $q_a(w)$ the share of week $w$ in the income of kind $a$, mean over the measurements. (i) $\frac12\sum_w|q^F_a-q^R_a|\le0.05$ beyond the same distance between R's runs 1, 2 and 3, 4, for every kind with at least 3 % of all capital cost. (ii) The dearest week of every measured state (largest income of all kinds): the share of the states in which it is week $w$, F against R, within 0.10 beyond that same noise, every $w$.
+Reported beside them: the time; the same two numbers for the centre alone against the rounds in R (does the cheap centre already know the weeks?).
+
+*What follows:* all three hold: this is the way for the runs with several weather years and with all sectors, with a check of limit 1 by a few blind measurements in every run. Only (1) misses for gas: every second measurement in the line, or hold gas's last value beside it. (3) misses: the scarce weeks need their own correction, back to theory.
+
+| | prediction | how sure |
+|---|---|---|
+| 1 | prices within 2 % for all kinds; if one misses, it is gas | 75 %; 90 % |
+| 2 | temperature holds | 85 % |
+| 3 | weeks (i) and (ii) hold | 80 % |
+| 4 | the centre alone has the same dearest week as the rounds in at least 90 % of the states | 75 % |
+
+**For H112, without touching its run:** the income by week in its side checks, centre and rounds, if the side jobs' code can take it before the first of them.
 
 ### X79. The rounds in two halves of the year
 *31 December 2026, 09:33, before any run. For the implementing session, after X78's (a); not in the way of H112 or X77. Theory: [38](38_pieces.md) §38.4b.*

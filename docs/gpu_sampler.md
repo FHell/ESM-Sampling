@@ -571,7 +571,7 @@ In main memory alone, changed with the turn: the levels' upper limits and the co
 
 **Side by side** (`cards=n`): one process, on every card a task of its own that makes all calls there; year y is on card mod1(y, n), so ten years on four cards take turns on each. No option of the run: a chain may be gone on with another number of cards.
 
-**Results** (40 nodes hourly, start E68 of H108, options of H116's arm E; the chains 27 steps with `hold=10 always=4` so that both kinds of steps occur, side checks of 20 rounds in every 7th; one H100; logs in `runs/X77`).
+**Results** (40 nodes hourly, start E68 of H108, options of H116's arm E; the chains 27 steps with `hold=10 always=4` so that both kinds of steps occur, side checks of 20 rounds in every 7th; one H100; logs in `archive/X77`).
 
 | test of X77 | result |
 |---|---|
@@ -590,6 +590,57 @@ A change of turns takes about 6 ms for 0.27 GB. Rounds add some 6.5 s for every 
 
 ## One year split over several cards (X78)
 Work in progress on the branch `cards`, not finished and not for use: plan, state and first tests in [x78_plan.md](x78_plan.md).
+
+## Income by week (X80, 2026-12-31)
+Code: `income_kernel!`, `parts_by_kind`, `income_of` in `src/capacity.jl`; tests: `test/shares_steps.jl`, `test/capacity_records.jl`, `test/years.jl`. Theory: theory/34 §34.15.
+
+**What.** For every kind a of capacity (the names in the data, in their order; nothing in the code knows them) and every week w of 168 hours, I_a(w) = sum over the capacities i of kind a of kappa_i times the part of the hours of w in the price sum of i, clipped as the price sum is. Its sum over the weeks is that of kappa_i s_i. The 53rd week has the 24 hours that are left. A step of the year belongs to the week it begins in; its hours are those of a year over the number of steps (the data files do not name them), so 3-hour and daily years have the same weeks. It is only read: no number of the chain depends on it.
+
+**Where in the record.** Always on, no option.
+- `gpu.income` (several years: `gpu.years[y].income`), one entry for every step with rounds: `kinds`, `step`, `rounds` (kinds x weeks x entries, mean over the rounds used), `centre` (the same from the prices of the centre those rounds started from). 5 kB an entry.
+- `checks[i].income` (several years: those in `gpu.years[y].checks`; the check of the mean force has none): `kinds`, `rounds` (mean over the later half), `centre`, `tens` (kinds x weeks x tens, the mean of every ten rounds itself, not less the later half as in `checks[i].tens`).
+- Records without it stay readable. A run begun by older code goes on; its `gpu.income` then starts with the first measurement made by this code, so match by `step`.
+
+**Results** (one H100; 40 nodes hourly with the options of H116's arm E, start E68; the full grid from H112's record of step 792; jobs 4224577, 4224578, 4224590).
+
+| test | result |
+|---|---|
+| sum over the weeks against kappa s of the kind, in double precision: rounds, centre, side check, tens | apart by at most 6e-16, relative |
+| every week of the centre against plain loops on the CPU | apart by at most 3e-15 of the largest |
+| H116's first 60 steps again (30 with rounds, one side check) | the same bits in all fields of its record |
+| H116's last record gone on with, 35 steps, by the code before and by this one | the same bits |
+| stopped after 34 of 60 steps; two years stopped after 11 of 21 | the same bits, the income too |
+| two years, code before and this one; `test/years.jl` with the income | the same bits |
+| the full grid, one step and a side check of 20 rounds, code before and this one | the same bits |
+| time, 40 nodes | 6 ms a round more, of some 250 (the prices are gone through a second time) |
+| time, full grid | side check of 20 rounds 234.7 s in place of 230.3: 0.2 s a round, 2 %, compilation included; steps without rounds as before |
+| memory, full grid | 62.65 GB taken from the card, as before (the lists and the table are 0.1 MB) |
+
+Not run with it: a chain with `mixed` (only its weeks are tested).
+
+## The learned line alone (X80, 2026-12-31)
+Code: `src/shares.jl` (`alone!`, `lone`, `enters`, `line`), option `alone=FROM:EVERY` of `scripts/capacity_chain.jl`; tests: `test/shares.jl` (plain numbers), `test/alone.jl` (two records of a chain). Theory: theory/34 §34.15; campaign H118.
+
+**What.** With `hold=M` the force between two measurements is that of the prices of the centre + learned line + held value. With `alone=FROM:EVERY` this ends after step FROM: from then on the force of every step is that of centre + line, nothing is held.
+- *Which line.* One of its own: all measurements after the first `always` steps up to FROM, then the first one in every EVERY steps. With `hold=50 always=30 alone=480:200` these are 80, 130, ..., 480, then 680, 880, and so on. The measurements of the `always` steps in a row stay out, they see almost one state. Its formula is that of the line in use before (slope in log(1 + kappa / w), held back by 1 % of the variance).
+- *No restart.* The sums of this line are gathered from the first step on. At FROM one line takes the place of another, both with means and slopes of real measurements; none is dropped, neither the slopes nor the means. At least 3 measurements have to be in it at FROM, else the chain does not start. What a measurement is (rounds thrown away and used) does not change.
+- *Blind measurements.* The others are made and recorded as ever (`gpu.share.res`: measured less used; `s`: measured), but enter neither line nor force. `gpu.share.enters` says which entered.
+- *The step of a measurement that enters.* Its force too is that of centre + line, the line before it; the measurement counts from the next step on. So the force is one function of the capacities, which changes only when the line does, and a step with rounds moves the capacities exactly as one without. The noise of 20 rounds never gets into the force directly.
+- *The watch* judges after FROM as before (`beyond`), but no longer halves M: through it a blind measurement would have an influence.
+- *Side checks* after FROM judge the prices of the force, centre + line, in steps with rounds too (`b` = `base`).
+
+Up to step FROM every number is that without the option. It is an option of the run: a chain begun without it is not gone on with under it. Not with `share` (the coin) or `mixed`. With several years every year has its own line.
+
+**Tests.** On plain numbers (`test/shares.jl`), 1 500 steps as arm F of H118: the bits of the chain without the option up to step 480; then the line of the 9 and later 14 measurements against a least-squares fit made directly from the points (1e-6, relative); wild numbers in place of the 15 blind ones change nothing; residuals of 9 widths do not halve M; the same after a restart. In the chain (40 nodes hourly, 34 steps with `hold=4 always=4 alone=16:8`, jobs 4224619, 4224623, 4224631; one H100):
+
+| test | result |
+|---|---|
+| up to step 16 against the chain without the option | the same bits in all fields; the capacities part in step 18, the first that a force of step 17 moves |
+| forces of steps 17 to 34 (24 and 32 enter, 20 and 28 blind) against centre + line, the line fitted anew from the recorded points | apart by at most 2e-6 widths (the record has the price sums in single precision); the measured prices would have changed them by up to 0.39 |
+| stopped after step 22, behind a blind measurement, and gone on with | the same bits |
+| gone on with under other numbers | refused |
+| two years | runs; the second year's measurement at step 26 enters, the first's at 24 |
+| arms F1 and F4 of H118, 33 steps, against H116's records | the same bits |
 
 ## Setting of new chains: k, alpha, no `thin` (2026-12-29)
 Both changes leave the law as it is. Rules and predictions before the data in theory/NEXT_EXPERIMENTS.md (X50, X51); two starts, 2 500 rounds each time.

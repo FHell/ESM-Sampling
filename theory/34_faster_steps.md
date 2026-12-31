@@ -345,3 +345,35 @@ Error of the force at most 0.025 root mean square in 23 of 24 ways. All five pre
 So the conclusions of X64, X71 and X75 stand: standard deviations of the sums are off by at most about 5 % up to 256 nodes. Most signs are negative: the law is rather a little too narrow than too wide (an exception: solar at 40 nodes, $M=20$, +0.025 ± 0.006).
 
 *Limits:* continuous time (the scheme adds terms of order $\epsilon^2$ to small numbers); the cheap force must have a potential that does not change in time, which the learned line and ended ways meet only nearly; says how much the velocities are heated, the shift of the means follows only through a model of the law.
+
+## 34.15 What an error of the price means in the law, and limits in those terms
+*31 December, 10:15; the user's question: the accuracy limits look arbitrary; "Getting the scarce, price and capacity setting weeks right is important, getting the precise law is not." They were: they came from what the runs can resolve. Not refereed.*
+
+$U(\kappa)=\beta_kK\kappa-r\log Z(\kappa)$; its force is $-\beta_k(K_i-\varrho_i(\kappa))$, $\varrho_i$ the price sum (rent) of capacity $i$.
+
+**Prop. 137.** *(a) If the price sum used is $\varrho_i+e_i$ with constant $e$, the chain samples exactly the law of the same model with the capital costs $K-e$. (b) If $e$ depends on $\kappa$ and $\beta_ke$ is a gradient $\nabla\varphi$, it samples $\rho\,e^{\varphi}$. (c) What fluctuates apart from $\kappa$ adds to $v^2$ along a direction its power at the chain's frequency over $2\gamma$; a factor $1+a$ there is the law at the temperature $(1+a)/\beta_k$ in that direction.*
+*Proof.* (a), (b): the force is that of the potential with $K-e$, or of $U-\varphi$. (c) is §34.3 for a small slow force. $\square$
+
+So the natural unit of an error is **per cent of the capital cost**. One spread of the present limits, full grid (H112's first count, both starts):
+
+| | sum, its spread | one spread of force = capital cost | old limit 0.25 spreads |
+|---|---|---|---|
+| gas | 74.5 GW, 0.3 to 0.4 | 2.8 to 3.9 % | 0.7 to 1.0 % |
+| batteries | 86 GW, 0.7 to 0.9 | 1.2 to 1.4 % | 0.3 % |
+| hydrogen | 4.5 GW, 0.1 | 1.7 to 2.1 % | 0.4 to 0.5 % |
+| solar, onshore wind | 468, 174 GW; 2.6, 1.1 | 0.5 to 0.6 % | 0.1 to 0.2 % |
+
+Costs are not known that well. **Limits from now on** (agreed with the user, 31 December; H112 keeps those it began with, these are reported beside them):
+1. *Prices:* the mean error of every kind at most **2 % of its capital cost**.
+2. *Temperature:* the variance of every kind's sum within **30 %**.
+3. *Weeks:* the **income by week** of every kind as with exact rounds: the same weeks set the prices, with like shares. The first two are means over states and would hide an error that sits in the scarce week, where all odd gas values of H112 come from.
+
+**What the lower demand buys.** The rounds are needed: the centre alone gives gas 17 % of its capital cost too much, batteries 29 %, hydrogen 94 %. But what they add is a smooth function of the capacities. Learned from measurements that stand apart, and then renewed rarely, it is good enough (`scripts/check_frozen_line.jl`; error of the learned line against later measurements it had not seen, per cent of the capital cost, root mean square and largest of the runs):
+
+| 8 measurements 50 steps apart, then one in 200 steps | gas | batteries | hydrogen | solar | wind |
+|---|---|---|---|---|---|
+| 40 nodes hourly (H116, 4 runs) | 1.7, **2.5** | 0.6, 0.7 | 0.3, 0.4 | 0.1, 0.2 | 0.1, 0.2 |
+| 256 nodes daily (H111, 2 runs) | 0.3, 0.4 | 0.5, 0.5 | 0.2, 0.3 | 0.1, 0.1 | 0.1, 0.1 |
+
+Learned from the first 20 steps in a row, which see almost one state, it is worse: up to 3.5 % for gas and 4.5 % for hydrogen. On the full grid 1 500 steps would take about 22 hours in place of 49 (38 s a step, 27 minutes a measurement). The test is X80.
+

@@ -55,3 +55,23 @@ end
     # small capacities: bounded where z is not
     @test all(isfinite, learned(Q, abscissa(Q, [1e-300, 1e-300], nothing))); @test_throws ErrorException holding(5, 30, 0, 4; w=[1.0]); @test_throws ErrorException holding(5, 30, 0, 1; w=[1.0], slope=false)
 end
+
+@testset "the line alone, $(isempty(w) ? "in z" : "in log(1 + kappa / w)")" for w in (Float64[], [1.0, 2, 3, 4])
+    # X80's arm F: the same as without it up to step 480; then a line of 80, 130, ..., 480 and of 680, 880, ..., 1480, nothing held, the other measurements without influence on anything but the residuals kept for the watch
+    new_() = holding(50, 30, 0, 4; w); R, Q, B = new_(), alone!(new_(), 480, 200), alone!(new_(), 480, 200); rng, other = Xoshiro(5), Xoshiro(6); u = [0.2, 0.9, 1, 0.5]; P, Y, inside, blind = Vector{Float64}[], Vector{Float64}[], Int[], Int[]; same = true; X = nothing
+    "the straight line through the points by least squares, its slope held back as in the text, from the matrix of the problem and not from sums"
+    function fit(z); map(eachindex(z)) do i; p, y = getindex.(P, i), getindex.(Y, i); V(j) = (a = getindex.(P, j); sum(abs2, a .- sum(a) / length(a)) / length(a)); a, b = [ones(length(p)) p] \ y; m = sum(p) / length(p); return a + b * m + b * (isempty(w) ? V(i) / (V(i) + 0.1) : V(i) / (V(i) + 0.01 * (V(i) + sum(V, 1:4) / 4))) * (z[i] - m); end; end
+    for step in 1:1500
+        c = exp.(2 .* randn(rng, 4)); z = abscissa(Q, c, log.(c)); sc = 100 .* rand(rng, 4); d = expected(Q, z, step); base = sc .+ d ./ u; on = due(R, step, 0.0); @test on == due(Q, step, 0.0) == due(B, step, 0.0); @test lone(Q, step) == (step > 480)
+        step <= 480 ? (same &= d == expected(R, z, step) == expected(R, z)) : (@test d ≈ fit(z) rtol = 1e-6; @test d == expected(B, z, step)); on || (@test priced_(Q, step, base, nothing) == base; continue)
+        y = 0.1 .* z .+ randn(rng, 4) ./ 15; res = (y .- d) ./ u; @test step <= 480 ? priced_(Q, step, base, res) == priced_(R, step, base, res) : priced_(Q, step, base, res) == base      # its own prices do not count either where the line stands alone
+        in_ = enters(Q, step); step > 480 && push!(in_ ? inside : blind, step); step > 30 && in_ && (push!(P, z); push!(Y, y)); before = deepcopy(kept(Q)); q = learn!(Q, step, z, y, u .* res); learn!(R, step, z, y, u .* res)
+        yb = in_ ? y : 1e3 .* randn(other, 4); learn!(B, step, in_ ? z : 7 .* z, yb, step > 480 ? fill(9.0, 4) : u .* res); step <= 480 && (same &= all(isequal(getfield(kept(Q), k), getfield(kept(R), k)) for k in keys(kept(R)))); @test Q.at == step && !q.doubled
+        step > 480 && @test all(k in (:n, :at, :last) || in_ && k in (:apart, :m, :entered) || isequal(getfield(before, k), getfield(kept(Q), k)) for k in keys(before)); step == 730 && (X = Shares(kept(Q)))
+        X === nothing || step <= 730 || (learn!(X, step, z, y, u .* res); @test isequal(kept(X), kept(Q)) && expected(X, z, step + 1) == expected(Q, z, step + 1))      # a restart
+    end
+    @test same && inside == 680:200:1480 && blind == [s for s in 530:50:1480 if s ∉ inside] && length(blind) == 15 && Q.m == 14 && Q.every == 50 && B.every == 50      # residuals of 9 widths: B keeps M
+    @test !haskey(kept(R), :alone) && Shares(kept(R)).alone == 0; @test_throws ErrorException alone!(new_(), 150, 200); @test_throws ErrorException alone!(new_(), 480, 20); @test_throws ErrorException alone!(Shares(0.1, 30, 0, 4), 480, 200)
+    # a year that measures 25 steps later: again the first one in every stretch of 200
+    Q = alone!(new_(), 480, 200); s_ = Int[]; for step in 1:1500; step == 31 && (Q.at -= 25); due(Q, step, 0.0) || continue; enters(Q, step) && step > 480 && push!(s_, step); learn!(Q, step, randn(rng, 4), randn(rng, 4), zeros(4)); end; @test s_ == [705, 905, 1105, 1305]
+end

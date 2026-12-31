@@ -1,0 +1,15 @@
+# Campaign H118 (docs/campaigns.md, row H118; docs/system/hpc.md)
+id = "H118"
+commit = "4ef23569"
+created = "2026-12-31"
+code = "/p/projects/coen/esm/campaigns/H118/code"
+runs = "/p/tmp/hellmann/esm/runs/H118"
+archive = "/p/projects/coen/esm/archive/H118"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Are a few measurements enough: does the learned line alone, renewed in every 200th step, in place of the held value, keep prices, temperature and the income by week? (X80)"
+design = "40 nodes hourly, H116's four starts and seeds, 1 500 steps. R: H116's arm E (rounds in every 50th step, held between them) with the income by week recorded. F: the same bits up to step 480, then centre + line in every step, nothing held (alone=480:200): the line of the measurements at 80, 130, ..., 480 and 680, 880, 1080, 1280, 1480, the other 15 blind."
+rules = "Fixed 2026-12-31, 10:15, by the theory session before any run (theory/NEXT_EXPERIMENTS.md, X80): steps 481 to 1500, four runs together, errors from the runs; missed if beyond by more than two errors, open if the error is larger than the limit. 1: used less measured at the blind measurements at most 2 % of the capital cost of every kind. 2: variance of every kind's sum, F over R, 0.7 to 1.3; mean v^2 at most 1.15. 3: shares of the weeks in the income of every kind with 3 % of the capital cost within 0.05, share of the states in which a week is the dearest within 0.10, both beyond the distance between R's runs 1, 2 and 3, 4."
+inputs = "runs/H108/start1, start2, widths; runs/H115/start3, start4; for the comparison of bits runs/H116/E"
+analysis = "bash campaigns/H118/judge.sh"   # tried on made-up records: campaigns/H118/judge_test.jl
+estimates = "some 60 min on one H100 each (H116: 1.06 s a step and 64 side checks of 23 s), eight tasks."
+gaps = "Filled before any run, where X80 leaves them open: a measurement that enters the line acts from the next step on, its own step has the force of centre + line as every other; after step 480 the watch reports but does not halve M; errors from the four runs, of ratios and distances by leaving out one start."

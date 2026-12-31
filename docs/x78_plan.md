@@ -53,7 +53,7 @@ Which arrays these are (columns are steps; rows in brackets, n = 5 548 + 3 664, 
 
 **Transport:** through main memory of the one process, no device-to-device copies: a column has at most 9 212 numbers (74 KB), the ring's matrices 1.4 MB, a window's energies 370 MB once a set-up. About 10 meetings in an iteration, each estimated at 50 to 100 µs, against 30 to 60 ms for an iteration on the full grid. It needs nothing of the node (NVLink or not). Cards side by side at 40 nodes will be slower than one.
 
-**Not with a split year:** several years, the mixed year, `gains`, `trace`, `thin`, the choice of blocks and the volumetric passes of the search, chains not in the difference form.
+**Not with a split year:** several years, the mixed year, `gains`, `trace`, `fresh`, `thin`, the choice of blocks and the volumetric passes of the search, chains not in the difference form.
 
 **Stages:** (1) one linear solve, (2) ways to centres, (3) rounds, (4) capacity steps and the option `split=P` of `capacity_chain.jl`, each at 40 nodes hourly with P = 1, 2, 4; then the full grid (X78 b), script to be reviewed before it is sent.
 
