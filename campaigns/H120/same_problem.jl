@@ -1,4 +1,4 @@
-# Are two weather years the same problem but for the weather?   same_problem.jl A.jls B.jls    (problem files of barrier/scripts/extract_series.jl). Prints every field that differs, with the largest difference; fields of the weather are load and availability. For the capacities also apart: carrier, node, bounds, costs.
+# Are two weather years the same problem but for the weather?   same_problem.jl A.jls B.jls    (problem files of barrier/scripts/extract_series.jl). Prints every field that differs, with the largest difference; and fails (exit 1) if a field is among them that is not of the weather (load, availability and the constants made from them), the year or `config`, the line of text that names the data file.
 using Serialization
 a, b = deserialize.(ARGS[1:2]); d = String[]
 function cmp(x, y, at)
@@ -10,3 +10,6 @@ function cmp(x, y, at)
     else push!(d, "$at: values"); end
 end
 cmp(a, b, ""); println("differ: ", isempty(d) ? "nothing" : join(sort(unique(d)), " | "))
+let free = [".cren", ".dnet", ".config", ".free.gens[*].avail", ".free.load", ".free.year", ".free.config"], other = filter(z -> !(chopsuffix(z, ": values") in free), unique(d))
+    isempty(other) ? println("the same problem but for the weather") : (println("ANOTHER PROBLEM: ", join(other, " | ")); exit(1))
+end
