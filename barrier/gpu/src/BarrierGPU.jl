@@ -14,6 +14,7 @@
 #   walls.jl    the thickness of the wall at zero in the coordinate of the capacities
 #   shares.jl   rounds in a share of the capacity steps: the coin, the learned correction, the watch
 #   capacity.jl capacities that move at their own temperature: a step of them, the search and the rounds one after the other on one solver
+#   years.jl    a list of weather years in place of one: their mean force, in turns on one card or side by side on several
 # Other ways than the CPU's, same matrices: the energies of the coarse vectors from the forward half of the solves, tested by random vectors, and from full answers, as sums of squares, where the test fails or that is cheaper (there: the forces where the digits allow it); small blocks as rings with row sums (there: sparse factors); rings by
 # inverses of their blocks.
 module BarrierGPU
@@ -34,4 +35,5 @@ include("shares.jl")
 include("walls.jl")
 include("mixed.jl")
 include("capacity.jl")
+include("years.jl")
 end

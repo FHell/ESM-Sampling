@@ -36,11 +36,11 @@ end
 # ---- what the capacities move, on the card
 """
 q: `steps` of scripts/prepare_steps.jl. On the card: rows (row of a0, its constant series `base` (series, step)) and their capacities (p, cap, prof: a factor per step from `prof` (series, step)); the parts of the price sums: rows of the limits that count as one price (p, row), capacity, factor.
-On the CPU: which capacity a part belongs to, the levels' upper limits: capacity, place in `up`, constant, factor.
+On the CPU: which capacity a part belongs to, the levels' upper limits: capacity, place in `up`, constant, factor. to: where the first ones go, `in_main` for a year that rests (years.jl).
 """
-function moved_limits(P::Problem, q)
+function moved_limits(P::Problem, q; to=gpu)
     (; T, mx, ns) = P.dims; back = P.host.back; size(q.base, 2) == size(q.prof, 2) == T || error("moved limits: another year"); row(r, s) = s > 0 ? mx + ns + back[s] : r
-    parts = (; p=q.part_p, row=[row(r, s) for (r, s) in zip(q.part_row, q.part_store)], cap=q.part_cap, prof=q.part_prof); return gpu((; q.rows, q.row_base, q.base, q.prof, p=q.row_p, cap=q.row_cap, series=q.row_prof, parts)), (; cap=q.part_cap, up=[(; j, at=back[s], a00, h) for (j, s, a00, h) in q.up])
+    parts = (; p=q.part_p, row=[row(r, s) for (r, s) in zip(q.part_row, q.part_store)], cap=q.part_cap, prof=q.part_prof); return to((; q.rows, q.row_base, q.base, q.prof, p=q.row_p, cap=q.row_cap, series=q.row_prof, parts)), (; cap=q.part_cap, up=[(; j, at=back[s], a00, h) for (j, s, a00, h) in q.up])
 end
 "rows of a0 <- base + sum h c, the terms in the CPU's order and to its bits"
 function constants_kernel!(a0, H, c)
@@ -204,11 +204,11 @@ function force!(L::LongSteps, c; given=nothing, on=(_...) -> nothing, whole=true
     L.force = Moves.on_place(L.w, c, L.r .* (price .- L.host.beta .* L.host.K)); noise = ran && L.relax > 1 ? sqrt.(max.(s2 .- s .^ 2, 0.0) .* (L.relax / (L.relax - 1))) : fill(NaN, n)      # of one round
     L.info = (; theta=0.0, q.steps, drag=q.its, q.halved, its, ok, fix, s, noise, cut, hit, cost=L.mixed === nothing || ran ? total_cost(L) : (copyto!(L.mixed.M.R.x, L.mixed.M.C.x); total_cost(L.mixed.M)), mixed=L.mixed === nothing ? nothing : L.mixed.info, seconds=(t1, t2), q.gave, q.shortened, q.fell, q.ended, unfinished=count(!=(:none), why), left=ran ? L.relax - used : 0, windows=seen, again, capped, way, rounds=copy(S.time), share); return L.force
 end
-"One capacity step: half kick, half way, friction and noise, half way, centre and prices at the new capacities, half kick (`capacity_step!` of longstep.jl). noise = false: neither friction nor noise"
-function capacity_step!(L::LongSteps; noise=true, more...)
+"One capacity step: half kick, half way, friction and noise, half way, centre and prices at the new capacities, half kick (`capacity_step!` of longstep.jl). noise = false: neither friction nor noise; by: what makes the force, for several years `force!` of years.jl"
+function capacity_step!(L::LongSteps; noise=true, by=force!, more...)
     h = L.eps / 2; L.step += 1; lo, hi = Moves.place(L.w, L.lo), Moves.place(L.w, L.hi); L.v .+= h .* pull_back(L.W, L.force); y = Moves.place(L.w, L.kap); one_ = isempty(L.W.rho); go!() = one_ ? (y .+= h .* L.W.D .* L.v) : drift!(L.W, L.v, y, h, lo, hi); go!()
     noise && (o = exp(-L.gamma * L.eps); L.v .= o .* L.v .+ sqrt(1 - o^2) .* randn(CpuSums.keyed(L.seed, L.step, 1 << 25, 1), length(y)))
-    go!(); one_ && Moves.reflect!(y, L.v, lo, hi); force!(L, clamp.(Moves.capacity(L.w, y), L.lo, L.hi); more...); L.v .+= h .* pull_back(L.W, L.force); return L
+    go!(); one_ && Moves.reflect!(y, L.v, lo, hi); by(L, clamp.(Moves.capacity(L.w, y), L.lo, L.hi); more...); L.v .+= h .* pull_back(L.W, L.force); return L
 end
 const BESIDE = 2^31                                        # numbers of rounds beyond those of any step: side checks, trials
 """

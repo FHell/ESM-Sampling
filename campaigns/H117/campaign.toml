@@ -1,0 +1,14 @@
+# Campaign H117 (docs/campaigns.md, row H117; docs/system/hpc.md)
+id = "H117"
+commit = ""   # to be set when the code is pinned: a commit of the branch `years` or of main after its merge
+created = "2026-12-31"
+code = "/p/projects/coen/esm/campaigns/H117/code"
+runs = "/p/tmp/hellmann/esm/runs/H117"
+archive = "/p/projects/coen/esm/archive/H117"
+reactant = "cpu"   # Reactant variant of the code worktree (hpc.md §3)
+question = "Does the capacity chain with several weather years leave the law of the capacities alone where the years are copies of one? (X77 (c), (d))"
+design = "Arm E of H116 (40 nodes hourly, four starts and seeds, rounds in every 50th step, 9 + 20 of them, after the first 30 steps) with two copies of the year in turns on one card: random numbers of their own, the second one's rounds 25 steps after the first one's; 1 500 steps; reference: H115's, rounds in every step of one year."
+rules = "Fixed 2026-12-31, 08:50, by the theory session before any run (theory/NEXT_EXPERIMENTS.md, X77): point 1 of X71 against H115's reference (the sum of every kind within 0.10 spreads), side checks at most 0.25. A report: squared velocity along the sums against one year (H116's arm E, same starts and seeds), where theory/38 par. 38.2 expects half the heat of the held scatter."
+inputs = "runs/H108/start1, start2, widths; runs/H115/start3, start4, ref; for the report runs/H116/E"
+analysis = "bash campaigns/H117/judge.sh"
+estimates = "some 90 min on one H100 each, from 27 steps of X77: 1.4 s a step without rounds, 7 s more where one of the years has rounds, 65 side checks of both years at some 40 s."
