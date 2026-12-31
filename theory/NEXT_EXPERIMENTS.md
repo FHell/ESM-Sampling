@@ -2485,3 +2485,21 @@ The rounds in between were not run, so the saving over the step is an *estimate*
 - **Pitfalls of the recorded states:** stores have another order in the state than in the model file (`load_case` in `scripts/check_pairs.py`); battery capacities are fitted in `check_needed.py`; discharge beyond a hydro store's rating is spill; a "binding" line of a solver's solution is not always one with a price.
 - τ estimators: `device/scripts/lagtau.jl` (pooled lags) and `barrier/scripts/batch_tau.jl` (batch means); use both.
 - Results go below the predictions here or, for campaigns, into the ledger with a link from here.
+
+### X81. Really different weather years
+*31 December 2026, 15:02. A plan. **Not to be run before H112 has passed** (CLAUDE.md, "Fixed weather first"; the user, 31 December, opened weather again for theory, small checks and code). Theory: [38](38_pieces.md) §38.1, §38.4d, §38.6.*
+
+**Question.** Does the capacity chain with years of its own per piece (X77) work when the years differ, that is when some of them are scarce and others are not?
+
+**Runs.** The years 2007, 2010, 2013, 2011, exponent $r/4$ each, equal weights. *Where:* the data of 22 years exist for the 256-node network (`model256.h5`), so 256 nodes daily first; at 40 nodes hourly the series of the present network cover 2013 only and would have to be made. Which one is less work is for the implementing session to say.
+- **R:** every year measured every 50th step, the years shifted against each other; two far-apart starts with two seeds each, 1 500 steps.
+- **L:** the learned line alone, one line per year, a measurement in every 100th step, only the later half counts (X80); used less measured, before a measurement enters, is its check.
+
+**Limits:** those of X80 for L against R, prices and weeks also for every year by itself; the two starts of R agree as in H112's rule 3.2.
+
+| | prediction | how sure |
+|---|---|---|
+| 1 | 2007 and 2010 together carry at least 80 % of the income of gas, 2011 at most 5 % | 70 % |
+| 2 | the mean gas capacity is above that of 2013 alone | 85 % |
+| 3 | R mixes as with one year: correlation times of the sums at most 1.5 times | 75 % |
+| 4 | L's prices within 2 % of the capital cost, the mean over the years, for every kind | 70 % |

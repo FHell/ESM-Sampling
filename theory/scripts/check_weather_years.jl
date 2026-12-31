@@ -1,0 +1,9 @@
+# Which weather years are really different? Without sampling: demand less wind and solar over the whole region (no grid, no storage), with the mean capacities of a run; for every year the largest mean over windows of 1 to 30 days, and the week in which the window begins (theory/38 §38.6).
+#   julia --project=. -t 1 theory/scripts/check_weather_years.jl MODEL.h5 RECORD.jls FROM      (mean over the steps after FROM; the same nodes in both)
+using HDF5, Serialization, Statistics, Printf
+q=deserialize(ARGS[2]); from=parse(Int,ARGS[3]); k=vec(mean(q.kap[:,from+1:size(q.kap,2)];dims=2)); println("a capacity: ",propertynames(q.caps[1])," ",q.caps[1]); bus(c)=hasproperty(c,:node) ? c.node : c.bus
+h5open(ARGS[1]) do h; years=read(attributes(h)["years"]); D=dropdims(sum(read(h["weather/load/data"]);dims=1);dims=1)./1e3; W=zeros(size(D)); E=Dict{String,Any}()
+  for c in ("onwind","solar","offwind"); n=Int.(read(h["weather/$c/nodes"])); K=zeros(maximum(n)+1); for (i,x) in enumerate(q.caps); x.carrier==c && (b=Int(bus(x)); b<=length(K) && (K[b]+=k[i])); end; a=read(h["weather/$c/data"]); w=K[n.+1]./1e3; P=dropdims(sum(w.*a;dims=1);dims=1); E[c]=vec(mean(P;dims=1))./sum(w); W.+=P; @printf("%s: %.0f GW placed of %.0f\n",c,sum(w),sum(k[[x.carrier==c for x in q.caps]])/1e3); end
+  R=D.-W; L=[1,3,7,14,30]; @printf("mean demand %.0f GW\n year  demand onshore solar | largest mean of demand less wind and solar, GW, over %s days, and the week | mean of the year\n",mean(D),join(L,", ")); M=zeros(length(years),length(L)); A=zeros(Int,length(years),length(L))
+  for y in eachindex(years); s=[0;cumsum(R[:,y])]; for (j,l) in enumerate(L); v=[(s[t+24l]-s[t])/24l for t in 1:24:8761-24l]; M[y,j]=maximum(v); A[y,j]=(argmax(v)-1)÷7+1; end; end
+  for y in sortperm(M[:,3];rev=true); @printf(" %d  %4.0f %.3f %.3f | %s | %.0f\n",years[y],mean(D[:,y]),E["onwind"][y],E["solar"][y],join([@sprintf("%3.0f (%2d)",M[y,j],A[y,j]) for j in eachindex(L)],"  "),mean(R[:,y])); end; end
