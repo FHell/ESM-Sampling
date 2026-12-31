@@ -453,7 +453,7 @@ $$\mathbb E\,\partial_\kappa\log Z=\sum_w\mathbb E_{\alpha\sim A_{w-1}}\,\mathbb
 ## 38.14 The weather model as built: whole years from weeks, with events at the energy model's prices
 *31 December 2026, 22:54. The model of §38.10 and §38.11 A for whole years at 40 nodes, hourly. Written and checked against the real weeks; no dispatch of a synthetic year yet. Not refereed.*
 
-**The model** (`scripts/weather_model.jl`; fit 20 s, `fit_weather.jl`). A week is demand, onshore, offshore and sun at all nodes and hours, 23 016 numbers in GW at the law's mean capacities, weeks aligned by weekday, less their season (three harmonics). Coordinates $z$: first six price patterns of recorded dispatches, then principal components, 30 in all, together 0.68 of the variance. $z_w=\varphi\,z_{w-1}+e_w$, $e_w$ from a mixture of three Gaussians with shares by season. The rest comes from a real week of the season that is near in $z$. The irregularity of demand (own less modelled 2013) comes from a week of 2013 at most three weeks away, *anew for every week, so years no longer share one.* What the cut at zero wind does to the distribution is corrected per node and season.
+**The model** (`scripts/weather_model.jl`; fit 20 s, `fit_weather.jl`). A week is demand, onshore, offshore and sun at all nodes and hours, 23 016 numbers in GW at the law's mean capacities, weeks aligned by weekday, less their season (three harmonics). Coordinates $z$: first six price patterns of recorded dispatches, then principal components, 30 in all, together 0.68 of the variance. $z_w=\varphi\,z_{w-1}+e_w$, $e_w$ from a mixture of three Gaussians with shares by season. The rest comes from a real week of the season that is near in $z$. The irregularity of demand (own less modelled 2013) comes from a week of 2013 at most three weeks away, *anew for every week, so years no longer share one.* Wind is not cut at its limits but mapped, per node and season, to the distribution of the real hours, then the region's total likewise; the sun by a factor.
 - Number of parts by left-out years (22 years of NASA POWER): log-likelihood per week for 1, 2, 3, 4, 6 parts −38.5, −37.5, −37.5, −37.7, −38.1.
 - Weeks remember little of the week before, beyond the season: correlations of −0.2 to 0.3.
 
@@ -463,13 +463,13 @@ $$\mathbb E\,\partial_\kappa\log Z=\sum_w\mathbb E_{\alpha\sim A_{w-1}}\,\mathbb
 
 | cost of a winter week at the prices of the dearest recorded week of 2013, bn EUR | real, 22 years | model, 100 years (two seeds) |
 |---|---|---|
-| median; 95 %; 99 % | 7.4; 11.6; 12.4 | 7.0; 11.3 to 11.5; 12.8 to 12.9 |
-| dearest week of a year, mean and spread | 11.8 ± 0.6 | 11.5 to 11.7 ± 1.1 to 1.2 |
-| dearest of 22 years | 12.8 | 13.5 to 14.2 |
-| demand less wind and sun, winter hours, 99 and 99.9 %, GW | 205, 221 | 204 to 205, 225 to 226 |
-| onshore, mean over the year, GW | 57 | 57 |
+| median; 95 %; 99 % | 7.4; 11.6; 12.4 | 7.2; 11.6 to 11.7; 12.9 to 13.1 |
+| dearest week of a year, mean and spread | 11.8 ± 0.6 | 11.7 to 11.9 ± 1.0 to 1.2 |
+| dearest of 22 years | 12.8 | 13.6 to 14.3 |
+| demand less wind and sun, winter hours, 99 and 99.9 %, GW | 205, 221 | 206 to 207, 226 to 227 |
+| onshore, mean over the year, GW | 57 | 56 to 57 |
 
-- *Faults:* the worst weeks are 6 to 11 % too dear and vary twice as much from year to year as the real ones: real lulls end at zero wind everywhere, the Gaussian does not know that. Small steps at the ends of the weeks. An event of more than two weeks comes out only by chance.
+- *Faults:* the worst weeks are 7 to 12 % too dear and vary twice as much from year to year as the real ones, and the highest hours of demand less wind and sun are some 5 GW too high. §38.12 shows what a few GW do, *so the model probably pays gas too much; prediction 15, made before, allows a factor 1.5 and may fail for this reason.* Small steps at the ends of the weeks. An event of more than two weeks comes out only by chance.
 - These scores say how well weeks are drawn, not how dear a year is. That is for the dispatch.
 
 **What events buy** (`check_weather_model.jl`; a payment that begins at a score reached in one year of ten; 100 lists of 30 years each; mean weight 1.00 ± 0.01 in all). Error of the mean payment from one list:
