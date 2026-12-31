@@ -41,7 +41,7 @@ function on_card(x, name="", found=Pair{String,CuArray}[], seen=Set{UInt}())
     elseif x isa AbstractArray || x isa Tuple; x isa AbstractArray && isbitstype(eltype(x)) || foreach(((i, v),) -> on_card(v, "$name[$i]", found, seen), enumerate(x))
     elseif x isa NamedTuple || parentmodule(typeof(x)) === @__MODULE__; for k in (x isa NamedTuple ? keys(x) : fieldnames(typeof(x))); isdefined(x, k) && on_card(getfield(x, k), "$name.$k", found, seen); end; end; return found
 end
-"By name (`on_card`): the arrays that are the same for all years and made once: the tables of the problem, those of the scores, the order of the elimination and the addresses in the chains of the solver. All others are the year's (`yearly`, its centre) or work that every step makes anew before it reads it"
+"By name (`on_card`): the arrays that are the same for all years and made once: the tables of the problem, those of the scores, the order of the elimination and the addresses in the chains of the solver, the parts of the price sums by kind and week (`parts_by_kind`). All others are the year's (`yearly`, its centre) or work that every step makes anew before it reads it"
 common(name) = occursin(r"\.P[cr]?\.[SMNECG]\b|\.F\.tabw?\b|\.(gone|keep|lists|jobs)\b", name)
 "overwrites all arrays on the card that are not common: a year whose turn it is then must bring everything with it"
 function trash!(L::LongSteps); for (name, a) in on_card(L); common(name) || fill!(a, eltype(a) <: AbstractFloat ? NaN : eltype(a) === Bool ? true : -7); end; return; end
@@ -104,9 +104,9 @@ The numbers of the last step for all years together, in the form of `info`; one 
 function together(Z::Years)
     I = [y.info for y in Z.years]; Y = length(I); Y == 1 && return I[1]; mean_(k) = sum(getfield(i, k) for i in I) ./ Y; sum_(k) = sum(getfield(i, k) for i in I); j = something(findfirst(i -> !isempty(i.its), I), 1); fell = [i.fell for i in I if i.fell !== nothing]
     return (; I[1]..., s=mean_(:s), cut=mean_(:cut), cost=mean_(:cost), noise=sqrt.(sum(i.noise .^ 2 for i in I)) ./ Y, hit=sum_(:hit), steps=sum_(:steps), drag=sum_(:drag), halved=sum_(:halved), I[j].its, I[j].ok, fix=maximum(i.fix for i in I), seconds=Tuple(sum(i.seconds[k] for i in I) for k in 1:2), gave=sum_(:gave), shortened=sum_(:shortened), fell=isempty(fell) ? nothing : fell[1],
-        ended=all(i.ended for i in I), unfinished=sum_(:unfinished), left=sum_(:left), windows=reduce(vcat, [i.windows for i in I]), again=sum_(:again), capped=maximum(i.capped for i in I), way=mergewith(+, (i.way for i in I)...), rounds=mergewith(+, (i.rounds for i in I)...), share=nothing)
+        ended=all(i.ended for i in I), unfinished=sum_(:unfinished), left=sum_(:left), windows=reduce(vcat, [i.windows for i in I]), again=sum_(:again), capped=maximum(i.capped for i in I), way=mergewith(+, (i.way for i in I)...), rounds=mergewith(+, (i.rounds for i in I)...), share=nothing, income=nothing)
 end
-"the side checks of the last step for all years together: the shift of the mean force, its error from those of the years; ran: whether any year had rounds"
+"the side checks of the last step for all years together: the shift of the mean force, its error from those of the years; ran: whether any year had rounds. The income by week stands in the years' own: week by week they have nothing in common"
 function together_checked(Z::Years); C = [y.side for y in Z.years]; Y = length(C); Y == 1 && return C[1]; return (; b=sum(c.b for c in C) ./ Y, se=sqrt.(sum(c.se .^ 2 for c in C)) ./ Y, ok=sum(c.ok for c in C), (haskey(C[1], :ran) ? (; ran=any(c.ran for c in C), base=sum(c.base for c in C) ./ Y) : (;))...); end
 "What the chain needs to go on bit by bit, in two parts: `state` of the lead, and per year centre, rounds done, open (one year: none). With several years its centre is that of the first, cx and cu (for the reader alone) too, not the dispatch of the rounds"
 function state(Z::Years)
