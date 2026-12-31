@@ -1,0 +1,65 @@
+# A simple model of weather years as chains of weeks (theory/38 §38.10, §38.11 A; NEXT_EXPERIMENTS X82 g1): fit, draw plain years and years with an expensive event, exact weights. Included by fit_weather.jl and draw_weather.jl.
+# A week: demand, onshore, offshore, solar at all nodes and 168 hours, in GW at the law's mean capacities; less its season (three harmonics) it is U z + rest. U: first the price patterns of the energy model, then principal components of what is left.
+# z = phi .* z_before + e, e ~ sum_k pi_k(week of the year) N(mu_k, S_k), the part k drawn anew every week. The rest comes from a real week of the same season, near in z. Demand's irregularity (the network's own 2013 less the modelled 2013) comes from a week of 2013 at most three weeks away.
+using HDF5, Serialization, Statistics, LinearAlgebra, Random, Printf, Dates
+const VARS=("load","onwind","offwind","solar"); const NW=52; const H=168
+harm(w)=reduce(hcat,[[ones(length(w))];[f.(2pi*m*w/NW) for m in 1:3 for f in (sin,cos)]])
+"first hour of week w of year y in the files (365 days a year, no 29 February), the weekday that of 2013's week w; y counted from 1 of the years ys"
+function first_hour(ys,y,w); doy=7(w-1); d=Date(2013,1,1)+Day(doy); e=Date(ys[y],month(d),day(d)); s=mod(dayofweek(d)-dayofweek(e)+3,7)-3; k=(y-1)*365+doy+s; k<0 && (k+=7); k+7>365length(ys) && (k-=7); 24k+1; end
+"the weeks of a file in GW: components x weeks (year by year); w: GW per unit of every component"
+function read_weeks(file,caps,cbar)
+  h5open(file) do h; ys=Int.(read(attributes(h)["years"])); W=NW*length(ys); X=Matrix{Float32}[]; scale=Float32[]; names=Tuple{String,Int}[]
+    for v in VARS; a=read(h["weather/$v/data"]); nd=Int.(read(h["weather/$v/nodes"])).+1; n=length(nd); a=reshape(a,n,:); g=v=="load" ? fill(1f-3,n) : Float32[sum(cbar[i] for i in eachindex(caps) if String(caps[i].carrier)==v && caps[i].node==m;init=0.0)/1e3 for m in nd]
+      Z=Matrix{Float32}(undef,n*H,W); for y in eachindex(ys), w in 1:NW; o=first_hour(ys,y,w); Z[:,(y-1)*NW+w]=vec(@view(a[:,o:o+H-1]).*g); end; push!(X,Z); append!(scale,repeat(g,H)); append!(names,repeat([(v,m) for m in nd],H)); end
+    (; X=reduce(vcat,X), ys, scale, names); end; end
+"price patterns: for the dearest weeks of recorded dispatches (prices hours x nodes x records) what a week costs at their prices, one row of factors per component"
+function patterns(price,names,most)
+  T,N,R=size(price); c=[(sum(@view price[H*(w-1)+1:H*w,:,r]),w,r) for w in 1:NW, r in 1:R]; pick=Tuple{Int,Int}[]; for (_,w,r) in sort(vec(c);rev=true); length(pick)<most && count(==(w),first.(pick))<2 && push!(pick,(w,r)); end
+  G=zeros(length(names),length(pick)); hour=Dict{String,Int}(); cnt=Dict{Tuple{String,Int},Int}()
+  for (i,nm) in enumerate(names); t=cnt[nm]=get(cnt,nm,0)+1; for (j,(w,r)) in enumerate(pick); G[i,j]=(nm[1]=="load" ? 1 : -1)*price[H*(w-1)+t,nm[2],r]; end; end; G,pick; end
+gauss(z,L,mu)=(x=L\(z.-mu); -0.5*sum(abs2,x)-sum(log,diag(L))-0.5length(z)*log(2pi))
+"mixture with shares by season; shrink: how far the covariances go to the diagonal"
+function fit_parts(E,woy,K;shrink=0.2,iters=60,width=4.0,rng=MersenneTwister(1))
+  d,W=size(E); near=[exp(-0.5*(min(mod(a-b,NW),mod(b-a,NW))/width)^2) for a in 1:NW, b in 1:NW]; q=zeros(K,W); for i in 1:W; q[mod1(1+floor(Int,mod(woy[i]+NW/2K,NW)/(NW/K)),K),i]=1; end; q=0.8q.+0.2rand(rng,K,W); q./=sum(q;dims=1); mu=zeros(d,K); L=[LowerTriangular(zeros(d,d)) for _ in 1:K]; pi_=zeros(K,NW); ll=0.0
+  for _ in 1:iters
+    for k in 1:K; n=sum(q[k,:]); mu[:,k]=E*q[k,:]/n; A=(E.-mu[:,k]).*sqrt.(q[k,:])'; S=A*A'/n; S=(1-shrink)*S+shrink*Diagonal(diag(S)); L[k]=cholesky(Symmetric(S)).L; end
+    by=zeros(K,NW); for i in 1:W; by[:,woy[i]].+=q[:,i]; end; pi_=by*near; pi_./=sum(pi_;dims=1); ll=0.0
+    lg=zeros(K,W); for k in 1:K; X=L[k]\(E.-mu[:,k]); lg[k,:]=-0.5*vec(sum(abs2,X;dims=1)).-sum(log,diag(L[k])).-0.5d*log(2pi); end
+    for i in 1:W; v=lg[:,i].+log.(pi_[:,woy[i]]); m=maximum(v); p=exp.(v.-m); ll+=m+log(sum(p)); q[:,i]=p./sum(p); end; end
+  (; mu,L,pi_,q,ll=ll/W); end
+loglik(f,E,woy)=mean(begin v=[gauss(E[:,i],f.L[k],f.mu[:,k])+log(f.pi_[k,woy[i]]) for k in axes(f.mu,2)]; m=maximum(v); m+log(sum(exp.(v.-m))) end for i in axes(E,2))
+# ---- drawing. A year starts from z = 0, AHEAD weeks before its first; so z_w = sum_i phi^i .* e_{w-i}. The score of pattern j in week w: s_jw(z) = base[j,:].h(w) + S[j,:].z_w.
+# Years with an event: density proportional to F(year) = sum_{j,w,l} exp(lambda_l s_jw) / N_l, N_l = E sum_{jw} exp(lambda_l s_jw), in closed form (`event_table`); drawn exactly: l, then (j,w), then every e with its parts and means shifted.
+const AHEAD=6; wk(w)=mod1(w,NW)
+lsum(v)=(m=maximum(v); m+log(sum(exp.(v.-m))))
+"log E exp(t.e) of the week w's e, and the log shares of its parts under that tilt"
+tilt(f,w,t)=(v=[log(f.pi_[k,wk(w)])+dot(t,@view f.mu[:,k])+0.5sum(abs2,f.L[k]'*t) for k in axes(f.mu,2)]; m=lsum(v); (m,v.-m))
+score_base(f)=f.base*harm(1:NW)'                                                                                # patterns x weeks
+event_table(f,lam)=[lam*score_base(f)[j,w]+sum(tilt(f,w-i,lam.*f.S[j,:].*f.phi.^i)[1] for i in 0:w-1+AHEAD) for j in axes(f.S,1), w in 1:NW]
+pickof(rng,lp)=(u=rand(rng); c=0.0; for i in eachindex(lp); c+=exp(lp[i]); u<=c && return i; end; lastindex(lp))
+"z of one year (components x weeks); event: nothing or (j, w, lambda)"
+function draw_z(rng,f,event=nothing)
+  d=length(f.phi); z=zeros(d); Z=zeros(d,NW); for w in 1-AHEAD:NW
+    t=event===nothing || w>event[2] ? nothing : event[3].*f.S[event[1],:].*f.phi.^(event[2]-w); k=pickof(rng,t===nothing ? log.(f.pi_[:,wk(w)]) : tilt(f,w,t)[2]); L=f.L[k]; e=f.mu[:,k].+L*randn(rng,d); t===nothing || (e.+=L*(L'*t)); z=f.phi.*z.+e; w>0 && (Z[:,w]=z); end; Z; end
+scores(f,Z)=score_base(f).+f.S*Z
+"years: n of them, a share a0 plain, the others with one event each, the strengths lams alike; the weights are exact and at most 1/a0"
+function draw_years(rng,f,n,a0,lams)
+  tab=[event_table(f,l) for l in lams]; N=[lsum(vec(t)) for t in tab]; Z=Matrix{Float64}[]; ev=Any[]; W=zeros(n); for i in 1:n
+    e=i<=round(Int,a0*n) ? nothing : (l=mod1(i,length(lams)); c=CartesianIndices(tab[l])[pickof(rng,vec(tab[l]).-N[l])]; (c[1],c[2],lams[l])); z=draw_z(rng,f,e); s=scores(f,z); a=round(Int,a0*n)/n; cnt=[count(m->m>round(Int,a0*n) && mod1(m,length(lams))==l,1:n)/n for l in eachindex(lams)]
+    W[i]=1/(a+sum(cnt[l]*exp(lsum(vec(lams[l].*s))-N[l]) for l in eachindex(lams))); push!(Z,z); push!(ev,e); end; Z,ev,W; end
+"the weather of a year from its z, in the units of the files: components x weeks; the weeks whose rest was taken"
+function weather_of(rng,f,Z,lo,hi,map=hasproperty(f,:map) ? f.map : nothing)
+  X=Matrix{Float32}(undef,length(f.scale),NW); src=zeros(Int,NW); for w in 1:NW; c=[i for i in eachindex(f.woy) if min(mod(f.woy[i]-w,NW),mod(w-f.woy[i],NW))<=3]; v=[-sum(abs2,Z[1:10,w].-f.z[1:10,i]) for i in c]; r=c[pickof(rng,v.-lsum(v))]; src[w]=r
+    x=f.C*Float32.(vec(harm([w])))+f.U*Float32.(Z[:,w].*f.sd)+@view(f.rest[:,r]); X[:,w]=clamp.(ifelse.(f.scale.>0,x./f.scale,0f0),lo[:,w],hi[:,w]); map===nothing || correct!(@view(X[:,w]),map,w); end; X,src; end
+"the limits of the weather, by component and week: renewables 0 and the most the season has seen within three weeks (wind at most 1), demand none"
+function limits_of(f)
+  hi=zeros(Float32,length(f.scale),NW); for w in 1:NW; I=findall(==(w),f.woy); X=(f.C*Float32.(vec(harm([w])))).+f.U*Float32.(f.z[:,I].*f.sd).+@view(f.rest[:,I]); hi[:,w]=maximum(X;dims=2); end; top=similar(hi); for w in 1:NW; top[:,w]=maximum(hi[:,wk.(w-3:w+3)];dims=2)./max.(f.scale,1f-12); end
+  for i in eachindex(f.scale); v=f.names[i][1]; v=="load" && (top[i,:].=Inf32); v in ("onwind","offwind") && (top[i,:].=1f0); f.scale[i]>0 || (top[i,:].=0f0); top[i,:].=ifelse.(top[i,:].<1f-4,0f0,top[i,:]); end; zeros(Float32,size(hi)),top; end
+# ---- correction of what the cut at the limits does: per node and season (13 of four weeks) the wind's distribution over the hours becomes that of the real weeks (101 quantiles, linear between them), the sun's mean at every hour of the week, by a factor.
+seas(w)=min(13,1+(w-1)÷4); near_weeks(s)=wk.(4s-5:4s+2); const QS=range(0,1;length=101)
+function correct!(x,m,w); s=seas(w); for (g,I) in enumerate(m.wind); a=@view m.from[:,g,s]; b=@view m.to[:,g,s]; for i in I; v=x[i]; k=clamp(searchsortedlast(a,v),1,100); d=a[k+1]-a[k]; x[i]=d>0 ? b[k]+(b[k+1]-b[k])*(v-a[k])/d : (b[k]+b[k+1])/2; end; end; for (n,i) in enumerate(m.sun); x[i]=min(x[i]*m.fac[n,s],1f0); end; x; end
+"the correction from `years` plain years of the model against the real weeks"
+function calibrate(f,lo,hi;years=40,rng=MersenneTwister(99))
+  n=length(f.scale); wind=[findall(==(v),f.names) for v in unique(f.names) if v[1] in ("onwind","offwind")]; sun=findall(v->v[1]=="solar",f.names); W=length(f.woy); R=Matrix{Float32}(undef,n,W); h=Float32.(harm(f.woy)'); R=(f.C*h.+f.U*Float32.(f.z.*f.sd).+f.rest)./max.(f.scale,1f-12); R[f.scale.<=0,:].=0; M=reduce(hcat,[weather_of(rng,f,draw_z(rng,f),lo,hi,nothing)[1] for _ in 1:years]); mw=repeat(1:NW,years)
+  from=zeros(Float32,101,length(wind),13); to=similar(from); fac=ones(Float32,length(sun),13); for s in 1:13; A=findall(in(near_weeks(s)),mw); B=findall(in(near_weeks(s)),f.woy); for (g,I) in enumerate(wind); from[:,g,s]=quantile(vec(M[I,A]),QS); to[:,g,s]=quantile(vec(R[I,B]),QS); end; a=vec(mean(M[sun,A];dims=2)); b=vec(mean(R[sun,B];dims=2)); fac[:,s]=ifelse.(a.>1f-5,b./max.(a,1f-5),1f0); end
+  (; wind,sun,from,to,fac); end
