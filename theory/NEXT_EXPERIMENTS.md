@@ -2521,3 +2521,12 @@ The rounds in between were not run, so the saving over the step is an *estimate*
 | 5 | (d): holds the limits | 60 % |
 
 **Preparation, 15:53** (implementing session). `model40_power.h5`: 22 years for the present 40-node network; the four years of X81 have the same capacities, limits, order of limits and costs. ERA5 works at 40 nodes too (four years; correlation with POWER in 2013: onshore 0.95, offshore 0.88, solar 0.995); 85 years need about 55 GB, proposed for `/p/tmp`, waiting for the user. *Screening, fixed before any number:* pass 1 at the mean of H118's four R runs after step 480, all 22 years, with 2013 from both sources. If then the mean over the years of a kind's income is above 1.3 times its capital cost, all capacities of that kind get one factor, so that it comes to its capital cost within 10 %, and all years are computed again: pass 2. The ranking and predictions 1 and 2 are read from the last pass; both are reported. *Predicted:* pass 2 is needed, because of gas (70 %).
+
+**Synthetic years, 16:03** (theory: [38 §38.8](38_pieces.md)). Part (e), after (b), no chain: draw 1 000 years from the weather model at 40 nodes, score them by the income of the centre at the capacities of (b), keep 30 with weights. Nothing to build before (b) is judged.
+*First a check here, minutes, no dispatch:* does the weather model make scarce weeks like the real ones? Fitted to the 22 years at 40 nodes, daily steps, levels (10, 24 h) and (40, 24 h), four regimes; 440 synthetic years = 20 lists of 22. Largest mean over 7 and 30 days of demand less wind and solar over the region, with the mean capacities of H118 (as in 38 §38.6).
+
+| | prediction, before any number | how sure |
+|---|---|---|
+| A | the median over the years of the worst 7 days: model and history within 7 GW | 60 % |
+| B | the worst 7 days in 22 years: the real one is above the median of the 20 synthetic lists | 70 % |
+| C | the same for 30 days, and with a larger gap than for 7 | 65 % |
