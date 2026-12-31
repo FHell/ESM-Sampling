@@ -2503,3 +2503,20 @@ The rounds in between were not run, so the saving over the step is an *estimate*
 | 2 | the mean gas capacity is above that of 2013 alone | 85 % |
 | 3 | R mixes as with one year: correlation times of the sums at most 1.5 times | 75 % |
 | 4 | L's prices within 2 % of the capital cost, the mean over the years, for every kind | 70 % |
+
+### X82. All real years, and which events pay for the capacities
+*31 December 2026, 15:50. A plan, asked for by the user ("Start preparing this"). Theory: [38 §38.7](38_pieces.md), [32 §32.4](32_weather_cost.md). Preparation (a), (b) now; **(c), (d) not before H112 has passed**, and after X81.*
+
+- **(a) Data.** 40 nodes hourly, all 22 years from NASA POWER, each a problem with the same rows. Then, if the user agrees to the space, ERA5 1940 to 2025, extracts on `/p/tmp`.
+- **(b) Screening, no chain.** Capacities fixed at the mean of the 40-node runs; the centre of every year; income by kind and week. Gives a first law of the driving events, and the first shares $p_y$. *Caution:* these capacities are made for one year. In harsher ones the prices will be exaggerated, so this ranks and does not measure.
+- **(c) All years in every step,** 1 500 steps, two far-apart starts, records: income by kind, week and year; the value of every year's centre problem. Results: mean capacities; who pays (years, weeks, kinds); $J_y$ and the error bar for the choice of years.
+- **(d) Drawn years** (Lemma 139), on average 5 of 22, against (c), with the limits of X80 and the shares of the *years* in the income of every kind within 0.05.
+
+| | prediction, before any data | how sure |
+|---|---|---|
+| 1 | (b): the five highest of the 22 years have at least 60 % of the income of gas | 75 % |
+| 2 | (b): rank correlation of a year's gas income with its worst 7 days (38 §38.6) at least 0.7 | 65 % |
+| 3 | (c): the income of gas is less concentrated than in (b), as the capacities adapt to the harsh years | 85 % |
+| 4 | (c): the error bar for the choice of years exceeds the spread of the ensemble for gas, not for solar | 60 % |
+| 5 | (d): holds the limits | 60 % |
+
