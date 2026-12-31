@@ -1,0 +1,16 @@
+# The learned line alone (X80): how often a measurement has to enter it, and how long an old one should stay (theory/34 §34.16). Learned from the measurements 50 steps apart up to step TEST, then renewed; judged on every later measurement before it enters.
+#   julia --project=. -t 2 theory/scripts/check_line_memory.jl TEST RECORD.jls ...
+# used less measured, gas in % of the capital cost: mean per run, then root mean square; scatter; the same root mean square for the other kinds; single capacities in widths. "held": the sum of a kind held by the mean income of the same measurements
+using Serialization, Statistics, LinearAlgebra, Printf
+include(joinpath(@__DIR__, "..", "..", "barrier", "gpu", "src", "shares.jl")); test = parse(Int, ARGS[1]); kinds = ["gas", "battery", "H2", "solar", "onwind", "offwind"]; R = Dict{Any,Any}(); names_ = String[]
+for f in ARGS[2:end]; q = deserialize(f); g = q.gpu.share; st = g.state; D = q.widths[end][2]; w = q.law.w; W = haskey(q.law, :wall) ? q.law.wall : w; o = q.gpu.first_ + 1; car = [c.carrier for c in q.caps]; nk = length(D); r = q.set.r .* ones(nk)
+    x(k) = W .* (k ./ W .+ log.(-expm1.(-k ./ W))) ./ D; gg(k) = -expm1.(-k ./ W); Q = holding(20, st.always, st.from, nk; slope=st.slope, w=st.w); J = findall(g.ran); Z = zeros(nk, 0); Y = zeros(nk, 0); U = zeros(nk, 0)
+    for j in J; k = q.kap[:, j+o]; z = abscissa(Q, k, x(k)); u = D .* r .* gg(k); y = expected(Q, z) .+ u .* g.res[:, j]; learn!(Q, j, z, y, u .* g.res[:, j]); Z = hcat(Z, z); Y = hcat(Y, y); U = hcat(U, u); end
+    K = q.kap[:, J.+o]; C = K .* Y ./ U; apart = [j for j in 2:length(J) if j == length(J) || J[j+1] - J[j] >= 10]; late = [j for j in apart if J[j] > test]; before = [j for j in apart if J[j] <= test]; gap = J[late[2]] - J[late[1]]
+    for every in (1, 2, 4), (memory, keep) in (("all", n -> n), ("later half", n -> max(8, cld(n, 2))), ("last 8", n -> 8)), held in (false, true); T = copy(before); e = zeros(nk, length(late))
+        for (i, j) in enumerate(late); S = T[max(1, end - keep(length(T)) + 1):end]; mz = mean(Z[:, S]; dims=2); my = mean(Y[:, S]; dims=2); V = vec(mean(abs2, Z[:, S] .- mz; dims=2)); s = vec(mean((Z[:, S] .- mz) .* (Y[:, S] .- my); dims=2)) ./ max.(V .+ LITTLE .* (V .+ mean(V)), floatmin()); p = vec(my) .+ s .* (Z[:, j] .- vec(mz))
+            held && for c in kinds; I = findall(==(c), car); p[I] .+= U[I, j] .* (mean(sum(C[I, S]; dims=1)) - sum(K[I, j] .* p[I] ./ U[I, j])) / sum(K[I, j]); end
+            e[:, i] = p .- Y[:, j]; i % every == 0 && push!(T, j); end
+        M = reduce(hcat, [(k = K[:, j]; v = e[:, i] ./ ((D ./ w) .* gg(k)); [100sum(v[car .== c] .* k[car .== c]) / sum(k[car .== c]) for c in kinds]) for (i, j) in enumerate(late)])
+        key = @sprintf("every %3d steps, %-10s %s", every * gap, memory, held ? "held" : "line"); key in names_ || push!(names_, key); push!(get!(R, key, []), (vec(mean(M; dims=2)), vec(std(M; dims=2)), mean(abs2, mean(e; dims=2)))); end; end
+for k in names_; A = R[k]; m = reduce(hcat, first.(A)); s = reduce(hcat, getindex.(A, 2)); rms(v) = sqrt(mean(abs2, v)); @printf("%s | gas %s | %.2f (%.1f) | %s | single %.3f\n", k, join([@sprintf("%+.1f", v) for v in m[1, :]], " "), rms(m[1, :]), mean(s[1, :]), join([@sprintf("%s %.2f", kinds[i], rms(m[i, :])) for i in 2:6], " "), sqrt(mean(getindex.(A, 3)))); end
