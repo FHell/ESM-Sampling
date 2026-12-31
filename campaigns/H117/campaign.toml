@@ -12,3 +12,4 @@ rules = "Fixed 2026-12-31, 08:50, by the theory session before any run (theory/N
 inputs = "runs/H108/start1, start2, widths; runs/H115/start3, start4, ref; for the report runs/H116/E"
 analysis = "bash campaigns/H117/judge.sh"
 estimates = "some 90 min on one H100 each, from 27 steps of X77: 1.4 s a step without rounds, 7 s more where one of the years has rounds, 65 side checks of both years at some 40 s."
+result = "2026-12-31, 11:45: passed. Every sum within 0.028 spreads of the reference (0.10), side checks of the mean force at most 0.07 and of a single year at most 0.08 (0.25): verdict.txt."

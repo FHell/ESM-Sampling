@@ -9,7 +9,7 @@ $Y$ years, $Z_y(\kappa)$ the integral over the dispatch of year $y$ at the inver
 $$\rho_Y(\kappa)\ \propto\ e^{-\beta_kK\kappa}\prod_{y=1}^YZ_y(\kappa)^{r/Y}.$$
 1. *It is the law asked for.* For $\beta_v\to\infty$ at fixed $\beta_k$ it becomes $\exp(-\beta_k[K\kappa+\frac1Y\sum_yQ_y(\kappa)])$: capacities near the optimum of capital cost plus **mean** dispatch cost over the years. That is what the second temperature is for.
 2. *The force is a mean.* $\partial_{\kappa_i}\log\rho_Y=-\beta_k\,[K_i-\frac1Y\sum_y\varrho_{iy}]$, $\varrho_{iy}$ the rent of $i$ in year $y$: today's price sum. A year gives one number per capacity and takes the new capacities, nothing else.
-3. *Equal years change nothing.* $Z_1=\dots=Z_Y$ gives today's law exactly. With the exponent $r/Y$ the slack that the many coordinates of a year give to a capacity does not grow with $Y$ either. This is the test in X77.
+3. *Equal years change nothing.* $Z_1=\dots=Z_Y$ gives today's law exactly. With the exponent $r/Y$ the slack that the many coordinates of a year give to a capacity does not grow with $Y$ either. This is the test in X77. *Passed on 31 December (H117):* two copies give the one-year law within 0.028 spreads for every kind.
 4. *Conditions:* the same capacities are feasible in every year (load can be shed, so they are); no limit runs over several years, such as one CO₂ budget for all of them; and every year closes its own storage balance. A level carried from year to year makes the years one long year with cuts (§38.3).
 
 ## 38.2 What $Y$ years cost

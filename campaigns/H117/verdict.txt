@@ -1,0 +1,147 @@
+== report (d): two copies of the year against one (H116, arm E)
+   onwind   squared velocity along the sum: two years 1.004, one 1.010, difference -0.007 +- 0.024 | held part wrong by, along the sum, widths: one year 0.068; each of two 0.066, 0.074, in the mean force 0.050
+   solar    squared velocity along the sum: two years 0.975, one 0.977, difference -0.002 +- 0.020 | held part wrong by, along the sum, widths: one year 0.155; each of two 0.157, 0.142, in the mean force 0.106
+   offwind  squared velocity along the sum: two years 1.032, one 1.014, difference +0.018 +- 0.018 | held part wrong by, along the sum, widths: one year 0.028; each of two 0.027, 0.029, in the mean force 0.020
+   gas      squared velocity along the sum: two years 1.161, one 1.175, difference -0.014 +- 0.007 | held part wrong by, along the sum, widths: one year 0.298; each of two 0.381, 0.314, in the mean force 0.247
+   battery  squared velocity along the sum: two years 1.041, one 1.043, difference -0.002 +- 0.018 | held part wrong by, along the sum, widths: one year 0.092; each of two 0.093, 0.092, in the mean force 0.065
+   H2       squared velocity along the sum: two years 1.009, one 1.019, difference -0.009 +- 0.007 | held part wrong by, along the sum, widths: one year 0.032; each of two 0.037, 0.033, in the mean force 0.025
+   all: squared velocity of the single capacities, difference -0.0005 +- 0.0018
+== arm Y1, seeds 30301 40402 50505 60606
+   onwind   1. sum less the reference, spreads: -0.008 +- 0.009 (+0.003 +0.012 -0.020 -0.027; fresh two -0.023) holds | 2. squared velocity along the sum 1.00 +- 0.06, reference 1.00, difference +0.008 +- 0.016 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.005, scatter 0.071 (rounds 0.071, mixed year 0.000)
+   solar    1. sum less the reference, spreads: -0.028 +- 0.009 (-0.052 -0.033 -0.013 -0.013; fresh two -0.013) holds | 2. squared velocity along the sum 0.97 +- 0.07, reference 0.99, difference -0.013 +- 0.019 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.015, scatter 0.174 (rounds 0.174, mixed year 0.000)
+   offwind  1. sum less the reference, spreads: +0.016 +- 0.009 (+0.030 -0.010 +0.027 +0.016; fresh two +0.022) holds | 2. squared velocity along the sum 1.03 +- 0.07, reference 1.00, difference +0.033 +- 0.023 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.001, scatter 0.029 (rounds 0.029, mixed year 0.000)
+   gas      1. sum less the reference, spreads: +0.000 +- 0.006 (-0.015 +0.014 +0.004 -0.002; fresh two +0.001) holds | 2. squared velocity along the sum 1.16 +- 0.11, reference 1.17, difference -0.010 +- 0.017 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean -0.038, scatter 0.381 (rounds 0.381, mixed year 0.000)
+   battery  1. sum less the reference, spreads: -0.007 +- 0.012 (-0.039 -0.012 +0.005 +0.016; fresh two +0.011) holds | 2. squared velocity along the sum 1.04 +- 0.09, reference 1.04, difference -0.003 +- 0.019 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean -0.047, scatter 0.116 (rounds 0.116, mixed year 0.000)
+   H2       1. sum less the reference, spreads: -0.007 +- 0.003 (+0.002 -0.008 -0.010 -0.010; fresh two -0.010) holds | 2. squared velocity along the sum 1.01 +- 0.08, reference 1.01, difference -0.004 +- 0.002 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.014, scatter 0.051 (rounds 0.051, mixed year 0.000)
+   point 1 holds | 2 sums hold, single capacities -0.0002 (at most +0.01) holds | 3 by its side checks below | 4 time 30.7, 1.01 of the reference (1.15) holds | 5 M at the end 50 50 50 50, capacities beyond 1/4: 0.00 % 0.00 % 0.00 % 0.00 % holds
+   seconds of a step without rounds 0.72, with rounds 7.84; ways that fell back 0 0 0 0
+== arm Y2, seeds 30301 40402 50505 60606
+   onwind   1. sum less the reference, spreads: -0.008 +- 0.009 (+0.003 +0.012 -0.020 -0.027; fresh two -0.023) holds | 2. squared velocity along the sum 1.00 +- 0.06, reference 1.00, difference +0.008 +- 0.016 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.005, scatter 0.074 (rounds 0.074, mixed year 0.000)
+   solar    1. sum less the reference, spreads: -0.028 +- 0.009 (-0.052 -0.033 -0.013 -0.013; fresh two -0.013) holds | 2. squared velocity along the sum 0.97 +- 0.07, reference 0.99, difference -0.013 +- 0.019 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.018, scatter 0.154 (rounds 0.154, mixed year 0.000)
+   offwind  1. sum less the reference, spreads: +0.016 +- 0.009 (+0.030 -0.010 +0.027 +0.016; fresh two +0.022) holds | 2. squared velocity along the sum 1.03 +- 0.07, reference 1.00, difference +0.033 +- 0.023 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.001, scatter 0.030 (rounds 0.030, mixed year 0.000)
+   gas      1. sum less the reference, spreads: +0.000 +- 0.006 (-0.015 +0.014 +0.004 -0.002; fresh two +0.001) holds | 2. squared velocity along the sum 1.16 +- 0.11, reference 1.17, difference -0.010 +- 0.017 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean -0.037, scatter 0.312 (rounds 0.312, mixed year 0.000)
+   battery  1. sum less the reference, spreads: -0.007 +- 0.012 (-0.039 -0.012 +0.005 +0.016; fresh two +0.011) holds | 2. squared velocity along the sum 1.04 +- 0.09, reference 1.04, difference -0.003 +- 0.019 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean -0.048, scatter 0.122 (rounds 0.122, mixed year 0.000)
+   H2       1. sum less the reference, spreads: -0.007 +- 0.003 (+0.002 -0.008 -0.010 -0.010; fresh two -0.010) holds | 2. squared velocity along the sum 1.01 +- 0.08, reference 1.01, difference -0.004 +- 0.002 holds (X64's form: holds)
+            held part wrong by, along the sum, widths: mean +0.013, scatter 0.045 (rounds 0.045, mixed year 0.000)
+   point 1 holds | 2 sums hold, single capacities -0.0002 (at most +0.01) holds | 3 by its side checks below | 4 time 30.7, 1.01 of the reference (1.15) holds | 5 M at the end 50 50 50 50, capacities beyond 1/4: 0.00 % 0.00 % 0.00 % 0.00 % holds
+   seconds of a step without rounds 0.72, with rounds 7.61; ways that fell back 0 0 0 0
+== side checks of the mean force, steps without rounds (0.25)
+b in % +- error; in brackets the share of the steps spent in the bin
+kind        0.0 to 0.1 w          0.1 to 0.3 w          0.3 to 1.0 w          1.0 to 3.0 w          3.0 to 10.0 w         10.0 to Inf w         shift of the sum in spreads: with b by size, with b constant; error of the latter
+onwind     -3.99 +- 1.22 (2 %)   -0.80 +- 0.14 (3 %)   -0.10 +- 0.02 (10 %)   0.03 +- 0.01 (18 %)  -0.02 +- 0.01 (25 %)  -0.07 +- 0.01 (42 %)   -0.02  -0.02 +- 0.00
+solar     -52.09 +- 15.62 (1 %)  -5.32 +- 0.78 (2 %)   -0.99 +- 0.16 (6 %)    0.20 +- 0.03 (13 %)   0.22 +- 0.02 (30 %)  -0.09 +- 0.02 (49 %)   -0.01  -0.01 +- 0.00
+offwind    -3.02 +- 1.13 (8 %)   -0.57 +- 0.09 (5 %)   -0.07 +- 0.02 (15 %)   0.07 +- 0.01 (28 %)  -0.02 +- 0.01 (31 %)  -0.18 +- 0.02 (14 %)   -0.03  -0.02 +- 0.00
+gas       -44.54 +- 29.13 (2 %)   0.19 +- 0.45 (5 %)    0.02 +- 0.17 (17 %)   0.25 +- 0.18 (32 %)   0.42 +- 0.16 (36 %)   0.71 +- 0.18 (8 %)     0.07   0.05 +- 0.02
+battery    43.36 +- 12.83 (2 %)   9.10 +- 0.55 (4 %)    3.75 +- 0.11 (14 %)   0.03 +- 0.04 (31 %)  -0.76 +- 0.03 (41 %)   0.70 +- 0.07 (8 %)    -0.01  -0.01 +- 0.00
+H2        -70.28 +- 9.82 (6 %)    0.35 +- 0.25 (12 %)   2.72 +- 0.06 (32 %)  -0.31 +- 0.04 (38 %)  -1.00 +- 0.05 (12 %)   1.15 +- 0.51 (0 %)    -0.02  -0.02 +- 0.00
+== side checks of Y1 alone
+b in % +- error; in brackets the share of the steps spent in the bin
+kind        0.0 to 0.1 w          0.1 to 0.3 w          0.3 to 1.0 w          1.0 to 3.0 w          3.0 to 10.0 w         10.0 to Inf w         shift of the sum in spreads: with b by size, with b constant; error of the latter
+onwind     -3.86 +- 1.28 (2 %)   -0.91 +- 0.16 (3 %)   -0.11 +- 0.02 (10 %)   0.02 +- 0.01 (18 %)  -0.02 +- 0.01 (25 %)  -0.09 +- 0.01 (42 %)   -0.02  -0.03 +- 0.00
+solar     -82.31 +- 62.95 (1 %)  -6.12 +- 0.94 (2 %)   -1.03 +- 0.19 (6 %)    0.16 +- 0.04 (13 %)   0.20 +- 0.02 (30 %)  -0.11 +- 0.02 (49 %)   -0.01  -0.02 +- 0.00
+offwind    -3.53 +- 1.54 (8 %)   -0.68 +- 0.11 (5 %)   -0.09 +- 0.03 (15 %)   0.06 +- 0.01 (28 %)  -0.03 +- 0.01 (31 %)  -0.20 +- 0.02 (14 %)   -0.03  -0.03 +- 0.00
+gas       -80.16 +- 44.53 (2 %)   0.28 +- 0.59 (5 %)    0.08 +- 0.22 (17 %)   0.25 +- 0.21 (32 %)   0.41 +- 0.19 (36 %)   0.68 +- 0.23 (8 %)     0.06   0.05 +- 0.02
+battery    52.78 +- 18.55 (2 %)   9.50 +- 0.65 (4 %)    3.84 +- 0.14 (14 %)   0.04 +- 0.05 (31 %)  -0.79 +- 0.04 (41 %)   0.79 +- 0.09 (8 %)    -0.01  -0.01 +- 0.01
+H2        -69.79 +- 14.83 (6 %)   0.34 +- 0.34 (12 %)   2.72 +- 0.08 (32 %)  -0.36 +- 0.04 (38 %)  -1.09 +- 0.07 (12 %)   0.86 +- 0.71 (0 %)    -0.03  -0.02 +- 0.00
+== side checks of Y2 alone
+b in % +- error; in brackets the share of the steps spent in the bin
+kind        0.0 to 0.1 w          0.1 to 0.3 w          0.3 to 1.0 w          1.0 to 3.0 w          3.0 to 10.0 w         10.0 to Inf w         shift of the sum in spreads: with b by size, with b constant; error of the latter
+onwind     -4.01 +- 1.29 (2 %)   -0.72 +- 0.14 (3 %)   -0.09 +- 0.02 (10 %)   0.04 +- 0.01 (18 %)  -0.01 +- 0.01 (25 %)  -0.04 +- 0.01 (42 %)   -0.01  -0.01 +- 0.00
+solar     -27.32 +- 49.16 (1 %)  -5.02 +- 0.94 (2 %)   -0.96 +- 0.16 (6 %)    0.25 +- 0.04 (13 %)   0.24 +- 0.02 (30 %)  -0.05 +- 0.02 (49 %)   -0.00  -0.01 +- 0.00
+offwind    -2.68 +- 0.71 (8 %)   -0.47 +- 0.10 (5 %)   -0.04 +- 0.03 (15 %)   0.10 +- 0.01 (28 %)  -0.01 +- 0.01 (31 %)  -0.16 +- 0.02 (14 %)   -0.02  -0.02 +- 0.00
+gas        -5.46 +- 16.04 (2 %)   0.09 +- 0.48 (5 %)    0.09 +- 0.19 (17 %)   0.32 +- 0.18 (32 %)   0.52 +- 0.17 (36 %)   0.78 +- 0.18 (8 %)     0.08   0.06 +- 0.02
+battery    33.60 +- 8.79 (2 %)    8.84 +- 0.63 (4 %)    3.72 +- 0.14 (14 %)   0.02 +- 0.04 (31 %)  -0.74 +- 0.04 (41 %)   0.61 +- 0.08 (8 %)    -0.01  -0.01 +- 0.00
+H2        -73.68 +- 10.01 (6 %)   0.40 +- 0.31 (12 %)   2.75 +- 0.08 (32 %)  -0.27 +- 0.04 (38 %)  -0.91 +- 0.07 (12 %)   1.43 +- 0.61 (0 %)    -0.02  -0.01 +- 0.00
+== report: the work of the held parts; the heat in the mean force is the mean over both years
+/p/tmp/hellmann/esm/runs/H117/split/Y1/1/K_E68.jls
+   held value found again: largest difference 1.6e-13, M 50
+   all: v^2 - 1 measured +0.0046 +- 0.0107 | work of h -0.0010 +- 0.0004 (from the changes -0.0011) | size of h 0.04, of its change 0.05, of the moves 1.85
+   onwind   into the sum: heat +0.002, spread +0.008 +- 0.021, v^2 along it less 1 +0.05 +- 0.13 | single: heat -0.0010 +- 0.0004, spread -0.0035, v^2 - 1 measured +0.0063
+   solar    into the sum: heat +0.007, spread +0.025 +- 0.021, v^2 along it less 1 -0.02 +- 0.13 | single: heat -0.0073 +- 0.0010, spread -0.0256, v^2 - 1 measured +0.0245
+   offwind  into the sum: heat -0.007, spread -0.026 +- 0.016, v^2 along it less 1 -0.10 +- 0.09 | single: heat -0.0024 +- 0.0004, spread -0.0083, v^2 - 1 measured +0.0296
+   gas      into the sum: heat -0.034, spread -0.118 +- 0.049, v^2 along it less 1 +0.08 +- 0.16 | single: heat +0.0028 +- 0.0009, spread +0.0097, v^2 - 1 measured +0.0043
+   battery  into the sum: heat -0.001, spread -0.003 +- 0.018, v^2 along it less 1 +0.04 +- 0.17 | single: heat +0.0010 +- 0.0009, spread +0.0035, v^2 - 1 measured -0.0120
+   H2       into the sum: heat +0.003, spread +0.010 +- 0.012, v^2 along it less 1 +0.17 +- 0.21 | single: heat +0.0003 +- 0.0006, spread +0.0010, v^2 - 1 measured -0.0109
+/p/tmp/hellmann/esm/runs/H117/split/Y1/2/K_big.jls
+   held value found again: largest difference 4.2e-13, M 50
+   all: v^2 - 1 measured -0.0024 +- 0.0094 | work of h -0.0004 +- 0.0003 (from the changes -0.0005) | size of h 0.04, of its change 0.05, of the moves 1.82
+   onwind   into the sum: heat -0.003, spread -0.012 +- 0.013, v^2 along it less 1 +0.10 +- 0.12 | single: heat -0.0021 +- 0.0006, spread -0.0072, v^2 - 1 measured -0.0111
+   solar    into the sum: heat -0.004, spread -0.013 +- 0.021, v^2 along it less 1 +0.13 +- 0.13 | single: heat -0.0049 +- 0.0007, spread -0.0172, v^2 - 1 measured +0.0127
+   offwind  into the sum: heat -0.003, spread -0.010 +- 0.010, v^2 along it less 1 +0.12 +- 0.14 | single: heat -0.0017 +- 0.0004, spread -0.0058, v^2 - 1 measured -0.0756
+   gas      into the sum: heat -0.011, spread -0.040 +- 0.030, v^2 along it less 1 +0.30 +- 0.19 | single: heat +0.0046 +- 0.0011, spread +0.0162, v^2 - 1 measured +0.0169
+   battery  into the sum: heat -0.007, spread -0.024 +- 0.024, v^2 along it less 1 +0.24 +- 0.24 | single: heat +0.0010 +- 0.0010, spread +0.0036, v^2 - 1 measured -0.0125
+   H2       into the sum: heat +0.004, spread +0.013 +- 0.016, v^2 along it less 1 -0.11 +- 0.13 | single: heat +0.0000 +- 0.0007, spread +0.0000, v^2 - 1 measured +0.0132
+/p/tmp/hellmann/esm/runs/H117/split/Y1/3/K_E68.jls
+   held value found again: largest difference 4.5e-13, M 50
+   all: v^2 - 1 measured -0.0026 +- 0.0092 | work of h -0.0011 +- 0.0004 (from the changes -0.0012) | size of h 0.03, of its change 0.04, of the moves 1.84
+   onwind   into the sum: heat -0.007, spread -0.024 +- 0.019, v^2 along it less 1 -0.01 +- 0.13 | single: heat -0.0016 +- 0.0003, spread -0.0057, v^2 - 1 measured -0.0067
+   solar    into the sum: heat +0.007, spread +0.024 +- 0.016, v^2 along it less 1 -0.08 +- 0.10 | single: heat -0.0068 +- 0.0007, spread -0.0237, v^2 - 1 measured -0.0314
+   offwind  into the sum: heat +0.002, spread +0.008 +- 0.012, v^2 along it less 1 +0.09 +- 0.14 | single: heat -0.0016 +- 0.0005, spread -0.0056, v^2 - 1 measured -0.0116
+   gas      into the sum: heat -0.011, spread -0.037 +- 0.024, v^2 along it less 1 -0.23 +- 0.07 | single: heat +0.0017 +- 0.0007, spread +0.0061, v^2 - 1 measured -0.0387
+   battery  into the sum: heat +0.006, spread +0.020 +- 0.020, v^2 along it less 1 -0.19 +- 0.07 | single: heat +0.0017 +- 0.0010, spread +0.0060, v^2 - 1 measured +0.0219
+   H2       into the sum: heat -0.002, spread -0.006 +- 0.017, v^2 along it less 1 -0.04 +- 0.11 | single: heat -0.0003 +- 0.0007, spread -0.0009, v^2 - 1 measured +0.0459
+/p/tmp/hellmann/esm/runs/H117/split/Y1/4/K_big.jls
+   held value found again: largest difference 5.1e-13, M 50
+   all: v^2 - 1 measured -0.0058 +- 0.0089 | work of h -0.0005 +- 0.0003 (from the changes -0.0005) | size of h 0.03, of its change 0.05, of the moves 1.82
+   onwind   into the sum: heat +0.002, spread +0.008 +- 0.009, v^2 along it less 1 -0.13 +- 0.08 | single: heat -0.0014 +- 0.0005, spread -0.0048, v^2 - 1 measured -0.0242
+   solar    into the sum: heat -0.002, spread -0.008 +- 0.021, v^2 along it less 1 -0.14 +- 0.10 | single: heat -0.0068 +- 0.0008, spread -0.0237, v^2 - 1 measured -0.0080
+   offwind  into the sum: heat -0.000, spread -0.000 +- 0.007, v^2 along it less 1 +0.02 +- 0.09 | single: heat -0.0009 +- 0.0003, spread -0.0033, v^2 - 1 measured -0.0164
+   gas      into the sum: heat -0.016, spread -0.056 +- 0.031, v^2 along it less 1 +0.51 +- 0.31 | single: heat +0.0043 +- 0.0009, spread +0.0151, v^2 - 1 measured +0.0057
+   battery  into the sum: heat -0.006, spread -0.020 +- 0.015, v^2 along it less 1 +0.07 +- 0.13 | single: heat +0.0010 +- 0.0009, spread +0.0036, v^2 - 1 measured +0.0106
+   H2       into the sum: heat -0.001, spread -0.005 +- 0.014, v^2 along it less 1 +0.01 +- 0.11 | single: heat +0.0006 +- 0.0004, spread +0.0020, v^2 - 1 measured -0.0087
+/p/tmp/hellmann/esm/runs/H117/split/Y2/1/K_E68.jls
+   held value found again: largest difference 1.7e-13, M 50
+   all: v^2 - 1 measured +0.0046 +- 0.0107 | work of h -0.0010 +- 0.0003 (from the changes -0.0011) | size of h 0.03, of its change 0.04, of the moves 1.83
+   onwind   into the sum: heat -0.009, spread -0.033 +- 0.012, v^2 along it less 1 +0.05 +- 0.13 | single: heat -0.0028 +- 0.0003, spread -0.0098, v^2 - 1 measured +0.0063
+   solar    into the sum: heat -0.001, spread -0.004 +- 0.016, v^2 along it less 1 -0.02 +- 0.13 | single: heat -0.0077 +- 0.0010, spread -0.0271, v^2 - 1 measured +0.0245
+   offwind  into the sum: heat -0.008, spread -0.029 +- 0.014, v^2 along it less 1 -0.10 +- 0.09 | single: heat -0.0018 +- 0.0004, spread -0.0063, v^2 - 1 measured +0.0296
+   gas      into the sum: heat -0.001, spread -0.004 +- 0.018, v^2 along it less 1 +0.08 +- 0.16 | single: heat +0.0017 +- 0.0004, spread +0.0061, v^2 - 1 measured +0.0043
+   battery  into the sum: heat +0.000, spread +0.001 +- 0.018, v^2 along it less 1 +0.04 +- 0.17 | single: heat +0.0031 +- 0.0010, spread +0.0110, v^2 - 1 measured -0.0120
+   H2       into the sum: heat -0.001, spread -0.003 +- 0.010, v^2 along it less 1 +0.17 +- 0.21 | single: heat +0.0008 +- 0.0005, spread +0.0026, v^2 - 1 measured -0.0109
+/p/tmp/hellmann/esm/runs/H117/split/Y2/2/K_big.jls
+   held value found again: largest difference 6.6e-13, M 50
+   all: v^2 - 1 measured -0.0024 +- 0.0094 | work of h -0.0001 +- 0.0004 (from the changes -0.0001) | size of h 0.04, of its change 0.05, of the moves 1.82
+   onwind   into the sum: heat -0.001, spread -0.005 +- 0.009, v^2 along it less 1 +0.10 +- 0.12 | single: heat -0.0012 +- 0.0004, spread -0.0041, v^2 - 1 measured -0.0111
+   solar    into the sum: heat +0.012, spread +0.042 +- 0.036, v^2 along it less 1 +0.13 +- 0.13 | single: heat -0.0064 +- 0.0008, spread -0.0226, v^2 - 1 measured +0.0127
+   offwind  into the sum: heat -0.002, spread -0.007 +- 0.012, v^2 along it less 1 +0.12 +- 0.14 | single: heat -0.0011 +- 0.0004, spread -0.0037, v^2 - 1 measured -0.0756
+   gas      into the sum: heat -0.027, spread -0.093 +- 0.038, v^2 along it less 1 +0.30 +- 0.19 | single: heat +0.0061 +- 0.0012, spread +0.0213, v^2 - 1 measured +0.0169
+   battery  into the sum: heat -0.004, spread -0.013 +- 0.025, v^2 along it less 1 +0.24 +- 0.24 | single: heat +0.0013 +- 0.0009, spread +0.0045, v^2 - 1 measured -0.0125
+   H2       into the sum: heat -0.005, spread -0.016 +- 0.011, v^2 along it less 1 -0.11 +- 0.13 | single: heat +0.0004 +- 0.0008, spread +0.0014, v^2 - 1 measured +0.0132
+/p/tmp/hellmann/esm/runs/H117/split/Y2/3/K_E68.jls
+   held value found again: largest difference 1.9e-13, M 50
+   all: v^2 - 1 measured -0.0026 +- 0.0092 | work of h -0.0006 +- 0.0002 (from the changes -0.0009) | size of h 0.03, of its change 0.04, of the moves 1.87
+   onwind   into the sum: heat -0.002, spread -0.008 +- 0.015, v^2 along it less 1 -0.01 +- 0.13 | single: heat -0.0019 +- 0.0004, spread -0.0066, v^2 - 1 measured -0.0067
+   solar    into the sum: heat -0.004, spread -0.014 +- 0.011, v^2 along it less 1 -0.08 +- 0.10 | single: heat -0.0063 +- 0.0007, spread -0.0219, v^2 - 1 measured -0.0314
+   offwind  into the sum: heat -0.005, spread -0.018 +- 0.010, v^2 along it less 1 +0.09 +- 0.14 | single: heat -0.0016 +- 0.0004, spread -0.0057, v^2 - 1 measured -0.0116
+   gas      into the sum: heat +0.007, spread +0.023 +- 0.027, v^2 along it less 1 -0.23 +- 0.07 | single: heat +0.0020 +- 0.0006, spread +0.0070, v^2 - 1 measured -0.0387
+   battery  into the sum: heat +0.009, spread +0.032 +- 0.015, v^2 along it less 1 -0.19 +- 0.07 | single: heat +0.0036 +- 0.0010, spread +0.0126, v^2 - 1 measured +0.0219
+   H2       into the sum: heat -0.003, spread -0.012 +- 0.014, v^2 along it less 1 -0.04 +- 0.11 | single: heat -0.0003 +- 0.0005, spread -0.0009, v^2 - 1 measured +0.0459
+/p/tmp/hellmann/esm/runs/H117/split/Y2/4/K_big.jls
+   held value found again: largest difference 8.3e-13, M 50
+   all: v^2 - 1 measured -0.0058 +- 0.0089 | work of h -0.0005 +- 0.0003 (from the changes -0.0006) | size of h 0.03, of its change 0.04, of the moves 1.84
+   onwind   into the sum: heat -0.001, spread -0.002 +- 0.015, v^2 along it less 1 -0.13 +- 0.08 | single: heat -0.0020 +- 0.0004, spread -0.0069, v^2 - 1 measured -0.0242
+   solar    into the sum: heat +0.005, spread +0.018 +- 0.018, v^2 along it less 1 -0.14 +- 0.10 | single: heat -0.0071 +- 0.0009, spread -0.0250, v^2 - 1 measured -0.0080
+   offwind  into the sum: heat -0.002, spread -0.005 +- 0.006, v^2 along it less 1 +0.02 +- 0.09 | single: heat -0.0015 +- 0.0004, spread -0.0052, v^2 - 1 measured -0.0164
+   gas      into the sum: heat -0.015, spread -0.054 +- 0.017, v^2 along it less 1 +0.51 +- 0.31 | single: heat +0.0033 +- 0.0007, spread +0.0116, v^2 - 1 measured +0.0057
+   battery  into the sum: heat -0.005, spread -0.017 +- 0.017, v^2 along it less 1 +0.07 +- 0.13 | single: heat +0.0031 +- 0.0009, spread +0.0110, v^2 - 1 measured +0.0106
+   H2       into the sum: heat +0.001, spread +0.002 +- 0.007, v^2 along it less 1 +0.01 +- 0.11 | single: heat +0.0005 +- 0.0007, spread +0.0017, v^2 - 1 measured -0.0087
+mean of the 8 records, error by records
+   H2       -0.0022 +- 0.0036  |  +0.0009 +- 0.0005  |  +0.0099 +- 0.0086
+   offwind  -0.0108 +- 0.0045  |  -0.0055 +- 0.0005  |  -0.0185 +- 0.0142
+   solar    +0.0086 +- 0.0075  |  -0.0233 +- 0.0011  |  -0.0005 +- 0.0080
+   battery  -0.0030 +- 0.0071  |  +0.0070 +- 0.0014  |  +0.0020 +- 0.0056
+   gas      -0.0474 +- 0.0159  |  +0.0116 +- 0.0020  |  -0.0030 +- 0.0080
+   onwind   -0.0085 +- 0.0051  |  -0.0061 +- 0.0007  |  -0.0089 +- 0.0041
+   all      -0.0006 +- 0.0001  |  -0.0015 +- 0.0014
+   (all: work, v^2 - 1; kinds: spread of the sum, of single ones, v^2 - 1 of single ones)

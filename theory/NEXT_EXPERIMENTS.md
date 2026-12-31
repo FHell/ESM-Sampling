@@ -1986,6 +1986,9 @@ Gas in per cent of its capital cost, from the trace:
 - Two places are unlikely for another reason: at fixed capacities the law of the dispatch is log-concave, it has one place.
 - *If the check agrees,* the high values (662, 752, 772, 813) are right measurements of rare states. Then they do **not** bias the count, as the mean over measured steps is the right mean, and my worry of this morning about the limit of point 4 falls. What stays: the value is held up to 20 steps after its state is gone. For the line alone (X80) that is an argument: the mean over states guesses the next steps better than the last state does. It is then short by up to 7 points in the scarce states themselves, at a price of 130.
 
+**The check from the centre, 11:55** (seed of its own, 148 of 160 taken; both sessions, same numbers): gas **−4.85** against −4.87 measured, every other kind within 0.09. **The price of step 813 is real,** there is one place; the prediction (85 %) holds, the worry about two places is refuted. Arrival from the centre: gas after 20 rounds, batteries after 40, hydrogen after about 70. So it is hydrogen that needs the 80 rounds thrown away.
+*Hydrogen earns only 42 % of its capital cost in this state: expected.* By the dilation of the capacities the mean of $\beta_k\sum_i\kappa_i(K_i-\varrho_i)$ is one per unit (less what the lower bound takes). Hydrogen has 1 721 units and $\beta_kK\kappa=2\,460$ in all: up to 70 % missing in the mean; gas 6 700: 26 %; batteries 8 100: 21 %. It is the noise of small capacities, not a fault.
+
 **A point more for the long run, fixed 09:04, before its counted steps** (after review 23): the *spread* from the held values, `check_held_work.jl`, heat $\times(1+\gamma M\epsilon)$. It says how much the variance of a kind's sum is off because a correction is held. Limit 0.3 for every kind's sum (15 % of its standard deviation, the size already allowed for $v^2$); missed if it is beyond by more than two errors, open if the error is too large to tell. If missed with $M=50$, the correction has to be measured more often. *Predicted:* within 0.15 for all kinds but gas (75 %), gas within 0.3 (60 %). At smaller sizes: at most 0.09 (34 §34.14).
 
 **Point 4 of the long run, sharpened before its data:** the limit stays 0.25 spreads, the checks must have arrived as before. At least **6** counted checks per start in place of 4, two of them 35 steps or more after a measurement; with four, one bad check decides the mean. Beside it, as a report and not as the verdict: the mean residual of all counted measurements of a start (about 30), which shows an error at the end of a hold with a much smaller noise.
@@ -2251,6 +2254,13 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 | 3 | (b) time within 2.2 | 75 % |
 | 4 | (c) holds | 85 % |
 
+**Result, 11:44: X77 has passed** (H117, `campaigns/H117/verdict.txt`; all four predictions hold).
+- (a), (b): the same bits; peak 7.15 GB as with one year, time 2.00 times in turns.
+- (c): every kind's sum within 0.028 spreads of the reference (limit 0.10), errors at most 0.012; side checks at most 0.07 for the mean force and 0.08 for each year alone (limit 0.25), both gas.
+- (d): the held corrections of the two copies are wrong independently of each other. Along the gas sum by 0.381 and 0.314 widths, in the mean force by 0.247, which is $\frac12\sqrt{0.381^2+0.314^2}$. So the error of holding falls like $1/\sqrt Y$, as §38.2 says. Against the one-year run (0.298) gas falls less than that, as its two copies happen to be somewhat worse; the other kinds fall by 1.4.
+
+*What it does not show:* the copies have the same scarce week. With really different years the scarce weeks differ, and the years take the lead in turn. That is the next question, after H112.
+
 ### X78. Linked pieces: one year over several cards
 *31 December 2026, 08:46, before any run. For the implementing session, after X77's (a) and (b). Theory: [38](38_pieces.md) §38.3 (a).*
 
@@ -2301,6 +2311,8 @@ Reported beside them: the time; the same two numbers for the centre alone agains
 - *Open is not passed.* An open kind in limit 2 (likely offshore wind, error of its variance ratio about 0.31) stops nothing if no kind misses, but the finding is then "not shown for this kind", and it is looked at again in the next longer run. Prediction 2 counts as right if no kind misses.
 - *The noise in limit 3 is taken a little too large:* F against R compares four runs with four, the noise two with two, so by chance alone it is about $\sqrt2$ larger. The rule stays as it is, but the distances are printed raw as well, and a pass that needs more than $1/\sqrt2$ of the noise is called narrow.
 - Hydrogen (2.8 % of the capital cost) does not count in 3 (i), but is printed; a distance above 0.05 there is reported as a finding.
+
+**First income by week on the full grid, 11:55** (step 813, one state): the centre names the dearest week of every kind, and gas's income in it to 2 %; its surplus sits in the ordinary weeks, about one unit per limit and hour ([34 §34.16](34_faster_steps.md)). *Predicted from that for H118's arm R, no result seen; I evaluate them myself, they are no limits:* (A) gas: outside the dearest week lies at least 70 % of the surplus, mean over the measured states (85 %). (B) gas: outside the three dearest weeks of a state the surplus is 0.8 to 1.6 per unit and hour in at least 90 % of the weeks (75 %). (C) gas: more than half of the variance of the surplus from state to state comes from the three dearest weeks (65 %).
 
 **For H112, without touching its run:** the income by week in its side checks, centre and rounds, if the side jobs' code can take it before the first of them.
 

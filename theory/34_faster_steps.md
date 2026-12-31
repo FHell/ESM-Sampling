@@ -377,3 +377,30 @@ Costs are not known that well. **Limits from now on** (agreed with the user, 31 
 
 Learned from the first 20 steps in a row, which see almost one state, it is worse: up to 3.5 % for gas and 4.5 % for hydrogen. On the full grid 1 500 steps would take about 22 hours in place of 49 (38 s a step, 27 minutes a measurement). The test is X80.
 
+## 34.16 Where the centre is wrong: one unit per limit and hour, whatever the price
+*31 December 2026, 11:55, from the first income by week on the full grid (step 813, side check from the centre). Not refereed.*
+
+**One hour alone.** Output $x\in[0,\kappa]$, density $e^{-cx}$, $y=c\kappa$ ($y\ll0$: scarce, $y\gg0$: idle). Income of the limit $x\le\kappa$, that is $\kappa$ times its price: exact $g(y)=\frac{y}{e^y-1}$, at the plain centre $m(y)=\frac{\kappa}{\kappa-x_c}$ with $-y+\frac{\kappa}{x_c}-\frac{\kappa}{\kappa-x_c}=0$.
+
+**Lemma 138.** *$D=m-g$ is even in $y$, is 1 at $y=0$ and tends to 1 for $|y|\to\infty$.*
+*Proof.* Turning $x$ into $\kappa-x$ changes $y$ to $-y$ and the limit into the bound at 0. At the centre the two prices differ by $y$, so $m(-y)=m(y)+y$; and $g(-y)=g(y)+y$. At 0: $2-1$. For $y\to\infty$: $x_c\to0$, $m\to1$, $g\to0$. $\square$
+*Between* (computed, $|y|\le100$): $1\le D\le1.162$, the most at $|y|=4.3$.
+
+So the centre pays every limit about one unit per hour too much, in scarce hours as in idle ones. In a scarce hour the true income is hundreds of units, and the centre is right to a per cent; in an ordinary one it is below one unit, and the centre is wrong by a multiple.
+
+**Seen on the full grid** (one state, 1 721 units of each kind but wind; per unit and hour):
+
+| | surplus of the centre: mean, least to most over the weeks | true income: least to most over the weeks | centre/rounds in week 4 | elsewhere | part of the surplus outside week 4 |
+|---|---|---|---|---|---|
+| gas | 1.25, 0.83 to 9.8 | 0.014 to 567 | 1.02 | 2.08 | 0.85 |
+| battery | 3.2, 2.3 to 4.2 | 2.4 to 61 | 1.07 | 1.34 | 0.97 |
+| hydrogen | 3.5, 2.3 to 4.7 | 0.3 to 18 | 1.13 | 4.19 | 0.99 |
+| solar | 3.0, 1.0 to 7.7 | 16 to 126 | 1.02 | 1.07 | 0.99 |
+
+Between ordinary weeks the true income of gas differs by orders of magnitude, the surplus hardly. Batteries and hydrogen have about three times as much as gas; if that is their number of limits (charging, discharging, level) it fits, not checked. *What the lemma does not give:* gas in week 4 has 9.8, not 1. There the hours and units hang together.
+
+**What follows.**
+1. *The cheap centre already knows the scarce week,* its price to 2 % for gas here. What the rounds add belongs almost wholly to the ordinary weeks.
+2. *Why a line learned from a few measurements can do:* a surplus of a constant number of units is a constant force on $\log\kappa$. The line has to learn only what is left, the change of the surplus from state to state.
+3. *If gas still misses in X80,* the missing part should sit in the scarce weeks. Then exact rounds are needed there only: a window of the few dearest weeks, named by the centre, its ends held (as in [38](38_pieces.md) §38.4b), the rest by the line. Three weeks are a seventeenth of the year. Not to be built before X80 says so.
+4. Weights that are the leverages instead of 1 ([29](29_price_function.md)) take the surplus away in the one hour (at most 0.03 left, computed). That was no saving against three exact rounds; against 100 rounds it could be one. In reserve: it costs some ten more solves in *every* step, the line nothing.
