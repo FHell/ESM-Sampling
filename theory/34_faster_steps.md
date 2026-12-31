@@ -400,7 +400,42 @@ So the centre pays every limit about one unit per hour too much, in scarce hours
 Between ordinary weeks the true income of gas differs by orders of magnitude, the surplus hardly. Batteries and hydrogen have about three times as much as gas; if that is their number of limits (charging, discharging, level) it fits, not checked. *What the lemma does not give:* gas in week 4 has 9.8, not 1. There the hours and units hang together.
 
 **What follows.**
-1. *The cheap centre already knows the scarce week,* its price to 2 % for gas here. What the rounds add belongs almost wholly to the ordinary weeks.
+1. *The cheap centre already knows the scarce week,* its price to 2 % for gas here. (**Corrected 12:50:** in this one state. At 40 nodes the centre pays gas in the dearest week 16 % too much in the mean, see below. It names the right week everywhere.) What the rounds add belongs almost wholly to the ordinary weeks.
 2. *Why a line learned from a few measurements can do:* a surplus of a constant number of units is a constant force on $\log\kappa$. The line has to learn only what is left, the change of the surplus from state to state.
 3. *If gas still misses in X80,* the missing part should sit in the scarce weeks. Then exact rounds are needed there only: a window of the few dearest weeks, named by the centre, its ends held (as in [38](38_pieces.md) §38.4b), the rest by the line. Three weeks are a seventeenth of the year. Not to be built before X80 says so.
 4. Weights that are the leverages instead of 1 ([29](29_price_function.md)) take the surplus away in the one hour (at most 0.03 left, computed). That was no saving against three exact rounds; against 100 rounds it could be one. In reserve: it costs some ten more solves in *every* step, the line nothing.
+
+**Seen at 40 nodes hourly, 12:50** (H118's arm R, four runs, 112 measured states, `scripts/check_surplus_states.jl`; predictions in X80):
+
+| gas, per unit and hour | |
+|---|---|
+| surplus outside the three dearest weeks of a state | 1.01 in the middle, 0.94 to 1.18 for nine weeks in ten |
+| centre/rounds in the dearest week | 1.16 in the mean, 1.47 at most; the same week in all states |
+| part of the surplus outside the dearest week | 0.62 (least 0.20) |
+| part of the variance between states that sits in the three dearest weeks | **all of it** |
+
+So Lemma 138 describes the ordinary weeks of gas well, and all that its correction has to learn sits in three weeks. The other kinds have 94 to 98 % of their surplus outside the dearest week.
+
+*Why the scarce week is better on the full grid (a guess, to be tested).* Let $n$ units share one demand $d$ with the reserve $S=\sum\kappa_i-d$, at equal running costs. The distances to the limits fill a simplex, so the exact price of a limit is $(n-1)/S$, the centre's $n/S$. The surplus is $\kappa_i/S$ per unit, large when the reserve is small, but only the part $1/(n-1)$ of the income. More units that share a scarcity, less error. *Prediction for H112's counted measurements:* gas, centre/rounds in the dearest week at most 1.06 in the mean (65 %).
+
+**One number per kind.** If the surplus is a constant income, the correction needs hardly any learning. Tried on records (`scripts/check_constant_income.jl`), learned from few measurements, judged after step 480; error of the mean price in % of the capital cost, root mean square over the runs; *single*: error of single capacities in widths. The forms were chosen on the 40 nodes, the 256 nodes were looked at afterwards; only "sums held" was made after both.
+
+| | gas | batteries | hydrogen | solar | onshore | offshore | single |
+|---|---|---|---|---|---|---|---|
+| **40 nodes hourly,** 10 measurements 50 steps apart: line with slopes (today's) | 2.0 | 0.6 | 0.3 | 0.1 | 0.1 | 0.1 | 0.026 |
+| the same, sums held | 1.9 | 0.2 | 0.2 | 0.1 | 0.1 | 0.2 | 0.025 |
+| constant income per capacity, from *one* measurement | 1.5 | 0.2 | 0.5 | 0.2 | 0.1 | 0.5 | 0.168 |
+| first 20 steps in a row: line | 3.0 | 2.2 | 3.5 | 0.3 | 0.2 | 0.3 | 0.081 |
+| the same, **sums held** | 2.5 | 0.5 | 0.5 | 0.2 | 0.1 | 1.1 | 0.072 |
+| **256 nodes daily,** 10 measurements 50 steps apart: line | 0.5 | 0.4 | 0.3 | 0.2 | 0.1 | 0.1 | 0.017 |
+| the same, sums held | 0.5 | 0.0 | 0.1 | 0.1 | 0.0 | 0.2 | 0.016 |
+| constant income per capacity, from *one* measurement | 1.2 | 0.1 | 0.1 | 0.2 | 0.0 | 0.1 | 0.668 |
+| first 20 steps in a row: line | 1.7 | 0.6 | 4.2 | 0.7 | 0.2 | 0.4 | 0.088 |
+| the same, **sums held** | 0.8 | 0.1 | 0.1 | 0.4 | 0.0 | 1.1 | 0.080 |
+
+*Sums held:* the line shares the correction out among the capacities; then all prices of a kind are shifted alike, so that the income of the kind differs from the centre's by a constant, its mean over the measurements. The kinds are the carriers as the model names them, no rule knows one of them.
+- *The sum of a kind is known after one measurement,* but for gas, whose scarce weeks vary.
+- *Single capacities need the line.* A constant income per capacity is wrong for wind and solar once a capacity has moved by a factor. Offshore wind is the one kind whose sum gets worse from the first 20 steps (0.3 and 0.4 to 1.1).
+- *What it buys:* the measurements at a distance are no longer needed for the sums. For one year at full size that is little (some 3 of 22 hours, estimated). For ten years it is more: every year needs corrections of its own, and one or two measurements each might do.
+- *Exactness:* a constant income $-c_a$ of a kind is the force of $-c_a\log\sum_a\kappa_i$, a gradient (Prop. 137 (b)). The line's sharing out is not one exactly, today as with this.
+- *Looking back only:* these are errors of prices on ways that other corrections have driven. A run of its own has to show it, not before X80 is judged.

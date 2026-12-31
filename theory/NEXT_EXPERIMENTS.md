@@ -1989,6 +1989,20 @@ Gas in per cent of its capital cost, from the trace:
 **The check from the centre, 11:55** (seed of its own, 148 of 160 taken; both sessions, same numbers): gas **−4.85** against −4.87 measured, every other kind within 0.09. **The price of step 813 is real,** there is one place; the prediction (85 %) holds, the worry about two places is refuted. Arrival from the centre: gas after 20 rounds, batteries after 40, hydrogen after about 70. So it is hydrogen that needs the 80 rounds thrown away.
 *Hydrogen earns only 42 % of its capital cost in this state: expected.* By the dilation of the capacities the mean of $\beta_k\sum_i\kappa_i(K_i-\varrho_i)$ is one per unit (less what the lower bound takes). Hydrogen has 1 721 units and $\beta_kK\kappa=2\,460$ in all: up to 70 % missing in the mean; gas 6 700: 26 %; batteries 8 100: 21 %. It is the noise of small capacities, not a fault.
 
+**Second blocks of uncounted steps, 14:10: both meet every limit, the counts may begin** (`uncounted.jl` and `check_stiff_direction.jl`, run by the theory session; E68 893 to 992, big 804 to 903). The first block of each start was missed (E68 gas +2.21 spreads, big offshore wind -3.02), so one missed block each has to be reported with the result.
+
+| | limit | E68 | big |
+|---|---|---|---|
+| shift between the halves, spreads: the largest of the kinds | 2 | +0.58 (hydrogen); gas -0.10 | -0.73 (gas) |
+| squared velocity; largest of a kind | 1.15; 1.3 | 1.000; 1.05 | 0.989; 1.02 |
+| along the two stiff directions | 2.5 | 2.20, 1.93 (+- 0.57) | 1.00, 1.13 |
+
+- *Stiff direction of E68:* near its limit, but one direction over 100 steps scatters by 0.55, and the frequency left is 0.20 to 0.26 per step, far from the 2 where steps become unstable.
+- *Prices,* measured less used, % of the capital cost: hydrogen within 0.3, where it was 5 to 7 off in the first block; batteries -0.7 to -1.3; gas +0.6 to -2.1 in E68, +1.3 to -1.8 in big.
+- *Ten of E68's 500 rounds* did not finish within 1 200 iterations, six of them in the scarcest step (953); three used rounds were left out of a mean. Harmless at this number. To be watched: such rounds are lost where it is scarce, so many of them would make gas look too cheap.
+
+Predictions right (E68 passes 70 %, big 75 %). The count: 1 500 steps, E68 993 to 2 492, big 904 to 2 403, with the income by week.
+
 **A point more for the long run, fixed 09:04, before its counted steps** (after review 23): the *spread* from the held values, `check_held_work.jl`, heat $\times(1+\gamma M\epsilon)$. It says how much the variance of a kind's sum is off because a correction is held. Limit 0.3 for every kind's sum (15 % of its standard deviation, the size already allowed for $v^2$); missed if it is beyond by more than two errors, open if the error is too large to tell. If missed with $M=50$, the correction has to be measured more often. *Predicted:* within 0.15 for all kinds but gas (75 %), gas within 0.3 (60 %). At smaller sizes: at most 0.09 (34 §34.14).
 
 **Point 4 of the long run, sharpened before its data:** the limit stays 0.25 spreads, the checks must have arrived as before. At least **6** counted checks per start in place of 4, two of them 35 steps or more after a measurement; with four, one bad check decides the mean. Beside it, as a report and not as the verdict: the mean residual of all counted measurements of a start (about 30), which shows an error at the end of a hold with a much smaller noise.
@@ -2314,6 +2328,28 @@ Reported beside them: the time; the same two numbers for the centre alone agains
 
 **First income by week on the full grid, 11:55** (step 813, one state): the centre names the dearest week of every kind, and gas's income in it to 2 %; its surplus sits in the ordinary weeks, about one unit per limit and hour ([34 §34.16](34_faster_steps.md)). *Predicted from that for H118's arm R, no result seen; I evaluate them myself, they are no limits:* (A) gas: outside the dearest week lies at least 70 % of the surplus, mean over the measured states (85 %). (B) gas: outside the three dearest weeks of a state the surplus is 0.8 to 1.6 per unit and hour in at least 90 % of the weeks (75 %). (C) gas: more than half of the variance of the surplus from state to state comes from the three dearest weeks (65 %).
 
+**A, B, C at 40 nodes, 12:50** (arm R complete, `scripts/check_surplus_states.jl`): (A) 0.62 +- 0.04, not 0.70: **wrong.** The centre pays gas in the dearest week 16 % too much here, not 2 % as in the one state of the full grid. (B) 98 % of the weeks, 1.01 in the middle: right. (C) all of the variance: right. The dearest week of gas is named rightly in every state. What this gives for the learning of the correction (one constant number per kind): [34 §34.16](34_faster_steps.md).
+
+**Result, 13:08** (H118, `campaigns/H118/verdict.txt`): **limits 1 and 2 hold, limit 3 is open for gas, none is missed.**
+1. *Prices,* used less measured at the blind measurements: gas +0.86 +- 0.89 % of the capital cost, batteries +0.56 +- 0.13, hydrogen -0.28 +- 0.07, the others within 0.04. *Not comfortable for gas:* by run -1.2, +2.6, -0.1, +2.1.
+2. *Temperature:* variances F over R 0.98 to 1.06, offshore wind too; $v^2$ 1.003.
+3. *Weeks:* (i) gas 0.015, less a noise of 0.086 whose own error is 0.074: open, so **not shown**; the raw distance is far below 0.05. The others hold, none narrowly. (ii) holds.
+4. The centre has the rounds' dearest week in 92 +- 1 % of the states.
+
+Predictions 1, 2, 4 right, 3 (all of it holds) not. *Caution (implementing session):* F and R share starts, the first 480 steps and all random numbers. That is fair for their difference, but it is not the agreement of independent runs.
+
+**Why gas is off in two runs, and what to do** (`scripts/check_line_memory.jl`, on the records of R and of H111's E; every measurement judged before it enters). Both runs have the same start; their nine early measurements stay in the mean for ever. Gas, root mean square of the runs' means, % of the capital cost:
+
+| renewed every | kept | 40 nodes hourly | 256 nodes daily |
+|---|---|---|---|
+| 200 steps | all (as in F) | 1.66 | 0.41 |
+| 200 steps | later half, at least 8 | 1.37 | 0.76 |
+| 100 steps | all | 1.45 | 0.25 |
+| **100 steps** | **later half, at least 8** | **0.94** | **0.29** |
+| 50 steps | later half, at least 8 | 0.35 | 0.08 |
+
+The other kinds stay at 0.5 or below. *For the runs with several years:* one measurement in 100 steps, all enter, the later half counts. No blind ones are needed: used less measured, taken before a measurement enters, is a blind check of every kind. On the full grid some 53 s a step in place of 111 (implementing session's estimate). *Chosen after seeing these records:* its first run is its test, with limit 1.
+
 **For H112, without touching its run:** the income by week in its side checks, centre and rounds, if the side jobs' code can take it before the first of them.
 
 ### X79. The rounds in two halves of the year
@@ -2449,3 +2485,21 @@ The rounds in between were not run, so the saving over the step is an *estimate*
 - **Pitfalls of the recorded states:** stores have another order in the state than in the model file (`load_case` in `scripts/check_pairs.py`); battery capacities are fitted in `check_needed.py`; discharge beyond a hydro store's rating is spill; a "binding" line of a solver's solution is not always one with a price.
 - τ estimators: `device/scripts/lagtau.jl` (pooled lags) and `barrier/scripts/batch_tau.jl` (batch means); use both.
 - Results go below the predictions here or, for campaigns, into the ledger with a link from here.
+
+### X81. Really different weather years
+*31 December 2026, 15:02. A plan. **Not to be run before H112 has passed** (CLAUDE.md, "Fixed weather first"; the user, 31 December, opened weather again for theory, small checks and code). Theory: [38](38_pieces.md) §38.1, §38.4d, §38.6.*
+
+**Question.** Does the capacity chain with years of its own per piece (X77) work when the years differ, that is when some of them are scarce and others are not?
+
+**Runs.** The years 2007, 2010, 2013, 2011, exponent $r/4$ each, equal weights. *Where:* the data of 22 years exist for the 256-node network (`model256.h5`), so 256 nodes daily first; at 40 nodes hourly the series of the present network cover 2013 only and would have to be made. Which one is less work is for the implementing session to say. *Its answer, 15:04: 40 nodes hourly,* with NASA POWER's 22 years for the composed 40-node network by the usual script; open is whether the four years give the same rows. The one-year reference is then 2013 from POWER, not the 2013 of the runs so far.
+- **R:** every year measured every 50th step, the years shifted against each other; two far-apart starts with two seeds each, 1 500 steps.
+- **L:** the learned line alone, one line per year, a measurement in every 100th step, only the later half counts (X80); used less measured, before a measurement enters, is its check.
+
+**Limits:** those of X80 for L against R, prices and weeks also for every year by itself; the two starts of R agree as in H112's rule 3.2.
+
+| | prediction | how sure |
+|---|---|---|
+| 1 | 2007 and 2010 together carry at least 80 % of the income of gas, 2011 at most 5 % | 70 % |
+| 2 | the mean gas capacity is above that of 2013 alone | 85 % |
+| 3 | R mixes as with one year: correlation times of the sums at most 1.5 times | 75 % |
+| 4 | L's prices within 2 % of the capital cost, the mean over the years, for every kind | 70 % |

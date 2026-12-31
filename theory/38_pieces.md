@@ -180,3 +180,24 @@ Into the sum of a kind, work and noise (limit so far 0.3):
 2. **A few years anew at every step, the others forecast.** *First answer in §38.4d.* Which error does a linear forecast leave, how often must a year be renewed, and what heat does it bring? The theory of the held correction carries over; the size is open.
 3. **Limits over the whole year.** *Answered on paper in §38.4c.* Few rows that touch all hours and nodes: as a correction of low rank in the solver cheap; as a direction of the law possibly slow (all emitters exchange with each other over the year). Between pieces they are one more shared number each.
 4. **Review:** done for Prop. 133, 34 §34.3, §38.1 to §38.3, Theorems 105 and 123, Props. 126 to 132 ([review 23](reviews/23_held_forces_pieces.md)): no formula wrong, several readings corrected. Open: Theorem 104, Lemmas 110 to 121 and 125, §38.4a.
+
+## 38.6 Which weather years are really different
+*31 December 2026, 15:02. A look at data, no run (`scripts/check_weather_years.jl`).* The prepared files hold 22 years of hourly weather and demand, 2001 to 2022 (`model256.h5`, NASA POWER, demand from the load model). Demand less wind and solar over the whole region, with the mean capacities of a 256-node run (152 GW onshore, 544 GW solar, 2 GW offshore); no grid, no storage, no hydro. The largest mean over a window, GW, and the week in which the window begins:
+
+| year | 1 day | 3 days | **7 days** | 14 days | 30 days | |
+|---|---|---|---|---|---|---|
+| 2007 | 180 | 175 | **167** (51) | 160 | 121 | the worst week, in December |
+| 2022 | 182 | 175 | **164** (50) | 159 | 142 | December, and the longest |
+| 2010 | 190 | 182 | **162** (1) | 151 (51) | 142 (48) | cold: the worst day, in January; a second time in December |
+| 2003 | 183 | 179 | **160** (1) | 133 | 118 | |
+| **2013** | 182 | 177 | **158** (2) | 153 | 129 | the year of all runs so far: rank 8 of 22 |
+| 2018 | 167 | 158 | **147** (47) | 128 | 113 | mild |
+| 2011 | 170 | 155 | **144** (4) | 142 | 124 | the mildest week |
+
+- The worst week differs by 23 GW between the years, a third of the gas capacity of today's runs. So the years are not copies of each other: *at shared capacities the worst years should earn nearly all the income of gas, and the mild ones nearly none.*
+- 2013 is a harsh year, but not the harshest. Capacities made for 2013 alone would probably be short in 2007 (not checked).
+- It is a ranking by one number for a region without a grid. Long stores change it: for them the 14 and 30 days count, where 2022 and 2010 lead.
+
+- *Checked against ERA5, 15:04* (the implementing session's idea; `model256_era5.h5` has four of the years). Worst 7 days, GW, NASA POWER and ERA5: 2010 162 and 160, 2003 160 and 159, 2017 159 and 158, 2013 158 and 153; the same order and the same weeks. 2013 from the network's own series: 156. So a year is uncertain by some 5 GW from the source, against 23 GW between the harshest and the mildest. 2007, 2022 and 2011 are not in the ERA5 file. Hourly sums over the region agree between the sources with correlations of 0.93 to 0.99 for wind and sun.
+
+**Proposal, to be run only after H112 has passed** ([NEXT_EXPERIMENTS](NEXT_EXPERIMENTS.md), X81): the four years 2007, 2010, 2013 and 2011. Two scarce ones with the scarce week in different seasons, the known one, and a mild one that hardly earns anything and shows whether a year may be renewed rarely.
