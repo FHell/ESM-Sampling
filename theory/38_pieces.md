@@ -114,6 +114,24 @@ A round need not solve anything over the whole year. **A sweep:** hold the level
 
 **Predictions for the harder systems** (before the job; 40 nodes hourly at the scarce step 1420, 256 nodes daily at step 1098): 2 pieces with shift at most 0.3 in both (65 %); 4 pieces with both at most 0.8 in both (65 %); 12 with both at most 0.95 in both (60 %).
 
+**Outcome** (job 4224477, 09:16 to 09:29). $\rho^2$ per sweep, sweeps to 1 %:
+
+| | pieces | turns alone | + shift | + chains | + both |
+|---|---|---|---|---|---|
+| **40 nodes hourly, scarce week** | 2 | 0.993 | **0.13, 2** | 0.70, 13 | 0.11, 2 |
+| | 4 | 0.9995 | 0.81, 22 | 0.71, 13 | 0.65, 11 |
+| | 12 | 1.0000 | 0.994 | 0.96, 113 | 0.93, 62 |
+| 256 nodes daily | 2 | 0.9999 | **0.31, 4** | 0.26, 3 | 0.11, 2 |
+| | 4 | 1.0000 | 0.95, 97 | 0.75, 16 | 0.75, 16 |
+| | 12 | 1.0000 | 1.000 | 0.96, 127 | 0.96, 126 |
+
+*Predictions:* 2 pieces with shift at most 0.3 in both: wrong, just (0.31 at 256 nodes). 4 with both at most 0.8: right. 12 with both at most 0.95: wrong at 256 nodes (0.96).
+*Reading.* The swaps between stores in the scarce week, which spoilt the passes of §38.4a, reach over hours only and are forgotten within a piece. What is slow is always the same: large reservoirs, whose level is nearly free over the year. With **two** pieces their common shift takes care of that. With four and more the slow water moves between pieces need a move for every store's chain, and even then it takes some ten sweeps.
+
+**With the shift as the sampler has it** (09:33; the table lets the inside of the pieces follow the shift at once, the real move shifts the whole path as it stands): two pieces 0.07 (40 nodes daily), **0.14** (40 hourly), **0.38** (256 daily), so 2 to 5 sweeps to 1 %. Four pieces 0.96 at 40 nodes daily: no good.
+
+**So: two halves of the year.** Half the arrays with a time index on the card, exact rounds, no iteration between the halves; or a card for each half, with nothing exchanged inside a half sweep. In 100 rounds there is room for ten half sweeps of ten rounds. *Limits of this:* Gauss law at the centre, exact draws in the pieces, two sizes; the number grows with the grid (0.07 to 0.38 from 40 to 256 nodes daily), the full grid is not known. For more than a factor of two the linked pieces of §38.3 (a) stay the way. The test is X79.
+
 ## 38.4c Limits over the whole year
 *31 December, 09:18; question 3 of §38.5. Not refereed. Check of the last formula: `scripts/check_year_budget.py`.*
 
@@ -158,7 +176,7 @@ Into the sum of a kind, work and noise (limit so far 0.3):
 - **So:** worth a test once really different years run, with every year at every step as the reference. Until then every year at every step.
 
 ## 38.5 Questions, in this order
-1. **How many passes do linked pieces need for a linear solve?** *First answer in §38.4a.* The system for the levels at the cuts: its condition with a preconditioner made of what each piece knows alone, and how that depends on the number and length of the pieces and on seasonal stores.
+1. **How many passes do linked pieces need for a linear solve?** *Answered: too many at hourly steps (§38.4a). For the rounds none are needed with two halves in turns (§38.4b).* The system for the levels at the cuts: its condition with a preconditioner made of what each piece knows alone, and how that depends on the number and length of the pieces and on seasonal stores.
 2. **A few years anew at every step, the others forecast.** *First answer in §38.4d.* Which error does a linear forecast leave, how often must a year be renewed, and what heat does it bring? The theory of the held correction carries over; the size is open.
 3. **Limits over the whole year.** *Answered on paper in §38.4c.* Few rows that touch all hours and nodes: as a correction of low rank in the solver cheap; as a direction of the law possibly slow (all emitters exchange with each other over the year). Between pieces they are one more shared number each.
 4. **Review:** done for Prop. 133, 34 §34.3, §38.1 to §38.3, Theorems 105 and 123, Props. 126 to 132 ([review 23](reviews/23_held_forces_pieces.md)): no formula wrong, several readings corrected. Open: Theorem 104, Lemmas 110 to 121 and 125, §38.4a.

@@ -2225,7 +2225,25 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 | 3 | time at most 0.65 / 0.40 of one card's | 50 % |
 | 4 | time no longer than one card's | 85 % |
 
-**Not asked for:** pieces in turns on one card for one year (X68's cost 1.6 stands until question 1 of 38 §38.5 has an answer), runs with different years, a sector model.
+**Not asked for:** pieces in turns on one card for one year (that is X79), runs with different years, a sector model.
+
+### X79. The rounds in two halves of the year
+*31 December 2026, 09:33, before any run. For the implementing session, after X78's (a); not in the way of H112 or X77. Theory: [38](38_pieces.md) §38.4b.*
+
+**To build.** A half of the year as a problem of its own: the same code with $T/2$ steps, the ring opened, the store levels at its two ends held as constants. Half sweep 1: halves January to June and July to December, $R$ rounds in each. Half sweep 2: April to September and October to March, $R$ rounds in each. Between half sweeps the shift of every store's whole path, as today, with the store's smallest room over both halves. Nothing else is exchanged. The cuts are dates, no rule about any kind of unit.
+
+**Tests,** 40 nodes hourly, capacities held at a kept state with a scarce week (H108, step 1420):
+- (a) *Deterministic:* held levels unchanged to the last bit; balances and limits of the whole year as after a round of today; both halves run in either order give the same numbers.
+- (b) *The same prices:* from one start, 100 + 400 rounds of the whole year against 100 + 400 rounds in turns ($R=10$). The sum of the rents of every kind agrees within three errors of the difference, errors from blocks of 50 rounds.
+- (c) *Cost,* the full grid from a kept state: peak on the card at most 0.6, time per round at most 1.2 of today's.
+
+*What follows:* all three hold: every size of the model costs half the memory for the rounds, on top of X78. The centre needs its own turns with the same factor; decided after (b).
+
+| | prediction | how sure |
+|---|---|---|
+| 1 | (b) holds for all kinds | 80 % |
+| 2 | (c) memory within 0.6 | 65 % |
+| 3 | (c) time within 1.2 | 60 % |
 
 ### X72. One exact block for the scarce hours
 *30 December 2026, 16:36; 36 §36.11, before any run of it. For the implementing session; not in the way of H112's arrivals.*
