@@ -16,6 +16,8 @@
 #                                       nodes; overlay config.esmall.yaml), then modelall_pypsa.h5
 #   bash hpc/prepare_data.sh series     model40_series.h5, model256_series.h5, modelall_series.h5: these three networks by one
 #                                       recipe (reservoirs below 24 h are run of river, no units below 1 MW); no internet
+#   bash hpc/prepare_data.sh power40    model40_power.h5: the esm40 network by the same recipe, but the weather of NASA POWER
+#                                       2001-2022 at its nodes instead of its own series (X81); needs pypsa40 first     [internet: io]
 #   bash hpc/prepare_data.sh era5 [years, default 2003,2010,2013,2017]
 #        model256_era5.h5 from the cluster's ERA5 folder: no internet, needs pypsa256 first;
 #        run it on a compute node (hpc/jobs/era5.sbatch, standby). The window year 2013 must be
@@ -27,7 +29,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/env.sh"
 esm_dirs
-what="${1:?usage: prepare_data.sh small|pypsa256|pypsa256ts|pypsa40|pypsaall|series|all|era5}"
+what="${1:?usage: prepare_data.sh small|pypsa256|pypsa256ts|pypsa40|pypsaall|series|power40|all|era5}"
 cd "$ESM_CODE"
 [ -e data ] || ln -s "$ESM_PROJ/data" data
 cores="${SLURM_CPUS_PER_TASK:-4}"
@@ -138,6 +140,13 @@ build_series() {   # model40_series.h5, model256_series.h5, modelall_series.h5: 
     done
 }
 
+build_power40() {   # as model40_series.h5, without --pypsa-series
+    local net="$ESM_PROJ/external/pypsa-eur/resources/esm40/networks/composed_2050.nc" out="data/processed/model40_power.h5" opts="--min-reservoir-hours 24 --min-potential 1"
+    [ -f "$net" ] || { echo "prepare_data.sh power40: run pypsa40 first ($net)" >&2; exit 2; }
+    py scripts/prepare_data.py --raw data/raw --out "$out" --network "$net" $opts
+    record "$out" "prepare_data.py --network $net $opts --out $out"
+}
+
 build_era5() {
     local years="${1:-2003,2010,2013,2017}"
     local pe="$ESM_PROJ/external/pypsa-eur"
@@ -174,8 +183,9 @@ case "$what" in
     pypsa40)  build_overlay esm40 model40_pypsa.h5 pypsa40 ;;
     pypsaall) build_overlay esmall modelall_pypsa.h5 pypsaall ;;
     series)   build_series ;;
+    power40)  build_power40 ;;
     all)      build_small; build_pypsa256 ;;
     era5)     build_era5 "${2:-}" ;;
-    *)        echo "prepare_data.sh: small, pypsa256, pypsa256ts, pypsa40, pypsaall, series, all or era5 [years]" >&2; exit 2 ;;
+    *)        echo "prepare_data.sh: small, pypsa256, pypsa256ts, pypsa40, pypsaall, series, power40, all or era5 [years]" >&2; exit 2 ;;
 esac
 echo "prepare_data.sh: done ($what); provenance in $ESM_PROJ/data/processed/PROVENANCE.toml"
