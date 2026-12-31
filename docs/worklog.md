@@ -315,6 +315,7 @@ concrete next steps. Update it at the end of every work session.
   16:34: report for the user on REMIND-type long time scales (theory/39; written by a subagent, checked and corrected here; exploration, nothing planned). H112's first side checks in the counted part: all kinds within 0.3 % of the capital cost but gas (-2.7 % and +0.6 %); X78 on one card equals main bit for bit, full grid too (64.9 GB, 47.6 s a step).
   16:41: X78 (b) on two cards at the full grid within the limits (memory 0.51, time 0.59). X82 (f): the 86 ERA5 years are to be rated by the energy model at 8 states, three predictions before any number.
   17:11: X78 (b) passed on two and four cards at the full grid (memory 0.51 and 0.28, time 0.59 and 0.41 of one card); a suspected systematic difference is none. model40_era5.h5 with 86 years is built.
+  17:13: the demand of all modelled weather years is too smooth (highest hour of demand less wind and solar in 2013: 239 GW in the network's series, 224 with POWER, 228 with ERA5), so gas earns a tenth in them; repair proposed, to be made before any chain with several years (X82).
 - To do: joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder
