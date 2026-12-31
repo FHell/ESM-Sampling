@@ -317,3 +317,36 @@ what the year pays to every capacity, weighted by how freely these capacities mo
 
 **Learned for years that were not computed.** The dispatch of year $\omega$ is $Q(\kappa,\omega)=\max_{p}p^{\sf T}b(\kappa,\omega)$ over price patterns $p$ (Lemma 110). Every dispatch that is computed gives one such pattern, that is, one learned way in which weather costs money: which hours, which places, which stores. The largest value over the patterns learned so far is a lower bound for the cost of any other year and at the same time an estimate of its incomes. It costs one pass over the data and gets better with every computed year. So this is a learned measure whose features are the model's own prices. How good it is is not known (32 §32.2 was stopped before its result). At 40 nodes it is not needed, a centre costs 9 s; it is for the full grid or for many thousands of years.
 
+## 38.10 Drawing expensive weeks directly from a simple weather model
+*31 December 2026, 19:47. The user asks for "sampling expensive weeks/years using a simple (e.g. Gaussian mixture weather model in PCA space) weather model". On paper, with one small numerical check; not implemented, not refereed.*
+
+**The model.** A stretch of weather (one or two weeks) at all nodes, hourly: demand, wind, sun, some 23 000 numbers a week at 40 nodes. Less the mean of the season it is $x=Uz+\text{rest}$, $z$ of some 20 to 50 coordinates, $z\sim\sum_k\pi_kN(\mu_k,\Sigma_k)$, the weights $\pi_k$ by season. The rest is taken from a real week of the same part $k$. Data: 1 144 weeks from 22 years, 4 472 from 86.
+
+*Which coordinates?* The first principal components are the directions in which the weather varies most, not those in which it costs money. So the basis $U$ gets the price patterns of the energy model first (below), then principal components for what is left.
+
+**The score comes from the energy model and is linear.** A dispatch gives prices $p$ for every node and hour. At these prices the cost of any other stretch is at least $p^{\sf T}b(\omega)$ (Lemma 110 of 32), and this is linear in demand and availability, so $S(z)=a\cdot z+b$ with $a=U^{\sf T}(\text{prices}\times\text{capacities})$. Several dispatches give several patterns $S_1,\dots,S_m$: several ways to be expensive.
+
+**Lemma 144.** *(a) The law $\propto\rho(z)\,e^{\lambda S(z)}$ is again a Gaussian mixture: the same covariances, means $\mu_k+\lambda\Sigma_ka$, weights $\propto\pi_k\exp(\lambda\,a\cdot\mu_k+\frac{\lambda^2}2a^{\sf T}\Sigma_ka)$. Let $\Lambda=\mathbb E_\rho e^{\lambda S}$, known in closed form. (b) Draw a share $\alpha_0$ of the stretches from $\rho$ and shares $\alpha_j$ from the laws tilted by $\lambda_jS_j$. With the weights $1/(\alpha_0+\sum_j\alpha_je^{\lambda_jS_j(z)}/\Lambda_j)$ the mean of every function is that under $\rho$, exactly, whether the scores are good or not. No weight exceeds $1/\alpha_0$. (c) Within part $k$ the most likely stretch with score $s$ is $\mu_k+\Sigma_ka\,(s-S(\mu_k))/(a^{\sf T}\Sigma_ka)$.*
+*Proof.* (a) Complete the square in every part. (b) The weight is $\rho$ over the density drawn from. (c) Least Mahalanobis distance on a plane. $\square$
+
+- *(a)* **Expensive weather can be drawn directly,** without a chain, without rejection and without drawing thousands of years first. §38.8 needs a score for every year drawn; here the dear ones come out by construction.
+- *(c)* gives a picture: the typical Dunkelflaute of a given severity, as the energy model sees it, with its extent and length.
+- The score only steers. If a stretch turns out harmless in the dispatch, it counts with its small weight and nothing is wrong.
+
+**Check** (`scripts/check_tilted_mixture.py`; three parts, two coordinates, a backup paid by 2.5 % of the weeks, true income only near the score). Error of its mean income:
+
+| weeks computed | plain draws | half of them tilted, $\lambda=1$ | $\lambda=2$ |
+|---|---|---|---|
+| 30 | 139 % | 55 % | 32 % |
+| 100 | 78 % | 30 % | 18 % |
+| 300 | 46 % | 17 % | 10 % |
+
+**From weeks to the law.** By Lemma 142 the law needs only the mean of $\log Z$ over single stretches, if they meet at fixed prices of stored energy. So a list of weighted stretches replaces a list of years, in $\sum_iw_i\log Z_i(\kappa)$, and is drawn once at the start.
+- *What this gives:* winter weeks where they count instead of whole years with 40 idle weeks.
+- *What it costs:* the price of stored energy at the ends of a stretch must come from a run over whole years, by season. For batteries that is harmless, for hydrogen and reservoirs an approximation: a week cannot find the store empty because of the month before. Reports on *seasonal* storage need whole years.
+- *An event longer than the stretch is cut.* Two weeks rather than one.
+
+**Against the weather model that exists** (`src/weather.jl`): that one is also a mixture of Gaussians, with four regimes and memory from day to day, in a spatial basis instead of principal components, and it draws whole years. A tilt has a closed form there too, given the regimes, but not in one line. For weeks the simple one is better: it can be read, fitted in minutes, tilted exactly. Its weakness is the same: Gaussian parts decide how bad the worst week is.
+
+**What is missing,** in this order: (1) hourly prices per node from a dispatch, for a few states and years (not recorded so far); (2) the fit, with the test that counts: weeks of the model against real weeks *in the income they give in the dispatch,* not in their weather; (3) the dispatch of single stretches with given prices at the ends; (4) then the list of stretches in the sampler, after H112.
+
