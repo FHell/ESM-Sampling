@@ -76,3 +76,18 @@ Which arrays these are (columns are steps; rows in brackets, n = 5 548 + 3 664, 
 - *Not done:* the cause above; the same bits on one card as before; 4 cards; the script with `split`, and records going from one to several cards and back (job 4224571 cancelled in its first run); the script for X78 (b); documents beside this one.
 - *Nodes:* two cards of csl14c256 have NVLink (NV6), not used.
 - *Beside X78:* in `capacity_chain.jl` the tasks that set up the years shared variables of `main`, a race with `cards` of 3 or more. Corrected on this branch only.
+
+## When the work resumes (theory session's reading, 31 Dec 2026)
+
+1. **15 against 10 iterations on a way: an error until explained.** The solves end by their
+   residual, so a stale preconditioner still gives the right forces; the agreement of the forces
+   says nothing about it. One fresh linear solve takes 80 and 80 iterations, so look for something
+   kept from solve to solve: which steps have their energies made anew (`matrix!`, `worth_half`),
+   which limits are capped (`threshold`), which steps count as stiff (`even!`), the extra column at
+   the cut after only some steps were renewed. Tests: (a) make everything anew before the solve
+   with 15; 10 iterations then mean something was stale. (b) compare these flags per step and the
+   extra columns between one card and two just before that solve; the first difference is the place.
+2. The criterion "same decisions in the first 5 rounds" is against one card **with the same order
+   of elimination** (met). The 3 % for the iterations stays.
+3. Memory: if 4 cards come near 0.35 of one card, choose the cuts by the number of capped limits
+   per step instead of equal length.
