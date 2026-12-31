@@ -540,6 +540,54 @@ By the rule of X54 (at most 0.25) c* is 33, so `calm` 36, with alpha 0.85 and no
 
 - *Spreads of the kinds' sums in the running chains* (H102, steps 101 to 300, sums of capacity over w, the starts not compared): 0.7 to 1.4 of those assumed for the choice of calm 36 (H86's times 2.54): gas 68 and 48 (assumed 66), batteries 45 and 48 (64), hydrogen 68 and 51 (51), wind on land 179 and 223 (170), solar 134 and 198 (173), wind at sea 36 and 45 (53). The assumed gas spread was too large: H86's 26 is the mean of 11.5 and 40.7, the latter from the arrival of start big; the right 11.5 gives 29 on the full grid. As the shift by a price error is that error times this spread, calm 36 was chosen on the safe side for gas, and the choice stands. Against 29 the gas sum looks wide so far, over windows of a few correlation times. To look at when H102 is complete: its gas spread over all judged steps against 29 to 40.
 
+## Several weather years in the capacity chain (X77, 2026-12-31)
+Code: `src/years.jl`; `scripts/capacity_chain.jl` with a list of files; tests: `test/years.jl`, `test/capacity_records.jl`. Theory: theory/38 §38.1, §38.2. Only copies of the one fixed year have been run.
+
+**What.** The force on the capacities is the mean over the years of the force that the chain with one year has, each at the same capacities and with the same r; that is the law in which every year has the exponent r / Y. Common to the years: capacities, velocities, friction and its noise, widths, directions, wall, solver options, blocks, labels (learned from the first year). Every year has its own file, last centre, rounds with their own random numbers, and its own learned and held correction (`Shares`). With one year in the list every number is that of the chain without the list, to the bit.
+- *Random numbers:* the seed of year y is that of the chain + (y - 1) 2^32; the first year has the chain's.
+- *Measurements:* with `hold=M` year y has its rounds (y - 1) M / Y steps after the first year, once the common first steps (`always`) are over. The first interval of a later year is shorter for that. If the watch halves the M of one year, or a run is gone on with another `hold`, the even spacing is lost; every year still keeps its own M.
+- *Side checks* are made for every year in its turn. What counts is the error of the mean force, the mean of the years' errors; both are in the record.
+
+**Call.** `capacity_chain.jl Y1.jls,Y2.jls RECORD.jls STEPS dir=... [cards=1] [same=0]`, all other options as before. RECORD: a start for every year (`R1.jls,R2.jls`: same capacities, a centre of its own), or a single record if the files are the same or if it is a record of this script with as many years. `prepare_steps.jl` has to be given the same blocks for all years. A difference between the files in anything but the fields a year may have of its own (`matched`) is an error that names the field. Not with `mixed`, `gains`, `trace`. In the record `gpu.years` has per year: file, seed, state, share, s, its, ok, parts, checks; there is no `gpu.share` then. `campaigns/H117/split.jl` makes records of single years from it for the older tools.
+
+**In turns on one card** (`cards=1`). Solver, factors and work arrays exist once. When a year's turn comes, its arrays are copied from main memory (pinned) over those of the year before; nothing has to be copied back, as the data never change and the new centre goes to main memory in every step anyway. The year that is on the card at the end of a step comes first in the next one, so two years cost one change a step.
+
+What depends on the year or carries state, for 40 nodes hourly in MB:
+
+| on the card | copied in at a turn | MB |
+|---|---|---|
+| last centre: `C.x`, `C.u`, `C.p` (coordinates, distances, prices) | yes | 181 |
+| distances at x = 0 (loads, profiles, limits): `C.a0.a0`, `lo`, `up`, the same arrays as in the rounds | yes | 62 |
+| costs of the flows: `P.V.bc` | yes | 21 |
+| what the capacities move, `H`: constant series `base`, factors `prof`, and the lists of rows, series and capacities | yes | 10 |
+| per store: `kink`, `inflow`, `slope` in the fixed data of the rounds | yes | 0 |
+| start of the rounds' solves `P.V.ref`, state of the rounds `x`, `u`, `z`, `w` (in the arrays `y1`, `d1`, `d2`, `h` of the search) | no: made anew from the centre before the rounds | |
+| weights, factors, energies, chains, vectors, capped limits | no: made anew by every set-up and solve | |
+| tables of the problem (S, M, N, E, C, G), tables of the scores, order and addresses of the chains | no: the same for all years | |
+
+In main memory alone, changed with the turn: the levels' upper limits and the constant cost (`host`), `big`, `shares`, whether the last centre is finished (`open`), the seed, the number of rounds done, the numbers of the last step. The capacities of the last centre (`kap`) are put back before every year: a way that has to be halved starts from them.
+
+*How a forgotten array would show* (`test/years.jl`). The second year is the first one turned round by 1 000 hours. The year is a ring, so this is still a copy with the same force, but all arrays that depend on the hour hold other numbers. (1) All arrays that two solvers hold on the card, one for each of the two years, are compared by name: none of those called common may differ. (2) Before every turn all arrays that are not called common are overwritten with NaN (whole numbers with -7), then the year's own are copied in. The numbers of each year then have to be those of that year alone, to the bit.
+
+**Side by side** (`cards=n`): one process, on every card a task of its own that makes all calls there; year y is on card mod1(y, n), so ten years on four cards take turns on each. No option of the run: a chain may be gone on with another number of cards.
+
+**Results** (40 nodes hourly, start E68 of H108, options of H116's arm E; the chains 27 steps with `hold=10 always=4` so that both kinds of steps occur, side checks of 20 rounds in every 7th; one H100; logs in `runs/X77`).
+
+| test of X77 | result |
+|---|---|
+| one year in the list against the code before | the same bits in all fields of the record; also when a record of the old code is gone on with |
+| (a) two copies, the same random numbers and steps with rounds (`same=1`) | force apart by 0 widths in 5 steps (`test/years.jl`) and in 27 (chain); limit 1e-6 |
+| the year and the turned one, each against itself alone, everything not common overwritten before a turn | the same bits: forces, price sums, iterations, centres, side checks |
+| two years, stopped after 11 steps and gone on with | the same bits |
+| (b) in turns against two cards, two copies and the year with the turned one | the same bits |
+| (b) most memory taken in turns | 7.15 GB with two copies, 7.21 with the turned year; one year 7.15 (limit 1.1 times) |
+| (b) time in turns | 3.93 s a step against 1.97: 2.00 times (limit 2.2); steps without rounds 1.44 and 0.73 s |
+| two cards | steps without rounds 0.74 s, with rounds 7.5 s whether one or both years have them |
+
+A change of turns takes about 6 ms for 0.27 GB. Rounds add some 6.5 s for every year that has them, so on several cards the shift of the measurements costs time: a card without rounds waits for the one with them. In turns it makes the steps even.
+
+**Open.** With several cards a common step of the rounds may be the better choice (not built: `same=1` also gives all years the same random numbers). Really different years have not been run. Their files need the same blocks and the same rows that move with the capacities. (c) of X77, the law with two copies that have their own random numbers, is prepared as `campaigns/H117`, not run. The mixed year does not go with several years.
+
 ## Setting of new chains: k, alpha, no `thin` (2026-12-29)
 Both changes leave the law as it is. Rules and predictions before the data in theory/NEXT_EXPERIMENTS.md (X50, X51); two starts, 2 500 rounds each time.
 
