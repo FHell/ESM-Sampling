@@ -2316,6 +2316,26 @@ Reported beside them: the time; the same two numbers for the centre alone agains
 
 **A, B, C at 40 nodes, 12:50** (arm R complete, `scripts/check_surplus_states.jl`): (A) 0.62 +- 0.04, not 0.70: **wrong.** The centre pays gas in the dearest week 16 % too much here, not 2 % as in the one state of the full grid. (B) 98 % of the weeks, 1.01 in the middle: right. (C) all of the variance: right. The dearest week of gas is named rightly in every state. What this gives for the learning of the correction (one constant number per kind): [34 §34.16](34_faster_steps.md).
 
+**Result, 13:08** (H118, `campaigns/H118/verdict.txt`): **limits 1 and 2 hold, limit 3 is open for gas, none is missed.**
+1. *Prices,* used less measured at the blind measurements: gas +0.86 +- 0.89 % of the capital cost, batteries +0.56 +- 0.13, hydrogen -0.28 +- 0.07, the others within 0.04. *Not comfortable for gas:* by run -1.2, +2.6, -0.1, +2.1.
+2. *Temperature:* variances F over R 0.98 to 1.06, offshore wind too; $v^2$ 1.003.
+3. *Weeks:* (i) gas 0.015, less a noise of 0.086 whose own error is 0.074: open, so **not shown**; the raw distance is far below 0.05. The others hold, none narrowly. (ii) holds.
+4. The centre has the rounds' dearest week in 92 +- 1 % of the states.
+
+Predictions 1, 2, 4 right, 3 (all of it holds) not. *Caution (implementing session):* F and R share starts, the first 480 steps and all random numbers. That is fair for their difference, but it is not the agreement of independent runs.
+
+**Why gas is off in two runs, and what to do** (`scripts/check_line_memory.jl`, on the records of R and of H111's E; every measurement judged before it enters). Both runs have the same start; their nine early measurements stay in the mean for ever. Gas, root mean square of the runs' means, % of the capital cost:
+
+| renewed every | kept | 40 nodes hourly | 256 nodes daily |
+|---|---|---|---|
+| 200 steps | all (as in F) | 1.66 | 0.41 |
+| 200 steps | later half, at least 8 | 1.37 | 0.76 |
+| 100 steps | all | 1.45 | 0.25 |
+| **100 steps** | **later half, at least 8** | **0.94** | **0.29** |
+| 50 steps | later half, at least 8 | 0.35 | 0.08 |
+
+The other kinds stay at 0.5 or below. *For the runs with several years:* one measurement in 100 steps, all enter, the later half counts. No blind ones are needed: used less measured, taken before a measurement enters, is a blind check of every kind. On the full grid some 53 s a step in place of 111 (implementing session's estimate). *Chosen after seeing these records:* its first run is its test, with limit 1.
+
 **For H112, without touching its run:** the income by week in its side checks, centre and rounds, if the side jobs' code can take it before the first of them.
 
 ### X79. The rounds in two halves of the year
