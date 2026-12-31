@@ -2624,3 +2624,20 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 |---|---|---|
 | 15 | the mean income of gas over plain synthetic years is within a factor 1.5 of that over the real ones | 50 % |
 | 16 | with 30 weighted years, half with an event, the error bar for gas (38 Lemma 140) is at most half of that of 30 plain ones | 65 % |
+
+**H120, 22 years of NASA POWER with the repaired demand, judged 20:04** (job 4227587, 16 states, fixed capacities, the centre, no factors).
+
+| | result | |
+|---|---|---|
+| 13 $R$ of gas at least 0.4 | 0.78 (halves of the states 0.91, 0.66) | right |
+| 14 gas in POWER's 2013 at least 0.5 of the network's 2013 | 0.49 (0.43 against 0.88), same demand in both | **wrong**, by a hair |
+
+- $R$ of the others: onshore 1.00, offshore 0.93, batteries 0.94, hydrogen 0.87, solar 0.81. The mean year now pays about what the network's 2013 pays.
+- *Gas is paid by three years:* 2022 (0.41 of all income above the surplus), 2003 (0.28), 2010 (0.15); the ten dearest weeks of all 22 years hold 0.87. The median year pays 0.13 of its cost.
+- *2022 is a threshold:* week 50 pays about 420 EUR per kW in nine of 16 states and less than 60 in five (38 §38.12). Before the repair the year paid 0.06 of the cost of gas, now 6.
+- *Choice of years* (38 Lemma 140, now): error bar in spreads of the law: gas **0.9** (before the repair 0.2), capital cost 0.5, batteries 0.3, onshore and solar 0.3, hydrogen and offshore 0.1. So with 22 years gas is known no better than its own spread, and years with such events have to be drawn often: this is what §38.11 A is for. The shifts are first order and rest on 16 states; for thresholds they are rough.
+- *Open:* how much of this is the one irregularity of 2013 that all years share (offsets of 7 and 14 days, running). My reading, fixed before the numbers: "a factor 3" means that in at least half of the 8 states the income of gas in 2022 changes by more than that between −14, −7, 0 and +7 days; +14 is the Christmas week and shown beside it.
+
+| | prediction, before any number | how sure |
+|---|---|---|
+| 17 | demand lower by 5 % in the ten dearest weeks (38 §38.12) cuts the income of gas over the 22 years, surplus taken off, by more than a factor 3 at the same capacities | 75 % |

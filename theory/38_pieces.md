@@ -392,3 +392,29 @@ $$\mathbb E\,\partial_\kappa\log Z=\sum_w\mathbb E_{\alpha\sim A_{w-1}}\,\mathbb
 ### Recommendation
 **A first.** It is the full law without any approximation in the dispatch and needs no new code in the sampler, only the weather. B is the way to many hundred expensive weeks on the full grid; its first test is the real years at 40 nodes at fixed capacities: weeks with quadratic end functions from other years against whole years.
 
+## 38.12 Extreme weeks are thresholds, and a policy that lowers demand in them
+*31 December 2026, 20:04. The user, on the first numbers with the repaired demand: "We eventually want to model things like a policy that forces a demand reduction at some extreme weeks." Recorded for later; on paper, not refereed, nothing built.*
+
+**What the numbers show** (H120, 22 years at 16 states of the 40-node law, fixed capacities, the centre; [X82](NEXT_EXPERIMENTS.md)). In week 50 of 2022 gas earns about 420 EUR per kW in nine states, less than 60 in five, and 270 and 310 in the other two; its capital cost is 57 EUR per kW and year. The price of demand not served is 3 000 EUR/MWh, so 420 EUR per kW is that price for some 140 hours: one shortage, spread by the stores over the whole lull. The eight states with less than 64.4 GW of gas all have it in full, five of the eight above do not; the spread of gas in the law is 1.2 GW. So such a week is a threshold in capacity *and* in demand: a few GW decide whether it costs nothing or pays for seven years of gas.
+
+**Three forms of the policy.** Demand $d_{nt}$, reduction $v_{nt}\in[0,x\,d_{nt}]$ with the share $x$.
+
+| form | what it adds | what it means for the sampler |
+|---|---|---|
+| (a) *called by price*: every MWh not used costs $p$, below the 3 000 of today | one unit per node and hour with a limit, like a small power plant | nothing new |
+| (b) *with a budget*: at most $B$ MWh a year, or so many hours | a store per region that starts full and is never refilled | nothing new; one more long store |
+| (c) *by whole weeks*: a share $u_w\in[0,1]$ of week $w$ is called, then $v_{nt}=u_w\,x\,d_{nt}$ in all its hours, at a cost per call, $\sum_wu_w\le m$ | one variable per week that touches 168 hours at all nodes | a week's variable behaves like a capacity: one more row in the border of each week; the count of calls is again a store |
+
+**Lemma 147.** *In all three forms (i) the law of capacities stays log-concave, and (ii) with $\Delta_y(\kappa)=\log Z_y^{\text{policy}}(\kappa)-\log Z_y(\kappa)$ the law with the policy is the law without it times $\exp(r\sum_yw_y\Delta_y(\kappa))$; to first order a quantity $f$ of the capacities moves by $r\sum_yw_y\,\mathrm{Cov}(f,\Delta_y)$.*
+*Proof.* (i) The added limits are linear in all variables together, so the joint density stays log-concave, and so do its marginals (Prékopa). (ii) Definition of the two laws; then Lemma 143's expansion. $\square$
+- So a first answer needs no new chain: the centre at the recorded states with and without the policy, for the few years that matter. If the exponent varies by more than about one over the states, a chain with the policy is needed.
+- $\Delta_y$ also holds the volume of the added variables. It hardly depends on $\kappa$ where the policy is not called, and only differences over $\kappa$ count.
+
+**What "forces" can mean.** (a) to (c) call the reduction where it is worth most. A rule that acts by itself is different:
+- *Rule on the weather* (a list of weeks): changed data, nothing else. The list should come from the model's own prices in a run without the policy, not from wind and sun.
+- *Rule on the state of the system* ("when the stores are below a third, demand falls by $x$"): the set of allowed dispatches is no longer convex, and neither the centre nor Lemma 147 (i) covers it. In the form of §38.11 B, one week after another, it would be natural.
+
+**Two cautions.** (1) *Foresight.* The dispatch of a whole year knows the lull in advance and saves its calls for the worst week. A real authority does not; budgets and calls by weeks are therefore overrated. §38.11 B with an averaged future instead of the true one is the way to a shorter sight (another law, 37 §37.1). (2) *The value of demand not served* is an input: $p$ and the 3 000 EUR/MWh decide how much gas is built for such weeks, and with thresholds this strong they matter more than most cost data. Demand that is only moved and comes back is a store, not a reduction.
+
+**First test, cheap, later** (after H120's offsets and years, fixed capacities, the same states): demand lower by 5 % at all nodes in the ten dearest weeks of the 22 years. 5 % is some 11 GW in December 2022, as much as the irregularity of demand that made the shortage.
+
