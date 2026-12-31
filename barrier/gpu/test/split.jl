@@ -1,17 +1,18 @@
 # X78 (a): one year split over several cards (src/split.jl) against the same year on one. On a node with as many cards as the largest P:
-#   run.sh 16 test/split.jl FIXED.jls RECORD.jls [parts=2,4] [stage=4] [steps=5] [window=96] [need=X] [only=A:B]       FIXED, RECORD: as for scripts/capacity_chain.jl
+#   run.sh 16 test/split.jl FIXED.jls RECORD.jls [parts=2,4] [stage=4] [steps=5] [window=96] [need=X] [only=A:B] [on=N]       FIXED, RECORD: as for scripts/capacity_chain.jl
+# on: so many cards for the P stretches, several stretches on one then, each still with a task of its own (on=1 tries everything but the cards themselves)
 # stage 1: one linear solve of a round with the preconditioner of its weights, on one card in the usual order of the elimination and in that of a split year (`ring_rounds(T; parts)`), then split; 2: ways to centres, before that solve and again after it from the same centre (what a round leaves behind must not matter: the same iterations); 3: rounds; 4: steps of the capacities
 include("../src/BarrierGPU.jl"); using .BarrierGPU, CUDA, LinearAlgebra, Serialization, Printf, Statistics, Test; const BG = BarrierGPU
 largest(a, b) = maximum(abs, a .- b)
 function main(a)
-    o = Dict(split(z, "="; limit=2) for z in a[3:end]); all(in(("parts", "stage", "steps", "window", "need", "only")), keys(o)) || error("options"); opt(k, v) = parse(Int, get(o, k, string(v))); d, s = deserialize(a[1]), deserialize(a[2]); set = merge(s.set, (; calm=9, relax=8)); stage = opt("stage", 4); parts = parse.(Int, split(get(o, "parts", "2,4"), ",")); nw = opt("window", 0)
+    o = Dict(split(z, "="; limit=2) for z in a[3:end]); all(in(("parts", "stage", "steps", "window", "need", "only", "on")), keys(o)) || error("options"); opt(k, v) = parse(Int, get(o, k, string(v))); d, s = deserialize(a[1]), deserialize(a[2]); set = merge(s.set, (; calm=9, relax=8)); stage = opt("stage", 4); parts = parse.(Int, split(get(o, "parts", "2,4"), ",")); nw = opt("window", 0)
     needs_ = parse.(Float64, split(get(o, "need", "0"), ",")); only_ = get(o, "only", ""); year = d.dims.T      # need: a number for all steps, or only in those from A to B
     need_of(x) = x == 0 ? nothing : isempty(only_) ? x : (v = zeros(year); (i, j) = parse.(Int, split(only_, ":")); v[i:j] .= x; v)
     W = BG.Widths(s.state.sig, s.law.q, s.law.rho); wall = BG.walls(s.law.w, W.D, 0.25); state = merge(s.state, (; force=BG.rewalled(get(s.law, :wall, s.law.w), wall, s.state.kap, s.state.force))); nk = length(s.caps); wide(f, g) = W.D .* (f .- g)
     function build(d, state, shares; link=nothing, n=1, need=need_of(needs_[1]), more...)
         P = BG.Problem(d; link, need, room=4.0 / n, window=nw == 0 ? nothing : (; stores=nw, hours=72, least=1.0, most=4), more...); BG.fits(P, BG.needs_steps(P, d.steps; correctors=4)); return BG.LongSteps(BG.Solver(P), d, state; set, w=wall, W, digits=1.0, lag=2, correctors=4, most=200, short=true, short_most=80, short_even=0.3, short_guard=0.25, short_early=0.02, patience=0, shorten=10, rough=0.02, shares)
     end
-    shares() = BG.holding(4, 1, state.step, nk; slope=true, w=s.law.w); one_(; more...) = BG.Years([d], [state], set.seed; build=(a...; k...) -> build(a...; k..., more...), shares=[shares()]); several(n) = BG.split_year(d, state, set.seed; build=(a...; k...) -> build(a...; k..., n), shares=shares(), devices=0:n-1)
+    shares() = BG.holding(4, 1, state.step, nk; slope=true, w=s.law.w); one_(; more...) = BG.Years([d], [state], set.seed; build=(a...; k...) -> build(a...; k..., more...), shares=[shares()]); several(n) = BG.split_year(d, state, set.seed; build=(a...; k...) -> build(a...; k..., n), shares=shares(), devices=[(k - 1) % opt("on", n) for k in 1:n])
     all_(f, Z) = BG.is_split(Z) ? BG.in_step(K -> f(K.L), Z)[1] : f(BG.lead(Z)); free_!(Z) = (BG.on_cards(K -> (BG.free!(K.L); K.L = nothing), Z.cards); GC.gc(); BG.on_cards(_ -> CUDA.reclaim(), Z.cards))
     path = [clamp.(state.kap .* (1 .+ 0.01i .* sin.(i .+ (1:nk))), max.(d.steps.lo, 0.1), d.steps.hi) for i in 1:3]
     "a solve of the first round after the centre: its answer, iterations, and pieces of the preconditioner"

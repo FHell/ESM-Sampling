@@ -103,7 +103,43 @@ The section above is the state in the morning; where the two differ, this one ho
 
 The two decisions are round-off: what decides a round (its log ratio and the correction for the unfinished solve) differs by 0.04 between one card and two, by 0.03 between the two orders on one card, and one card with the other order also decides one of these 34 rounds differently.
 
-**Not tested:** capped limits over several cards (at 40 nodes no limit is capped, on the full grid they take 8 GB); 4 cards; the script with `split`; records from one to several cards and back (`test/split_chain.sbatch`); the race correction with 3 cards (found by reading); time and memory on the full grid. The script for X78 (b) is not written.
+**Capped limits over several cards** (40 nodes, two cards, one window over the cut; jobs 4224718 and 4224752, `test/split.jl` with `need=` and `only=`). At 40 nodes no limit is capped by itself, so the least pivot (`P.opts.need`) is set by hand, for all steps or only for some. All four cases pass:
+
+| least pivot | capped at the first round, of 3 626 640 | where | one card against two |
+|---|---|---|---|
+| 1e-6 everywhere | 1.2 %, 6.7 % after 40 rounds | both stretches | solve 80 and 80 iterations; 39 of 40 rounds decided alike |
+| 1e-5 everywhere | 5.3 %, 13.4 % after 40 rounds | both stretches | solve 80 and 80 iterations; 37 of 40, as one card with the other order of elimination |
+| 3e-5 in steps 1 to 4380 | 179 814 and 0, later 342 115 and 199 | nearly all in one stretch | 37 of 40 and all 17 of a capacity step |
+| 1e-3 in steps 4300 to 4460 | 10 205, later 30 000; up to 275 in a step beside the cut | round the cut | all 40; ways the same |
+
+In all of them the capped limits are the same in every step, gains of the solves agree to 1e-11 for the first round, forces of the capacity steps to 5e-8 widths (2.4e-6 after a round decided differently). With all capped limits in one stretch the cards take 3.83 and 3.72 GB for 6.71 on one.
+
+- *10 iterations for 15 once in a way:* `answer!` looks at its aim every fifth iteration. The last gain was 0.99 of the aim on one side and 1.05 on the other. One card does the same when the least pivot goes from 0 to 1e-6.
+- *A limit of the present solver, on one card too:* with a least pivot of 3e-5 or more everywhere (some 17 % of all limits capped) a round after about the 33rd fails: "prices that are no numbers", a solve that ends after 0 iterations, 81 factorisations of a block (the loop that raises the capped pivots reaches its end). So "about 10 %" was done with 1e-5. Nothing to do with the split; the full grid is far below that share.
+
+**The script with `split`, records from one card to two and back** (40 nodes, the options of the full grid with windows of 20 stores, ten steps, 68 rounds; `test/split_chain.sbatch`, job 4224792). Stopped after five steps and gone on: all the same bits as in one go, learned numbers, income and side checks too. Two cards against one: ways with the same steps and iterations in all ten steps, no round decided differently, iterations of three rounds apart by one, forces by 7e-6 widths, capacities by 1e-6. One, two and one card in turn: the same picture, forces 2.3e-5. The 16 labels learned are the same set, two neighbours swapped. Most taken from a card 3.83 GB for 7.01; that is 0.55.
+
+**Three years on three cards** (the correction in `build`; `test/years_cards.sbatch`, job 4224793; that year, the same turned round, that year): the record after five steps has the same bits in all 32 fields as with the three years in turns on one card.
+
+**Four stretches, on one card and on two** (`on=`, a task per stretch, windows of 20 stores; all 83 tests pass in each case):
+
+| least pivot, on | solve | 40 rounds decided alike | rounds of the capacity steps | forces of the steps, widths |
+|---|---|---|---|---|
+| none, one card (4224924) | 80 and 80 | 40 | 33 of 34 | 1e-8 |
+| 1e-5 everywhere, two cards (4225076) | 80 and 80 | 37 | 34 of 34 | 3e-8 |
+| 3e-5 in steps 1 to 2190, all in stretch 1, two cards (4225076) | 80 and 80 | 36 | 32 of 34 | 2e-8, 2.4e-6 after a round decided differently |
+
+The capped limits are the same in every step again. Rounds took 7 to 13 times the time of one card there, which two stretches on two cards do not (about the same time as one). The likely reason is several tasks sharing a card at kernels this short, but that is not shown; the time of four stretches on four cards is open until job 4225333 has run.
+
+*A second case where one card fails by itself:* a least pivot of 1e-3 in the steps 2110 to 2270 alone ends on one card, before anything is split, in "prices that are no numbers" (4225076). The same value in steps 4300 to 4460 does not.
+
+**One card keeps its bits, once more**: `test/same_bits.sbatch`, job 4224976, this branch with the least pivot per step in it, against main 0790baa8 (its `barrier/` and `hpc/`): the same two comparisons as above, 40 nodes and the full grid, all the same bits.
+
+**X78 (b), prepared, not submitted:** `test/split_full.sbatch`, the full grid from a copy of H112's record at step 792 on 1, 2 and 4 cards: three steps without rounds and one with 41, then `split_records.jl` compares memory per card, time per step and iterations. To hold: at most 0.60 and 0.35 of one card's memory, and no longer time.
+
+**A card that fails:** `test/meetings.jl` (plain Julia, no card) lets one or several of 2, 3 or 4 tasks fail at changing meetings: all leave the piece of work, agree on the reason, and go on in step; after an error that nobody catches all end and none waits for ever (1 500 tests). With real cards this has not been provoked.
+
+**Not tested:** four stretches on four cards (job 4225333, waiting for a node with four free cards); capped limits on the full grid over several cards; time and memory on the full grid.
 
 ## When the work resumes (theory session's reading, 31 Dec 2026)
 

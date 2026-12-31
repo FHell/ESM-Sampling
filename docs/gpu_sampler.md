@@ -589,7 +589,7 @@ A change of turns takes about 6 ms for 0.27 GB. Rounds add some 6.5 s for every 
 **Open.** With several cards a common step of the rounds may be the better choice (not built: `same=1` also gives all years the same random numbers). Really different years have not been run. Their files need the same blocks and the same rows that move with the capacities. (c) of X77, the law with two copies that have their own random numbers, passed (`campaigns/H117/verdict.txt`): every sum within 0.028 spreads of the reference, side checks at most 0.08. The mixed year does not go with several years.
 
 ## One year split over several cards (X78)
-Work in progress on the branch `cards`, not finished and not for use: plan, state and first tests in [x78_plan.md](x78_plan.md).
+`split=P` of `scripts/capacity_chain.jl` puts the one weather year on P cards of a node, a stretch on each; code: `src/split.jl`. Tested at 40 nodes with two cards and with up to four stretches; the full grid has not been run yet, so not for use before that (`test/split_full.sbatch`). Plan, state and tests in [x78_plan.md](x78_plan.md).
 
 ## Income by week (X80, 2026-12-31)
 Code: `income_kernel!`, `parts_by_kind`, `income_of` in `src/capacity.jl`; tests: `test/shares_steps.jl`, `test/capacity_records.jl`, `test/years.jl`. Theory: theory/34 §34.15.
