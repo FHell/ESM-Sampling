@@ -2121,6 +2121,33 @@ The rounds are the larger half of a step on the full grid: 41 rounds in some 560
 Squared velocity along the sums at most 0.015 above the reference, single capacities +0.0003; side checks at most 0.06 (gas, limit 0.25); 90 % of the times 30.4 steps, 1.00 of the reference; $M$ 50 to the end, no capacity beyond the watch. The work of the held values is −0.0005 ± 0.0002 (Prop. 133). *Predictions:* all four right.
 *Gain:* at 40 nodes little (0.72 s without rounds, 7.9 s with). On the full grid, by estimate, 15 s a step for the rounds in place of 28, about a fifth of a step at $\epsilon=0.1$. *Not shown:* the full grid itself. The largest shift, solar −0.032, would be 0.20 there if common to all units (limit of X58: 0.26), so the side checks belong to the first run with it.
 
+### X76. A short warm-up with its error measured rarely
+
+*Status: an idea for runs after H112's long run; nothing in H112 changes. Written 2026-12-31, 07:48; the prediction for step 770 was fixed before that check was read.*
+
+**Why.** The rounds of a measurement start from a jump to a new centre and must arrive first. H112's first count used rounds 34 to 41 and left hydrogen up to 1.4 spreads too high (X65). The long run throws 80 rounds away. If what a short warm-up leaves is *regular*, it can be measured rarely by a long check and taken off, and the frequent measurements stay short. This is the two-level form of multilevel Monte Carlo: mean of the short ones + mean of (long − short), the second with few samples because it varies little.
+
+**Seen so far** (`scripts/check_short_warmup.jl`; H112's side checks with 160 rounds, first count, both starts; leftover = rounds 31–40 less the last 60 rounds, as a shift of the kind's sum in its spreads; seven checks after a step without rounds):
+
+| | mean | scatter about the mean of the others | after a line in the level of total solar, each check left out in turn |
+|---|---|---|---|
+| hydrogen | +0.99 | 0.42 | 0.08 |
+| gas | +0.48 | 0.20 | 0.03 |
+| batteries | +0.37 | 0.17 | 0.06 |
+| solar | 0.00 | 0.24 | 0.13 |
+| onshore wind | −0.01 | 0.15 | 0.08 |
+| offshore wind | +0.02 | 0.08 | 0.03 |
+
+- Per capacity the leftover is 0.02 to 0.05 widths of force, correlation between checks 0.6 (all nine checks).
+- The drift inside the short warm-up (rounds 11–20 less 21–30) does not predict it better than the mean.
+- *Warning:* the line in solar was found by looking. About five explanations (drift, age of the correction, last move, move over ten steps, level), each for six kinds, were tried on seven points. It counts only if new checks confirm it.
+
+**Test on new data.** Line for hydrogen: $1.03-0.56\,s$, $s$ the level of total solar in its own spreads (steps 402 on). E68 at step 770 has $s=-1.14$, outside the fitted range (−0.8 to +0.8). *Predicted:* hydrogen +1.68, gas +0.81, batteries +0.63, solar +0.33, onshore +0.22, offshore +0.15. *Confirmed* if hydrogen is above +1.34 (nearer to the line than to the mean) and gas above +0.65; I give this 65 %. The long run's checks of 160 rounds and more test it further, with the line kept as it is here.
+
+**If it holds: the scheme.** A short measurement (33 + 8 rounds) at each refresh; at every tenth one the warm-up runs on to 160 rounds and gives long − short from the same chain. The correction per capacity is the mean of these differences plus a line in few levels, learned with a ridge from the data. The levels must be found by the fit, not named: a model without solar or with a new unit type has to work too. *Cost, estimated:* 53 rounds in the mean instead of 100 in every 50 steps, so about 14 of 68 s a step. *Not worth building* before the long run has shown what else has to change; its own leftover is estimated at 0.07 spreads for hydrogen.
+
+**Rule for a trial.** On at least 12 long checks not used in the fit: root mean square of what is left in each kind's sum at most 0.15 spreads and its mean at most two errors from zero. Otherwise the long warm-up stays.
+
 ### X72. One exact block for the scarce hours
 *30 December 2026, 16:36; 36 §36.11, before any run of it. For the implementing session; not in the way of H112's arrivals.*
 

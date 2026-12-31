@@ -1,0 +1,9 @@
+# Leftover of a short warm-up (rounds 31-40 less the last 60 of 160) against the level of a kind's total capacity (own spreads, steps 402 on): fit on given checks, leave-one-out, prediction for given steps.
+#   RUNS STEP_E68 SIDE...
+using Serialization, Statistics, LinearAlgebra, Printf
+recs=Dict(k=>(q=deserialize("$(ARGS[1])/count/K_$k.jls"); (kap=q.kap,car=[c.carrier for c in q.caps])) for k in ("E68","big")); GC.gc(); new=parse(Int,ARGS[2])
+sp=Dict("offwind"=>1.22,"onwind"=>1.73,"solar"=>1.66,"gas"=>.335,"battery"=>.98,"H2"=>1.01); kinds=["gas","battery","H2","solar","onwind","offwind"]
+lvl(r,n,k)=(i=r.car.==k; v=vec(sum(r.kap[i,402:end];dims=1)); (sum(r.kap[i,n+1])-mean(v))/std(v)); X=Dict(k=>Float64[] for k in kinds); Y=Dict(k=>Float64[] for k in kinds)
+for f in filter(z->!occursin("after",z),ARGS[3:end]); s=deserialize(f); c=s.check; r=recs[startswith(basename(f),"big") ? "big" : "E68"]; late=vec(mean(c.tens[:,11:16];dims=2)); for k in kinds; i=r.car.==k; push!(Y[k],100*sum((c.tens[i,4].-late[i]).*s.kap[i])/sum(s.kap[i])*sp[k]); push!(X[k],lvl(r,c.step,k)); end; end
+n=length(X["gas"]); fit(x,y)=(b=cov(x,y)/var(x); (mean(y)-b*mean(x),b)); println("level at step $new: ",join([@sprintf("%s %+.2f",k,lvl(recs["E68"],new,k)) for k in kinds]," "))
+for y in kinds; println(@sprintf("leftover of %-8s mean %+.2f, scatter about the mean of the others %.2f | by the level of: ",y,mean(Y[y]),sqrt(mean([(Y[y][j]-mean(Y[y][setdiff(1:n,j)]))^2 for j in 1:n]))),join([begin a,b=fit(X[k],Y[y]); e=sqrt(mean([begin o=setdiff(1:n,j); p,q=fit(X[k][o],Y[y][o]); (Y[y][j]-p-q*X[k][j])^2 end for j in 1:n])); @sprintf("%s %+.2f (left %.2f)",k,b,e) end for k in kinds]," ")); a,b=fit(X["solar"],Y[y]); @printf("         by solar: %+.2f %+.2f x level; at step %d predicted %+.2f\n",a,b,new,a+b*lvl(recs["E68"],new,"solar")); end
