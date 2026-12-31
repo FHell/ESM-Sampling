@@ -152,6 +152,7 @@ defect of the POWER file (§2), not ERA5.
 | `modelall_pypsa.h5` | the PyPSA-Eur build `esmall`: `config.esm.yaml` without clustering, 1 730 nodes (overlay `config.esmall.yaml`), the same 10 countries | as `model256_pypsa.h5`: the network's own series | 2013 (one year) | `prepare_data.py --network composed_2050.nc --pypsa-series` on the esmall network; on the cluster `hpc/prepare_data.sh pypsaall` (D6) |
 | `model40_series.h5`, `model256_series.h5`, `modelall_series.h5` | the builds `esm40`, `esm256`, `esmall` | the networks' own series | 2013 (one year) | as the `_pypsa` files with `--min-reservoir-hours 24 --min-potential 1`: short reservoirs are run of river instead of missing (at 256 nodes the other files lack a Swiss plant of 2 180 MW); `hpc/prepare_data.sh series` (D7) |
 | `model40_power.h5` | the build `esm40` | NASA POWER, calibrated on 2013 | 2001–2022 | as `model40_series.h5` without `--pypsa-series`; `hpc/prepare_data.sh power40` (D8) |
+| `model40_era5.h5` | as `model40_power.h5` | ERA5, calibrated on 2013 | 1940–2025 | `prepare_era5.py --min-reservoir-hours 24 --min-potential 1`; `hpc/prepare_data.sh era5cut`, `era5long40` (D9) |
 | `model256_era5.h5` | as `model256.h5` | ERA5, calibrated on 2013 | the years of the build (on the cluster 2003, 2010, 2013, 2017) | locally `fetch_era5.sh` (copies over the sftp mount), `prepare_era5.py`; on the cluster `hpc/prepare_data.sh era5`, reading the ERA5 folder in place |
 
 On the cluster the same builds are scripted (`hpc/prepare_data.sh`, [hpc.md](hpc.md) §4), with
