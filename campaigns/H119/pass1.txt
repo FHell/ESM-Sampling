@@ -1,0 +1,34 @@
+# H119, pass 1 (job 4226511, 2026-12-31): centres of all years at the mean capacities of H118's R runs; then gas by year
+pass 1, 2001       47 steps, products within 0.002; income over capital cost: onwind 1.05 solar 0.80 offwind 0.80 gas 0.07 battery 0.76 H2 0.39; dearest week 52; cost 7.235e+10; logs 5.88205e+07; 70.0 s
+pass 1, 2002       48 steps, products within 0.003; income over capital cost: onwind 0.90 solar 0.75 offwind 0.70 gas 0.08 battery 0.78 H2 0.40; dearest week 1; cost 7.069e+10; logs 5.9018e+07; 8.9 s
+pass 1, 2003       49 steps, products within 0.004; income over capital cost: onwind 1.04 solar 0.84 offwind 0.82 gas 0.16 battery 0.94 H2 0.40; dearest week 2; cost 7.247e+10; logs 5.88772e+07; 9.0 s
+pass 1, 2004       49 steps, products within 0.006; income over capital cost: onwind 0.98 solar 0.75 offwind 0.74 gas 0.07 battery 0.79 H2 0.41; dearest week 9; cost 7.185e+10; logs 5.90461e+07; 9.0 s
+pass 1, 2005       47 steps, products within 0.004; income over capital cost: onwind 1.03 solar 0.81 offwind 0.79 gas 0.05 battery 0.86 H2 0.41; dearest week 9; cost 7.004e+10; logs 5.88909e+07; 8.7 s
+pass 1, 2006       48 steps, products within 0.008; income over capital cost: onwind 0.94 solar 0.81 offwind 0.75 gas 0.06 battery 0.79 H2 0.39; dearest week 9; cost 7.108e+10; logs 5.8944e+07; 8.8 s
+pass 1, 2007       47 steps, products within 0.02; income over capital cost: onwind 0.77 solar 0.59 offwind 0.60 gas 0.07 battery 0.73 H2 0.41; dearest week 46; cost 6.76e+10; logs 5.94665e+07; 8.8 s
+pass 1, 2008       51 steps, products within 0.02; income over capital cost: onwind 0.82 solar 0.68 offwind 0.65 gas 0.07 battery 0.76 H2 0.41; dearest week 48; cost 6.912e+10; logs 5.92055e+07; 9.1 s
+pass 1, 2009       47 steps, products within 0.004; income over capital cost: onwind 0.97 solar 0.71 offwind 0.75 gas 0.07 battery 0.77 H2 0.38; dearest week 6; cost 7.276e+10; logs 5.90905e+07; 8.8 s
+pass 1, 2010       51 steps, products within 0.08; income over capital cost: onwind 1.09 solar 0.83 offwind 0.84 gas 0.15 battery 0.76 H2 0.39; dearest week 5; cost 7.691e+10; logs 5.87116e+07; 9.3 s
+pass 1, 2011       47 steps, products within 0.01; income over capital cost: onwind 0.89 solar 0.70 offwind 0.70 gas 0.07 battery 0.83 H2 0.41; dearest week 1; cost 6.782e+10; logs 5.91757e+07; 8.8 s
+pass 1, 2012       47 steps, products within 0.09; income over capital cost: onwind 0.95 solar 0.73 offwind 0.73 gas 0.08 battery 0.81 H2 0.40; dearest week 5; cost 7.05e+10; logs 5.90437e+07; 8.7 s
+pass 1, 2013       50 steps, products within 0.009; income over capital cost: onwind 1.06 solar 0.85 offwind 0.82 gas 0.10 battery 0.85 H2 0.41; dearest week 8; cost 7.291e+10; logs 5.87539e+07; 9.0 s
+pass 1, 2014       52 steps, products within 0.02; income over capital cost: onwind 0.92 solar 0.78 offwind 0.72 gas 0.07 battery 0.88 H2 0.42; dearest week 5; cost 6.803e+10; logs 5.88646e+07; 9.5 s
+pass 1, 2015       45 steps, products within 0.08; income over capital cost: onwind 0.84 solar 0.69 offwind 0.66 gas 0.07 battery 0.80 H2 0.41; dearest week 5; cost 6.677e+10; logs 5.92902e+07; 8.8 s
+pass 1, 2016       50 steps, products within 0.002; income over capital cost: onwind 1.01 solar 0.87 offwind 0.78 gas 0.07 battery 0.83 H2 0.40; dearest week 48; cost 7.232e+10; logs 5.87677e+07; 9.7 s
+pass 1, 2017       48 steps, products within 0.03; income over capital cost: onwind 0.90 solar 0.67 offwind 0.68 gas 0.08 battery 0.76 H2 0.41; dearest week 50; cost 7.025e+10; logs 5.91575e+07; 8.9 s
+pass 1, 2018       45 steps, products within 0.1; income over capital cost: onwind 0.96 solar 0.70 offwind 0.73 gas 0.06 battery 0.80 H2 0.39; dearest week 8; cost 6.909e+10; logs 5.91069e+07; 8.5 s
+pass 1, 2019       45 steps, products within 0.01; income over capital cost: onwind 0.91 solar 0.64 offwind 0.69 gas 0.05 battery 0.77 H2 0.40; dearest week 46; cost 6.797e+10; logs 5.92182e+07; 8.6 s
+pass 1, 2020       46 steps, products within 0.05; income over capital cost: onwind 0.82 solar 0.59 offwind 0.62 gas 0.05 battery 0.83 H2 0.42; dearest week 1; cost 6.646e+10; logs 5.93227e+07; 8.6 s
+pass 1, 2021       46 steps, products within 0.004; income over capital cost: onwind 0.99 solar 0.82 offwind 0.77 gas 0.07 battery 0.90 H2 0.42; dearest week 7; cost 7.214e+10; logs 5.87566e+07; 8.6 s
+pass 1, 2022       50 steps, products within 0.004; income over capital cost: onwind 0.77 solar 0.64 offwind 0.60 gas 0.06 battery 0.78 H2 0.41; dearest week 3; cost 6.793e+10; logs 5.93117e+07; 9.7 s
+pass 1, net2013    53 steps, products within 0.06; income over capital cost: onwind 0.96 solar 0.95 offwind 0.79 gas 0.19 battery 0.79 H2 0.44; dearest week 8; cost 7.119e+10; logs 5.87512e+07; 9.4 s
+pass 1, mean over the years: onwind 0.936 solar 0.738 offwind 0.724 gas 0.077 battery 0.809 H2 0.404; factors 1.0 1.0 1.0 1.0 1.0 1.0
+no kind above 1.3: no second pass
+gas income by year, share of the 22: 2003 0.093 2010 0.086 2013 0.061 2017 0.050 2002 0.049 2012 0.047 2009 0.043 2016 0.043 2001 0.043 2021 0.043 2008 0.042 2014 0.041 2015 0.040 2007 0.039 2004 0.039 2011 0.039 2006 0.038 2022 0.037 2018 0.033 2005 0.032 2020 0.032 2019 0.030
+five highest: 0.3395450580316621; flat: 0.22727272727272727
+onwind   highest year 1.13 of the mean, lowest 0.84; the 12 dearest of 1166 weeks have 0.03 of the income
+solar    highest year 1.14 of the mean, lowest 0.83; the 12 dearest of 1166 weeks have 0.03 of the income
+offwind  highest year 1.14 of the mean, lowest 0.84; the 12 dearest of 1166 weeks have 0.03 of the income
+gas      highest year 2.05 of the mean, lowest 0.66; the 12 dearest of 1166 weeks have 0.17 of the income
+battery  highest year 1.16 of the mean, lowest 0.91; the 12 dearest of 1166 weeks have 0.03 of the income
+H2       highest year 1.05 of the mean, lowest 0.94; the 12 dearest of 1166 weeks have 0.03 of the income
