@@ -92,8 +92,48 @@ The lemma holds for everything built from the year's own numbers; how large $c_2
 *Reading.* At daily steps the coupling along the year is all there is, and it is cheap to have. At hourly steps in a scarce week the stores of *different* nodes swap energy with each other, as in 36 §36.11, and a cut there sees it. With exact numbers of both kinds, along the year and across the stores of a cut, 4 to 11 passes are enough; so what is missing is a cheap form of the second.
 **So today:** linked pieces in turns are no good way at hourly steps (each pass builds the helpers of all pieces anew, about 5 s on the full grid, beside its solves). *Next:* all stores in a window of hours around every cut, exactly (the block of 36 §36.11), added to the chains.
 
+## 38.4b The year in turns: exact rounds with the cuts moved
+*31 December, 09:16. Not refereed. Replaces the passes of §38.4a for the rounds.*
+
+A round need not solve anything over the whole year. **A sweep:** hold the levels at the cuts (set 1) and make rounds in every piece by itself; then hold the levels in the middle of the pieces (set 2) and make rounds in the pieces between those. A piece stays on the card for all its rounds of a half sweep, so what is moved between memory and card is small against the work.
+
+**Prop. 135.** *Let $\pi$ be the law of the dispatch at given capacities. (a) Every half sweep keeps $\pi$, with exact draws in the pieces as with any rounds that keep the piece's law at held levels. (b) With exact draws the levels at set 1 form a reversible chain with the factor $\rho^2$ per sweep, $\rho$ the maximal correlation of set 1 with set 2. (c) For a Gauss law with the matrix $H$ on both sets $\rho^2=\lambda_{\max}(H_{11}^{-1}H_{12}H_{22}^{-1}H_{21})$, and $c_1P\le H\le c_2P$ gives $1-\rho_H\ge\frac{c_1}{c_2}(1-\rho_P)$. (d) For one store with the stiffness $a$ of its level in every step and $b$ of the change between steps, pieces of $2n$ steps: $\rho=1/\cosh(n\theta)$ with $2\cosh\theta=2+a/b$, for $n$ in the inside of a long chain.*
+*Proof.* (a) Given the held levels the law is a product over the pieces, as every limit belongs to the steps of one piece. (b) The two half sweeps are the conditional expectations given set 1 and given set 2; the chain on set 1 is $E_1E_2E_1$, its norm on functions of mean zero is the squared maximal correlation. (c) For Gauss laws the maximal correlation is the largest canonical one; $1-\rho=\min_x x^\top Hx/(x_1^\top H_{11}x_1+x_2^\top H_{22}x_2)$, numerator and denominator each within $c_1,c_2$ of those of $P$. (d) Set 1 held, the mean of the level between two of them solves $b(2x_t-x_{t-1}-x_{t+1})+ax_t=0$, so at distance $n$ from both it is $(e+e')/(2\cosh n\theta)$; the alternating pattern in $e$ gives zero, the constant one the largest value. $\square$
+
+- *Reading of (d):* $1/\theta\approx\sqrt{b/a}$ is how far a level reaches. Pieces much longer than that forget in one sweep. A store whose level is almost free (large reservoirs) reaches over the year: $\rho\to1$, whatever the pieces.
+- *Such directions need a move of their own.* The sampler has one: the shift of a store's whole path. It needs two numbers per store from every piece.
+- *For the centre* the same turns are a known method (alternating Schwarz), with the same $\rho^2$.
+
+**Check** (`scripts/check_alternating_cuts.jl`; Gauss law with the matrix at the centre; exact draws in the pieces assumed). 40 nodes daily, step 1005; $\rho^2$ per sweep, sweeps to 1 %:
+
+| pieces | turns alone | + shift | + every store's own chain | + both |
+|---|---|---|---|---|
+| 2 | 0.9997 (5 of 234 above 0.9, all reservoirs) | **0.029, 1** | 0.62, 10 | 0.019, 1 |
+| 4 | 0.9999 | 0.74, 15 | 0.82, 23 | 0.63, 10 |
+| 12 | 1.0000 | 0.996 | 0.89, 38 | 0.87, 32 |
+
+**Predictions for the harder systems** (before the job; 40 nodes hourly at the scarce step 1420, 256 nodes daily at step 1098): 2 pieces with shift at most 0.3 in both (65 %); 4 pieces with both at most 0.8 in both (65 %); 12 with both at most 0.95 in both (60 %).
+
+## 38.4c Limits over the whole year
+*31 December, 09:18; question 3 of §38.5. Not refereed. Check of the last formula: `scripts/check_year_budget.py`.*
+
+A limit $g_l\cdot x\le G_l$, $l=1..L$, touches all hours and nodes: a cap on CO₂, biomass, sequestration. $L$ is about 4.
+
+**(a) In the solver it costs almost nothing.** With the weight $h_l$ of the limit the matrix becomes $S+GhG^\top$.
+**Lemma 136.** *If $c_1P\le S\le c_2P$, then $\min(c_1,1)\,(P+GhG^\top)\le S+GhG^\top\le\max(c_2,1)\,(P+GhG^\top)$.* (Add the same positive matrix to all sides.) With $Q=P^{-1}$, all that is ever used, $(P+GhG^\top)^{-1}=Q-QG(h^{-1}+G^\top QG)^{-1}G^\top Q$. So: $L$ applications of today's preconditioner per set of weights, an $L\times L$ matrix, and no more iterations than the bound has today.
+
+**(b) For the capacities every binding limit is one stiff direction more.** Let $Q_\lambda(\kappa)$ be the least cost with a price $\lambda$ on the limited amount $E$, and $Q_G=\max_\lambda(Q_\lambda-\lambda G)$ that with the cap. Where the cap binds,
+$$Q_G''=Q_\lambda''+\frac{e\,e^\top}{|\partial_\lambda E|},\qquad e=\partial_\kappa E\ \text{at a fixed price}.$$
+*Proof.* $\partial_\kappa Q_G=\partial_\kappa Q_\lambda$ at $\lambda(\kappa)$, and $E(\kappa,\lambda(\kappa))=G$ gives $\partial_\kappa\lambda=-e/\partial_\lambda E$; $\partial_\kappa\partial_\lambda Q_\lambda=e$. $\square$ A price gives $Q_\lambda''$ alone. The step already treats one stiff direction by itself; a cap needs the same for $e$, which one solve gives. How stiff it is, only a sector model will tell.
+
+**(c) In turns the limit is one more held number per piece.** Given its levels and *its share* $E_p$ of the limited amount, a piece is again independent of the others. The next half sweep has other pieces and frees the shares; the total moves by one line draw over all pieces along the answer to a price. For equal, independent quarters of the pieces and a fixed total
+$$\rho^2=\cos^2(\pi/P)$$
+for $P$ pieces: 0, 0.5, 0.93 for 2, 4, 12. *Proof.* Given set 1 the mean of a quarter is half its pair's sum, so both steps are $z_b=(y_b+y_{b+1})/2$ on a ring, with the factors $\cos(\pi k/P)$; $k=0$ is the fixed total. $\square$ Without held shares, by leaving the cap to an accept or reject at the end, it would not work: the total scatters by far more than its room below the cap.
+
+So caps do not stand in the way of all sectors. Few pieces are wanted for them too.
+
 ## 38.5 Questions, in this order
 1. **How many passes do linked pieces need for a linear solve?** *First answer in §38.4a.* The system for the levels at the cuts: its condition with a preconditioner made of what each piece knows alone, and how that depends on the number and length of the pieces and on seasonal stores.
 2. **A few years anew at every step, the others forecast.** Which error does a linear forecast leave, how often must a year be renewed, and what heat does it bring? The theory of the held correction carries over; the size is open.
-3. **Limits over the whole year.** Few rows that touch all hours and nodes: as a correction of low rank in the solver cheap; as a direction of the law possibly slow (all emitters exchange with each other over the year). Between pieces they are one more shared number each.
+3. **Limits over the whole year.** *Answered on paper in §38.4c.* Few rows that touch all hours and nodes: as a correction of low rank in the solver cheap; as a direction of the law possibly slow (all emitters exchange with each other over the year). Between pieces they are one more shared number each.
 4. **Review:** done for Prop. 133, 34 §34.3, §38.1 to §38.3, Theorems 105 and 123, Props. 126 to 132 ([review 23](reviews/23_held_forces_pieces.md)): no formula wrong, several readings corrected. Open: Theorem 104, Lemmas 110 to 121 and 125, §38.4a.

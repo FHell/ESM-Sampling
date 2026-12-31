@@ -1,0 +1,25 @@
+# 38 §38.4b: the year in turns: every piece with the levels at its two ends held, then the same with the cuts in the middle of the pieces. How many sweeps until the levels at the cuts have forgotten where they were?
+#   julia --project=. -t 4 theory/scripts/check_alternating_cuts.jl CASE STEP NB[,NB...] [KEEP=DIR]        CASE: d40, h40, d256 (theory/prototype_weeks/setup.jl); KEEP: weights of the centre are kept there and used again
+# With: + shift (a common shift of every store's whole path in every sweep), + chains (every store's own chain through the year), + both.
+# Matrix at the centre of the recorded capacities of STEP, on the levels at the cuts (1) and at the middles (2). rho: largest correlation of (1) with (2) under the Gauss law of this matrix. A sweep (1 held, 2 held) multiplies what is left by at most rho^2.
+#   sweeps: ln(100) / -ln(rho^2), to 1 % by turns alone | with conjugate gradients on top: sweeps until the error of a solve is 0.1 / 0.01 / 0.001 in the norm of the matrix (for the centre, not for the rounds)
+include(joinpath(@__DIR__, "..", "prototype_weeks", "setup.jl")); include(joinpath(@__DIR__, "..", "prototype_weeks", "cuts.jl")); using LinearAlgebra, SparseArrays, Statistics, Random, Serialization, Printf
+case = getproperty(cases(), Symbol(ARGS[1])); j = parse(Int, ARGS[2]); NBs = parse.(Int, split(ARGS[3], ",")); keep = length(ARGS) > 3 ? joinpath(split(ARGS[4], "=")[2], "weights_$(ARGS[1])_$j.jls") : ""; nt = Threads.nthreads(); BLAS.set_num_threads(nt)
+q = deserialize(case[3]); d = deserialize(case[1]); d = merge(d, (; beta=(case[2] == 0 ? q.beta / d.beta : case[2]) .* d.beta)); c = max.(q.kap[:, j], 2e-3); q = nothing; F = BR.free_dispatch(d, c); Y = Year(F); ns = nstores(Y); kind = [string(d.scar[F.R.stores[i]]) for i in 1:ns]; ks = unique(kind); t0 = time()
+h = if isfile(keep); deserialize(keep); else; W1 = Weeks(Y, 1); n = cold!(W1, c); v = W1.B[1].p ./ W1.B[1].s; keep == "" || (serialize(keep * ".new", v); mv(keep * ".new", keep; force=true)); v; end
+@printf("%s step %d: %d steps, %d stores (%s), %.0f s\n", ARGS[1], j, Y.T, ns, join(["$k $(count(==(k), kind))" for k in ks], ", "), time() - t0); flush(stdout); noise = randn(Xoshiro(7), size(Y.A, 1))
+ones_ = [[i] for i in 1:ns]; E1 = energies(Y, h, ones_); top(M) = eigvals(Symmetric(M), size(M, 1):size(M, 1))[1]
+for nb in NBs
+    t1 = time(); W = Weeks(Y, 2nb); H, _, g = at_cuts(W, h, noise); H = Matrix(H); I1 = reduce(vcat, [(2b-2)*ns+1:(2b-1)*ns for b in 1:nb]); I2 = reduce(vcat, [(2b-1)*ns+1:2b*ns for b in 1:nb]); s = 1 ./ sqrt.(diag(H)); H .= s .* H .* s'; g = s .* g
+    maximum(abs, view(H, I1[1:ns], I1[ns+1:end])) == 0 || error("two cuts touch"); L1 = zeros(nb * ns, nb * ns); L2 = zero(L1); for b in 1:nb; r = (b-1)*ns+1:b*ns; L1[r, r] = cholesky(Symmetric(H[I1[r], I1[r]])).L; L2[r, r] = cholesky(Symmetric(H[I2[r], I2[r]])).L; end
+    B = LowerTriangular(L1) \ H[I1, I2]; B = B / LowerTriangular(L2)'; G = Symmetric(B * B'); e = eigen(G); r2 = reverse(e.values); far(x) = count(>(x), r2)
+    share = map(1:min(6, length(r2))) do i; v = e.vectors[:, length(r2)-i+1]; x = LowerTriangular(L1)' \ v; y = x .* (H[I1, I1] * x); w = [sum(y[k] for k in eachindex(y) if kind[mod1(k, ns)] == name) for name in ks]; a = argmax(w); @sprintf("%.3f %s %.0f%%", r2[i], ks[a], 100w[a]); end
+    g1 = LowerTriangular(L1) \ (g[I1] .- H[I1, I2] * (LowerTriangular(L2)' \ (LowerTriangular(L2) \ g[I2]))); it = passes(Symmetric(I - G), copy, g1)
+    # beside the turns, in every sweep: the common shift of a store's whole path, all stores together | every store's own chain through the year, the others held in every step, all at once with one damping
+    la = clamp.(e.values, 0, 1); root = sqrt.(1 .- la); Z = zeros(nb * ns, ns); for b in 1:nb, i in 1:ns; Z[(b-1)*ns+i, i] = 1 / s[I1[(b-1)*ns+i]]; end; V = e.vectors; Qz = Matrix(qr(root .* (V' * (LowerTriangular(L1)' * Z))).Q); D = Qz' * (la .* Qz); X = la .* Qz; shifted = Symmetric(Diagonal(la) - Qz * X' - X * Qz' + Qz * D * Qz'); rs = reverse(eigvals(shifted))
+    at1 = Dict(k => n for (n, k) in enumerate(I1)); K = zeros(nb * ns, nb * ns); for (I, Q) in chains(W, E1, ones_); o = findall(k -> haskey(at1, k), I); J = [at1[k] for k in I[o]]; K[J, J] .= Q[o, o] ./ (s[I[o]] .* s[I[o]]'); end
+    R = root .* (V' * LowerTriangular(L1)'); K = R * K * R'; w = 1 / top(K); half = sqrt.(la); chained = Symmetric(Diagonal(la) - w .* (half .* K .* half')); rc = reverse(eigvals(chained)); both = (P = I - Qz * Qz'; reverse(eigvals(Symmetric(P * chained * P))))
+    tell(n, r) = @sprintf("%s rho^2 %.3f, above 0.5: %d, sweeps to 1 %% %.0f", n, r[1], count(>(0.5), r), log(100) / -log(r[1]))
+    @printf("%2d pieces: turns + %s | + %s | + %s\n", nb, tell("shift", rs), tell("chains", rc), tell("both", both))
+    @printf("%2d pieces: rho^2 %.4f, above 0.9 / 0.5 / 0.1: %d / %d / %d of %d; sweeps to 1 %%: %.1f; with conjugate gradients %s | largest, kind with most of its energy: %s   (%.0f s)\n", nb, r2[1], far(0.9), far(0.5), far(0.1), length(r2), log(100) / -log(r2[1]), join(it, " "), join(share, ", "), time() - t1); flush(stdout)
+end
