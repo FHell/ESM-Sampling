@@ -2297,6 +2297,8 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 
 **(b), two cards, full grid hourly, 16:41** (jobs 4225793, 4226500; four cards still queued). On one card the new code gives main's bits, full grid included. Two cards: memory 33.05 against 64.89 GB per card, 0.51 (limit 0.60); time per step 0.59, per iteration 0.55. Same number of ways and iterations up to the rounds, capacities within 8.6e-6, forces without rounds within 4.2e-4 widths. In the rounds 12 equal decisions, then the thirteenth falls the other way and the two chains part (3 of 41 differ, 35 and 32 accepted). Read as a difference of the size of the solver's tolerance that flips one test, both chains being valid; to be confirmed from the margin of that one decision if it is recorded.
 
+**X78 (b) passed, 17:11** (jobs 4226501, 4226913 to 4226916). Four cards, full grid: memory 0.28 of one card's (limit 0.35), time 0.41; at 40 nodes all 83 tests. Two and four cards took the same 41 decisions, one card three others, so for an hour a systematic difference was suspected. *It is none.* One step from one record, forces in widths, root mean square: one card against two $2.4\cdot10^{-5}$ with today's tolerance, $3.3\cdot10^{-7}$ with solves a hundred times tighter, $2\cdot10^{-9}$ if the way is also gone to its end: the same system. Today's tolerance moves both by the same $1.2\cdot10^{-4}$, the early end of the way by $4\cdot10^{-4}$. One card with another order or smaller pieces of work decides round 13 as the split runs do: a close decision. My guess that one card is the less exact side was wrong. Not explained: 13 further starts of solves on one card against 3 and 0. The merge follows after a last bit test.
+
 ### X80. Few measurements: the learned line in place of the held value, judged by limits that mean something
 *31 December 2026, 10:15, before any run. For the implementing session; asked for by the user ("Yes please"). Theory: [34 §34.15](34_faster_steps.md). 40 nodes hourly, `gpupreempt`; not in the way of H112's counted steps.*
 
@@ -2577,3 +2579,39 @@ The rounds in between were not run, so the saving over the step is an *estimate*
 | 10 | over the 22 common years the income of gas ranks alike in both sources: rank correlation at least 0.8 | 60 % |
 | 11 | at least one year before 2001 pays gas more than every year since (by chance alone about 0.7) | 80 % |
 | 12 | $S_y$ (38 §38.9) ranks the common years more alike in the two sources than the income of gas does | 65 % |
+
+**A fault of the data, found in the first half of the 16 states, 17:13.** Gas earns in the mean of the 22 years only 0.10 of what it earns in the network's own 2013 ($R$; the other kinds 0.76 to 0.94). It is not the years, POWER's 2013 has it too: *the demand of the modelled years is too smooth.* It comes from a model of temperature, hour of the week and season, without the irregular part. Region, 40 nodes, 2013, GW (`scripts/check_two_sources.jl`, `check_load_deviation.jl`):
+
+| | network's own series | POWER | ERA5 |
+|---|---|---|---|
+| demand, highest hour | 256 | 249 | 248 |
+| demand less wind and solar, highest hour | 239 | 224 | 228 |
+| the same, tenth hour | 229 | 220 | 220 |
+
+Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the mean of the 100 highest modelled hours. *Proposed repair:* add to every year's modelled demand the difference of 2013 (own less modelled, per node and hour, weekdays aligned). For 2013 this is the network's demand exactly. The highest hours rise by 7 to 12 GW.
+- H119 goes on by its fixed rule with the data as they are and is judged as written. Its statements on *backup* hold for years with too smooth a demand.
+- Beside it: the 22 years with the repaired demand at the same 16 states, no factors; then (f) with the repaired demand only.
+- No chain with modelled years before the repair (X81, X82 (c)). H112 and all runs so far use the network's own 2013 and are not touched.
+- *With hindsight:* the comparison of sources in 38 §38.6 looked at windows of a day and longer and at correlations; it could not see this. Gas is paid by single hours.
+
+| | prediction for the repaired demand, before its numbers | how sure |
+|---|---|---|
+| 13 | $R$ of gas at least 0.4 | 60 % |
+| 14 | gas in POWER's 2013 at least 0.5 of that in the network's 2013: what is left comes from wind and sun | 60 % |
+
+**The second screening judged, 17:28** (H119 pass 1, 22 years and the network's 2013 at 16 states; `campaigns/H119/states_pass1.txt`, `scripts/check_year_influence.jl`). Demand not yet repaired, so *what follows about gas is about years with too smooth a demand.* $R$: onshore 0.95, offshore 0.89, batteries 0.92, solar 0.77, hydrogen 0.76, gas 0.11. By the rule gas, solar and hydrogen would get factors. **The passes with factors are left undone** (the implementing session's proposal, agreed): the factor of gas would measure the fault of the data, and the solver found no centre for the network's 2013 with 0.57 of the gas.
+
+| | result | |
+|---|---|---|
+| 1' five highest years at least 0.60 of the income of gas | 0.52 (halves of the states 0.44, 0.57); 2003 alone 0.27, nearly all from one or two states | **wrong** |
+| 2' rank correlation with the worst 7 days at least 0.7, higher than in pass 1 | 0.51 | **wrong** |
+| 6 gas less concentrated than in pass 1 | more: 0.52 against 0.39 | **wrong** |
+| 7 $R$ of gas below 1 | 0.11, but for another reason than I meant | right, worth nothing |
+| 8 two of the five years with the largest $S$ among the ten poorest for gas | one | **wrong** |
+| 9 $S$ from incomes and the covariance of $\log\kappa$ ranks like $S$ from the values, 0.8 | 0.74, and twice the size | **wrong** |
+
+- *Five of six wrong.* I expected single harsh years to carry gas; with this data hardly any year does.
+- *How to compute $S$.* From values at 16 states it is too rough (rank correlation between the halves 0.50). The logarithmic form of 38 §38.9 is off by a factor 2: capacities differ too much between states for it. **Better:** the mean price difference of year $y$ against the mean year, times the *recorded* capacities, over all 4 084 states of H118's four runs: the right size (1.03 of that from values), odd against even runs 0.94. It costs a second, and only the prices come from the 16 states.
+- *What it says, provisional:* a year with all the weight would move the capital cost by, in spreads of the law and to first order: 2003 +3.1, 2013 +2.7, 2001 and 2010 +2.3; 2007 -3.6, 2022 -3.2, 2020 -2.5. 2007 and 2022, which have the worst weeks of the region, are thus *mild* years for the energy system.
+- *Error bar for having these 22 years and no others* (38 Lemma 140), in spreads of the law: capital cost 0.41, onshore 0.32, solar 0.28, gas and batteries 0.18, hydrogen 0.04. Smaller than the freedom of the law itself. For gas not to be trusted before the repair.
+- *No single week stands out:* the fifteen weeks with the largest $S$ lie between 1.25 and 1.45, all between the end of December and the middle of March.
