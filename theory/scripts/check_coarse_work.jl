@@ -1,5 +1,6 @@
 # X71, H115, point 3: heat put in by the held difference B (hourly less mixed year), after step 200; and which correction would take it away, learned on the other runs and tested on one.
 #   julia --project=. -t 2 theory/scripts/check_coarse_work.jl RECORD.jls [...]      (20 s a record at 217 capacities; no card)
+# Not corrected: the work "into the sums" is along the sum of the coordinates, v^2 along the sum of the capacities (review 23). The arm it was made for (X in X71) is put aside.
 # short form: -1/2 dB dz over pairs with the same weeks; exact form: B less its mean per choice of weeks, times the move while it was held, all pairs (34 §34.14, Prop. 133). Errors by holds in one run, by runs in the mean.
 using Serialization, Statistics, LinearAlgebra, Printf
 er(x) = std(x) / sqrt(length(x))
