@@ -1,0 +1,24 @@
+Thu Dec 31 01:20:30 AM CET 2026
+E68: steps 412 to 511, eps 0.1
+  offwind  1.72 to 1.79 GW (+0.53 spreads, limit 2) | squared velocity 1.027 (1.3)
+  onwind   174.46 to 173.55 GW (-0.56 spreads, limit 2) | squared velocity 1.002 (1.3)
+  solar    469.51 to 469.02 GW (-0.11 spreads, limit 2) | squared velocity 1.055 (1.3)
+  gas      74.63 to 74.16 GW (-1.31 spreads, limit 2) | squared velocity 0.993 (1.3)
+  battery  85.57 to 87.01 GW (+0.78 spreads, limit 2) | squared velocity 0.928 (1.3)
+  H2       4.25 to 4.29 GW (+0.32 spreads, limit 2) | squared velocity 0.915 (1.3)
+  squared velocity 0.979 (1.15), largest of a capacity 7.39
+  along the direction of E68_301: 0.56 +- 0.25 (blocks of 10 steps, too small by half; limit 2.5)
+  along the direction of big_301: 0.51 +- 0.24 (blocks of 10 steps, too small by half; limit 2.5)
+  rounds at steps [412, 432, 452, 472, 492], solves left out 0, short ways given up 0
+  THE COUNT MAY BEGIN
+/p/tmp/hellmann/esm/runs/H112/count/K_E68.jls, steps 412 to 492, rounds in 5 of them
+  widths of file 1, all          72 pairs | singular values 231.4 52.4 49.9 47.6 | gas 0.97, sum along it 0.46 | frequency 7.8 (correlation -0.27) | file 1: overlap 0.987, left 1.4, eps x left 0.14 | file 2: overlap 0.977, left 1.9, eps x left 0.19
+     along the direction of file 1: frequency by the slope 43.9, by the sizes 64.7, correlation -0.49; move a step 0.0063 (a single direction 0.0975), change of the force 26.9
+     along the direction of file 2: frequency by the slope 30.3, by the sizes 49.9, correlation -0.36; move a step 0.0105 (a single direction 0.0975), change of the force 26.7
+  widths of file 1, first half   36 pairs | singular values 121.1 49.3 47.8 37.1 | gas 0.95, sum along it 0.46 | frequency 4.4 (correlation -0.43) | file 1: overlap 0.970, left 1.1, eps x left 0.11 | file 2: overlap 0.962, left 1.3, eps x left 0.13
+  widths of file 1, second half  36 pairs | singular values 198.8 48.3 46.0 38.9 | gas 0.97, sum along it 0.46 | frequency 7.4 (correlation -0.24) | file 1: overlap 0.985, left 1.4, eps x left 0.14 | file 2: overlap 0.974, left 1.9, eps x left 0.19
+  widths of file 2, all          72 pairs | singular values 225.5 51.8 48.8 46.1 | gas 0.96, sum along it 0.47 | frequency 7.7 (correlation -0.27) | file 1: overlap 0.983, left 1.5, eps x left 0.15 | file 2: overlap 0.976, left 1.9, eps x left 0.19
+     along the direction of file 1: frequency by the slope 42.2, by the sizes 62.2, correlation -0.49; move a step 0.0066 (a single direction 0.1095), change of the force 26.1
+     along the direction of file 2: frequency by the slope 29.6, by the sizes 48.8, correlation -0.36; move a step 0.0106 (a single direction 0.1095), change of the force 25.9
+  widths of file 2, first half   36 pairs | singular values 118.0 48.2 46.5 36.9 | gas 0.95, sum along it 0.46 | frequency 4.3 (correlation -0.44) | file 1: overlap 0.962, left 1.2, eps x left 0.12 | file 2: overlap 0.964, left 1.3, eps x left 0.13
+  widths of file 2, second half  36 pairs | singular values 194.1 47.5 45.3 38.6 | gas 0.97, sum along it 0.46 | frequency 7.3 (correlation -0.24) | file 1: overlap 0.981, left 1.5, eps x left 0.15 | file 2: overlap 0.970, left 2.0, eps x left 0.20
