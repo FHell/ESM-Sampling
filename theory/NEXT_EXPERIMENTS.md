@@ -2172,6 +2172,46 @@ Squared velocity along the sums at most 0.015 above the reference, single capaci
 
 **Rule for a trial.** On at least 12 long checks not used in the fit: root mean square of what is left in each kind's sum at most 0.15 spreads and its mean at most two errors from zero. Otherwise the long warm-up stays.
 
+### X77. Independent pieces: several weather years in the capacity chain
+*31 December 2026, 08:50, before any run. For the implementing session; the user has said yes to building this. Theory: [38](38_pieces.md) §38.1, §38.2. Beside H112, not in its way: a branch, small systems, `gpupreempt` or CPU standby.*
+
+**To build.** The capacity chain takes a list of years (problems with the same grid and the same capacities) in place of one. Force: the mean of the years' price sums; exponent $r/Y$ in every year; one set of capacities, widths, directions, velocities. Every year has its own centre, its own rounds with their own random numbers and its own held correction, measured every $M$ steps, the years evenly shifted against each other. Two ways to run: in turns on one card (state of the resting years in main memory) and one card per year. The list may hold one year: then every number is that of today.
+
+**Tests, on copies of the one fixed year only:**
+- (a) *Two copies, the same random numbers in both,* 40 nodes hourly: from the same state the force of 5 steps equals the single year's to $10^{-6}$ widths.
+- (b) *In turns against side by side:* the same numbers to round-off. In turns: peak on the card at most 1.1 times a single year's, time at most 2.2 times.
+- (c) *Two copies with their own random numbers,* arm E of H116 otherwise ($M=50$ per year, shifted by 25), its four starts, 1 500 steps: point 1 of X71 against H115's reference (every kind's sum within 0.10 spreads), side checks at most 0.25.
+- (d) *Report:* squared velocity along the sums against one year (38 §38.2 expects half the heat of the held scatter).
+
+*What follows:* (a) to (c) hold: ready for really different years. Those wait for H112's verdict, then 40 nodes hourly first; the choice of the years is mine to propose.
+
+| | prediction | how sure |
+|---|---|---|
+| 1 | (a) holds once the code is right | 95 % |
+| 2 | (b) peak within 1.1 | 80 % |
+| 3 | (b) time within 2.2 | 75 % |
+| 4 | (c) holds | 85 % |
+
+### X78. Linked pieces: one year over several cards
+*31 December 2026, 08:50, before any run. For the implementing session, after X77's (a) and (b). Theory: [38](38_pieces.md) §38.3 (a).*
+
+**To build.** All arrays with a time index are split into $P$ stretches of the year, one per card of a node. Step solves, limits, noise: local. Chains (blocks, coarse chain): every card eliminates its stretch to its two ends, the ring of $P$ links that is left is solved on one card. Sums: one number each. No other change: same iterations, same rounds, same tests. **Not** the weeks solved on their own (X68, dropped). Libraries that are there already; no new packages without asking the user.
+
+**Tests:**
+- (a) 40 nodes hourly, $P=1,2,4$: the same centre (forces to $10^{-4}$ widths), iterations of every solve within 3 %, the first 5 rounds with the same decisions. Later differences from round-off are no fault.
+- (b) The full grid hourly from a kept state of H112's first count, $P=2$ and 4: three capacity steps without rounds and one with 41. *Memory per card* at most 0.60 and 0.35 of the 75 GB of one card. *Time* no longer than on one card.
+
+*What follows:* (a) and the memory of (b) hold: this is the way to all sectors, and next comes a sector model at a small number of nodes. Time beyond one card's: still useful for memory, look for the cause first.
+
+| | prediction | how sure |
+|---|---|---|
+| 1 | (a) holds once the code is right | 90 % |
+| 2 | memory 0.60 / 0.35 | 65 % |
+| 3 | time at most 0.65 / 0.40 of one card's | 50 % |
+| 4 | time no longer than one card's | 85 % |
+
+**Not asked for:** pieces in turns on one card for one year (X68's cost 1.6 stands until question 1 of 38 §38.5 has an answer), runs with different years, a sector model.
+
 ### X72. One exact block for the scarce hours
 *30 December 2026, 16:36; 36 §36.11, before any run of it. For the implementing session; not in the way of H112's arrivals.*
 
