@@ -1,0 +1,7 @@
+#!/bin/bash
+#SBATCH --partition=gpu --qos=gpupreempt --account=icone --gres=gpu:1 --job-name=h112-ltest --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=80G --time=0:30:00 --exclude=csl14c243 --output=/p/tmp/hellmann/esm/runs/H112/long_test_%j.txt
+# long.sbatch in small, 40 nodes hourly: from a record of a chain with rounds, everything learned dropped, more rounds in each measurement, rounds in every 5th step; then on in every 10th with what was learned kept; at once and with a stop on the way (the same bits)
+set -eo pipefail; R=/p/tmp/hellmann/esm/runs; D=$R/H108/start1; T=$R/H112/long_test; rm -rf $T; mkdir -p $T/from; cp $R/H112/count_test/one/K_E68.jls $T/from/; git log --oneline -1 | cat
+go() { bash barrier/gpu/run.sh 16 barrier/gpu/scripts/capacity_chain.jl $D/fixed.jls $T/from/K_E68.jls $1 dir=$T/$2 hold=$3 eps=0.05 correctors=4 most=200 way=short shortmost=80 shorteta=0.3 shortguard=0.25 shortearly=0.02 patience=0 calm=20 relax=12 shorten=10 always=1 learned=level rough=0.02 check=4 checks=1:1 wall=0.25 labels=-1 cgmost=1200 window=60; }
+go 80 one 5; cp -r $T/one $T/two; go 110 one 10; go 93 two 10; go 110 two 10
+bash $R/perf/j.sh 2 -e 'using Serialization; a, b = (deserialize("'$T'/$x/K_E68.jls") for x in ("one", "two")); s = a.gpu.share.state; println("rounds at ", [p.step for p in a.gpu.parts if p.ran], ", M ", s.every, ", measurements learned from ", s.n, ", first step ", a.gpu.first_, ", rounds of a measurement ", size(a.its, 1)); println("same bits after a restart: ", a.kap == b.kap && a.force == b.force && a.vel == b.vel)'
