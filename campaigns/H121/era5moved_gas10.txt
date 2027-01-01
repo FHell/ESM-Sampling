@@ -1,0 +1,32 @@
+# H121, era5moved with 10 GW more gas (shared out in proportion, a node at its bound stops there), one price, the 19 years with more than 0.1 % of the region's load not served in some hour. Income over the capital cost of gas as enlarged
+year       onwind    solar  offwind      gas  battery       H2  gas min   max  n
+net2013     0.957    0.917    0.792    0.052    0.775    0.418   0.049   0.056 8
+1941        0.976    0.802    0.789    1.705    1.158    0.651   0.196   2.148 8
+1942        1.022    0.751    0.835    0.059    0.975    0.400   0.056   0.066 8
+1963        0.997    0.964    0.850    0.135    0.999    0.419   0.113   0.168 8
+1966        0.970    0.735    0.794    0.068    0.783    0.387   0.059   0.084 8
+1967        0.840    0.644    0.683    0.046    0.865    0.408   0.042   0.052 8
+1968        1.050    0.823    0.847    0.137    0.858    0.388   0.092   0.253 8
+1969        0.994    0.790    0.840    0.066    0.898    0.402   0.061   0.074 8
+1971        1.033    0.822    0.820    0.056    1.058    0.417   0.053   0.062 8
+1982        0.940    0.791    0.767    0.055    1.091    0.428   0.049   0.063 8
+1985        1.001    0.811    0.807    0.127    0.858    0.403   0.089   0.179 8
+1987        1.157    0.982    0.903    2.866    1.210    0.816   0.290   3.945 8
+1996        1.066    0.850    0.875    0.082    1.083    0.416   0.068   0.123 8
+1997        0.916    0.766    0.749    0.080    1.059    0.428   0.071   0.099 8
+1998        0.824    0.584    0.672    0.056    0.782    0.408   0.051   0.061 8
+2001        1.020    0.770    0.830    0.063    0.887    0.395   0.058   0.074 8
+2002        0.892    0.716    0.732    0.063    0.946    0.405   0.053   0.080 8
+2007        0.788    0.584    0.648    0.050    0.799    0.404   0.044   0.058 8
+2009        1.004    0.712    0.810    0.063    0.934    0.394   0.050   0.090 8
+2022        0.858    0.719    0.735    0.060    1.045    0.422   0.057   0.065 8
+mean over 19 years: onwind 0.966 solar 0.769 offwind 0.789 gas 0.307 battery 0.963 H2 0.442
+error of it from the years: 0.021 0.024 0.016 0.166 0.029 0.025
+gas: median 0.063, years above 1: 2, share of the sum from the largest 5: 0.85, 10: 0.91
+1941 largest hour 0.0 to 6.7 % of load, 1 states above 5 %, lacking 0.031 to 0.181 TWh
+1968 largest hour 0.0 to 0.3 % of load, 0 states above 5 %, lacking 0.031 to 0.056 TWh
+1987 largest hour 0.0 to 3.5 % of load, 0 states above 5 %, lacking 0.031 to 0.245 TWh
+1996 largest hour 0.0 to 0.2 % of load, 0 states above 5 %, lacking 0.031 to 0.041 TWh
+2009 largest hour 0.0 to 0.3 % of load, 0 states above 5 %, lacking 0.031 to 0.053 TWh
+19 years; above 0.1 %: 1941,1968,1987,1996,2009
+above 5 %: 1941

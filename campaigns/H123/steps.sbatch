@@ -1,5 +1,6 @@
 #!/bin/bash
 # H123 (X84), part (a): chains with free capacities at 30 price points, 40 nodes hourly, fixed weather. Task i: point i of theory/x84_points.txt; 31: point 1 with another seed. Both runs of a task go on after a preemption with the same line. Some 45 minutes each.
+#   N=3500: on to there (point 19, hydrogen was still rising at 2700)
 #   sbatch --array=19 campaigns/H123/steps.sbatch first, then --array=1-18,20-31%1       from the root of the pinned code
 # Start: the last state of H118 R1 (step 1500). ramp: prices drawn to the point over 100 steps, rounds in every 10th. run: 1100 steps more from there, as H118's R with its learned line made anew: 1601 to 2000 to settle, 2001 to 2700 count; side checks at 2000 and 2500. cgmost: at point 19 the solves of the rounds need 400 iterations in the mean (H118: 52 to 79; much hydrogen), FIXED's cap of 400 stopped the first try at 1606; the same law. fuel = f / 120 as X84 has it; today's running cost of gas is 130.3.
 #SBATCH --partition=gpu --qos=gpupreempt --account=icone --gres=gpu:1 --job-name=h123 --nice=5000 --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=60G --time=3:00:00 --exclude=csl14c243 --open-mode=append --output=/p/tmp/hellmann/esm/runs/H123/steps_%a.txt
@@ -7,4 +8,4 @@ set -eo pipefail; R=/p/tmp/hellmann/esm/runs; i=$SLURM_ARRAY_TASK_ID; p=$i; seed
 [ -s $I/start/K_E68.jls ] || bash $R/perf/j.sh 4 barrier/gpu/scripts/reprice.jl $R/H108/start1/fixed.jls $R/H118/R/1/K_E68.jls $R/H69/input/free_40_t1.jls $I/start H2=$h fuel=$(awk "BEGIN{printf \"%.17g\", $f/120}") onwind=$s offwind=$s solar=$s battery=$s $seed
 same="learned=level rough=0.02 correctors=4 most=200 way=short shortmost=80 shorteta=0.3 shortguard=0.25 shortearly=0.02 patience=0 calm=9 relax=20 shorten=10 checkrounds=80 wall=0.25 labels=-1 direction=$R/H108/widths/direction.jls cgmost=2000"
 bash barrier/gpu/run.sh 16 barrier/gpu/scripts/capacity_chain.jl $I/start/fixed.jls $I/start/K_E68.jls 1600 dir=$I/ramp ramp=100 always=5 hold=10 check=0 $same
-bash barrier/gpu/run.sh 16 barrier/gpu/scripts/capacity_chain.jl $I/start/fixed.jls $I/ramp/K_E68.jls 2700 dir=$I/run hold=50 check=500 $same
+bash barrier/gpu/run.sh 16 barrier/gpu/scripts/capacity_chain.jl $I/start/fixed.jls $I/ramp/K_E68.jls ${N:-2700} dir=$I/run hold=50 check=500 $same
