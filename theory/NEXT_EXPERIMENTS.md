@@ -2774,6 +2774,8 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 - **Wanted from (a):** capacities in every step, mean rents, gas burnt per step if it costs nothing.
 - **Mine afterwards:** $C^*$, regret of every mean system in every world, least worst regret by Prop. 159 from both sides, the same for CVaR, the curve of expected cost against regret, shares of hydrogen and gas along it; then one dispatch run of the chosen system as a check.
 
+*Correction, 10:47, before any run (found by the implementing session):* gas costs 130.3 EUR/MWh in the 40-node problem, not 120. $f$ is used as the factor $f/120$, so that point 1 is today's model; the real costs are 65, 92, 130, 206, 326. The predictions are read for the factors and stay as written. Start: last state of H118 R1, prices drawn geometrically over 100 steps, then a run of 900 with a fresh learned line; widths of H108. $h$ and $s$ act on the capital part of $K$ only.
+
 **Stop or ask** if a chain does not settle (means of the two halves of the 700 steps differ by more than 3 spreads of a sum) or the watch reports refused steps in more than 2 % of them.
 
 **Predictions.**
