@@ -58,6 +58,21 @@ The plain direct solve does not carry long times: 24 steps in a row take about h
 
 Single precision fails at every temperature (tried with 8 roundings added to the diagonals). Nothing may be added to the diagonals (`nudge=0`): 2e-15 of them spoils 0.001 %. GMRES around it: 7e-7 after 10 steps at 0.001 %.
 
-One pivot step on an H100 (`scripts/pivot_time.jl`; Cholesky, triangular solve, product): 1.5 ms in double at 1 369 levels (4.3 s for 2 920 steps), 3.5 ms at 2 738. The sums form takes two Choleskys and two inverses a step (not timed). 
+One pivot step on an H100 (`scripts/pivot_time.jl`; Cholesky, triangular solve, product): 1.5 ms in double at 1 369 levels (4.3 s for 2 920 steps), 3.5 ms at 2 738. 
 
 The step's own solve (flows and prices of a step, one right side per level) would then be the larger part. A dense Cholesky over the balances loses Q already at 1 %. What works (`block_form.jl sparse=2`): the loosest flows carry the balances, a basis picked by a sparse LU with pivots by size; the rest is dense, one row per balance, and the difference left loses a bounded share (largest entry 1.2 where 1 is ideal). Errors after passes 1 to 4: 6.9e-4, 4.0e-7, 2.6e-10, 5.2e-12 at 0.01 %; 0.13, 1.4e-2, 1.6e-3, 1.7e-4 at 0.001 %. UMFPACK takes flows that touch one balance as pivots whatever their size unless told not to (`SINGLETONS` = 0). 138 of the 1 263 flows without limits lie outside every basis (they move contents between stores at one place for nothing): they get a curvature of 1e-14 / (beta v^2).
+
+### With the capacities free: `src/year.jl`, `src/year_card.jl`
+
+The whole Newton step (flows, levels, capacities, limits over the whole time) goes step by step through time, in double, with sums of positive matrices only (theory/43 §43.5); `centre.jl ... year=1` uses it on the processor, `card=1` puts the dense parts on a GPU, the sparse parts of a step stay on the processor's threads. Checks: `scripts/year_small.jl` (small random systems against a dense solve: 1e-14 to 1e-5 in the first pass, at most 1e-11 after one more), `scripts/year_test.jl` (the real system, relative corrections of passes 1 to 4 at 0.01 %: 1, 4e-5, 7e-10, 7e-12; at 0.001 %: 1, 5e-3, 2e-6, 2e-8).
+
+Centres from nothing on one H100 (`scripts/year.sbatch`), against the plain sparse solver:
+
+| steps | Newton steps per temperature | time | cost against the plain solver | capacities, largest difference | gap over n/beta |
+|---|---|---|---|---|---|
+| 8 (spaced) | 86, 19, 9, 8 (to 0.001 %) | 259 s with compilation | 2e-9 and less | 3e-3, 6 MW | 0.904 to 0.905 |
+| 24 (in a row) | 85, 16, 12 | 2.5 s a factorisation, 106 of them (plain: 85, 22, 24 in 4 244 s) | 8e-10 and less | 1.2e-2, 1 100 MW, of no weight in the cost (4e-10) | 0.909 to 0.911 |
+
+With 8 steps the optimum of HiGHS lies inside the bounds at every temperature. Capacity by capacity against the optimum, sum of |change| x cost over the cost of all capacities: 0.9 %, 0.11 %, 0.015 %, 0.002 % at n/beta = 1 %, 0.1 %, 0.01 %, 0.001 %. The flat directions show at 1 %: onshore wind moves from IT1 1 (12.5 to 19.8 GW) and CH1 0 (0.09 to 9.0 GW), batteries between GB0 2 and GB0 5; at 0.01 % IT1 1 is at 12.8 GW, the largest change left.
+
+Not determined by the model, and different between the two solvers: when the store of oil for all of Europe is filled (no size, no cost that depends on time), and a few flows of stores without limits. The capacities and the cost do not depend on it.
