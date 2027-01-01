@@ -2849,3 +2849,18 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 32 | $h=0.35$ alone: 2.5 to 5 times as much hydrogen storage (the elasticity of one run says 3.8) | 60 % |
 | 33 | hydrogen and gas are rivals as energy: today's regret at ($h$ 0.35, $f$ 300) is more than 1.2 times the sum of the two single ones | 55 % |
 | 34 | point 30, held out: sums of the kinds from a quadratic fit in the logarithms of the other 29 within 5 % (wind, solar, gas), 10 % (batteries, hydrogen) | 60 % |
+
+### X85. Hidden costs drive, systems follow (theory/43 §43.4)
+*Proposed 1 January 2027, 13:35; predictions written before any run.* Electricity, 40 nodes hourly, the fixed year, so nothing waits for H112. After X84, same code (other capital costs).
+
+**Run.** 64 draws of a field over the map: every capacity $i$ of technology $a$ costs $K_i(1+\sigma z_a(x_i))$, $\sigma=0.1$, $z_a$ Gaussian with variance 1 and correlation $e^{-d^2/2\ell^2}$, $\ell=100$ km, independent between technologies, $d$ the distance of the nodes. Slack a fifth of today's ($\beta_k$ five times as large, 1.1 bn). Start of each draw: mean of H118 moved by $-\beta_k\mathrm{Cov}\,\xi$ (theory supplies the file). Length: until the kinds stand still by X84's rule, guess 300 steps, 10 min; all together half a day on one card. First one run at $\xi=0$ with the smaller slack: reference, and the test whether the chain works there.
+
+**Rule.** (1) At $\xi=0$ two starts agree by H112's rules. (2) For 8 of the draws the centre with free capacities alone is computed too: if every kind agrees within 2 %, further draws use the centre only. (3) Repeated with the same fields on a finer map (256 nodes) before any statement about places.
+
+| | prediction | how sure |
+|---|---|---|
+| 44 | at $\xi=0$ with a fifth of the slack hydrogen falls to less than half of today's 3.9 GW; solar, onshore wind, gas change by less than 5 % | 70 % |
+| 45 | over the draws the sums of solar and onshore wind vary by 1 to 3 %, single ones of their capacities by more than 30 % in the median | 60 % |
+| 46 | the drawn systems cost in the mean 0.7 to 2 bn EUR a year more than the one at $\xi=0$, at the true prices | 55 % |
+| 47 | of the 217 capacities at least 60 stay within 30 % of their mean in 8 of 10 draws, and at least 30 fall below a tenth of it in 1 of 10 | 50 % |
+| 48 | the centre alone is good enough by (2) | 55 % |
