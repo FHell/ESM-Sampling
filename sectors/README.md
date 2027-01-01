@@ -72,7 +72,12 @@ Centres from nothing on one H100 (`scripts/year.sbatch`), against the plain spar
 |---|---|---|---|---|---|
 | 8 (spaced) | 86, 19, 9, 8 (to 0.001 %) | 259 s with compilation | 2e-9 and less | 3e-3, 6 MW | 0.904 to 0.905 |
 | 24 (in a row) | 85, 16, 12 | 2.5 s a factorisation, 106 of them (plain: 85, 22, 24 in 4 244 s) | 8e-10 and less | 1.2e-2, 1 100 MW, of no weight in the cost (4e-10) | 0.909 to 0.911 |
+| 168 (the whole file) | 108, 26, 20 | 3 645 s, 8.3 s a factorisation (sparse 2.4, dense 4.1), 151 of them | no reference | no reference | 0.909, 0.911, 0.911 |
 
 With 8 steps the optimum of HiGHS lies inside the bounds at every temperature. Capacity by capacity against the optimum, sum of |change| x cost over the cost of all capacities: 0.9 %, 0.11 %, 0.015 %, 0.002 % at n/beta = 1 %, 0.1 %, 0.01 %, 0.001 %. The flat directions show at 1 %: onshore wind moves from IT1 1 (12.5 to 19.8 GW) and CH1 0 (0.09 to 9.0 GW), batteries between GB0 2 and GB0 5; at 0.01 % IT1 1 is at 12.8 GW, the largest change left.
 
 Not determined by the model, and different between the two solvers: when the store of oil for all of Europe is filled (no size, no cost that depends on time), and a few flows of stores without limits. The capacities and the cost do not depend on it.
+
+**The 168 steps as the whole time** (yearly amounts shrunk), which S1 asks for (theory/43 §43.2): cost less the bound from the centre's own prices is at most n/beta at all three temperatures, 3.49e8, 3.49e7 and 3.49e6 EUR of 2.51e10 (1.4 %, 0.14 %, 0.014 %). No other solver has solved this case, so its certificate is the only check. All ways out together take 1 300 MWh in each direction at the first temperature, 13 at the last. Distance to the centre 1.4e-4, 1.3e-5, 8.8e-5 spreads (the rule: below 0.01; with it every capacity is known to 1 % of its distance to its floor). Smallest pivots at the coldest: levels 7e-13, capacities 1e-10. Norm of D by all entries: up to 94 on the way, 13 at the coldest.
+
+What a year of 2 920 steps then needs, by proportion (17.4 times): a factorisation 145 s; the run as it stands some 18 h, since a Newton step takes 24 s and only 8 of them are the factorisation, most of the rest the repeated solves. Kept per step in double: X 15 MB, J 91 MB, the factor of T 40 MB; for a year 44, 267 and 117 GB. So the year does not fit one card even without J.
