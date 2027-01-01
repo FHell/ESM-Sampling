@@ -2897,4 +2897,24 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 
 49 **right** (86; what was meant is the first line; all three in a row took 115). 50 **right** (0.905: a variable between two limits costs one $1/\beta$ less what it has on the far side, not two). 53 **right:** the ways out carry the logarithm's own amount and nothing else; they add 24 % to $n/\beta$. 54 waits for the capacities by kind, 51 and 52 for the solver by prices. *New and useful:* ten times colder costs 9 to 20 steps, so a sharp certificate (theory/44 §44.2) costs little more than a blunt one, at least with a direct solve.
 
+**The groups, first count; written down 17:41** (the same 8 steps; levels through time; table in theory/43 §43.5). 52 **does not meet the point:** not the number of levels per region decides but the networks between regions; counted as wrong. *Next, predictions before these are counted* (groups by region and groups by kind, added):
+
+| | prediction | how sure |
+|---|---|---|
+| 58 | 8-step cut, 0.01 %: at most 60 iterations to $10^{-8}$ (regions alone 161) | 65 % |
+| 59 | 8-step cut, 0.001 %: at most 100 | 55 % |
+| 60 | 56 steps in a row, 0.01 %: regions alone need more iterations than on the 8 spaced steps, both added at most 90 | 50 % |
+
+**Counted, 17:45** (implementing session, which withdraws its first count: fixed levels ruled the stopping norm; table in 43 §43.5). 58 **wrong** and 59 **wrong**, by far: both groupings added take 721 iterations at 1 %, 1 392 at 0.1 %, and do not arrive within 1 500 at 0.01 % or colder. The toy they came from has no slow direction across the map. 60 stays open but loses its use. 54 **right:** every kind with more than 1 % of the cost stands within 1.1 % of the optimum's capacity at $n/\beta=1\,\%$, within 0.4 % at 0.1 %, within 0.1 % from 0.01 % on. *Next:* the year solved directly (Lemma 175).
+
+**Levels pressed against a limit, 17:59, before they are counted** (theory/43 §43.5 (c), Lemma 176: left out of the triangle where $D_i\ge4\sum_j|W_{ij}|$; then at most 16 iterations, proved). Counted on the centres that exist, no new run.
+
+| | prediction | how sure |
+|---|---|---|
+| 61 | 8-step cut: at 0.01 % of the cost at most 60 % of the levels are kept, averaged over the steps and without those fixed by the data | 60 % |
+| 62 | at 1 % at least 80 % are kept | 55 % |
+| 63 | the consecutive steps (56 or 168) keep fewer than the spaced ones at 0.01 % | 50 % |
+
+*18:08:* 61 to 63 have lost their urgency: in the form that keeps its digits (43 §43.5 (d)) leaving levels out saves work, hardly memory. They stand as written and are judged if the shares are counted anyway.
+
 *What a miss would mean:* 49 or 52: the solver has to learn from the stores' sizes, not from their names (the user's rule). 53: a fault of the cut or the reader. 54: the study has to run colder than 1 %. 56: a group of limits moves together that the electricity model does not have; look whether it is one balance for all of Europe (oil, methanol, CO₂).

@@ -97,3 +97,75 @@ $\xi_i$: a further yearly cost per MW of capacity $i$, a random field over the m
 - Draws of $\xi$ independent, each started at the mean system moved along $H$; the chain only has to arrive. Or $\xi$ moving slowly (41, Prop. 156 (b), with its known bias). First the independent ones.
 - *How many?* A share is known to $\sqrt{p(1-p)/n}$: 5 points at 100 draws. $H$ comes from the fluctuations at every draw, not from a regression over draws, so the number of places does not matter for it.
 - *Is the chain needed, or only its centre?* For the systems themselves the centre with free capacities (28) may do. The rounds are needed for the right prices of the scarce hours, and the fluctuations give $H$. To be settled by X85. **If the centre will do, the whole method is proved,** with a certificate per system: [44](44_proof.md), Theorem 168. The solves then use one temperature for everything and a proved gap of about 20 M EUR.
+
+## 43.5 Solving across the year: regions and kinds
+*1 January 2027, 17:41; corrected 17:56. Not refereed. Occasion: the first count on the sector model (implementing session; 8 steps a day apart, 1 369 levels, 90 regions with 14 to 16 levels each). **The iteration counts that stood here (27, 63, 161 for regions, 39, 67, 136 for single levels) are withdrawn by the session that made them:** fixed levels had $10^{12}$ on the diagonal and ruled the norm that stopped the iteration. Recount to $10^{-8}$, at most 1 500 iterations:*
+
+| $n/\beta$, share of the cost | single levels, regions or kinds alone | regions and kinds added |
+|---|---|---|
+| 1 % | not reached | 721 |
+| 0.1 % | not reached | 1 392 |
+| 0.01 % and colder | not reached | not reached |
+
+*Consequence:* **(b) is the way, (a) is not,** as long as (b) fits. The slowest direction is still hydrogen between the regions, then stored CO₂; the toy of (a) has no such direction, so its 26 to 81 iterations say nothing about the real matrix.*
+
+**Why.** A level is tied to the others of its region by converters and to the same kind elsewhere by a network. Each grouping solves one of the two exactly and leaves the other to the iterations. The colder the centre, the freer a pipe far from its limits, the stronger the second tie.
+
+**(a) Both groupings, added.** $B=\sum_gR_g^\top M_g^{-1}R_g$ over all regions *and* all kinds, each group through the whole time. A sum of exact solves is always a valid (positive) preconditioner. One after the other (region, kind, region) is so only if each sweep is divided by its largest eigenvalue: with strongly tied groups that is 10 to 30, not below 2, and the undamped form looked converged after 2 to 7 iterations when it was not.
+- *Toy* (`scripts/check_two_partitions.py`, 6 s; 12 or 30 regions, 5 or 10 kinds, weights spread over 1 to 7 decades, true error $10^{-8}$):
+
+| converters against networks | single | regions | kinds | both added | in turn, damped |
+|---|---|---|---|---|---|
+| weak | 360 to 750 | 260 to 350 | 41 to 100 | **33 to 51** | 20 to 39 |
+| strong | 200 to 850 | 170 to 290 | 170 to 280 | **27 to 81** | 26 to 61 |
+| very strong | 150 to 910 | 130 to 220 | 270 to 330 | **26 to 81** | 31 to 67 |
+
+- "Kind" is the label the file gives; nothing depends on what it says. A new technology is a new group. A kind without a network costs next to nothing and may stay with its regions.
+- *Cost* for $N$ regions, $K$ kinds: $\frac K2N^2$ numbers and some $2.3KN^3$ operations per step and factorisation, $K$ times less memory and $K^2$ times less work than everything together. At 90 regions nothing; at 1 730 regions, 15 kinds and 2 920 steps some 260 GB in single precision: one node with four cards. It is $N^2T$, which the rule for the moves allows if the coefficient is good; beyond that the groups of a kind are networks and can be cut in turn.
+
+**(b) Everything at once. First choice.** *(18:06: the form of Lemma 175 loses its digits when the centre is cold; the form that runs is (d). Sizes and work stay.)*
+**Lemma 175.** *$M$ block tridiagonal in time with off-diagonal blocks $-S_t$, $S_t$ the matrix of step $t$ in the changes of the levels. Elimination in time needs, besides the steps' own sparse factors, one triangle of size $\frac12n^2$ per step, $n$ the number of levels.*
+*Proof.* Pivots $P_t=M_{tt}-S_tP_{t-1}^{-1}S_t$. In the forward and the backward pass $S_t$ is only applied to a vector, and $S_tv$ is the force of the best flows for the change $v$: one solve with the sparse factor of step $t$. So only the Cholesky factors of the $P_t$ are kept. $\square$
+- 1 369 levels, 2 920 steps: **22 GB in double precision**, not 44 (single is ruled out by (d)). Some $2\cdot10^{13}$ operations; in time one step after the other, so the clock is set by small factorisations: seconds to a minute, *to be measured*. No slow direction. A year that returns to its start is closed by a few more solves.
+- The triangles are used once going forth and once coming back, in order. They can stay in the node's main memory (1.45 TB on the GPU nodes) and be streamed to the card.
+- *Capacities free.* A capacity stands in the limits of every step. Put last in the elimination it costs no second pass: with $Y_t=L_t^{-1}(\cdot)$ the capacities' columns after step $t$, its pivot is $C-\sum_tY_t^\top Y_t$, summed while going forward. Memory $n\cdot n_c+\frac12n_c^2$ for $n_c$ capacities, work per step $n^2n_c+nn_c^2$: for $n=1\,369$ and some 4 000 capacities (*guess, to be counted*) 120 MB and about four times the work of the factorisation. The capacity step is then exact as well, without inner iterations.
+
+**(c) Finer maps: leave out what is pressed against a limit** (1 January, 17:59; not refereed). $M=W+D$: $W$ what changes of the levels cost, $D$ diagonal, the pull of the two limits of each level at each step, $1/\text{distance}^2$. A store that is full or empty has a huge $D_i$ and hardly moves.
+
+**Lemma 176.** *Let $0<\varepsilon<1$ and $F$ the set of entries (level, step) with $D_i\ge\varepsilon^{-2}\sum_j|W_{ij}|$, $E$ the rest. Then $B=M_{EE}\oplus D_{FF}$ satisfies*
+$$(1-\varepsilon)\,B\preceq M\preceq\Bigl(1+\tfrac12\bigl(\varepsilon^2+\sqrt{\varepsilon^4+4\varepsilon^2}\bigr)\Bigr)B .$$
+*With $\varepsilon=\frac12$ conjugate gradients reach $10^{-8}$ in at most 16 iterations, with $\frac14$ in at most 10, for any sizes, any temperature, any kinds of store.*
+*Proof.* $W_{FF}\preceq\mathrm{diag}(\sum_j|W_{ij}|)\preceq\varepsilon^2D_{FF}$ (Gershgorin). $W\succeq0$, so with $u^2=x_E^\top M_{EE}x_E$ and $v^2=x_F^\top D_{FF}x_F$ Cauchy–Schwarz gives $2|x_E^\top W_{EF}x_F|\le2u\,\varepsilon v$. Hence $x^\top Mx\ge u^2+v^2-2\varepsilon uv\ge(1-\varepsilon)(u^2+v^2)$ and $\le u^2+2\varepsilon uv+(1+\varepsilon^2)v^2$, whose largest eigenvalue is the one stated. The iterations follow from $2\bigl(\frac{\sqrt\kappa-1}{\sqrt\kappa+1}\bigr)^k\le10^{-8}$ with $\kappa=3.28$ and 1.71. $\square$
+- Each step's triangle then has the size of the levels *free at that step*. Levels fixed by the data are the case $D_i=\infty$. Nothing names a kind of store: a battery that is full every night drops out at night by itself, a cavern half full stays.
+- *Toy* (`scripts/check_two_partitions.py held`, 17 s), $\varepsilon=\frac12$: weights over 5, 8, 11 decades keep 76, 54, 43 % of the levels; 7 or 8 iterations. Over 2 decades nothing may be left out and nothing is. The share in the real model is not known.
+- *In the form of (d)* this saves work, hardly memory: the answer of the levels left out has to be kept too ($\frac12n_E^2+n_En_F$; at 55 % kept 80 % of the memory and about a third of the work). An option if the work becomes the limit.
+
+**(d) Which form keeps its digits** (1 January, 18:06; not refereed; `scripts/check_year_forms.py`, 1 s). The implementing session found that $S_t$, built in double, is no longer positive at the centre of the 8-step cut from $n/\beta=0.01\,\%$ on. The softest directions are levels of large reservoirs lifted as a whole: only their own far limits hold them, with $10^{-13}$ of the weight of the flows, and that is gone in the sum $D_t+S_t+\dots$ before anything is subtracted. Scaling does not bring it back. Its new form adds only positive matrices:
+$$W_t=kX_{t-1}k+Q_t,\qquad X_t=(D_t+W_t^{-1})^{-1},\qquad Q_t=S_t^{-1},$$
+$Q_t$ what the flows of step $t$ allow the levels to change, straight from the step's sparse solve. $X_t$ is what is still free in the levels at $t$, given everything before (the variance of a Kalman filter). One triangle a step is kept as before; the unknowns are levels *and* their prices, and the residuals of both are formed from $D$, $Q$, $k$ alone.
+
+*Toy* (32 levels, 10 steps, loosest stores at $10^{-13}$ and free to be lifted as a whole, four draws; error after one and two passes):
+
+| flows spread over | pivots from $S_t$, double | the new form, double | the new form, kept in single |
+|---|---|---|---|
+| 4 decades | $10^{-3}$, $2\cdot10^{-6}$ | $2\cdot10^{-9}$, $10^{-13}$ | 0.2, $10^{-8}$ |
+| 8 | 0.4, 0.4 | $3\cdot10^{-8}$, $10^{-12}$ | 2, $2\cdot10^{-6}$, then growing |
+| 12 | breaks down | $8\cdot10^{-7}$, $10^{-11}$ | diverges |
+| 14 (loosest $10^{-15}$) | breaks down | $3\cdot10^{-5}$, $10^{-9}$ | diverges |
+
+- **Each form loses one end.** From $S$: the loose directions. From $Q$: the stiff ones, where the flows of a step allow almost nothing (small eigenvalues of $W_t$ scaled by its diagonal). Double has room for the second down to some 14 decades, single has not. *So the single precision recommended at 17:56 is withdrawn;* the toy behind it had no store that could be lifted as a whole, and used the other form.
+- *How cold can it get?* The smallest pivot of $W_t$ relative to its diagonal says it, step by step. A flow close to its limit has a weight $(1/\beta c)^2$, with $c$ its cost, an open pipe the square of its size: ten times colder costs two decades.
+- The two inversions in $X_t$ do no harm (expected otherwise, refuted by the toy); about $2n^3$ per step.
+
+*What fits, in double, everything kept, work $2n^3T$; time if a card does $10^{13}$ operations a second (assumed, to be measured):*
+
+| regions | memory | one factorisation on one card, capacities fixed | capacities free (44 per region, guess) | 64 draws of 100 steps, capacities free, on a node of four |
+|---|---|---|---|---|
+| 90 | 22 GB | 1.5 s | 10 s | 4 h |
+| 250 | 170 GB | 32 s | 4 min | 4 days |
+| 340 | 310 GB (four cards) | 81 s | 9 min | 10 days |
+| 490 | 650 GB (main memory) | 4 min | 27 min | 30 days |
+| 690 | 1.3 TB (main memory) | 11 min | 76 min | 84 days |
+
+**Time decides, not memory,** and the capacities cost more than the levels: some 200 regions for the study on one node, 250 to 350 on several. Solving for the capacities by iteration on top of the kept triangles would take that part away; how many iterations it needs is not known. This is $N^2T$ in memory and $N^3T$ in work, outside the rule for the moves. It serves here because the study needs some thousand factorisations, not a chain of capacity steps; for `clusters: all` it is not the answer.
+- *Finer maps:* regions and kinds added (a) leave 10 to 30 soft directions of 10 390 on the real 8-step matrix (eigenvalues of the implementing session). A coarse space for those, on top of (a), would be the next thing to try. Not needed now.
