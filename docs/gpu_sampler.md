@@ -661,6 +661,10 @@ Up to step FROM every number is that without the option. It is an option of the 
 
 *Seen on the way:* with one price a node can lack more than its own load (up to 2.1 times): the variable has no upper limit, so a node covers its neighbours' shortage. Totals of the region are not touched by this, shares of single nodes are.
 
+## A chain at other prices (X84, 2027-01-01)
+
+`reprice.jl FIXED RECORD DATA OUTDIR [KIND=factor] [fuel=factor] [seed=N]` makes of a chain's fixed data and record those of the same problem with other capital costs and another running cost of gas. `ramp=N` of `capacity_chain.jl` then draws the prices there from the old ones over the first N steps, geometrically and by the step alone; those steps belong to no law and are not counted. The coordinate of the capacities, the widths, the direction and the blocks stay those of the old prices: they say how the chain moves, not what its law is. `at_prices.jl` takes the mean capacities of runs and computes the centre of their dispatch at a list of running costs of gas: cost, what a MW more of every capacity earns, gas burnt, load not served. Campaign H123.
+
 ## Setting of new chains: k, alpha, no `thin` (2026-12-29)
 Both changes leave the law as it is. Rules and predictions before the data in theory/NEXT_EXPERIMENTS.md (X50, X51); two starts, 2 500 rounds each time.
 
