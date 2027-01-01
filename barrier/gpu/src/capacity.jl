@@ -123,6 +123,13 @@ keep_centre!(L::LongSteps) = (for k in (:x, :u, :p); copyto!(getfield(L.centre, 
 last_centre!(L::LongSteps) = for k in (:x, :u, :p); copyto!(getfield(L.C, k), getfield(L.centre, k)); end
 "the centre y = (; x, u, p), as `keep_centre!` leaves it on the CPU, at the capacities c in place of the last one: the chain's state is lost"
 at_centre!(L::LongSteps, c, y; open=false) = (L.open = open; foreach(k -> copyto!(getfield(L.centre, k), getfield(y, k)), (:x, :u, :p)); last_centre!(L); constants!(L, c); L.kap = copy(c); L)
+"prices on their way (`ramp` of capacity_chain.jl): the old and the new K, the old and the new cost of a coordinate of gas, and where those coordinates are"
+struct Drawn; K0::Vector{Float64}; K1::Vector{Float64}; gas0::Float64; gas1::Float64; at::CuMatrix{Bool}; end
+Drawn(L::LongSteps, before, K1) = (at = L.Pr.V.bc .== before.now; L.Pr.V.bc === L.Pc.V.bc || error("Drawn: two cost vectors"); sum(at) > 0 || error("Drawn: no gas"); Drawn(copy(before.K), copy(K1), before.gas, before.now, at))
+"the prices at the share t of the way, geometric in between; from t = 1 on the new ones to the bit"
+function draw_prices!(L::LongSteps, D::Drawn, t)
+    t = clamp(t, 0.0, 1.0); between(a, b) = t == 1 ? b : a * (b / a)^t; L.host = merge(L.host, (; K=between.(D.K0, D.K1))); gas = between(D.gas0, D.gas1); L.Pr.V.bc .= ifelse.(D.at, gas, L.Pr.V.bc); return L
+end
 "the smallest and the largest product distance x price of the last centre, over its weights: how far from the exact centre it stands"
 products(L::LongSteps) = ((a, b) = extrema(L.centre.u .* L.centre.p ./ L.long); (agreed(min, L.Pr, a), agreed(max, L.Pr, b)))
 "s, p <- on the curve s p = g: of the full step ds, dp (aim g) the one that grows, the other is g over it"
