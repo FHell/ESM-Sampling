@@ -24,14 +24,16 @@ lower(c) = c.L; upper(c) = c.L'
 gram!(K::StridedMatrix, Z) = BLAS.syrk!('L', 'T', 1.0, Z, 1.0, K)
 plus!(M, x) = (view(M, diagind(M)) .+= x; M)
 "the step's flows freed of its balances"
-struct Basis; L::Vector{Int}; N::Vector{Int}; F::Any; hl::Vector{Float64}; rn::Vector{Float64}; S::SparseMatrixCSC{Float64,Int}; D::SparseMatrixCSC{Float64,Int}; end      # hl = H_L^1/2, rn = H_N^-1/2
+struct Basis; L::Vector{Int}; N::Vector{Int}; F::Any; I::SparseMatrixCSC{Float64,Int}; hl::Vector{Float64}; rn::Vector{Float64}; S::SparseMatrixCSC{Float64,Int}; D::SparseMatrixCSC{Float64,Int}; end      # I = A_L^-1 (sparse: below 1 % full at 90 regions), hl = H_L^1/2, rn = H_N^-1/2
 function Basis(h, A)
     m = size(A, 1); c = UM.get_umfpack_control(Float64, Int); c[UM.JL_UMFPACK_SCALE] = 0; c[UM.JL_UMFPACK_PIVOT_TOLERANCE] = 1; c[UM.JL_UMFPACK_SINGLETONS] = 0; c[6] = 1      # pivots by size only
-    L = lu(sparse((A * Diagonal(1 ./ sqrt.(h)))'); control=c).p[1:m]; rest = trues(length(h)); rest[L] .= false; N = findall(rest); F = lu(A[:, L]); S = over(F, A[:, N]); rn = 1 ./ sqrt.(h[N]); hl = sqrt.(h[L]); return Basis(L, N, F, hl, rn, S, Diagonal(hl) * S * Diagonal(rn))
+    L = lu(sparse((A * Diagonal(1 ./ sqrt.(h)))'); control=c).p[1:m]; rest = trues(length(h)); rest[L] .= false; N = findall(rest); F = lu(A[:, L]); V = over(F, sparse(1.0I, m, m)); S = product(V, A[:, N]); rn = 1 ./ sqrt.(h[N]); hl = sqrt.(h[L]); return Basis(L, N, F, V, hl, rn, S, Diagonal(hl) * S * Diagonal(rn))
 end
 "F \\ B for a sparse B, kept sparse: some columns at a time"
 over(F, B; some=500) = reduce(hcat, [(X = F \ Matrix(B[:, j:min(end, j + some - 1)]); X[abs.(X).<1e-13] .= 0; sparse(X)) for j in 1:some:size(B, 2)])
 like(c, x) = copyto!(similar(c.factors, eltype(x), size(x)), x)      # x where the factor c lives
+"A B without the round-off of sums that cancel to nothing: a loose flow beside a tight one would make it large"
+function product(A, B); P = A * B; Q = abs.(A) * abs.(B); x, y = nonzeros(P), nonzeros(Q); P.rowval == Q.rowval || error("patterns differ"); for i in eachindex(x); abs(x[i]) < 1e-11y[i] && (x[i] = 0); end; return dropzeros!(P); end
 "flows u and prices l of the balances: h u + A' l = f, A u = a"
 function flows(b::Basis, T, f, a); u = zeros(length(f)); p = b.F \ a; y = b.rn .* (f[b.N] .- b.S' * (f[b.L] .- b.hl .^ 2 .* p)); n = b.rn .* (y .- b.D' * Array(T \ like(T, b.D * y))); u[b.N] = n; u[b.L] = p .- b.S * n; return u, b.F' \ (f[b.L] .- b.hl .^ 2 .* u[b.L]); end
 
@@ -52,11 +54,12 @@ function Year(s::Shape, d, soft; big=1e12, dev=Array)
     (; T, nu, ns, nk) = s; nx = (nu + ns) * T; h = copy(soft); phi = zeros(nx); of = zeros(Int, nx); own = zeros(nk); a = zeros(nx)      # a: curvature that moves with the capacity so far
     add(j, w, f, k) = (k > 0 && (of[j] = k); w == 0 || (q = h[j] + w; (kk = of[j]) > 0 && (own[kk] += h[j] * w / q * (phi[j] - f)^2); phi[j] = (h[j] * phi[j] + w * f) / q; h[j] = q))
     for i in eachindex(s.var); j = s.var[i]; j > nx ? (own[j-nx] += d[i]) : add(j, d[i], s.phi[i], s.of[i]); end; for ((j, k), f) in zip(s.ties, s.tie); j > nx ? (own[j-nx] += big) : add(j, big, f, k); end
+    held = falses(nx); for (j, _) in s.ties; j <= nx && (held[j] = true); end
     nz = nk + ns; step = Vector{Basis}(undef, T); parts = Vector{Any}(undef, T); b_ = BLAS.get_num_threads(); BLAS.set_num_threads(1)
-    CLOCK[1] += @elapsed Threads.@threads :dynamic for t in 1:T; r = nu*(t-1)+1:nu*t; A, C = s.A[t], s.C[t]; f = Basis(h[r], A); step[t] = f; u = findall(>(0), of[r]); Phi = sparse(u, of[r][u], phi[r][u], nu, nk); G = over(f.F, A * Phi); CN = (C[:, f.N] - C[:, f.L] * f.S) * Diagonal(f.rn); Ct = sparse(CN'); parts[t] = (; TT=f.D * sparse(f.D'), DC=f.D * Ct, hG=Diagonal(f.hl) * G, CC=CN * Ct, B=C * Phi - C[:, f.L] * G); end
+    CLOCK[1] += @elapsed Threads.@threads :dynamic for t in 1:T; r = nu*(t-1)+1:nu*t; A, C = s.A[t], s.C[t]; f = Basis(h[r], A); step[t] = f; u = findall(>(0), of[r]); Phi = sparse(u, of[r][u], phi[r][u], nu, nk); G = product(f.I, A * Phi); CN = (C[:, f.N] - C[:, f.L] * f.S) * Diagonal(f.rn); Ct = sparse(CN'); parts[t] = (; TT=f.D * sparse(f.D'), DC=f.D * Ct, hG=Diagonal(f.hl) * G, CC=CN * Ct, B=C * Phi - C[:, f.L] * G); end
     BLAS.set_num_threads(b_); CLOCK[2] += @elapsed begin; K = fill!(similar(dev(zeros(1, 1)), nz, nz), 0); view(K, [CartesianIndex(i, i) for i in 1:nk]) .= dev(own); TF = Vector{Any}(undef, T); X = Vector{Any}(undef, T - 1); J = Vector{Any}(undef, T); least = Float64[]; M = fill!(similar(K, ns, nz), 0); view(M, [CartesianIndex(i, nk + i) for i in 1:ns]) .= 1; local W, last, R
     for t in 1:T; q = parts[t]; TF[t] = cholesky!(Symmetric(plus!(dev(Matrix(q.TT)), 1), :L)); lo = lower(TF[t]); Zc = lo \ dev(Matrix(q.DC)); Z = lo \ dev(Matrix(q.hG)); Q = dev(Matrix(q.CC)); Q .-= Zc' * Zc; Q .= (Q .+ Q') ./ 2; gram!(view(K, 1:nk, 1:nk), Z); k = dev(s.k[:, t]); P = k .* M; view(P, :, 1:nk) .+= dev(Matrix(q.B)) .- Zc' * Z; Z = Zc = nothing; W = t == 1 ? Q : k .* X[t-1] .* k' .+ Q; parts[t] = nothing; jt = nu * T + ns * (t - 1)
-        if t < T; wd = Array(diag(W)); for i in 1:ns; wd[i] > 0 && (h[jt+i] = min(h[jt+i], 1e8 / wd[i])); end; H = dev(h[jt+1:jt+ns]);      # a level held much harder than it is loose: more weight says no more and costs digits
+        if t < T; wd = Array(diag(W)); for i in 1:ns; held[jt+i] && wd[i] > 0 && (h[jt+i] = min(h[jt+i], 1e8 / wd[i])); end; H = dev(h[jt+1:jt+ns]);      # a level that is a number (never one at a limit: the passes would overshoot): more weight says no more and costs digits
             D = .-P; i = findall(>(0), of[jt+1:jt+ns]); view(D, [CartesianIndex(x, of[jt+x]) for x in i]) .+= dev(phi[jt.+i])
             still = findall(iszero, wd); V = copy(W); isempty(still) || (view(V, [CartesianIndex(x, x) for x in still]) .= 1); V = Scaled(V); push!(least, V.least); L = V.d .* tril(V.c.factors); V = L' * (H .* L); V .= (V .+ V') ./ 2; V = half(Scaled(plus!(V, 1)), copy(L')); X[t] = V' * V; isempty(still) || (X[t][still, :] .= 0; X[t][:, still] .= 0)      # still: no flow has reached this level yet
             hs = sqrt.(H); E = cholesky!(Symmetric(plus!(hs .* W .* hs', 1), :L)); Y = lower(E) \ (hs .* D); gram!(K, Y); J[t] = copy(((upper(E) \ Y) .* hs)'); M = P .+ X[t] * (H .* D)
