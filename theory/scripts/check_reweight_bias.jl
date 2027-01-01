@@ -1,0 +1,7 @@
+# A constant error of the price of a kind tilts the law of the capacities by exp(b' kappa); it is taken out again by weights (theory/34 §34.17, NEXT_EXPERIMENTS X65). What it moves, in spreads and in % of the capital cost.
+#   julia --project=. -t 1 theory/scripts/check_reweight_bias.jl FROM RECORD.jls PERCENT [kind=battery]       PERCENT: mean error of the price over a hold, used less true, in % of the capital cost (check_residual_sign.jl, sign turned, last column)
+using Serialization, Statistics, Printf
+from=parse(Int,ARGS[1]); q=deserialize(ARGS[2]); pc=parse(Float64,ARGS[3])/100; kind=length(ARGS)>3 ? split(ARGS[4],"=")[2] : "battery"; car=String[String(c.carrier) for c in q.caps]; K=Float64[c.cost for c in q.caps]; X=Float64.(q.kap[:,from+1:end]); kinds=unique(car); bk=q.set.r*q.beta; println("beta_k = r beta = ",bk," per EUR a")
+S=reduce(vcat,[sum(K[i].*X[i,:] for i in findall(==(k),car))' for k in kinds]); g=findfirst(==(kind),kinds); T=size(S,2)
+# income counted too high by pc x K kappa: the chain's law has the extra factor exp(beta_k pc S_kind)
+lw=-bk*pc.*S[g,:]; lw.-=maximum(lw); w=exp.(lw); w./=sum(w); println("$(basename(ARGS[2])): $T steps from $from; weights keep ",round(Int,100/(T*sum(abs2,w)))," % of the steps"); for (a,k) in enumerate(kinds); m,s=mean(S[a,:]),std(S[a,:]); mw=sum(w.*S[a,:]); @printf("  %-8s capital cost %.2f bn, spread %.1f %% | moved by the weights %+.2f spreads, %+.2f %%\n",k,m/1e9,100s/m,(mw-m)/s,100(mw-m)/m); end

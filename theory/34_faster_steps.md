@@ -441,3 +441,8 @@ So Lemma 138 describes the ordinary weeks of gas well, and all that its correcti
 - *What it buys:* the measurements at a distance are no longer needed for the sums. For one year at full size that is little (some 3 of 22 hours, estimated). For ten years it is more: every year needs corrections of its own, and one or two measurements each might do.
 - *Exactness:* a constant income $-c_a$ of a kind is the force of $-c_a\log\sum_a\kappa_i$, a gradient (Prop. 137 (b)). The line's sharing out is not one exactly, today as with this.
 - *Looking back only:* these are errors of prices on ways that other corrections have driven. A run of its own has to show it, not before X80 is judged.
+
+## 34.17 Taking a known error of the price out again
+*1 January 2027, 10:12. Not refereed.*
+
+By Prop. 137 (a) a chain with the constant error $e$ in its price samples the law with the capital costs $K-e$. So nothing is lost: **with weights $\propto\exp(-\beta_k\,e\cdot\kappa)$ on its states the means are those of the right costs,** exactly for a constant $e$, to first order for the mean of a changing one. The number of states that count falls by the factor $e^{-\delta^2}$, $\delta$ the shift in spreads. *On the full grid* (H112, 541 and 501 counted steps; `scripts/check_reweight_bias.jl`): the batteries' price is used 0.21 and 0.22 % of their capital cost too high on average over a hold (the last column of `check_residual_sign.jl`). Taken out, their sum moves by −0.16 and −0.20 spreads, that is −0.15 and −0.22 % of their capacity, every other kind by at most 0.06 spreads; 98 and 96 % of the steps count.
