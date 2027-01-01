@@ -292,3 +292,15 @@ $$g_a=S^{-1}\bigl(H_a^{-1}\rho_a-P_{ab}\rho_b\bigr),\quad\delta_a=H_a^{-1}(\rho_
 - **With free capacities: variances in the new units, means in the old.** $Q,W,X$ are variances: rounding costs $10^{-16}$ over the smallest pivot. $B,P,M,F-P$ are means, and an error of a mean counts against the standard deviation: $10^{-16}$ over its *root*, $3\cdot10^{-10}$ at $10^{-13}$. So the capacities' rows stay in units of the levels. Where (e) has $(H^{-1}+W)^{-1}$, the two stages give, with $\Delta=F-P$,
 $$\Delta^\top(H^{-1}+W)^{-1}\Delta=\bigl\|(I+H_b^{1/2}W_{bb}H_b^{1/2})^{-1/2}H_b^{1/2}\Delta_b\bigr\|^2+\bigl\|S^{-1/2}(\Delta_a-P_{ab}H_b\Delta_b)\bigr\|^2 ,$$
 two positive terms with as many rows as before. Here tight has to mean $H_iW_{ii}>1$: then the first bracket has a diagonal of at most 2. *Toy:* 12 capacities, pivots down to $2\cdot10^{-12}$: $C$ right to $10^{-12}$. *Not tested on the real cut.*
+
+**(j) From one draw to the next** (21:53; not refereed; `scripts/check_next_draw.py`, 7 s to 100 s). A draw from nothing takes 108 + 26 + 20 factorisations on the 168 steps, and a factorisation of the year costs minutes. The 64 draws differ in capital costs only. Two ways to save, on a toy (8 regions, 12 steps, hidden costs of 10 and 20 %, six draws each, the same solver in small; factorisations to the centre at 0.015 %):
+
+| start | over 1.5 and 0.15 % | straight to 0.015 % |
+|---|---|---|
+| from nothing | 24 | **15** |
+| mean system at 1.5 %, prices of the floors corrected by $\xi$ | 26 to 29 | 17 to 19 |
+| mean system at 0.15 % | 29 to 30 | 24 to 26 |
+| system at the lowest costs that can be drawn, every draw a surcharge (valid start, nothing to repair) | 25 to 26 | 17 to 18 |
+
+- **The centres on the way are not needed for a draw:** a third less. They were asked for by S1's rule, not by the study.
+- *A warm start gains nothing on the toy.* Colder starts are worse: most capacities then lie on the wrong side of their floor by orders of magnitude. But the toy gets to its first centre in 10 steps and the real system in 86 to 108, so there the answer can be another one. To be measured on the 24 steps (X86, 68 and 69).
