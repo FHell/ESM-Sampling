@@ -2960,6 +2960,14 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 75 | 10 to 20 hours of computing, preemptions not counted | 60 % |
 | 76 | the ways out take less than $10^{-5}$ of the load | 75 % |
 
+*Added 2 January, 00:15, before the start:* the first step of a trial run took 32 passes, so the run has not started, and the method changes: up to three corrections per step, helper solves with one pass, and a cure for the passes (43 §43.5 (k)). So "no change of the method on the way" (72) has to be read from the start of the run; 73 and 75 were meant for the method as it was. For the new one:
+
+| | prediction | how sure |
+|---|---|---|
+| 77 | 90 to 140 matrices | 65 % |
+| 78 | 9 to 16 hours of computing | 55 % |
+| 79 | with the small curvature kept in the system that is solved for, the exact solve of each of the first ten steps takes at most 4 passes | 60 % |
+
 *What a miss would mean:* 72 or 74: the year has tight directions the week does not show, most likely the seasonal stores; then own flows (Lemma 181 (1)) are needed after all. 76: the data have a place without a way out, and the reader has to say where.
 
 *What a miss would mean:* 49 or 52: the solver has to learn from the stores' sizes, not from their names (the user's rule). 53: a fault of the cut or the reader. 54: the study has to run colder than 1 %. 56: a group of limits moves together that the electricity model does not have; look whether it is one balance for all of Europe (oil, methanol, CO₂).
