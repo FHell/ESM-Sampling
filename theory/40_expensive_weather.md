@@ -203,6 +203,17 @@ If the shortage cannot leave the spell, the second step takes at least $E-0.05\,
 | 5 | 0.9 ± 0.9 to 1.3 ± 1.2 | 0.0 |
 | 7.5 | 0.1 to 0.4 | 0.0 |
 
+**The same with the real years moved to today's demand, 11:19** (86 years, 8 systems, one price; H121 `era5moved`). Energy not served 41 GWh a year, 7.4 hours short a year.
+
+| $G$, GW | passes 5 % in some hour, one price | passes it with two prices, by the filling | more than 24 hours at 5 % | price that pays for it |
+|---|---|---|---|---|
+| 0 | 7.0 % | **0.3 ± 0.2 to 0.7 ± 0.5 %** | 5.4 % | 6 000 |
+| 5 | 4.8 | 0.0 | 2.9 | 17 000 |
+| 10 | 2.9 | 0.0 | **0.7** | 36 000 |
+| 15 | 2.2 | 0.0 | 0.1 | 78 000 |
+
+So in today's climate **the depth alone (5 % once in 100 years) is met without any more backup,** only 1941 and 1987 come near it; **a day of it once in 100 years needs some 9 GW,** a price near 32 000 EUR/MWh, 0.4 to 0.5 bn a year. The drawn years of the second model said 0 to 2.5 and 14 GW. None of the years since 2001 passes 5 %, 9.8 % of those before do, *with the trend of demand taken out*; by chance alone that happens once in 13 times.
+
 - **"More than 5 % at most once in 100 years" asks for some 5 to 7.5 GW on the unmoved years (1941 decides) and for 0 to 2.5 GW in the recent climate.** "Not more than about a day of it" asks for 14 to 20 GW (above). So duration is the dear half of the requirement, depth the cheap one.
 - With $V_2=30\,000$ these three years pay gas 23 to 27, 9 to 30 and 36 to 46 times its capital cost (implementing session); over the 86 years that lifts its mean income from 1.2 to some 1.9. The law would build more gas until the three fall below the limit, hence some 5 to 10 GW. $V_2=100\,000$ would change little beyond that.
 - *Limits:* the threshold was chosen on these 31 cells; single nodes still lack more than 5 %; backup is assumed to run through the whole spell and to reach every node. A direct test is asked for (X83, predictions 35 to 37).
