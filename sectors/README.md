@@ -74,6 +74,15 @@ Centres from nothing on one H100 (`scripts/year.sbatch`), against the plain spar
 | 24 (in a row) | 85, 16, 12 | 2.5 s a factorisation, 106 of them (plain: 85, 22, 24 in 4 244 s) | 8e-10 and less | 1.2e-2, 1 100 MW, of no weight in the cost (4e-10) | 0.909 to 0.911 |
 | 168 (the whole file) | 108, 26, 20 | 3 645 s, 8.3 s a factorisation (sparse 2.4, dense 4.1), 151 of them | no reference | no reference | 0.909, 0.911, 0.911 |
 
+**Levels held tightly in a second stage.** A level at one of its limits has a large curvature, and the correction lost digits there. In every step the levels whose curvature times their variance exceeds 1 are now taken out of the first elimination and put back in a second one of their own size (theory/43 §43.5 (i), Lemma 181; `Stage`, `levels` in `src/year.jl`). Relative corrections of the repeated solve at 0.01 % of the cost, capacities free (`scripts/year_test.jl`):
+
+| steps | one stage, passes 2, 3, ... | two stages |
+|---|---|---|
+| 24 | not noted | 1.7e-4, 8.8e-8, 2.6e-10 |
+| 168 | 2.9e-4, 6.7e-5, 2.5e-5, 9.8e-6, 3.2e-6, 1.2e-6, 4.0e-7 | 3.5e-5, 8.0e-8, 2.1e-10, 6.0e-13 |
+
+A factorisation takes 15 % longer on a processor. `scripts/block_form.jl` has neither this nor the cap on fixed levels (curvature times variance at most 1e8) and must not be used for many steps in a row: the product reaches 6e19 on 24 steps.
+
 With 8 steps the optimum of HiGHS lies inside the bounds at every temperature. Capacity by capacity against the optimum, sum of |change| x cost over the cost of all capacities: 0.9 %, 0.11 %, 0.015 %, 0.002 % at n/beta = 1 %, 0.1 %, 0.01 %, 0.001 %. The flat directions show at 1 %: onshore wind moves from IT1 1 (12.5 to 19.8 GW) and CH1 0 (0.09 to 9.0 GW), batteries between GB0 2 and GB0 5; at 0.01 % IT1 1 is at 12.8 GW, the largest change left.
 
 Not determined by the model, and different between the two solvers: when the store of oil for all of Europe is filled (no size, no cost that depends on time), and a few flows of stores without limits. The capacities and the cost do not depend on it.

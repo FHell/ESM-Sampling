@@ -9,6 +9,12 @@ concrete next steps. Update it at the end of every work session.
 - H112: the big start stopped itself at step 1304; replay (`off1304.sbatch`, branch `h112diag`), cause (round-off at one balance and hour), answers as two numbers built (`two=1`), tested and the run continued from 1284 (gpu_sampler.md; off1304.txt, two1304.txt, room1286.txt). Afterwards: the two-card test passed (4236569), pushed; the continued chain measured step 1304 with every round finished.
 - H121: the 22 real years with drawn demand read (`campaigns/H121/drawn.txt`): gas 0.55 +- 0.22 of its capital cost, other kinds unchanged; the corrected synthetic years run (4231573).
 - H120: 86 years of ERA5 screened (`campaigns/H120/era5.txt`). H121: the first 30 synthetic years (`campaigns/H121/synthetic.txt`).
+- H112: E68 stopped at 1653 and goes on from 1633 with two numbers; 5 of 6 side checks each, look at 790 counted steps: every point but the open fourth holds (campaigns.md).
+- H123 (X84): price points one after another, settled by the rule so far (`runs/H123/steps_*.txt`).
+- S0 and S1 of the sector model (`sectors/`): reader, checks against HiGHS, centres with everything free solved step by step through time on a card; 8, 24 and 168 steps, rule of S1 met (E114); cost of a draw (E115); state kept during a run; second stage for levels at their limits (theory/43 §43.5 (i)), which ends the slow repeated solves at 168 steps.
+- Sector data for 2013 (`sectors/data/`): the downloads are complete; PyPSA-Eur's own rule for line ratings leaves 138 lines in the north empty and takes hours, so `line_rating.py` replaces it (weather read once; sunshine and sun's position filled north of 65 degrees only where the rule has nothing).
+- Lessons: cuSOLVER fails (code 6) when Julia's pool holds the whole card: `JULIA_CUDA_HARD_MEMORY_LIMIT=90%`. Read why a job failed before sending it again.
+- To do: 90 regions and 2013 through `build_year.sbatch 90`, then 150; the year's factor on main memory or sparse; S2 after a word with the theory session.
 
 ## 2026-12-30 (login01): moving capacities at hourly steps
 - X52 judged: the full grid at hourly steps with fixed capacities mixes, 17.5 rounds (gpu_sampler.md; point 4 met only in its changed form).
