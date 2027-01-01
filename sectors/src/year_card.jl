@@ -8,7 +8,11 @@ function Years.full(::Type{CuArray}, A::SparseArrays.SparseMatrixCSC)      # onl
 end
 Years.taken(::Type{CuArray}) = (CUDA.total_memory() - CUDA.free_memory()) / 1e9
 # from the card to main memory
-Years.stay(::Type{Array}, x::CuArray) = Array(x)
+const DOCK = Ref{Any}(nothing)      # pinned: the card writes here at full speed; all threads then fill the new memory, whose first touch is the slow part
+function Years.stay(::Type{Array}, x::CuArray{Float64})
+    n = length(x); (DOCK[] === nothing || length(DOCK[]) < n) && (DOCK[] = CUDA.pin(Vector{Float64}(undef, n))); d = DOCK[]; copyto!(d, 1, x, 1, n); y = Array{Float64}(undef, size(x)); k = 8 * Threads.nthreads()
+    Threads.@threads for i in 1:k; a, b = (i - 1) * n ÷ k + 1, i * n ÷ k; b >= a && copyto!(y, a, d, a, b - a + 1); end; return y
+end
 Years.stay(::Type{Array}, c::Cholesky{<:Any,<:CuArray}) = Cholesky(Array(c.factors), c.uplo, c.info)
 Years.stay(::Type{Array}, s::Years.Scaled{<:CuArray}) = Years.Scaled(Array(s.d), Years.stay(Array, s.c), s.least)
 Years.stay(::Type{Array}, s::Years.Stage) = Years.Stage(Years.stay(Array, s.P), s.a, s.S === nothing ? nothing : Years.stay(Array, s.S))

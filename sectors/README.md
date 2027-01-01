@@ -88,9 +88,9 @@ A factorisation takes 15 % longer on a processor. `scripts/block_form.jl` has ne
 | kept | on the card | factorisation | one pass |
 |---|---|---|---|
 | on the card | 26 GB | 8.3 s (dense 4.9) | 0.33 s |
-| in main memory | 0.7 GB | 13.7 s (dense and copying 8.3) | 1.2 s |
+| in main memory | 0.7 GB | 12.4 s (dense and copying 6.8) | 1.2 to 1.5 s |
 
-By proportion a Newton step of a year at 90 regions takes 4 minutes for the factors and 2 for six passes. Copying runs at 7.5 GB/s, far below what the connection can do, and X and the triangles are kept as full squares, twice what is needed: both can still be mended.
+By proportion a Newton step of a year at 90 regions takes 4 minutes for the factors and 2 for six passes. X and the triangles are kept as full squares, twice what is needed.
 
 With 8 steps the optimum of HiGHS lies inside the bounds at every temperature. Capacity by capacity against the optimum, sum of |change| x cost over the cost of all capacities: 0.9 %, 0.11 %, 0.015 %, 0.002 % at n/beta = 1 %, 0.1 %, 0.01 %, 0.001 %. The flat directions show at 1 %: onshore wind moves from IT1 1 (12.5 to 19.8 GW) and CH1 0 (0.09 to 9.0 GW), batteries between GB0 2 and GB0 5; at 0.01 % IT1 1 is at 12.8 GW, the largest change left.
 

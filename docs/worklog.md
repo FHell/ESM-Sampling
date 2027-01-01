@@ -13,7 +13,7 @@ concrete next steps. Update it at the end of every work session.
 - H123 (X84): price points one after another, settled by the rule so far (`runs/H123/steps_*.txt`).
 - S0 and S1 of the sector model (`sectors/`): reader, checks against HiGHS, centres with everything free solved step by step through time on a card; 8, 24 and 168 steps, rule of S1 met (E114); cost of a draw (E115); state kept during a run; second stage for levels at their limits (theory/43 §43.5 (i)), which ends the slow repeated solves at 168 steps.
 - Sector data for 2013 (`sectors/data/`): the downloads are complete; PyPSA-Eur's own rule for line ratings leaves 138 lines in the north empty and takes hours, so `line_rating.py` replaces it (weather read once; sunshine and sun's position filled north of 65 degrees only where the rule has nothing).
-- Lessons: cuSOLVER fails (code 6) when Julia's pool holds the whole card: `JULIA_CUDA_HARD_MEMORY_LIMIT=90%`. Read why a job failed before sending it again.
+- Lessons: cuSOLVER's `potrs` failed twice (code 6) in the solves of all steps side by side, once with a full card, once with 10 GB free: not explained; with `home=1` these solves are not on the card. Read why a job failed before sending it again.
 - To do: 90 regions and 2013 through `build_year.sbatch 90`, then 150; the year's factor on main memory or sparse; S2 after a word with the theory session.
 
 ## 2026-12-30 (login01): moving capacities at hourly steps
