@@ -128,7 +128,7 @@ $\xi_i$: a further yearly cost per MW of capacity $i$, a random field over the m
 *Proof.* Pivots $P_t=M_{tt}-S_tP_{t-1}^{-1}S_t$. In the forward and the backward pass $S_t$ is only applied to a vector, and $S_tv$ is the force of the best flows for the change $v$: one solve with the sparse factor of step $t$. So only the Cholesky factors of the $P_t$ are kept. $\square$
 - 1 369 levels, 2 920 steps: **22 GB in double precision**, not 44 (single is ruled out by (d)). Some $2\cdot10^{13}$ operations; in time one step after the other, so the clock is set by small factorisations: seconds to a minute, *to be measured*. No slow direction. A year that returns to its start is closed by a few more solves.
 - The triangles are used once going forth and once coming back, in order. They can stay in the node's main memory (1.45 TB on the GPU nodes) and be streamed to the card.
-- *Capacities free.* A capacity stands in the limits of every step. Put last in the elimination it costs no second pass: with $Y_t=L_t^{-1}(\cdot)$ the capacities' columns after step $t$, its pivot is $C-\sum_tY_t^\top Y_t$, summed while going forward. Memory $n\cdot n_c+\frac12n_c^2$ for $n_c$ capacities, work per step $n^2n_c+nn_c^2$: for $n=1\,369$ and some 4 000 capacities (*guess, to be counted*) 120 MB and about four times the work of the factorisation. The capacity step is then exact as well, without inner iterations.
+- *Capacities free:* as the last block of the elimination, in the form of (e).
 
 **(c) Finer maps: leave out what is pressed against a limit** (1 January, 17:59; not refereed). $M=W+D$: $W$ what changes of the levels cost, $D$ diagonal, the pull of the two limits of each level at each step, $1/\text{distance}^2$. A store that is full or empty has a huge $D_i$ and hardly moves.
 
@@ -157,15 +157,38 @@ $Q_t$ what the flows of step $t$ allow the levels to change, straight from the s
 - *How cold can it get?* The smallest pivot of $W_t$ relative to its diagonal says it, step by step. A flow close to its limit has a weight $(1/\beta c)^2$, with $c$ its cost, an open pipe the square of its size: ten times colder costs two decades.
 - The two inversions in $X_t$ do no harm (expected otherwise, refuted by the toy); about $2n^3$ per step.
 
-*What fits, in double, everything kept, work $2n^3T$; time if a card does $10^{13}$ operations a second (assumed, to be measured):*
+*The real cut* (implementing session, about 18:10; 8 steps, capacities held, a Newton step from each centre, reference with residuals in 128 bits; error after passes 1 to 4):
 
-| regions | memory | one factorisation on one card, capacities fixed | capacities free (44 per region, guess) | 64 draws of 100 steps, capacities free, on a node of four |
-|---|---|---|---|---|
-| 90 | 22 GB | 1.5 s | 10 s | 4 h |
-| 250 | 170 GB | 32 s | 4 min | 4 days |
-| 340 | 310 GB (four cards) | 81 s | 9 min | 10 days |
-| 490 | 650 GB (main memory) | 4 min | 27 min | 30 days |
-| 690 | 1.3 TB (main memory) | 11 min | 76 min | 84 days |
+| centre at | new form, double | pivots from $S_t$, double | smallest pivot of $W_t$ over its diagonal |
+|---|---|---|---|
+| 0.01 % of the cost | $3.5\cdot10^{-4}$, $1.5\cdot10^{-7}$, $3\cdot10^{-10}$, $7\cdot10^{-12}$ | $1.4\cdot10^{-3}$ to $4\cdot10^{-8}$ | $2\cdot10^{-11}$ |
+| 0.001 % | 0.10, 0.012, 0.002, $5\cdot10^{-4}$ | stays at 0.1 | $2\cdot10^{-13}$ |
+| 0.0001 % | fails | – | $3\cdot10^{-15}$ |
 
-**Time decides, not memory,** and the capacities cost more than the levels: some 200 regions for the study on one node, 250 to 350 on several. Solving for the capacities by iteration on top of the kept triangles would take that part away; how many iterations it needs is not known. This is $N^2T$ in memory and $N^3T$ in work, outside the rule for the moves. It serves here because the study needs some thousand factorisations, not a chain of capacity steps; for `clusters: all` it is not the answer.
+Single precision fails at every temperature, 1 % included. The study's 0.002 % is reached with about two decades in reserve. Ten times colder costs two decades of the pivot, as expected above.
+
+**(e) Free capacities: add, never subtract** (1 January, 18:16; not refereed). The flat directions of the capacities are what the study asks for. A store that is always full presses on its own limit with a weight of $10^{12}$ and could all the same be larger: formed as "own curvature less what the levels give way", that flatness is round-off.
+
+**Lemma 177.** *Capacities $K$ as a state that never changes. Step: inflow of the levels $d_t=Q_tg_t+B_tK$, own curvature $A_t\succeq0$ at free prices. Level limits with weights $h_1$ from below and $h_2$ from above at $\eta K$; $H=h_1+h_2$, $F=H^{-1}h_2\eta$. With*
+$$W=kXk+Q,\quad P=kM+B,\quad X^+=(H+W^{-1})^{-1},\quad M^+=P+X^+H(F-P),$$
+$$C^+=C+A+\tfrac{h_1h_2}{H}\eta^2+(F-P)^\top(H^{-1}+W)^{-1}(F-P),$$
+$$p=km+q,\quad m^+=p+X^+(f-Hp),\quad b^+=b+F^\top f+(F-P)^\top(H^{-1}+W)^{-1}(p-H^{-1}f)$$
+*the least cost of everything up to step $t$, given $e_t=e$ and $K$, is $\frac12\|e-m-MK\|^2_{X^{-1}}+\frac12K^\top CK-b^\top K$ + const. All terms added to $C$ are positive. At the end $K=C^{-1}b$; the levels follow in one pass with $K$ known.*
+*Proof.* By induction. Minimising over the last level and the flows adds their variances and carries the mean along: $W$, $P$, $p$, and $A$ stays. The limits are $\frac12\|e-FK\|_H^2+\frac12\|\eta K\|^2_{h_1h_2/H}$, and the linear term shifts $FK$ by $H^{-1}f$. The sum of two squares in $e$ with centres $PK+p$ and $FK+H^{-1}f$ is one square with matrix $H+W^{-1}$ and the rest $\frac12\|(F-P)K+H^{-1}f-p\|^2$ in $(H^{-1}+W)^{-1}$. Collect $K$. $\square$
+- *Eliminating the balances* inside a step adds $(A_bF_y)^\top(A_bH_y^{-1}A_b^\top)^{-1}(A_bF_y)$ to $A_t$: again positive.
+- *Toy* (`scripts/check_year_capacities.py`, 1 s; 12 levels, 42 capacities, 10 steps, every fourth store always full and free to grow; three draws). First pass, 8 decades, flatness $10^{-8}$: added $10^{-6}$ to $3\cdot10^{-5}$, subtracted $2\cdot10^{-3}$ to 0.05. At 12 decades the subtracted form breaks down in one draw of three, the added one ends where the reference in long double ends too (0.1 to 0.004).
+- *The right side matters as much.* With $b$ as above the error stays at the reference in almost all passes. With the plain sum of $h_2e$ it diverges in the hardest cases, also if that sum is rewritten through the prices. It needs $F-P$ of every step: made together with the factorisation, or kept in main memory (220 GB at 90 regions).
+- *Residuals* of the passes are formed from the flows and balances themselves. An inexact $Q_t$ then costs passes, not correctness.
+
+**What it costs, in double, everything kept.** Counted in the file: 6 974 free capacities and 2 200 balances at 90 regions. Speed from the implementing session's timing on a card, $2\cdot10^{13}$ operations a second (3.5 ms for one factorisation, one triangular solve and one product at 2 738). *Estimate:*
+
+| regions | memory for $X$ | one Newton step of a year, capacities fixed | capacities free | 64 draws of 100 steps on a node of four, free | fixed |
+|---|---|---|---|---|---|
+| 90 | 22 GB | 3 s | 40 s | 17 h | 1.3 h |
+| 150 | 60 GB | 13 s | 3 min | 3 days | 6 h |
+| 200 | 110 GB | 31 s | 7 min | 8 days | 14 h |
+| 250 | 170 GB | 1 min | 14 min | 15 days | 27 h |
+| 340 | 310 GB | 2.5 min | 35 min | 39 days | 3 days |
+
+**Time decides, not memory, and the capacities make up nine tenths of it.** As it stands some 150 to 200 regions. *The next saving is known:* keep the factor of $C$ for several Newton steps and correct with it by iteration, one pass each, which goes with $N^2$; then the column "fixed" is the yardstick and 250 to 350 regions come within reach. How many iterations that takes is open. This is $N^2T$ in memory and $N^3T$ in work, outside the rule for the moves. It serves here because the study needs some thousand factorisations, not a chain of capacity steps; for `clusters: all` it is not the answer.
 - *Finer maps:* regions and kinds added (a) leave 10 to 30 soft directions of 10 390 on the real 8-step matrix (eigenvalues of the implementing session). A coarse space for those, on top of (a), would be the next thing to try. Not needed now.
