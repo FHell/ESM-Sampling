@@ -1999,7 +1999,7 @@ Gas in per cent of its capital cost, from the trace:
 
 - *Stiff direction of E68:* near its limit, but one direction over 100 steps scatters by 0.55, and the frequency left is 0.20 to 0.26 per step, far from the 2 where steps become unstable.
 - *Prices,* measured less used, % of the capital cost: hydrogen within 0.3, where it was 5 to 7 off in the first block; batteries -0.7 to -1.3; gas +0.6 to -2.1 in E68, +1.3 to -1.8 in big.
-- *Ten of E68's 500 rounds* did not finish within 1 200 iterations, six of them in the scarcest step (953); three used rounds were left out of a mean. Harmless at this number. To be watched: such rounds are lost where it is scarce, so many of them would make gas look too cheap.
+- *Ten of E68's 500 rounds* did not finish within 1 200 iterations, six of them in the scarcest step (953); three used rounds were left out of a mean. Harmless at this number. To be watched: such rounds are lost where it is scarce, so many of them would make gas look too cheap. *1 January 2027, 01:45, before any score:* in step 1224 of the big start 10 of 100 rounds did not finish, 6 of the 20 used (its mean is of 14), the first time above the 5 asked to be told at once. Rule: the measurement counts as it stands, and the verdict is also shown without it; if it is not a single event (more than 5 of 100 in two of the next five measurements), all measurements of that start with more than 5 are shown left out as well, and the income of gas is read with the doubt that it is too low.
 
 Predictions right (E68 passes 70 %, big 75 %). The count: 1 500 steps, E68 993 to 2 492, big 904 to 2 403, with the income by week.
 
