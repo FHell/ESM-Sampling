@@ -1,0 +1,7 @@
+# Step widths of a chain at other prices by the rule spread = c sqrt(kappa / (beta_k K)) (theory/41 §41.2, NEXT_EXPERIMENTS X84, rule of 1 January), and whether the halves of its counted steps agree. Seconds.
+#   julia --project=. -t 1 theory/scripts/check_widths.jl RECORD_AT_THE_NEW_PRICES.jls RECORD_TODAY.jls       records of capacity_chain.jl; new: steps 2001 on counted, 2401 on for the widths; today: 501 on
+using Serialization, Statistics, Printf
+z=deserialize(ARGS[1]); a=deserialize(ARGS[2]); cap=[startswith(c.carrier,"offwind") ? "offwind" : c.carrier for c in z.caps]; m0=vec(mean(a.kap[:,502:end];dims=2)); m1=vec(mean(z.kap[:,2402:end];dims=2))
+bar(m)=(b=similar(m); for k in unique(cap); I=findall(==(k),cap); b[I].=mean(m[I]); end; b); q=((m1.+0.1bar(m1))./z.K)./((m0.+0.1bar(m0))./a.K); f=clamp.(sqrt.(q),1/3,10); w=z.state.sig.*f
+H(x)=(n=size(x,2)÷2; (x[:,1:n],x[:,n+1:2n])); for k in unique(cap); I=findall(==(k),cap); S=sum(z.kap[I,2002:end];dims=1)./1e3; (u,v)=H(S); sw=sqrt((var(u)+var(v))/2); S0=vec(sum(a.kap[I,502:end];dims=1))./1e3
+ @printf("%-8s factor median %.2f [%.2f %.2f], least %.2f most %.2f; new width median %.0f, over spread-rule; halves %.1f -> %.1f: %.1f spreads within the halves, %+.0f %%; spread of the sum today %.2f GW, by the rule at 19 %.2f\n",k,median(f[I]),quantile(f[I],[.25,.75])...,extrema(f[I])...,median(w[I]),mean(u),mean(v),(mean(v)-mean(u))/sw,100*(mean(v)/mean(u)-1),std(S0),std(S0)*sqrt(sum(m1[I])/sum(m0[I])*mean(a.K[I])/mean(z.K[I]))); end
