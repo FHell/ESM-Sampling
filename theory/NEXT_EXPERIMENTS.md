@@ -2717,3 +2717,20 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 - *Gas* hits the mean, but both means are known to a half only, so this says little more than "not far off". Like the real years it is paid by few: three of 30 above its cost, four of 22 real ones. The median year pays less than a real one (0.04 against 0.11 of the cost).
 - *Batteries* are 6.4 % too high where 5 % was allowed (1.6 joint errors), also in the years without scarcity: the days are still a little too uneven. Known fault, two thirds smaller than before.
 - *What the model is good for:* the income of every kind within 7 % of the real years, and scarce winters as rare and as dear as real ones. Good enough for the next step, the weights and the events (16'); not for a statement about one technology to a few per cent.
+
+### X83. Two prices for load not served, and the curve of security (theory/40 §40.6, §40.7)
+*1 January 2027, 09:20, before any of it was calculated. Calculations at fixed capacities, no chains; after the runs for H112 and H121.*
+
+**Question.** At which price, and with how much more backup, is more than 5 % of a node's load missing at most once in 100 years, when the dispatch may spread the shortage? What is that weather like, and how does it change with the level?
+
+**Needs:** load not served in two steps per node and hour: up to 5 % of the load at $V_1=3\,000$, beyond at $V_2$. One more bounded variable, no new kind of constraint (or a unit "reduction of demand" with its availability following the load, and the price of load not served set to $V_2$).
+- **(a)** ERA5, two systems of the law, $V_2=30\,000$: first the years in which some node passes 5 % today (about 26 %), then ten others as a check that none of them fails. A year fails if the second step is used for more than the floor of the centre in any hour.
+- **(b)** The same with 10, 20, 30 GW more gas, spread as gas is today: frequency of failing years against GW, cost, price.
+- **(c)** The weighted event years 5031 to 5060 in place of ERA5 for the frequency 1/100, with their weights.
+- **(d)** For each level the marginal weather and the failing years: dates, duration, load, wind, stores, 1, 4 and 13 weeks before.
+
+**Predictions.**
+18. (a) For the region as a whole more than 5 % in an hour: in 13 % of the years with one price, in **4 to 9 %** with two.
+19. (b) Once in 100 years needs **10 to 25 GW** more, not 40 to 50; the price that pays for it lies between 15 000 and 60 000 EUR/MWh.
+20. (a) Single nodes profit most: years with a node more than half dark fall from 21 % to **below 3 %**.
+21. (d) The failing spells get longer: median from first to last shortage beyond 5 % at the level of 1/100 stays below a week, but the 4 weeks before are unusual (beyond one sd) in **more** of them than the two of seven today.

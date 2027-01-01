@@ -59,3 +59,90 @@ So the whole year is better for what the weather costs in all, the single week f
 - *As built, the draws are steered by the cost of a week at its prices,* not by $R$. Correct all the same, perhaps less efficient.
 - *Open:* slow weather too narrow, no dry years (38 §38.15); how much cold winters of the past count; how far beyond the record the model may go; small capacities earn only part of their cost in the law; all of this at 40 nodes.
 - *Superseded:* 32 §32.3 (4b) as a way to sample, 38 §38.10 on single weeks with fixed prices at their ends.
+
+## 40.6 The price of load not served is a modelling choice
+*1 January 2027. The user: "With an unbounded weather distribution and a tight constraint on serving load, more and more samples of weather would require more and more expensive systems to serve. So the price of load not served turns from a regularizes constraint into a real modelling choice. I want to quantify its price better. For example by saying, at most once every hundred years we get a situation where five percent of load is not served." Not refereed.*
+
+**What the price does.** With a finite price $V$ the optimum does *not* grow without end as weather is added: the last unit of backup is built until it is short $H(V)=K/(V-c)$ hours a year on average, and no further. Only $V=\infty$ follows the worst sample. But then $V$ alone decides the backup.
+
+**Lemma 152 (the price is the marginal cost of security).** *$A$: all costs but the penalty, $U$: expected energy not served, both at the optimum for $V$. (a) $U$ does not grow with $V$, and for $V<V'$: $\;V\,(U-U')\le A'-A\le V'(U-U')$. (b) In the sampled law the mean of $U$ does not grow with $V$ either.*
+*Proof.* (a) Compare each optimum with the other one at both prices. (b) $\log Z_y$ is convex in $V$ (logarithm of a Laplace transform), so is $-\beta_kK\kappa+r\sum w_y\log Z_y$ for each $\kappa$; integrals of log-convex functions are log-convex, and the derivative of $\log\int$ is $-r\beta\,\mathbb E[\sum_yw_yU_y]$. $\square$ So "system cost against security of supply" is one convex curve with slope $-V$, and comparing levels is walking along it.
+
+**Why one price cannot say "five percent".** It charges the first and the last MWh alike: 10 % short for one hour and 1 % for ten hours cost the same, so the depth of a shortage is not determined by the problem. Two things repair this:
+
+*(i) Depth as the system can choose it.* $d^*(\kappa,\omega)=\min\{d:\text{ a dispatch exists with shortage}\le d\cdot\text{load at every node and hour}\}$. A year **fails** if $d^*>5\,\%$.
+
+**Lemma 153.** *$d^*$ is the value of a linear program, convex and not growing in $\kappa$. $d^*(\kappa,\omega)>\delta$ exactly if for some price pattern $\lambda\ge0$, feasible for the dual of the dispatch with all running costs zero,*
+$$g_\lambda(\omega)=\underbrace{\lambda\cdot\ell(\omega)}_{\text{demand}}-\underbrace{\text{rents of all limits at prices }\lambda}_{\text{linear in the weather at fixed }\kappa}-\;\delta\,\lambda\cdot\ell(\omega)>0 .$$
+*So at fixed $\kappa$ the failing weather is a union of half-spaces, one per pattern.*
+*Proof.* Duality; the multipliers $\pi$ of shortage $\le d\,\ell$ satisfy $\lambda\le\pi$, $\pi\cdot\ell\le1$; scale. $\square$ Each pattern names hours and places that count, learned from the energy model; $g_\lambda$ is a score as in §40.3, and for Gaussian weather the most likely failing weather of a pattern is $m+\Sigma a\,(h-a\cdot m)/(a^{\sf T}\Sigma a)$.
+
+*(ii) Two prices.* At each node the first 5 % of load at $V_1$ (say 3 000: reduction of demand, agreed or paid), all beyond at $V_2$. One more bounded variable per node and hour; the dispatch stays linear, the law log-concave. For $V_2$ large enough the second step is used exactly in the years that fail. Balance of the last unit of backup, with $H_1$ hours of shortage within the first step, $H_2$ beyond, $p$ the frequency of failing years, $D$ their mean hours beyond:
+$$K=(V_1-c)H_1+(V_2-c)H_2,\qquad H_2=pD\quad\Rightarrow\quad V_2=c+\frac{K-(V_1-c)H_1}{p\,D}.$$
+So $V_2$ is the multiplier of the requirement "$p\le1/100$", to be searched for in one dimension; "once in 100 years" is what one states, the price is what one computes. The requirement itself is not convex in $\kappa$ (it counts years); the two prices are its convex stand-in, as is a limit on expected energy beyond 5 %.
+
+**Where we are at 3 000 EUR/MWh** (40 nodes, hourly, ERA5 1940 to 2025, 8 systems of the law, one fixed irregularity of demand per year; `scripts/check_load_not_served.jl`, `check_security_levels.jl`): not served 105 GWh a year, 0.0067 % of load; 15 hours a year with more than 0.1 % of the region's load missing (the rule $H=K/(V-c)$ says 15.2), 2.6 hours with more than 5 %. **More than 5 % in some hour: once in 7 to 8 years** (19 % of the years before 2001, none since; the last ones 1997 and, in three of 8 systems, 1998). Largest 23 % of an hour, 10 % of a day.
+
+With $G$ GW more backup, each hour's shortage less by $G$:
+
+| $G$ | passes 5 % in an hour once in | hours short a year | price that pays for the last GW | cost, bn a year | effective number of years that pay for it |
+|---|---|---|---|---|---|
+| 0 | 8 years | 15 | 3 000 | 0 | 18 |
+| 5 | 9 | 6.3 | 7 100 | 0.2 | 11 |
+| 10 | 10 | 3.2 | 14 000 | 0.45 | 9 |
+| 15 | 12 | 2.0 | 23 000 | 0.7 | 8 |
+| 20 | 16 | 1.2 | 37 000 | 0.9 | 7 |
+| 30 | 40 | 0.4 | 100 000 | 1.3 | 5 |
+| 40 | 98 | 0.14 | 320 000 | 1.8 | 2.6 |
+
+An exponential tail above the ten worst years instead of counting: 50 GW for once in 100 years (sd 9 from drawing the years again; systems 35 to 59). Each doubling of the return period asks for 6 to 13 GW, 0.3 to 0.6 bn a year: this is how fast a strict constraint would grow with the number of sampled years.
+
+**How long the 5 % may last decides more than anything else.** GW needed, by counting, if the limit holds for the mean of
+
+| | 1 h | 3 h | 6 h | 12 h | 24 h | 48 h |
+|---|---|---|---|---|---|---|
+| once in 20 years | 22 | 20 | 14 | 6 | 1 | 0 |
+| once in 40 | 30 | 27 | 20 | 9 | 5 | 2 |
+| once in 80 | 36 | 34 | 26 | 13 | 8 | 5 |
+
+In today's dispatch nothing rewards spreading a shortage over the day. With two prices batteries and reservoirs would do so, so **the true need probably lies between the column for a day and that for an hour: some 6 to 50 GW, a price between some 8 000 and several 100 000 EUR/MWh.** Only a dispatch with the two prices (or $d^*$ itself) can tell. This is the next calculation (NEXT_EXPERIMENTS X83).
+
+*Limits:* more storage instead of gas, or a grid that cannot bring $G$ where it is short, change the numbers; perfect foresight over the year fills the stores before every event (§40.7), so the risk is understated; no outages of plants; 86 years cannot give once in 100 by themselves, and none of the failing years is later than 1998, so climate matters as much as the price.
+
+**How it is handled elsewhere** (searched 1 January; summaries and a few pages read, not the full papers):
+- *European Union:* a reliability standard in **hours a year**, set to cost of new entry over value of lost load, the same rule $H=K/(V-c)$ ([ACER decision 23-2020](https://www.acer.europa.eu/sites/default/files/documents/Individual%20Decisions_annex/ACER%20Decision%2023-2020%20on%20VOLL%20CONE%20RS%20-%20Annex%20I_1.pdf)). Values near 1 hour (Sweden) to 3 (Belgium, Poland). Estimates of the value of lost load run from 8 000 (Sweden, older) to 69 000 EUR/MWh (Netherlands) ([comparison](https://aegis.acer.europa.eu/chest/dataitems/646/view)). Hours say nothing about depth.
+- *Australia:* **energy** not served, at most 0.002 % of demand; its panel proposed 0.003 % in April 2026 ([final report](https://www.aemc.gov.au/sites/default/files/2026-04/RSSR%202026%20-%20Final%20Report.pdf)). The literature there asks for a measure of the tail beside the mean.
+- *North America:* "one day in ten years", criticised for hiding size and duration. **The Northwest's limits have the user's form:** in 39 of 40 years no shortage longer than 8 hours, none above 1 200 MW, none above 9 600 MWh in all, and emergency measures at most once in five years ([2025](https://www.nwcouncil.org/news/2025/04/17/ninth-plan-resource-adequacy-thresholds/)).
+- *Expansion models:* a price per MWh, or a limit on expected energy not served per zone with its multiplier found by iteration ([Zampara et al.](https://arxiv.org/html/2501.17484v1); they also say that counting hours makes the problem non-convex). Expected energy is convex in the capacities, hours are not ([Stephen 2026](https://arxiv.org/abs/2611.04896)). PyPSA: a generator at the value of lost load, or demand that answers to the price ([example](https://docs.pypsa.org/stable/examples/demand-elasticity/)).
+
+Read against the table: Europe's 1 to 3 hours correspond to some 10 to 20 GW more than today's price builds, 0.45 to 0.9 bn a year (counted for the region as one; a country's count differs). Measured values of lost load, 8 000 to 69 000, give a failing year about once in 9 to 25. **Once in 100 years at 5 % of an hour is stricter than either**: a precaution against rare deep events, not an average value of energy.
+
+**To be decided by the user:** limit per node, country or whole region (proposed: node, as the two prices do it; otherwise small places carry the shortage: today a single node is more than half dark in 21 % of the years); an hour or longer (proposed: $d^*$, which lets the system spread it, and report the hours); kept by every sampled system or on average over them (proposed: average first, spread reported); the climate (proposed: old winters shifted by the warming since).
+
+## 40.7 What the weather of once in 100 years looks like, and how it depends on the level
+*The user, the same day: "We can then ask what the typical 'once every hundred year' weather looks like. And we can compare system cost (and marginal weather) at different security of supply levels."*
+
+Three laws, for a system $\kappa(V)$ built for the level:
+1. **Failing weather:** $\rho(\omega\mid d^*(\kappa,\omega)>5\,\%)$: what it is like when it happens.
+2. **Weather of the level:** $\rho(\omega\mid d^*\approx5\,\%)$: what just can still be served, the "typical once in 100 years". Close to 1 for a thin tail.
+3. **Marginal weather:** $\propto\rho(\omega)\,r_i(\omega)$ at that $V$: which weather pays for the last unit (B of §40.2, for one kind). As $V$ grows it narrows to the failing weather.
+
+All three come from the same weighted draws (§40.3) with $g_\lambda$ as score. "Typical" is a *distribution*, several kinds side by side; report the share of each kind, a representative year, and the most likely point of each pattern. The event belongs to the system: another $V$, or storage instead of gas, gives another one. Estimating a frequency of 1/100 within 30 % takes some 10 failing years: 1 000 plain ones, or some tens of weighted ones.
+
+**First look, at the capacities of today's price with backup added.** The marginal weather narrows as in the last column above: at 3 000 EUR/MWh 18 years share the payment (1963 10 %, 1985 9 %, 1968 9 %), at 20 GW more 7 years (1987 24 %, 1941 19 %, 1985 16 %), at 40 GW more 1941 (55 %) and 1987 (27 %). The seven deepest years (one system; anomalies against the 86-year mean of the same dates; wind and solar in GW of this system):
+
+| | shortage | deepest | load | wind | missing in the week | 4 weeks before | 13 weeks before |
+|---|---|---|---|---|---|---|---|
+| 1941 | 5 to 7 Jan, 52 h | 19 % | +25 | −31 | +53 | −13 | −5 |
+| 1987 | 19 to 22 Jan, 91 h | 14 % | +23 | −57 | +78 | −2 | +10 |
+| 1963 | mid Dec, 65 h | 13 % | +21 | −45 | +63 | +8 | −3 |
+| 1985 | 7 to 11 Jan, 104 h | 11 % | +32 | −43 | +71 | +3 | +6 |
+| 1966 | 16 to 18 Jan, 61 h | 9 % | +25 | −34 | +55 | +1 | +9 |
+| 1997 | 5 to 10 Jan, 129 h | 7 % | +15 | −63 | +77 | −3 | +3 |
+| 1968 | 11 to 12 Dec, 43 h | 6 % | +14 | −34 | +44 | **+32** | **+14** |
+| *sd over the years* | | | | | 31 to 38 | 20 to 24 | 8 to 11 |
+
+- **The deep shortages are cold and calm spells of two to five days in December and January.** 1941 has the smallest lack of wind and the deepest hour.
+- **The weeks before are ordinary in six of seven.** The stores are fuller than usual when the spell begins (batteries the fullest or second fullest of all years in all seven, hydrogen among the six fullest in six) and empty at its end: with perfect foresight the system prepares. So today a deep hour is an event of days, not one across scales.
+- 1968 is the exception: a calm autumn (4 weeks before sixth of 86, 13 weeks third), stores not full, a mild spell on top.
+- It may change with the level and with the criterion: with a limit per day, with storage in place of gas, or with limited foresight, the weeks before count more. To be seen, not assumed.
