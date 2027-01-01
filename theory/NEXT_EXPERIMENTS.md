@@ -2917,4 +2917,6 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 
 *18:08:* 61 to 63 have lost their urgency: in the form that keeps its digits (43 §43.5 (d)) leaving levels out saves work, hardly memory. They stand as written and are judged if the shares are counted anyway.
 
+**S1 with the solver through time, 19:26** (implementing session, on a card, from nothing). 8 steps: 86 + 19 + 9 + 8 Newton steps to 1, 0.1, 0.01, 0.001 %, optimum enclosed each time, gap 0.904 to 0.905 of $n/\beta$. 24 consecutive steps: 85 + 16 + 12, gap 0.909 to 0.911, 2.5 s a factorisation. Same costs as the plain solver to $10^{-9}$. The small cuts of S1 are passed; the rule also asks for the 168 steps, which are running. 60 is not judged: it asked about the groupings, which are no longer used. The consecutive steps are no worse in digits: smallest pivot $3\cdot10^{-9}$ against $2\cdot10^{-11}$.
+
 *What a miss would mean:* 49 or 52: the solver has to learn from the stores' sizes, not from their names (the user's rule). 53: a fault of the cut or the reader. 54: the study has to run colder than 1 %. 56: a group of limits moves together that the electricity model does not have; look whether it is one balance for all of Europe (oil, methanol, CO₂).
