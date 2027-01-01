@@ -2,7 +2,7 @@
 # Each limit has its price z = 1/(beta distance), so prices come with the centre, and cost - bound = (number of limits)/beta: its own certificate, as far as the equations are solved.
 # A centre is reached when the errors of all limits together (the length of distance x price x beta - 1, the distance to the centre in spreads) are below 0.01, or no longer fall: a bound on each alone leaves cheap capacities a spread away.
 module Centres
-using ..SectorNetwork, SparseArrays, LinearAlgebra, Printf
+using ..SectorNetwork, SparseArrays, LinearAlgebra, Printf, Serialization
 using LinearAlgebra: ZeroPivotException
 export centre, ways_out
 const N = SectorNetwork; const START = [1.0, 1.0]; const ACC = Ref(0.0); const TALK = Ref(false); const SOFT = Ref(1e-6); const ENOUGH = Ref(1e-11)
@@ -49,22 +49,27 @@ end
 struct Through; F::Any; cs::Vector{Float64}; rs::Vector{Float64}; end
 Base.:\(f::Through, r::AbstractVector) = (k = length(f.cs); y = f.F \ vcat(r[1:k] ./ f.cs, r[k+1:end] ./ f.rs); vcat(y[1:k] ./ f.cs, y[k+1:end] ./ f.rs))
 
-"centre(n, betas): the centres at the given beta (1/EUR), one after another, each from the last. year: the module of src/year.jl, whose solver through time then takes the place of the sparse factors. Returns per beta (; beta, v, e, K, lam, mu, cost, limits, steps, off); off: the distance to the centre in spreads, all limits together; below 0.01 every capacity is known to 1 % of its distance to its floor (theory/43 §43.5), above it the centre ended because off no longer fell."
-function centre(n::Network, betas; most=150, tol=1e-8, io=stdout, year=nothing, soft=1e-11, dev=Array)
+"centre(n, betas): the centres at the given beta (1/EUR), one after another, each from the last. year: the module of src/year.jl, whose solver through time then takes the place of the sparse factors. Returns per beta (; beta, v, e, K, lam, mu, cost, limits, steps, off); off: the distance to the centre in spreads, all limits together; below 0.01 every capacity is known to 1 % of its distance to its floor (theory/43 §43.5), above it the centre ended because off no longer fell. keep: a file that holds the state, written every so many minutes and after each centre; a run that finds it goes on from there."
+function centre(n::Network, betas; most=150, tol=1e-8, io=stdout, year=nothing, soft=1e-11, dev=Array, keep="", minutes=10)
     p = assemble(n); (; c, A, b, G, h) = p; nx, ne, m = length(c), length(b), length(h); T, nu, ns, nb = n.T, length(n.unit), length(n.level), length(n.bus); println(io, "variables $nx, equations $ne (fixed $(p.fixed)), limits $m"); eps_ = 1e-8
     cs, rs, gs = ones(nx), ones(ne), ones(m); for _ in 1:8; a = [maximum(abs, view(nonzeros(M), nzrange(M, j)); init=0.0) for M in (A, G), j in 1:nx]; q = vec(maximum(a; dims=1)); q = [v > 0 ? 1 / sqrt(v) : 1.0 for v in q]; A, G = A * Diagonal(q), G * Diagonal(q); cs .*= q; f(M, k) = (r = zeros(k); for (i, _, v) in zip(findnz(M)...); r[i] = max(r[i], abs(v)); end; [v > 0 ? 1 / sqrt(v) : 1.0 for v in r]); q = f(A, ne); A = Diagonal(q) * A; rs .*= q; q = f(G, m); G = Diagonal(q) * G; gs .*= q; end
     c, b, h = c .* cs, b .* rs, h .* gs; Gt, At = sparse(G'), sparse(A'); x = zeros(nx); y = zeros(ne); s = ones(m); z = ones(m); F = nothing; out = []
     # start (Mehrotra): the least distances and prices that keep the equations, then pushed inside, each by its own size
     shape = year === nothing ? nothing : year.Shape(n, p); Gu, Au = sparse(p.G'), p.A
-    if year === nothing
-        H = Gt * G + eps_ * I; F = ldlt(Symmetric(sparse(vcat(hcat(H, At), hcat(A, -eps_ * sparse(1.0I, ne, ne)))), :L)); fine = r -> (d = F \ r; for _ in 1:5; d .+= F \ (r .- vcat(H * d[1:nx] .- eps_ .* d[1:nx] .+ At * d[nx+1:end], A * d[1:nx])); end; d)
-    else      # the same system with every weight 1, through time
-        dv = gs .^ 2; sv = eps_ ./ cs[1:(nu+ns)*T] .^ 2; ev = vcat(sv, zeros(nx - length(sv))); start(d) = vcat(Gu * (dv .* (Gu' * d[1:nx])) .+ ev .* d[1:nx] .+ Au' * d[nx+1:end], Au * d[1:nx]); F0 = Through(year.Limited(shape, dv, sv, start; dev), cs, rs); ec = ev .* cs .^ 2
-        times0(d) = vcat(Gt * (G * d[1:nx]) .+ ec .* d[1:nx] .+ At * d[nx+1:end], A * d[1:nx]); fine = r -> (d = F0 \ r; for _ in 1:3; d .+= krylov(times0, F0, r .- times0(d); m=4); end; TALK[] && println(io, "      start: left ", norm(r .- times0(d), Inf) / (1 + norm(r, Inf))); d)
+    was_ = keep != "" && isfile(keep) ? deserialize(keep) : nothing; was_ === nothing || (was_.betas == betas && length(was_.x) == nx && length(was_.s) == m || error("$keep belongs to another run")); saved = time(); first_ = was_ === nothing ? 0 : was_.it
+    save(it, ib) = (serialize(keep * ".new", (; betas, x, y, s, z, it, ib, before, soft=SOFT[], out)); mv(keep * ".new", keep; force=true); saved = time()); before = Inf; off = Inf
+    if was_ !== nothing; x, y, s, z, out = was_.x, was_.y, was_.s, was_.z, was_.out; SOFT[] = was_.soft; println(io, "on from $keep: centre $(was_.ib), step $(was_.it)")
+    else
+        if year === nothing
+            H = Gt * G + eps_ * I; F = ldlt(Symmetric(sparse(vcat(hcat(H, At), hcat(A, -eps_ * sparse(1.0I, ne, ne)))), :L)); fine = r -> (d = F \ r; for _ in 1:5; d .+= F \ (r .- vcat(H * d[1:nx] .- eps_ .* d[1:nx] .+ At * d[nx+1:end], A * d[1:nx])); end; d)
+        else      # the same system with every weight 1, through time
+            dv = gs .^ 2; sv = eps_ ./ cs[1:(nu+ns)*T] .^ 2; ev = vcat(sv, zeros(nx - length(sv))); start(d) = vcat(Gu * (dv .* (Gu' * d[1:nx])) .+ ev .* d[1:nx] .+ Au' * d[nx+1:end], Au * d[1:nx]); F0 = Through(year.Limited(shape, dv, sv, start; dev), cs, rs); ec = ev .* cs .^ 2
+            times0(d) = vcat(Gt * (G * d[1:nx]) .+ ec .* d[1:nx] .+ At * d[nx+1:end], A * d[1:nx]); fine = r -> (d = F0 \ r; for _ in 1:3; d .+= krylov(times0, F0, r .- times0(d); m=4); end; TALK[] && println(io, "      start: left ", norm(r .- times0(d), Inf) / (1 + norm(r, Inf))); d)
+        end
+        d = fine(vcat(Gt * h, b)); x .= d[1:nx]; d = fine(vcat(c, zeros(ne))); y .= d[nx+1:end]; s .= G * x .- h; z .= G * d[1:nx]; a = max(sum(abs, s) / m, 1.0) * START[1]; s .= max.(abs.(s), a); a = max(sum(abs, z) / m, 1e-3) * START[2]; z .= max.(abs.(z), a)
     end
-    d = fine(vcat(Gt * h, b)); x .= d[1:nx]; d = fine(vcat(c, zeros(ne))); y .= d[nx+1:end]; s .= G * x .- h; z .= G * d[1:nx]; a = max(sum(abs, s) / m, 1.0) * START[1]; s .= max.(abs.(s), a); a = max(sum(abs, z) / m, 1e-3) * START[2]; z .= max.(abs.(z), a)
-    for beta in betas; mu_ = 1e-3 / beta; its = 0; before = off = Inf      # money in 1000 EUR
-        for it in 1:most; its = it; rd = c .- At * y .- Gt * z; rp = b .- A * x; rg = h .+ s .- G * x; comp = dot(s, z) / m; ep, eg, ed = norm(rp, Inf) / (1 + norm(b, Inf)), norm(rg, Inf) / (1 + norm(h, Inf)), norm(rd, Inf) / (1 + norm(c, Inf)); far = maximum(abs, s .* z ./ mu_ .- 1); off = norm(s .* z ./ mu_ .- 1)
+    for (ib, beta) in enumerate(betas); was_ !== nothing && ib < was_.ib && continue; mu_ = 1e-3 / beta; its = 0; on = was_ !== nothing && ib == was_.ib; before = on ? was_.before : Inf; off = Inf      # money in 1000 EUR
+        for it in (on ? max(1, first_) : 1):most; its = it; keep != "" && time() - saved > 60minutes && save(it, ib); rd = c .- At * y .- Gt * z; rp = b .- A * x; rg = h .+ s .- G * x; comp = dot(s, z) / m; ep, eg, ed = norm(rp, Inf) / (1 + norm(b, Inf)), norm(rg, Inf) / (1 + norm(h, Inf)), norm(rd, Inf) / (1 + norm(c, Inf)); far = maximum(abs, s .* z ./ mu_ .- 1); off = norm(s .* z ./ mu_ .- 1)
             (it % 10 == 1 || far < 1e-3) && (@printf(io, "  %3d  equations %.1e, limits %.1e, prices %.1e, distance x price %.3e (wanted %.3e), worst %.1e, all together %.1e\n", it, ep, eg, ed, comp, mu_, far, off); flush(io)); max(ep, eg, ed) < tol && far < 1e-3 && (off < 1e-2 || off > before / 2) && break; before = off; it == most && error("no centre in $most steps")
             D = Diagonal(z ./ s); H = year === nothing ? Gt * D * G : nothing; g = 1e-3
             if year !== nothing; dv = D.diag .* gs .^ 2; X0 = x[1:(nu+ns)*T] .* cs[1:(nu+ns)*T]; far_ = s ./ gs; small = comp ./ max.(abs.(X0), 1.0, sort(far_)[end÷2]) .^ 2; whole(d) = vcat(Gu * (dv .* (Gu' * d[1:nx])) .+ Au' * d[nx+1:end], Au * d[1:nx]); SOFT[] = max(SOFT[] / 10, soft)
@@ -80,7 +85,7 @@ function centre(n::Network, betas; most=150, tol=1e-8, io=stdout, year=nothing, 
             ap, ad = min(1, 0.995most_(s, ds)), min(1, 0.995most_(z, dz)); TALK[] && @printf(io, "      step %.3f %.3f, target %.1e, solve left %.1e (%d passes, %.1f s), small curvature %.0e, largest of x %.1e, y %.1e, z %.1e, smallest s %.1e\n", ap, ad, t, ACC[], year === nothing ? 0 : year.CLOCK[4], year === nothing ? 0.0 : year.CLOCK[3], SOFT[], maximum(abs, x), maximum(abs, y), maximum(z), minimum(s)); x .+= ap .* dx; s .+= ap .* ds; y .+= ad .* dy; z .+= ad .* dz; end
         TALK[] && (name(j) = j <= nu * T ? (u = n.unit[mod1(j, nu)]; "$(u.part) $(u.name) $(1 + (j - 1) ÷ nu)") : j <= (nu + ns) * T ? "level $(n.level[mod1(j - nu * T, ns)].name)" : "capacity $(n.caps[j-(nu+ns)*T].name)"; for i in partialsortperm(z ./ gs .* 0 .+ z, 1:12; rev=true); r = nzrange(Gt, i); println(io, "    price ", z[i] * gs[i], ", distance ", s[i] / gs[i], ": ", join(("$(round(nonzeros(Gt)[q] / gs[i] / cs[rowvals(Gt)[q]]; sigdigits=3)) $(name(rowvals(Gt)[q])) = $(round(x[rowvals(Gt)[q]] * cs[rowvals(Gt)[q]]; sigdigits=5))" for q in r[1:min(end, 4)]), " ")); end)
         X, Y, Z = x .* cs, y .* rs, z .* gs; v = reshape(X[1:nu*T], nu, T); e = reshape(X[nu*T+1:(nu+ns)*T], ns, T); K = X[(nu+ns)*T+1:end]; lam = 1e3reshape(Y[1:nb*T], nb, T) ./ n.w'; nl = length(n.limits); mu = Dict{String,Float64}(); for (i, l) in enumerate(n.limits); g = l.less ? -1.0 : 1.0; zz = 1 / maximum(abs, vcat(collect(values(l.unit)), collect(values(l.last)), collect(values(l.cap)))); mu[l.name] = 1e3g * zz * Z[m-nl+i]; end
-        push!(out, (; beta, v=copy(v), e=copy(e), K=copy(K), lam, mu, cost=1e3dot(c, x), limits=m, steps=its, off)); end
+        push!(out, (; beta, v=copy(v), e=copy(e), K=copy(K), lam, mu, cost=1e3dot(c, x), limits=m, steps=its, off)); keep != "" && save(1, ib + 1); end
     return out
 end
 end
