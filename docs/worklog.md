@@ -6,7 +6,8 @@ Design-level open problems are in [system/roadmap.md](system/roadmap.md), experi
 concrete next steps. Update it at the end of every work session.
 
 ## 2027-01-01 (login01)
-- H112: the big start stopped itself at step 1304; replay (`off1304.sbatch`, branch `h112diag`), cause (round-off at one balance and hour), answers as two numbers built (`two=1`), tested and the run continued from 1284 (gpu_sampler.md; off1304.txt, two1304.txt, room1286.txt).
+- H112: the big start stopped itself at step 1304; replay (`off1304.sbatch`, branch `h112diag`), cause (round-off at one balance and hour), answers as two numbers built (`two=1`), tested and the run continued from 1284 (gpu_sampler.md; off1304.txt, two1304.txt, room1286.txt). Afterwards: the two-card test passed (4236569), pushed; the continued chain measured step 1304 with every round finished.
+- H121: the 22 real years with drawn demand read (`campaigns/H121/drawn.txt`): gas 0.55 +- 0.22 of its capital cost, other kinds unchanged; the corrected synthetic years run (4231573).
 - H120: 86 years of ERA5 screened (`campaigns/H120/era5.txt`). H121: the first 30 synthetic years (`campaigns/H121/synthetic.txt`).
 
 ## 2026-12-30 (login01): moving capacities at hourly steps
