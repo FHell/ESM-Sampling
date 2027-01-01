@@ -11,7 +11,7 @@ network for a whole year with PyPSA-Eur, as it is before any solve. Nothing has 
 
 ```
 bash sectors/data/build_year.sh 90                      # check: what is open; downloads and builds nothing
-sbatch --partition=io --qos=io --cpus-per-task=4 --time=12:00:00 sectors/data/build_year.sbatch 90 2013 fetch
+sbatch --partition=io --qos=io --cpus-per-task=4 --mem=16G --time=12:00:00 sectors/data/build_year.sbatch 90 2013 fetch
 sbatch sectors/data/build_year.sbatch 90                # build: standby, offline
 sbatch sectors/data/build_year.sbatch 150               # after the 90 build has ended
 ```
@@ -34,7 +34,7 @@ Open for 2013: **about 0.61 GB**, no key, no registration. Sizes are the servers
 | UNFCCC emissions v23 | data.pypsa.org | 95 |
 | NUTS 2013 shapes | data.pypsa.org | 62 |
 | Eurostat energy balances; household balances | data.pypsa.org | 23; 0.3 |
-| SciGRID_gas IGGIELGN (gas network) | zenodo.org | 21 |
+| SciGRID_gas IGGIELGN (gas network) | data.pypsa.org (Zenodo refuses the client) | 21 |
 | CO2Stop storage sites; ENSPRESO biomass | data.pypsa.org | 16; 16 |
 | heating degree days per country | data.pypsa.org | 4.2 |
 | GEM gas, cement, steel trackers | data.pypsa.org | 1.8; 1.1; 0.7 |

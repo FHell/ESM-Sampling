@@ -1,7 +1,7 @@
 #!/bin/bash
 # sectors/data/build_year.sh as a job, submitted from the repository's root (sectors/data/README.md):
 #   sbatch sectors/data/build_year.sbatch <regions> [year]                    the build, offline, standby
-#   sbatch --partition=io --qos=io --cpus-per-task=4 --time=12:00:00 sectors/data/build_year.sbatch <regions> <year> fetch
+#   sbatch --partition=io --qos=io --cpus-per-task=4 --mem=16G --time=12:00:00 sectors/data/build_year.sbatch <regions> <year> fetch
 #SBATCH --account=icone
 #SBATCH --partition=priority
 #SBATCH --qos=standby
