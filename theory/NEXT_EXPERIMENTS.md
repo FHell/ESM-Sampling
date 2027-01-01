@@ -2739,6 +2739,19 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 
 **22 and 23 judged, 11:19** (86 moved years, 8 systems, none missing; `campaigns/H121/era5moved.txt`). 22 **right:** gas earns 0.62 ± 0.15 (five years hold 51 % of it). 23 **right, at the very edge:** 7.0 % of the years (6.98; counted over years and systems, as the 13 % before), 9.8 % before 2001 and none since. 24 to 26 wait for the drawn years.
 
+**24 to 26 judged, 11:41** (80 drawn years, 8 systems, none missing; weights scaled to the mean 1; `campaigns/H121/synthetic3.txt`).
+- 24 **wrong:** gas 1.20 ± 0.25 against 0.62 ± 0.15, a factor 1.9. The other kinds hold: wind and solar within 3.1 %, batteries 7.3 % higher.
+- 25 **wrong:** the error bar of gas is 1.7 times the real years' one, not at most 0.7 (in per cent of its mean 21 against 24).
+- 26 **right:** 11 of the 56 (one system, those above 5 %). Weighted they are 20 ± 10 % of the failing years, no more than chance gives.
+- *Should have been seen before:* the comparison of finished weather in 38 §38.16 already had the worst 60 hours 3 to 5 GW higher in the model. Reading and consequences: theory/40 §40.8, 38 §38.16.
+
+**Next with two prices** ($V_2=30\,000$, all 8 systems, lowest priority): 5066, 5046, 5063 (they carry the frequency), 5042 (the clearest season and week together), 5004 (just below the limit, heavy weight). Fillings from one price, by system: 0.85 to 1.25, 1.00 to 1.31, 0.98 to 1.33, 1.96 to 2.21, 0.61 to 0.89. The other event years have next to no weight and are left out.
+
+| | prediction, before these were run with two prices | how sure |
+|---|---|---|
+| 39 | second step used (more than 1 GWh) in at least 27 of the 32 cells of 5066, 5046, 5063, 5042 | 75 % |
+| 40 | 5004: in at most 2 of 8 | 75 % |
+
 ### X83. Two prices for load not served, and the curve of security (theory/40 §40.6, §40.7)
 *1 January 2027, 09:20, before any of it was calculated. Calculations at fixed capacities, no chains; after the runs for H112 and H121.*
 
@@ -2793,6 +2806,8 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 - **Mine afterwards:** $C^*$, regret of every mean system in every world, least worst regret by Prop. 159 from both sides, the same for CVaR, the curve of expected cost against regret, shares of hydrogen and gas along it; then one dispatch run of the chosen system as a check.
 
 *Correction, 10:47, before any run (found by the implementing session):* gas costs 130.3 EUR/MWh in the 40-node problem, not 120. $f$ is used as the factor $f/120$, so that point 1 is today's model; the real costs are 65, 92, 130, 206, 326. The predictions are read for the factors and stay as written. Start: last state of H118 R1, prices drawn geometrically over 100 steps, then a run of 900 with a fresh learned line; widths of H108. $h$ and $s$ act on the capital part of $K$ only.
+
+*Evaluation ready, 11:47, before any table:* `theory/scripts/evaluate_regret.jl DISPATCH.jls` (regret table, best mixture, tangents' bound, curve of cost against regret, predictions 29 to 34); tried on an example with a known answer and on an invented table in the real format. Prediction 33's world ($h$ 0.35, $f$ 300, $s$ 1) has no chain of its own; its best cost is taken from the table, which makes today's regret there rather too small, so the test is on the strict side. Once the table exists, further systems by 41 §41.8's method can be dispatched in a loop without chains.
 
 **Stop or ask** if a chain does not settle (means of the two halves of the 700 steps differ by more than 3 spreads of a sum) or the watch reports refused steps in more than 2 % of them.
 

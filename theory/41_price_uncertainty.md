@@ -110,6 +110,20 @@ $m_i$: systems with known dispatch cost $v_i^f=v(m_i;f)$ and rents $\varrho_i^f$
 $$\min_\kappa\max_{i,j}\big[K_j\cdot\kappa+v_i^{f_j}-\varrho_i^{f_j}\cdot(\kappa-m_i)-C_j^*\big]\;\le\;\min_\kappa\max_jR_j(\kappa)\;\le\;\min_{w\ge0,\sum w=1}\max_j\sum_iw_iR_{ij}.$$
 *Proof.* Left: $v$ is convex in $\kappa$, its tangents lie below. Right: take $\kappa=\sum_iw_im_i$, convexity. $\square$ The right side names a system, the left says how much better any other could be. An error of $C_j^*$ (known from above by the best cost in the table, from below by the tangents) enters once. With CVaR over worlds in place of the worst one the same holds. *Toy check* (two capacities, 8 worlds, 200 hours): lower 2 059, true 2 068 (grid), upper 2 105, best single system 2 128.
 
+**From two bounds to a method** *(11:47; `scripts/evaluate_regret.jl toy`; not refereed).* With more capacities the left bound is weak: thirty tangents do not enclose a space of 217 dimensions. Example with 8 capacities, 21 worlds, regret in bn: from below 13.1, exact 18.0, the mixture's system when dispatched 20.0, its bound 23.7. But the table can be extended where it matters: take the system nearest to the best one so far among those whose tangents all stay below a level halfway between the two bounds, dispatch it at the five running costs of gas, add its tangents, repeat (the level method of Lemaréchal, Nemirovskii and Nesterov, from memory). Both bounds are valid at every moment, so it says itself how good its answer is.
+
+| capacities | gap between the bounds after 5, 10, 20, 40, 60 further systems | best system found, above the exact optimum, after 10, 20, 40, 60 |
+|---|---|---|
+| 8 | 9, 1, – | 0.4 %, – |
+| 24 | 34, 29, 10, 2, – | 7, 2.4, 0.6 %, – |
+| 60 | 42, 38, 19, 8, 2 % | 7, 4.5, 2.0, 0.4 % |
+
+So about as many systems as there are capacities for one or two per cent, a third of that for a system within some 5 %.
+
+**Lemma 163 (one table for every question).** *$v(\cdot;f)$ does not contain the capital costs. So one dispatched system gives a valid tangent for every world with that $f$, whatever its $K$, and the best costs $C_j^*$ of all worlds, the least worst regret, the same for the mean of the worst fifth and the curve of cost against regret are all small programmes over one growing table.* *Proof.* $F_j(\kappa)=K_j\cdot\kappa+v(\kappa;f_j)$; convexity of $v$ alone is used. $\square$
+
+**What follows for the work.** For the regret question *alone* the chains at 30 price points are not needed: a few hundred dispatches at fixed capacities answer it for a whole box of capital costs. The chains give what these cannot: the whole set of near-optimal systems at each price, hence how much of the answer is a choice. Since a mean system of the law is dearer than the optimum (each capacity near zero adds about $1/\beta_k$, 0.025 bn EUR a year), regrets are to be compared among mean systems, or among optima, not across. *Open:* time of one dispatch at 40 nodes (measured soon, X84 (b)); at 1 730 nodes the number of capacities, some 10 000, rules the plain method out, and sums per kind and region would have to serve as coordinates.
+
 **Lemma 160 (corners are enough for capital costs).** *At fixed $\kappa$ and $f$ the regret $K\cdot\kappa+v-C^*(K,f)$ is convex in $K$: its maximum over a box lies at a corner.* *Proof.* $C^*$ is a minimum of functions linear in $K$. $\square$ In $f$ this is not so ($v$ and $C^*$ are both concave), so $f$ needs levels.
 
 **What exists.** (S: the results used were read; A: abstract only)
