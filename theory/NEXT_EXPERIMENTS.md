@@ -2866,3 +2866,6 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 46 | the drawn systems cost in the mean 0.7 to 2 bn EUR a year more than the one at $\xi=0$, at the true prices | 55 % |
 | 47 | of the 217 capacities at least 60 stay within 30 % of their mean in 8 of 10 draws, and at least 30 fall below a tenth of it in 1 of 10 | 50 % |
 | 48 | the centre alone is good enough by (2) | 55 % |
+
+**Input made, 17:01** (`scripts/draw_hidden_costs.jl`, 12 s; file `/p/tmp/hellmann/esm/theory/x85/hidden_40.jls`: `factor` 217 × 64 on the capital costs, `start` 217 × 64, `mean`, `caps` in the order of H118's records). The fields are smoothed noise on a fixed grid of 50 km, so a finer map sees the same ones. Factors 0.62 to 1.39. The starts come from the response in H118's fluctuations, with correlations below 0.15 set to zero. *Two starts at $\xi=0$:* `mean`, and the start of draw 1 at the unchanged costs.
+*What the response says before any run, predictions untouched:* sums over the draws vary by 6.5 % (onshore wind, batteries, gas), 8.5 % (solar), 8 % (hydrogen), 32 % (offshore); single capacities by 28 to 52 % in the median. That is more than prediction 45 gives the sums (1 to 3 %). The response belongs to five times the slack and is cut off at zero on one side only, so it is rather too large for the sums; if it is right, 45 falls.
