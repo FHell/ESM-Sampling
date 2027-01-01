@@ -2919,4 +2919,15 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 
 **S1 with the solver through time, 19:26** (implementing session, on a card, from nothing). 8 steps: 86 + 19 + 9 + 8 Newton steps to 1, 0.1, 0.01, 0.001 %, optimum enclosed each time, gap 0.904 to 0.905 of $n/\beta$. 24 consecutive steps: 85 + 16 + 12, gap 0.909 to 0.911, 2.5 s a factorisation. Same costs as the plain solver to $10^{-9}$. The small cuts of S1 are passed; the rule also asks for the 168 steps, which are running. 60 is not judged: it asked about the groupings, which are no longer used. The consecutive steps are no worse in digits: smallest pivot $3\cdot10^{-9}$ against $2\cdot10^{-11}$.
 
+**S1, 168 steps, 20:25: passed** (implementing session; one card, one hour from nothing). $n/\beta$ = 1.5, 0.15, 0.015 % of the cost, gap 0.909, 0.911, 0.911 of it, distance to the centre below 0.01 each time, ways out 13 MWh in all at the coldest, as the logarithm asks for. But the smallest pivot of the levels is $7\cdot10^{-13}$ there, against $3\cdot10^{-9}$ at 24 steps, and a solve takes up to 40 passes: **my sentence above, that consecutive steps are no worse in digits, was wrong.** Search for the cause in 43 §43.5 (i).
+
+**Levels in units of the step's own loosest flows, 21:27, before the 24 consecutive steps are in** (Lemma 181; on the 8 spaced steps it has worked: error after three passes $4\cdot10^{-10}$ in place of $2\cdot10^{-3}$ at 0.001 %. A first run on the 24 steps, with a fault of the test in the weights of levels that are mere numbers, gave only a factor of 9 per pass and is not used).
+
+| | prediction | how sure |
+|---|---|---|
+| 64 | 24 steps, 0.016 %, capacities held: the new form gains at least a factor of 100 per pass until it stands | 60 % |
+| 65 | the same centre, present form: at most a factor of 20 per pass | 70 % |
+| 66 | in the whole solver with free capacities, 168 steps, 0.015 %: at most 6 passes a solve on average, no GMRES | 50 % |
+| 67 | the dense part of a factorisation takes at most 1.6 times as long | 55 % |
+
 *What a miss would mean:* 49 or 52: the solver has to learn from the stores' sizes, not from their names (the user's rule). 53: a fault of the cut or the reader. 54: the study has to run colder than 1 %. 56: a group of limits moves together that the electricity model does not have; look whether it is one balance for all of Europe (oil, methanol, CO₂).
