@@ -1,7 +1,7 @@
 # One whole weather year with all sectors: building the network
 
 `carbon_management.nc`, the test object of `sectors/`, holds 168 of the 2 920 steps of its year. This folder builds a
-network for a whole year with PyPSA-Eur, as it is before any solve. The downloads for 2013 are there (2027-01-01).
+network for a whole year with PyPSA-Eur, with what PyPSA-Eur itself adds when it solves. The downloads for 2013 are there (2027-01-01).
 
 - `build_year.sh <regions> [year] [check|fetch|build]`: the script; `build_year.sbatch` runs it as a job.
 - `config.year.yaml`: what differs from PyPSA-Eur's defaults. PyPSA-Eur is pinned by `configs/pypsa-eur/REVISION`
@@ -26,8 +26,15 @@ sbatch sectors/data/build_year.sbatch 150               # after the 90 build has
   65 degrees everything of the satellite's is missing (sunshine, the sun's position), and the rule leaves 138 lines in NO,
   SE, FI without a rating. Only these are filled: the sun's position by the formula, the sunshine from the nearest cell to
   the south that has a value. All other values are the rule's.
-- Checked: `bash -n`; dry runs of 90 and 150 regions for 2013 and of 90 for 2010 (93 jobs, on a test clone, since
-  removed); the download-only target list. `fetch` as a job. Not checked to the end: `build`.
+- `rules.py` (last step of the build) adds what PyPSA-Eur's `solve_network.py` would: 1 663 pairs of capacities that are
+  one (battery and tank pumps, return directions of pipes, DC lines and the distribution grid) into `..._3h_ties.txt`, the
+  limit on stored CO2 (200 Mt a year) into the file, availabilities below 1 % to zero. Not taken over: its random small
+  costs and the losses of the lines. The reader gets the ties by `tied=`.
+- Known fault: without sunshine from the satellite north of 65 degrees, solar power and heat there count as none. NO0 1 has
+  no solar power and no solar heat at all, NO0 2, SE0 1 and FI0 0 too little solar heat.
+- Checked on 90 regions, 2013 (built 2027-01-01, 20 minutes with what was there): 2 920 steps, no gap and nothing infinite in
+  any series; 10 849 flows, 1 469 levels, 6 512 free capacities; 8 steps across the year solved by HiGHS, every condition
+  kept, gaps 6e-7 of the cost, some 660e9 EUR a year (carbon_management.nc: 690e9).
 
 ## Downloads
 

@@ -73,6 +73,7 @@ Centres from nothing on one H100 (`scripts/year.sbatch`), against the plain spar
 | 8 (spaced) | 86, 19, 9, 8 (to 0.001 %) | 259 s with compilation | 2e-9 and less | 3e-3, 6 MW | 0.904 to 0.905 |
 | 24 (in a row) | 85, 16, 12 | 2.5 s a factorisation, 106 of them (plain: 85, 22, 24 in 4 244 s) | 8e-10 and less | 1.2e-2, 1 100 MW, of no weight in the cost (4e-10) | 0.909 to 0.911 |
 | 168 (the whole file) | 108, 26, 20 | 3 645 s, 8.3 s a factorisation (sparse 2.4, dense 4.1), 151 of them | no reference | no reference | 0.909, 0.911, 0.911 |
+| 168, straight to the last temperature, two stages | 135 | 8.7 s a factorisation | no reference; cost of the row above to 2.5e-13 | of the row above to 1.8e-6 | 0.911 |
 
 **Levels held tightly in a second stage.** A level at one of its limits has a large curvature, and the correction lost digits there. In every step the levels whose curvature times their variance exceeds 1 are now taken out of the first elimination and put back in a second one of their own size (theory/43 §43.5 (i), Lemma 181; `Stage`, `levels` in `src/year.jl`). Relative corrections of the repeated solve at 0.01 % of the cost, capacities free (`scripts/year_test.jl`):
 
