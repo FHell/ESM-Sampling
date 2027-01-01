@@ -5,7 +5,7 @@ core. Same formulas, same numbers, with one exception: north of 65 degrees every
 sun's position) is missing, and the rule leaves the ratings of 138 lines in NO, SE, FI empty (most for the whole year).
 Only these get a value here: the sun's position by atlite's own formula, as the cutout was made, and the sunshine of the
 nearest cell to the south that has a value. Usage, from the root of the PyPSA-Eur clone, with its environment:
-    python .../sectors/data/line_rating.py BASE.nc CUTOUT.nc YEAR OUT.nc [check=N: also N lines the rule's way, compared]
+    python .../sectors/data/line_rating.py BASE.nc CUTOUT.nc YEAR OUT.nc [check=N: also N lines the rule's way, compared] [days=N: a test on N days]
 """
 import sys, time
 import numpy as np, pandas as pd, pypsa
@@ -19,6 +19,8 @@ base, cut, year, out = sys.argv[1:5]
 check = int(next((a[6:] for a in sys.argv[5:] if a.startswith("check=")), 0))
 n = pypsa.Network(base)
 hours = pd.date_range(f"{year}-01-01", f"{int(year) + 1}-01-01", freq="h", inclusive="left")
+days = int(next((a[5:] for a in sys.argv[5:] if a.startswith("days=")), 0))
+hours = hours[4000 : 4000 + 24 * days] if days else hours      # a test on some days of June
 lazy = load_cutout(cut, time=hours)
 t = time.time()
 need = ["temperature", "wnd100m", "wnd_azimuth", "height", "influx_direct", "influx_diffuse", "influx_toa", "albedo", "solar_altitude", "solar_azimuth", "roughness"]
@@ -63,6 +65,9 @@ print(f"kept as the rule has them although a cell was filled: {other.mean():.3%}
 rating = plain.where(~empty, rating)
 assert np.array_equal(plain.values[~empty], rating.values[~empty]), "values the rule has were changed"
 left = np.isnan(rating.values)
+if left.any():
+    k = int(np.where(left.any(axis=1))[0][0])
+    print('still empty, for example', rating.name.values[k] if 'name' in rating.coords else k, {v: float(np.isnan(full[v].values).mean()) for v in full.data_vars}, {v: int(np.isnan(full[v].sel(y=slice(65.1, 72)).values).sum()) for v in full.data_vars}, flush=True)
 assert not left.any(), f"ratings still missing: {int(left.any(axis=1).sum())} lines, {left.mean():.3%}"
 print(f"{int(empty.any(axis=1).sum())} lines had gaps, {empty.mean():.2%} of all values, filled; their mean rating {rating.values[empty].mean():.0f} MW, smallest {rating.values[empty].min():.0f}", flush=True)
 rating.to_netcdf(out)
