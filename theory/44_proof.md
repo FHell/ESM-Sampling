@@ -134,7 +134,7 @@ All level off, far below the bounds. Store moves: 18 000 random and extreme stat
 **Nearest in the literature:** Klartag ([1208.1125](https://arxiv.org/abs/1208.1125)): convex $V$ on a cube with $\partial_{ii}V\le M$ has concentration without the dimension, constant $e^{\mathcal O(M\ell^2)}$, and no better dependence than exponential is possible in that generality. Here $V$ has kinks (only slopes are bounded), the walls of the stores are coupled, and single-variable draws are added. I have not found these statements elsewhere; the search was short.
 
 ## 44.6 The voltage law at a price
-*1 January 2027, 17:10. Not refereed; not part of review 24.*
+*1 January 2027, 17:05. Not refereed; not part of review 24.*
 
 The law for the flows that Theorem 170 cannot handle is the strict one: around every mesh $c$ of the lines $\sum_{l\in c}\pm x_lf_l=0$. Load need not be served, at a price; suppose the same here: **a mesh may be out of balance, at a price** $p_c$ per MW of $e_c=\sum_{l\in c}\pm x_lf_l$. Then every flow is a variable of its own again.
 
@@ -155,5 +155,5 @@ The law for the flows that Theorem 170 cannot handle is the strict one: around e
 | 3, strict | 0.34 | 0.87 | ~1.8 | ~1.7 | 0 |
 | 10, strict | 0.06 | 0.21 | ~0.74 | ~0.8 | 0 |
 
-- Three of the four rows with a price level off, as they must. In the fourth, with both prices high, crowding still doubles with every doubling of the side at 1 024 nodes: **the bound exists, but it is reached only on grids larger than any we care about.** Here every node is alike and every unit costs the same, which is the worst case for it; the real grids with the strict law have 3 to 6 from 40 to 1 730 nodes (31 §31.39).
+- Three of the four rows with a price level off, as they must. In the fourth, with both prices high, crowding still doubles with every doubling of the side at 1 024 nodes: **the bound exists, but it is reached only on grids larger than any we care about.** Here every node is alike and every unit costs the same, which is probably the worst case; the real grids with the strict law have 3 to 6 from 40 to 1 730 nodes (31 §31.39).
 - So for the voltage law the useful statement is not "bounded" but "how fast does it grow for unequal costs". Different prices at different nodes pin the flows: lines are full or the units are at their limits. That is the next question.

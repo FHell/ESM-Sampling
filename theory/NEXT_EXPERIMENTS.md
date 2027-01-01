@@ -2869,3 +2869,22 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 
 **Input made, 17:01** (`scripts/draw_hidden_costs.jl`, 12 s; file `/p/tmp/hellmann/esm/theory/x85/hidden_40.jls`: `factor` 217 × 64 on the capital costs, `start` 217 × 64, `mean`, `caps` in the order of H118's records). The fields are smoothed noise on a fixed grid of 50 km, so a finer map sees the same ones. Factors 0.62 to 1.39. The starts come from the response in H118's fluctuations, with correlations below 0.15 set to zero. *Two starts at $\xi=0$:* `mean`, and the start of draw 1 at the unchanged costs.
 *What the response says before any run, predictions untouched:* sums over the draws vary by 6.5 % (onshore wind, batteries, gas), 8.5 % (solar), 8 % (hydrogen), 32 % (offshore); single capacities by 28 to 52 % in the median. That is more than prediction 45 gives the sums (1 to 3 %). The response belongs to five times the slack and is cut off at zero on one side only, so it is rather too large for the sums; if it is right, 45 falls.
+
+### X86. The sector model, rungs S1 and S2 (theory/43 §43.2)
+*1 January 2027, 17:07, before any centre or round was calculated. Known when written: S0 (reader, checks, the 8-step cut solved by an LP solver in 35 s, 1.8704530919 bn EUR, CO₂ at 5 607 EUR/t), the counts of 43 §43.2.*
+
+**Rules.** S1: lower bound from the centre's own prices ≤ optimum ≤ cost, and cost less lower bound at most $n/\beta$, at two values of $\beta$. S2: one round against the law on a small cut, equal numbers on both kinds of processor, two far starts agree by H112's rules.
+
+| | prediction | how sure |
+|---|---|---|
+| 49 | S1: the 8-step centre is reached from a start that knows nothing of the solution, at $n/\beta=1\,\%$ of the cost, within 100 Newton steps, all kinds treated alike | 60 % |
+| 50 | the gap lies between 0.9 and 1.0 of $n/\beta$ | 80 % |
+| 51 | entries of the factor of one step per region, as built: 150 to 260 (counted 191) | 70 % |
+| 52 | no more than 32 levels of a region have to be solved together for the solver to keep its usual number of iterations | 45 % |
+| 53 | the added ways out (shedding at ten times today's price, free dump) take more than ten times their floor $1/\beta p$ at no balance | 60 % |
+| 54 | every kind with more than 1 % of the cost stands within 3 % of the optimum's capacity at $n/\beta=1\,\%$ | 40 % |
+| 55 | S2, 168 steps, $k$ by today's rule: at most 5 % of the rounds refused | 65 % |
+| 56 | S2: largest eigenvalue of the limits' covariance, levels of seasonal stores and the yearly limits set apart, at most 10 | 55 % |
+| 57 | S2: iterations per draw at most twice those of the electricity model at 40 nodes (about 150) | 45 % |
+
+*What a miss would mean:* 49 or 52: the solver has to learn from the stores' sizes, not from their names (the user's rule). 53: a fault of the cut or the reader. 54: the study has to run colder than 1 %. 56: a group of limits moves together that the electricity model does not have; look whether it is one balance for all of Europe (oil, methanol, CO₂).
