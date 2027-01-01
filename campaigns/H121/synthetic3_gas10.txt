@@ -1,0 +1,72 @@
+# H121, synthetic3 with 10 GW more gas (shared out in proportion, a node at its bound stops there), one price, 36 of the 80 years (28 % of the weight; the others lack next to nothing already with today's gas), states 1 to 4. Income over the capital cost of gas as enlarged; means over the years NOT weighted
+# income over capital cost per year, mean of the states; last: gas, smallest and largest state; states
+year       onwind    solar  offwind      gas  battery       H2  gas min   max  n
+net2013     0.954    0.954    0.795    0.053    0.763    0.415   0.050   0.055 4
+5002        0.866    0.762    0.735    0.105    0.989    0.416   0.081   0.166 4
+5004        1.138    0.973    0.994    2.114    1.396    0.717   2.097   2.135 4
+5006        0.992    0.806    0.812    0.075    1.129    0.419   0.066   0.082 4
+5009        0.834    0.657    0.770    0.059    0.903    0.391   0.051   0.071 4
+5011        0.941    0.827    0.861    0.071    0.996    0.400   0.055   0.102 4
+5014        1.073    0.885    0.900    0.087    0.937    0.376   0.080   0.097 4
+5017        0.916    0.721    0.783    0.063    0.928    0.409   0.056   0.073 4
+5020        0.833    0.773    0.708    0.095    1.068    0.432   0.080   0.134 4
+5025        1.008    0.986    0.917    0.167    1.105    0.410   0.148   0.208 4
+5027        0.934    0.911    0.956    3.601    1.142    0.694   0.379   6.867 4
+5028        0.873    0.767    0.776    0.138    0.936    0.404   0.100   0.165 4
+5029        0.959    0.737    0.782    0.144    0.876    0.389   0.090   0.198 4
+5031        1.010    0.939    0.818    3.562    1.196    0.806   0.452   5.444 4
+5033        0.830    0.597    0.653    0.055    0.993    0.419   0.049   0.067 4
+5037        1.119    1.237    1.144    6.432    1.423    1.038   6.346   6.586 4
+5039        1.039    0.890    0.872    2.872    1.204    0.799   2.814   2.928 4
+5042        1.125    0.920    0.870    4.860    1.201    1.000   4.712   5.003 4
+5043        0.980    0.845    0.879    2.651    1.165    0.764   0.334   3.830 4
+5046        0.971    0.944    0.726    4.535    1.269    1.012   4.380   4.958 4
+5047        1.091    0.885    0.890    1.224    1.138    0.563   0.093   3.513 4
+5048        0.976    0.882    0.857    0.524    0.962    0.445   0.114   1.715 4
+5049        1.016    0.739    0.705    3.561    1.099    0.914   2.995   3.823 4
+5050        1.066    0.875    0.824    1.078    1.179    0.534   0.107   2.767 4
+5056        1.630    1.527    1.644   13.534    1.532    1.019  13.137  13.922 4
+5059        1.052    1.068    0.904    2.996    1.382    0.849   2.726   3.244 4
+5060        0.877    0.760    0.727    0.048    0.952    0.410   0.044   0.053 4
+5062        0.991    0.800    0.775    0.072    1.024    0.391   0.059   0.092 4
+5063        1.148    0.903    1.000    5.357    1.337    1.004   4.045   9.029 4
+5065        1.265    1.174    1.214    5.213    1.277    0.814   1.259   7.768 4
+5066        1.134    0.783    0.873    4.938    1.181    0.987   4.428   5.119 4
+5068        0.914    0.776    0.873    0.087    1.009    0.396   0.078   0.110 4
+5069        0.830    0.701    0.758    0.059    0.942    0.412   0.055   0.066 4
+5070        1.006    0.799    0.832    0.081    0.922    0.403   0.078   0.086 4
+5073        0.947    0.831    0.845    0.054    1.062    0.398   0.049   0.064 4
+5077        0.944    0.782    0.845    0.153    0.930    0.386   0.131   0.191 4
+5080        0.913    0.670    0.780    0.132    0.867    0.411   0.116   0.174 4
+mean over 36 years: onwind 1.007 solar 0.865 offwind 0.869 gas 1.967 battery 1.101 H2 0.601
+error of it from the years: 0.025 0.029 0.029 0.471 0.029 0.041
+gas: median 0.16, years above 1: 16, share of the sum from the largest 5: 0.5, 10: 0.79
+
+# load not served (each centre's floor of 0.031 TWh included)
+5004 largest hour 3.4 to 6.3 % of load, 2 states above 5 %, lacking 0.074 to 0.242 TWh
+5011 largest hour 0.0 to 0.1 % of load, 0 states above 5 %, lacking 0.031 to 0.038 TWh
+5027 largest hour 0.0 to 4.2 % of load, 0 states above 5 %, lacking 0.031 to 0.148 TWh
+5031 largest hour 0.0 to 3.2 % of load, 0 states above 5 %, lacking 0.031 to 0.267 TWh
+5037 largest hour 17.7 to 22.3 % of load, 4 states above 5 %, lacking 1.664 to 2.174 TWh
+5039 largest hour 3.6 to 6.7 % of load, 1 states above 5 %, lacking 0.104 to 0.298 TWh
+5042 largest hour 17.8 to 20.0 % of load, 4 states above 5 %, lacking 1.492 to 1.787 TWh
+5043 largest hour 0.0 to 6.7 % of load, 1 states above 5 %, lacking 0.031 to 0.235 TWh
+5046 largest hour 7.4 to 10.5 % of load, 4 states above 5 %, lacking 0.378 to 0.810 TWh
+5047 largest hour 0.0 to 4.8 % of load, 0 states above 5 %, lacking 0.031 to 0.141 TWh
+5048 largest hour 0.0 to 2.6 % of load, 0 states above 5 %, lacking 0.031 to 0.072 TWh
+5049 largest hour 1.9 to 4.3 % of load, 0 states above 5 %, lacking 0.067 to 0.254 TWh
+5050 largest hour 0.0 to 4.5 % of load, 0 states above 5 %, lacking 0.031 to 0.112 TWh
+5056 largest hour 8.7 to 12.8 % of load, 4 states above 5 %, lacking 0.650 to 1.456 TWh
+5059 largest hour 2.9 to 8.7 % of load, 2 states above 5 %, lacking 0.136 to 0.303 TWh
+5063 largest hour 14.5 to 19.1 % of load, 4 states above 5 %, lacking 0.749 to 1.142 TWh
+5065 largest hour 0.0 to 5.1 % of load, 1 states above 5 %, lacking 0.031 to 0.298 TWh
+5066 largest hour 1.5 to 7.6 % of load, 1 states above 5 %, lacking 0.050 to 0.516 TWh
+36 years; above 0.1 %: 5004,5011,5027,5031,5037,5039,5042,5043,5046,5047,5048,5049,5050,5056,5059,5063,5065,5066
+above 5 %: 5004,5037,5039,5042,5043,5046,5056,5059,5063,5065,5066
+
+# weighted by the years' weights, over all 80 years
+prices_gas10: 36 years, weight 0.276; weighted share: an hour above 5 % 1.97 %, more than 24 such hours 0.25 %; not served in hours above 0.1 % of load 10.7 GWh a year
+   5037 54/59/61/56 h, 1879.6 GWh, weight 0.012 %
+   5042 51/54/54/50 h, 1622.0 GWh, weight 0.039 %
+   5056 9/20/43/35 h, 1058.4 GWh, weight 0.032 %
+   5063 25/32/36/34 h, 957.3 GWh, weight 0.18 %
