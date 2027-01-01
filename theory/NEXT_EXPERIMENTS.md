@@ -2946,4 +2946,6 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 70 | 168 steps, 0.015 %, the new stop: the present form needs 5 to 10 passes a solve on average, with GMRES at times | 60 % |
 | 71 | the same with both repairs: at most 4, no GMRES | 60 % |
 
+**24 steps, 22:14:** 68 **right** (95). 69 **wrong,** and by far: 115 from the warm start, 81 from nothing with the same costs. 70 **right:** 8 passes a solve at the coldest centre of the 168 steps, each gaining a factor of 2.4 to 4.3. 71 is being measured.
+
 *What a miss would mean:* 49 or 52: the solver has to learn from the stores' sizes, not from their names (the user's rule). 53: a fault of the cut or the reader. 54: the study has to run colder than 1 %. 56: a group of limits moves together that the electricity model does not have; look whether it is one balance for all of Europe (oil, methanol, CO₂).
