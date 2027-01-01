@@ -224,10 +224,11 @@ function force!(L::LongSteps, c; given=nothing, on=(_...) -> nothing, whole=true
         L.mixed === nothing || ran || return
         to_centre!(L; L.quiet, z=given === nothing ? nothing : given(0)); on(0, nothing)
         for i in 1:(ran ? L.calm + L.relax : 0)
-            G = given === nothing ? nothing : given(i); a = nothing; i > L.calm ? (a = price_round!(L; given=G, income=true)) : ROUNDS[] === nothing ? round!(R; given=G, shorten=i <= L.shorten) : (a = price_round!(L; given=G, shorten=i <= L.shorten)); ROUNDS[] === nothing || (push!(ROUNDS[], (; R.last.ok, part=get(R.last, :part, NaN), s=Float32.(a[1]))); i > L.calm || (a = nothing)); push!(its, R.solved.its); push!(ok, R.last.ok); push!(why, R.solved.why); push!(seen, get(S.notes, :window_seen, (; rises=Float64[], firsts=Int[], next=NaN))); again += R.solved.again; fix = max(fix, abs(R.last.fix)); capped = max(capped, S.notes[:capped].limits); on(i, a)
+            PEEK[] = ROUNDS[] !== nothing && i >= parse(Int, get(ENV, "ESM_PEEK", "70"))
+            G = given === nothing ? nothing : given(i); a = nothing; i > L.calm ? (a = price_round!(L; given=G, income=true)) : ROUNDS[] === nothing ? round!(R; given=G, shorten=i <= L.shorten) : (a = price_round!(L; given=G, shorten=i <= L.shorten)); ROUNDS[] === nothing || (push!(ROUNDS[], (; R.solved.why, R.solved.its, starts=copy(something(STARTS[], NamedTuple[])), R.last.fix, R.last.logw, R.last.kink, R.last.ok, part=get(R.last, :part, NaN), s=Float32.(a[1]))); i > L.calm || (a = nothing)); push!(its, R.solved.its); push!(ok, R.last.ok); push!(why, R.solved.why); push!(seen, get(S.notes, :window_seen, (; rises=Float64[], firsts=Int[], next=NaN))); again += R.solved.again; fix = max(fix, abs(R.last.fix)); capped = max(capped, S.notes[:capped].limits); on(i, a)
             a === nothing || why[end] !== :none || (used += 1; s .+= a[1] ./ L.relax; s2 .+= a[1] .^ 2 ./ L.relax; cut .+= a[2] ./ L.relax; hit .+= a[3]; income .+= a[4])      # a solve that ran out of iterations is refused, and its prices mean nothing
         end
-        ran && L.relax > 0 && (2used >= L.relax || error("force!: only $used of the $(L.relax) rounds for the prices have a finished solve ($(join(why, " ")))"); used == L.relax || (q_ = L.relax / used; s .*= q_; s2 .*= q_; cut .*= q_))
+        ran && L.relax > 0 && (2used >= L.relax || haskey(ENV, "ESM_DIAG") || error("force!: only $used of the $(L.relax) rounds for the prices have a finished solve ($(join(why, " ")))"); used == L.relax || (q_ = L.relax / used; s .*= q_; s2 .*= q_; cut .*= q_))
     end
     price = s; share = nothing
     if Q !== nothing

@@ -100,7 +100,7 @@ function Problem(d; room=4.0, piece=typemax(Int), loss=1e-9, Tc=Float64, Tf=Floa
     here(i) = i <= nx ? i : i <= nx + ns ? nx + back[i-nx] : nx + ns + back[i-nx-ns]; rows = (; d.rows.p, i=here.(d.rows.i), d.rows.v); At = transposed(rows, nx + 2ns); G = (; rows, cols=pick(At, 1:nx+ns), next=pick(At, nx+ns+1:nx+2ns))
     dims = (; T, nx, mx, ns, m0, r, ml=mx + 3ns, R.b, R.nb, R.n1, nr=length(R.who)); host = (; parts, d.stores, back, gone=rounds.gone, keep=rounds.keep, rest=rounds.rest, G=d.g, d.zone, layers=X.sizes)
     vec_(x) = [reshape(x[1:nx*T], nx, T); permutedims(reshape(x[nx*T+1:end], T, ns))[d.stores, :]]; V = (; bc=vec_(d.bc), ref=vec_(d.ref))
-    return Problem(dims, gpu(S), gpu(M_), gpu(N), gpu(E), gpu(C), gpu(G), gpu(V), host, (; lanes=Val(lanes), shared, room, piece=min(piece, T), loss, Tc, Tf, mixed, diff, half, digits, need, window, d.tol, d.lag, d.most, again=get(d, :again, AGAIN), c=1 + 1 / d.kap, d.kap, d.k))
+    return Problem(dims, gpu(S), gpu(M_), gpu(N), gpu(E), gpu(C), gpu(G), gpu(V), host, (; lanes=Val(lanes), shared, room, piece=min(piece, T), loss, Tc, Tf, mixed, diff, half, digits, need, window, d.tol, d.lag, d.most, again=parse(Int, get(ENV, "ESM_AGAIN", string(get(d, :again, AGAIN)))), c=1 + 1 / d.kap, d.kap, d.k))
 end
 "what depends on the blocks (rows R) and labels (zone) alone"
 function grouping(parts, R, zone)

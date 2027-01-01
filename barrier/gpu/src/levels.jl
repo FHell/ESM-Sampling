@@ -251,6 +251,14 @@ function ritz(numbers; below=0.1)
     isempty(numbers) && return (; least=NaN, slow=0); from = findall(q -> q[1] == 0, numbers); to = [from[2:end] .- 1; length(numbers)]; i = argmax(to .- from); q = @view numbers[from[i]:to[i]]; m = length(q)
     e = eigvals(SymTridiagonal([1 / q[j][2] + (j > 1 ? q[j][1] / q[j-1][2] : 0.0) for j in 1:m], [sqrt(q[j+1][1]) / q[j][2] for j in 1:m-1])); return (; least=e[1], slow=count(<(below), e))
 end
+"for a diagnosis, no part of the chain: every start of the last solve, squared error over squared tolerance after its repairs"
+const STARTS = Ref{Union{Nothing,Vector{NamedTuple}}}(nothing)
+"the same: where z'R is largest (coordinates x steps, in the card's order) and the largest and smallest positive weights (limits x steps)"
+const PEEK = Ref(false)
+function extremes(S, w, z, R, one_)
+    Z = Array(z) .* Array(R) ./ one_; W = Array(w); at(A, i) = (Tuple(CartesianIndices(A)[i])..., Float64(A[i])); g = vec(W); up = partialsortperm(g, 1:5; rev=true); lo = partialsortperm(map(x -> x > 0 ? x : typemax(x), g), 1:5)
+    a = partialsortperm(vec(abs.(Z)), 1:10; rev=true); return (; rest=[at(Z, i) for i in a], sum=sum(Z), abs=sum(abs, Z), size=size(Z), high=[at(W, i) for i in up], low=[at(W, i) for i in lo], sizew=size(W))
+end
 const AGAIN = 3; const REPAIRS = 3                         # as in barrier/src/cg.jl
 """
 Conjugate gradients on the levels: S l = what `steps_first!` (just done) left of the residual R for them, the matrix c times that of the set-up; the answer in S.v.l. Adds the gain of every iteration to `gains`, until done(iterations here, z'R of the last) or `most` of them. Returns why it ended (:none: done).
@@ -272,6 +280,7 @@ another solver may stand here.
 clock: the parts of an iteration by themselves, the GPU synchronised around them (slower). again: further starts at most; a solve that ends short of its tolerance is tested as it is, exactly.
 """
 function solve!(S::Solver, st; clock=false, watch=nothing, again=S.P.opts.again)
+    STARTS[] === nothing || empty!(STARTS[])
     P = S.P; (; c, tol, lag, most) = P.opts; v = S.v; (; f, R, z, l) = v; tol2 = tol^2; gains = Float64[]; more = 0; err = 0.0; numbers = NTuple{2,Float64}[]; out(why, again) = (; why, its=length(gains), gains, more, again, error=err, numbers)
     f .= 2 .* P.V.ref; fresh!(S, st); precondition!(S, z, R; start=true); add!(f, 1 / c, z); fresh!(S, st)
     for go in 0:again
@@ -280,6 +289,7 @@ function solve!(S::Solver, st; clock=false, watch=nothing, again=S.P.opts.again)
         for step in 1:REPAIRS
             precondition!(S, z, R); err = dot_(S, z, R) / c; isfinite(err) || return out(:number, go); err < 0 && break; step > 1 && (more += 1); near = err <= tol2; err == 0 && break; add!(f, err / energy(S, z, st.w), z); fresh!(S, st); near && break
         end
+        STARTS[] === nothing || push!(STARTS[], (; go, its=length(gains) - base, err=err / tol2, why, near, (PEEK[] && (near || go == again) ? extremes(S, st.w, z, R, c * tol2) : (;))...))
         why === :none && near && return out(:none, go); go == again && return out(why === :none ? :off : why, go)
     end
 end
