@@ -5,7 +5,7 @@ module Centres
 using ..SectorNetwork, SparseArrays, LinearAlgebra, Printf
 using LinearAlgebra: ZeroPivotException
 export centre, ways_out
-const N = SectorNetwork; const START = [1.0, 1.0]; const ACC = Ref(0.0); const TALK = Ref(false); const SOFT = Ref(1e-6)
+const N = SectorNetwork; const START = [1.0, 1.0]; const ACC = Ref(0.0); const TALK = Ref(false); const SOFT = Ref(1e-6); const ENOUGH = Ref(1e-11)
 """
 Every balance gets a way out in both directions at `price` (EUR/MWh, EUR/t), unless an unlimited generator gives one at a finite cost. Not free: a free dump at the balance of CO2 in the air would undo the limit on emissions. Returns the program and the list (bus kind, balances without supply, without dump).
 """
@@ -72,7 +72,7 @@ function centre(n::Network, betas; most=150, tol=1e-8, io=stdout, year=nothing, 
             while year === nothing; ex = [clamp(g * comp / max(abs(v), 1.0)^2, 1e-18, 1e3eps_) for v in x]; KK = Symmetric(sparse(vcat(hcat(H + Diagonal(max.(ex, 1e-13 .* diag(H))), At), hcat(A, -clamp(1e-7g, 1e-10, 1e-6) * sparse(1.0I, ne, ne)))), :L)      # the small numbers that keep the factors standing: by the size of each variable
                 try; F = F === nothing ? ldlt(KK) : (ldlt!(F, KK); F); all(isfinite, F \ ones(nx + ne)) && break; catch err; err isa SparseArrays.CHOLMOD.CHOLMODException || err isa ZeroPivotException || rethrow(); end; g *= 100; F = nothing; g > 1e12 && error("no factors"); end
             "the system without the small numbers on its diagonal: the factors with them, repeated on what is left"
-            function solve(r, H); times(d) = vcat((H === nothing ? Gt * (D.diag .* (G * d[1:nx])) : H * d[1:nx]) .+ At * d[nx+1:end], A * d[1:nx]); d = F \ r; if year !== nothing; was = Inf; for _ in 1:6; q = r .- times(d); ACC[] = norm(q, Inf) / (1 + norm(r, Inf)); (ACC[] < 1e-13 || ACC[] > was / 10) && break; was = ACC[]; d .+= F \ q; end; ACC[] < 1e-13 && return d; end      # plain passes while each takes a digit, else GMRES
+            function solve(r, H); times(d) = vcat((H === nothing ? Gt * (D.diag .* (G * d[1:nx])) : H * d[1:nx]) .+ At * d[nx+1:end], A * d[1:nx]); d = F \ r; if year !== nothing; was = Inf; for _ in 1:6; q = r .- times(d); ACC[] = norm(q, Inf) / (1 + norm(r, Inf)); (ACC[] < ENOUGH[] || ACC[] > was / 3) && break; was = ACC[]; d .+= F \ q; end; ACC[] < 10ENOUGH[] && return d; end      # plain passes while they help, else GMRES; the next Newton step takes out what is left
                 for _ in 1:3; d .+= krylov(times, F, r .- times(d); m=year === nothing ? 12 : 4); ACC[] = norm(r .- times(d), Inf) / (1 + norm(r, Inf)); ACC[] < 1e-13 && break; end; return d; end
             function step(target, corr); w = (target .- corr .- s .* z) ./ s .+ D.diag .* rg; r = vcat(Gt * w .- rd, rp); d = solve(r, H); dx = d[1:nx]; dy = .-d[nx+1:end]; ds = G * dx .- rg; dz = (target .- corr .- s .* z .- z .* ds) ./ s; return dx, dy, ds, dz; end
             most_(a, da) = (k = 1.0; for i in eachindex(a); da[i] < 0 && (k = min(k, -a[i] / da[i])); end; k); dx, dy, ds, dz = step(comp > 1.5mu_ ? 0.0 : mu_, 0.0); t = mu_
