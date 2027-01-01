@@ -2887,4 +2887,14 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 56 | S2: largest eigenvalue of the limits' covariance, levels of seasonal stores and the yearly limits set apart, at most 10 | 55 % |
 | 57 | S2: iterations per draw at most twice those of the electricity model at 40 nodes (about 150) | 45 % |
 
+**S1 on the 8-step cut, 17:31** (implementing session; direct solve; 132 142 variables, 176 061 limits; optimum by the LP solver 1.87045309 bn EUR). **Rule met at all three temperatures:** the optimum lies between bound and cost each time.
+
+| $n/\beta$, share of the cost | Newton steps | cost less bound, over $n/\beta$ | cost above the optimum |
+|---|---|---|---|
+| 1 % | 86 from nothing | 0.905 | 0.78 % |
+| 0.1 % | 20 more | 0.905 | 0.078 % |
+| 0.01 % | 9 more | 0.905 | 0.0078 % |
+
+49 **right** (86; what was meant is the first line; all three in a row took 115). 50 **right** (0.905: a variable between two limits costs one $1/\beta$ less what it has on the far side, not two). 53 **right:** the ways out carry the logarithm's own amount and nothing else; they add 24 % to $n/\beta$. 54 waits for the capacities by kind, 51 and 52 for the solver by prices. *New and useful:* ten times colder costs 9 to 20 steps, so a sharp certificate (theory/44 §44.2) costs little more than a blunt one, at least with a direct solve.
+
 *What a miss would mean:* 49 or 52: the solver has to learn from the stores' sizes, not from their names (the user's rule). 53: a fault of the cut or the reader. 54: the study has to run colder than 1 %. 56: a group of limits moves together that the electricity model does not have; look whether it is one balance for all of Europe (oil, methanol, CO₂).
