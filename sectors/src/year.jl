@@ -70,23 +70,27 @@ function Year(s::Shape, d, soft; big=1e12, dev=Array)
     F = Scaled(tril(K) .+ tril(K, -1)'); push!(least, F.least); end; return Year(s, h, phi, of, step, TF, X, J, last, R, F, dev, big, least)
 end
 taken(dev) = 0.0      # GB held on the card
-const CLOCK = zeros(3)      # seconds: sparse part of the steps, dense part, passes
+const CLOCK = zeros(4)      # seconds: sparse part of the steps, dense part, passes; number of passes
 
 sums(s::Shape, l) = nnz(s.whole[l, 1:nv_(s)]) > 0; nv_(s::Shape) = s.nu * s.T
-function \(y::Year, r::AbstractVector)
+"f(t) for every step, on all threads (a step's flows need nothing from the others once K and the levels are known)"
+function every(f, T); b = BLAS.get_num_threads(); BLAS.set_num_threads(1); out = Vector{Any}(undef, T); Threads.@threads :dynamic for t in 1:T; out[t] = f(t); end; BLAS.set_num_threads(b); return out; end
+\(y::Year, r::AbstractVector) = (local x; CLOCK[3] += @elapsed x = solve(y, r); CLOCK[4] += 1; x)
+function solve(y::Year, r::AbstractVector)
     up(A, x) = Array(A * y.dev(x)); s = y.s; (; T, nu, ns, nk) = s; nv = nu * T; nx = nv + ns * T; n_ = ns; f = r[1:nx]; r2 = @view r[nx+nk+1:end]; rk = r[nx+1:nx+nk]; oe = s.eqs; for (i, (j, k)) in enumerate(s.ties); j > nx ? (rk[j-nx] += y.big * r2[oe+i]) : (f[j] += (j > nv ? y.h[j] : y.big) * r2[oe+i]; k > 0 && (rk[k] -= s.tie[i] * y.big * r2[oe+i])); end
     fv(t) = @view f[nu*(t-1)+1:nu*t]; fe(t) = f[nv+ns*(t-1)+1:nv+ns*t]; H(t) = y.h[nv+ns*(t-1)+1:nv+ns*t]; a(t) = s.scale[t] .* r2[s.rows[t]]; ob = (s.rows[2][1] - 1) * T; c(t) = r2[ob.+(ns*(t-1)+1:ns*t)]
     moved(K, r_) = [y.of[j] > 0 ? y.phi[j] * K[y.of[j]] : 0.0 for j in r_]; units(t) = nu*(t-1)+1:nu*t; levels(t) = nv+ns*(t-1)+1:nv+ns*t
     b = vcat(rk, zeros(ns)); back!(b, w, r_) = (for (i, j) in enumerate(r_); y.of[j] > 0 && (b[y.of[j]] += y.phi[j] * w[i]); end)
     # forth with K = z = 0: the right side of (K, z)
-    m = zeros(n_); for t in 1:T; u, l = flows(y.step[t], y.T[t], fv(t), a(t)); back!(b, fv(t) .- s.A[t]' * l, units(t)); p = s.k[:, t] .* m .+ s.C[t] * u .+ c(t)
+    m = zeros(n_); first_ = every(t -> flows(y.step[t], y.T[t], fv(t), a(t)), T); for t in 1:T; u, l = first_[t]; back!(b, fv(t) .- s.A[t]' * l, units(t)); p = s.k[:, t] .* m .+ s.C[t] * u .+ c(t)
         if t < T; h = H(t); g = fe(t); back!(b, g, levels(t)); hi = [x > 0 ? 1 / x : 0.0 for x in h]; b .+= up(y.J[t], p .- hi .* g); m = p .+ up(y.X[t], g .- h .* p); else; b .+= up(y.J[t], p); b[nk+1:end] .+= fe(t); end; end
     K = Array(y.C \ y.dev(b)); z = K[nk+1:end]
     # forth and back with them
-    ms = Vector{Vector{Float64}}(undef, T); m = z; for t in 1:T; w = moved(K, units(t)); u, _ = flows(y.step[t], y.T[t], fv(t), a(t) .- s.A[t] * w); p = s.k[:, t] .* m .+ s.C[t] * (u .+ w) .+ c(t); t == T && (ms[t] = p; break); h = H(t); m = p .+ up(y.X[t], fe(t) .+ h .* moved(K, levels(t)) .- h .* p); ms[t] = m; end
-    x = zeros(nx + nk); w2 = zeros(length(r2)); g = Array(y.last \ (y.dev(ms[T]) .- y.R * y.dev(K))); x[nx+1:end] = K[1:nk]
+    ms = Vector{Vector{Float64}}(undef, T); m = z; ws = [moved(K, units(t)) for t in 1:T]; second = every(t -> flows(y.step[t], y.T[t], fv(t), a(t) .- s.A[t] * ws[t])[1], T); for t in 1:T; w = ws[t]; u = second[t]; p = s.k[:, t] .* m .+ s.C[t] * (u .+ w) .+ c(t); t == T && (ms[t] = p; break); h = H(t); m = p .+ up(y.X[t], fe(t) .+ h .* moved(K, levels(t)) .- h .* p); ms[t] = m; end
+    x = zeros(nx + nk); w2 = zeros(length(r2)); g = Array(y.last \ (y.dev(ms[T]) .- y.R * y.dev(K))); x[nx+1:end] = K[1:nk]; gs = Vector{Vector{Float64}}(undef, T)
     for t in T:-1:1; if t == T; e = z; else; kg = s.k[:, t+1] .* g; e_ = ms[t] .- up(y.X[t], kg); g = H(t) .* (e_ .- moved(K, levels(t))) .- fe(t) .+ kg; e = e_; end
-        x[levels(t)] = e; w = moved(K, units(t)); u, l = flows(y.step[t], y.T[t], fv(t) .- s.C[t]' * g, a(t) .- s.A[t] * w); x[units(t)] = u .+ w; w2[s.rows[t]] = s.scale[t] .* l; w2[ob.+(ns*(t-1)+1:ns*t)] = .-g; end
+        x[levels(t)] = e; gs[t] = g; w2[ob.+(ns*(t-1)+1:ns*t)] = .-g; end
+    third = every(t -> flows(y.step[t], y.T[t], fv(t) .- s.C[t]' * gs[t], a(t) .- s.A[t] * ws[t]), T); for t in 1:T; u, l = third[t]; x[units(t)] = u .+ ws[t]; w2[s.rows[t]] = s.scale[t] .* l; end
     for (i, (j, k)) in enumerate(s.ties); q = k > 0 ? s.tie[i] * x[nx+k] : 0.0; w2[oe+i] = (nv < j <= nx ? y.h[j] : y.big) * (x[j] - q - r2[oe+i]); end
     return vcat(x, w2)
 end
