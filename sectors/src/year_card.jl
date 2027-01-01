@@ -7,3 +7,8 @@ function Years.full(::Type{CuArray}, A::SparseArrays.SparseMatrixCSC)      # onl
     M = CUDA.zeros(Float64, size(A)...); m = size(A, 1); at = Vector{Int32}(undef, length(A.rowval)); for j in axes(A, 2), q in SparseArrays.nzrange(A, j); at[q] = A.rowval[q] + m * (j - 1); end; isempty(at) || (view(M, CuArray(at)) .= CuArray(A.nzval)); return M
 end
 Years.taken(::Type{CuArray}) = (CUDA.total_memory() - CUDA.free_memory()) / 1e9
+# from the card to main memory
+Years.stay(::Type{Array}, x::CuArray) = Array(x)
+Years.stay(::Type{Array}, c::Cholesky{<:Any,<:CuArray}) = Cholesky(Array(c.factors), c.uplo, c.info)
+Years.stay(::Type{Array}, s::Years.Scaled{<:CuArray}) = Years.Scaled(Array(s.d), Years.stay(Array, s.c), s.least)
+Years.stay(::Type{Array}, s::Years.Stage) = Years.Stage(Years.stay(Array, s.P), s.a, s.S === nothing ? nothing : Years.stay(Array, s.S))
