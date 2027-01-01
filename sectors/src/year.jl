@@ -59,7 +59,7 @@ function levels(s::Stage, dev, h, p, f, phi)
     only = copy(rho); only[a] .= 0; q = up(only); u = f[a] ./ h[a] .+ phi[a] .- p[a]; n = Array(s.S \ dev(u .- q[a])); fill!(only, 0); only[a] .= n; d = q .+ up(only)
     e = p .+ d; g = h .* d .- rho; e[a] .= phi[a] .+ (f[a] .- n) ./ h[a]; g[a] .= .-n; return e, g
 end
-const TWO = Ref(1e-9)      # two stages in the steps whose smallest pivot is below this
+const TWO = Ref(Inf)      # two stages in the steps whose smallest pivot is below this: in all
 
 struct Year; s::Shape; h::Vector{Float64}; phi::Vector{Float64}; of::Vector{Int}; step::Vector{Basis}; T::Vector{Any}; X::Vector{Any}; J::Vector{Any}; last::Any; R::Any; C::Any; dev::Any; big::Float64; least::Vector{Float64}; end
 "factors for the curvatures d of the limits; soft: the small curvature of every flow and level, which keeps those without limits finite"

@@ -1,5 +1,5 @@
 # The solver through time (src/year.jl) on a Newton step at stored centres, capacities free: what is left of the equations and how far the answer still moves, pass by pass (energy norm), beside GMRES.
-# usage: julia sectors/scripts/year_test.jl FILE CENTRES.jls steps=1:64 every=8 tied=ties.txt [which=1,3,4] [out=30000] [passes=6] [soft=1e-11] [two=1e-9: two stages in the steps whose smallest pivot is below it] [case=free: as it is; held: every capacity a number, that of the centre; open: without the limits that sum flows over the whole time] [pack=F: writes the system and the centres for scripts/year_card.jl and ends]
+# usage: julia sectors/scripts/year_test.jl FILE CENTRES.jls steps=1:64 every=8 tied=ties.txt [which=1,3,4] [out=30000] [passes=6] [soft=1e-11] [two=Inf: two stages in the steps whose smallest pivot is below it] [case=free: as it is; held: every capacity a number, that of the centre; open: without the limits that sum flows over the whole time] [pack=F: writes the system and the centres for scripts/year_card.jl and ends]
 using SparseArrays, LinearAlgebra, Printf, Serialization
 for f in ("network", "centre", "year"); include(joinpath(@__DIR__, "..", "src", f * ".jl")); end; using .SectorNetwork, .Centres, .Years
 option(k, d) = (i = findfirst(startswith(k * "="), ARGS); i === nothing ? d : String(split(ARGS[i], "="; limit=2)[2]))
@@ -7,7 +7,7 @@ steps = (r = parse.(Int, split(option("steps", "1:24"), ":")); collect(r[1]:pars
 n, _ = ways_out(part_of(read_network(ARGS[1]; tied), steps), parse(Float64, option("out", "30000"))); c = deserialize(ARGS[2]).centres; case = option("case", "free"); changed(n; q...) = Network((get(q, s, getfield(n, s)) for s in fieldnames(Network))...)
 case == "held" && (global n = changed(n; caps=[merge(k, (; lo=x, hi=x)) for (k, x) in zip(n.caps, c[parse(Int, split(option("which", "1"), ",")[1])].K)])); case == "open" && (global n = changed(n; limits=filter(l -> isempty(l.unit), n.limits)))
 p = Centres.assemble(n); S = Years.Shape(n, p); nx = size(p.A, 2); nf = nx - length(n.caps); At, Gt = sparse(p.A'), sparse(p.G')
-Years.TWO[] = parse(Float64, option("two", "1e-9"))
+Years.TWO[] = parse(Float64, option("two", "Inf"))
 option("pack", "") == "" || (serialize(option("pack", ""), (; n=(; n.T, unit=1:length(n.unit), level=1:length(n.level), caps=1:length(n.caps), limits=1:length(n.limits), bus=1:length(n.bus), X=n.X, cyclic=collect(n.cyclic), keep=Matrix(n.keep)), p=(; p.A, p.G, p.h, p.b, p.c, p.fixed), centres=[(; r.beta, r.v, r.e, r.K) for r in c])); exit())
 println("limits over the whole time: ", join([l.name for l in n.limits], ", "))
 for i in parse.(Int, split(option("which", "1,3,4"), ",")); r = c[i]; x = vcat(vec(r.v), vec(r.e), r.K); w = 1e-3 / r.beta; s = max.(p.G * x .- p.h, 1e-12); d = w ./ s .^ 2; f = -0.9w .* (Gt * (1 ./ s)); b = vcat(f, zeros(size(p.A, 1)))

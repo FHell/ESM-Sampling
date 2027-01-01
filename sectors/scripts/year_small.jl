@@ -1,8 +1,8 @@
 # The solver through time (src/year.jl) against a dense solve of a small random system: flows and levels with limits that move with capacities, a tie, limits over the whole time, levels that return and one that does not. Error relative to the answer, parts switched on one after another.
-# usage: julia sectors/scripts/year_small.jl [spread=1: decades of the curvatures] [two=1: two stages in every step]
+# usage: julia sectors/scripts/year_small.jl [spread=1: decades of the curvatures] [two=0: without the second stage]
 using SparseArrays, LinearAlgebra, Random, Printf
 include(joinpath(@__DIR__, "..", "src", "year.jl")); using .Years
-"two=1" in ARGS && (Years.TWO[] = Inf)
+"two=0" in ARGS && (Years.TWO[] = 0)
 spread = (i = findfirst(startswith("spread="), ARGS); i === nothing ? 1.0 : parse(Float64, ARGS[i][8:end]))
 function small(rng; caps, levelcaps, limits, tie, cyclic)
     T, nu, nb, ns, nk = 4, 9, 3, 3, 3; nl = limits ? 2 : 0; nv = nu * T; nf = nv + ns * T; nx = nf + nk; V(u, t) = u + nu * (t - 1); L(s, t) = nv + s + ns * (t - 1); A = zeros((nb + ns) * T + tie, nx); keep = 0.8 .+ 0.2rand(rng, ns, T); cyc = [cyclic, cyclic, false]
