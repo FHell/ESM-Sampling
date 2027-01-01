@@ -60,7 +60,7 @@ end
 
 """
 read_network(file; known=true): see the head of this file.
-Limits over the whole time: the types of PyPSA that are linear in these variables (primary_energy, operational_limit, transmission_volume_expansion_limit, transmission_expansion_cost_limit); others are an error.
+Limits over the whole time: the types of PyPSA that are linear in these variables (primary_energy, operational_limit, transmission_volume_expansion_limit, transmission_expansion_cost_limit, and PyPSA-Eur's co2_atmosphere: the last levels of the stores on a bus whose carrier has emissions); others are an error.
 A free capacity that costs nothing and has no ceiling limits nothing, whatever its least size: its unit becomes a flow without that limit, and is listed. If it is a store that returns to its start and loses nothing, its floor limits nothing either (the level can be lifted as a whole) and is left out. A limit on capacities alone that allows no more than their floors leaves no room: these capacities are fixed and the limit is left out. tied: pairs (capacity, partner, factor) that are one capacity, K[a] = factor K[partner], which the file does not say (PyPSA-Eur ties discharger to charger and the two directions of a pipe in the solve); such a capacity is replaced by its partner everywhere.
 A connection of a link that the file names but whose flow is missing in the file's own solution, while the link runs, was not in the program that was solved: it is left out and listed.
 """
@@ -107,6 +107,7 @@ function read_network(name; known=true, tied=Tuple{String,String,Float64}[])
                 for (u, x) in enumerate(unit); x.part == :generator && f(x.carrier) != 0 && (U[u] = f(x.carrier) / (ty == "primary_energy" ? eff[x.at] : 1.0)); end; for (s, x) in enumerate(level); f(x.carrier) != 0 && !cyclic[s] && (La[s] = -f(x.carrier); bound -= f(x.carrier) * first_[s]); end
             elseif ty in ("transmission_volume_expansion_limit", "transmission_expansion_cost_limit")
                 for u in eachindex(unit); x = unit[u]; (x.part in (:line, :link) && x.carrier in only_) || continue; v = ty == "transmission_volume_expansion_limit" ? lens[x.part == :line ? "lines" : "links"][x.at] : of(F, x.part == :line ? "lines" : "links", "capital_cost", 0.0)[x.at]; cap[u] > 0 ? (Ca[cap[u]] = get(Ca, cap[u], 0.0) + v * size_[u]) : isfinite(lo[u][1]) && isfinite(hi[u][1]) || v == 0 || error("limit $n: $(x.name) has no capacity"); end
+            elseif ty == "co2_atmosphere"; em = of(F, "carriers", ca, 0.0); on = of(F, "buses", "carrier", ""); for (s, x) in enumerate(level); any(u -> unit[u].part == :store && unit[u].name == x.name, eachindex(unit)) && get(em, get(at, on[x.bus], 0), 0.0) != 0 && !cyclic[s] && (La[s] = 1.0; first_[s] == 0 || error("limit $n: $(x.name) does not start empty")); end      # PyPSA-Eur: what these stores hold at the end
             else; error("limit $n: type $ty"); end
             push!(limits, Limit(n, U, La, Ca, se == "<=", bound)); end; end
     limits = filter(limits) do l; (isempty(l.cap) || !isempty(l.unit) || !isempty(l.last)) && return true; g = l.less ? 1.0 : -1.0; least = sum(min(g * x * caps[k].lo, x == 0 ? 0.0 : g * x * caps[k].hi) for (k, x) in l.cap); least < g * l.bound - 1e-7abs(l.bound) && return true
