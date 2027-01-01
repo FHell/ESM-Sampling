@@ -2737,6 +2737,8 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 25 | the error bar of gas from the 80 drawn years is at most 0.7 of that from the 86 real ones | 60 % |
 | 26 | among the 56 event years at least three in which the 4 weeks before the deepest shortage are more than one sd short (of the seven real ones of theory/40 §40.7: one) | 60 % |
 
+**22 and 23 judged, 11:19** (86 moved years, 8 systems, none missing; `campaigns/H121/era5moved.txt`). 22 **right:** gas earns 0.62 ± 0.15 (five years hold 51 % of it). 23 **right, at the very edge:** 7.0 % of the years (6.98; counted over years and systems, as the 13 % before), 9.8 % before 2001 and none since. 24 to 26 wait for the drawn years.
+
 ### X83. Two prices for load not served, and the curve of security (theory/40 §40.6, §40.7)
 *1 January 2027, 09:20, before any of it was calculated. Calculations at fixed capacities, no chains; after the runs for H112 and H121.*
 
@@ -2771,6 +2773,12 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 35 | 1941 with 10 GW: second step used (more than 1 GWh) in at most 1 of 8 systems; with 5 GW in at least 5 | 65 % |
 | 36 | 1987 with 5 GW: in at most 2 of 8; with 10 GW in none | 70 % |
 | 37 | where it is no longer used, gas earns less than 12 times its capital cost in the year | 65 % |
+
+**List for the moved years, 11:19, by the filling:** 1941 (0.85 in the mean of the systems, 0.70 to 1.02; at least 0.86 in 3) and 1987 (0.81, 0.65 to 1.02; in 2), as a check 1985 (0.47). All others are below 0.54 in every system and are left out. 24 dispatches, $V_2=30\,000$.
+
+| | prediction | how sure |
+|---|---|---|
+| 38 | moved years: the second step is used in 2 to 5 systems in 1941, in 1 to 4 in 1987, in none in 1985 | 65 % |
 
 ### X84. Thirty price points: cost against regret (theory/41 §41.6 to §41.8)
 *1 January 2027, 10:43, before any of it was calculated. The user has agreed to the run (40 nodes, electricity, one preemptible card). Fixed weather, so it does not wait for H112.*
