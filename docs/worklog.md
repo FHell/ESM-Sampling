@@ -360,6 +360,7 @@ concrete next steps. Update it at the end of every work session.
   1 January, 12:34: research question for a long run on many GPUs proposed to the user (theory/42): what is fixed, and where, when one European system has to get through once-in-a-century weather, on the full grid. 22 to 29 weighted years stand for 86 (`theory/scripts/check_few_years.jl`). Nothing started.
   1 January, 12:57: five questions for the full system listed for the user (theory/42 §42.8), nothing started.
   1 January, 13:01: the user's variant "all sectors, high resolution, fixed weather" added to theory/42 §42.8 (sizes, closest work, what is missing), nothing started.
+  1 January, 13:13: **new goal by the user: the study of places and alternatives (all sectors, fine grid, fixed weather); the proof a goal of its own.** Plan and split of the work: theory/43; factor of one step counted with all sectors (12 times the entries of the electricity model, `check_sector_fill.jl`).
 - To do: joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder
