@@ -126,3 +126,16 @@
 | van der Weijde, Hobbs 2011, [EPRG 1102](https://jbs.cam.ac.uk/wp-content/uploads/2023/12/eprg-wp1102.pdf) | values of information, of a stochastic plan, of waiting; British grid | S |
 | Patankar et al. 2022, [PDF](https://ardequeiroz.github.io/files/paper42.pdf) | robust planning with a budget of uncertainty, USA | S |
 | Möbius et al. 2021, [2110.04088](https://arxiv.org/abs/2110.04088) | risk aversion (CVaR) and flexible plants in Europe | A |
+
+## Many weather years, near-optimal systems, resolution (1 January 2027, for theory/42)
+| paper | gives | read |
+|---|---|---|
+| Gøtske et al. 2024, [2404.12178](https://arxiv.org/abs/2404.12178) | 62 weather years one at a time, 37 nodes, all sectors, each layout run in the other years | S |
+| Grochowicz, Bloomfield, Victoria 2025, [2508.05163](https://arxiv.org/abs/2508.05163) | 80 years one at a time, 90 nodes hourly; backup and stress tests | S |
+| Göke, Schmidt, Kendziorski 2024, [2208.07078](https://arxiv.org/abs/2208.07078) | several climatic years jointly by stabilised Benders | S |
+| Schmidt 2025, [2505.12538](https://arxiv.org/abs/2505.12538) | 35 years jointly, single nodes, limited foresight | S |
+| Kebrich et al. 2026, [2504.06750](https://arxiv.org/abs/2504.06750) | repairing one-year systems against 40 years, Germany | S |
+| Bernecker et al. 2026, [2507.11361](https://arxiv.org/abs/2507.11361) | adaptive robust optimisation, regional Dunkelflaute, 50 nodes | S |
+| Dubois, Ernst, [PDF](https://orbi.uliege.be/bitstream/2268/305800/1/isgt_impact_of_time_space_resolution_on_necessary_conditions_accepted.pdf) | least capacities for near-optimality at 100 to 400 nodes | S |
+| Frysztacki et al. 2021, [2101.10859](https://arxiv.org/abs/2101.10859) | 37 to 1 024 nodes, one year | A |
+| G-ORACLE 2026, [2610.32759](https://arxiv.org/abs/2610.32759); cutting planes for MGA 2025, [2510.26029](https://arxiv.org/abs/2510.26029) | faster exploration of near-optimal sets, one year | S |
