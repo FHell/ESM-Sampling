@@ -243,7 +243,15 @@ $$A_t=Z_K^\top Z_K,\qquad Q=C_NH_N^{-1}C_N^\top-Z_C^\top Z_C,\qquad B=C\Phi-C_LG
 | 120 | 7 to 10 / 16 to 24 | 37 / 75 |
 
   Means; the worst single steps take three to four times as many. Renewed every fifth step the number hardly grows with the size, kept for a decade it does. Smaller cooling steps need more Newton steps and gain nothing.
-- *What it saves* (20 passes, each reads the triangles of $X$ twice from main memory at 50 GB/s, a factorisation of the levels every step; *estimate*): at 90 regions 1.7 times, at 200 2.5 times, at 250 2.7 times. A study of 64 draws on one node then takes some 14 hours at 90 regions, 4.5 days at 200, 8 days at 250, 2.5 weeks at 340. Not counted: the flows of each step, solved in every pass with the sparse factors, all steps at once. To be built only when the plain form stands. *(R25, open:)* the iteration needs products with the new $C'$. Without the capacities' part of the new factorisation these are "own curvature less answer", the difference (e) warns of. The toy has no store that is always full and multiplies by $C'$ itself. To be tried there first; if it fails, the saving is not there.
+- *What it saves* (20 passes, each reads the triangles of $X$ twice from main memory at 50 GB/s, a factorisation of the levels every step; *estimate*): at 90 regions 1.7 times, at 200 2.5 times, at 250 2.7 times. A study of 64 draws on one node then takes some 14 hours at 90 regions, 4.5 days at 200, 8 days at 250, 2.5 weeks at 340. Not counted: the flows of each step, solved in every pass with the sparse factors, all steps at once. To be built only when the plain form stands.
+- *Does it survive round-off?* (Question of review 25: the iteration needs products with the new $C'$, which without its factorisation is the subtracting form of (e).) Tried 19:44 on the toy of (e) with stores always full and free to grow (`scripts/check_kept_flat.py`, 3 s; the iteration runs on the whole system, levels, prices and capacities together):
+
+| weights change by | 4 decades, flat $10^{-4}$ | 8, $10^{-4}$ | 6, $10^{-8}$ | 8, $10^{-8}$ |
+|---|---|---|---|---|
+| a factor up to 2: passes until as good as with the new factor | 10 to 20 | 5 to 10 | 5 | 5 |
+| and 5 % of them by 100 | 20 to 40 | 20 to 40 | 20 to 40 | diverges |
+
+  So it holds near a centre, where the weights hardly change any more, and is not safe in the big steps after each cooling. *Use:* old factor for the last Newton steps of each temperature only, perhaps half of them. The saving is then below 2, not 2.5 to 2.7, and the study times two lines above are too short by as much.
 
 **(h) When a draw is finished** (1 January, 19:26; not refereed). Two solvers ended at the coldest centre of 24 steps with costs equal to $4\cdot10^{-10}$ and one capacity 1.2 % apart: a gas store of 94 GWh, by 1.1 GWh, which costs next to nothing and has no ceiling; its spread at that centre is some 12 GWh (*estimate*), so a decrement of 0.1 explains it, and the stopping rule allowed that. The cost says little about capacities that hardly cost anything.
 **Lemma 180.** *Let $\delta<1$ be the Newton decrement at a point (logarithms with weight 1, the cost with weight $\beta$) and $C$ the capacities' matrix there in the same units. Then every capacity is known to*
