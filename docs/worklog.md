@@ -362,6 +362,7 @@ concrete next steps. Update it at the end of every work session.
   1 January, 13:01: the user's variant "all sectors, high resolution, fixed weather" added to theory/42 §42.8 (sizes, closest work, what is missing), nothing started.
   1 January, 13:13: **new goal by the user: the study of places and alternatives (all sectors, fine grid, fixed weather); the proof a goal of its own.** Plan and split of the work: theory/43; factor of one step counted with all sectors (12 times the entries of the electricity model, `check_sector_fill.jl`).
   1 January, 13:19: **today's law pins the sum of a kind by counting alone** (relative spread at most 1/sqrt(places), Lemma 166), so the 0.5 to 2 % on the full grid say nothing about the system; corrected in 42. For the study of places hidden local costs drive the systems (43 §43.4); first test X85, predictions 44 to 48.
+  1 January, 13:22: **the proof in one place (theory/44).** The study of places needs no mixing: independent draws, each with a certificate (Theorem 168). The rounds as one theorem up to the crowding number (Theorem 169). Both not refereed yet.
 - To do: joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder

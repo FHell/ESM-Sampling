@@ -64,7 +64,7 @@ The example network `data/raw/carbon_management.nc` is the first rung: 91 nodes,
 - Rule for the reader, without names: a free capacity with zero cost and no ceiling is an unlimited flow unless it is tied to another; every such case is listed. *To settle in S0:* whether the file's optimum shows the pumps of the tanks as tied or as unlimited.
 
 ## 43.4 The law of places
-*1 January 2027, 13:30. Not refereed. Test: `scripts/check_law_of_places.jl` (4 s).*
+*1 January 2027, 13:20. Not refereed. Test: `scripts/check_law_of_places.jl` (4 s).*
 
 **In short.** Today's law cannot carry this study: on a fine map it pins the totals by counting alone. What varies between near-optimal systems has to be put in openly, as what we do not know about a place: a hidden cost (land, permits, acceptance, finance). The systems then follow, each near-optimal for somebody. Responses, substitutes and the price of a refusal come out of the same runs.
 
@@ -94,4 +94,4 @@ $\xi_i$: a further yearly cost per MW of capacity $i$, a random field over the m
 - The sampler stays as it is, with other capital costs (built for X84). Slack $W$ small, 1 % of the cost or less, so that the differences come from $\xi$ and not from the generosity of the law; hydrogen shows that this matters.
 - Draws of $\xi$ independent, each started at the mean system moved along $H$; the chain only has to arrive. Or $\xi$ moving slowly (41, Prop. 156 (b), with its known bias). First the independent ones.
 - *How many?* A share is known to $\sqrt{p(1-p)/n}$: 5 points at 100 draws. $H$ comes from the fluctuations at every draw, not from a regression over draws, so the number of places does not matter for it.
-- *Is the chain needed, or only its centre?* For the systems themselves the centre with free capacities (28) may do. The rounds are needed for the right prices of the scarce hours, and the fluctuations give $H$. To be settled by X85.
+- *Is the chain needed, or only its centre?* For the systems themselves the centre with free capacities (28) may do. The rounds are needed for the right prices of the scarce hours, and the fluctuations give $H$. To be settled by X85. **If the centre will do, the whole method is proved,** with a certificate per system: [44](44_proof.md), Theorem 168. The solves then use one temperature for everything and a proved gap of about 20 M EUR.

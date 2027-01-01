@@ -2851,7 +2851,7 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 34 | point 30, held out: sums of the kinds from a quadratic fit in the logarithms of the other 29 within 5 % (wind, solar, gas), 10 % (batteries, hydrogen) | 60 % |
 
 ### X85. Hidden costs drive, systems follow (theory/43 §43.4)
-*Proposed 1 January 2027, 13:35; predictions written before any run.* Electricity, 40 nodes hourly, the fixed year, so nothing waits for H112. After X84, same code (other capital costs).
+*Proposed 1 January 2027, 13:20; predictions written before any run.* Electricity, 40 nodes hourly, the fixed year, so nothing waits for H112. After X84, same code (other capital costs).
 
 **Run.** 64 draws of a field over the map: every capacity $i$ of technology $a$ costs $K_i(1+\sigma z_a(x_i))$, $\sigma=0.1$, $z_a$ Gaussian with variance 1 and correlation $e^{-d^2/2\ell^2}$, $\ell=100$ km, independent between technologies, $d$ the distance of the nodes. Slack a fifth of today's ($\beta_k$ five times as large, 1.1 bn). Start of each draw: mean of H118 moved by $-\beta_k\mathrm{Cov}\,\xi$ (theory supplies the file). Length: until the kinds stand still by X84's rule, guess 300 steps, 10 min; all together half a day on one card. First one run at $\xi=0$ with the smaller slack: reference, and the test whether the chain works there.
 
