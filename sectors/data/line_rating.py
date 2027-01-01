@@ -40,11 +40,14 @@ for v in sun:
     full[v] = (a.dims, np.moveaxis(x, 0, axis))
     gap = np.isnan(a.values).any(axis=tuple(k for k in range(a.ndim) if k != axis))
     print(f"{v}: missing somewhere at latitudes {a.y.values[gap].min() if gap.any() else '-'} to {a.y.values[gap].max() if gap.any() else '-'}", flush=True)
-place = SolarPosition(held.data[["temperature"]], time_shift="0h")
+d = held.data[["temperature"]]
+print("latitude and longitude of the file missing in", int(np.isnan(d.lat.values).sum()), "and", int(np.isnan(d.lon.values).sum()), "places; where not, off the grid's by at most", float(np.nanmax(np.abs(d.lat - d.y))), float(np.nanmax(np.abs(d.lon - d.x))), flush=True)
+place = SolarPosition(d.assign_coords(lat=d.y, lon=d.x), time_shift="0h")      # the grid's own: the file's are missing in the north too
 for v in ("solar_altitude", "solar_azimuth"):
     a = held.data[v]
     b = place[v[6:]].transpose(*a.dims).values
     off = np.abs(np.angle(np.exp(1j * (b - a.values))))
+    assert not np.isnan(b).any(), f"{v}: the formula leaves gaps"
     low = np.nanquantile(off, 0.999)
     assert low < 1e-3, f"{v} by the formula is off by {low}"
     full[v] = (a.dims, np.where(np.isnan(a.values), b, a.values))
@@ -65,9 +68,6 @@ print(f"kept as the rule has them although a cell was filled: {other.mean():.3%}
 rating = plain.where(~empty, rating)
 assert np.array_equal(plain.values[~empty], rating.values[~empty]), "values the rule has were changed"
 left = np.isnan(rating.values)
-if left.any():
-    k = int(np.where(left.any(axis=1))[0][0])
-    print('still empty, for example', rating.name.values[k] if 'name' in rating.coords else k, {v: float(np.isnan(full[v].values).mean()) for v in full.data_vars}, {v: int(np.isnan(full[v].sel(y=slice(65.1, 72)).values).sum()) for v in full.data_vars}, flush=True)
 assert not left.any(), f"ratings still missing: {int(left.any(axis=1).sum())} lines, {left.mean():.3%}"
 print(f"{int(empty.any(axis=1).sum())} lines had gaps, {empty.mean():.2%} of all values, filled; their mean rating {rating.values[empty].mean():.0f} MW, smallest {rating.values[empty].min():.0f}", flush=True)
 rating.to_netcdf(out)
