@@ -2778,6 +2778,8 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 
 **Stop or ask** if a chain does not settle (means of the two halves of the 700 steps differ by more than 3 spreads of a sum) or the watch reports refused steps in more than 2 % of them.
 
+*First try of point 19, 11:01:* the 100 steps of changing prices went through, the run after them stopped at step 1606, 13 of 20 rounds over the cap of 400 iterations. Hydrogen grew from 2.8 to 18.5 GW on the way, gas fell from 69 to 51. Median iterations of a round: 40 up to 4.3 GW of hydrogen, 91 at 6.4, 166 at 8.6, then 185 to 262 from 10 to 18 GW without further rise (H118: 59). Being tried: a cap of 2 000, answers as two numbers, blocks for scarce hours; none changes the law. Cause not known.
+
 **Predictions.**
 
 | | prediction | how sure |
