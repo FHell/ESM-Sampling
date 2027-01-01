@@ -34,7 +34,12 @@ function gaps(n, v, e, K, lam, mu; cut=false)
     end
     row(s, i) = [s[i, t] for t in 1:T]; lines = [u for u in 1:nu if n.unit[u].part == :line]
     theta = zeros(length(n.level), T)
-    for s in eachindex(n.level); s in isunit && continue; u = only(n.C[s, :].nzind); theta[s, :] = red[u, :] ./ (-n.C[s, u] .* n.wl) .* -1; red[u, :] .= 0       # the flow of a store has no bound: its level is worth what its bus pays
+    for s in eachindex(n.level); s in isunit && continue; u = only(n.C[s, :].nzind)
+        if n.unit[u].part == :generator      # a year's energy of a generator: the best plan uses it in the steps where it earns most
+            (n.cap[u] == 0 && last_[s] == 0 && n.C[s, u] == -1) || error("$(n.level[s].name): not a fixed generator with a year's energy"); left = n.first[s]; low = [n.lo[u, t] * n.size[u] for t in 1:T]; left -= sum(n.wl .* low); least = sum(red[u, :] .* low)
+            for t in sortperm(red[u, :] ./ n.wl); (red[u, t] >= 0 || left <= 0) && break; x = min(left / n.wl[t], n.hi[u, t] * n.size[u] - low[t]); least += red[u, t] * x; left -= n.wl[t] * x; end
+            note!(:level, n.level[s].carrier, sum(red[u, :] .* v[u, :]) - least); red[u, :] .= 0; continue; end
+        theta[s, :] = red[u, :] ./ (-n.C[s, u] .* n.wl) .* -1; red[u, :] .= 0       # the flow of a store has no bound: its level is worth what its bus pays
         r = [theta[s, t] - (t < T ? n.keep[s, t+1] * theta[s, t+1] : n.cyclic[s] ? n.keep[s, 1] * theta[s, 1] : 0.0) for t in 1:T]; r[T] += last_[s]; cut && (r[T] = 0.0); settle!(:level, n.level[s].carrier, r, e[s, :], row(n.levello, s), row(n.levelhi, s), n.levelsize[s], n.levelcap[s]); end
     for u in 1:nu; n.unit[u].part in (:generator, :link, :short, :dump) && settle!(n.unit[u].part, n.unit[u].carrier, red[u, :], v[u, :], row(n.lo, u), row(n.hi, u), n.size[u], n.cap[u]); end
     "storage units one by one and all lines together: the best plan at the prices, solved as small programs"
