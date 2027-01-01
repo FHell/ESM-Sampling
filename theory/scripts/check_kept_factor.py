@@ -1,6 +1,6 @@
 # theory/43 §43.5 (g), Lemma 179: the capacities' matrix C kept over several Newton steps. Small linear program (R regions, T steps, wind, gas, charge, discharge, level, lines; capacities free),
 # logarithmic centres from 1 % to 0.01 % of the cost. Conjugate gradients on C x = b with an older C as preconditioner: iterations to 1e-2 and 1e-6, and the spread of the weights' change that bounds them.
-#     python3 -I theory/scripts/check_kept_factor.py R T   (8 12: 5 s; 24 12: a minute)
+#     python3 -I theory/scripts/check_kept_factor.py R T   (8 12: 5 s; 24 12: a minute);   R T response: the change of all capacities with a cost, from C^-1
 import os; [os.environ.setdefault(k, "3") for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")]
 import sys
 import numpy as np
@@ -49,6 +49,13 @@ for _ in range(12):
     mu = max(goal, mu / 5); x = centre(x, mu)
 print(f"{n} variables, {len(g)} limits, {nK} capacities, centre at {mu * len(g) / (c @ x):.4f} of the cost")
 mu1 = mu
+if "response" in sys.argv[1:]:                     # dK/dxi = -C^-1 at a centre, against solving again with one capital cost raised by a share of itself
+    for share in (1e-2, 1e-3, 1e-4):
+        mu = share * (c @ x) / len(g); y = centre(x, mu); C, _ = capmat(mu / (g - G @ y) ** 2); Ci = np.linalg.inv(C); i = iK(0, 1); c0 = c[i]; out = []
+        for up in (1e-5, 1e-3, 1e-2, 0.05):
+            c[i] = c0 * (1 + up); z = centre(y, mu); c[i] = c0; d = (z - y)[ny:]; p = -Ci[:, i - ny] * c0 * up; out.append(f"{100 * up:g} %: {np.linalg.norm(d - p) / np.linalg.norm(d):.3f}")
+        d = -Ci[:, i - ny]; print(f"centre at {share:g} of the cost, wind of region 1 dearer, error of the predicted change | " + ", ".join(out) + f" | its own fall {-d[1]:.2f} per unit of cost, wind elsewhere {d[:R].sum() - d[1]:+.2f}, gas {d[R:2 * R].sum():+.2f}, all lines {d[4 * R:].sum():+.2f}")
+    sys.exit()
 for factor in (10, 3):
     y = x.copy(); mu = mu1; C, _ = capmat(mu / (g - G @ y) ** 2); L0 = np.linalg.cholesky(C); h0 = mu / (g - G @ y) ** 2; tot = {"decade": [], "every 5th": [], "last": []}; bnd = []; fresh = 0; L5 = Ll = L0; k = 0; steps = 0
     while mu > mu1 / 100 * 1.001:

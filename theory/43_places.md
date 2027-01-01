@@ -95,6 +95,7 @@ $\xi_i$: a further yearly cost per MW of capacity $i$, a random field over the m
 ### (d) How to run it
 - The sampler stays as it is, with other capital costs (built for X84). Slack $W$ small, 1 % of the cost or less, so that the differences come from $\xi$ and not from the generosity of the law; hydrogen shows that this matters.
 - Draws of $\xi$ independent, each started at the mean system moved along $H$; the chain only has to arrive. Or $\xi$ moving slowly (41, Prop. 156 (b), with its known bias). First the independent ones.
+- *(Added 1 January, evening:)* $H$ of a single draw reaches only as far as the temperature (43.5, "What the last matrix says about replacing"). Only its mean over the draws speaks about surcharges of 10 or 20 %; single refusals are solved anew.
 - *How many?* A share is known to $\sqrt{p(1-p)/n}$: 5 points at 100 draws. $H$ comes from the fluctuations at every draw, not from a regression over draws, so the number of places does not matter for it.
 - *Is the chain needed, or only its centre?* For the systems themselves the centre with free capacities (28) may do. The rounds are needed for the right prices of the scarce hours, and the fluctuations give $H$. To be settled by X85. **If the centre will do, the whole method is proved,** with a certificate per system: [44](44_proof.md), Theorem 168. The solves then use one temperature for everything and a proved gap of about 20 M EUR.
 
@@ -194,7 +195,16 @@ $$A_t=Z_K^\top Z_K,\qquad Q=C_NH_N^{-1}C_N^\top-Z_C^\top Z_C,\qquad B=C\Phi-C_LG
 
 *The whole solver on the 8-step cut, all capacities and yearly limits free* (implementing session, about 18:45; `sectors/src/year.jl`; size of the correction over the size of the step, passes 1 to 5; no outside reference): at 0.01 % $1,\ 2\cdot10^{-4},\ 3\cdot10^{-9},\ 6\cdot10^{-12}$; at 0.001 % $1,\ 10^{-2},\ 3\cdot10^{-6},\ 2\cdot10^{-8},\ 2\cdot10^{-10}$. Smallest pivot of the capacities' matrix $5\cdot10^{-10}$ and $4\cdot10^{-10}$: it does not fall with the temperature.
 
-**What the last matrix gives for nothing.** At a centre $\partial\kappa/\partial\xi=-C^{-1}$: the gradient of the centre's objective in $\kappa$, everything else at its best, is $K+\xi$ plus the limits' forces, and its derivative is $C$. So every drawn system brings the whole response $H$ of 43.4 (c) with it: who steps in for whom, and $\frac12\kappa_S^\top H_{SS}^{-1}\kappa_S$ for a refusal. No fluctuations and no rounds are needed for that. *Like every $H$ it belongs to a temperature.*
+**What the last matrix says about replacing** (18:50; not refereed). At a centre $\partial\kappa/\partial\xi=-C^{-1}$: the gradient of the centre's objective in $\kappa$, everything else at its best, is $K+\xi$ plus the limits' forces, and its derivative is $C$. Every drawn system brings this matrix with it. *But it reaches only as far as the temperature.* Toy (`scripts/check_kept_factor.py 8 12 response`; 8 regions, 12 steps; one wind park dearer, the whole change of capacities predicted by $C^{-1}$ against solving again), error of the prediction:
+
+| centre at | 0.1 % dearer | 1 % | 5 % |
+|---|---|---|---|
+| 1 % of the cost | 1 % | 8 % | 62 % |
+| 0.1 % | 5 % | 58 % | 87 % |
+| 0.01 % | 8 % | 88 % | 97 % |
+
+- So the matrix of one cold system does *not* answer what a surcharge of 10 % or a refusal does; that takes a second solve (Prop. 167 (3)). The cold system sits near a corner and jumps.
+- *What it is good for:* over the draws, $\mathbb E[C^{-1}]=-\partial\,\mathbb E[\kappa(\xi)]/\partial\bar\xi$: how the *average* system moves when the average surcharge at a place rises. Exact at any temperature; the colder, the more it rests on few draws near a jump. To be taken from the centre at 1 %, which every draw passes on its way down.
 
 **What it costs, in double, everything kept.** Counted in the file: 6 974 free capacities and 2 200 balances at 90 regions; the last levels count as capacities. Speed from the implementing session's timing on a card, $2\cdot10^{13}$ operations a second (3.5 ms for one factorisation, one triangular solve and one product at 2 738). $D$ is 2 % full (counted on the real cut; its columns are the paths a flow closes), its products are left out here. *Estimate:*
 
