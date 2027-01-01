@@ -133,18 +133,20 @@ All three come from the same weighted draws (§40.3) with $g_\lambda$ as score. 
 
 | | shortage | deepest | load | wind | missing in the week | 4 weeks before | 13 weeks before |
 |---|---|---|---|---|---|---|---|
-| 1941 | 5 to 7 Jan, 52 h | 19 % | +25 | −31 | +53 | −13 | −5 |
-| 1987 | 19 to 22 Jan, 91 h | 14 % | +23 | −57 | +78 | −2 | +10 |
-| 1963 | mid Dec, 65 h | 13 % | +21 | −45 | +63 | +8 | −3 |
-| 1985 | 7 to 11 Jan, 104 h | 11 % | +32 | −43 | +71 | +3 | +6 |
-| 1966 | 16 to 18 Jan, 61 h | 9 % | +25 | −34 | +55 | +1 | +9 |
-| 1997 | 5 to 10 Jan, 129 h | 7 % | +15 | −63 | +77 | −3 | +3 |
-| 1968 | 11 to 12 Dec, 43 h | 6 % | +14 | −34 | +44 | **+32** | **+14** |
-| *sd over the years* | | | | | 31 to 38 | 20 to 24 | 8 to 11 |
+| 1941 | 5 to 7 Jan, 52 h | 19 % | +25 | −28 | +50 | −12 | −5 |
+| 1987 | 19 to 22 Jan, 91 h | 14 % | +23 | −49 | +70 | 0 | +10 |
+| 1963 | mid Dec, 65 h | 13 % | +21 | −38 | +57 | +5 | −3 |
+| 1985 | 7 to 11 Jan, 104 h | 11 % | +32 | −37 | +65 | +4 | +6 |
+| 1966 | 16 to 18 Jan, 61 h | 9 % | +25 | −30 | +51 | +1 | +9 |
+| 1997 | 5 to 10 Jan, 129 h | 7 % | +15 | −53 | +67 | −2 | +3 |
+| 1968 | 11 to 12 Dec, 43 h | 6 % | +14 | −30 | +40 | **+29** | **+14** |
+| *sd over the years* | | | | | 28 to 35 | 18 to 22 | 7 to 10 |
+
+*(Corrected 10:00: in the first version the calibration of wind and sun was applied twice, which made the wind's part 10 to 20 % too large. The reading below is the same.)*
 
 - **The deep shortages are cold and calm spells of two to five days in December and January.** 1941 has the smallest lack of wind and the deepest hour.
 - **The weeks before are ordinary in six of seven.** The stores are fuller than usual when the spell begins (batteries the fullest or second fullest of all years in all seven, hydrogen among the six fullest in six) and empty at its end: with perfect foresight the system prepares. So today a deep hour is an event of days, not one across scales.
-- 1968 is the exception: a calm autumn (4 weeks before sixth of 86, 13 weeks third), stores not full, a mild spell on top.
+- 1968 is the exception: a calm autumn (4 weeks before fifth of 86, 13 weeks third), stores not full, a mild spell on top.
 - It may change with the level and with the criterion: with a limit per day, with storage in place of gas, or with limited foresight, the weeks before count more. To be seen, not assumed.
 
 ## 40.8 With two prices the depth is repaired and the duration is left
@@ -177,3 +179,19 @@ Longest today: 1987 103 h, 1985 85, 1941 77, 1997 74, 1969 61. *An example of a 
 **What each price then does.** $V_1$ decides how much energy is missing, hence backup, duration and frequency, by $H=K/(V-c)$ and Lemma 152; the step at 5 % and $V_2$ only give the shortage an even shape and share it fairly between nodes. **The requirement is to be turned into $V_1$, not $V_2$,** against what §40.6 proposed; $V_2$ needs only be large enough. The second step binds only when the *power* is missing and not the energy, as perhaps in 1941: 77 hours at 5 % within 52 hours, pumped storage two thirds as full at the end as at the start.
 
 *Limits:* as §40.6; the table treats $G$ as a cut of every hour's shortage, while backup that runs before and after would fill stores, so $G$ is rather too large; the incomes hardly change (gas at most 4 % lower in one cell).
+
+**First estimate with weighted years, 10:00.** The 60 years of the second weather model (30 plain, 30 with an event, exact weights scaled to the mean 1; climate of 2001 to 2022, each with its own irregularity of demand; 8 systems; one price; `check_spread_shortage.jl weighted`):
+
+| $G$ | hours short a year | price that pays for it | hours at 5 %, once in 10, 20, 50, 100 years | years with more than 24 such hours |
+|---|---|---|---|---|
+| 0 | 7.7 | 5 800 | 1, 29, 68, 85 | 5.9 ± 2.1 % |
+| 5 | 2.8 | 16 000 | 0, 11, 40, 52 | 2.9 ± 1.4 |
+| 10 | 1.5 | 29 000 | 0, 2, 22, 33 | 1.8 ± 0.9 |
+| 15 | 0.8 | 53 000 | 0, 0, 12, **21** | 0.7 ± 0.3 |
+| 20 | 0.5 | 94 000 | 0, 0, 5, 12 | 0.2 ± 0.2 |
+
+- More than 5 % in some hour in 5.4 ± 1.9 % of the years (plain years alone 7.5 ± 4.6), more than 10 % in 2.5 ± 1.2 %. *Events more than halve the error, and they show what 30 plain years do not contain at all.*
+- **"At most a day of 5 % cuts once in 100 years": some 14 GW, price near 50 000 EUR/MWh, 0.6 bn a year**; the 86 unmoved years said 20 GW and 40 000. The two climates differ in the GW, hardly in the price.
+- At $G=0$ the price is 5 800 and not 3 000: these systems belong to 2013, which pays gas more than this climate does.
+- *What the rare years are* (one system): 9 days in December with 19 GW more demand and 49 GW less wind, 250 hours at 5 %, about once in 550 years; 7 days in January, 120 hours, once in 500; 3 to 4 days in December or January, 70 to 75 hours, once in 90 to 200. The four weeks before were ordinary or windier than usual in all six looked at, the stores full at the start and empty at the end. As in the real years: days, not seasons. The second model could hardly say otherwise, its events are single weeks; the third can.
+- *Limits:* each of these frequencies rests on a handful of years; weather model with the faults of 38 §38.14.

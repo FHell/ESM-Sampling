@@ -540,3 +540,12 @@ Spread of a year's mean 4.3 | 4.4 GW (second version 0.73 of the real one). Dear
 **What events buy:** error of a payment that begins where one year in 50 does, from 60 years: plain 100 to 145 %, half with events 37 to 58 %, seven in ten with events 35 to 61 %, about alike for weeks and years.
 
 *Still missing:* inflow as weather; the loop that takes new patterns from drawn years; a measure of the distance to real weather. *Its support is wider than the record by combination, not by more extreme single hours* (those stay within the real ones by construction).
+
+## 38.17 Learning from finished years where to draw
+*1 January 2027, 10:00. After the dispatch of all 60 years of the second version. Not refereed.*
+
+**Scale the weights.** Their mean over a list is 1 only on average (here 0.98), and left as they are their scatter enters every result: onshore wind, 0.99 in every plain year, came out as 0.97 ± 0.08. Divided by their mean: 0.99 ± 0.01. The same holds for a list of years in the sampler, where the sum of the weights is the strength of the whole weather term: **weights of a list are to be scaled to the mean 1.**
+
+**Lemma 155.** *Let years be drawn from $\rho\,q_\alpha$, $q_\alpha=\sum_k\alpha_kF_k$, $F_0=1$, $\mathbb E_\rho F_k=1$. The variance of the weighted mean of $x$ is to leading order $\frac1nV(\alpha)$, $V(\alpha)=\mathbb E_\rho[(x-m)^2/q_\alpha]$, convex in the shares $\alpha$. From years drawn with any other shares $\alpha'$ and weights $W=1/q_{\alpha'}$, $\frac1n\sum_yW_y(x_y-m)^2/q_\alpha(\omega_y)$ is an unbiased estimate of it for every $\alpha$ at once.* *Proof.* $1/t$ is convex and $q_\alpha$ linear; change of measure. $\square$ So shares and strengths are learned from what the energy model returned, without a new dispatch, and the results stay exact whatever was learned.
+
+**Result** (`scripts/learn_events.jl`; $x$: income of gas). Error of the mean from 60 years: plain 0.20; half with events of strength 1, 1.5, 2, 2.5, 3: 0.19, 0.17, 0.16, 0.15, 0.15; the best shares 0.14. **A flat optimum: strength and share hardly matter, the score does.** 1.8 times fewer years than plain ones, not the 9 times that a payment following the score would give (§38.14). One year, 5047, carries 55 % of the error: gas 10 times its cost at weight 0.7, *not foreseen by any of the six patterns.* That is the case for step 3 of §38.15: its prices are a new pattern. The third version (§38.16) has patterns of eight other years and whole years; whether it foresees better is prediction 25.
