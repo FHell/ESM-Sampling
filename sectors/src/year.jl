@@ -1,0 +1,89 @@
+# The linear system of a Newton step of the centre, [H A'; A 0] (x, y) = (r1, r2) with H = G' D G, solved step by step in time with everything free (theory/43 §43.5). Every matrix is built by adding positive ones.
+#   Flow with curvatures d_i around phi_i K (a limit that moves with its capacity K; an equality with a large d): together h (v - phi K)^2 / 2, and own curvature sum_{i<j} d_i d_j (phi_i - phi_j)^2 / h of K. With v = u + phi K the flow u knows no K.
+#   Step: the loosest flows L carry the balances (a basis by size of 1/h), N the rest. S = A_L^-1 A_N, D = H_L^1/2 S H_N^-1/2, T = I + D D'. Answer of the inflows to the levels' prices g and to K: -Q g + B K.
+#   Levels: W = k X k + Q, E = H^-1 + W, X = (H + W^-1)^-1 = L (I + L' H L)^-1 L' with W = L L' (two inverses instead smear the round-off of loose levels into the sums of the limits); forecast P = k M + B of the levels per unit of K, M = P + X H (F - P), F the levels' phi; K collects (F - P)' E^-1 (F - P).
+#   The last level z joins K as a state that never changes (it is also the first); at the last step "level = z" has H^-1 = 0.
+#   A limit over the whole time: on last levels and capacities alone it adds to their matrix. One that sums flows stays out and comes back by one solve and a small matrix (`Limited`); as one more level it spoils cold centres, since the round-off of its sum meets a stiff limit.
+# Right side of (K, z): on the way forth, with J = (F - P)' E^-1 kept per step (for long times it has to be formed anew).
+module Years
+using SparseArrays, LinearAlgebra
+import Base: \
+export Year, Limited
+
+const UM = SparseArrays.UMFPACK
+"Cholesky factor of a positive matrix scaled by its diagonal; nothing is added to it"
+struct Scaled{V,C}; d::V; c::C; least::Float64; end
+function Scaled(M); d = sqrt.(diag(M)); c = cholesky!(Symmetric(M ./ d ./ d', :L)); return Scaled(d, c, Float64(minimum(abs2, diag(c.factors)))); end
+\(F::Scaled, B::AbstractVecOrMat) = (F.c \ (B ./ F.d)) ./ F.d
+inverse(F::Scaled) = (M = inv(F.c) ./ F.d ./ F.d'; (M .+ M') ./ 2)
+half(F::Scaled, B) = F.c.L \ (B ./ F.d)      # its square is B' M^-1 B
+
+"the step's flows freed of its balances"
+struct Basis; L::Vector{Int}; N::Vector{Int}; F::Any; hl::Vector{Float64}; rn::Vector{Float64}; S::SparseMatrixCSC{Float64,Int}; D::Matrix{Float64}; T::Any; end      # hl = H_L^1/2, rn = H_N^-1/2
+function Basis(h, A)
+    m = size(A, 1); c = UM.get_umfpack_control(Float64, Int); c[UM.JL_UMFPACK_SCALE] = 0; c[UM.JL_UMFPACK_PIVOT_TOLERANCE] = 1; c[UM.JL_UMFPACK_SINGLETONS] = 0; c[6] = 1      # pivots by size only
+    L = lu(sparse((A * Diagonal(1 ./ sqrt.(h)))'); control=c).p[1:m]; rest = trues(length(h)); rest[L] .= false; N = findall(rest); F = lu(A[:, L]); S = F \ Matrix(A[:, N]); S[abs.(S).<1e-13] .= 0; rn = 1 ./ sqrt.(h[N]); hl = sqrt.(h[L]); D = hl .* S .* rn'; M = D * D'; for i in 1:m; M[i, i] += 1; end
+    return Basis(L, N, F, hl, rn, sparse(S), D, cholesky!(Symmetric(M, :L)))
+end
+"flows u and prices l of the balances: h u + A' l = f, A u = a"
+function flows(b::Basis, f, a); u = zeros(length(f)); p = b.F \ a; y = b.rn .* (f[b.N] .- b.S' * (f[b.L] .- b.hl .^ 2 .* p)); n = b.rn .* (y .- b.D' * (b.T \ (b.D * y))); u[b.N] = n; u[b.L] = p .- b.S * n; return u, b.F' \ (f[b.L] .- b.hl .^ 2 .* u[b.L]); end
+
+"what does not change from one Newton step to the next: p of `assemble`, n the network"
+struct Shape; T::Int; nu::Int; ns::Int; nk::Int; nl::Int; A::Vector{SparseMatrixCSC{Float64,Int}}; C::Vector{SparseMatrixCSC{Float64,Int}}; scale::Vector{Vector{Float64}}; rows::Vector{Vector{Int}}; k::Matrix{Float64}; eqs::Int; ties::Vector{NTuple{2,Int}}; tie::Vector{Float64}; var::Vector{Int}; phi::Vector{Float64}; of::Vector{Int}; whole::SparseMatrixCSC{Float64,Int}; end
+function Shape(n, p)
+    T, nu, ns, nk, nl, nb, nc = n.T, length(n.unit), length(n.level), length(n.caps), length(n.limits), length(n.bus), size(n.X, 1); nv = nu * T; ne = nv + ns * T; At = sparse(p.A'); Gt = sparse(p.G'); eqs = (nb + ns + nc) * T
+    rows = [vcat(nb*(t-1)+1:nb*t, (nb+ns)*T .+ (nc*(t-1)+1:nc*t)) for t in 1:T]; raw = [sparse(At[nu*(t-1)+1:nu*t, rows[t]]') for t in 1:T]; scale = [1 ./ vec(maximum(abs, a; dims=2)) for a in raw]; whole = sparse(Gt[:, end-nl+1:end]')
+    C = [-sparse(At[nu*(t-1)+1:nu*t, nb*T.+(ns*(t-1)+1:ns*t)]') for t in 1:T]; k = [t > 1 || n.cyclic[s] ? n.keep[s, t] : 0.0 for s in 1:ns, t in 1:T]
+    ties = NTuple{2,Int}[]; tie = Float64[]; for i in eqs+1:size(p.A, 1); r = nzrange(At, i); v = rowvals(At)[r]; x = nonzeros(At)[r]; push!(ties, (v[1], length(r) > 1 ? v[2] - ne : 0)); push!(tie, length(r) > 1 ? -x[2] / x[1] : 0.0); end
+    m = size(p.G, 1) - nl; var = zeros(Int, m); phi = zeros(m); of = zeros(Int, m); for i in 1:m; r = nzrange(Gt, i); v = rowvals(Gt)[r]; x = nonzeros(Gt)[r]; var[i] = v[1]; length(r) > 1 && (phi[i] = -x[2] / x[1]; of[i] = v[2] - ne); abs(x[1]) == 1 || error("limit $i is not in the form x - phi K"); end
+    return Shape(T, nu, ns, nk, nl, [Diagonal(scale[t]) * raw[t] for t in 1:T], C, scale, rows, k, eqs, ties, tie, var, phi, of, whole)
+end
+
+struct Year; s::Shape; h::Vector{Float64}; phi::Vector{Float64}; of::Vector{Int}; step::Vector{Basis}; X::Vector{Matrix{Float64}}; J::Vector{Matrix{Float64}}; last::Any; R::Matrix{Float64}; C::Any; big::Float64; least::Vector{Float64}; end
+"factors for the curvatures d of the limits; soft: the small curvature of every flow and level, which keeps those without limits finite"
+function Year(s::Shape, d, soft; big=1e12)
+    (; T, nu, ns, nk) = s; nx = (nu + ns) * T; h = copy(soft); phi = zeros(nx); of = zeros(Int, nx); own = zeros(nk); a = zeros(nx)      # a: curvature that moves with the capacity so far
+    add(j, w, f, k) = (k > 0 && (of[j] = k); w == 0 || (q = h[j] + w; (kk = of[j]) > 0 && (own[kk] += h[j] * w / q * (phi[j] - f)^2); phi[j] = (h[j] * phi[j] + w * f) / q; h[j] = q))
+    for i in eachindex(s.var); j = s.var[i]; j > nx ? (own[j-nx] += d[i]) : add(j, d[i], s.phi[i], s.of[i]); end; for ((j, k), f) in zip(s.ties, s.tie); j > nx ? (own[j-nx] += big) : add(j, big, f, k); end
+    n_, nz = ns, nk + ns; step = Vector{Basis}(undef, T); Q = Vector{Matrix{Float64}}(undef, T); Zk = Vector{Matrix{Float64}}(undef, T); B = Vector{Matrix{Float64}}(undef, T)
+    function one(t); r = nu*(t-1)+1:nu*t; A, C = s.A[t], s.C[t]; f = Basis(h[r], A); step[t] = f; u = findall(>(0), of[r]); Phi = sparse(u, of[r][u], phi[r][u], nu, nk); G = f.F \ Matrix(A * Phi); CN = (Matrix(C[:, f.N]) .- C[:, f.L] * f.S) .* f.rn'; Zc = f.T.L \ (f.D * CN'); Z = f.T.L \ (f.hl .* G); q = CN * CN' .- Zc' * Zc; Q[t] = (q .+ q') ./ 2; Zk[t] = Z; B[t] = Matrix(C * Phi) .- C[:, f.L] * G .- Zc' * Z; return; end
+    for t in 1:T; one(t); end
+    K = zeros(nz, nz); for k in 1:nk; K[k, k] = own[k]; end; for t in 1:T; BLAS.syrk!('L', 'T', 1.0, Zk[t], 1.0, view(K, 1:nk, 1:nk)); end; empty!(Zk)
+    X = Vector{Matrix{Float64}}(undef, T - 1); J = similar(X, T); least = Float64[]; M = zeros(n_, nz); for i in 1:ns; M[i, nk+i] = 1; end; W = Q[1]; R = zeros(n_, nz); local last
+    for t in 1:T; P = s.k[:, t] .* M; P[:, 1:nk] .+= B[t]; jt = nu * T + ns * (t - 1)
+        if t < T; H = h[jt+1:jt+ns]; D = .-P; for i in 1:ns; of[jt+i] > 0 && (D[i, of[jt+i]] += phi[jt+i]); end
+            still = findall(iszero, diag(W)); V = copy(W); for i in still; V[i, i] = 1; end; V = Scaled(V); push!(least, V.least); L = V.d .* Matrix(V.c.L); V = L' * (H .* L); for i in 1:n_; V[i, i] += 1; end; V = half(Scaled((V .+ V') ./ 2), Matrix(L')); X[t] = V' * V; X[t][still, :] .= 0; X[t][:, still] .= 0;      # still: no flow has reached this level yet
+             hs = sqrt.(H); E = hs .* W .* hs'; for i in 1:n_; E[i, i] += 1; end; E = cholesky!(Symmetric(E, :L)); Y = E.L \ (hs .* D); BLAS.syrk!('L', 'T', 1.0, Y, 1.0, K); J[t] = ((E.L' \ Y) .* hs)'; M = P .+ X[t] * (H .* D); W = s.k[:, t+1] .* X[t] .* s.k[:, t+1]' .+ Q[t+1]
+        else; for i in 1:ns; R[i, nk+i] = 1; w, k = h[jt+i], of[jt+i]; K[nk+i, nk+i] += w; k > 0 && (K[nk+i, k] -= w * phi[jt+i]; K[k, k] += w * phi[jt+i]^2); end; for l in 1:s.nl; sums(s, l) && continue; i, v = findnz(s.whole[l, nv_(s)+ns*(T-1)+1:end]); i = [x > ns ? x - ns : x + nk for x in i]; for (i1, v1) in zip(i, v), (i2, v2) in zip(i, v); i1 >= i2 && (K[i1, i2] += d[end-s.nl+l] * v1 * v2); end; end      # a limit on last levels and capacities alone
+            last = Scaled(W); push!(least, last.least); BLAS.syrk!('L', 'T', 1.0, half(last, R .- P), 1.0, K); J[t] = (last \ (R .- P))'; end; end
+    for j in 1:nz, i in 1:j-1; K[i, j] = K[j, i]; end; F = Scaled(K); push!(least, F.least); return Year(s, h, phi, of, step, X, J, last, R, F, big, least)
+end
+
+sums(s::Shape, l) = nnz(s.whole[l, 1:nv_(s)]) > 0; nv_(s::Shape) = s.nu * s.T
+function \(y::Year, r::AbstractVector)
+    s = y.s; (; T, nu, ns, nk) = s; nv = nu * T; nx = nv + ns * T; n_ = ns; f = r[1:nx]; r2 = @view r[nx+nk+1:end]; rk = r[nx+1:nx+nk]; oe = s.eqs; for (i, (j, k)) in enumerate(s.ties); j > nx ? (rk[j-nx] += y.big * r2[oe+i]) : (f[j] += y.big * r2[oe+i]; k > 0 && (rk[k] -= s.tie[i] * y.big * r2[oe+i])); end
+    fv(t) = @view f[nu*(t-1)+1:nu*t]; fe(t) = f[nv+ns*(t-1)+1:nv+ns*t]; H(t) = y.h[nv+ns*(t-1)+1:nv+ns*t]; a(t) = s.scale[t] .* r2[s.rows[t]]; ob = (s.rows[2][1] - 1) * T; c(t) = r2[ob.+(ns*(t-1)+1:ns*t)]
+    moved(K, r_) = [y.of[j] > 0 ? y.phi[j] * K[y.of[j]] : 0.0 for j in r_]; units(t) = nu*(t-1)+1:nu*t; levels(t) = nv+ns*(t-1)+1:nv+ns*t
+    b = vcat(rk, zeros(ns)); back!(b, w, r_) = (for (i, j) in enumerate(r_); y.of[j] > 0 && (b[y.of[j]] += y.phi[j] * w[i]); end)
+    # forth with K = z = 0: the right side of (K, z)
+    m = zeros(n_); for t in 1:T; u, l = flows(y.step[t], fv(t), a(t)); back!(b, fv(t) .- s.A[t]' * l, units(t)); p = s.k[:, t] .* m .+ s.C[t] * u .+ c(t)
+        if t < T; h = H(t); g = fe(t); back!(b, g, levels(t)); hi = [x > 0 ? 1 / x : 0.0 for x in h]; b .+= y.J[t] * (p .- hi .* g); m = p .+ y.X[t] * (g .- h .* p); else; b .+= y.J[t] * p; b[nk+1:end] .+= fe(t); end; end
+    K = y.C \ b; z = K[nk+1:end]
+    # forth and back with them
+    ms = Vector{Vector{Float64}}(undef, T); m = z; for t in 1:T; w = moved(K, units(t)); u, _ = flows(y.step[t], fv(t), a(t) .- s.A[t] * w); p = s.k[:, t] .* m .+ s.C[t] * (u .+ w) .+ c(t); t == T && (ms[t] = p; break); h = H(t); m = p .+ y.X[t] * (fe(t) .+ h .* moved(K, levels(t)) .- h .* p); ms[t] = m; end
+    x = zeros(nx + nk); w2 = zeros(length(r2)); g = y.last \ (ms[T] .- y.R * K); x[nx+1:end] = K[1:nk]
+    for t in T:-1:1; if t == T; e = z; else; kg = s.k[:, t+1] .* g; e_ = ms[t] .- y.X[t] * kg; g = H(t) .* (e_ .- moved(K, levels(t))) .- fe(t) .+ kg; e = e_; end
+        x[levels(t)] = e; w = moved(K, units(t)); u, l = flows(y.step[t], fv(t) .- s.C[t]' * g, a(t) .- s.A[t] * w); x[units(t)] = u .+ w; w2[s.rows[t]] = s.scale[t] .* l; w2[ob.+(ns*(t-1)+1:ns*t)] = .-g; end
+    for (i, (j, k)) in enumerate(s.ties); q = k > 0 ? s.tie[i] * x[nx+k] : 0.0; w2[oe+i] = y.big * (x[j] - q - r2[oe+i]); end
+    return vcat(x, w2)
+end
+
+"with the limits that sum flows over the whole time (d: their curvatures, last in the list): one solve each and a small matrix. times: the whole system, to sharpen these solves and the small matrix"
+struct Limited; y::Year; G::SparseMatrixCSC{Float64,Int}; U::Matrix{Float64}; small::Any; end
+function Limited(s::Shape, d, soft, times; passes=2)
+    y = Year(s, d, soft); l = filter(i -> sums(s, i), 1:s.nl); w = d[end-s.nl.+l]; G = s.whole[l, :]; n = size(G, 2); m = s.eqs + length(s.ties); U = zeros(n + m, length(l)); isempty(l) && return Limited(y, G, U, nothing)
+    for j in eachindex(l); g = vcat(Vector(G[j, :]), zeros(m)); u = y \ g; for _ in 2:passes; r = g .- times(u); r[1:n] .+= G' * (w .* (G * u[1:n])); u .+= y \ r; end; U[:, j] = u; end
+    return Limited(y, G, U, lu(Diagonal(1 ./ w) + G * U[1:n, :]))
+end
+\(F::Limited, r::AbstractVector) = (x = F.y \ r; F.small === nothing || (x .-= F.U * (F.small \ (F.G * x[1:size(F.G, 2)]))); x)
+end

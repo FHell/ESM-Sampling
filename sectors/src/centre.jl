@@ -44,22 +44,28 @@ function krylov(times, F, r; m=12)
     y = H[1:k+1, 1:k] \ [b; zeros(k)]; return sum(y[i] .* Z[i] for i in 1:k)
 end
 
-"centre(n, betas): the centres at the given beta (1/EUR), one after another, each from the last. Returns per beta (; beta, v, e, K, lam, mu, cost, limits, steps)."
-function centre(n::Network, betas; most=150, tol=1e-8, io=stdout)
+"the solver through time works in the units of the network: d scaled by cs (variables) and rs (equations)"
+struct Through; F::Any; cs::Vector{Float64}; rs::Vector{Float64}; end
+Base.:\(f::Through, r::AbstractVector) = (k = length(f.cs); y = f.F \ vcat(r[1:k] ./ f.cs, r[k+1:end] ./ f.rs); vcat(y[1:k] ./ f.cs, y[k+1:end] ./ f.rs))
+
+"centre(n, betas): the centres at the given beta (1/EUR), one after another, each from the last. year: the module of src/year.jl, whose solver through time then takes the place of the sparse factors. Returns per beta (; beta, v, e, K, lam, mu, cost, limits, steps)."
+function centre(n::Network, betas; most=150, tol=1e-8, io=stdout, year=nothing, soft=1e-11)
     p = assemble(n); (; c, A, b, G, h) = p; nx, ne, m = length(c), length(b), length(h); T, nu, ns, nb = n.T, length(n.unit), length(n.level), length(n.bus); println(io, "variables $nx, equations $ne (fixed $(p.fixed)), limits $m"); eps_ = 1e-8
     cs, rs, gs = ones(nx), ones(ne), ones(m); for _ in 1:8; a = [maximum(abs, view(nonzeros(M), nzrange(M, j)); init=0.0) for M in (A, G), j in 1:nx]; q = vec(maximum(a; dims=1)); q = [v > 0 ? 1 / sqrt(v) : 1.0 for v in q]; A, G = A * Diagonal(q), G * Diagonal(q); cs .*= q; f(M, k) = (r = zeros(k); for (i, _, v) in zip(findnz(M)...); r[i] = max(r[i], abs(v)); end; [v > 0 ? 1 / sqrt(v) : 1.0 for v in r]); q = f(A, ne); A = Diagonal(q) * A; rs .*= q; q = f(G, m); G = Diagonal(q) * G; gs .*= q; end
     c, b, h = c .* cs, b .* rs, h .* gs; Gt, At = sparse(G'), sparse(A'); x = zeros(nx); y = zeros(ne); s = ones(m); z = ones(m); F = nothing; out = []
     # start (Mehrotra): the least distances and prices that keep the equations, then pushed inside, each by its own size
     H = Gt * G + eps_ * I; F = ldlt(Symmetric(sparse(vcat(hcat(H, At), hcat(A, -eps_ * sparse(1.0I, ne, ne)))), :L)); fine(r) = (d = F \ r; for _ in 1:5; d .+= F \ (r .- vcat(H * d[1:nx] .- eps_ .* d[1:nx] .+ At * d[nx+1:end], A * d[1:nx])); end; d)
     d = fine(vcat(Gt * h, b)); x .= d[1:nx]; d = fine(vcat(c, zeros(ne))); y .= d[nx+1:end]; s .= G * x .- h; z .= G * d[1:nx]; a = max(sum(abs, s) / m, 1.0) * START[1]; s .= max.(abs.(s), a); a = max(sum(abs, z) / m, 1e-3) * START[2]; z .= max.(abs.(z), a)
+    shape = year === nothing ? nothing : year.Shape(n, p); Gu, Au = sparse(p.G'), p.A
     for beta in betas; mu_ = 1e-3 / beta; its = 0      # money in 1000 EUR
         for it in 1:most; its = it; rd = c .- At * y .- Gt * z; rp = b .- A * x; rg = h .+ s .- G * x; comp = dot(s, z) / m; ep, eg, ed = norm(rp, Inf) / (1 + norm(b, Inf)), norm(rg, Inf) / (1 + norm(h, Inf)), norm(rd, Inf) / (1 + norm(c, Inf)); far = maximum(abs, s .* z ./ mu_ .- 1)
             (it % 10 == 1 || far < 1e-3) && (@printf(io, "  %3d  equations %.1e, limits %.1e, prices %.1e, distance x price %.3e (wanted %.3e), worst %.1e\n", it, ep, eg, ed, comp, mu_, far); flush(io)); max(ep, eg, ed) < tol && far < 1e-3 && break; it == most && error("no centre in $most steps")
-            D = Diagonal(z ./ s); H = Gt * D * G; g = 1e-3
-            while true; ex = [clamp(g * comp / max(abs(v), 1.0)^2, 1e-18, 1e3eps_) for v in x]; KK = Symmetric(sparse(vcat(hcat(H + Diagonal(max.(ex, 1e-13 .* diag(H))), At), hcat(A, -clamp(1e-7g, 1e-10, 1e-6) * sparse(1.0I, ne, ne)))), :L)      # the small numbers that keep the factors standing: by the size of each variable
+            D = Diagonal(z ./ s); H = year === nothing ? Gt * D * G : nothing; g = 1e-3
+            if year !== nothing; dv = D.diag .* gs .^ 2; X0 = x[1:(nu+ns)*T] .* cs[1:(nu+ns)*T]; small = soft * comp ./ max.(abs.(X0), 1.0) .^ 2; F = Through(year.Limited(shape, dv, small, d -> vcat(Gu * (dv .* (Gu' * d[1:nx])) .+ Au' * d[nx+1:end], Au * d[1:nx])), cs, rs); end
+            while year === nothing; ex = [clamp(g * comp / max(abs(v), 1.0)^2, 1e-18, 1e3eps_) for v in x]; KK = Symmetric(sparse(vcat(hcat(H + Diagonal(max.(ex, 1e-13 .* diag(H))), At), hcat(A, -clamp(1e-7g, 1e-10, 1e-6) * sparse(1.0I, ne, ne)))), :L)      # the small numbers that keep the factors standing: by the size of each variable
                 try; F = F === nothing ? ldlt(KK) : (ldlt!(F, KK); F); all(isfinite, F \ ones(nx + ne)) && break; catch err; err isa SparseArrays.CHOLMOD.CHOLMODException || err isa ZeroPivotException || rethrow(); end; g *= 100; F = nothing; g > 1e12 && error("no factors"); end
             "the system without the small numbers on its diagonal: the factors with them, repeated on what is left"
-            function solve(r, H); times(d) = vcat(H * d[1:nx] .+ At * d[nx+1:end], A * d[1:nx]); d = F \ r; for _ in 1:3; d .+= krylov(times, F, r .- times(d)); ACC[] = norm(r .- times(d), Inf) / (1 + norm(r, Inf)); ACC[] < 1e-13 && break; end; return d; end
+            function solve(r, H); times(d) = vcat((H === nothing ? Gt * (D.diag .* (G * d[1:nx])) : H * d[1:nx]) .+ At * d[nx+1:end], A * d[1:nx]); d = F \ r; for _ in 1:3; d .+= krylov(times, F, r .- times(d); m=year === nothing ? 12 : 4); ACC[] = norm(r .- times(d), Inf) / (1 + norm(r, Inf)); ACC[] < 1e-13 && break; end; return d; end
             function step(target, corr); w = (target .- corr .- s .* z) ./ s .+ D.diag .* rg; r = vcat(Gt * w .- rd, rp); d = solve(r, H); dx = d[1:nx]; dy = .-d[nx+1:end]; ds = G * dx .- rg; dz = (target .- corr .- s .* z .- z .* ds) ./ s; return dx, dy, ds, dz; end
             most_(a, da) = (k = 1.0; for i in eachindex(a); da[i] < 0 && (k = min(k, -a[i] / da[i])); end; k); dx, dy, ds, dz = step(comp > 1.5mu_ ? 0.0 : mu_, 0.0); t = mu_
             if comp > 1.5mu_; ap, ad = most_(s, ds), most_(z, dz); aff = dot(s .+ ap .* ds, z .+ ad .* dz) / m; t = max(mu_, comp * clamp((aff / comp)^3, 1e-3, 1.0)); dx, dy, ds, dz = step(t, ds .* dz); end
