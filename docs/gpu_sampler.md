@@ -643,6 +643,14 @@ Up to step FROM every number is that without the option. It is an option of the 
 | two years | runs; the second year's measurement at step 26 enters, the first's at 24 |
 | arms F1 and F4 of H118, 33 steps, against H116's records | the same bits |
 
+## The answer of a round as two numbers (`two=1`, 2027-01-01)
+
+*Why.* A round's answer f is stored per coordinate as one double. Where a limit is nearly met (distance about 1e-10 to 1e-9, weight 1e19 and more) and its coordinates are large (voltage angles of 4e4), neighbouring doubles of f lie so far apart that no stored f meets the tolerance: 7e-12 between neighbours, times 13 (the coefficient), times the root of the weight, 5e9, is an error of 0.5 against a tolerance of 0.03. Further starts and iterations cannot help. H112's big start stopped on this in step 1304: one balance at one hour (limit 10095, hour 3022), rounds 78 to 100; with up to 12 further starts only 7 of the 20 used rounds finished. The prices of finished and unfinished rounds did not differ there.
+
+*What.* With `two=1` of `capacity_chain.jl` (field `two` of the fixed data, `Halves` in `src/steps.jl`) f = hi + lo from the fixed start 2 ref. U = A f + 2 a0 is made with twice the digits for the residual, the forces and the prices; the new distance is y = U - u in the test, the move and the shortened rounds, so the round-off of x does not enter; `refresh!` keeps the distance carried along wherever it agrees with that from x within 16 eps times the sum of |a x|. Same law, tolerance and method (form and conditions by the theory session, theory/NEXT_EXPERIMENTS.md X65). Cost: one more vector, 0.65 GB on the full grid at hourly steps; the time of a step is the same (1 670 s against 1 706 s). Default 0, the bits of before; no option of the run, so a restart may change it.
+
+*Tests.* `test/two.jl` (40 nodes hourly, `campaigns/H112/two_test.sbatch`): with one balance at 1e-9 and 1e-10 and its coordinates shifted by 1e5, 0 of 10 solves finish with one number and 10 of 10 with two; there and back with the same answer restores every distance to 4e-8. Full grid (`campaigns/H112/two1304.sbatch`): all 100 rounds of step 1304 finish. In ordinary rounds the answers differ within the tolerance, as between two cards.
+
 ## Setting of new chains: k, alpha, no `thin` (2026-12-29)
 Both changes leave the law as it is. Rules and predictions before the data in theory/NEXT_EXPERIMENTS.md (X50, X51); two starts, 2 500 rounds each time.
 

@@ -21,7 +21,7 @@ function layout(P::Problem)
     (; T, Th, nx, mx, ns, m0, r, ml, b, nb, n1) = P.dims; o = P.opts; S = P.S; X = S.X; D = Float64; m = P.M.n + NL + nx; w = length(S.G.code) + P.M.n + 2length(P.C.rows.row) + 8
     count_(f...) = (q = Taker(nothing, 0); foreach(g -> g(q), f); q.at); most = 256                      # most: capped limits of a step for which the shared memory below is counted
     forfactor(q) = (; wc=q(D, m0, T), D=q(D, nx, T), low=8 * (NL + nx) + 4nx > 48 * 1024 ? q(D, nx, T) : nothing); forblocks(q) = (; K=o.diff ? q(D, b, b, nb, T) : nothing, g=o.diff ? q(D, b, b, nb, Th) : nothing, K1=q(D, n1, T), g1=q(D, n1, Th)); forcoarse(q) = (; K=q(D, r, r, T), g=q(D, r, r, Th), C=o.mixed ? nothing : q(D, r, r, T))
-    far = 8 * (max(X.nv, ns) + P.N.ng + 256 + 2most) > o.shared * 1024; forsolve(q) = (; v=(; (k => q(D, ns, Th) for k in (:b, :y, :Sy, :w, :h, :p, :Sp, :l, :c, :up))..., (k => q(D, nx + ns, Th) for k in (:f, :R, :z))..., e=q(D, ml, min(T, 2048))), u=far ? q(D, P.N.ng, T) : nothing); fortables(q) = (; F=q(D, length(X.F.from), T), B=q(D, length(X.B.from), T), x=q(D, nx, T))
+    far = 8 * (max(X.nv, ns) + P.N.ng + 256 + 2most) > o.shared * 1024; forsolve(q) = (; v=(; (k => q(D, ns, Th) for k in (:b, :y, :Sy, :w, :h, :p, :Sp, :l, :c, :up))..., (k => q(D, nx + ns, Th) for k in (:f, :R, :z, (o.two ? (:lo,) : ())...))..., e=q(D, ml, min(T, 2048))), u=far ? q(D, P.N.ng, T) : nothing); fortables(q) = (; F=q(D, length(X.F.from), T), B=q(D, length(X.B.from), T), x=q(D, nx, T))
     l = S.nnz * T; first_ = l + maximum(count_, (forfactor, forblocks, forcoarse)); room = max(ceil(Int, o.room * 1e9 / 8), max(b, 2r) * m + w); after_ = max(count_(forsolve) + 3Th * (b * nb + n1 + r) + 64, l + X.n * min(T, TABLES)); solve = after_ + count_(fortables)
     return (; forfactor, forblocks, forcoarse, forsolve, fortables, l, first_, after_, setup=first_ + room, solve, n=max(first_ + room, solve))
 end
@@ -234,12 +234,18 @@ function advance!(l, b, p, Sp, al, ac); @at_level(size(b, 1)); @inbounds begin; 
 function dot_kernel!(part, x, y); l = Int(threadIdx().x); t = Int(blockIdx().x); buf = shared(NL, 0); s = 0.0; @inbounds @mine i size(x, 1) NL (s = muladd(x[i, t], y[i, t], s)); s = lane_sum(s, buf); @inbounds l == 1 && (part[t] = s); return; end
 function add_kernel!(f, z, a); i = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * Int(blockDim().x); @inbounds i <= length(f) && (f[i] += a * z[i]); return; end
 function put_levels!(z, y, nx, a); t = Int(blockIdx().x); @inbounds begin; a == 1 || @mine i nx NL (z[i, t] *= a); @mine q size(y, 1) NL (z[nx+q, t] = y[q, t]); end; return; end
+"f <- f + a z for the answer of a round: one number or two (`Halves`)"
+function add_halves!(f, lo, z, a); i = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * Int(blockDim().x); @inbounds i <= length(f) && (s = plus(Twice(f[i], lo[i]), Twice(CUDA.mul_rn(a, z[i]), 0.0)); f[i] = s.hi; lo[i] = s.lo); return; end
+answer(S::Solver) = S.P.opts.two ? (; hi=S.v.f, S.v.lo) : S.v.f
+"the answer's levels at the next stretch's first step (split.jl)"
+next_answer!(S::Solver) = (nx = S.P.dims.nx; next_level!(S.P, S.v.f, nx); S.P.opts.two && next_level!(S.P, S.v.lo, nx); nothing)
+add_answer!(S::Solver, a, z) = S.P.opts.two ? (@cuda(threads=256, blocks=cld(length(z), 256), add_halves!(S.v.f, S.v.lo, z, Float64(a))); nothing) : add!(S.v.f, a, z)
 add!(f, a, z) = (@cuda threads=256 blocks=cld(length(f), 256) add_kernel!(f, z, a); nothing)
 put!(S::Solver, z, y, a=1.0) = (@cuda threads=NL blocks=S.P.dims.T put_levels!(z, y, S.P.dims.nx, a); nothing)
 dot_(S::Solver, x, y) = (@cuda threads=NL blocks=S.P.dims.T shmem=8NL dot_kernel!(S.part, x, y); total(S))
 "R from f itself"
 function fresh!(S::Solver, st)
-    P = S.P; (; T, nx, ns, mx) = P.dims; v = S.v; (; R, up, f) = v; e = v.e; next_level!(P, f, nx); for J in chunks(T, size(e, 2)); n = length(J); o = J[1] - 1; @cuda threads=NL blocks=(grid(size(e, 1)), n) forces_kernel!(e, f, st.w, st.b, st.a0, P.G, P.opts.c, nx, ns, mx, o); @cuda threads=NL blocks=(grid(nx + ns), n) residual_kernel!(R, up, e, P.V.bc, 2.0, P.G, nx, ns, mx, o); end; last_step!(P, up); @cuda threads=NL blocks=T residual_ends!(R, up, nx); return
+    P = S.P; (; T, nx, ns, mx) = P.dims; v = S.v; (; R, up) = v; e = v.e; next_answer!(S); for J in chunks(T, size(e, 2)); n = length(J); o = J[1] - 1; @cuda threads=NL blocks=(grid(size(e, 1)), n) forces_kernel!(e, answer(S), st.w, st.b, st.a0, P.G, P.opts.c, nx, ns, mx, o); @cuda threads=NL blocks=(grid(nx + ns), n) residual_kernel!(R, up, e, P.V.bc, 2.0, P.G, nx, ns, mx, o); end; last_step!(P, up); @cuda threads=NL blocks=T residual_ends!(R, up, nx); return
 end
 "z'M z"
 energy(S::Solver, z, w) = ((; T, nx, ns, mx) = S.P.dims; next_level!(S.P, z, nx); @cuda threads=NL blocks=T shmem=8NL energy_kernel!(S.part, z, w, S.P.G, nx, ns, mx); total(S))
@@ -279,12 +285,12 @@ clock: the parts of an iteration by themselves, the GPU synchronised around them
 """
 function solve!(S::Solver, st; clock=false, watch=nothing, again=S.P.opts.again)
     P = S.P; (; c, tol, lag, most) = P.opts; v = S.v; (; f, R, z, l) = v; tol2 = tol^2; gains = Float64[]; more = 0; err = 0.0; numbers = NTuple{2,Float64}[]; out(why, again) = (; why, its=length(gains), gains, more, again, error=err, numbers)
-    f .= 2 .* P.V.ref; fresh!(S, st); precondition!(S, z, R; start=true); add!(f, 1 / c, z); fresh!(S, st)
+    f .= 2 .* P.V.ref; P.opts.two && (v.lo .= 0); fresh!(S, st); precondition!(S, z, R; start=true); add_answer!(S, 1 / c, z); fresh!(S, st)
     for go in 0:again
         steps_first!(S, z, R); base = length(gains); why = descend!((n, new) -> lag == 0 ? new < tol2 : n > lag && sum(@view gains[end-lag+1:end]) < tol2, S, gains, c; most, clock, watch, numbers)
-        (why === :number || why === :most) && return out(why, go); put!(S, z, l, 1 / c); steps_last!(S, z, l); add!(f, 1.0, z); fresh!(S, st); near = false
+        (why === :number || why === :most) && return out(why, go); put!(S, z, l, 1 / c); steps_last!(S, z, l); add_answer!(S, 1.0, z); fresh!(S, st); near = false
         for step in 1:REPAIRS
-            precondition!(S, z, R); err = dot_(S, z, R) / c; isfinite(err) || return out(:number, go); err < 0 && break; step > 1 && (more += 1); near = err <= tol2; err == 0 && break; add!(f, err / energy(S, z, st.w), z); fresh!(S, st); near && break
+            precondition!(S, z, R); err = dot_(S, z, R) / c; isfinite(err) || return out(:number, go); err < 0 && break; step > 1 && (more += 1); near = err <= tol2; err == 0 && break; add_answer!(S, err / energy(S, z, st.w), z); fresh!(S, st); near && break
         end
         why === :none && near && return out(:none, go); go == again && return out(why === :none ? :off : why, go)
     end

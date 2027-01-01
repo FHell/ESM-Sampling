@@ -212,19 +212,48 @@ end
 @inline dot_on(s, v, y) = CUDA.add_rn(s, CUDA.mul_rn(v, y))
 "row a of the grid's limits times x at step t, from s on, in the CPU's order"
 @inline plain(M, a, x, t, t2, n, ns, s) = (@inbounds for p in M.p[a]:M.p[a+1]-1; i = Int(M.i[p]); s = dot_on(s, M.v[p], i <= n ? x[i, t] : x[i-ns, t2]); end; s)
+"U = A f + 2 a0 of one limit"
+@inline function place_of(f::AbstractMatrix, a0, G, nx, ns, mx, a, t, t2)
+    k = (a - mx - 1) ÷ ns; q = a - mx - k * ns; @inbounds u = a <= mx ? plain(G.rows, a, f, t, t2, nx + ns, ns, 0.0) : k == 0 ? f[nx+q, t] : k == 1 ? -f[nx+q, t] : f[nx+q, t2] - f[nx+q, t]
+    return u + 2far_off(a0, a, t)
+end
+"""
+The answer of a round as the sum of two numbers, hi + lo (option `two` of the problem, `answer`). One double cannot hold it where a limit is nearly met and the coordinates are large: with a distance of 1e-10 and angles of 4e4 the neighbouring doubles lie further apart than the tolerance allows (theory/NEXT_EXPERIMENTS.md X65, step 1304 of H112).
+Everything that depends on the answer's digits goes through U = A f + 2 a0 with twice the digits: the forces, and the new distance, U - u.
+"""
+const Halves = NamedTuple{(:hi, :lo)}
+@inline double_place(f::Halves, a0, G, nx, ns, mx, a, t, t2) = @inbounds begin
+    k = (a - mx - 1) ÷ ns; q = a - mx - k * ns; at(i, t) = Twice(f.hi[i, t], f.lo[i, t]); s = Twice(2far_off(a0, a, t), 0.0)
+    if a <= mx; for p in G.rows.p[a]:G.rows.p[a+1]-1; i = Int(G.rows.i[p]); s = plus(s, times(Twice(G.rows.v[p], 0.0), i <= nx + ns ? at(i, t) : at(i - ns, t2))); end
+    else; y = at(nx + q, t); s = plus(s, k == 0 ? y : minus(y)); k == 2 && (s = plus(s, at(nx + q, t2))); end
+    s
+end
+@inline place_of(f::Halves, a0, G, nx, ns, mx, a, t, t2) = double_place(f, a0, G, nx, ns, mx, a, t, t2).hi
+"f - 2x of one coordinate"
+@inline way_of(f::AbstractMatrix, x, i, t) = @inbounds f[i, t] - 2x[i, t]
+@inline way_of(f::Halves, x, i, t) = @inbounds CUDA.add_rn(CUDA.add_rn(f.hi[i, t], -2x[i, t]), f.lo[i, t])
+"""
+The distance y of limit a <= mx + 2 ns at the new state f - x, and its change d: from the change of x, or, where the answer is two numbers, y = U - u (the distances u are numbers of their own: the round-off of x does not enter).
+"""
+@inline function moved(f::AbstractMatrix, x, u, a0, G, nx, ns, mx, a, t, t2)
+    n = nx + ns; @inbounds if a <= mx; d = 0.0; for p in G.rows.p[a]:G.rows.p[a+1]-1; i = Int(G.rows.i[p]); d = dot_on(d, G.rows.v[p], i <= n ? way_of(f, x, i, t) : way_of(f, x, i - ns, t2)); end; else; d = a <= mx + ns ? way_of(f, x, nx + a - mx, t) : -way_of(f, x, nx + a - mx - ns, t); end
+    return (@inbounds u[a, t] + d), d
+end
+@inline moved(f::Halves, x, u, a0, G, nx, ns, mx, a, t, t2) = (o = Twice(@inbounds(-u[a, t]), 0.0); y = plus(double_place(f, a0, G, nx, ns, mx, a, t, t2), o); (y.hi, plus(y, o).hi))
+@inline steps_of(f::AbstractMatrix) = size(f, 2)
+@inline steps_of(f::Halves) = size(f.hi, 2)
 """
 U = A f + 2 a0 and the force e = g (b - c g U), g = sqrt(w), of one limit, from f itself. The only place where they are made: the residual (`fresh!`) and the test of the round (`test_kernel!`) take them from here.
 """
 @inline function force_of(f, w, b, a0, G, c, nx, ns, mx, a, t, t2)
-    k = (a - mx - 1) ÷ ns; q = a - mx - k * ns; @inbounds u = a <= mx ? plain(G.rows, a, f, t, t2, nx + ns, ns, 0.0) : k == 0 ? f[nx+q, t] : k == 1 ? -f[nx+q, t] : f[nx+q, t2] - f[nx+q, t]
-    U = u + 2far_off(a0, a, t); g = CUDA.sqrt(@inbounds w[a, t]); return U, g * (side(b, w, a, t) - c * g * U)
+    U = place_of(f, a0, G, nx, ns, mx, a, t, t2); g = CUDA.sqrt(@inbounds w[a, t]); return U, g * (side(b, w, a, t) - c * g * U)
 end
 """
 The residual R = A'e - 2 beta c, e = g (b - c g U), U = A f + 2 a0, g = sqrt(w), from f itself, for the steps o + 1, ...: first the forces of their limits, e (limit, place), then R from them; e holds a piece of the year, nothing over the limits is kept.
 up: what a step gives the levels at its end (`residual_ends!` adds it).
 """
 function forces_kernel!(e, f, w, b, a0, G, c, nx, ns, mx, o)
-    a = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); t = o + s_; t2 = after(t, size(f, 2)); a <= size(e, 1) || return
+    a = Int(threadIdx().x) + (Int(blockIdx().x) - 1) * NL; s_ = Int(blockIdx().y); t = o + s_; t2 = after(t, steps_of(f)); a <= size(e, 1) || return
     @inbounds e[a, s_] = w[a, t] == 0 ? 0.0 : force_of(f, w, b, a0, G, c, nx, ns, mx, a, t, t2)[2]; return
 end
 @inline side(b::AbstractMatrix, w, a, t) = @inbounds b[a, t]          # b and a0 as arrays, or made where they are used (round.jl)

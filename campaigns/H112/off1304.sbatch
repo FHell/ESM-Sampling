@@ -1,0 +1,7 @@
+#!/bin/bash
+# H112: why do the solves of step 1304 of big's second count not finish (18 of the 20 used rounds `off`)? Its steps 1285 to 1304 again from the record at 1284, the same random numbers, every round of step 1304 written down with the error after every start; task 1: 3 further starts, as the chain, without its stop; task 2: up to 12. A diagnosis: the chain's record is only read. Results: runs/H112/off1304/<3 or 12>/
+#   sbatch --array=1-2 campaigns/H112/off1304.sbatch        from the root of the checkout of branch h112diag
+#SBATCH --partition=gpu --qos=gpupreempt --account=icone --gres=gpu:1 --job-name=h112-off --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=250G --time=4:00:00 --exclude=csl14c243 --open-mode=append --output=/p/tmp/hellmann/esm/runs/H112/off1304_%a.txt
+set -eo pipefail; R=/p/tmp/hellmann/esm/runs; n=(x 3 12); q=${n[$SLURM_ARRAY_TASK_ID]}; O=$R/H112/off1304/$q; rm -rf $O; mkdir -p $O; cp $R/H112/off1304/start.jls $O/K_big.jls; git log --oneline -1 | cat
+export ESM_DIAG=1 ESM_AGAIN=$q
+exec bash barrier/gpu/run.sh 16 barrier/gpu/scripts/capacity_chain.jl $R/H112/big/fixed.jls $R/H112/long0/K_big.jls 1304 dir=$O minutes=600 trace=$O/trace.jls eps=0.1 calm=80 relax=20 correctors=4 most=200 way=short shortmost=80 shorteta=0.3 shortguard=0.25 shortearly=0.02 patience=0 shorten=10 hold=20 always=1 learned=level rough=0.02 check=23 checks=1:1 wall=0.25 labels=-1 cgmost=1200 window=800 direction=$R/H112/again/big_301/direction.jls
