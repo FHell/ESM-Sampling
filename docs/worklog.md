@@ -386,6 +386,7 @@ concrete next steps. Update it at the end of every work session.
   *2027-01-01, 21:58:* the remaining passes came from the stopping test, not from the capacities (measured by the implementing session); 43 §43.5 (i) corrected, prediction 66 replaced by 70 and 71.
   *2027-01-01, 22:14:* warm start between draws settled (runs of the implementing session on 24 steps): no gain; straight to the last temperature 80 to 95 factorisations a draw (43 §43.5 (j)). Predictions 68 and 70 right, 69 wrong.
   *2027-01-01, 22:20:* 168 steps at 0.015 % with four forms of the elimination (own job, 12 min): tight limits by their prices is enough, two passes to 3e-9; own flows not needed (43 §43.5 (i) corrected; prediction 71 right).
+  *2027-01-01, 22:49:* the user decided that the requirement for load not served counts depth and duration (theory/40); the weather test of the 30 mean systems of X84 is cut down to four systems, and only if the regret table needs it (theory/41).
 - To do: joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder
