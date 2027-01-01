@@ -2939,4 +2939,11 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 68 | from nothing straight to 0.016 %: 85 to 105 | 60 % |
 | 69 | capital costs changed by 20 % at random per place and kind, start from the centre at 1.6 %, prices of the floors corrected: at most 60 | 55 % |
 
+**66 replaced, 21:58:** the solver now stops by the answer instead of the largest residual (43 §43.5 (i)), and with that the present form needs only 5 or 6 passes on 24 steps. 66 would be met without the new form and says nothing any more; it is not judged. In its place, before any run at 168 steps with the new stop:
+
+| | prediction | how sure |
+|---|---|---|
+| 70 | 168 steps, 0.015 %, the new stop: the present form needs 5 to 10 passes a solve on average, with GMRES at times | 60 % |
+| 71 | the same with both repairs: at most 4, no GMRES | 60 % |
+
 *What a miss would mean:* 49 or 52: the solver has to learn from the stores' sizes, not from their names (the user's rule). 53: a fault of the cut or the reader. 54: the study has to run colder than 1 %. 56: a group of limits moves together that the electricity model does not have; look whether it is one balance for all of Europe (oil, methanol, CO₂).
