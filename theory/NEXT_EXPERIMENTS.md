@@ -1999,7 +1999,7 @@ Gas in per cent of its capital cost, from the trace:
 
 - *Stiff direction of E68:* near its limit, but one direction over 100 steps scatters by 0.55, and the frequency left is 0.20 to 0.26 per step, far from the 2 where steps become unstable.
 - *Prices,* measured less used, % of the capital cost: hydrogen within 0.3, where it was 5 to 7 off in the first block; batteries -0.7 to -1.3; gas +0.6 to -2.1 in E68, +1.3 to -1.8 in big.
-- *Ten of E68's 500 rounds* did not finish within 1 200 iterations, six of them in the scarcest step (953); three used rounds were left out of a mean. Harmless at this number. To be watched: such rounds are lost where it is scarce, so many of them would make gas look too cheap. *1 January 2027, 01:45, before any score:* in step 1224 of the big start 10 of 100 rounds did not finish, 6 of the 20 used (its mean is of 14), the first time above the 5 asked to be told at once. Rule: the measurement counts as it stands, and the verdict is also shown without it; if it is not a single event (more than 5 of 100 in two of the next five measurements), all measurements of that start with more than 5 are shown left out as well, and the income of gas is read with the doubt that it is too low.
+- *Ten of E68's 500 rounds* did not finish within 1 200 iterations, six of them in the scarcest step (953); three used rounds were left out of a mean. Harmless at this number. To be watched: such rounds are lost where it is scarce, so many of them would make gas look too cheap. *1 January 2027, 01:45, before any score:* in step 1224 of the big start 10 of 100 rounds did not finish, 6 of the 20 used (its mean is of 14), the first time above the 5 asked to be told at once. Rule: the measurement counts as it stands, and the verdict is also shown without it; if it is not a single event (more than 5 of 100 in two of the next five measurements), all measurements of that start with more than 5 are shown left out as well, and the income of gas is read with the doubt that it is too low. *Step 1304 of the big start, 03:50, before the diagnosis:* rounds 78 to 100 did not finish (the solve ends with the residual from the matrix above the tolerance after three further starts), 18 of the 20 used; the chain stopped itself. Diagnosis by the implementing session in a folder of its own: steps 1285 to 1304 again, (a) as before with all that is not written today, (b) with up to 12 further starts. **Rule for going on, fixed before the result:** from 1284 with more starts, if in (b) at least 18 of the 20 used and 95 of 100 rounds finish at the *unchanged* tolerance, in less than twice the time. It is then the same calculation carried to its end; 1304 counts as the continued chain measures it. If (b) fails: no restart and no looser tolerance before the cause is known. If in (a) the means with and without the unfinished rounds differ in gas by more than two standard errors, the verdict without 1224 is the main one.
 
 Predictions right (E68 passes 70 %, big 75 %). The count: 1 500 steps, E68 993 to 2 492, big 904 to 2 403, with the income by week.
 
@@ -2666,3 +2666,17 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 15' | mean income of gas, 30 plain years over the real years with drawn irregularity, within a factor 1.5 | 50 % |
 | 15'' | the mean incomes of onshore, solar and batteries over those of the real years within 5 % each | 50 % |
 | 16' | as 16: with 15 events among 30 years the error bar of gas at most half of that of 30 plain ones | 50 % |
+
+**H120, 86 years of ERA5, judged 03:51, 1 January** (8 states, 1985 at 7; one fixed irregularity of demand, so "how dear could this year be"; `theory/scripts/check_era5_years.jl`).
+
+| | result | |
+|---|---|---|
+| 10 gas ranks the common years alike in both sources, at least 0.8 | 0.92 | right |
+| 11 a year before 2001 pays gas more than every year since | 1963: 9.4; the highest since 2001: 2007, 1.9 | right |
+| 12 $S_y$ ranks them more alike than gas does | 0.85 against 0.92 | **wrong** |
+
+- **The old winters decide.** Income of gas over its cost: 1.53 ± 0.30 before 2001 (19 of 61 years above 1), 0.31 ± 0.11 from 2001 to 2022; by decade from 1940 on 1.4, 0.6, 3.4, 1.0, 1.4, 1.6, 0.5, 0.1, 0.3. The dearest: 1963, 1985, 1968, 1997, 1969, 1960, 1987, 1946. Dearest weeks: week 50 of 1960, 2 and 3 of 1985, 49 of 1968, 2 of 1997: cold spells, which the demand follows through heating.
+- *The order agrees between the sources, the size does not:* 2022 pays 7.9 with POWER and 1.3 with ERA5, 2003 3.9 and 1.2, 2007 0.2 and 1.9. Near the threshold small differences of wind decide, as with the irregularity.
+- *Onshore, solar, offshore* earn 1.16, 0.97, 0.94 of their cost over all years, 5 to 8 % more than since 2001; batteries 1.07.
+- *Choice of years* (38 Lemma 140): with 86 years the error bar of gas is 0.6 spreads of the law (22 years: 0.9), capital cost 0.3, all others below 0.2. Ten weeks of 86 years hold 0.38 of the income of gas, thirty 0.78.
+- *A decision for the user, not urgent:* do the winters of the 1940s to 1980s count as much as those of today's climate? It changes gas by a factor of 3 to 5, more than any error of the method. Three ways: all alike; only the recent decades; all, with the temperatures shifted by the warming since.
