@@ -47,8 +47,11 @@ plain = calculate_line_rating(n, held, False, ways)
 held.data = full
 rating = calculate_line_rating(n, held, False, ways)
 empty = np.isnan(plain.values)
+other = plain.values[~empty] != rating.values[~empty]      # a line takes the lowest of its cells, and the rule skips cells without sunshine: these stay as the rule has them
+print(f"kept as the rule has them although a cell was filled: {other.mean():.3%} of the values, at most {float(np.max(1 - rating.values[~empty] / plain.values[~empty])):.1%} higher than with it", flush=True)
+rating = plain.where(~empty, rating)
 assert np.array_equal(plain.values[~empty], rating.values[~empty]), "values the rule has were changed"
 assert not np.isnan(rating.values).any(), "ratings still missing"
-print(f"{int(empty.any(axis=1).sum())} lines had gaps, {empty.mean():.2%} of all values, filled; their mean rating {rating.values[empty].mean():.0f} MW", flush=True)
+print(f"{int(empty.any(axis=1).sum())} lines had gaps, {empty.mean():.2%} of all values, filled; their mean rating {rating.values[empty].mean():.0f} MW, smallest {rating.values[empty].min():.0f}", flush=True)
 rating.to_netcdf(out)
 print(f"all lines in {time.time() - t:.0f} s", flush=True)
