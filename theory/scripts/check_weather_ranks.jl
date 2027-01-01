@@ -1,0 +1,12 @@
+# theory/41 §41.9: how much does the weather year decide which technology pays and which of several sampled systems looks best? From one table of dispatches at fixed capacities (states x weather years); no chain.
+#   julia --project=. -t 1 theory/scripts/check_weather_ranks.jl STATES.jls      (states.jls of the screening, e.g. runs/H120/era5; seconds)
+using Serialization, Statistics, Printf
+r=1.0353e-5; beta=0.0038112; q=deserialize(ARGS[1]); P=q.passes[1].cells; kinds=String.(q.kinds); caps=q.caps; I=[findall(c->String(c.carrier)==k,caps) for k in kinds]; g=findfirst(==("gas"),kinds)
+Y=[n for n in String.(q.names) if occursin(r"^\d{4}$",n)]; S=[s for s in eachindex(q.states) if all(haskey(P,(n,s)) for n in Y)]; c1=P[(Y[1],S[1])]; length(ARGS)>1 && println(keys(c1)); fl=1.01*length(I[g])/beta*8760
+K=[mean(sum(caps[i].cost*q.states[s].c[i] for i in I[a]) for s in S) for a in eachindex(kinds)]; M=[mean(P[(y,s)].earn[a] for s in S)/K[a]-(a==g ? fl/K[a] : 0) for a in eachindex(kinds), y in Y]
+println(length(S)," systems, ",length(Y)," years. Yearly income over capital cost: mean, sd over the years, share of the dearest 5 years in the sum, middle year")
+for a in eachindex(kinds); v=M[a,:]; @printf("  %-8s %5.2f  sd %5.2f  top 5: %3.0f %%  median %5.2f\n",kinds[a],mean(v),std(v),100sum(sort(v;rev=true)[1:5])/sum(v),median(v)); end
+i4,i6=g,findfirst(==("H2"),kinds); rk(v)=invperm(sortperm(v)); @printf("gas and hydrogen over the years: correlation of ranks %.2f\n",cor(Float64.(rk(M[i4,:])),Float64.(rk(M[i6,:]))))
+if hasproperty(c1,:cost); cap=sum(caps[i].cost*q.states[S[1]].c[i] for i in eachindex(caps)); @printf("capital of the first system %.2f bn (record: %.2f), cost in the record %.2f: with capital\n",cap/1e9,c1.capital/1e9,c1.cost/1e9); X=[P[(y,s)].cost for s in S, y in Y]; A=vec(mean(X;dims=2)); b=argmin(A); w=[argmin(X[:,j]) for j in eachindex(Y)]
+  @printf("total cost: mean over years, lowest %.2f bn, highest %.2f; best on average: system %d, best of the %d in %d of %d years; chosen by one random year: on average %.2f bn a year dearer than the best (largest %.2f)\n",minimum(A)/1e9,maximum(A)/1e9,S[b],length(S),count(==(b),w),length(Y),mean(A[w].-A[b])/1e9,maximum(A[w].-A[b])/1e9); println("  times best: ",[count(==(k),w) for k in eachindex(S)],"  mean cost above the best, bn: ",round.((A.-A[b])./1e9;digits=2))
+  @printf("  worst regret over single years, per system, bn: %s\n",string(round.(vec(maximum(X.-minimum(X;dims=1);dims=2))./1e9;digits=2))); t=sortperm(A.-A[b]); end
