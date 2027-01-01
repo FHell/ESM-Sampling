@@ -1,0 +1,8 @@
+# Real weather years with their demand moved to the climate of one year: the linear trend of demand (per node and hour of the day: constant and first harmonic of the year) is taken out between each year and `climate`. Wind and sun stay as recorded (fit_weather_2.jl says why).
+#   julia --project=. -t 1 theory/scripts/move_climate.jl WEATHER.h5 TREND.h5 OUT.h5 [climate=2025]       TREND.h5: the file the trend is taken from (without the irregularity)
+using HDF5, Statistics, Printf
+c=length(ARGS)>3 ? parse(Int,split(ARGS[4],"=")[2]) : 2025; isfile(ARGS[3]) && error("$(ARGS[3]) is there"); ys,X=h5open(h->(Int.(read(attributes(h)["years"])),read(h["weather/load/data"])),ARGS[2]); n,T,Y=size(X); day(t)=1+(t-1)÷24; h3(t)=[1.0,sinpi(2(day(t)-0.5)/365),cospi(2(day(t)-0.5)/365)]
+# per node and hour of the day: mean over the days of the year of the slope against the harmonics
+x=(ys.-mean(ys)); s=dropdims(sum(X.*reshape(Float32.(x),1,1,:);dims=3);dims=3)./sum(abs2,x); A=zeros(n,24,3); q=[1.0,2.0,2.0]; for t in 1:T; A[:,mod1(t,24),:].+=s[:,t].*(h3(t).*q)'./365; end
+S=[sum(A[i,mod1(t,24),k]*h3(t)[k] for k in 1:3) for i in 1:n, t in 1:T]; win(t)=day(t)<=63 || day(t)>315; @printf("trend of demand in the region: %.1f GW in 86 years, in winter (weeks 46 to 9) %.1f, at most %.1f at a node\n",86mean(sum(S;dims=1))/1e3,86mean(sum(S[:,t]) for t in 1:T if win(t))/1e3,86maximum(abs,mean(S;dims=2))/1e3)
+cp(ARGS[1],ARGS[3]); chmod(ARGS[3],0o660); h5open(ARGS[3],"r+") do g; yo=Int.(read(attributes(g)["years"])); d=g["weather/load/data"]; a=read(d); for (k,y) in enumerate(yo); a[:,:,k].=max.(a[:,:,k].+Float32.(S.*(c-y)),0f0); end; d[:,:,:]=a; end; println("written ",ARGS[3]," ",round(filesize(ARGS[3])/1e6)," MB")

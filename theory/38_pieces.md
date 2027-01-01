@@ -513,3 +513,30 @@ Single hours beyond the real 22 years no longer occur before the irregularity is
 5. *Inflow as weather,* before statements on dry years.
 
 The search needs dispatches at fixed capacities only, some minutes a year on a card at 40 nodes, so it is not bound to H112.
+
+## 38.16 Third version of the weather model: 86 years, today's climate, memory, events of whole years
+*1 January 2027, 09:28. Steps 1 and 2 of §38.15's list. Built and compared with real weather; no dispatch yet. Not refereed.*
+
+**How much slow weather is there?** (`scripts/check_slow_weather.jl`, ERA5 1940 to 2025.) Correlation of demand less wind and sun with itself one, two, three weeks later: 0.28, 0.07, 0.03; beyond that within the error (0.015). A slow part with a memory of 4 to 40 weeks explains 5 % of what is left at lags 5 to 20. **Real seasons are sums of nearly independent weeks with a memory of two or three.** The second version lacked that memory (0.16 after one week), since each coordinate remembered only itself. So §38.15 was wrong in its remedy: not a separate slow part is missing but the weeks' influence on each other. A dark autumn before a hard January is mostly chance, and a model with the right weeks draws it with about the right frequency.
+
+**What is new** (`fit_weather_2.jl`, 1 minute; `weather_model.jl` still draws the same years from the old fits, weights equal to the last digit).
+1. 86 years instead of 22; 40 coordinates, four parts (log-likelihood on left-out years −48.6, −47.4, −47.0, −46.9, −46.9 for 1, 2, 3, 4, 6 parts).
+2. *Climate:* demand moved to 2025 by its linear trend, −8.4 ± 1.2 GW in winter over the 86 years, the same from 1940, 1960 or 1970 on: warming. Wind and sun are not moved: the winter wind's trend is +5.7 ± 2.8 GW from 1940 but −1.0 ± 5.6 from 1970, the sun went down and up again.
+3. *Memory* as a full matrix, one for weeks 44 to 10 and one for the rest. Explained of a week's variance along the price patterns, on left-out years: 19 %, before 3 %.
+4. *A slow part in winter* is foreseen, with a width one can set. At the real width it is not distinguishable from chance, so none is used.
+5. *Patterns* from the eight years that pay most or fail deepest (1985, 1963, 1968, 1997, 1969, 1987, 1941, 1960): of each its dearest week **and its whole year.**
+6. The correction to the real hours is made with years whose mean is the model's own, which takes 2 to 3 GW of chance out of the winters.
+
+**Lemma 154** (events of a whole year). *Let $x_w=\Phi_wx_{w-1}+e_w$ with independent $e_w$ from mixtures, and $s=b+\sum_wa_w\cdot x_w$ the cost of a year at the prices of another one. With $t_w=\Phi_{w+1}^{\sf T}t_{w+1}+\lambda a_w$ backwards from the last week, $\mathbb E\,e^{\lambda s}=e^{\lambda b}\prod_w\mathbb E\,e^{t_w\cdot e_w}$ in closed form, and $\rho\,e^{\lambda s}$ is drawn by tilting every $e_w$ by its $t_w$. So a year may have several kinds of event in its mixture, single weeks and whole years, with exact weights at most $1/\alpha_0$.* *Proof.* $\lambda\sum_wa_w\cdot x_w=\sum_wt_w\cdot e_w$ by the recursion; the rest is Lemma 149. $\square$ $t_w$ is the worth of a change of the weather in week $w$ for everything after it.
+
+**Finished weather against the real years moved to 2025** (`check_weather_levels.jl`; without the irregularity of demand; highest mean of a year, median | 90 % | 98 %, GW):
+
+| demand less wind and sun | 1 h | 24 h | 60 h | 1 week | 2 weeks | 4 weeks | 13 weeks |
+|---|---|---|---|---|---|---|---|
+| real, 86 years | 224, 238, 244 | 179, 188, 197 | 173, 184, 191 | 153, 163, 170 | 141, 153, 158 | 125, 142, 147 | 106, 118, 121 |
+| model, 172 years | 224, 236, 243 | 181, 194, 202 | 173, 187, 196 | 149, 166, 172 | 137, 154, 161 | 123, 137, 149 | 104, 117, 122 |
+
+Spread of a year's mean 4.3 | 4.4 GW (second version 0.73 of the real one). Dearest week at the eight recorded prices: within 4 % up to the 98 % quantile. *Left:* January and February differ a little less between years than they did (12.8 against 15.1 ± 1.2 GW).
+**What events buy:** error of a payment that begins where one year in 50 does, from 60 years: plain 100 to 145 %, half with events 37 to 58 %, seven in ten with events 35 to 61 %, about alike for weeks and years.
+
+*Still missing:* inflow as weather; the loop that takes new patterns from drawn years; a measure of the distance to real weather. *Its support is wider than the record by combination, not by more extreme single hours* (those stay within the real ones by construction).

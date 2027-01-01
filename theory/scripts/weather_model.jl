@@ -29,21 +29,31 @@ function fit_parts(E,woy,K;shrink=0.2,iters=60,width=4.0,rng=MersenneTwister(1))
 loglik(f,E,woy)=mean(begin v=[gauss(E[:,i],f.L[k],f.mu[:,k])+log(f.pi_[k,woy[i]]) for k in axes(f.mu,2)]; m=maximum(v); m+log(sum(exp.(v.-m))) end for i in axes(E,2))
 # ---- drawing. A year starts from z = 0, AHEAD weeks before its first; so z_w = sum_i phi^i .* e_{w-i}. The score of pattern j in week w: s_jw(z) = base[j,:].h(w) + S[j,:].z_w.
 # Years with an event: the density is the model's times F(year) = (1/J) sum_j sum_w exp(lambda_j s_jw) / N_j, N_j = E sum_w exp(lambda_j s_jw), in closed form (`events`), lambda_j = strength over the spread of score j in a winter week; drawn exactly: (j,w), then every e with its parts and means shifted.
-const AHEAD=6; wk(w)=mod1(w,NW)
+# Newer fits (fit_weather_2.jl) may have: Phi (memory as a full matrix in place of phi), a slow part (the state is [fast; slow], z = fast + B slow; mu, L, Phi are those of the state), ahead, and patterns of whole years (SY: slopes d x NW x patterns, baseY): their event is (J + k, 1, lambda), their score, a sum over the year, stands in column 1 of row J + k.
+ahead(f)=hasproperty(f,:ahead) ? f.ahead : 6; wk(w)=mod1(w,NW)
+half(w)=wk(w) in 11:43 ? 2 : 1; slow_amp(w)=max(cospi(2(wk(w)-1)/NW),0.0)            # the memory is fitted for winter (weeks 44 to 10) and the rest apart; the slow part lives in winter
+fwd(f,x,w)=hasproperty(f,:Phi) ? @view(f.Phi[:,:,half(w)])*x : f.phi.*x; back(f,a,w)=hasproperty(f,:Phi) ? @view(f.Phi[:,:,half(w)])'*a : f.phi.*a      # into week w from the week before
+total(f,x,w)=hasproperty(f,:B) ? x[1:size(f.B,1)].+slow_amp(w).*(f.B*x[size(f.B,1)+1:end]) : x; onstate(f,a,w)=hasproperty(f,:B) ? [a;slow_amp(w).*(f.B'*a)] : a; years_of(f)=hasproperty(f,:SY) ? size(f.SY,3) : 0
+"slopes of the e of weeks 1-ahead to NW that an event tilts by: lam (memory')^(w-i) a, summed over the weeks w of the event"
+function slopes(f,j,w,lam); J=size(f.S,1); A=ahead(f); T=zeros(size(f.mu,1),NW+A); v=zeros(size(f.mu,1)); for i in (j>J ? NW : w):-1:1-A; v=back(f,v,i+1); j>J ? (i>0 && (v.+=lam.*onstate(f,f.SY[:,i,j-J],i))) : (i==w && (v.+=lam.*onstate(f,f.S[j,:],i))); T[:,i+A]=v; end; T; end
 lsum(v)=(m=maximum(v); m+log(sum(exp.(v.-m))))
 "log E exp(t.e) of the week w's e, and the log shares of its parts under that tilt"
 tilt(f,w,t)=(v=[log(f.pi_[k,wk(w)])+dot(t,@view f.mu[:,k])+0.5sum(abs2,f.L[k]'*t) for k in axes(f.mu,2)]; m=lsum(v); (m,v.-m))
 score_base(f)=f.base*harm(1:NW)'                                                                                # patterns x weeks
-spreads(f)=(I=in.(f.woy,Ref([1:9;46:52])); [std(vec(f.S[j,:]'*f.z[:,I])) for j in axes(f.S,1)])
+year_scores(f,Z)=[f.baseY[k]+sum(@view(f.SY[:,:,k]).*Z) for k in 1:years_of(f)]
+spreads(f)=(I=in.(f.woy,Ref([1:9;46:52])); [[std(vec(f.S[j,:]'*f.z[:,I])) for j in axes(f.S,1)];[std(sum(@view(f.SY[:,:,k]).*@view(f.z[:,(y-1)*NW+1:y*NW])) for y in 1:size(f.z,2)÷NW) for k in 1:years_of(f)]])
 "lambda per pattern, log chance of the event (j,w), log constants so that F = sum exp(lambda_j s_jw + c_j) has the mean 1"
-function events(f,strength); lam=strength./spreads(f); B=score_base(f); J=length(lam); t=[lam[j]*B[j,w]+sum(tilt(f,w-i,lam[j].*f.S[j,:].*f.phi.^i)[1] for i in 0:w-1+AHEAD) for j in 1:J, w in 1:NW]; c=[-lsum(t[j,:])-log(J) for j in 1:J]; (; lam,logp=t.+c,c); end
+function events(f,strength); lam=strength./spreads(f); B=score_base(f); Jw=size(B,1); J=length(lam); t=[j>Jw && w>1 ? -Inf : (T=slopes(f,j,w,lam[j]); (j>Jw ? lam[j]*f.baseY[j-Jw] : lam[j]*B[j,w])+sum(tilt(f,i,@view(T[:,i+ahead(f)]))[1] for i in 1-ahead(f):(j>Jw ? NW : w))) for j in 1:J, w in 1:NW]; c=[-lsum(t[j,:])-log(J) for j in 1:J]; (; lam,logp=t.+c,c); end
 logF(ev,s)=lsum(vec(ev.lam.*s.+ev.c))
 pickof(rng,lp)=(u=rand(rng); c=0.0; for i in eachindex(lp); c+=exp(lp[i]); u<=c && return i; end; lastindex(lp))
 "z of one year (components x weeks); event: nothing or (j, w, lambda)"
 function draw_z(rng,f,event=nothing)
-  d=length(f.phi); z=zeros(d); Z=zeros(d,NW); for w in 1-AHEAD:NW
-    t=event===nothing || w>event[2] ? nothing : event[3].*f.S[event[1],:].*f.phi.^(event[2]-w); k=pickof(rng,t===nothing ? log.(f.pi_[:,wk(w)]) : tilt(f,w,t)[2]); L=f.L[k]; e=f.mu[:,k].+L*randn(rng,d); t===nothing || (e.+=L*(L'*t)); z=f.phi.*z.+e; w>0 && (Z[:,w]=z); end; Z; end
-scores(f,Z)=score_base(f).+f.S*Z
+  d=size(f.mu,1); z=zeros(d); Z=zeros(size(f.z,1),NW); T=event===nothing ? nothing : slopes(f,event...); last_=event===nothing ? -99 : event[1]>size(f.S,1) ? NW : event[2]; for w in 1-ahead(f):NW
+    t=w>last_ ? nothing : T[:,w+ahead(f)]; k=pickof(rng,t===nothing ? log.(f.pi_[:,wk(w)]) : tilt(f,w,t)[2]); L=f.L[k]; e=f.mu[:,k].+L*randn(rng,d); t===nothing || (e.+=L*(L'*t)); z=fwd(f,z,w).+e; w>0 && (Z[:,w]=total(f,z,w)); end; Z; end
+"the model's mean of z, week by week; n years whose mean over the years is that"
+mean_z(f)=(x=zeros(size(f.mu,1)); M=zeros(size(f.z,1),NW); for w in 1-ahead(f):NW; x=fwd(f,x,w).+f.mu*f.pi_[:,wk(w)]; w>0 && (M[:,w]=total(f,x,w)); end; M)
+balanced(rng,f,n)=(Z=[draw_z(rng,f) for _ in 1:n]; D=mean_z(f).-sum(Z)./n; [z.+D for z in Z])
+scores(f,Z)=(s=score_base(f).+f.S*Z; years_of(f)>0 ? vcat(s,hcat(year_scores(f,Z),fill(-Inf,years_of(f),NW-1))) : s)
 "years: n of them, a share a0 plain, the others with one event each; the weights are exact and at most 1/a0"
 function draw_years(rng,f,n,a0,strength)
   e=events(f,strength); p=round(Int,a0*n); a=p/n; Z=Matrix{Float64}[]; ev=Any[]; W=zeros(n); for i in 1:n; x=i<=p ? nothing : (c=CartesianIndices(e.logp)[pickof(rng,vec(e.logp))]; (c[1],c[2],e.lam[c[1]])); z=draw_z(rng,f,x); W[i]=1/(a+(1-a)*exp(logF(e,scores(f,z)))); push!(Z,z); push!(ev,x); end; Z,ev,W; end
@@ -66,11 +76,11 @@ function net!(x,e,s); G,L=net_of(x,e); c=[1+(mapped(G[h],@view(e.from[:,s]),@vie
 "the correction from `years` plain years of the model against the real weeks"
 function calibrate(f,lo,hi;years=40,rng=MersenneTwister(99))
   n=length(f.scale); nm=[v[1] for v in f.names]; kinds=[v for v in unique(f.names) if v[1]!="solar"]; at=Dict(v=>i for (i,v) in enumerate(kinds)); groups=[Int[] for _ in kinds]; sun=Int[]; for i in 1:n; nm[i]=="solar" ? push!(sun,i) : push!(groups[at[f.names[i]]],i); end
-  R=(f.C*Float32.(harm(f.woy)').+f.U*Float32.(f.z.*f.sd).+f.rest)./max.(f.scale,1f-12); R[f.scale.<=0,:].=0; M=reduce(hcat,[weather_of(rng,f,draw_z(rng,f),lo,hi,nothing)[1] for _ in 1:years]); mw=repeat(1:NW,years); A=[findall(in(near_weeks(s)),mw) for s in 1:13]; B=[findall(in(near_weeks(s)),f.woy) for s in 1:13]
+  R=(f.C*Float32.(harm(f.woy)').+f.U*Float32.(f.z.*f.sd).+f.rest)./max.(f.scale,1f-12); R[f.scale.<=0,:].=0; hasproperty(f,:Phi) && (R.=max.(R,0f0)); M=reduce(hcat,[weather_of(rng,f,z,lo,hi,nothing)[1] for z in (hasproperty(f,:Phi) ? balanced(rng,f,years) : [draw_z(rng,f) for _ in 1:years])]); mw=repeat(1:NW,years); A=[findall(in(near_weeks(s)),mw) for s in 1:13]; B=[findall(in(near_weeks(s)),f.woy) for s in 1:13]
   from=zeros(Float32,length(QS),length(groups),13); to=similar(from); fac=ones(Float32,length(sun),13); Threads.@threads for s in 1:13; for (g,I) in enumerate(groups); from[:,g,s]=quantile(vec(M[I,A[s]]),QS); to[:,g,s]=quantile(vec(R[I,B[s]]),QS); end; a=vec(mean(M[sun,A[s]];dims=2)); b=vec(mean(R[sun,B[s]];dims=2)); fac[:,s]=ifelse.(a.>1f-5,b./max.(a,1f-5),1f0); end
   m=(; groups,sun,from,to,fac,regions=NamedTuple[]); for (i,w) in enumerate(mw); correct!(@view(M[:,i]),m,w); end
   for (vs,top) in ((("onwind","offwind"),1f0),(("load",),Inf32)); all_=findall(in(vs),nm); hour=zeros(Int,n); for v in vs; I=findall(==(v),nm); hour[I]=repeat(1:H;inner=length(I)÷H); end; h=hour[all_]; gw=f.scale[all_]; tot(X)=(G=zeros(Float32,H,size(X,2)); for j in axes(X,2), (k,i) in enumerate(all_); G[h[k],j]+=X[i,j]*gw[k]; end; G); GM=tot(M); GR=tot(R)
     push!(m.regions,(; all=all_,hour=h,gw,top,from=reduce(hcat,[Float32.(quantile(vec(GM[:,A[s]]),QS)) for s in 1:13]),to=reduce(hcat,[Float32.(quantile(vec(GR[:,B[s]]),QS)) for s in 1:13]))); end
   hour=zeros(Int,n); for v in VARS; I=findall(==(v),nm); hour[I]=repeat(1:H;inner=length(I)÷H); end; e=(; hour,gw=f.scale,load=nm.=="load");
-  M2=reduce(hcat,[(x=weather_of(rng,f,draw_z(rng,f),lo,hi,m)[1]; reduce(hcat,[net_of(@view(x[:,w]),e)[1] for w in 1:NW])) for _ in 1:years]); NR=reduce(hcat,[net_of(@view(R[:,i]),e)[1] for i in axes(R,2)])
+  M2=reduce(hcat,[(x=weather_of(rng,f,z,lo,hi,m)[1]; reduce(hcat,[net_of(@view(x[:,w]),e)[1] for w in 1:NW])) for z in (hasproperty(f,:Phi) ? balanced(rng,f,years) : [draw_z(rng,f) for _ in 1:years])]); NR=reduce(hcat,[net_of(@view(R[:,i]),e)[1] for i in axes(R,2)])
   (; m...,net=(; e...,from=reduce(hcat,[Float32.(quantile(vec(M2[:,A[s]]),QS)) for s in 1:13]),to=reduce(hcat,[Float32.(quantile(vec(NR[:,B[s]]),QS)) for s in 1:13]))); end
