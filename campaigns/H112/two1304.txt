@@ -1,0 +1,23 @@
+
+arm two, step 1304: finished 100 of 100, used 20 of 20; accepted 91; seconds of the rounds [1569.0, 1410.0, 1632.0]
+  starts per round: 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 2 1 1 1 1 1 1 1 2 1 1 1 1 2 2 1 1 1 1 1 1 1 1 1 1 2 1 1 1 2 1 1 1 1 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+  iterations: 92 101 106 106 112 112 112 109 119 124 142 128 119 124 117 117 126 152 155 182 168 158 147 178 187 161 212 199 207 196 176 162 174 195 178 203 165 199 182 185 176 200 221 210 206 210 209 203 180 181 175 183 170 205 210 241 197 213 200 203 199 197 188 203 168 170 182 181 182 174 195 214 177 232 181 207 192 207 184 225 212 273 226 240 246 235 243 217 220 226 231 244 241 248 233 250 237 234 224 269
+  round 60 none ok true fix -0.061; squared error/tolerance per start: 16.5 0.381; its 198 5
+  round 70 none ok true fix 0.034; squared error/tolerance per start: 4.45 0.327; its 169 5
+  round 80 none ok true fix 0.062; squared error/tolerance per start: 16.7 0.177; its 220 5
+  round 90 none ok true fix 0.033; squared error/tolerance per start: 2.65e+07 0.279; its 185 41
+  round 100 none ok true fix -0.008; squared error/tolerance per start: 1.49e+07 0.314; its 224 45
+  offwind                income/cost all 20: 0.8321 +- 0.0001 (sd round 0.0004); finished only (20): 0.8321; unfinished: NaN
+  onwind                 income/cost all 20: 1.0252 +- 0.0001 (sd round 0.0004); finished only (20): 1.0252; unfinished: NaN
+  solar                  income/cost all 20: 0.9654 +- 0.0001 (sd round 0.0006); finished only (20): 0.9654; unfinished: NaN
+  gas                    income/cost all 20: 0.6823 +- 0.0009 (sd round 0.0041); finished only (20): 0.6823; unfinished: NaN
+  battery                income/cost all 20: 0.8616 +- 0.0001 (sd round 0.0005); finished only (20): 0.8616; unfinished: NaN
+  H2                     income/cost all 20: 0.3399 +- 0.0003 (sd round 0.0013); finished only (20): 0.3399; unfinished: NaN
+
+against one number: rounds 1 to 77 decided differently: Int64[]; all 100: 2; capacities at 1304 apart by 0.07559556298035375
+seconds of steps 1286 to 1304: 2294.3 against 2335.6, step 1304 1669.9 against 1705.5
+capacities at 1303 apart by 0.07216321108838031 MW, relative 0.0006337712380859428
+first round decided differently: 95, one number false two true; fix + logw + kink -1.897076357597805 and -0.08321921112146549, apart by 1.8138571464763393; round number 4735, seed 60602
+largest difference of fix + logw + kink in rounds 1 to 94: 3.765300289745725
+the numbers drawn explain every decision, one number: true two: true
+drawn in round 95: log of the uniform number -0.8631378160426336

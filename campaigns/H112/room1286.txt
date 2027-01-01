@@ -1,0 +1,6 @@
+1285 against one number, usual memory: capacities 0.0, force 0.00014530524296957337
+1285 against two numbers: capacities 0.0, force 0.0003788406156004058
+1286 against one number, usual memory: capacities 0.0033290354999735428, force 6.684503920054152e-5
+1286 against two numbers: capacities 0.006779084365916788, force 0.00012403412515582524
+1287 against one number, usual memory: capacities 0.007592508353809535, force 0.00017455994893202098
+1287 against two numbers: capacities 0.012131221762274436, force 6.700976801143205e-5
