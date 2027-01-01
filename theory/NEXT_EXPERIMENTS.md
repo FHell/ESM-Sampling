@@ -2915,4 +2915,6 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 62 | at 1 % at least 80 % are kept | 55 % |
 | 63 | the consecutive steps (56 or 168) keep fewer than the spaced ones at 0.01 % | 50 % |
 
+*18:08:* 61 to 63 have lost their urgency: in the form that keeps its digits (43 §43.5 (d)) leaving levels out saves work, hardly memory. They stand as written and are judged if the shares are counted anyway.
+
 *What a miss would mean:* 49 or 52: the solver has to learn from the stores' sizes, not from their names (the user's rule). 53: a fault of the cut or the reader. 54: the study has to run colder than 1 %. 56: a group of limits moves together that the electricity model does not have; look whether it is one balance for all of Europe (oil, methanol, CO₂).
