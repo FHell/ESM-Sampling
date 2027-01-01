@@ -1,15 +1,17 @@
 """dlr.nc of PyPSA-Eur's rule build_line_rating, by its own function, with the weather read once into memory.
 
 The rule leaves the cutout on disk: for the 8 238 overhead lines that is a graph of millions of small reads, hours on one
-core. Same formulas, same numbers, with one exception: north of about 65 degrees the satellite's sunshine is missing, and
-the rule leaves the ratings of 138 lines in NO, SE, FI empty (most for the whole year). Here the sunshine of the nearest
-cell to the south that has a value stands in (it only heats the line, a small term). Usage, from the root of the PyPSA-Eur clone, with its environment:
+core. Same formulas, same numbers, with one exception: north of 65 degrees everything of the satellite's (sunshine and the
+sun's position) is missing, and the rule leaves the ratings of 138 lines in NO, SE, FI empty (most for the whole year).
+Only these get a value here: the sun's position by atlite's own formula, as the cutout was made, and the sunshine of the
+nearest cell to the south that has a value. Usage, from the root of the PyPSA-Eur clone, with its environment:
     python .../sectors/data/line_rating.py BASE.nc CUTOUT.nc YEAR OUT.nc [check=N: also N lines the rule's way, compared]
 """
 import sys, time
 import numpy as np, pandas as pd, pypsa
 
 sys.path.insert(0, ".")
+from atlite.pv.solar_position import SolarPosition
 from scripts._helpers import load_cutout
 from scripts.build_line_rating import calculate_line_rating
 
@@ -36,6 +38,15 @@ for v in sun:
     full[v] = (a.dims, np.moveaxis(x, 0, axis))
     gap = np.isnan(a.values).any(axis=tuple(k for k in range(a.ndim) if k != axis))
     print(f"{v}: missing somewhere at latitudes {a.y.values[gap].min() if gap.any() else '-'} to {a.y.values[gap].max() if gap.any() else '-'}", flush=True)
+place = SolarPosition(held.data[["temperature"]], time_shift="0h")
+for v in ("solar_altitude", "solar_azimuth"):
+    a = held.data[v]
+    b = place[v[6:]].transpose(*a.dims).values
+    off = np.abs(np.angle(np.exp(1j * (b - a.values))))
+    low = np.nanquantile(off, 0.999)
+    assert low < 1e-3, f"{v} by the formula is off by {low}"
+    full[v] = (a.dims, np.where(np.isnan(a.values), b, a.values))
+    print(f"{v}: by the formula where missing; where not, off by at most {np.nanmax(off):.1e}", flush=True)
 if check:
     m = n.copy()
     m.remove("Line", m.lines.index[~m.lines.underground.astype(bool)][check:])
@@ -51,7 +62,8 @@ other = plain.values[~empty] != rating.values[~empty]      # a line takes the lo
 print(f"kept as the rule has them although a cell was filled: {other.mean():.3%} of the values, at most {float(np.max(1 - rating.values[~empty] / plain.values[~empty])):.1%} higher than with it", flush=True)
 rating = plain.where(~empty, rating)
 assert np.array_equal(plain.values[~empty], rating.values[~empty]), "values the rule has were changed"
-assert not np.isnan(rating.values).any(), "ratings still missing"
+left = np.isnan(rating.values)
+assert not left.any(), f"ratings still missing: {int(left.any(axis=1).sum())} lines, {left.mean():.3%}"
 print(f"{int(empty.any(axis=1).sum())} lines had gaps, {empty.mean():.2%} of all values, filled; their mean rating {rating.values[empty].mean():.0f} MW, smallest {rating.values[empty].min():.0f}", flush=True)
 rating.to_netcdf(out)
 print(f"all lines in {time.time() - t:.0f} s", flush=True)

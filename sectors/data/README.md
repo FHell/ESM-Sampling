@@ -22,9 +22,10 @@ sbatch sectors/data/build_year.sbatch 150               # after the 90 build has
 - Resources, logs and snakemake's state are in `/p/tmp/$USER/esm/sectors`. The result is
   `$ESM_PROJ/data/raw/sectors/sec<regions>y<year>_3h.nc`, recorded in `data/processed/PROVENANCE.toml`.
 - The ratings of the overhead lines by weather come from `line_rating.py`, not from PyPSA-Eur's rule: same function and
-  formulas, the weather read once (some minutes; the rule had not ended after 2 h 20 min). One difference: the satellite's
-  sunshine is missing north of about 65 degrees, where the rule leaves 138 lines in NO, SE, FI without a rating; here the
-  nearest cell to the south with a value stands in. All other values are the same.
+  formulas, the weather read once (some minutes; the rule had not ended after 2 h 20 min). One difference: north of
+  65 degrees everything of the satellite's is missing (sunshine, the sun's position), and the rule leaves 138 lines in NO,
+  SE, FI without a rating. Only these are filled: the sun's position by the formula, the sunshine from the nearest cell to
+  the south that has a value. All other values are the rule's.
 - Checked: `bash -n`; dry runs of 90 and 150 regions for 2013 and of 90 for 2010 (93 jobs, on a test clone, since
   removed); the download-only target list. `fetch` as a job. Not checked to the end: `build`.
 
