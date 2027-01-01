@@ -2718,6 +2718,16 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 - *Batteries* are 6.4 % too high where 5 % was allowed (1.6 joint errors), also in the years without scarcity: the days are still a little too uneven. Known fault, two thirds smaller than before.
 - *What the model is good for:* the income of every kind within 7 % of the real years, and scarce winters as rare and as dear as real ones. Good enough for the next step, the weights and the events (16'); not for a statement about one technology to a few per cent.
 
+**(h) Third weather model and the real years in today's climate, 1 January, 09:28, before any dispatch** (theory/38 §38.16). Two files in `runs/H121/`: `synthetic3_80.h5` (24 plain years, 56 with an event, strength 3, seed 3; weights in `synthetic3_80.jls`) and `era5_moved.h5` (ERA5 1940 to 2025 with its irregularity as in H120, demand moved to 2025 by `move_climate.jl`, nothing else changed). Same 8 states, same calculation as H120 and H121, *with the price files.* Order: first `era5_moved`, then the drawn years.
+
+| | prediction | how sure |
+|---|---|---|
+| 22 | real years moved to 2025: gas earns 0.40 to 0.75 of its cost (unmoved about 1.2: 1.53 before 2001, 0.31 since) | 65 % |
+| 23 | the same: more than 5 % of the region's load missing in some hour in 7 to 11 % of the years (unmoved 13 %) | 65 % |
+| 24 | drawn years with weights against the moved ones: gas within a factor 1.6; onshore, solar, offshore within 6 %, batteries within 8 % | 55 % |
+| 25 | the error bar of gas from the 80 drawn years is at most 0.7 of that from the 86 real ones | 60 % |
+| 26 | among the 56 event years at least three in which the 4 weeks before the deepest shortage are more than one sd short (of the seven real ones of theory/40 §40.7: one) | 60 % |
+
 ### X83. Two prices for load not served, and the curve of security (theory/40 §40.6, §40.7)
 *1 January 2027, 09:20, before any of it was calculated. Calculations at fixed capacities, no chains; after the runs for H112 and H121.*
 
@@ -2733,4 +2743,4 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 18. (a) For the region as a whole more than 5 % in an hour: in 13 % of the years with one price, in **4 to 9 %** with two.
 19. (b) Once in 100 years needs **10 to 25 GW** more, not 40 to 50; the price that pays for it lies between 15 000 and 60 000 EUR/MWh.
 20. (a) Single nodes profit most: years with a node more than half dark fall from 21 % to **below 3 %**.
-21. (d) The failing spells get longer: median from first to last shortage beyond 5 % at the level of 1/100 stays below a week, but the 4 weeks before are unusual (beyond one sd) in **more** of them than the two of seven today.
+21. (d) The failing spells get longer: median from first to last shortage beyond 5 % at the level of 1/100 stays below a week, but the 4 weeks before are unusual (beyond one sd) in **more** of them than the two of seven today. (*09:30, before any data: today it is one of seven, 1968; the prediction is read as more than one in seven.*)

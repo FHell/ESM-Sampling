@@ -57,7 +57,7 @@ So the whole year is better for what the weather costs in all, the single week f
 - *Shown by calculation:* B for 22 and 86 real and 60 synthetic years; the second weather model gives the incomes of real years within 7 % (NEXT_EXPERIMENTS X82). Gas is paid by few years, three of 22 hold 0.7 of it.
 - *Not computed:* C. It needs the law with and without the event years, that is, chains with different years, which wait for the verdict on the full grid at fixed weather. Until then only its first order, $J_y$.
 - *As built, the draws are steered by the cost of a week at its prices,* not by $R$. Correct all the same, perhaps less efficient.
-- *Open:* slow weather too narrow, no dry years (38 §38.15); how much cold winters of the past count; how far beyond the record the model may go; small capacities earn only part of their cost in the law; all of this at 40 nodes.
+- *Open:* no dry years (38 §38.15; the slow weather, too narrow there, is right in the third version, §38.16); how much cold winters of the past count; how far beyond the record the model may go; small capacities earn only part of their cost in the law; all of this at 40 nodes.
 - *Superseded:* 32 §32.3 (4b) as a way to sample, 38 §38.10 on single weeks with fixed prices at their ends.
 
 ## 40.6 The price of load not served is a modelling choice
