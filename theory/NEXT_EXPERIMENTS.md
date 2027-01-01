@@ -2897,4 +2897,12 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 
 49 **right** (86; what was meant is the first line; all three in a row took 115). 50 **right** (0.905: a variable between two limits costs one $1/\beta$ less what it has on the far side, not two). 53 **right:** the ways out carry the logarithm's own amount and nothing else; they add 24 % to $n/\beta$. 54 waits for the capacities by kind, 51 and 52 for the solver by prices. *New and useful:* ten times colder costs 9 to 20 steps, so a sharp certificate (theory/44 §44.2) costs little more than a blunt one, at least with a direct solve.
 
+**The groups, first count, 17:40** (the same 8 steps; levels through time; table in theory/43 §43.5). 52 **does not meet the point:** not the number of levels per region decides but the networks between regions; counted as wrong. *Next, predictions before these are counted* (groups by region and groups by kind, added):
+
+| | prediction | how sure |
+|---|---|---|
+| 58 | 8-step cut, 0.01 %: at most 60 iterations to $10^{-8}$ (regions alone 161) | 65 % |
+| 59 | 8-step cut, 0.001 %: at most 100 | 55 % |
+| 60 | 56 steps in a row, 0.01 %: regions alone need more iterations than on the 8 spaced steps, both added at most 90 | 50 % |
+
 *What a miss would mean:* 49 or 52: the solver has to learn from the stores' sizes, not from their names (the user's rule). 53: a fault of the cut or the reader. 54: the study has to run colder than 1 %. 56: a group of limits moves together that the electricity model does not have; look whether it is one balance for all of Europe (oil, methanol, CO₂).
