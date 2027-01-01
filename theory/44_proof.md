@@ -67,7 +67,7 @@ So up to logarithms and local constants **the number of rounds grows with the gr
 | | in the theorem | in use | gap |
 |---|---|---|---|
 | **charging and releasing at once** | allowed | not allowed, and the dump costs 5 EUR/MWh: a factor $e^{a|d|}$, $a>0$, not log-concave | open; *with a free dump* the crowding is bounded (Cor. 171 b), the fields of 31 would have to be redone |
-| start | warm, $\ln B$ small | the end of the preparation | cold: bound of the order $(NT)^2$ |
+| start | warm, $\ln B$ small | the end of the preparation | cold: closed for a neighbouring law by building it up balance by balance, $NT$ times a power of the logarithm (Theorem 182, §44.7; not refereed); otherwise a bound of the order $(NT)^2$ |
 | smooth up to the walls | assumed | – | shown for simple polytopes (review 15); the general case by moving the bounds a little, to be written out |
 | losses and conversion in links, short stores | not in Theorem 93, in Corollary 171 | in | open for the rounds, probably only work |
 | $k$ | $c_0\approx256$ times a logarithm | 32 to 50 | the theorem's numbers are useless, only growth is proved |
@@ -124,7 +124,7 @@ $$c_*\le\big(\sqrt A+B\sqrt S\,\big)^2\ \text{ with local numbers only},\qquad R
 *Proof.* $\phi$ as above, $g_j=\partial_j\phi$. Since $g_j$ is zero at both walls of $j$, $-\partial_jg_j+V_jg_j$ has mean 0 over coordinate $j$. So $\mathrm{Var}u=\mathbb Eu(-L\phi)=\sum_j\mathbb E(u-\mathbb E_ju)(-\partial_jg_j+V_jg_j)$, and $\mathbb E(-\partial_jg_j+V_jg_j)^2\le2(1+L_j^2C_j)\,\mathbb E\sum_s(\partial_sg_j)^2$. Cauchy and Schwarz over $j$, and Bochner. $\square$
 - So drawing random single variables from their exact conditional law forgets the start after a number of *sweeps* that does not depend on the size: work proportional to $NT$ per independent state, $NT\ln$ for an accuracy $\delta$ from a warm start. For this class that is the scaling the project asked for, proved, **from a warm start and with a factor like $e^{\beta pw}$.** A draw costs $\mathcal O(1)$: an exponential law in pieces. The variables drawn are outputs, flows and $m$, *with shedding and dump following*; holding the shedding while an output is drawn is another chain.
 - It holds for units and links of any shape of the network. Stores are in if their power limit gives way at a price (then levels and charges form a box). With hard power limits the walls of neighbouring levels are coupled, and a single level can be stuck: open.
-- *Starting cold* ($\ln B\propto NT$) the bound needs $NT$ times as many draws. An inequality for the entropy would remove that; not attempted.
+- *Starting cold* ($\ln B\propto NT$) the bound needs $NT$ times as many draws. §44.7 removes that by building the law up balance by balance.
 
 **Theorem 173 (the law of capacities; repaired).** *(a) $\rho(\kappa)\propto e^{-\beta_kK\cdot\kappa}Z(\kappa)^r$ on $\prod[0,\bar\kappa_i]$, $r>0$, $Z$ the sum over all dispatches of a linear model with log-concave density at capacities $\kappa$. Let raising $\kappa_i$ to its ceiling, from every $\kappa$ and all else held, raise $-r\log Z$ by at most $\delta_i\ge0$. Then $\mathrm{Var}(u)\le\sum_iC_i\mathbb E(\partial_iu)^2$ with $C_i=4\bar\kappa_i^2e^{\beta_kK_i\bar\kappa_i+\delta_i}$. If more capacity only relaxes limits and any excess is free, $\delta_i=0$. The same for $e^{-\beta_k\Phi}$.*
 *(b, new) For $e^{-\beta_k\Phi}$ a capacity without a ceiling may have instead: least cost $Q$ falls by at most $R_i$ per MW, and not at all beyond $\kappa_i^\circ$, the most its place can use* whatever the other capacities are. *Then $C_i=4\big(\kappa_i^\circ+\frac1{\beta_kK_i}\big)^2e^{\beta_kR_i\kappa_i^\circ}$.*
@@ -176,3 +176,46 @@ The law for the flows that Theorem 170 cannot handle is the strict one: around e
 
 - Three of the four rows with a price level off, as they must. In the fourth, with both prices high, crowding still doubles with every doubling of the side at 1 024 nodes: **the bound exists, but it is reached only on grids larger than any we care about.** Here every node is alike and every unit costs the same, which is probably the worst case; the real grids with the strict law have 3 to 6 from 40 to 1 730 nodes (31 §31.39).
 - So for the voltage law the useful statement is not "bounded" but "how fast does it grow for unequal costs". Different prices at different nodes pin the flows: lines are full or the units are at their limits. That is the next question.
+
+## 44.7 From nothing: the law is built up balance by balance
+*1 January 2027, 23:23. Not refereed.*
+
+Everything above starts warm. Cold, the bounds cost a factor of the order $NT$, because the start is wrong everywhere at once. **The way out is never to be wrong in more than one place.** Start where all balances are switched off: the outputs, flows, levels are then independent and drawn exactly. Switch on one balance (one node, one step). The law changes by a bounded factor that depends on a few variables only, so it can be mended in a small neighbourhood. Then the next balance.
+
+**Setting.** Variables $x_j\in I_j$, $j\le n$, intervals. $\mu_0$ a product law with linear costs. $V=\sum_{a\le M}V_a$, each $V_a$ convex, a function of at most $s$ variables $S_a$, its largest and smallest value at most $\omega$ apart. $\mu_i\propto\mu_0e^{-V_1-\dots-V_i}$, $\mu=\mu_M$. Two variables are neighbours if they occur in one $V_a$; each has at most $D$. $B_r(a)$: the variables less than $r$ steps from $S_a$; at most $b\,r^d$ of them (a map and time: $d=3$). $K=\max_jK_j$ of Theorem 172, computed with the sums over all $V_a$ of slopes and differences, so that it holds for every $\mu_i$.
+
+**Theorem 182.** *Draw $x$ from $\mu_0$. For $i=1,\dots,M$: for a time $t$ draw every variable of $B_r(i)$ at rate 1 from its exact conditional law under $\mu_i$, all others stand still. With*
+$$t=K\Big(\frac\omega2+\ln\frac M\delta\Big),\qquad r=e^2Dt+\ln s$$
+*the law of the result is within $\delta$ of $\mu$ in total variation. It takes $M\,t\,b\,r^d=\mathcal O\big(NT\,(\ln\frac{NT}\delta)^{d+1}\big)$ single draws in the mean. On $M$ processors they can be done in $\mathcal O\big((\ln\frac{NT}\delta)^{d+1}\big)$ steps one after another.*
+
+*Proof.* *One balance.* $f=d\mu_{i-1}/d\mu_i$ is $e^{V_i}$ times a number: a function of $S_i$ alone, $0\le f\le e^\omega$, mean 1, so $\mathrm{Var}f\le e^\omega$. Let $P^t$ be the dynamics that draws *all* variables at rate 1, $P_B^t$ that of $B=B_r(i)$ alone. Both are reversible for $\mu_i$, so the density after the time $t$ is $P_B^tf$. By Theorem 172 $\|P^tf-1\|_2\le e^{-t/K}e^{\omega/2}$.
+*The far variables do not matter.* Run both with the same clocks and the same random numbers from the same state. They differ on $S_i$ at the time $t$ only if a difference has wandered in from outside $B$, over at least $r$ neighbours drawn one after the other. There are at most $s\,D^{r-1}$ such ways, and the chance that the clocks ring in this order is at most $t^r/r!$ each. So
+$$\|P^tf-P_B^tf\|_\infty\le e^\omega s\Big(\frac{eDt}r\Big)^r\le e^{\omega}s\,e^{-r}.$$
+*Sum.* $\|\mu_{i-1}P_B^t-\mu_i\|_{TV}=\frac12\mathbb E_{\mu_i}|P_B^tf-1|$ is at most $\frac12\big(e^{\omega/2-t/K}+e^\omega s\,e^{-r}\big)\le\frac\delta M$, since $K\ge2$, $D\ge1$ give $r-\ln s\ge2e^2(\frac\omega2+\ln\frac M\delta)$. Later steps do not enlarge a distance, so the errors add up to $\delta$.
+*Side by side.* Colour the balances so that two of one colour are more than $2r$ steps apart; $\mathcal O(r^d)$ colours do, switch on one colour after the other. For $i'<i$ of one colour $B_r(i')$ and $B_r(i)$ are disjoint and without neighbours in common contact: $V_{i'}$ does not enter any conditional law in $B_r(i)$, nor the other way round, and neither reads a variable the other changes. So their steps commute and may run at the same time. $\square$
+
+**What it covers.** The class of Theorem 172: any number of nodes, steps, carriers; units; links with limits, losses, conversion and any number of ends; load not served and dump at a price (the part $m$ common to both is independent of all else and drawn at the start); *stores whose power limit gives way at a price*; *the voltage law at a price* (Cor. 174: a mesh is one more $V_a$); capacities fixed; limits for the whole year (CO₂, biomass) as prices. **For these laws the question this folder began with has the answer yes, from nothing: $NT$ times a power of the logarithm, and it can be spread over as many processors as there are balances.**
+
+**What is still wanting.**
+- *The constant.* $K$ contains $e^{\beta pw}$, as in §44.5. Nothing here can be used as it stands.
+- *Hard power limits of stores.* The walls of neighbouring levels are then coupled and Theorem 172 is open. The price costs little: if more than the limit costs $2p$ per MWh, a further MWh never pays and the excess should be some $\frac1{\beta p}$, about 0.1 MW (not proved).
+- *The strict voltage law* as in §44.6. *Capacities that move:* a capacity touches all hours, nothing is local there. *Limits for the whole year* as limits.
+- *Grids with many long links* have balls that grow faster than a power; with $e^{cr}$ variables in a ball the work is $(NT)^{1+c'}$.
+
+**Corollary 183 (influence ends).** *Under the same assumptions let $g$, $h$ depend on variables $A$, $B$ that are at least $2r$ steps apart. Then*
+$$|\mathrm{Cov}_\mu(g,h)|\ \le\ e^{-2r/(e^2DK)}\,\mathrm{sd}(g)\,\mathrm{sd}(h)+4\,(|A|+|B|)\,e^{-r}\,\|g\|_\infty\|h\|_\infty .$$
+*Proof.* $t=r/(e^2D)$. $\mathbb E\,gh=\mathbb E\,P^t(gh)$. Up to the chance that something wanders $r$ steps, $g$ and $h$ at the time $t$ depend on clocks in disjoint balls, so given the start they are independent: $P^t(gh)=P^tg\,P^th$ up to $4(|A|+|B|)e^{-r}\|g\|\|h\|$. And $|\mathrm{Cov}(P^tg,P^th)|\le e^{-2t/K}\mathrm{sd}(g)\,\mathrm{sd}(h)$. $\square$
+- *In words:* with capacities given, what happens at one place and hour says nothing about places and hours far enough away, and "far enough" does not depend on the size of the continent. A region can be sampled with a rim around it, and the error falls exponentially with the width of the rim. This is what the idea of cutting the system into pieces with boundary variables needs (36 §36.8, §36.9). In time the length is a number of store durations: for seasonal stores a large part of the year.
+
+**Measured** (`scripts/check_growing_start.py`, no random numbers: the whole law is carried along). A line of 61 balances with random loads and units, 20 lines; what a new balance in the middle leaves behind, however long one draws, if only $r$ flows on each side move (mean distance in total variation):
+
+| price × limit | $r=1$ | 2 | 4 | 8 | 16 | 24 | falls per step by |
+|---|---|---|---|---|---|---|---|
+| 1 | 0.035 | 0.005 | $2\cdot10^{-4}$ | $1\cdot10^{-7}$ | $1\cdot10^{-13}$ | – | 6 |
+| 3 | 0.23 | 0.08 | 0.013 | $3\cdot10^{-4}$ | $1\cdot10^{-7}$ | $1\cdot10^{-10}$ | 2.7 |
+| 10 | 0.75 | 0.49 | 0.20 | 0.03 | $5\cdot10^{-4}$ | $1\cdot10^{-5}$ | 1.6 |
+| 30 | 0.98 | 0.84 | 0.56 | 0.16 | 0.01 | $5\cdot10^{-4}$ | 1.45 |
+
+The reach grows by a factor of some 5 while the price grows by 30: about like its root, not like its exponential as in the bound. The full procedure on lines of 5 to 9 balances comes out as it must: the distance falls with $t$ *and* $r$ together, and stands still if only one of them grows.
+
+*Nearest in the literature (from memory, not read for this):* repairing a sample after a local change of the model: Feng, Vishnoi, Yin, *Dynamic sampling from graphical models* (STOC 2019); differences that wander at finite speed: Hayes and Sinclair (2005); samples grown piece by piece under decay of influence: Anand and Jerrum (2021). New here is only that the energy system with prices fits, by Theorem 172.

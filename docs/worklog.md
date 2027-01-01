@@ -389,6 +389,7 @@ concrete next steps. Update it at the end of every work session.
   *2027-01-01, 22:49:* the user decided that the requirement for load not served counts depth and duration (theory/40); the weather test of the 30 mean systems of X84 is cut down to four systems, and only if the regret table needs it (theory/41).
   *2027-01-01, 22:58:* estimate for the study's 64 draws corrected to some 36 card-days at 90 regions (43 §43.5 (j)); data of the 90-region network and the yearly biomass as a falling level checked on paper (43 §43.2).
   *2027-01-01, 23:06:* the user agreed to the first whole-year centre of the sector model (90 regions, 2013, one preemptible card) before H112's verdict; predictions 72 to 76 written (X86).
+  *2027-01-01, 23:23:* proof from a cold start (theory/44 §44.7, Theorem 182, not refereed): for fixed capacities, shedding, dump, store power and voltage law at a price, the law can be built up balance by balance in NT times a power of the logarithm, in few steps one after another on many processors; influence falls exponentially with distance (Corollary 183). Constants useless, growth proved. Exact check on lines (`theory/scripts/check_growing_start.py`).
 - To do: joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder
