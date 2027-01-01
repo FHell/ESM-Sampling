@@ -68,3 +68,19 @@ Three parts, each can come out either way:
 - *Hydrogen against gas under uncertain prices, full table:* open in the literature too, but 41 §41.8 answers the regret question with a few hundred dispatches; a long run of the sampler is not needed.
 - *New compound weather as the main subject:* the weather model is the weak link and would carry the result.
 - *What a coarse grid hides, one year:* falls out of H112 by itself (§42.3, first point) and could be a short paper before the long run.
+
+## 42.8 Questions for the full system, once it runs
+*1 January 2027. The user: "Any research questions we could answer for the full system once it is up and running?" Read here as all sectors with many years and as fine a grid as fits. One round of searches (four queries, excerpts only), so "not found" is weak.*
+
+**What fits** (proportions of §41.7 and 38 §38.4, not measured): all sectors take about 100 nodes per card and year; a lean choice (electricity, hydrogen, gas, one heat demand) about a quarter to a third of that per node, so the full grid needs some 5 cards per year. All sectors on 1 730 nodes with many years is out of reach of 24 cards. Realistic: all sectors at some 100 nodes with 24 weighted years, or the lean choice on the full grid with few years.
+
+| | question | needs | open? |
+|---|---|---|---|
+| 1 | **Is sector coupling a shock absorber or an amplifier in a once-in-a-century winter?** Heat pumps need most when wind fails; heat stores, hydrogen, cars and flexible electrolysis help at the same time. Compare the cost of a level of security with and without the coupling | lean sectors, many years | no number found; Gøtske et al. test one-year systems and name the cold as a cost |
+| 2 | **What do we really not know: the weather, the prices, or what we want?** Share of weather, technology prices and free choice in the spread of every capacity, place by place. Only a joint law can divide it | electricity now, sectors later | no such division found; intersections over 12 and runs over 216 scenarios exist |
+| 3 | **What is the right to say no worth?** Cost of a refusal of wind, lines or pipelines in every place, and of many at once: where does the sum stop being harmless? | full grid; better with lines that grow | totals exist (less onshore wind: 2 to 14 % of system cost); many refusals together not found |
+| 4 | **Which pieces of a hydrogen network are needed in nearly every future?** Probability per pipe and electrolyser over weather, prices and near-optimal choice | sectors, pipelines, some 100 nodes | partly answered by scenarios; new would be the probability |
+| 5 | **What is a promise to save in emergencies worth?** Say 5 % less demand in the ten dearest weeks of a century: which capacity is then never built? | electricity is enough | none found for rare weeks |
+
+*Early signs.* To 2: a price change of 20 % moves solar by some 15 %, its near-optimal spread is 3.3 %; for gas both are about 2 to 3 % (41 §41.2, 40 nodes). To 5: 5 % of the winter load is some 12 GW, more than the 5 GW of backup that once in 100 years was worth at 40 nodes (40 §40.8), so such a promise might replace it (an inference, not a run).
+*Order.* 5 as one more arm of §42.4's stage 1. Then 1, the natural second paper: the same question as §42.1 with the sectors added.
