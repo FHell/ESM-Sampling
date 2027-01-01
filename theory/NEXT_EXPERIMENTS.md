@@ -2691,3 +2691,15 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 - *Gas* is 1.46 times the real value, 0.7 joint errors: nothing can be said. The shape differs: 12 of 30 synthetic years pay gas above its cost, 3 of 22 real ones, and none is as dear as 2022 (5.0 against 7.9).
 - *Batteries* earn a fifth more than in the real years, more than four joint errors. That is a fault of this version, the one already found in the peaks (single hours too sharp). **For the second version I therefore look at batteries first.** Wind and solar are 4 to 5 % high.
 - *A change of the evaluation script after these numbers:* yearly incomes are now the net ones (`earn`), for the reason given above; it moves wind and solar only. Prediction 15'' is judged with it; none of the second version's years has been run yet.
+
+**Prediction 15 judged 06:39, 1 January: wrong.** The 22 real years with the irregularity of demand drawn anew (61 draws, 8 states; one draw, 202206, found its centre in one state only and is left out, its one value is the mean of that year's others):
+
+| income over cost | onshore | solar | offshore | gas | battery | H2 |
+|---|---|---|---|---|---|---|
+| real, drawn | 0.98 ± 0.03 | 0.76 ± 0.02 | 0.77 ± 0.02 | **0.55 ± 0.22** | 0.83 ± 0.02 | 0.46 ± 0.03 |
+| synthetic, first version | 1.03 ± 0.01 | 0.80 ± 0.01 | 0.82 ± 0.01 | **1.11 ± 0.26** | 0.99 ± 0.03 | 0.53 ± 0.03 |
+
+- *Gas* is 2.0 times too high where 1.5 was allowed; by the joint error 1.7, so on its own no proof. With the batteries (a fifth too high, over four errors) the picture is one: the first version has too sharp hours. Prediction 16 is not read on it.
+- *Which years are dear depends on the draw.* 2022 pays 2.9 in three draws and 0.2 in four, and 7.9 with the fixed irregularity, which was a rare arrangement; 2009 pays 2.3 in both draws and 0.15 with the fixed one; 2003 pays 3.9 to 4.2 in all eight. The draws add only 0.05 to the error of the mean; the error is that of 22 years, of which three hold 0.71.
+- *So a list of real years must draw the irregularity, and a year has no price of its own.* For the 86 years of ERA5 this means: single years are to be read with this doubt, the comparison of periods is not touched, as all years had the same irregularity.
+- **The marks for the second version, before its numbers:** 15' gas between 0.37 and 0.83; 15'' onshore 0.93 to 1.03, solar 0.72 to 0.80, batteries 0.79 to 0.87.
