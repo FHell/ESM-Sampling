@@ -2930,4 +2930,6 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 66 | in the whole solver with free capacities, 168 steps, 0.015 %: at most 6 passes a solve on average, no GMRES | 50 % |
 | 67 | the dense part of a factorisation takes at most 1.6 times as long | 55 % |
 
+**24 steps, 21:47** (table in 43 §43.5 (i)). 64 **right:** 0.016 %, both repairs: $2\cdot10^{-5}$, $10^{-9}$, floor, a factor of 10 000 between the first two passes. 65 **wrong:** the present form gains 55 to 75 per pass, better than I thought; it needs 5 passes for eleven digits. *So with capacities held it is not bad at 24 steps.* The whole solver needs 11 a solve there: half of its passes come from where the capacities enter, not from the levels. 66 and 67 wait for the implementing session.
+
 *What a miss would mean:* 49 or 52: the solver has to learn from the stores' sizes, not from their names (the user's rule). 53: a fault of the cut or the reader. 54: the study has to run colder than 1 %. 56: a group of limits moves together that the electricity model does not have; look whether it is one balance for all of Europe (oil, methanol, CO₂).
