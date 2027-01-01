@@ -180,7 +180,7 @@ Longest today: 1987 103 h, 1985 85, 1941 77, 1997 74, 1969 61. *An example of a 
 
 *Limits:* as §40.6; the table treats $G$ as a cut of every hour's shortage, while backup that runs before and after would fill stores, so $G$ is rather too large; the incomes hardly change (gas at most 4 % lower in one cell).
 
-**Three years pass the limit, 11:12** (H122: 1941, 1963 and 1987 with two prices, second step at 30 000; 23 of 24 cells, 1987 in system 2 has no centre yet). The second step is used in all 8 systems in 1941 (267 to 457 GWh, highest hour 12 to 18 %), in all 7 in 1987 (67 to 392 GWh, 7 to 12 %), in 3 of 8 in 1963 (4 to 72 GWh, at most 6.6 %). "Almost no backup for the depth" was read from 1985 alone and is wrong as a general sentence.
+**Three years pass the limit, 11:12** (H122: 1941, 1963 and 1987 with two prices, second step at 30 000; 23 of 24 cells, 1987 in system 2 is missing for good: no centre by four ways, each ended at its cap of steps. With one price it is an average case, 1 191 GWh and a filling of 1.11, the others 1 050 to 1 450 and 0.97 to 1.35; cells that do not arrive have been dear ones before). The second step is used in all 8 systems in 1941 (267 to 457 GWh, highest hour 12 to 18 %), in all 7 in 1987 (67 to 392 GWh, 7 to 12 %), in 3 of 8 in 1963 (4 to 72 GWh, at most 6.6 %). "Almost no backup for the depth" was read from 1985 alone and is wrong as a general sentence.
 
 **What decides it: the filling of the spell.** $E$ the energy missing in a spell of $L$ hours with one price, $\bar\ell$ its mean load:
 $$\varphi=\frac{E}{0.05\,\bar\ell\,L}.$$
