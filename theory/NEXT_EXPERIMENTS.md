@@ -2948,4 +2948,6 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 
 **24 steps, 22:14:** 68 **right** (95). 69 **wrong,** and by far: 115 from the warm start, 81 from nothing with the same costs. 70 **right:** 8 passes a solve at the coldest centre of the 168 steps, each gaining a factor of 2.4 to 4.3. 71 is being measured.
 
+**168 steps, 22:20** (`scripts/own_flows_168.sbatch`, 12 minutes on 16 threads; capacities held). 71 **right:** both repairs are at $10^{-8}$ after two passes and on the floor after three. *But the two stages alone do the same,* which I had not expected; own flows alone are worse than the present form. Own flows are not built.
+
 *What a miss would mean:* 49 or 52: the solver has to learn from the stores' sizes, not from their names (the user's rule). 53: a fault of the cut or the reader. 54: the study has to run colder than 1 %. 56: a group of limits moves together that the electricity model does not have; look whether it is one balance for all of Europe (oil, methanol, CO₂).
