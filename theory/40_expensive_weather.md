@@ -255,6 +255,8 @@ Gas earns 1.20 ± 0.25 of its cost, twice what the real years in the same climat
 
 **So the requirement fixes the price better than the backup:** 30 000 to 50 000 against 9 to 19 GW.
 
+***11:51: all GW and prices in this section that come from "G less in every hour" are too high, see "More gas calculated" below.***
+
 **Why so far apart: shortage is steep in the backup.** 5 GW more backup cut the hours short a year 2.7-fold. The worst 60 hours of a year are 3 to 4 GW worse in the model (1 000 drawn years, 90 to 98 % quantile), which alone makes a factor of 1.8 to 2.2. The gap in the income of gas is about two standard errors (0.58 ± 0.30), and the real quantile is itself uncertain by as much as the gap: 86 years cannot say whether the model is too harsh or the record was lucky. **Frequencies of rare shortage are known to a factor of about two, backup to some ± 5 GW, whatever is done on the energy side.**
 
 **Bad season and bad week together do occur, but they are not what typically fails.** In 11 of the 29 event years looked at (one system, above 5 %) the four weeks before were more than one sd short, in 5 the 13 weeks before, in 14 the whole year. Weighted: 20 ± 10 %, 9 ± 6 %, 37 ± 16 % of the failing years looked at. Chance alone gives 16 % for the first two (and more for the year, which holds the bad week itself). So the season before does not select the failing years, as in the real record (one of seven). What it adds is depth:
@@ -267,3 +269,16 @@ Gas earns 1.20 ± 0.25 of its cost, twice what the real years in the same climat
 | 5066, for comparison | late November, 106 h, 1.0 TWh, 13 % | 0.0, −1.5, −0.5 | 87 |
 
 *Limits:* "once in" is the weight of one drawn year, not a measured frequency; fillings with the threshold of 31 cells; no inflow as weather, so a dry year is not among the seasons that could go bad.
+
+**More gas calculated, not subtracted, 11:51** (H121 `era5moved` with 10 and 20 GW more gas in the years with shortage, one price; H122 with 5 and 10 GW, two prices).
+
+| energy not served | dispatch with more gas | less $G$ in every hour | the $G$ one would have to take off |
+|---|---|---|---|
+| moved years, + 10 GW, GWh a year (41.4 today) | **1.0** | 8.3 | 21 in 1941, 25 in 1987 |
+| moved years, + 20 GW | 0.0 | 1.8 | |
+| unmoved 1941 and 1987, + 5 GW | 690, 790 GWh | 710, 850 | 5 to 6 |
+| unmoved 1941 and 1987, + 10 GW | 440, 360 GWh | 540, 590 | 12 to 16, 14 to 19 |
+
+Backup runs before the spell too and fills the stores; 10 GW for a week is 1.7 TWh, more than most spells lack. Taking $G$ off every hour is only one way to use it, so the cost can only be lower than that says. **Where the shortage is small against what the stores can take up, a GW of backup is worth two or more;** where power is missing (unmoved 1941), little more than one.
+
+*What this changes.* In today's climate years with more than a day at 5 % are gone with 10 GW (5.4 % today), so the level of once in 100 years lies between 0 and 10 GW, by my estimate near 5 and not 9. One GW more saves 4.0 GWh a year on average between 0 and 10 GW, so the price that pays for it is nearer to 10 000 to 20 000 EUR/MWh than to 32 000. *Estimates, until 5 GW are calculated;* the 19 GW of the third weather model will shrink as well (predictions 41 to 43). The depth alone needs 5 to 10 GW on the unmoved years, calculated (1941: all systems pass 5 % with 5 GW more, one with 10), where the filling less $G/(0.05\,\bar\ell)$ had said 5 to 7.5.

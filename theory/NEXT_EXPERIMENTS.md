@@ -2787,11 +2787,32 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 36 | 1987 with 5 GW: in at most 2 of 8; with 10 GW in none (*of those that arrive; missing ones to be named*) | 70 % |
 | 37 | where it is no longer used, gas earns less than 12 times its capital cost in the year | 65 % |
 
+**35 to 37 judged, 11:51: all three right.** Second step (two prices, unmoved ERA5; all systems, 1987 in system 2 included, which now has a centre):
+
+| | + 0 GW | + 5 GW | + 10 GW |
+|---|---|---|---|
+| 1941 | 8 of 8 systems, 267 to 457 GWh | 8 of 8, 61 to 233 GWh | 1 of 8 (system 4, 25 GWh) |
+| 1987 | 7 of 7, 67 to 391 GWh | 0 of 8 | 0 of 8 |
+| gas, in its capital costs, where the step is not used | | 4.5 to 6.2 | 2.3 to 4.5 |
+
+
 **List for the moved years, 11:19, by the filling:** 1941 (0.85 in the mean of the systems, 0.70 to 1.02; at least 0.86 in 3) and 1987 (0.81, 0.65 to 1.02; in 2), as a check 1985 (0.47). All others are below 0.54 in every system and are left out. 24 dispatches, $V_2=30\,000$.
 
 | | prediction | how sure |
 |---|---|---|
 | 38 | moved years: the second step is used in 2 to 5 systems in 1941, in 1 to 4 in 1987, in none in 1985 | 65 % |
+
+**38, 11:51: wrong.** 1985 none, as said; 1941 in **1** of 8 (system 4, 84 GWh), not 2 to 5; 1987 in none of 7 (system 4, the likeliest, has no centre yet). The step is used above a filling of 1.02 and not up to 0.93, so the edge lies nearer to 1 than the 0.86 of before.
+
+**More gas in the moved years, one price, 11:51** (15 years and the network's, 8 systems; `check_spread_shortage.jl more`). Energy not served: 41.4 GWh a year today, **1.0 with 10 GW more** where taking 10 GW off every hour says 8.3; 0.0 with 20. Years with more than a day at 5 %: 5.4 %, **0.0**, 0.0 (by subtraction 0.7 at 10). Reading: theory/40 §40.8. Costs fall in every one of the cells from 0 to 10 to 20 GW, as they must.
+
+**Next, one price, lowest priority:** (i) `era5moved` with 5 GW more gas: 1941 1963 1966 1968 1969 1985 1987 1996 1997 1998, 8 systems. (ii) `synthetic3` with 5 and with 10 GW more, systems 1 to 4: 5002 5004 5006 5009 5011 5014 5017 5020 5025 5027 5028 5029 5031 5033 5037 5039 5042 5043 5046 5047 5048 5049 5050 5056 5059 5060 5062 5063 5065 5066 5068 5069 5070 5073 5077 5080 (97 % of the weighted energy not served, 99 % of the weighted years beyond a day at 5 %).
+
+| | prediction, before any of these | how sure |
+|---|---|---|
+| 41 | (i) more than a day at 5 % in 0.5 to 2.0 % of the years (by subtraction 2.9) | 65 % |
+| 42 | (ii) + 10 GW: in 0.3 to 1.2 % of the weighted years (by subtraction 3.4; today 10.1) | 60 % |
+| 43 | (ii) + 10 GW: 5 to 14 GWh a year not served (by subtraction 30; today 105) | 65 % |
 
 ### X84. Thirty price points: cost against regret (theory/41 §41.6 to §41.8)
 *1 January 2027, 10:43, before any of it was calculated. The user has agreed to the run (40 nodes, electricity, one preemptible card). Fixed weather, so it does not wait for H112.*
