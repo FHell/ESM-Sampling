@@ -6,3 +6,4 @@ Years.upper(c::Cholesky{<:Any,<:CuArray}) = LowerTriangular(c.factors)'
 function Years.full(::Type{CuArray}, A::SparseArrays.SparseMatrixCSC)      # only what is there is sent
     M = CUDA.zeros(Float64, size(A)...); m = size(A, 1); at = Vector{Int32}(undef, length(A.rowval)); for j in axes(A, 2), q in SparseArrays.nzrange(A, j); at[q] = A.rowval[q] + m * (j - 1); end; isempty(at) || (view(M, CuArray(at)) .= CuArray(A.nzval)); return M
 end
+Years.taken(::Type{CuArray}) = (CUDA.total_memory() - CUDA.free_memory()) / 1e9

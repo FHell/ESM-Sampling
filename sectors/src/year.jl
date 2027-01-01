@@ -69,6 +69,7 @@ function Year(s::Shape, d, soft; big=1e12, dev=Array)
             i, c, v = findnz(Kl); view(K, CartesianIndex.(i, c)) .+= dev(v); R = dev(Rc); last = Scaled(W); push!(least, last.least); gram!(K, half(last, R .- P)); J[t] = copy((last \ (R .- P))'); end; end
     F = Scaled(tril(K) .+ tril(K, -1)'); push!(least, F.least); end; return Year(s, h, phi, of, step, TF, X, J, last, R, F, dev, big, least)
 end
+taken(dev) = 0.0      # GB held on the card
 const CLOCK = zeros(3)      # seconds: sparse part of the steps, dense part, passes
 
 sums(s::Shape, l) = nnz(s.whole[l, 1:nv_(s)]) > 0; nv_(s::Shape) = s.nu * s.T
