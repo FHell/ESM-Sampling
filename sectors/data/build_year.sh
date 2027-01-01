@@ -119,7 +119,9 @@ print(f"build_year.sh: {steps} steps, {buses} buses, {links} links")
 assert steps == 2920, "not a whole year of 3-hour steps"
 PY
     mkdir -p "$(dirname "$out")"
-    cp "$target" "$out.part" && mv "$out.part" "$out"
+    part="${out%.nc}.part.nc"; cp "$target" "$part"
+    "$venv/bin/python" "$here/rules.py" "$part" "${out%.nc}_ties.txt"      # what the solve would add: pairs of capacities, the limit on stored CO2
+    mv "$part" "$out"
     {
         echo "[[file]]"
         echo "path = \"${out#"$ESM_PROJ"/}\""
