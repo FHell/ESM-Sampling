@@ -99,7 +99,15 @@ $\xi_i$: a further yearly cost per MW of capacity $i$, a random field over the m
 - *Is the chain needed, or only its centre?* For the systems themselves the centre with free capacities (28) may do. The rounds are needed for the right prices of the scarce hours, and the fluctuations give $H$. To be settled by X85. **If the centre will do, the whole method is proved,** with a certificate per system: [44](44_proof.md), Theorem 168. The solves then use one temperature for everything and a proved gap of about 20 M EUR.
 
 ## 43.5 Solving across the year: regions and kinds
-*1 January 2027, 17:41. Not refereed. Occasion: the first count on the sector model (implementing session; 8 steps a day apart, 1 369 levels, 90 regions with 14 to 16 levels each). All levels of a region solved together gain little: 27, 63, 161 iterations at $n/\beta=1$, 0.1, 0.01 % of the cost (single levels 39, 67, 136). The slowest direction is hydrogen* between *the regions (half to two thirds of its energy), then stored CO₂.*
+*1 January 2027, 17:41; corrected 17:56. Not refereed. Occasion: the first count on the sector model (implementing session; 8 steps a day apart, 1 369 levels, 90 regions with 14 to 16 levels each). **The iteration counts that stood here (27, 63, 161 for regions, 39, 67, 136 for single levels) are withdrawn by the session that made them:** fixed levels had $10^{12}$ on the diagonal and ruled the norm that stopped the iteration. Recount to $10^{-8}$, at most 1 500 iterations:*
+
+| $n/\beta$, share of the cost | single levels, regions or kinds alone | regions and kinds added |
+|---|---|---|
+| 1 % | not reached | 721 |
+| 0.1 % | not reached | 1 392 |
+| 0.01 % and colder | not reached | not reached |
+
+*Consequence:* **(b) is the way, (a) is not,** as long as (b) fits. The slowest direction is still hydrogen between the regions, then stored CO₂; the toy of (a) has no such direction, so its 26 to 81 iterations say nothing about the real matrix.*
 
 **Why.** A level is tied to the others of its region by converters and to the same kind elsewhere by a network. Each grouping solves one of the two exactly and leaves the other to the iterations. The colder the centre, the freer a pipe far from its limits, the stronger the second tie.
 
@@ -115,9 +123,10 @@ $\xi_i$: a further yearly cost per MW of capacity $i$, a random field over the m
 - "Kind" is the label the file gives; nothing depends on what it says. A new technology is a new group. A kind without a network costs next to nothing and may stay with its regions.
 - *Cost* for $N$ regions, $K$ kinds: $\frac K2N^2$ numbers and some $2.3KN^3$ operations per step and factorisation, $K$ times less memory and $K^2$ times less work than everything together. At 90 regions nothing; at 1 730 regions, 15 kinds and 2 920 steps some 260 GB in single precision: one node with four cards. It is $N^2T$, which the rule for the moves allows if the coefficient is good; beyond that the groups of a kind are networks and can be cut in turn.
 
-**(b) Everything at once, for up to some 200 regions.**
+**(b) Everything at once, for up to some 200 regions. First choice.**
 **Lemma 175.** *$M$ block tridiagonal in time with off-diagonal blocks $-S_t$, $S_t$ the matrix of step $t$ in the changes of the levels. Elimination in time needs, besides the steps' own sparse factors, one triangle of size $\frac12n^2$ per step, $n$ the number of levels.*
 *Proof.* Pivots $P_t=M_{tt}-S_tP_{t-1}^{-1}S_t$. In the forward and the backward pass $S_t$ is only applied to a vector, and $S_tv$ is the force of the best flows for the change $v$: one solve with the sparse factor of step $t$. So only the Cholesky factors of the $P_t$ are kept. $\square$
 - 1 369 levels, 2 920 steps: **11 GB in single, 22 GB in double precision**, not 44. Some $2\cdot10^{13}$ operations; in time one step after the other, so the clock is set by small factorisations: seconds to a minute, *to be measured*. No iterations, no slow direction, any temperature the digits carry. A year that returns to its start is closed by a few iterations.
 - At 180 regions 44 GB in single precision and 8 times the work: still one card.
-- *For the study* (X85's recipe with all sectors, some 60 to 120 Newton steps a draw) this is the safe choice at 90 to 200 regions. (a) is the way to finer maps.
+- *Digits, toy* (`scripts/check_two_partitions.py precision`, 6 s; 20 regions, 6 kinds, 20 steps, weights spread over 2 to 14 decades; each pivot scaled by its diagonal, factor in single precision, residual in double): error $10^{-6}$ after one pass, $10^{-10}$ to $6\cdot10^{-9}$ after two, never a breakdown. Scaled by its diagonal the matrix has a condition number of only $10^4$ to $10^7$. In double throughout $10^{-14}$ after one pass. *Decides:* the same on the 8-step cut at 0.01 and 0.0001 %, against the direct Newton step. Fixed levels are taken out of the unknowns, not given $10^{12}$.
+- *For the study* (X85's recipe with all sectors, some 60 to 120 Newton steps a draw) this is the choice at 90 to 200 regions. **Finer maps are open:** $n^2T$ numbers no longer fit, and (a) as it stands does not converge. What is missing is a coarse space for the slow directions (hydrogen and CO₂ over the whole map); the eigenvalues of the free part, being computed, will say how many there are.

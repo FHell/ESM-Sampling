@@ -2,6 +2,7 @@
 # (1) Lemma 175: block elimination in time keeps one triangle per step, the coupling to the next step is applied by the step's own solve. (2) iterations of conjugate gradients with groups by region,
 # by kind, and both: added, or one after the other, each divided by its largest eigenvalue (undamped it is not a valid preconditioner).      python3 -I theory/scripts/check_two_partitions.py   (seconds)
 import os; [os.environ.setdefault(k, "2") for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")]
+import sys
 import numpy as np
 rng = np.random.default_rng(2)
 def steps(R, K, T, cold, conv=0.3):                        # S_t: least cost (quadratic) of a change of the levels; prices at R*K buses: (flows' conductance)^-1. Weights of flows spread over `cold` decades
@@ -43,6 +44,40 @@ def cg(M, B, tol=1e-8, most=2000):
         if i % 1 == 0 and np.sqrt(max(0, (x - xt) @ (M @ (x - xt)))) < tol * e0: return i      # true error in the energy norm
         p = z + gn / g * p; g = gn
     return most
+# ---- argument `precision`: one triangle per step (Lemma 175), pivots scaled by their diagonal, residual in double
+def cholp(A):                                     # scaled Cholesky
+    d = 1 / np.sqrt(np.diag(A)); return d, np.linalg.cholesky(A * np.outer(d, d))
+def capp(f, v): d, L = f; return d * np.linalg.solve(L.T, np.linalg.solve(L, d * v))
+def piv(S, D, ty):
+    T = len(S); P = []; S = [s.astype(ty) for s in S]; D = [d.astype(ty) for d in D]
+    for t in range(T):
+        A = S[t] + np.diag(D[t]) + (S[t + 1] if t + 1 < T else 0)
+        if t: d, L = P[-1]; Y = np.linalg.solve(L, d[:, None] * S[t]); A = A - Y.T @ Y
+        P.append(cholp((A + A.T) / 2))
+    return P
+def sol(P, S, b):
+    T, n = len(S), len(S[0]); y = b.reshape(T, n).copy()
+    for t in range(1, T): y[t] += S[t] @ capp(P[t - 1], y[t - 1])
+    x = np.zeros_like(y); x[-1] = capp(P[-1], y[-1])
+    for t in range(T - 2, -1, -1): x[t] = capp(P[t], y[t] + S[t + 1] @ x[t + 1])
+    return x.ravel()
+
+if "precision" in sys.argv[1:]:
+    R, K, T = 20, 6, 20
+    for conv in (0.3, 10):
+      for cold in (2, 5, 8, 11, 14):
+        S = steps(R, K, T, cold, conv); D = [10 ** (cold * (rng.random(R * K) - 0.5)) * 1e-2 for _ in range(T)]
+        M = full(S, D); xt = rng.standard_normal(T * R * K) / np.sqrt(np.diag(M)); b = M @ xt; e0 = np.sqrt(xt @ (M @ xt)); dd = 1/np.sqrt(np.diag(M)); ev = np.linalg.eigvalsh(M * np.outer(dd, dd)); out = []
+        for ty in (np.float32, np.float64):
+            try: P = piv(S, D, ty)
+            except np.linalg.LinAlgError: out.append("breaks down"); continue
+            x = np.zeros_like(b); h = []
+            for it in range(5):
+                r = b - M @ x; x = x + sol([(d.astype(float), L.astype(float)) for d, L in P], S, r) ; q = x - xt; h.append(np.sqrt(max(0, q @ (M @ q))) / e0)
+            out.append(" ".join(f"{a:.0e}" for a in h))
+        print(f"converters {conv}, weights over {cold} decades, scaled condition {ev[-1]/max(ev[0],1e-300):.0e}: error after 1..5 passes, single: {out[0]} | double: {out[1]}")
+    sys.exit()
+
 for R, K, T, conv in ((12, 5, 12, 0.3), (30, 5, 8, 0.3), (30, 5, 8, 10), (30, 5, 8, 100), (12, 10, 10, 10)):
     for cold in (1, 4, 7):
         n = R * K; S = steps(R, K, T, cold, conv); D = [10 ** (cold * (rng.random(n) - 0.5)) * 1e-2 for _ in range(T)]; M = full(S, D); idx = np.arange(T * n).reshape(T, R, K)

@@ -2905,4 +2905,6 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 59 | 8-step cut, 0.001 %: at most 100 | 55 % |
 | 60 | 56 steps in a row, 0.01 %: regions alone need more iterations than on the 8 spaced steps, both added at most 90 | 50 % |
 
+**Counted, 17:45** (implementing session, which withdraws its first count: fixed levels ruled the stopping norm; table in 43 §43.5). 58 **wrong** and 59 **wrong**, by far: both groupings added take 721 iterations at 1 %, 1 392 at 0.1 %, and do not arrive within 1 500 at 0.01 % or colder. The toy they came from has no slow direction across the map. 60 stays open but loses its use. 54 **right:** every kind with more than 1 % of the cost stands within 1.1 % of the optimum's capacity at $n/\beta=1\,\%$, within 0.4 % at 0.1 %, within 0.1 % from 0.01 % on. *Next:* the year solved directly (Lemma 175).
+
 *What a miss would mean:* 49 or 52: the solver has to learn from the stores' sizes, not from their names (the user's rule). 53: a fault of the cut or the reader. 54: the study has to run colder than 1 %. 56: a group of limits moves together that the electricity model does not have; look whether it is one balance for all of Europe (oil, methanol, CO₂).
