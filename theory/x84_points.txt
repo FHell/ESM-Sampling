@@ -1,4 +1,4 @@
-# X84 (theory/NEXT_EXPERIMENTS.md): point, h = factor on the capital cost of hydrogen, f = running cost of gas in EUR/MWh of electricity with CO2 (120 today; factor f/120), s = common factor on the capital cost of onshore and offshore wind, solar, batteries. 1 = today's model; 2-21 corners at five fuel prices; 30 is held out of every fit
+# X84 (theory/NEXT_EXPERIMENTS.md): point, h = factor on the capital cost of hydrogen, f = running cost of gas as the factor f/120 (real costs 65, 92, 130, 206, 326 EUR/MWh of electricity with CO2; 130 today), s = common factor on the capital cost of onshore and offshore wind, solar, batteries. 1 = today's model; 2-21 corners at five fuel prices; 30 is held out of every fit
 1 1 120 1
 2 0.35 60 0.75
 3 0.35 60 1.35

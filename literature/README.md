@@ -118,6 +118,9 @@
 | van Greevenbroek et al. 2025, [2412.07464](https://arxiv.org/abs/2412.07464) | green hydrogen in Europe over 216 scenarios with PyPSA-Eur | S |
 | Neumann, Brown 2021, [2111.14443](https://arxiv.org/abs/2111.14443) | near-optimal ranges under uncertain capital costs; Table 1: ranges of the annuities | S |
 | Grochowicz et al. 2023, [2206.12242](https://arxiv.org/abs/2206.12242) | intersection of the near-optimal sets of many weather years | A |
+| Xiong, Brown, Riepin 2025, [2507.01860](https://arxiv.org/abs/2507.01860) | PyPSA-Eur with all sectors: regret table for hydrogen and CO₂ pipelines | S |
+| Möbius, Riepin 2020, working paper BTU 2020(3) | regret table and value of information, European power and gas | S |
+| Wiest et al. 2025, [2505.13277](https://arxiv.org/abs/2505.13277) | regret curves over 1 000 worlds, biomass in Switzerland | S |
 | Ganter et al. 2024, [2407.05988](https://arxiv.org/abs/2407.05988) | hydrogen supply with least regret, demand and biomass uncertain | A |
 | Riepin, Möbius, Müsgens 2020, [2008.07221](https://arxiv.org/abs/2008.07221) | power and gas in two stages: cost of ignoring uncertainty | S |
 | van der Weijde, Hobbs 2011, [EPRG 1102](https://jbs.cam.ac.uk/wp-content/uploads/2023/12/eprg-wp1102.pdf) | values of information, of a stochastic plan, of waiting; British grid | S |

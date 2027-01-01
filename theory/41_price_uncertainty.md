@@ -117,6 +117,9 @@ $$\min_\kappa\max_{i,j}\big[K_j\cdot\kappa+v_i^{f_j}-\varrho_i^{f_j}\cdot(\kappa
 | work | question | result | compared with ours |
 |---|---|---|---|
 | **Schricker et al., November 2026**, [2611.21531](https://arxiv.org/abs/2611.21531) (S) | one industrial site, hydrogen or natural gas, 7 price scenarios; *all* plans that stay below a regret limit in every scenario | plans for one scenario: worst regret 6 to 31 %; the best common plan 2.2 %, **it builds both connections and can switch** | the nearest. 4 typical days, 0.55 m variables, shown in pairs of capacities; prices of energy, not of capital |
+| Xiong, Brown, Riepin 2025, [2507.01860](https://arxiv.org/abs/2507.01860) (S) | PyPSA-Eur, all sectors, 2 190 time steps: hydrogen and CO₂ pipelines, 5 plans against 3 outcomes | regret table of 60 optimisations; late pipelines cost up to 24 bn EUR a year after 2040 | the largest model with a regret table; outcomes are policies and delays, not prices; given plans, no best common one |
+| Möbius, Riepin 2020, working paper BTU 2020(3) (S) | European power and gas, 3 scenarios | perfect knowledge worth 6 % of the investment in plants; ignoring the uncertain **CO₂ price: regret 0.1 to 3.6 bn EUR**, the widest of all | fuel and CO₂, not capital costs |
+| Wiest et al. 2025, [2505.13277](https://arxiv.org/abs/2505.13277) (S) | Switzerland, biomass; 1 000 sampled worlds with uncertain capital costs, demand, resources | regret *curves* of strategies over all worlds | the nearest in method for capital costs; strategies are single shares, the rest adapts |
 | van Greevenbroek et al. 2025, [2412.07464](https://arxiv.org/abs/2412.07464) (S) | green hydrogen in Europe (PyPSA-Eur, all sectors), 216 scenarios: electrolyser cost, CCS, biomass, imports, transport, weather | 25 Mt by 2040 within 10 % of the optimum in all with today's biomass; *none at all* costs 2 % or less in more than half of the scenarios; CO₂ storage and electrolysis matter most; **price of gas fixed at 29 EUR/MWh** | scenarios, no common plan; one quantity (hydrogen) |
 | Neumann, Brown 2021, [2111.14443](https://arxiv.org/abs/2111.14443) (S) | PyPSA-Eur, electricity: near-optimal ranges under uncertain capital costs | wide ranges, some wind, grid and long storage always; surrogate of polynomial chaos | prices known before building: no regret, no hedge; 5 cost ranges that we use |
 | Grochowicz et al. 2023, [2206.12242](https://arxiv.org/abs/2206.12242) (A) | the systems near-optimal in *every* weather year, as an intersection | geometry in few dimensions | the same set as ours with weather in place of prices; at most 8 dimensions (Schricker) |
@@ -128,6 +131,40 @@ $$\min_\kappa\max_{i,j}\big[K_j\cdot\kappa+v_i^{f_j}-\varrho_i^{f_j}\cdot(\kappa
 
 **What this says for us.**
 1. *The effect of §41.6 is known and confirmed:* a mixture, or a plant that can switch, has far less regret than any bet. New is not the phenomenon.
-2. *Apparently open* (searches of one morning, no proof of absence): the whole law of low-regret systems with full resolution in time and space; regret over uncertain *capital* costs without further dispatch (Prop. 157, Lemma 160); both of them together with uncertain fuel. Existing work takes few days, few scenarios or few dimensions.
-3. *Gas price:* fixed in the large European hydrogen study, small in Riepin's, decisive at the industrial site, where hydrogen and gas are both bought. So it matters where hydrogen and gas are exchangeable, i.e. in the sector model.
+2. *Apparently open* (searches of one morning, no proof of absence): the whole law of low-regret systems at full resolution in time and space; the best common system for uncertain *capital* costs, with the table free of further dispatch (Prop. 157, Lemma 160). Regret tables for a few given plans exist, with all sectors too (Xiong); sets of low-regret plans exist for one site or few dimensions (Schricker, Grochowicz); many worlds exist for a small country (Wiest). No work found varies the capital cost of hydrogen and the price of gas together and asks for the best common European system.
+3. *Gas and CO₂:* the price of gas is fixed in the large European hydrogen study, counts little in the two power-and-gas studies, where the CO₂ price counts much more, and decides at the industrial site, where hydrogen and gas are both bought. So gas matters where the two are exchangeable, in the sector model, and the CO₂ rule is the axis to choose with most care (§41.7).
 4. *Two stages with new building after the price is known* are rare at this size (Schricker and Hobbs differ here: the first fixes all investments at once).
+
+## 41.9 What does sampling add, and what does uncertain weather add?
+*1 January 2027, 10:53. The user: "Does our sampling approach add anything methodologically? Would introducing weather uncertainty?" Two statements, one table from H120. Not refereed, the law of Prop. 161 never run.*
+
+**What it does not add.** The one best hedge is an optimisation: price points, tangents, a small linear programme (Prop. 159). Any solver that can solve the price points gives it. Shares of sampled systems are not probabilities of the world; they depend on the temperature and on counting in MW.
+
+**What it adds.**
+
+**Prop. 161 (the law of hedged systems costs no more than today's).** *Worlds $j$ with weights $\pi_j$ that differ in capital costs only, $C_j^*$ known from the price points. With $R_j(\kappa)=K_j\cdot\kappa+v(\kappa)-C_j^*$ and a caution $\lambda\ge0$*
+$$\frac1\lambda\log\sum_j\pi_je^{\lambda R_j(\kappa)}=v(\kappa)+G(\kappa),\qquad G(\kappa)=\frac1\lambda\log\sum_j\pi_je^{\lambda(K_j\cdot\kappa-C_j^*)}.$$
+*$G$ is explicit and convex. So $\rho_\lambda(\kappa)\propto e^{-\beta_kG(\kappa)}Z(\kappa)^r$ is log-concave, and its step is today's with the capital cost $\tilde K(\kappa)=\sum_j\omega_jK_j$, $\omega_j\propto\pi_je^{\lambda(K_j\cdot\kappa-C_j^*)}$, in place of $K$.* *Proof.* $v$ leaves the sum; log-sum-exp of linear functions is convex; $\nabla G=\tilde K$. $\square$
+- $\lambda\to0$: today's law at the mean price (least expected cost). $\lambda\to\infty$: worst regret. In between a curve of caution, one run per point.
+- The dispatch does not notice: the change is one line in the force of the capacities. New curvature $\beta_k\lambda\,\mathrm{Cov}_\omega(K)$ along the uncertain prices; for large $\lambda$ the step has to be shorter there.
+- So **all systems with low regret, in all capacities at once,** where the methods of §41.8 handle one site, pairs, or at most eight dimensions. Uncertain fuel needs one dispatch per price of fuel and step.
+- *Also from sampling:* the response to all prices from one run (Prop. 156 a), smooth where optima jump; X84 tests it over large changes.
+- *Limit:* in many dimensions a typical sample is well above the optimum, 5.2 bn EUR a year at 40 nodes daily (36), some 7 % of the cost. Regrets have to be compared between means, or at a lower temperature.
+
+**Weather is another kind of uncertainty.** Prices turn out once; weather is drawn anew every year. So the first gives regret, the second an expectation with a limit for bad years; but *which law the weather follows* (1940 to 2025 or the recent climate, how heavy the tail) is uncertain once, like a price.
+
+**Lemma 162 (the law of the weather is an axis as cheap as capital costs).** *$v=\sum_yp_yv_y(\kappa)$ over weather years with weights $p$. At fixed $\kappa$ the regret is convex in $(K,p)$ together, its maximum over a polytope lies at a corner; and one table $v_y(m_i)$ serves all $K$ and all $p$.* *Proof.* $C^*(K,p)$ is a minimum of functions linear in $(K,p)$. $\square$ The mean of the worst share of the years (CVaR) is one such polytope.
+
+**Measured** (`scripts/check_weather_ranks.jl`; H120: 8 systems sampled with one weather year, 40 nodes hourly, 86 years of ERA5, today's prices; yearly income over capital cost):
+
+| | mean | spread over the years | middle year | share of the 5 dearest years of 86 |
+|---|---|---|---|---|
+| wind, solar, batteries | 0.8 to 1.1 | 0.15 to 0.19 | 0.8 to 1.0 | 8 to 9 % |
+| **gas** | 1.17 | **2.08** | **0.09** | **38 %** |
+| hydrogen | 0.54 | 0.24 | 0.42 | 13 % |
+
+- Gas is paid by a few years in a century, hydrogen in all years somewhat; they earn in the same years (rank correlation 0.76). A single weather year therefore decides the contest of the two beforehand.
+- *Against it:* among these 8 systems, all of one price point and much alike, the best on average is also the best in 76 of 86 years, and a choice by one random year costs 0.03 bn a year. Weather hardly reorders *similar* systems. Whether it reorders gas-rich and hydrogen-rich ones is open; the mean systems of X84 are the right ones to ask.
+- *New question that becomes possible:* the weather in which a given hedge fails. In the search of 38 and 40 replace the score "dear" by the difference $v_y(m_a)-v_y(m_b)$ of two systems.
+
+**Next, no chain needed:** the 30 mean systems of X84 through the weather years of ERA5 at fixed capacities (about 2 600 dispatches per fuel price, by H120's times 8 to 15 hours of one card; 20 chosen years a quarter of it). Then regret over capital costs *and* weather laws from one table.
