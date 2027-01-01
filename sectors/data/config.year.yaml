@@ -1,0 +1,118 @@
+# All sectors, one whole weather year, overnight, net zero: the overlay on config.default.yaml of
+# the pinned PyPSA-Eur (configs/pypsa-eur/REVISION). It follows the configuration stored in
+# data/raw/carbon_management.nc (attribute `meta`, PyPSA-Eur 0.8.1) where the pinned version can.
+# build_year.sh writes a second overlay with the run name, the year, the cutout and the number of
+# regions. The reasons and the choices to confirm are in README.md.
+run:
+  disable_progressbar: true
+foresight: overnight
+planning_horizons: [2050]
+countries: [AL, AT, BA, BE, BG, CH, CZ, DE, DK, EE, ES, FI, FR, GB, GR, HR, HU, IE, IT, LT, LU, LV, ME, MK, NL, "NO", PL, PT, RO, RS, SE, SI, SK]
+
+clustering:
+  temporal:
+    averaging: "3h"
+
+co2_budget:            # net zero in 2050 (the default, fixed here)
+  relative: true
+  upper:
+    2050: 0.0
+
+costs:
+  year: 2040
+
+electricity:
+  transmission_limit: v1.2
+  powerplants_filter: "(DateOut >= 2050 or DateOut != DateOut) and not (Country in ['Germany', 'Switzerland', 'Austria', 'Belgium'] and Fueltype == 'Nuclear')"
+  extendable_carriers:
+    Generator: [solar, onwind, offwind-ac, offwind-dc, OCGT]
+    Store: [battery, H2]
+  renewable_carriers: [solar, onwind, offwind-ac, offwind-dc, hydro]
+  estimate_renewable_capacities:
+    year: 2020
+
+renewable:
+  onwind:
+    capacity_per_sqkm: 1.2
+  solar:
+    capacity_per_sqkm: 5
+  offwind-ac:
+    resource:
+      turbine: NREL_ReferenceTurbine_5MW_offshore
+    max_depth: 50
+  offwind-dc:
+    resource:
+      turbine: NREL_ReferenceTurbine_5MW_offshore
+    max_depth: 50
+
+lines:
+  s_nom_max_extension: 15000
+  dynamic_line_rating:
+    activate: true
+links:
+  p_nom_max_extension: 15000
+
+sector:
+  district_heating:
+    progress:
+      2050: 0.8
+    ptes:
+      enable: false
+  cluster_heat_buses: false
+  reduce_space_heat_exogenously: true
+  land_transport_electric_share:
+    2050: 1
+  shipping_methanol_share:
+    2050: 1
+  agriculture_machinery_electric_share: 0
+  agriculture_machinery_oil_share: 1
+  hydrogen_underground_storage_locations: [nearshore]
+  oil_boilers: false
+  methanation: true
+  allam_cycle_gas: true
+  hydrogen_turbine: false
+  H2_retrofit: false
+  ammonia: false
+  biomass_to_liquid: false
+  electrobiofuels: false
+  biogas_upgrading_cc: true
+  methanol:
+    methanol_to_power:
+      ocgt: false
+    biomass_to_methanol: false
+  co2_sequestration_potential:
+    2050: 200
+  co2_sequestration_cost: 10
+  min_part_load_fischer_tropsch: 0.9
+  min_part_load_methanolisation: 0.5
+  min_part_load_methanation: 0
+  use_fischer_tropsch_waste_heat: 1
+  use_methanation_waste_heat: 1
+  use_methanolisation_waste_heat: 1
+  use_fuel_cell_waste_heat: 1
+  use_electrolysis_waste_heat: 0
+  transmission_efficiency:
+    H2 pipeline:
+      efficiency_per_1000km: 0.988
+    gas pipeline:
+      efficiency_per_1000km: 0.99
+      compression_per_1000km: 0.008
+    gas pipeline new:
+      efficiency_per_1000km: 0.99
+      compression_per_1000km: 0.008
+    CO2 pipeline:
+      efficiency_per_1000km: 0.992
+      compression_per_1000km: 0.25
+
+industry:
+  HVC_primary_fraction:
+    2050: 1.0
+  HVC_mechanical_recycling_fraction:
+    2050: 0.0
+  HVC_chemical_recycling_fraction:
+    2050: 0.0
+
+solving:               # nothing is solved; the clustering of the buses needs a solver
+  solver:
+    name: highs
+    options: highs-default

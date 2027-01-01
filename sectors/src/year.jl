@@ -19,12 +19,14 @@ inverse(F::Scaled) = (M = inv(F.c) ./ F.d ./ F.d'; (M .+ M') ./ 2)
 half(F::Scaled, B) = F.c.L \ (B ./ F.d)      # its square is B' M^-1 B
 
 "the step's flows freed of its balances"
-struct Basis; L::Vector{Int}; N::Vector{Int}; F::Any; hl::Vector{Float64}; rn::Vector{Float64}; S::SparseMatrixCSC{Float64,Int}; D::Matrix{Float64}; T::Any; end      # hl = H_L^1/2, rn = H_N^-1/2
+struct Basis; L::Vector{Int}; N::Vector{Int}; F::Any; hl::Vector{Float64}; rn::Vector{Float64}; S::SparseMatrixCSC{Float64,Int}; D::SparseMatrixCSC{Float64,Int}; T::Any; end      # hl = H_L^1/2, rn = H_N^-1/2
 function Basis(h, A)
     m = size(A, 1); c = UM.get_umfpack_control(Float64, Int); c[UM.JL_UMFPACK_SCALE] = 0; c[UM.JL_UMFPACK_PIVOT_TOLERANCE] = 1; c[UM.JL_UMFPACK_SINGLETONS] = 0; c[6] = 1      # pivots by size only
-    L = lu(sparse((A * Diagonal(1 ./ sqrt.(h)))'); control=c).p[1:m]; rest = trues(length(h)); rest[L] .= false; N = findall(rest); F = lu(A[:, L]); S = F \ Matrix(A[:, N]); S[abs.(S).<1e-13] .= 0; rn = 1 ./ sqrt.(h[N]); hl = sqrt.(h[L]); D = hl .* S .* rn'; M = D * D'; for i in 1:m; M[i, i] += 1; end
-    return Basis(L, N, F, hl, rn, sparse(S), D, cholesky!(Symmetric(M, :L)))
+    L = lu(sparse((A * Diagonal(1 ./ sqrt.(h)))'); control=c).p[1:m]; rest = trues(length(h)); rest[L] .= false; N = findall(rest); F = lu(A[:, L]); S = over(F, A[:, N]); rn = 1 ./ sqrt.(h[N]); hl = sqrt.(h[L]); D = Diagonal(hl) * S * Diagonal(rn); M = Matrix(D * sparse(D')); for i in 1:m; M[i, i] += 1; end
+    return Basis(L, N, F, hl, rn, S, D, cholesky!(Symmetric(M, :L)))
 end
+"F \\ B for a sparse B, kept sparse: some columns at a time"
+over(F, B; some=500) = reduce(hcat, [(X = F \ Matrix(B[:, j:min(end, j + some - 1)]); X[abs.(X).<1e-13] .= 0; sparse(X)) for j in 1:some:size(B, 2)])
 "flows u and prices l of the balances: h u + A' l = f, A u = a"
 function flows(b::Basis, f, a); u = zeros(length(f)); p = b.F \ a; y = b.rn .* (f[b.N] .- b.S' * (f[b.L] .- b.hl .^ 2 .* p)); n = b.rn .* (y .- b.D' * (b.T \ (b.D * y))); u[b.N] = n; u[b.L] = p .- b.S * n; return u, b.F' \ (f[b.L] .- b.hl .^ 2 .* u[b.L]); end
 
@@ -46,8 +48,8 @@ function Year(s::Shape, d, soft; big=1e12)
     add(j, w, f, k) = (k > 0 && (of[j] = k); w == 0 || (q = h[j] + w; (kk = of[j]) > 0 && (own[kk] += h[j] * w / q * (phi[j] - f)^2); phi[j] = (h[j] * phi[j] + w * f) / q; h[j] = q))
     for i in eachindex(s.var); j = s.var[i]; j > nx ? (own[j-nx] += d[i]) : add(j, d[i], s.phi[i], s.of[i]); end; for ((j, k), f) in zip(s.ties, s.tie); j > nx ? (own[j-nx] += big) : add(j, big, f, k); end
     n_, nz = ns, nk + ns; step = Vector{Basis}(undef, T); Q = Vector{Matrix{Float64}}(undef, T); Zk = Vector{Matrix{Float64}}(undef, T); B = Vector{Matrix{Float64}}(undef, T)
-    function one(t); r = nu*(t-1)+1:nu*t; A, C = s.A[t], s.C[t]; f = Basis(h[r], A); step[t] = f; u = findall(>(0), of[r]); Phi = sparse(u, of[r][u], phi[r][u], nu, nk); G = f.F \ Matrix(A * Phi); CN = (Matrix(C[:, f.N]) .- C[:, f.L] * f.S) .* f.rn'; Zc = f.T.L \ (f.D * CN'); Z = f.T.L \ (f.hl .* G); q = CN * CN' .- Zc' * Zc; Q[t] = (q .+ q') ./ 2; Zk[t] = Z; B[t] = Matrix(C * Phi) .- C[:, f.L] * G .- Zc' * Z; return; end
-    for t in 1:T; one(t); end
+    function one(t); r = nu*(t-1)+1:nu*t; A, C = s.A[t], s.C[t]; f = Basis(h[r], A); step[t] = f; u = findall(>(0), of[r]); Phi = sparse(u, of[r][u], phi[r][u], nu, nk); G = over(f.F, A * Phi); CN = (C[:, f.N] - C[:, f.L] * f.S) * Diagonal(f.rn); Zc = f.T.L \ Matrix(f.D * sparse(CN')); Z = f.T.L \ Matrix(Diagonal(f.hl) * G); q = Matrix(CN * sparse(CN')) .- Zc' * Zc; Q[t] = (q .+ q') ./ 2; Zk[t] = Z; B[t] = Matrix(C * Phi) .- C[:, f.L] * G .- Zc' * Z; return; end
+    b_ = BLAS.get_num_threads(); BLAS.set_num_threads(1); Threads.@threads for t in 1:T; one(t); end; BLAS.set_num_threads(b_)      # a step for every thread
     K = zeros(nz, nz); for k in 1:nk; K[k, k] = own[k]; end; for t in 1:T; BLAS.syrk!('L', 'T', 1.0, Zk[t], 1.0, view(K, 1:nk, 1:nk)); end; empty!(Zk)
     X = Vector{Matrix{Float64}}(undef, T - 1); J = similar(X, T); least = Float64[]; M = zeros(n_, nz); for i in 1:ns; M[i, nk+i] = 1; end; W = Q[1]; R = zeros(n_, nz); local last
     for t in 1:T; P = s.k[:, t] .* M; P[:, 1:nk] .+= B[t]; jt = nu * T + ns * (t - 1)
