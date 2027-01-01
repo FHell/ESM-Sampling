@@ -33,7 +33,7 @@ end
 over(F, B; some=500) = reduce(hcat, [(X = F \ Matrix(B[:, j:min(end, j + some - 1)]); X[abs.(X).<1e-13] .= 0; sparse(X)) for j in 1:some:size(B, 2)])
 like(c, x) = copyto!(similar(c.factors, eltype(x), size(x)), x)      # x where the factor c lives
 "A B without the round-off of sums that cancel to nothing: a loose flow beside a tight one would make it large"
-function product(A, B); P = A * B; Q = abs.(A) * abs.(B); x, y = nonzeros(P), nonzeros(Q); P.rowval == Q.rowval || error("patterns differ"); for i in eachindex(x); abs(x[i]) < 1e-11y[i] && (x[i] = 0); end; return dropzeros!(P); end
+function product(A, B); size_(M) = SparseMatrixCSC(size(M)..., M.colptr, M.rowval, abs.(M.nzval)); P = A * B; Q = size_(A) * size_(B); x, y = nonzeros(P), nonzeros(Q); P.rowval == Q.rowval || error("patterns differ"); for i in eachindex(x); abs(x[i]) < 1e-11y[i] && (x[i] = 0); end; return dropzeros!(P); end
 "flows u and prices l of the balances: h u + A' l = f, A u = a"
 function flows(b::Basis, T, f, a); u = zeros(length(f)); p = b.F \ a; y = b.rn .* (f[b.N] .- b.S' * (f[b.L] .- b.hl .^ 2 .* p)); n = b.rn .* (y .- b.D' * Array(T \ like(T, b.D * y))); u[b.N] = n; u[b.L] = p .- b.S * n; return u, b.F' \ (f[b.L] .- b.hl .^ 2 .* u[b.L]); end
 
