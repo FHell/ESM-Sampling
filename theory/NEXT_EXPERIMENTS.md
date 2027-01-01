@@ -2762,6 +2762,16 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 27 | 1941 uses the second step in at least 4 of the 8 systems (power is missing, not energy); 1987 and 1963 in at most 2 | 65 % |
 | 28 | no pair in which only single nodes pass 5 % uses it | 75 % |
 
+**Prediction 27 judged, 11:12:** 1941 right (8 of 8), 1963 (3 of 8) and 1987 (7 of 7 so far) wrong. **Wrong as a whole.** I had taken 1987 for a year short of energy only; what counts is the energy missing against what 5 % can cover within the spell (theory/40 §40.8, "filling").
+
+**Next for (b), before it is calculated:** 1941 and 1987, two prices ($V_2=30\,000$), all 8 systems, with 5 and 10 GW more gas, spread as gas is today (32 dispatches). In place of $V_2=100\,000$.
+
+| | prediction (from the filling less $G/(0.05\,\bar\ell)$) | how sure |
+|---|---|---|
+| 35 | 1941 with 10 GW: second step used (more than 1 GWh) in at most 1 of 8 systems; with 5 GW in at least 5 | 65 % |
+| 36 | 1987 with 5 GW: in at most 2 of 8; with 10 GW in none | 70 % |
+| 37 | where it is no longer used, gas earns less than 12 times its capital cost in the year | 65 % |
+
 ### X84. Thirty price points: cost against regret (theory/41 §41.6 to §41.8)
 *1 January 2027, 10:43, before any of it was calculated. The user has agreed to the run (40 nodes, electricity, one preemptible card). Fixed weather, so it does not wait for H112.*
 

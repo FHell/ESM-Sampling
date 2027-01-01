@@ -176,9 +176,36 @@ The same energy is missing, in the same spell, at an even depth. Stores can move
 
 Longest today: 1987 103 h, 1985 85, 1941 77, 1997 74, 1969 61. *An example of a complete requirement: "at most once in 100 years more than a day of 5 % cuts" asks for some 20 GW and a price near 40 000 EUR/MWh* (within the measured values of lost load, 8 000 to 69 000). "Not more than about eight hours, once in 40 years", the Northwest's duration, for some 25 GW.
 
-**What each price then does.** $V_1$ decides how much energy is missing, hence backup, duration and frequency, by $H=K/(V-c)$ and Lemma 152; the step at 5 % and $V_2$ only give the shortage an even shape and share it fairly between nodes. **The requirement is to be turned into $V_1$, not $V_2$,** against what §40.6 proposed; $V_2$ needs only be large enough. The second step binds only when the *power* is missing and not the energy, as perhaps in 1941: 77 hours at 5 % within 52 hours, pumped storage two thirds as full at the end as at the start.
+**What each price then does.** $V_1$ decides how much energy is missing, hence backup, duration and frequency, by $H=K/(V-c)$ and Lemma 152; the step at 5 % and $V_2$ only give the shortage an even shape and share it fairly between nodes. **The requirement is to be turned into $V_1$, not $V_2$,** against what §40.6 proposed; $V_2$ needs only be large enough. *(Corrected on 1 January, 11:12: too strong, see "Three years pass the limit" below. Duration goes into $V_1$, depth into $V_2$.)* The second step binds only when the *power* is missing and not the energy, as perhaps in 1941: 77 hours at 5 % within 52 hours, pumped storage two thirds as full at the end as at the start.
 
 *Limits:* as §40.6; the table treats $G$ as a cut of every hour's shortage, while backup that runs before and after would fill stores, so $G$ is rather too large; the incomes hardly change (gas at most 4 % lower in one cell).
+
+**Three years pass the limit, 11:12** (H122: 1941, 1963 and 1987 with two prices, second step at 30 000; 23 of 24 cells, 1987 in system 2 has no centre yet). The second step is used in all 8 systems in 1941 (267 to 457 GWh, highest hour 12 to 18 %), in all 7 in 1987 (67 to 392 GWh, 7 to 12 %), in 3 of 8 in 1963 (4 to 72 GWh, at most 6.6 %). "Almost no backup for the depth" was read from 1985 alone and is wrong as a general sentence.
+
+**What decides it: the filling of the spell.** $E$ the energy missing in a spell of $L$ hours with one price, $\bar\ell$ its mean load:
+$$\varphi=\frac{E}{0.05\,\bar\ell\,L}.$$
+If the shortage cannot leave the spell, the second step takes at least $E-0.05\,\bar\ell L$, so $\varphi>1$ always passes the limit. Over the 50 spells of more than 8 hours at 5 % in these years and 1985 (`check_spread_shortage.jl fill`):
+
+| filling | spells | second step used |
+|---|---|---|
+| up to 0.85 | 29 | 0 |
+| 0.86 to 0.98 | 7 | 4 |
+| above 1 | 14 | 14 |
+
+1941 is short (52 hours) and overfull (1.3 to 1.7), 1985 twice as long and just filled (0.7 to 1.0). So one dispatch with *one* price tells whether a year needs two.
+
+**Backup for the depth alone.** $G$ GW running through the whole spell lower $\varphi$ by $G/(0.05\,\bar\ell)$, 0.08 per GW. Share of years that pass 5 % for the region (`depth`; limit at a filling of 1, and of 0.86 on the safe side):
+
+| $G$, GW | 86 unmoved years of ERA5 | climate of 2001 to 2022, 60 weighted years |
+|---|---|---|
+| 0 | 2.2 ± 1.5 % to 3.1 ± 1.7 % | 0.7 ± 0.4 % to 1.3 ± 0.7 % |
+| 2.5 | 1.5 to 2.2 | 0.1 to 0.4 |
+| 5 | 0.9 ± 0.9 to 1.3 ± 1.2 | 0.0 |
+| 7.5 | 0.1 to 0.4 | 0.0 |
+
+- **"More than 5 % at most once in 100 years" asks for some 5 to 7.5 GW on the unmoved years (1941 decides) and for 0 to 2.5 GW in the recent climate.** "Not more than about a day of it" asks for 14 to 20 GW (above). So duration is the dear half of the requirement, depth the cheap one.
+- With $V_2=30\,000$ these three years pay gas 23 to 27, 9 to 30 and 36 to 46 times its capital cost (implementing session); over the 86 years that lifts its mean income from 1.2 to some 1.9. The law would build more gas until the three fall below the limit, hence some 5 to 10 GW. $V_2=100\,000$ would change little beyond that.
+- *Limits:* the threshold was chosen on these 31 cells; single nodes still lack more than 5 %; backup is assumed to run through the whole spell and to reach every node. A direct test is asked for (X83, predictions 35 to 37).
 
 **First estimate with weighted years, 10:00.** The 60 years of the second weather model (30 plain, 30 with an event, exact weights scaled to the mean 1; climate of 2001 to 2022, each with its own irregularity of demand; 8 systems; one price; `check_spread_shortage.jl weighted`):
 
