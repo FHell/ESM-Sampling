@@ -1,0 +1,7 @@
+#!/bin/bash
+# H112: the side check of E68 at step 1651 once more, from the same record (step 1633, copied to runs/H112/two1651 before the count went on), with the answers as two numbers (two=1). A diagnostic, NOT counted (agreed with the theory session, 1 January, 16:50): is the gas value of the check in the old arithmetic (+2.22 spreads) the arithmetic's? Result: runs/H112/two1651/E68_1651.jls, beside side_long/E68_1651.jls.
+#   sbatch --chdir=<campaigns/H112/code_two> campaigns/H112/two1651.sbatch        after a preemption: copy nothing, the same line (the record goes on from where it is)
+#SBATCH --partition=gpu --qos=gpupreempt --account=icone --gres=gpu:1 --job-name=h112-1651 --nodes=1 --ntasks=1 --cpus-per-task=16 --mem=250G --time=4:00:00 --exclude=csl14c243 --open-mode=append --output=/p/tmp/hellmann/esm/runs/H112/two1651/log.txt
+set -eo pipefail; R=/p/tmp/hellmann/esm/runs; W=$R/H112/two1651; git log --oneline -1 | cat
+bash barrier/gpu/run.sh 16 barrier/gpu/scripts/capacity_chain.jl $R/H109/fixed.jls $R/H112/long0/K_E68.jls 1651 dir=$W minutes=600 eps=0.1 calm=80 relax=20 hold=20 correctors=4 most=200 way=short shortmost=80 shorteta=0.3 shortguard=0.25 shortearly=0.02 patience=0 shorten=10 always=1 learned=level rough=0.02 check=1 checks=1651:1651 checkrounds=160 wall=0.25 labels=-1 cgmost=1200 window=800 two=1 direction=$R/H112/again/E68_301/direction.jls
+bash $R/perf/j.sh 4 $PWD/campaigns/H112/side.jl keep $W/K_E68.jls $W/E68_1651.jls
