@@ -202,5 +202,19 @@ $$A_t=Z_K^\top Z_K,\qquad Q=C_NH_N^{-1}C_N^\top-Z_C^\top Z_C,\qquad B=C\Phi-C_LG
 | 250 | 170 GB | 1.4 min | 19 min | 3 weeks | 1.5 days |
 | 340 | 310 GB | 3.5 min | 48 min | 7.5 weeks | 4 days |
 
-**Time decides, not memory, and the capacities make up more than nine tenths of it.** As it stands some 150 regions in a week on one node, 200 on two. *The next saving is known:* keep the factor of $C$ for several Newton steps and correct with it by iteration, one pass each, which goes with $N^2$; then the column "fixed" is the yardstick and 250 to 350 regions come within reach. How many iterations that takes is open. This is $N^2T$ in memory and $N^3T$ in work, outside the rule for the moves. It serves here because the study needs some thousand factorisations, not a chain of capacity steps; for `clusters: all` it is not the answer.
+**Time decides, not memory, and the capacities make up more than nine tenths of it.** As it stands some 150 regions in a week on one node, 200 on two. (g) says what can be saved. This is $N^2T$ in memory and $N^3T$ in work, outside the rule for the moves. It serves here because the study needs some thousand factorisations, not a chain of capacity steps; for `clusters: all` it is not the answer.
 - *Finer maps:* regions and kinds added (a) leave 10 to 30 soft directions of 10 390 on the real 8-step matrix (eigenvalues of the implementing session). A coarse space for those, on top of (a), would be the next thing to try. Not needed now.
+
+**(g) The capacities' factor kept for several Newton steps** (1 January, 18:40; not refereed).
+**Lemma 179.** *If all weights change by factors between $a$ and $b$, then $aC\preceq C'\preceq bC$: conjugate gradients on the new matrix with the old factor see a condition of at most $b/a$.* *Proof.* $C$ is the least cost of the rest at given $K$; it is monotone and homogeneous in the weights. $\square$
+- As a number the bound is useless: near limits the weights change by $10^6$ to $10^7$ within two decades of cooling. What counts is that few limits change much at a time.
+- *Toy* (`scripts/check_kept_factor.py R T`; capacity planning with wind, gas, storage and lines on a ring of 6, 12, 24 regions, 12 steps, cooled from 1 to 0.01 % of the cost):
+
+| capacities | renewed every 5th step: passes to $10^{-2}$ / $10^{-6}$ | kept for a decade of cooling |
+|---|---|---|
+| 30 | 5 to 7 / 10 to 13 | 14 / 22 |
+| 60 | 7 to 10 / 16 to 22 | 27 / 50 |
+| 120 | 7 to 10 / 16 to 24 | 37 / 75 |
+
+  Means; the worst single steps take three to four times as many. Renewed every fifth step the number hardly grows with the size, kept for a decade it does. Smaller cooling steps need more Newton steps and gain nothing.
+- *What it saves* (20 passes, each reads the triangles of $X$ twice from main memory at 50 GB/s, a factorisation of the levels every step; *estimate*): at 90 regions 1.7 times, at 200 2.5 times, at 250 2.7 times. A study of 64 draws on one node then takes some 14 hours at 90 regions, 4.5 days at 200, 8 days at 250, 2.5 weeks at 340. Not counted: the flows of each step, solved in every pass with the sparse factors, all steps at once. To be built only when the plain form stands.
