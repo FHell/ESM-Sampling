@@ -282,3 +282,16 @@ Gas earns 1.20 ± 0.25 of its cost, twice what the real years in the same climat
 Backup runs before the spell too and fills the stores; 10 GW for a week is 1.7 TWh, more than most spells lack. Taking $G$ off every hour is only one way to use it, so the cost can only be lower than that says. **Where the shortage is small against what the stores can take up, a GW of backup is worth two or more;** where power is missing (unmoved 1941), little more than one.
 
 *What this changes.* In today's climate years with more than a day at 5 % are gone with 10 GW (5.4 % today), so the level of once in 100 years lies between 0 and 10 GW, by my estimate near 5 and not 9. One GW more saves 4.0 GWh a year on average between 0 and 10 GW, so the price that pays for it is nearer to 10 000 to 20 000 EUR/MWh than to 32 000. *Estimates, until 5 GW are calculated;* the 19 GW of the third weather model will shrink as well (predictions 41 to 43). The depth alone needs 5 to 10 GW on the unmoved years, calculated (1941: all systems pass 5 % with 5 GW more, one with 10), where the filling less $G/(0.05\,\bar\ell)$ had said 5 to 7.5.
+
+**With 5 GW calculated, 12:12: some 5 GW and 13 000 EUR/MWh in today's climate.** 86 real years with the demand of 2025, 8 systems, one price:
+
+| more gas, GW | not served, GWh a year | years with more than a day at 5 % | one GW more saves, GWh a year | price that pays for it, EUR/MWh |
+|---|---|---|---|---|
+| 0 | 41.4 | 5.4 ± 2.3 % | | |
+| 0 to 5 | | | 6.3 | 7 000 |
+| 5 | 9.8 | **1.2 ± 1.0 %** | 3.3 (mean of the two beside it) | **13 000** |
+| 5 to 10 | | | 1.75 | 25 000 |
+| 10 | 1.1 | 0.0 | | |
+| 10 to 20 | | | 0.1 | 425 000 |
+
+So "at most once in 100 years more than a day of 5 % cuts" costs some 0.2 bn EUR a year of capital (5 GW), and a price of load not served of 13 000 EUR/MWh would make the model build it by itself, four times today's 3 000. It replaces the 9 GW and 32 000 written above, both from subtraction. The price is uncertain by the frequency: two years in 86 decide (1941 and 1987, 22 and 36 hours at 5 % left), and each GW beyond is dearer: 25 000 on the average of 5 to 10 GW, about 100 000 at 10. What remains after 5 GW are only the three deepest events; of the next five a quarter or less of what subtraction leaves (1997: 3 GWh, by subtraction 150), because before and within them the stores fill. *Limit:* the eight systems were sampled for the weather of 2013 at 3 000 EUR/MWh; a system sampled over many years would hold other amounts of gas, so the 5 GW are to be read as "more than these", the price less so.
