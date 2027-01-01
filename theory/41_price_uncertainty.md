@@ -43,3 +43,44 @@ Price of fuel and CO2, and of load not served ($V$, [40](40_expensive_weather.md
 So at 40 nodes at once; on the full grid some five points, to check that the response found at 40 nodes carries over, as the table of §41.2 suggests for small changes. The 300 steps are a guess: a jump of 20 % in solar's price is five spreads at 40 nodes and thirty on the full grid, where the start should be moved along the learned response. Fixed weather throughout, so this does not wait for the weather.
 
 *Open:* the law $\pi$ of the prices (from the spread of published projections); learning by doing, where the price depends on what is built ([39](39_long_time_scales.md)), is not an uncertainty but a feedback and breaks the convexity; decisions taken *before* the price is known need one system for all worlds, $\min_\kappa\mathbb E_KR$, which at fixed $\pi$ is just the optimum at the mean price, as the cost is linear in $K$. **So uncertainty of capital costs matters for the choice only through risk (the worst regret) or through waiting and learning, not through the mean.**
+
+## 41.6 Regret, risk and the option to wait: a cheap uncertain technology against a dear safe one
+*10:26. The user: "The underlying question is the regret one. If we have two technologies, of almost comparable expected future price, but one has considerably higher uncertainty, we want to see the trade off between the uncertain but maybe slightly cheaper tech and the slightly more expensive but safer one. Think H2 and methane." Not refereed.*
+
+One system $\kappa$ is chosen, then the prices $K$ show. Cost $X=K\cdot\kappa+v(\kappa)$; $C^*(K)=\min_\kappa X$, concave. Three aims that disagree:
+
+| aim | minimise | pushes towards |
+|---|---|---|
+| expected cost | $\bar K\cdot\kappa+v$ | the cheaper mean, blind to uncertainty |
+| **risk** | mean of the worst share $\alpha$ of $X$ (CVaR) | the safe technology |
+| **regret** | worst (or CVaR of) $X-C^*(K)$ | **a mixture:** it also hurts not to have built what became cheap |
+
+**Prop. 157 (every cautious choice is the ordinary optimum at another price).** *Let $\mathcal Q$ be the reweightings of the price law that the risk measure allows (CVaR: at most $1/\alpha$ times the original; worst case: all). Then*
+$$\min_\kappa\max_{Q\in\mathcal Q}\mathbb E_QX=\max_{Q\in\mathcal Q}C^*(\mathbb E_QK),\qquad\min_\kappa\max_{Q\in\mathcal Q}\mathbb E_Q[X-C^*(K)]=\max_{Q\in\mathcal Q}\big[C^*(\mathbb E_QK)-\mathbb E_QC^*(K)\big],$$
+*and the cautious $\kappa$ is optimal at the price $\tilde K=\mathbb E_QK$ of the maximising $Q$.* *Proof.* $X$ is linear in $Q$ and convex in $\kappa$; exchange min and max (Sion); $\min_\kappa\mathbb E_QX=C^*(\mathbb E_QK)$. $\square$ **So the product space holds all of these answers:** once $C^*$ and $m=\nabla C^*$ are known over the prices (§41.3), the whole trade-off is a search in as many dimensions as there are uncertain prices, without a further dispatch. In the sampled law the risk term enters the exponent as a convex function of $\kappa$; it stays log-concave, and near-optimal *cautious* systems are sampled as before.
+
+**Prop. 158 (the first insurance is nearly free).** *With $M=-\partial m/\partial K=\beta_k\mathrm{Cov}$: a move from the optimum at $\bar K$ to that at $\bar K+\eta d$ raises the expected cost by $\frac12\eta^2d^{\sf T}Md$ and lowers the exposure $d\cdot\kappa$ by $\eta\,d^{\sf T}Md$, to leading order.* *Proof.* Expansion about the optimum, where the first derivative vanishes. $\square$ *Measured* (40 nodes, §41.2): a premium of 10 % on hydrogen stores means 13 ± 2 % fewer of them, 0.18 bn EUR less exposed, for 9 M EUR a year more expected cost.
+
+**Example: two technologies for one service.** Safe 100; uncertain between 60 and 130 alike, mean 95.
+
+| share of the uncertain one | expected cost | dearest case | worst regret |
+|---|---|---|---|
+| 0 | 100 | 100 | 40 (missed the cheap world) |
+| 0.25 | 98.8 | 107.5 | 30 |
+| 0.5 | 97.5 | 115 | 20 |
+| **0.57** | 97.1 | 117 | **17** |
+| 1 | 95 | 130 | 30 |
+| *a plant that can use both, 5 dearer* | **93.6** | 105 | **5** |
+
+Least worst regret at the share $(c-l)/(u-l)$, $c$ the safe price, $l$, $u$ the ends of the other: no probabilities needed. *The last line is the point:* whoever can decide after the price is known gains from uncertainty, $\mathbb E\min(c,K)<\min(c,\bar K)$. Uncertainty speaks against a technology one must commit to and *for* one that one may still leave.
+
+**Hydrogen and methane are uncertain in different places.**
+- *Methane:* little capital, the price of fuel and CO2 uncertain. It shows in the dispatch, and the plant can then run less: part of the loss is avoided by itself. Scenarios of it need a dispatch each, like weather years; the slope (fuel burnt) is there in every dispatch.
+- *Hydrogen:* capital of electrolysers and stores, sunk once built; the electricity it uses is priced by the system itself. Scenarios cost no dispatch.
+- *Turbines that burn either, pipelines, caverns:* the options. They are bought before, used after.
+
+So the full problem has **two stages:** commit $x$ now; prices show; add $y$ and dispatch: $\min_xK_0x+\mathbb E_K\min_y[Ky+v(x+y)]$, or its CVaR or worst regret. Convex; as a law one more level of the same kind as today's two (39 has the same form for decades). Its cost: a set of second-stage capacities for each price scenario.
+
+*In today's model* hydrogen is a store and methane a plant with 120 EUR/MWh, electricity only. Their capacities hardly answer to each other's capital cost (+0.05 ± 0.02 and +0.13 ± 0.05 % per 1 %), so as *capacities* they are not rivals there; as *energy* in long calms they are, through the fuel price, which has not been varied. A real contest (heat, industry, transport) needs the sector model.
+
+**What to run first** (40 nodes, fixed weather): price points over (hydrogen capital, methane fuel with CO2, one factor common to wind, solar and batteries), some 30; from them $C^*$, the trade-off curves "expected cost against worst regret and against CVaR", the share of each technology along them, and the sampled systems with the least worst regret among all within 1 % of the least expected cost.
