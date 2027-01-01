@@ -2761,3 +2761,28 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 |---|---|---|
 | 27 | 1941 uses the second step in at least 4 of the 8 systems (power is missing, not energy); 1987 and 1963 in at most 2 | 65 % |
 | 28 | no pair in which only single nodes pass 5 % uses it | 75 % |
+
+### X84. Thirty price points: cost against regret (theory/41 §41.6 to §41.8)
+*1 January 2027, 10:43, before any of it was calculated. The user has agreed to the run (40 nodes, electricity, one preemptible card). Fixed weather, so it does not wait for H112.*
+
+**Question.** Hydrogen's capital cost, the running cost of gas (fuel with CO₂) and the common capital cost of wind, solar and batteries are uncertain. Which systems cost little more than the best in *every* world, how much does caution cost, and which of the three uncertainties matters?
+
+**Points:** `theory/x84_points.txt`. $h$ 0.35 to 1.25, $f$ 60 to 300 EUR/MWh of electricity, $s$ 0.75 to 1.35. *Why these:* published annuities for 2050 (Neumann, Brown 2021, 90 % ranges): onshore 73 to 109 EUR/kW (ours 119), solar 36 to 53 (ours 40), batteries 30 to 125 (ours 61), hydrogen 111 to 259 (ours 381, above their range; recent costs of electrolysers went up). The corners in $h$ and $s$ at every $f$ are enough for the worst case over the whole box of capital costs (§41.8, Lemma 160).
+
+- **(a) Chains,** 40 nodes hourly, as H118's arm R or what is best by now: all from the same end state of H118, the prices drawn to their point over the first 100 steps, 200 steps to settle, 700 counted. One seed each, point 1 with two seeds. Side checks few: one or two per chain. One card, one chain after the other; about 20 minutes each, some 10 hours.
+- **(b) Table:** the mean system of each point, its dispatch at the five values of $f$ (150 dispatches at fixed capacities, the programme of H119/H120): cost of dispatch, rents $-\partial v/\partial\kappa$, gas burnt, load not served. Capital costs need no dispatch.
+- **Wanted from (a):** capacities in every step, mean rents, gas burnt per step if it costs nothing.
+- **Mine afterwards:** $C^*$, regret of every mean system in every world, least worst regret by Prop. 159 from both sides, the same for CVaR, the curve of expected cost against regret, shares of hydrogen and gas along it; then one dispatch run of the chosen system as a check.
+
+**Stop or ask** if a chain does not settle (means of the two halves of the 700 steps differ by more than 3 spreads of a sum) or the watch reports refused steps in more than 2 % of them.
+
+**Predictions.**
+
+| | prediction | how sure |
+|---|---|---|
+| 29 | regret of today's system when only one price changes: $h$ at most 0.6 bn EUR a year, $s$ 1 to 2.5, $f$ 1 to 3. Hydrogen's capital cost matters least | 80 % for the order |
+| 30 | the best mixture has 40 to 70 % of the worst regret of today's system | 60 % |
+| 31 | from $f=60$ to 300 at $h=s=1$ gas capacity falls by less than 15 %, gas burnt by more than half | 65 % |
+| 32 | $h=0.35$ alone: 2.5 to 5 times as much hydrogen storage (the elasticity of one run says 3.8) | 60 % |
+| 33 | hydrogen and gas are rivals as energy: today's regret at ($h$ 0.35, $f$ 300) is more than 1.2 times the sum of the two single ones | 55 % |
+| 34 | point 30, held out: sums of the kinds from a quadratic fit in the logarithms of the other 29 within 5 % (wind, solar, gas), 10 % (batteries, hydrogen) | 60 % |

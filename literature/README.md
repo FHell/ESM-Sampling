@@ -110,3 +110,16 @@
 | Zeyen, Victoria, Brown 2023, [2205.11901](https://arxiv.org/abs/2205.11901) | endogenous learning in a European pathway | A |
 | Schricker et al. 2026, [2611.21531](https://arxiv.org/abs/2611.21531); van Greevenbroek et al. 2025, [2412.07464](https://arxiv.org/abs/2412.07464) | near-optimal alternatives over pathways | A |
 | Coolen, Penney, Sherrington 1993, [NIPS](https://papers.neurips.cc/paper_files/paper/1993/file/c0f168ce8900fa56e57789e2a2f2c9d0-Paper.pdf) | two temperatures as partial annealing | A |
+
+## Uncertain prices, regret, hedging (1 January 2027, for theory/41 §41.8, where results and differences stand)
+| paper | gives | read |
+|---|---|---|
+| Schricker et al. 2026, [2611.21531](https://arxiv.org/abs/2611.21531) | all plans below a regret limit in every price scenario, hydrogen or gas at an industrial site | S |
+| van Greevenbroek et al. 2025, [2412.07464](https://arxiv.org/abs/2412.07464) | green hydrogen in Europe over 216 scenarios with PyPSA-Eur | S |
+| Neumann, Brown 2021, [2111.14443](https://arxiv.org/abs/2111.14443) | near-optimal ranges under uncertain capital costs; Table 1: ranges of the annuities | S |
+| Grochowicz et al. 2023, [2206.12242](https://arxiv.org/abs/2206.12242) | intersection of the near-optimal sets of many weather years | A |
+| Ganter et al. 2024, [2407.05988](https://arxiv.org/abs/2407.05988) | hydrogen supply with least regret, demand and biomass uncertain | A |
+| Riepin, Möbius, Müsgens 2020, [2008.07221](https://arxiv.org/abs/2008.07221) | power and gas in two stages: cost of ignoring uncertainty | S |
+| van der Weijde, Hobbs 2011, [EPRG 1102](https://jbs.cam.ac.uk/wp-content/uploads/2023/12/eprg-wp1102.pdf) | values of information, of a stochastic plan, of waiting; British grid | S |
+| Patankar et al. 2022, [PDF](https://ardequeiroz.github.io/files/paper42.pdf) | robust planning with a budget of uncertainty, USA | S |
+| Möbius et al. 2021, [2110.04088](https://arxiv.org/abs/2110.04088) | risk aversion (CVaR) and flexible plants in Europe | A |

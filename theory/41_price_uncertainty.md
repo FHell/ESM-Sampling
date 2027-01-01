@@ -100,3 +100,34 @@ So the full problem has **two stages:** commit $x$ now; prices show; add $y$ and
 **Size.** All sectors: 109 variables per node and hour (86 after the balances), about 100 nodes hourly on one card by proportion (38 §38.4). A lean choice, electricity, hydrogen, gas, one heat demand per node instead of five, no separate biomass, methanol, oil and CO₂ networks: some 25 to 35 per node. So 40 nodes fit on one card either way; the time per step is not measured.
 
 **Order.** (1) The price points of §41.6 on the 40-node electricity model: tests the method and the fuel-price axis. (2) After the full-grid test: a lean sector model at about 40 nodes, with the two options added. (3) The same price points there.
+
+## 41.8 The regret table from both sides, and what the literature has
+*1 January 2027, 10:43. The user: "Sure. Then look at what is in the literature on these type of questions". Two short statements for the run X84, then the literature. Not refereed.*
+
+$m_i$: systems with known dispatch cost $v_i^f=v(m_i;f)$ and rents $\varrho_i^f$ at the fuel prices $f$; worlds $j=(K_j,f_j)$; $R_{ij}=K_j\cdot m_i+v_i^{f_j}-C_j^*$.
+
+**Prop. 159 (least worst regret between two small linear programmes).**
+$$\min_\kappa\max_{i,j}\big[K_j\cdot\kappa+v_i^{f_j}-\varrho_i^{f_j}\cdot(\kappa-m_i)-C_j^*\big]\;\le\;\min_\kappa\max_jR_j(\kappa)\;\le\;\min_{w\ge0,\sum w=1}\max_j\sum_iw_iR_{ij}.$$
+*Proof.* Left: $v$ is convex in $\kappa$, its tangents lie below. Right: take $\kappa=\sum_iw_im_i$, convexity. $\square$ The right side names a system, the left says how much better any other could be. An error of $C_j^*$ (known from above by the best cost in the table, from below by the tangents) enters once. With CVaR over worlds in place of the worst one the same holds. *Toy check* (two capacities, 8 worlds, 200 hours): lower 2 059, true 2 068 (grid), upper 2 105, best single system 2 128.
+
+**Lemma 160 (corners are enough for capital costs).** *At fixed $\kappa$ and $f$ the regret $K\cdot\kappa+v-C^*(K,f)$ is convex in $K$: its maximum over a box lies at a corner.* *Proof.* $C^*$ is a minimum of functions linear in $K$. $\square$ In $f$ this is not so ($v$ and $C^*$ are both concave), so $f$ needs levels.
+
+**What exists.** (S: the results used were read; A: abstract only)
+
+| work | question | result | compared with ours |
+|---|---|---|---|
+| **Schricker et al., November 2026**, [2611.21531](https://arxiv.org/abs/2611.21531) (S) | one industrial site, hydrogen or natural gas, 7 price scenarios; *all* plans that stay below a regret limit in every scenario | plans for one scenario: worst regret 6 to 31 %; the best common plan 2.2 %, **it builds both connections and can switch** | the nearest. 4 typical days, 0.55 m variables, shown in pairs of capacities; prices of energy, not of capital |
+| van Greevenbroek et al. 2025, [2412.07464](https://arxiv.org/abs/2412.07464) (S) | green hydrogen in Europe (PyPSA-Eur, all sectors), 216 scenarios: electrolyser cost, CCS, biomass, imports, transport, weather | 25 Mt by 2040 within 10 % of the optimum in all with today's biomass; *none at all* costs 2 % or less in more than half of the scenarios; CO₂ storage and electrolysis matter most; **price of gas fixed at 29 EUR/MWh** | scenarios, no common plan; one quantity (hydrogen) |
+| Neumann, Brown 2021, [2111.14443](https://arxiv.org/abs/2111.14443) (S) | PyPSA-Eur, electricity: near-optimal ranges under uncertain capital costs | wide ranges, some wind, grid and long storage always; surrogate of polynomial chaos | prices known before building: no regret, no hedge; 5 cost ranges that we use |
+| Grochowicz et al. 2023, [2206.12242](https://arxiv.org/abs/2206.12242) (A) | the systems near-optimal in *every* weather year, as an intersection | geometry in few dimensions | the same set as ours with weather in place of prices; at most 8 dimensions (Schricker) |
+| Ganter et al. 2024, [2407.05988](https://arxiv.org/abs/2407.05988) (A) | hydrogen chains for industry, demand and biomass uncertain | least regret: reforming with capture *and* electrolysis, biomass not | demand, not prices; best of the scenario designs, no mixtures |
+| Riepin et al. 2020, [2008.07221](https://arxiv.org/abs/2008.07221) (S) | European power and gas, two stages | ignoring uncertainty costs 10 to 21 % of the investment in plants; demand and CO₂ price weigh, gas price little | three scenarios |
+| van der Weijde, Hobbs 2011, [EPRG 1102](https://jbs.cam.ac.uk/wp-content/uploads/2023/12/eprg-wp1102.pdf) (S) | British grid, two stages, capital costs among the unknowns | perfect knowledge worth 3.0 % of cost, for the grid alone 0.08 %, waiting 0.02 % | the vocabulary of values |
+| Patankar et al. 2022, [Energy Strategy Rev. 42, 100892](https://ardequeiroz.github.io/files/paper42.pdf) (S) | USA, all sectors, robust with a budget of bad surprises | 12 % less expected cost than the naive plan under bad surprises, **more diverse** | few time steps; prices can only get worse there, so "expected" is not about symmetric uncertainty |
+| Möbius et al. 2021, [2110.04088](https://arxiv.org/abs/2110.04088) (A) | Europe, CVaR | risk aversion moves towards less emitting plants, flexible ones gain value, same total capacity | agrees with §41.6 on options |
+
+**What this says for us.**
+1. *The effect of §41.6 is known and confirmed:* a mixture, or a plant that can switch, has far less regret than any bet. New is not the phenomenon.
+2. *Apparently open* (searches of one morning, no proof of absence): the whole law of low-regret systems with full resolution in time and space; regret over uncertain *capital* costs without further dispatch (Prop. 157, Lemma 160); both of them together with uncertain fuel. Existing work takes few days, few scenarios or few dimensions.
+3. *Gas price:* fixed in the large European hydrogen study, small in Riepin's, decisive at the industrial site, where hydrogen and gas are both bought. So it matters where hydrogen and gas are exchangeable, i.e. in the sector model.
+4. *Two stages with new building after the price is known* are rare at this size (Schricker and Hobbs differ here: the first fixes all investments at once).
