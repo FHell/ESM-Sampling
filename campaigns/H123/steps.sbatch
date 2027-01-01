@@ -15,7 +15,7 @@ K=$I/start/from.jls; [ -s $I/start/S ] || $j -e 'using Serialization; q = deseri
 P=$I/start/point; W=$R/H108/widths/direction.jls; [ -s $I/start/widths1.jls ] || $j $H/widths.jl $W $ref $P/from.jls $((S-1)) $P/from.jls $I/start/widths1.jls
 same="learned=level rough=0.02 correctors=4 most=200 way=short shortmost=80 shorteta=0.3 shortguard=0.25 shortearly=0.02 patience=0 calm=9 relax=20 shorten=10 checkrounds=80 wall=0.25 labels=-1 cgmost=2000"; go() { bash barrier/gpu/run.sh 16 barrier/gpu/scripts/capacity_chain.jl $P/fixed.jls "$@" $same; }
 go $P/from.jls $((S+100)) dir=$I/ramp ramp=100 always=5 hold=10 check=0 direction=$I/start/widths1.jls
-go $I/ramp/K_E68.jls $((S+300)) dir=$I/first always=10 hold=50 check=0 direction=$I/start/widths1.jls
-[ -s $I/start/widths2.jls ] || $j $H/widths.jl $W $ref $I/first/K_E68.jls $((S+200)) $P/from.jls $I/start/widths2.jls
-n=$((S+1200)); [ -e $I/longer ] && n=$((S+1600)); go $I/first/K_E68.jls $n dir=$I/run hold=50 check=500 direction=$I/start/widths2.jls
-if ! $j $H/settled.jl $ref $I/run/K_E68.jls && [ ! -e $I/longer ]; then touch $I/longer; go $I/first/K_E68.jls $((S+1600)) dir=$I/run hold=50 check=500 direction=$I/start/widths2.jls; $j $H/settled.jl $ref $I/run/K_E68.jls || echo "POINT $p NOT SETTLED after $((S+1600)) steps"; fi
+go $I/ramp/from.jls $((S+300)) dir=$I/first always=10 hold=50 check=0 direction=$I/start/widths1.jls
+[ -s $I/start/widths2.jls ] || $j $H/widths.jl $W $ref $I/first/from.jls $((S+200)) $P/from.jls $I/start/widths2.jls
+n=$((S+1200)); [ -e $I/longer ] && n=$((S+1600)); go $I/first/from.jls $n dir=$I/run hold=50 check=500 direction=$I/start/widths2.jls
+if ! $j $H/settled.jl $ref $I/run/from.jls && [ ! -e $I/longer ]; then touch $I/longer; go $I/first/from.jls $((S+1600)) dir=$I/run hold=50 check=500 direction=$I/start/widths2.jls; $j $H/settled.jl $ref $I/run/from.jls || echo "POINT $p NOT SETTLED after $((S+1600)) steps"; fi
