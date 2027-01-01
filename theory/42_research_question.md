@@ -84,3 +84,27 @@ Three parts, each can come out either way:
 
 *Early signs.* To 2: a price change of 20 % moves solar by some 15 %, its near-optimal spread is 3.3 %; for gas both are about 2 to 3 % (41 §41.2, 40 nodes). To 5: 5 % of the winter load is some 12 GW, more than the 5 GW of backup that once in 100 years was worth at 40 nodes (40 §40.8), so such a promise might replace it (an inference, not a run).
 *Order.* 5 as one more arm of §42.4's stage 1. Then 1, the natural second paper: the same question as §42.1 with the sectors added.
+
+### All sectors, fine grid, one fixed weather year
+*1 January 2027. The user: "All sectors at high resolution but fixed weather could also work". Yes: the year is one problem, its parts sit on several cards, and nothing has to be exchanged between weather years.*
+
+**What fits** (38 §38.4 and the measured split of a year over cards, `docs/gpu_sampler.md`; the sizes with sectors are proportions, good to a factor of two at best):
+
+| one weather year, hourly | one card | one node, 4 cards | whole grid, 1 730 nodes |
+|---|---|---|---|
+| all sectors (109 variables per node and hour) | some 100 nodes | some 350 to 400 | 16 to 20 cards: several nodes, **not built** |
+| lean choice (25 to 35 per node and hour) | some 350 | some 1 300 | some 5 cards |
+
+With 24 cards: six chains of all sectors at 350 to 400 nodes side by side, for instance three settings from two starts each. Time per step and number of steps with sectors: unknown.
+
+**The question.** *Which places does a climate-neutral Europe really need, and where is it free?* For every region and technology: in what share of the near-optimal systems is it built, how much at least, and what does it cost to do without? This joins questions 3 and 4, with electrolysers, hydrogen stores, pipelines, heat and wind. It is a question of place, so the resolution is the point and not an ornament.
+
+**Closest work.** Pickering, Lombardi, Pfenninger 2022 ([PMC9220955](https://pmc.ncbi.nlm.nih.gov/articles/PMC9220955/), read by an agent, partly through a summary): all sectors, 98 nodes, 2-hourly, one year, 441 systems within 10 % of the least cost. Their ranges "do not describe a statistical distribution since our method is focused on exploring options around the periphery"; whether hydrogen moves between regions there is unclear. Other models with all sectors: 110 regions 4-hourly ([2404.03927](https://arxiv.org/abs/2404.03927)). PyPSA-Eur's documentation calls 50 to 250 nodes usual and advises against the full network. New would be: (a) shares instead of a list of corners, (b) about four times the regions, hourly, (c) what goes together: if this place says no, which others step in. Not new: near-optimal systems with all sectors as such.
+
+**First sign** (electricity only, full grid, H112 not judged): sums over Europe vary by 0.5 to 2 %, a single capacity by about 75 %. So the totals are nearly fixed and the places nearly free. *Caution:* the width follows from the cost tolerance we choose, and single small capacities are wide by the law's construction (spread $c_k\sqrt{\kappa/(\beta_kK)}$). What carries meaning: sums over a region, and what goes together. A share has to be given at two tolerances.
+
+**What it cannot say:** anything about security or rare winters (questions 1, 5). A place that looks dispensable in one year may be needed in another: one more fixed year as a check.
+
+**Missing before it can start:** H112's verdict; the sector model in the sampler (small first, 40 nodes or fewer, against an LP); limits over the whole year (CO₂, biomass: a price, or a held number, 38 §38.4b (c)); the choice of sectors; data at 350 to 400 nodes.
+
+**Order of the three papers** (my judgement): §42.1 first, its code is nearly there; then this one; then question 1, which needs both.

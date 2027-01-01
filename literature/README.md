@@ -116,6 +116,7 @@
 |---|---|---|
 | Schricker et al. 2026, [2611.21531](https://arxiv.org/abs/2611.21531) | all plans below a regret limit in every price scenario, hydrogen or gas at an industrial site | S |
 | van Greevenbroek et al. 2025, [2412.07464](https://arxiv.org/abs/2412.07464) | green hydrogen in Europe over 216 scenarios with PyPSA-Eur | S |
+| Pickering, Lombardi, Pfenninger 2022, [PMC9220955](https://pmc.ncbi.nlm.nih.gov/articles/PMC9220955/) | all sectors, Europe, 98 nodes, 2-hourly, one year: 441 systems within 10 % of least cost; no distribution claimed (theory/42 §42.8) | S |
 | Neumann, Brown 2021, [2111.14443](https://arxiv.org/abs/2111.14443) | near-optimal ranges under uncertain capital costs; Table 1: ranges of the annuities | S |
 | Grochowicz et al. 2023, [2206.12242](https://arxiv.org/abs/2206.12242) | intersection of the near-optimal sets of many weather years | A |
 | Xiong, Brown, Riepin 2025, [2507.01860](https://arxiv.org/abs/2507.01860) | PyPSA-Eur with all sectors: regret table for hydrogen and CO₂ pipelines | S |
