@@ -40,4 +40,22 @@ The logarithms need room inside every limit and an end in every direction. Gener
 | 0.1 % | 20 more | 1.47e6 | 0.905 |
 | 0.01 % | 9 more | 1.46e5 | 0.905 |
 
-The optimum lies between bound and cost each time. Below 1 because an object between two limits needs one 1/beta, not two. It did not stop at any of the three; lower was not tried. The ways out carry 1e-3 MW or less at every balance. Levels reach 1e8 MWh: the small numbers that keep the factors standing have to follow the size of each variable (with one number for all the prices stall at 1e-6), and GMRES on top of the factors replaces plain refinement.
+The optimum lies between bound and cost each time. Below 1 because an object between two limits needs one 1/beta, not two. From nothing down to 0.001 and 0.0001 %: 9 and 12 more steps, enclosed, 1.45e4 and 1.39e3 EUR above the optimum. Capacities by kind (kinds above 1 % of the cost) against the optimum: within 1.1 % at n/beta = 1 %, 0.4 % at 0.1 %, 0.1 % from 0.01 % on. The ways out carry 1e-3 MW or less at every balance. Levels reach 1e8 MWh: the small numbers that keep the factors standing have to follow the size of each variable (with one number for all the prices stall at 1e-6), and GMRES on top of the factors replaces plain refinement.
+
+## Towards long times: levels of a step together, block by block in time
+
+The plain direct solve does not carry long times: 24 steps in a row take about half a minute a Newton step and more than 60 of them for the first temperature, 56 steps some half an hour for one (stopped). With the capacities held the flows and prices of a step can be eliminated, which leaves a matrix in the levels, block tridiagonal in time.
+
+**Groups of levels and iterations do not do it** (`scripts/groups.jl`, 8 steps, every free level the same energy at the start, 1e-8 wanted, cut at 1 500 iterations): single levels, regions, kinds of store: not reached at any temperature. Regions and kinds, solves added: 721 at n/beta = 1 %, 1 392 at 0.1 %, not reached below. Softest directions: hydro levels lifted as a whole; with regions as groups hydrogen between regions.
+
+**All levels at once does** (`scripts/block_form.jl`): W_t = k X_(t-1) k + Q_t, X_t = (H_t + W_t^-1)^-1, sums of positive matrices only, one triangle a step kept (22 GB in double for 1 369 levels and 2 920 steps). Error of a Newton step, flows and levels in the energy norm, against a direct solve with 128-bit residuals, after 1, 2, 3, 4 passes, all in double:
+
+| n/beta | sums | pivots from the inverse of Q (differences) | smallest pivot of W over its diagonal |
+|---|---|---|---|
+| 0.01 % | 3.5e-4, 1.5e-7, 2.6e-10, 6.5e-12 | 1.4e-3, 7e-5, 1.1e-6, 4e-8 | 2e-11 |
+| 0.001 % | 0.10, 1.2e-2, 2.0e-3, 4.5e-4 | 0.14, 0.06, 0.09, 0.10 | 2e-13 |
+| 0.0001 % | fails | fails | 3e-15 |
+
+Single precision fails at every temperature (tried with 8 roundings added to the diagonals). Nothing may be added to the diagonals (`nudge=0`): 2e-15 of them spoils 0.001 %. GMRES around it: 7e-7 after 10 steps at 0.001 %.
+
+One pivot step on an H100 (`scripts/pivot_time.jl`; Cholesky, triangular solve, product): 1.5 ms in double at 1 369 levels (4.3 s for 2 920 steps), 3.5 ms at 2 738. The sums form takes two Choleskys and two inverses a step (not timed). The sparse solve of each step with one right side per level is then the larger part.
