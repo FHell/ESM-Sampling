@@ -200,7 +200,7 @@ end
 "The income of every kind in every week (kinds x weeks): sum over its capacities of kappa_i times the part of the week's hours in the price sum of i as `sums_of` gives it, clipped alike; so its sum over the weeks is that of kappa_i s_i"
 income_of(L::LongSteps, q, kind; kap=L.kap) = (W = L.weeks; @cuda threads=NL blocks=size(W.out) shmem=8NL income_kernel!(W.out, q, kind, L.R.S.P.dims.T, L.H, W.lists, CuArray(kap), L.big, L.small); Array(W.out))
 "what the prices of a round are made of, at its f, before its move"
-at_round(L::LongSteps, K) = (R = L.R; P = R.S.P; (; nx, ns, mx) = P.dims; q = inputs(R, K); (; f=R.S.v.f, q.w, q.b, q.a0, P.G, P.opts.c, nx, ns, mx))
+at_round(L::LongSteps, K) = (R = L.R; P = R.S.P; (; nx, ns, mx) = P.dims; q = inputs(R, K); (; f=answer(R.S), q.w, q.b, q.a0, P.G, P.opts.c, nx, ns, mx))
 "price sums per capacity at the round's f, before its move: s, the part cut off, prices clipped"
 price_sums(L::LongSteps, K) = sums_of(L, at_round(L, K), Val(:round))
 "the same from the prices of the last centre (`relax=0` of longstep.jl): no round is needed, none is disturbed"
