@@ -23,6 +23,8 @@ The example network `data/raw/carbon_management.nc` is the first rung: 91 nodes,
 | S4 | a whole year: first about 40 nodes hourly, then the finest grid that fits on one node of 4 cards. Data built on the cluster by a versioned script | memory, time per step, arrival |
 | S5 | the study: two cost tolerances, two starts each, a second weather year as a check | 42 §42.8 |
 
+*Data of S4* (19:04; script and list by the implementing session, `sectors/data/README.md`): PyPSA-Eur v2026.09.0, 33 countries, 90 and 150 regions, 2013, steps of 3 h, costs of 2040, net zero with 200 Mt CO₂ storage a year. *Choices that decide where things go and are varied in the study, by factors on the finished network:* room for onshore wind (1.2 MW/km² as in the example, 3 as in the present defaults) and the volume of transmission (1.2 times today's). One system hourly at 90 regions as a check of the 3 h.
+
 *Before S4 the user is asked nothing; the choice made here:* all sectors of PyPSA-Eur as in the example, since the study is about where things go, and the lean choice only if S4 shows that the grid would otherwise stay below some 200 nodes.
 
 **How much is it? Counted instead of by proportion** (`scripts/check_sector_fill.jl`, one hour of the example network):
@@ -215,6 +217,8 @@ $$A_t=Z_K^\top Z_K,\qquad Q=C_NH_N^{-1}C_N^\top-Z_C^\top Z_C,\qquad B=C\Phi-C_LG
 | 200 | 110 GB | 42 s | 10 min | 11 days | 19 h |
 | 250 | 170 GB | 1.4 min | 19 min | 3 weeks | 1.5 days |
 | 340 | 310 GB | 3.5 min | 48 min | 7.5 weeks | 4 days |
+
+*First measurement (implementing session, 19:04; 8 steps on a card, nothing optimised):* dense part 0.07 s a step, so 3 to 3.5 minutes a year instead of the 1 minute of the table; the sparse part of the steps 1.3 to 1.6 s on 16 threads, so 8 to 10 minutes a year. By the count of operations the dense part should take 15 to 20 ms a step; the rest is probably copying. Until that is done the times of the table are three times too low, and the sparse part comes on top.
 
 **Time decides, not memory, and the capacities make up more than nine tenths of it.** As it stands some 150 regions in a week on one node, 200 on two. (g) says what can be saved. This is $N^2T$ in memory and $N^3T$ in work, outside the rule for the moves. It serves here because the study needs some thousand factorisations, not a chain of capacity steps; for `clusters: all` it is not the answer.
 - *Finer maps:* regions and kinds added (a) leave 10 to 30 soft directions of 10 390 on the real 8-step matrix (eigenvalues of the implementing session). A coarse space for those, on top of (a), would be the next thing to try. Not needed now.
