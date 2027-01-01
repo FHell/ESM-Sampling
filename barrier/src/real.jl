@@ -21,6 +21,9 @@ struct Dispatch
     net::Bool                                             # the form without burning: Q gives d for the charge of stores that charge, 0 for their release, and the dump without them; see `physical`
 end
 
+"the share of its capacity that unit g may give in step t: 1 but for problems with `uavail` (steps x units; barrier/scripts/two_prices.jl)"
+available(d, t, g) = haskey(d, :uavail) ? d.uavail[t, g] : 1.0
+
 function components(N, a, b)
     c = collect(1:N)
     for _ in 1:N, (i, j) in zip(a, b); c[i] = c[j] = min(c[i], c[j]); end
@@ -52,7 +55,7 @@ function real_system(d; burn=true, name="C_n$(d.N)_T$(d.T)$(burn ? "" : "net")",
         end
         for (i, g) in enumerate(units)
             K = d.Acap[g]; p = var!(B, K; step=t); ix.unit[i, t] = p.i[1]; unitlim[i] = length(B.lim) + 1
-            box!(B, p, K, Symbol(d.ucar[g])); pay!(B, p, d.mc[g]); out[d.unode[g]] += p; note!(B, :unit, p)
+            box!(B, p, K * available(d, t, g), Symbol(d.ucar[g])); pay!(B, p, d.mc[g]); out[d.unode[g]] += p; note!(B, :unit, p)
         end
         for (i, q) in enumerate(stores)
             k = d.ks[q]; can = d.etain[q] > 0; hyd = d.scar[q]
@@ -174,7 +177,7 @@ function from_device(R::Dispatch, s, c; inner=0.0)
     for t in 1:T
         for n in 1:N; ix.theta[n, t] > 0 && (x[ix.theta[n, t]] = (1 - inner) * (s.theta[c, t, n] - s.theta[c, t, R.ref[n]])); end
         for k in eachindex(d.kcap); x[ix.link[k, t]] = (1 - inner) * d.kcap[k] * clamp(s.u[c, t, k], -1, 1); end
-        for (i, g) in enumerate(R.units); x[ix.unit[i, t]] = d.Acap[g] * mid(clamp(s.omega[c, t, g], 0, 1)); end
+        for (i, g) in enumerate(R.units); x[ix.unit[i, t]] = d.Acap[g] * available(d, t, g) * mid(clamp(s.omega[c, t, g], 0, 1)); end
         for (i, q) in enumerate(R.stores); x[ix.lev[i, t]] = d.ks[q] * d.h[q] / d.dt * mid(clamp(s.e[c, t, q], 0, 1)); end
     end
     for t in 1:T, (i, q) in enumerate(R.stores)

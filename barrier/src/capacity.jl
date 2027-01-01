@@ -43,7 +43,7 @@ function free_system(d; start=0.5, factor=1.0)
     k = length(caps); Ac = sparse(I, J, V, m, k); Id = sparse(1.0LinearAlgebra.I, k, k); beta = factor * weigh(sys, "zero").beta
     P = Polytope([A Ac; spzeros(k, n) Id; spzeros(k, n) -Id], [sys.P.a0 .- Ac * c0; [-q.lo for q in caps]; [q.hi for q in caps]], [sys.P.c; cost], zeros(m + 2k), beta)
     # the interior point: levels half full and constant, charging at half the rating, units at half, no flows, shed as needed
-    x = zeros(n); for t in 1:T; for (i, g) in enumerate(R.units); x[R.idx.unit[i, t]] = R.d.Acap[g] / 2; end; for (i, q) in enumerate(R.stores); x[R.idx.lev[i, t]] = R.d.ks[q] * d.h[q] / d.dt / 2; R.idx.ch[i, t] > 0 && (x[R.idx.ch[i, t]] = R.d.ks[q] / 2); end; end
+    x = zeros(n); for t in 1:T; for (i, g) in enumerate(R.units); x[R.idx.unit[i, t]] = R.d.Acap[g] * available(R.d, t, g) / 2; end; for (i, q) in enumerate(R.stores); x[R.idx.lev[i, t]] = R.d.ks[q] * d.h[q] / d.dt / 2; R.idx.ch[i, t] > 0 && (x[R.idx.ch[i, t]] = R.d.ks[q] / 2); end; end
     du = physical(R, x)[R.block[:dump]]; for t in 1:T, i in 1:N; x[R.idx.shed[i, t]] = max(-du[(t-1)*N+i], 0.0) + 1000; end
     y = physical(R, x); v(b) = @view y[R.block[b]]; ns, nu = length(R.stores), length(R.units); w = d.dt * (d.c_shed * sum(v(:shed)) + d.c_dump * sum(v(:dump)) + sum(d.mc[R.units[mod1(p, nu)]] * z for (p, z) in enumerate(v(:unit))) + sum(d.smc[R.stores[mod1(p, ns)]] * (v(:charge)[p] + v(:release)[p]) for p in eachindex(v(:charge))))
     w += sum(q.cost * c0[j] + (q.store + q.unit == 0 ? d.dt * f.gens[j].mc * sum(f.gens[j].avail) * c0[j] : 0.0) for (j, q) in enumerate(caps)); x0 = [x; c0]
