@@ -124,7 +124,10 @@ solving:               # nothing is solved; the clustering of the buses needs a 
     name: highs
     options: highs-default
 
-data:                  # Zenodo refuses the workflow's download client (403, 2027-01-01); the same version from PyPSA-Eur's own mirror
+data:                  # Zenodo refuses the workflow's download client (403, 2027-01-01); the same versions from PyPSA-Eur's own mirror
   scigrid_gas:
+    source: archive
+    version: latest
+  synthetic_electricity_demand:
     source: archive
     version: latest

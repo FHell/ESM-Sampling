@@ -62,6 +62,8 @@ for d in "$old"/data/*/{archive,primary}; do
     mkdir -p "$pe/$rel"
     cp -aln "$d/." "$pe/$rel/" 2>/dev/null || true
 done
+# the synthetic demand came from Zenodo, which now refuses the workflow's client; the mirror's file is the same one (MD5 a9b59e5a...)
+d="$pe/data/synthetic_electricity_demand"; if [ -d "$d/primary/v2" ]; then mkdir -p "$d/archive/v2"; cp -aln "$d/primary/v2/." "$d/archive/v2/" 2>/dev/null || true; fi
 
 cp "$here/config.year.yaml" "$pe/config/config.year.yaml"
 cat > "$pe/config/config.$run.yaml" <<YAML
