@@ -17,9 +17,10 @@ if ARGS[1]=="evaluate"
     for G in (0,5,10,15,20,25,30,40,50); Z=[max.(r.shed.-1e3G,0) for r in A]; p=100mean(maximum(z./r.load)>0.05 for (z,r) in zip(Z,A)); h5=mean(count(>(0.05),z./r.load) for (z,r) in zip(Z,A)); h0=mean(count(>(0.001),z./r.load) for (z,r) in zip(Z,A)); @printf("   %3d  %5.1f  %6.2f  %6.2f   %s  %s\n",G,p,h5,h0,h0>0 ? @sprintf("%.0f",c+1e3K/h0) : "-",h5>0 ? @sprintf("%.0f",c+max(1e3K-(V-c)*max(h0-h5,0),0)/h5) : "-"); end
 end
 #   select: julia --project=. -t 1 theory/scripts/check_load_not_served.jl select LIST.txt OUT.jls [OUT.jls ...]
-# The (year, state) pairs that two prices can change (X83): a node and hour with more than 5 % of its load + 0.2 MW not served (the 0.2 MW are taken off in collect); and as a check the three pairs, of different years, that come closest to it from below
+# The years that two prices can change (X83), in the order to run them; a year is run at all states at once. region: more than 5 % of the region's load missing in some hour and state; node: only at single nodes (three first: those with the largest share; the others only if these use the second step); check: the two that come closest from below
 if ARGS[1]=="select"
-    A=reduce(vcat,[deserialize(f) for f in ARGS[3:end]]); m=[maximum(r.node) for r in A]; I=findall(>(0.05),m); J=Int[]; for i in sortperm(m;rev=true); m[i]>0.05 && continue; length(J)<3 && !any(A[j].year==A[i].year for j in J) && push!(J,i); end
-    open(ARGS[2],"w") do io; for (K,l) in ((I,"run"),(J,"check")), i in sort(K;by=i->(A[i].year,parse(Int,string(A[i].state)))); println(io,A[i].year," ",A[i].state," ",l); end; end
-    println(length(A)," pairs; selected ",length(I)," of ",length(unique(A[i].year for i in I))," years; check: ",join([@sprintf("%s %s (%.1f %%)",A[j].year,A[j].state,100m[j]) for j in J],", "))
+    A=reduce(vcat,[deserialize(f) for f in ARGS[3:end]]); Y=sort(unique(r.year for r in A)); g(y)=[r for r in A if r.year==y]; R=[maximum(maximum(r.shed./r.load) for r in g(y)) for y in Y]; N=[maximum(maximum(r.node) for r in g(y)) for y in Y]
+    a=sort(findall(>(0.05),R);by=j->-R[j]); b=sort([j for j in eachindex(Y) if R[j]<=0.05 && N[j]>0.05];by=j->-N[j]); c=sort([j for j in eachindex(Y) if N[j]<=0.05];by=j->-N[j])[1:2]
+    open(ARGS[2],"w") do io; for (J,l) in ((a,"region"),(b,"node"),(c,"check")), (i,j) in enumerate(J); println(io,Y[j]," ",l=="node" && i>3 ? "node-later" : l,@sprintf(" region %.1f %% node %.0f %%",100R[j],100N[j])); end; end
+    println(length(Y)," years: region ",length(a),", single nodes only ",length(b),"; years with more than 0.1 % of the region's load missing in some hour: ",join([y for (y,r) in zip(Y,R) if r>0.001]," "))
 end
