@@ -119,6 +119,8 @@ Read against the table: Europe's 1 to 3 hours correspond to some 10 to 20 GW mor
 
 **To be decided by the user:** limit per node, country or whole region (proposed: node, as the two prices do it; otherwise small places carry the shortage: at one price a single node lacks more than half its load in 21 % of the years; *09:37: partly not real, since the variable has no upper limit and a node may "lack" more than its load to cover its neighbours, up to 2.1 times in 1985; sums over the region are not touched*); an hour or longer (proposed: $d^*$, which lets the system spread it, and report the hours); kept by every sampled system or on average over them (proposed: average first, spread reported); the climate (proposed: old winters shifted by the warming since).
 
+**Decided by the user, 1 January, 22:49:** "Both duration and depth matter." So the requirement is the one of §40.8: *at most once in 100 years more than a day's worth of 5 % cuts*, a spell measured by its hours at 5 %. Depth alone is no longer reported as a requirement of its own. The length of a day is my reading, not the user's number; results are given for other lengths beside it.
+
 ## 40.7 What the weather of once in 100 years looks like, and how it depends on the level
 *The user, the same day: "We can then ask what the typical 'once every hundred year' weather looks like. And we can compare system cost (and marginal weather) at different security of supply levels."*
 
