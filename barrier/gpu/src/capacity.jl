@@ -153,6 +153,8 @@ function short_way!(C::Centre; even=0.0, guard=0.0, early=0.0, sums=nothing, set
     catch e; e isa Union{ErrorException,Outgrown,DomainError,PosDefException,CUDA.CUDACore.KernelException,Broken} || rethrow(); return out(false, recover!(C.S.P.host.link, e isa Broken ? :broken : e isa Outgrown ? :room : e isa ErrorException && e.msg == LOST ? :numbers : :setup, :broken)); end
     return out(false, :steps)
 end
+"a way that did not arrive, every tenth step and the last three: the aim mu, the steps of x and s and of the prices, the smallest distance and the largest disagreement with s, the largest miss, the balance"
+told(seen) = isempty(seen) ? "" : "; step: mu, lengths, low, off, miss, dual; " * join((@sprintf("%d: %.2g, %.2g %.2g, %.1g, %.1g, %.2g, %.2g", i, z.mu, z.ap, z.ad, z.low, z.off, z.miss, z.dual) for (i, z) in enumerate(seen) if i % 10 == 1 || i > length(seen) - 3), "; ")
 "the distances a way starts with: those of the last centre, of an unfinished one what its prices say"
 own_distances!(L::LongSteps) = (L.open ? (L.C.s .= L.C.g ./ L.C.p) : (L.C.s .= L.C.u); return)
 "what a unit of a price sum does to the velocities, in widths, at the capacities c"
@@ -176,13 +178,13 @@ rough: end it as `stands!` says; `ended` tells whether that happened (then L.ope
 The chain's arrays are used, so its state is lost.
 """
 function jump!(L::LongSteps, c; depth=4, short=L.short, rough=false)
-    C = L.C; S = C.S; S.P = L.Pc; (; mx, ns, ml) = S.P.dims; view(C.h, mx+2ns+1:ml, :) .= 0; C.half = true; C.due = false; empty!(C.its); C.gave = 0; C.g .= CuArray(L.long); own_distances!(L); constants!(L, c); steps = Ref(0); fell = nothing; shortened = 0
+    C = L.C; S = C.S; S.P = L.Pc; (; mx, ns, ml) = S.P.dims; view(C.h, mx+2ns+1:ml, :) .= 0; C.half = true; C.due = false; empty!(C.its); C.gave = 0; C.g .= CuArray(L.long); own_distances!(L); constants!(L, c); steps = Ref(0); fell = nothing; shortened = 0; seen = NamedTuple[]
     if short
         rel, C.rel = C.rel, L.short_acc; q = short_way!(C; even=L.short_even, guard=L.short_guard, early=L.short_early, sums=() -> L.r .* L.W.D .* sums_of(L, (; C.p), Val(:centre); kap=c)[1], settled=rough && L.rough > 0 ? stands!(L, c) : nothing, dual=min(0.01, L.stop), most=L.short_most, L.patience); C.rel = rel; (; shortened) = q; its, gave = sum(C.its), C.gave; if q.ok; L.kap = copy(c); keep_centre!(L); L.open = q.why === :open; return (; q.steps, its, halved=0, gave, shortened, fell, ended=L.open); end
         fell = (; q.steps, q.why); steps[] = q.steps; last_centre!(L); own_distances!(L); C.half = true; C.due = false
     end
-    ok = weighted_centre!(C; tol=L.stop, dual=min(0.01, L.stop), L.most, on=_ -> (steps[] += 1)); its, gave = sum(C.its), C.gave; if ok; L.kap = copy(c); keep_centre!(L); L.open = false; return (; steps=steps[], its, halved=0, gave, shortened, fell, ended=false); end
-    depth > 0 || error("jump!: no centre after $(steps[]) steps, capacities moved by at most $(maximum(abs, c .- L.kap)) MW"); last_centre!(L); q1 = jump!(L, (L.kap .+ c) ./ 2; depth=depth - 1, short=false); q2 = jump!(L, c; depth=depth - 1, short=false)
+    ok = weighted_centre!(C; tol=L.stop, dual=min(0.01, L.stop), L.most, on=z -> (steps[] += 1; push!(seen, z))); its, gave = sum(C.its), C.gave; if ok; L.kap = copy(c); keep_centre!(L); L.open = false; return (; steps=steps[], its, halved=0, gave, shortened, fell, ended=false); end
+    depth > 0 || error("jump!: no centre after $(steps[]) steps, capacities moved by at most $(maximum(abs, c .- L.kap)) MW$(told(seen))"); last_centre!(L); q1 = jump!(L, (L.kap .+ c) ./ 2; depth=depth - 1, short=false); q2 = jump!(L, c; depth=depth - 1, short=false)
     return (; steps=steps[] + q1.steps + q2.steps, its=its + q1.its + q2.its, halved=1 + q1.halved + q2.halved, gave=gave + q1.gave + q2.gave, shortened, fell, ended=false)
 end
 """
