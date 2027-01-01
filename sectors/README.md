@@ -83,6 +83,15 @@ Centres from nothing on one H100 (`scripts/year.sbatch`), against the plain spar
 
 A factorisation takes 15 % longer on a processor. `scripts/block_form.jl` has neither this nor the cap on fixed levels (curvature times variance at most 1e8) and must not be used for many steps in a row: the product reaches 6e19 on 24 steps.
 
+**A year does not fit on a card.** The matrices of the steps (triangles of the balances, the levels' X, the answers J for the capacities) take 26 GB at 168 steps, so some 450 GB for 2 920. `home=1` (`centre.jl`, `year_card.jl`; `home=` of `Limited`) makes every step on the card, keeps it in main memory and does the repeated solves there. 168 steps, one H100 and 16 threads, same answers to all digits shown:
+
+| kept | on the card | factorisation | one pass |
+|---|---|---|---|
+| on the card | 26 GB | 8.3 s (dense 4.9) | 0.33 s |
+| in main memory | 0.7 GB | 13.7 s (dense and copying 8.3) | 1.2 s |
+
+By proportion a Newton step of a year at 90 regions takes 4 minutes for the factors and 2 for six passes. Copying runs at 7.5 GB/s, far below what the connection can do, and X and the triangles are kept as full squares, twice what is needed: both can still be mended.
+
 With 8 steps the optimum of HiGHS lies inside the bounds at every temperature. Capacity by capacity against the optimum, sum of |change| x cost over the cost of all capacities: 0.9 %, 0.11 %, 0.015 %, 0.002 % at n/beta = 1 %, 0.1 %, 0.01 %, 0.001 %. The flat directions show at 1 %: onshore wind moves from IT1 1 (12.5 to 19.8 GW) and CH1 0 (0.09 to 9.0 GW), batteries between GB0 2 and GB0 5; at 0.01 % IT1 1 is at 12.8 GW, the largest change left.
 
 Not determined by the model, and different between the two solvers: when the store of oil for all of Europe is filled (no size, no cost that depends on time), and a few flows of stores without limits. The capacities and the cost do not depend on it.
