@@ -99,7 +99,7 @@ $\xi_i$: a further yearly cost per MW of capacity $i$, a random field over the m
 - *Is the chain needed, or only its centre?* For the systems themselves the centre with free capacities (28) may do. The rounds are needed for the right prices of the scarce hours, and the fluctuations give $H$. To be settled by X85. **If the centre will do, the whole method is proved,** with a certificate per system: [44](44_proof.md), Theorem 168. The solves then use one temperature for everything and a proved gap of about 20 M EUR.
 
 ## 43.5 Solving across the year: regions and kinds
-*1 January 2027, 17:45. Not refereed. Occasion: the first count on the sector model (implementing session; 8 steps a day apart, 1 369 levels, 90 regions with 14 to 16 levels each). All levels of a region solved together gain little: 27, 63, 161 iterations at $n/\beta=1$, 0.1, 0.01 % of the cost (single levels 39, 67, 136). The slowest direction is hydrogen* between *the regions (half to two thirds of its energy), then stored CO₂.*
+*1 January 2027, 17:41. Not refereed. Occasion: the first count on the sector model (implementing session; 8 steps a day apart, 1 369 levels, 90 regions with 14 to 16 levels each). All levels of a region solved together gain little: 27, 63, 161 iterations at $n/\beta=1$, 0.1, 0.01 % of the cost (single levels 39, 67, 136). The slowest direction is hydrogen* between *the regions (half to two thirds of its energy), then stored CO₂.*
 
 **Why.** A level is tied to the others of its region by converters and to the same kind elsewhere by a network. Each grouping solves one of the two exactly and leaves the other to the iterations. The colder the centre, the freer a pipe far from its limits, the stronger the second tie.
 
@@ -109,7 +109,7 @@ $\xi_i$: a further yearly cost per MW of capacity $i$, a random field over the m
 | converters against networks | single | regions | kinds | both added | in turn, damped |
 |---|---|---|---|---|---|
 | weak | 360 to 750 | 260 to 350 | 41 to 100 | **33 to 51** | 20 to 39 |
-| strong | 200 to 790 | 170 to 260 | 170 to 240 | **27 to 70** | 28 to 53 |
+| strong | 200 to 850 | 170 to 290 | 170 to 280 | **27 to 81** | 26 to 61 |
 | very strong | 150 to 910 | 130 to 220 | 270 to 330 | **26 to 81** | 31 to 67 |
 
 - "Kind" is the label the file gives; nothing depends on what it says. A new technology is a new group. A kind without a network costs next to nothing and may stay with its regions.

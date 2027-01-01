@@ -2897,7 +2897,7 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 
 49 **right** (86; what was meant is the first line; all three in a row took 115). 50 **right** (0.905: a variable between two limits costs one $1/\beta$ less what it has on the far side, not two). 53 **right:** the ways out carry the logarithm's own amount and nothing else; they add 24 % to $n/\beta$. 54 waits for the capacities by kind, 51 and 52 for the solver by prices. *New and useful:* ten times colder costs 9 to 20 steps, so a sharp certificate (theory/44 §44.2) costs little more than a blunt one, at least with a direct solve.
 
-**The groups, first count, 17:40** (the same 8 steps; levels through time; table in theory/43 §43.5). 52 **does not meet the point:** not the number of levels per region decides but the networks between regions; counted as wrong. *Next, predictions before these are counted* (groups by region and groups by kind, added):
+**The groups, first count; written down 17:41** (the same 8 steps; levels through time; table in theory/43 §43.5). 52 **does not meet the point:** not the number of levels per region decides but the networks between regions; counted as wrong. *Next, predictions before these are counted* (groups by region and groups by kind, added):
 
 | | prediction | how sure |
 |---|---|---|
