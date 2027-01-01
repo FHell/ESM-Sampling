@@ -23,7 +23,7 @@ costs:
 
 electricity:
   transmission_limit: v1.2
-  powerplants_filter: "(DateOut >= 2050 or DateOut != DateOut) and not (Country in ['Germany', 'Switzerland', 'Austria', 'Belgium'] and Fueltype == 'Nuclear')"
+  powerplants_filter: "(DateOut >= 2050 or DateOut != DateOut) and not (Country in ['DE', 'CH', 'AT', 'BE'] and Fueltype == 'Nuclear')"
   extendable_carriers:
     Generator: [solar, onwind, offwind-ac, offwind-dc, OCGT]
     Store: [battery, H2]
@@ -45,11 +45,18 @@ renewable:
       turbine: NREL_ReferenceTurbine_5MW_offshore
     max_depth: 50
 
+transmission_projects:   # the example had the TYNDP projects only
+  include:
+    nep: false
+    manual: false
+
 lines:
+  under_construction: zero
   s_nom_max_extension: 15000
   dynamic_line_rating:
     activate: true
 links:
+  under_construction: zero
   p_nom_max_extension: 15000
 
 sector:
