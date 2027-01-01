@@ -132,3 +132,28 @@ $$c_*\le\big(\sqrt A+B'\sqrt S\,\big)^2\ \text{ with local numbers only},\qquad 
 All level off, far below the bounds. Store moves: 18 000 random and extreme states, none outside a limit. Theorems 170 and 172 in two variables with kinks in $V$: all nine cases hold (170: best constant 0.3 to 0.8 where the bound is 3 or much more).
 
 **Nearest in the literature:** Klartag ([1208.1125](https://arxiv.org/abs/1208.1125)): convex $V$ on a cube with $\partial_{ii}V\le M$ has concentration without the dimension, constant $e^{\mathcal O(M\ell^2)}$, and no better dependence than exponential is possible in that generality. Here $V$ has kinks (only slopes are bounded), the walls of the stores are coupled, and single-variable draws are added. I have not found these statements elsewhere; the search was short.
+
+## 44.6 The voltage law at a price
+*1 January 2027, 17:10. Not refereed; not part of review 24.*
+
+The law for the flows that Theorem 170 cannot handle is the strict one: around every mesh $c$ of the lines $\sum_{l\in c}\pm x_lf_l=0$. Load need not be served, at a price; suppose the same here: **a mesh may be out of balance, at a price** $p_c$ per MW of $e_c=\sum_{l\in c}\pm x_lf_l$. Then every flow is a variable of its own again.
+
+**Corollary 174.** *Grids as in Corollary 171, and a set of meshes, each line in at most $k$ of them, with the further cost $\sum_cp_c|e_c|$. Then Theorem 170 holds with constants that depend in addition on $k$ and $\beta p_cx_lF_l$ only: crowding is bounded for every number of nodes and steps. Without stores, or with soft power limits, Theorem 172 holds too: a bounded number of sweeps of single-variable draws.*
+*Proof.* The further cost is convex and a flow that goes to its limit alone changes it by at most $2F_lx_l\sum_{c\ni l}p_c$. All other moves leave it. The mean room of a flow: given all else its density on $[-F,F]$ is log-concave with a slope of at most $\Lambda$, so its mean room is at least $0.4\min(2F,\frac1\Lambda)$. $\square$
+
+- *Is such a law acceptable?* The linear voltage law is itself an approximation (losses, reactive power), phase shifters and DC lines bend it in practice, and the user allows a changed law if it answers questions as well. A price at which the mean lack of a mesh stays at a few per cent of a line's limit would be below that error. **The sampler need not be changed for this:** it is a statement about a neighbour of our law.
+- *What it does not give:* the limit $p_c\to\infty$. The bound grows like $e^{4\beta p_cx_lF_l}$. For the rounds (Theorem 169) the two halves of $e_c$ would need fields as shedding and dump have them (31 §31.36, step 6); not written out.
+
+**What it is worth, measured** (`scripts/check_voltage_price.jl`: $n\times n$ torus, equal lines, equal units; $L$ price of shedding, $q$ price of a mesh, both times $\beta F$; largest mean square of the slowest waves of the flows, per flow, in units of the limit; two halves of each run agree within 10 % unless marked ~):
+
+| $L$, $q$ | 4² | 8² | 16² | 32² | mean lack of a mesh |
+|---|---|---|---|---|---|
+| 3, 3 | 1.3 | 1.5 | 1.6 | 1.5 | 0.31 |
+| 3, 30 | 1.6 | 2.2 | 2.4 | 2.5 | 0.03 |
+| 10, 3 | 2.3 | 4.6 | 6.8 | 7.5 | 0.32 |
+| 10, 30 | 3.3 | 9.3 | 23 | ~49 | 0.03 |
+| 3, strict | 0.34 | 0.87 | ~1.8 | ~1.7 | 0 |
+| 10, strict | 0.06 | 0.21 | ~0.74 | ~0.8 | 0 |
+
+- Three of the four rows with a price level off, as they must. In the fourth, with both prices high, crowding still doubles with every doubling of the side at 1 024 nodes: **the bound exists, but it is reached only on grids larger than any we care about.** Here every node is alike and every unit costs the same, which is the worst case for it; the real grids with the strict law have 3 to 6 from 40 to 1 730 nodes (31 §31.39).
+- So for the voltage law the useful statement is not "bounded" but "how fast does it grow for unequal costs". Different prices at different nodes pin the flows: lines are full or the units are at their limits. That is the next question.
