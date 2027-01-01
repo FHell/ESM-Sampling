@@ -95,6 +95,7 @@ $\xi_i$: a further yearly cost per MW of capacity $i$, a random field over the m
 ### (d) How to run it
 - The sampler stays as it is, with other capital costs (built for X84). Slack $W$ small, 1 % of the cost or less, so that the differences come from $\xi$ and not from the generosity of the law; hydrogen shows that this matters.
 - Draws of $\xi$ independent, each started at the mean system moved along $H$; the chain only has to arrive. Or $\xi$ moving slowly (41, Prop. 156 (b), with its known bias). First the independent ones.
+- *(Added 1 January, evening:)* $H$ of a single draw reaches only as far as the temperature (43.5, "What the last matrix says about replacing"). Only its mean over the draws speaks about surcharges of 10 or 20 %; single refusals are solved anew.
 - *How many?* A share is known to $\sqrt{p(1-p)/n}$: 5 points at 100 draws. $H$ comes from the fluctuations at every draw, not from a regression over draws, so the number of places does not matter for it.
 - *Is the chain needed, or only its centre?* For the systems themselves the centre with free capacities (28) may do. The rounds are needed for the right prices of the scarce hours, and the fluctuations give $H$. To be settled by X85. **If the centre will do, the whole method is proved,** with a certificate per system: [44](44_proof.md), Theorem 168. The solves then use one temperature for everything and a proved gap of about 20 M EUR.
 
@@ -155,7 +156,7 @@ $Q_t$ what the flows of step $t$ allow the levels to change, straight from the s
 
 - **Each form loses one end.** From $S$: the loose directions. From $Q$: the stiff ones, where the flows of a step allow almost nothing (small eigenvalues of $W_t$ scaled by its diagonal). Double has room for the second down to some 14 decades, single has not. *So the single precision recommended at 17:56 is withdrawn;* the toy behind it had no store that could be lifted as a whole, and used the other form.
 - *How cold can it get?* The smallest pivot of $W_t$ relative to its diagonal says it, step by step. A flow close to its limit has a weight $(1/\beta c)^2$, with $c$ its cost, an open pipe the square of its size: ten times colder costs two decades.
-- The two inversions in $X_t$ do no harm (expected otherwise, refuted by the toy); about $2n^3$ per step.
+- *$X_t$ by one sum, not by two inversions:* $W=LL^\top$, $X=L(I+L^\top DL)^{-1}L^\top$, some $3n^3$ per step. The toy saw no harm in the inversions; on the real cut they smear the round-off of the loosest levels into the others, and the error grew $10^{10}$ times per pass at 0.01 %, with the sum 10 times.
 
 *The real cut* (implementing session, about 18:10; 8 steps, capacities held, a Newton step from each centre, reference with residuals in 128 bits; error after passes 1 to 4):
 
@@ -180,15 +181,54 @@ $$p=km+q,\quad m^+=p+X^+(f-Hp),\quad b^+=b+F^\top f+(F-P)^\top(H^{-1}+W)^{-1}(p-
 - *The right side matters as much.* With $b$ as above the error stays at the reference in almost all passes. With the plain sum of $h_2e$ it diverges in the hardest cases, also if that sum is rewritten through the prices. It needs $F-P$ of every step: made together with the factorisation, or kept in main memory (220 GB at 90 regions).
 - *Residuals* of the passes are formed from the flows and balances themselves. An inexact $Q_t$ then costs passes, not correctness.
 
-**What it costs, in double, everything kept.** Counted in the file: 6 974 free capacities and 2 200 balances at 90 regions. Speed from the implementing session's timing on a card, $2\cdot10^{13}$ operations a second (3.5 ms for one factorisation, one triangular solve and one product at 2 738). *Estimate:*
+**(f) One step by adding only** (1 January, 18:27; design of the implementing session, formulas and bound checked here; not refereed). One right side per level and per capacity through the step's sparse factor would dominate everything. The step can be solved densely on the card if the loosest flows carry the balances.
+- Flow $v=u+\Phi K$, $\Phi$ the mean of its two limits weighted by their curvatures, $h$ their sum: $u$ has cost $\frac12\sum hu^2$, no coupling to $K$ except $Au=-A\Phi K$, and $K$ keeps $\frac{h_1h_2}h(hi-lo)^2\ge0$.
+- $L$ a basis of the balances among the flows with the largest $1/h$, $N$ the rest; $S=A_L^{-1}A_N$, $D=H_L^{1/2}SH_N^{-1/2}$, $T=I+DD^\top$, $G=A_L^{-1}A\Phi$, $C_N\to C_N-C_LS$, $[Z_K,Z_C]=T^{-1/2}[H_L^{1/2}G,\ DH_N^{-1/2}C_N^\top]$. Then
+$$A_t=Z_K^\top Z_K,\qquad Q=C_NH_N^{-1}C_N^\top-Z_C^\top Z_C,\qquad B=C\Phi-C_LG-Z_C^\top Z_K .$$
+
+**Lemma 178.** *$Q\succeq\bigl(1+\|D\|^2\bigr)^{-1}C_NH_N^{-1}C_N^\top$. The one difference in $Q$ loses at most the factor $1+\|D\|^2$ in any direction, at any temperature. If no exchange of a flow in $L$ for one in $N$ enlarges the volume of $A_LH_L^{-1/2}$, all $|D_{ij}|\le1$.*
+*Proof.* $Q=C_NH_N^{-1/2}(I+D^\top D)^{-1}H_N^{-1/2}C_N^\top$, and $(I+D^\top D)^{-1}\succeq(1+\|D\|^2)^{-1}$. Exchanging $i$ for $j$ multiplies the volume by $|S_{ij}|\sqrt{h_i/h_j}=|D_{ij}|$. $\square$
+- *Check* (`scripts/check_step_basis.py`, 1 s, weights over 12 decades, against elimination in 60 digits, four draws): errors $10^{-15}$; the bound is nearly sharp (0.507 for 0.517). On the real cut the largest entry of $D$ is 1.2, and the passes are as good as with the sparse factor.
+- *Flows for nothing between two stores* (138 of 1 263 flows without limits) make the variance of $e_1-e_2$ endless and the sum $e_1+e_2$ stiff beside it. Cure: $e_1+e_2$ as the coordinate in place of $e_2$; the endless variance then stands alone on the diagonal.
+- *Limits over the whole year:* on a last level or on capacities (CO₂ in the air, CO₂ storage, line volume) they go straight into the last matrix. On a sum of flows (biomass) they stay outside: one solve each and a small matrix, the sum formed from the flows themselves. As an extra level that runs along it is exact on paper, but its round-off times a stiff limit made the passes grow (implementing session).
+- *Return of the year:* the last level as one more constant state, $M=I$ there at the start; at the end $(I_zK-MK-m)^\top X^{-1}(\cdot)$ is added. Positive again.
+
+*The whole solver on the 8-step cut, all capacities and yearly limits free* (implementing session, about 18:45; `sectors/src/year.jl`; size of the correction over the size of the step, passes 1 to 5; no outside reference): at 0.01 % $1,\ 2\cdot10^{-4},\ 3\cdot10^{-9},\ 6\cdot10^{-12}$; at 0.001 % $1,\ 10^{-2},\ 3\cdot10^{-6},\ 2\cdot10^{-8},\ 2\cdot10^{-10}$. Smallest pivot of the capacities' matrix $5\cdot10^{-10}$ and $4\cdot10^{-10}$: it does not fall with the temperature.
+
+**What the last matrix says about replacing** (18:50; not refereed). At a centre $\partial\kappa/\partial\xi=-C^{-1}$: the gradient of the centre's objective in $\kappa$, everything else at its best, is $K+\xi$ plus the limits' forces, and its derivative is $C$. Every drawn system brings this matrix with it. *But it reaches only as far as the temperature.* Toy (`scripts/check_kept_factor.py 8 12 response`; 8 regions, 12 steps; one wind park dearer, the whole change of capacities predicted by $C^{-1}$ against solving again), error of the prediction:
+
+| centre at | 0.1 % dearer | 1 % | 5 % |
+|---|---|---|---|
+| 1 % of the cost | 1 % | 8 % | 62 % |
+| 0.1 % | 5 % | 58 % | 87 % |
+| 0.01 % | 8 % | 88 % | 97 % |
+
+- So the matrix of one cold system does *not* answer what a surcharge of 10 % or a refusal does; that takes a second solve (Prop. 167 (3)). The cold system sits near a corner and jumps.
+- *What it is good for:* over the draws, $\mathbb E[C^{-1}]=-\partial\,\mathbb E[\kappa(\xi)]/\partial\bar\xi$: how the *average* system moves when the average surcharge at a place rises. Exact at any temperature; the colder, the more it rests on few draws near a jump. To be taken from the centre at 1 %, which every draw passes on its way down.
+
+**What it costs, in double, everything kept.** Counted in the file: 6 974 free capacities and 2 200 balances at 90 regions; the last levels count as capacities. Speed from the implementing session's timing on a card, $2\cdot10^{13}$ operations a second (3.5 ms for one factorisation, one triangular solve and one product at 2 738). $D$ is 2 % full (counted on the real cut; its columns are the paths a flow closes), its products are left out here. *Estimate:*
 
 | regions | memory for $X$ | one Newton step of a year, capacities fixed | capacities free | 64 draws of 100 steps on a node of four, free | fixed |
 |---|---|---|---|---|---|
-| 90 | 22 GB | 3 s | 40 s | 17 h | 1.3 h |
-| 150 | 60 GB | 13 s | 3 min | 3 days | 6 h |
-| 200 | 110 GB | 31 s | 7 min | 8 days | 14 h |
-| 250 | 170 GB | 1 min | 14 min | 15 days | 27 h |
-| 340 | 310 GB | 2.5 min | 35 min | 39 days | 3 days |
+| 90 | 22 GB | 4 s | 1 min | 1 day | 2 h |
+| 150 | 60 GB | 18 s | 4 min | 4.5 days | 8 h |
+| 200 | 110 GB | 42 s | 10 min | 11 days | 19 h |
+| 250 | 170 GB | 1.4 min | 19 min | 3 weeks | 1.5 days |
+| 340 | 310 GB | 3.5 min | 48 min | 7.5 weeks | 4 days |
 
-**Time decides, not memory, and the capacities make up nine tenths of it.** As it stands some 150 to 200 regions. *The next saving is known:* keep the factor of $C$ for several Newton steps and correct with it by iteration, one pass each, which goes with $N^2$; then the column "fixed" is the yardstick and 250 to 350 regions come within reach. How many iterations that takes is open. This is $N^2T$ in memory and $N^3T$ in work, outside the rule for the moves. It serves here because the study needs some thousand factorisations, not a chain of capacity steps; for `clusters: all` it is not the answer.
+**Time decides, not memory, and the capacities make up more than nine tenths of it.** As it stands some 150 regions in a week on one node, 200 on two. (g) says what can be saved. This is $N^2T$ in memory and $N^3T$ in work, outside the rule for the moves. It serves here because the study needs some thousand factorisations, not a chain of capacity steps; for `clusters: all` it is not the answer.
 - *Finer maps:* regions and kinds added (a) leave 10 to 30 soft directions of 10 390 on the real 8-step matrix (eigenvalues of the implementing session). A coarse space for those, on top of (a), would be the next thing to try. Not needed now.
+
+**(g) The capacities' factor kept for several Newton steps** (1 January, 18:40; not refereed).
+**Lemma 179.** *If all weights change by factors between $a$ and $b$, then $aC\preceq C'\preceq bC$: conjugate gradients on the new matrix with the old factor see a condition of at most $b/a$.* *Proof.* $C$ is the least cost of the rest at given $K$; it is monotone and homogeneous in the weights. $\square$
+- As a number the bound is useless: near limits the weights change by $10^6$ to $10^7$ within two decades of cooling. What counts is that few limits change much at a time.
+- *Toy* (`scripts/check_kept_factor.py R T`; capacity planning with wind, gas, storage and lines on a ring of 6, 12, 24 regions, 12 steps, cooled from 1 to 0.01 % of the cost):
+
+| capacities | renewed every 5th step: passes to $10^{-2}$ / $10^{-6}$ | kept for a decade of cooling |
+|---|---|---|
+| 30 | 5 to 7 / 10 to 13 | 14 / 22 |
+| 60 | 7 to 10 / 16 to 22 | 27 / 50 |
+| 120 | 7 to 10 / 16 to 24 | 37 / 75 |
+
+  Means; the worst single steps take three to four times as many. Renewed every fifth step the number hardly grows with the size, kept for a decade it does. Smaller cooling steps need more Newton steps and gain nothing.
+- *What it saves* (20 passes, each reads the triangles of $X$ twice from main memory at 50 GB/s, a factorisation of the levels every step; *estimate*): at 90 regions 1.7 times, at 200 2.5 times, at 250 2.7 times. A study of 64 draws on one node then takes some 14 hours at 90 regions, 4.5 days at 200, 8 days at 250, 2.5 weeks at 340. Not counted: the flows of each step, solved in every pass with the sparse factors, all steps at once. To be built only when the plain form stands.
