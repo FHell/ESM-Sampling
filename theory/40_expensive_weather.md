@@ -233,3 +233,37 @@ So in today's climate **the depth alone (5 % once in 100 years) is met without a
 - At $G=0$ the price is 5 800 and not 3 000: these systems belong to 2013, which pays gas more than this climate does.
 - *What the rare years are* (one system): 9 days in December with 19 GW more demand and 49 GW less wind, 250 hours at 5 %, about once in 550 years; 7 days in January, 120 hours, once in 500; 3 to 4 days in December or January, 70 to 75 hours, once in 90 to 200. The four weeks before were ordinary or windier than usual in all six looked at, the stores full at the start and empty at the end. As in the real years: days, not seasons. The second model could hardly say otherwise, its events are single weeks; the third can.
 - *Limits:* each of these frequencies rests on a handful of years; weather model with the faults of 38 §38.14.
+
+**Third weather model, 11:41** (80 years, 24 plain and 56 with an event, exact weights, demand of 2025, 8 systems, one price; H121 `synthetic3`).
+
+| $G$, GW | passes 5 % with two prices, by the filling | more than 24 hours at 5 % |
+|---|---|---|
+| 0 | 1.5 ± 0.9 to 2.7 ± 1.2 % | 10.1 ± 3.2 % |
+| 2.5 | 0.3 to 1.3 | |
+| 5 | 0.0 to 0.1 | 6.1 |
+| 10 | 0.0 | 3.4 ± 1.4 |
+| 15 | 0.0 | 1.7 |
+| 20 | 0.0 | **0.8 ± 0.5** |
+
+Gas earns 1.20 ± 0.25 of its cost, twice what the real years in the same climate pay. Three estimates of one requirement:
+
+| | real years, demand of 2025 | second model | third model |
+|---|---|---|---|
+| 5 % in some hour, once in 100 years: more backup | 0 GW | 0 to 2.5 | 1 to 3 |
+| more than a day of it, once in 100 years: more backup | 9 GW | 14 | 19 |
+| price of load not served that pays for the latter, EUR/MWh | 32 000 | 50 000 | 35 000 |
+
+**So the requirement fixes the price better than the backup:** 30 000 to 50 000 against 9 to 19 GW.
+
+**Why so far apart: shortage is steep in the backup.** 5 GW more backup cut the hours short a year 2.7-fold. The worst 60 hours of a year are 3 to 4 GW worse in the model (1 000 drawn years, 90 to 98 % quantile), which alone makes a factor of 1.8 to 2.2. The gap in the income of gas is about two standard errors (0.58 ± 0.30), and the real quantile is itself uncertain by as much as the gap: 86 years cannot say whether the model is too harsh or the record was lucky. **Frequencies of rare shortage are known to a factor of about two, backup to some ± 5 GW, whatever is done on the energy side.**
+
+**Bad season and bad week together do occur, but they are not what typically fails.** In 11 of the 29 event years looked at (one system, above 5 %) the four weeks before were more than one sd short, in 5 the 13 weeks before, in 14 the whole year. Weighted: 20 ± 10 %, 9 ± 6 %, 37 ± 16 % of the failing years looked at. Chance alone gives 16 % for the first two (and more for the year, which holds the bad week itself). So the season before does not select the failing years, as in the real record (one of seven). What it adds is depth:
+
+| drawn year | the event | 4 weeks, 13 weeks, year: short by, sd | stands for once in |
+|---|---|---|---|
+| 5042 | 14 to 18 January, 104 h, 2.4 TWh missing, deepest 23 % | 1.3, 1.5, 1.5 | 2 600 years |
+| 5056 | 298 h from first to last shortage | 1.1, 0.8, 2.2 | 3 100 |
+| 5065 | 174 h | 1.4, 0.9, 2.0 | 2 500 |
+| 5066, for comparison | late November, 106 h, 1.0 TWh, 13 % | 0.0, −1.5, −0.5 | 87 |
+
+*Limits:* "once in" is the weight of one drawn year, not a measured frequency; fillings with the threshold of 31 cells; no inflow as weather, so a dry year is not among the seasons that could go bad.

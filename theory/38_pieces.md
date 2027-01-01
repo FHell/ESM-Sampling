@@ -539,6 +539,8 @@ The search needs dispatches at fixed capacities only, some minutes a year on a c
 Spread of a year's mean 4.3 | 4.4 GW (second version 0.73 of the real one). Dearest week at the eight recorded prices: within 4 % up to the 98 % quantile. *Left:* January and February differ a little less between years than they did (12.8 against 15.1 ± 1.2 GW).
 **What events buy:** error of a payment that begins where one year in 50 does, from 60 years: plain 100 to 145 %, half with events 37 to 58 %, seven in ten with events 35 to 61 %, about alike for weeks and years.
 
+**After the dispatch, 1 January, 11:41:** predictions 24 and 25 wrong, 26 right (NEXT_EXPERIMENTS X82 (h); theory/40 §40.8). Gas earns twice what the real years pay, and the events do not make its error smaller than that of the 86 real years. 1 000 drawn plain years against the real ones, highest 60-hour mean of demand less wind and sun at 90, 95, 98 %: 185 to 187, 190 to 193, 194 to 196 GW against 184, 187, 191; over one week 164 to 166, 167 to 171, 169 to 175 against 163, 167, 170. *The table above showed it before the dispatch; I did not read it as the warning it was.* What the events do buy grows with the rarity: for "more than a day at 5 %" the 80 years are worth as many plain ones at today's backup, twice as many at 10 GW more, 4 times at 20, 9 times at 30.
+
 *Still missing:* inflow as weather; the loop that takes new patterns from drawn years; a measure of the distance to real weather. *Its support is wider than the record by combination, not by more extreme single hours* (those stay within the real ones by construction).
 
 ## 38.17 Learning from finished years where to draw
