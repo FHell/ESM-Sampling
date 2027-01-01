@@ -78,6 +78,22 @@ if "precision" in sys.argv[1:]:
         print(f"converters {conv}, weights over {cold} decades, scaled condition {ev[-1]/max(ev[0],1e-300):.0e}: error after 1..5 passes, single: {out[0]} | double: {out[1]}")
     sys.exit()
 
+# ---- argument `held`: levels pressed against a limit are left out of the triangles (Lemma 176)
+if "held" in sys.argv[1:]:
+    R, K, T = 20, 6, 12
+    for conv in (0.3, 10):
+        for cold in (2, 5, 8, 11):
+            S = steps(R, K, T, cold, conv); d = 10 ** (cold * (rng.random(T * R * K) - 0.5)); M = full(S, list(d.reshape(T, -1)))
+            W = M - np.diag(d); row = np.abs(W).sum(1); sc = 1 / np.sqrt(np.diag(M)); out = []
+            for eps in (0.5, 0.25):
+                F = d >= row / eps ** 2; E = ~F; B = np.zeros_like(M); B[np.ix_(E, E)] = M[np.ix_(E, E)]; B[F, F] = d[F]
+                L = np.linalg.cholesky(B * np.outer(sc, sc)); ev = np.linalg.eigvalsh(np.linalg.solve(L, np.linalg.solve(L, M * np.outer(sc, sc)).T))
+                up = 1 + (eps ** 2 + np.sqrt(eps ** 4 + 4 * eps ** 2)) / 2; assert ev[0] > 1 - eps - 1e-6 and ev[-1] < up + 1e-6
+                it = cg(M, lambda r: sc * np.linalg.solve(L.T, np.linalg.solve(L, sc * r))); nt = E.reshape(T, -1).sum(1)
+                out.append(f"eps {eps}: kept {E.mean():.2f}, triangles {np.mean(nt ** 2) / (R * K) ** 2:.2f} of full, eigenvalues {ev[0]:.2f} to {ev[-1]:.2f} (proved {1 - eps:.2f} to {up:.2f}), iterations {it}")
+            print(f"converters {conv}, weights over {cold} decades | " + " | ".join(out))
+    sys.exit()
+
 for R, K, T, conv in ((12, 5, 12, 0.3), (30, 5, 8, 0.3), (30, 5, 8, 10), (30, 5, 8, 100), (12, 10, 10, 10)):
     for cold in (1, 4, 7):
         n = R * K; S = steps(R, K, T, cold, conv); D = [10 ** (cold * (rng.random(n) - 0.5)) * 1e-2 for _ in range(T)]; M = full(S, D); idx = np.arange(T * n).reshape(T, R, K)
