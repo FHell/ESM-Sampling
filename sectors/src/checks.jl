@@ -36,7 +36,7 @@ function gaps(n, v, e, K, lam, mu; cut=false)
     theta = zeros(length(n.level), T)
     for s in eachindex(n.level); s in isunit && continue; u = only(n.C[s, :].nzind); theta[s, :] = red[u, :] ./ (-n.C[s, u] .* n.wl) .* -1; red[u, :] .= 0       # the flow of a store has no bound: its level is worth what its bus pays
         r = [theta[s, t] - (t < T ? n.keep[s, t+1] * theta[s, t+1] : n.cyclic[s] ? n.keep[s, 1] * theta[s, 1] : 0.0) for t in 1:T]; r[T] += last_[s]; cut && (r[T] = 0.0); settle!(:level, n.level[s].carrier, r, e[s, :], row(n.levello, s), row(n.levelhi, s), n.levelsize[s], n.levelcap[s]); end
-    for u in 1:nu; n.unit[u].part in (:generator, :link) && settle!(n.unit[u].part, n.unit[u].carrier, red[u, :], v[u, :], row(n.lo, u), row(n.hi, u), n.size[u], n.cap[u]); end
+    for u in 1:nu; n.unit[u].part in (:generator, :link, :short, :dump) && settle!(n.unit[u].part, n.unit[u].carrier, red[u, :], v[u, :], row(n.lo, u), row(n.hi, u), n.size[u], n.cap[u]); end
     "storage units one by one and all lines together: the best plan at the prices, solved as small programs"
     function best(us, ss)
         m = Model(HiGHS.Optimizer); set_silent(m); set_attribute(m, "threads", Threads.nthreads()); set_attribute(m, "solver", "simplex"); ks = sort!(unique(filter(>(0), vcat(n.cap[us], n.levelcap[ss])))); kx = Dict(k => i for (i, k) in enumerate(ks)); @variable(m, n.caps[k].lo <= kk[k in ks] <= min(n.caps[k].hi, 2K[k] + 100)); @variable(m, x[us, 1:T]); @variable(m, y[ss, 1:T])
@@ -48,6 +48,7 @@ function gaps(n, v, e, K, lam, mu; cut=false)
     end
     cut || for s in isunit; us = n.C[s, :].nzind; note!("storage unit", n.level[s].carrier, best(us, [s])); end
     cut || isempty(lines) || (note!("lines together", "", best(lines, Int[])); nothing); union!(joint, filter(>(0), n.cap[lines]), filter(>(0), n.levelcap[collect(isunit)]))
+    for l in n.limits; held = sum((x * sum(n.wg .* v[u, :]) for (u, x) in l.unit); init=0.0) + sum((x * e[s, T] for (s, x) in l.last); init=0.0) + sum((x * K[k] for (k, x) in l.cap); init=0.0); cut || note!("limit", l.name, get(mu, l.name, 0.0) * (held - l.bound)); end
     println("  flows without a limit: what a unit earns or loses per MWh, should be 0"); for k in sort!(collect(keys(loose))); x = loose[k]; @printf("    %-10s %-36s %7d times, middle %.1e, 99 %% %.1e, largest %.1e\n", k..., length(x), median(x), quantile(x, 0.99), maximum(x)); end
     byk = Dict{Tuple{String,String},Vector{NTuple{3,Float64}}}(); for (k, c) in enumerate(n.caps); k in joint && continue; z, K_ = free[k][:z], K[k]; push!(get!(byk, (String(c.part), c.carrier), NTuple{3,Float64}[]), (capx[k] * K_ + free[k][:at] - min(z * c.lo, isinf(c.hi) ? (z < 0 ? z * K_ : z * c.lo) : z * c.hi), z / max(abs(capx[k]), 1.0), (c.lo + 1 < K_ < c.hi - 1) ? 1.0 : 0.0)); end
     println("  free capacities: number, gap (EUR), what is missing of the cost (share; > 0: does not pay) among those inside their bounds (number, middle, largest), worst surplus of all without ceiling or floor reached"); total = 0.0
