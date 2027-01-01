@@ -2705,3 +2705,15 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 - **The marks for the second version, before its numbers:** 15' gas between 0.37 and 0.83; 15'' onshore 0.93 to 1.03, solar 0.72 to 0.80, batteries 0.79 to 0.87.
 
 **Second version, a first look at 07:30, 24 of 30 plain years, no verdict.** *A trap:* two years find no centre after the change of the capacities (5007 in one state of eight, 5020 in two), and they are **the two dearest**: gas 5.7 and 4.5 times its cost, the dearest complete year 2.5. The script uses only years with all states, so it would say 0.19 ± 0.11 for gas; with the two, by the states they have, it is about 0.6. In ERA5 the one missing state is of 1985, the second dearest year. **So a year without a centre is never to be left out without a look at what it pays;** their states are computed again (asked for before this was seen), and the marks are read after that. The other marks as they stand with the 22 complete years: onshore 0.98, solar 0.73, batteries 0.85, all inside. (The draw 202206, left out above, was looked at: it pays what the year's others do.)
+
+**Predictions 15' and 15'' judged 08:22, 1 January: 15' right, 15'' wrong by the batteries.** All 30 plain years of the second version in all 8 states, 5007 and 5020 from the repeat (gas 5.5 and 6.6 times its cost; cells computed twice agree to 1e-6).
+
+| income over cost | onshore | solar | offshore | gas | battery | H2 |
+|---|---|---|---|---|---|---|
+| real, drawn | 0.98 ± 0.03 | 0.76 ± 0.02 | 0.77 ± 0.02 | 0.55 ± 0.22 | 0.83 ± 0.02 | 0.46 ± 0.03 |
+| synthetic, second version | 0.99 ± 0.02 | 0.74 ± 0.02 | 0.78 ± 0.01 | 0.57 ± 0.29 | 0.88 ± 0.02 | 0.45 ± 0.03 |
+| their ratio (first version) | 1.01 (1.05) | 0.98 (1.05) | 1.02 (1.07) | 1.05 (2.04) | **1.06** (1.19) | 0.98 (1.16) |
+
+- *Gas* hits the mean, but both means are known to a half only, so this says little more than "not far off". Like the real years it is paid by few: three of 30 above its cost, four of 22 real ones. The median year pays less than a real one (0.04 against 0.11 of the cost).
+- *Batteries* are 6.4 % too high where 5 % was allowed (1.6 joint errors), also in the years without scarcity: the days are still a little too uneven. Known fault, two thirds smaller than before.
+- *What the model is good for:* the income of every kind within 7 % of the real years, and scarce winters as rare and as dear as real ones. Good enough for the next step, the weights and the events (16'); not for a statement about one technology to a few per cent.
