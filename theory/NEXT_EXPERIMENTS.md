@@ -2677,6 +2677,17 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 
 - **The old winters decide.** Income of gas over its cost: 1.53 ± 0.30 before 2001 (19 of 61 years above 1), 0.31 ± 0.11 from 2001 to 2022; by decade from 1940 on 1.4, 0.6, 3.4, 1.0, 1.4, 1.6, 0.5, 0.1, 0.3. The dearest: 1963, 1985, 1968, 1997, 1969, 1960, 1987, 1946. Dearest weeks: week 50 of 1960, 2 and 3 of 1985, 49 of 1968, 2 of 1997: cold spells, which the demand follows through heating.
 - *The order agrees between the sources, the size does not:* 2022 pays 7.9 with POWER and 1.3 with ERA5, 2003 3.9 and 1.2, 2007 0.2 and 1.9. Near the threshold small differences of wind decide, as with the irregularity.
-- *Onshore, solar, offshore* earn 1.16, 0.97, 0.94 of their cost over all years, 5 to 8 % more than since 2001; batteries 1.07.
+- *Onshore, solar, offshore* earn 1.05, 0.82, 0.87 of their cost over all years, 6 to 9 % more than in 2001 to 2022; batteries 1.07. (Corrected 03:58: the first version said 1.16, 0.97, 0.94. It summed the prices week by week, which for wind and solar also hold the cost of dumping what is available. Gas, stores and the three predictions are not touched.)
 - *Choice of years* (38 Lemma 140): with 86 years the error bar of gas is 0.6 spreads of the law (22 years: 0.9), capital cost 0.3, all others below 0.2. Ten weeks of 86 years hold 0.38 of the income of gas, thirty 0.78.
 - *A decision for the user, not urgent:* do the winters of the 1940s to 1980s count as much as those of today's climate? It changes gas by a factor of 3 to 5, more than any error of the method. Three ways: all alike; only the recent decades; all, with the temperatures shifted by the warming since.
+
+**H121, the first 30 synthetic years (first version of the weather model, hours too sharp), seen 03:58.** The real years with drawn irregularity are still running, so prediction 15 is not judged yet; beside them for now the 22 years of POWER with one fixed irregularity, at the same 8 states:
+
+| income over cost | onshore | solar | offshore | gas | battery | H2 |
+|---|---|---|---|---|---|---|
+| real, one irregularity | 0.99 ± 0.03 | 0.76 ± 0.02 | 0.78 ± 0.02 | 0.76 ± 0.39 | 0.83 ± 0.02 | 0.46 ± 0.03 |
+| synthetic, 30 plain years | 1.03 ± 0.01 | 0.80 ± 0.01 | 0.82 ± 0.01 | 1.11 ± 0.26 | 0.99 ± 0.03 | 0.53 ± 0.03 |
+
+- *Gas* is 1.46 times the real value, 0.7 joint errors: nothing can be said. The shape differs: 12 of 30 synthetic years pay gas above its cost, 3 of 22 real ones, and none is as dear as 2022 (5.0 against 7.9).
+- *Batteries* earn a fifth more than in the real years, more than four joint errors. That is a fault of this version, the one already found in the peaks (single hours too sharp). **For the second version I therefore look at batteries first.** Wind and solar are 4 to 5 % high.
+- *A change of the evaluation script after these numbers:* yearly incomes are now the net ones (`earn`), for the reason given above; it moves wind and solar only. Prediction 15'' is judged with it; none of the second version's years has been run yet.
