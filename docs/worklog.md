@@ -388,6 +388,7 @@ concrete next steps. Update it at the end of every work session.
   *2027-01-01, 22:20:* 168 steps at 0.015 % with four forms of the elimination (own job, 12 min): tight limits by their prices is enough, two passes to 3e-9; own flows not needed (43 §43.5 (i) corrected; prediction 71 right).
   *2027-01-01, 22:49:* the user decided that the requirement for load not served counts depth and duration (theory/40); the weather test of the 30 mean systems of X84 is cut down to four systems, and only if the regret table needs it (theory/41).
   *2027-01-01, 22:58:* estimate for the study's 64 draws corrected to some 36 card-days at 90 regions (43 §43.5 (j)); data of the 90-region network and the yearly biomass as a falling level checked on paper (43 §43.2).
+  *2027-01-01, 23:06:* the user agreed to the first whole-year centre of the sector model (90 regions, 2013, one preemptible card) before H112's verdict; predictions 72 to 76 written (X86).
 - To do: joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder

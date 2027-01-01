@@ -2950,4 +2950,16 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 
 **168 steps, 22:20** (`scripts/own_flows_168.sbatch`, 12 minutes on 16 threads; capacities held). 71 **right:** both repairs are at $10^{-8}$ after two passes and on the floor after three. *But the two stages alone do the same,* which I had not expected; own flows alone are worse than the present form. Own flows are not built.
 
+**The first whole year, 23:06, before it starts.** One centre, 90 regions, 2013, 2 920 steps, everything free, from nothing straight to 0.015 % of the cost, one card, matrices in main memory. Approved by the user tonight although H112 has no verdict yet; only this run.
+
+| | prediction | how sure |
+|---|---|---|
+| 72 | it arrives by itself: gap 0.90 to 0.92 of $n/\beta$, distance to the centre below 0.01, no change of the method on the way | 60 % |
+| 73 | 140 to 200 factorisations (the week: 135) | 60 % |
+| 74 | at the end at most 8 passes a solve, although the smallest pivot of the levels is below the week's $7\cdot10^{-13}$ (43 §43.5 (i): the length does not matter for the two stages) | 60 % |
+| 75 | 10 to 20 hours of computing, preemptions not counted | 60 % |
+| 76 | the ways out take less than $10^{-5}$ of the load | 75 % |
+
+*What a miss would mean:* 72 or 74: the year has tight directions the week does not show, most likely the seasonal stores; then own flows (Lemma 181 (1)) are needed after all. 76: the data have a place without a way out, and the reader has to say where.
+
 *What a miss would mean:* 49 or 52: the solver has to learn from the stores' sizes, not from their names (the user's rule). 53: a fault of the cut or the reader. 54: the study has to run colder than 1 %. 56: a group of limits moves together that the electricity model does not have; look whether it is one balance for all of Europe (oil, methanol, CO₂).
