@@ -2816,6 +2816,8 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 
 **41 judged, 12:12: right.** With 5 GW more gas 1.2 ± 1.0 % of the moved years have more than a day at 5 % (1941, 1985, 1987; none of 80 cells missing; `campaigns/H121/era5moved_gas5.txt`), 9.8 GWh a year are not served (by subtraction 18). 42 and 43 wait for the drawn years.
 
+**39, 40, 42, 43 judged, 16:57.** 39 **right:** the second step is used in all 31 cells of 5042, 5046, 5063, 5066 (5046 in system 2 has no centre). 40 **wrong:** 5004 uses it in 5 or 6 of 8 systems, not in at most 2; it begins at a lower filling than in the real years (theory/40 §40.8, "Corrected, 16:57"). 42 **right, near its edge:** with 10 GW more gas 1.1 ± 0.7 % of the weighted years have more than a day at 5 %. 43 **right:** 11.4 GWh a year not served. (288 dispatches, none missing; the share of today is 10.4 % over systems 1 to 4, 10.1 % over all 8.)
+
 ### X84. Thirty price points: cost against regret (theory/41 §41.6 to §41.8)
 *1 January 2027, 10:43, before any of it was calculated. The user has agreed to the run (40 nodes, electricity, one preemptible card). Fixed weather, so it does not wait for H112.*
 

@@ -270,6 +270,17 @@ Gas earns 1.20 ± 0.25 of its cost, twice what the real years in the same climat
 
 *Limits:* "once in" is the weight of one drawn year, not a measured frequency; fillings with the threshold of 31 cells; no inflow as weather, so a dry year is not among the seasons that could go bad.
 
+**Corrected, 16:57: the drawn years with two prices.** The estimates for the depth above came from a threshold (filling 0.86 to 1) that was chosen on 31 cells of real years. In the drawn years the second step begins earlier, between a filling of 0.49 and 0.70 (58 spells of five years, 8 systems; the order by filling is wrong in 11 of 777 pairs). In long spells the shortage is less even, so 5 % is passed before the spell is full. With a limit of 0.65 in place of 0.86 to 1:
+
+| more gas, GW | real years, demand of 2025: pass 5 %, % of the years | third model |
+|---|---|---|
+| 0 | 2.3 ± 1.6 | 5.1 ± 2.3 |
+| 2.5 | 0.7 ± 0.5 | 2.4 ± 1.1 |
+| 5 | 0.0 | 1.1 ± 0.8 |
+| 7.5 | 0.0 | 0.1 |
+
+So **the depth alone (5 % in some hour, once in 100 years) needs some 2.5 GW on the real years and 5 GW on the drawn ones**, not 0 and 1 to 3 as in the table "three estimates". That is about as much as the day of it needs on the real years (5 GW, below): the two halves of the requirement are closer together than I wrote.
+
 **More gas calculated, not subtracted, 11:51** (H121 `era5moved` with 10 and 20 GW more gas in the years with shortage, one price; H122 with 5 and 10 GW, two prices).
 
 | energy not served | dispatch with more gas | less $G$ in every hour | the $G$ one would have to take off |
@@ -295,3 +306,21 @@ Backup runs before the spell too and fills the stores; 10 GW for a week is 1.7 T
 | 10 to 20 | | | 0.1 | 425 000 |
 
 So "at most once in 100 years more than a day of 5 % cuts" costs some 0.2 bn EUR a year of capital (5 GW), and a price of load not served of 13 000 EUR/MWh would make the model build it by itself, four times today's 3 000. It replaces the 9 GW and 32 000 written above, both from subtraction. The price is uncertain by the frequency: two years in 86 decide (1941 and 1987, 22 and 36 hours at 5 % left), and each GW beyond is dearer: 25 000 on the average of 5 to 10 GW, about 100 000 at 10. What remains after 5 GW are only the three deepest events; of the next five a quarter or less of what subtraction leaves (1997: 3 GWh, by subtraction 150), because before and within them the stores fill. *Limit:* the eight systems were sampled for the weather of 2013 at 3 000 EUR/MWh; a system sampled over many years would hold other amounts of gas, so the 5 GW are to be read as "more than these", the price less so.
+
+**The drawn years with more gas, 16:57: some 10 GW and 17 000 EUR/MWh** (third model, 80 years with weights, systems 1 to 4, one price; the 36 years that matter calculated, the rest by subtraction; `check_spread_shortage.jl more … states=4 weights=…`).
+
+| more gas, GW | not served, GWh a year | years with more than a day at 5 % | price that pays for one GW more there, EUR/MWh |
+|---|---|---|---|
+| 0 | 108 | 10.4 ± 3.2 % | 3 200 (mean of 0 to 5) |
+| 5 | 36.5 | 4.8 ± 2.1 % | 8 900 (mean of 5 to 10) |
+| 10 | 11.4 | **1.1 ± 0.7 %** | **17 000** (at 10, from the rate of decline) |
+
+**"At most once in 100 years more than a day of 5 % cuts", final table for both climates:**
+
+| | real years, demand of 2025 | third weather model |
+|---|---|---|
+| more gas than today's systems hold | 5 GW | 10 GW |
+| capital for it, a year | 0.2 bn EUR | 0.45 bn EUR |
+| price of load not served that makes the model build it | 13 000 EUR/MWh | 17 000 EUR/MWh |
+
+All earlier figures in this section (9, 14, 19 GW; 30 000 to 50 000 EUR/MWh) came from taking $G$ off every hour and are replaced. What stays: **the requirement fixes the price better than the backup,** now within a factor of 1.3 against a factor of 2. Both prices lie inside the measured values of lost load (8 000 to 69 000). *Limits as before:* systems made for 2013 at 3 000 EUR/MWh, perfect foresight, no outages.

@@ -1,17 +1,18 @@
 # 44. The proof: what is claimed, what is proved, what is missing
-*Begun 1 January 2027, 13:25. The user: "Mathematically proving the sampler is also a goal." One place for the whole chain of argument; the pieces are in the notes named. Status of every line is given. §44.2 and the assembly in §44.3 are new and not refereed.*
+*Begun 1 January 2027, 13:22; §44.5 added 16:57. The user: "Mathematically proving the sampler is also a goal." One place for the whole chain of argument; the pieces are in the notes named. Status of every line is given. §44.2, the assembly in §44.3 and §44.5 are new and not refereed.*
 
 **In short.** There are two samplers and they need different proofs.
 - **For the study of places** ([43](43_places.md) §43.4) the systems are drawn *independently*: hidden costs at random, then the best system for them. There is no mixing to prove. What has to be proved is that each computed system is what it claims to be, and that is complete: **Theorem 168**, for every sector, the voltage law, losses and limits over the year, with a certificate for each single system.
-- **For the sampler of the dispatch** (rounds at fixed capacities) exactness is proved for every model (Theorem 30). The speed is proved up to one number of the law, the crowding $\lambda$, for grids of links, units and stores that can charge (**Theorem 169**). Missing: a bound on $\lambda$, and the voltage law without an extra condition.
-- *For the capacity chain* (capacities at their own temperature) there is no such proof. For the study it is not needed if X85 finds the centre good enough.
+- **For the sampler of the dispatch** (rounds at fixed capacities) exactness is proved for every model (Theorem 30). The speed was proved up to one number of the law, the crowding $\lambda$ (**Theorem 169**). **Since this afternoon $\lambda$ is bounded too** (§44.5, **Theorem 170, Corollary 171**): for grids of links, units and stores that can charge, of any number of nodes and steps, the number of rounds grows with the logarithm of the size and with nothing else. Missing: the voltage law, reservoirs without pumps, and constants of a useful size (they are astronomical).
+- **For the law of capacities** (§44.5, **Theorem 173**): with exact forces the chain relaxes in a time that contains neither the number of capacities nor the network nor the year, for any sectors and with the voltage law. What is not proved is the chain as it runs, with forces from a dispatch that has not fully settled.
+- *Drawing one variable at a time* (**Theorem 172**): a bounded number of sweeps, so work proportional to the size, for grids without stores, or with stores whose power limit gives way at a price.
 
 ## 44.1 What each proof is for
 | question | needs | state |
 |---|---|---|
 | which places, what share, who steps in, what a refusal costs | Theorem 168 | proved here |
-| prices, scarce hours, spread of the dispatch at a given system | Theorem 30 (exact), Theorem 169 (speed) | exact: proved; speed: up to $\lambda$ |
-| the law of capacities at a slack $W$ (H112, X84) | a bound for the chain's held forces and step | measured only (27, 34) |
+| prices, scarce hours, spread of the dispatch at a given system | Theorem 30 (exact), Theorem 169 (speed) | exact: proved; speed: proved for grids without voltage law (§44.5) |
+| the law of capacities at a slack $W$ (H112, X84) | a bound for the chain's held forces and step | with exact forces: Theorem 173; as it runs: measured only (27, 34) |
 
 ## 44.2 Systems with a certificate
 **Setting.** $\Phi(\kappa)=K\cdot\kappa+Q(\kappa)$, $Q$ the least cost of operating the capacities $\kappa$: a linear program with any sectors, networks, stores and limits over the year, feasible for every $\kappa\ge0$ (load can be shed, at a price). Then $\Phi$ is convex and continuous. Hidden costs $\xi$: random with a density, $\xi_i\ge-\frac12K_i$. $F(\xi)=\min_\kappa[\Phi(\kappa)+\xi\cdot\kappa]$. For draws $\xi^1,\dots,\xi^n$, independent, a solver returns $\hat\kappa^j$ and prices that prove
@@ -43,7 +44,7 @@ $$R\ \ge\ (1+c_*k)\,\ln\frac{2\sqrt B}\delta ,\qquad \frac\lambda2\le c_*\le\big
 *Then after $R$ plain rounds the law of the state is within $\delta$ of $\pi$ in total variation. $\lambda$ is the largest eigenvalue of $\mathrm{Cov}(u_a/\bar u_a)$ over all limits. $A$, $B'$ come from local data and contain neither the number of nodes nor of steps; $C_K$ is at most of the order of $\ln(NT)$.*
 *Proof.* *One plain round with an exact draw* contracts the standard deviation of every function by $\frac{c_*J}{1+c_*J}$, $J\le k$ (22, Theorem 16 (2)); steps that leave $\pi$ invariant do not increase it. After $R$ plain rounds the distance is at most $\frac12\sqrt{B}\,\big(\tfrac{c_*k}{1+c_*k}\big)^R\le\frac\delta2$ for the chain with exact draws. *The real round:* a density of at most $B$ relative to $\pi$ stays so under every step that leaves $\pi$ invariant, so Theorem 16 (3) applies to each plain round and costs at most $\frac\delta{2R}$ with a suitable $c_0$. Together $\delta$. The bounds on $c_*$: 31, Theorem 96. $\square$
 
-So up to logarithms and local constants **the number of rounds grows with the grid and the year only if $\lambda$ does, and then it must.**
+So up to logarithms and local constants **the number of rounds grows with the grid and the year only if $\lambda$ does, and then it must.** *By §44.5 it does not, and $C_K$ is not needed either.*
 
 **What is known about $\lambda$:**
 | part | bound | status |
@@ -51,7 +52,8 @@ So up to logarithms and local constants **the number of rounds grows with the gr
 | units, shedding, dump, all networks without losses | at most 2 per limit used | proved (Theorem 98) |
 | the same with losses and conversion | the same on trees; rings open, 18 million exact cases without a violation | Theorem 104, not refereed |
 | links and stores, no losses | the number of near limits an extra MWh passes on its way | proved (Theorem 103) |
-| that this way is bounded by local data | – | **open; the core** |
+| links, units, stores that can charge, with losses and conversion | a number of local data (useless in size), for every number of nodes and steps | **Corollary 171**, not refereed |
+| voltage law; reservoirs without pumps | – | **open** |
 | measured on the real grids | 2 to 3.5 without levels, 3 to 6 with, from 40 to 1 730 nodes; reservoirs about 220 each | 31 §31.39 |
 
 **What separates Theorem 169 from the sampler as it runs:**
@@ -59,14 +61,74 @@ So up to logarithms and local constants **the number of rounds grows with the gr
 |---|---|---|---|
 | $k$ | $c_0\approx256$ times a logarithm | 32 to 50 | the theorem's numbers are useless, only growth is proved |
 | voltage law | not in | in | Theorem 94: with the size of groups of full lines, not bounded over all states |
-| reservoirs without pumps, several stores at a node | not in | in | open |
+| reservoirs without pumps | not in | in | open |
+| several stores at a node | not in Theorem 93, in Corollary 171 | in | open for the rounds, probably only work |
 | solves | exact in the plain rounds | stopped early, with the test | Prop. 50: costs a factor 2 at an absolute error of one over the logarithm of the rounds; for a fixed polynomial, not for conjugate gradients |
 | implied limits without a variable | not in | in some runs | Theorem 47, Prop. 49 |
-| capacities | fixed | moving | open |
+| capacities | fixed | moving | Theorem 173 for exact forces; held forces open |
 
 ## 44.4 Order of work on the proof
-1. **Referee** for 43 §43.4 (Lemma 166, Prop. 167), Lemmas 164, 165, Theorems 168, 169.
+1. **Referee** for 43 §43.4 (Lemma 166, Prop. 167), Lemmas 164, 165, Theorems 168 to 173.
 2. **Theorem 168 in use:** X85 gets the certificate as a number per draw; the rung S1 of 43 is its first test with all sectors.
-3. **The way of an MWh** (the core of Theorem 169). *First question:* is there a family of grids with bounded local data on which $\lambda$ grows? If yes, the right theorem has the way length in it, a number with a meaning that every run reports, and the matter is closed in that form. If no, why not.
-4. Voltage law with rare large groups.
-5. Reservoirs.
+3. ~~The way of an MWh: is there a family of grids with bounded local data on which $\lambda$ grows?~~ *Answered in §44.5: no, for grids without the voltage law.*
+4. **Voltage law:** a local move that brings a line to its limit. It is missing when the lines around are full over long distances.
+5. Reservoirs without pumps.
+6. The chain of capacities with held forces.
+7. Constants: from "does not grow" to a number that means something. The way length (Theorem 103) and the measured $\lambda$ of 3 to 6 say that the truth is small.
+
+## 44.5 A wall of its own for every variable: crowding is bounded
+*1 January 2027, afternoon, written down 16:57. Question 3 above. Not refereed.*
+
+**The idea.** Let $u$ be any function of the state, and $\phi$ the solution of $-L\phi=u-\mathbb Eu$, the potential of the flow that evens $u$ out. Nothing flows through a wall. So at a wall that belongs to one variable $j$ alone, $\partial_j\phi=0$. If from *every* state a local move of bounded cost leads to that wall, $\partial_j\phi$ cannot be large anywhere unless its derivatives are, and for a convex law these are paid by the variance itself. Each variable pays from its own row of the Hessian, so nothing adds up over the grid.
+
+**Theorem 170.** *$P\subset\mathbb R^n$ a convex polytope, $V$ convex on $P$, $\mu\propto e^{-V}$. For every coordinate $j$ let there be a target $z^j$ and weights $a^j\in[0,1]^n$, $a^j_j=1$, $a^j_s<1$ for $s\ne j$, such that for every $x\in P$ the point $x'$ with $x'_s=(1-a^j_s)x_s+a^j_sz^j_s$ lies in $P$, on a face with normal $\pm e_j$. Put $D_j^2=\sup_x\sum_s(a^j_s)^2(z^j_s-x_s)^2$ and $\Delta_j=\sup\,[V(x_\theta)-V(x)]$ over $x$ and the points $x_\theta$ between $x$ and $x'$. Then for every $u$*
+$$\mathrm{Var}(u)\ \le\ \sum_jC_j\,\mathbb E(\partial_ju)^2,\qquad C_j=4D_j^2\,e^{\Delta_j}\prod_{s\ne j}\frac1{1-a^j_s}.$$
+*A coordinate $m\ge0$ that appears only as a cost $b\,m$ has $C=4/b^2$.*
+
+*Proof.* Let $V$ be smooth (else approximate it evenly by smooth convex functions) and $\phi$ solve $-L\phi=u-\mathbb Eu$, $L=\Delta-\nabla V\cdot\nabla$, no flow through the walls. Then $\phi\in H^2$ ($P$ is convex; Grisvard), $\mathrm{Var}u=\mathbb E\nabla u\cdot\nabla\phi$, and by Bochner's formula, where a convex domain and a convex $V$ contribute with the right sign, $\mathbb E\|\nabla^2\phi\|^2\le\mathbb E(L\phi)^2=\mathrm{Var}u$.
+Let $f=\partial_j\phi$, zero on the faces with normal $e_j$, and $S_\theta x=x+\theta a\circ(z-x)$. $S_1x$ is such a face point, $S_\theta x\in P$ by convexity, so
+$$f(x)=-\int_0^1\sum_sa_s(z_s-x_s)\,\partial_sf(S_\theta x)\,d\theta .$$
+By Minkowski $\|f\|\le\int_0^1D_j\,\big\|\,|\nabla f|\circ S_\theta\big\|\,d\theta$. $S_\theta$ shrinks each coordinate by $1-\theta a_s$ and raises $V$ by at most $\Delta_j$: $\big\|\,|\nabla f|\circ S_\theta\big\|^2\le e^{\Delta_j}\prod_s(1-\theta a_s)^{-1}\,\mathbb E|\nabla f|^2$, where the product is at most $(1-\theta)^{-1}\prod_{s\ne j}(1-a_s)^{-1}$. Since $\int_0^1(1-\theta)^{-1/2}d\theta=2$,
+$$\mathbb E(\partial_j\phi)^2\le C_j\,\mathbb E\sum_s(\partial_s\partial_j\phi)^2 .$$
+(For a free $m$: Hardy's inequality for $f(0)=0$ under $e^{-bm}$, constant $4/b^2$.) Summed: $\sum_j\mathbb E(\partial_j\phi)^2/C_j\le\mathbb E\|\nabla^2\phi\|^2\le\mathrm{Var}u$. Hence $\mathrm{Var}u=\sum_j\mathbb E\,\partial_ju\,\partial_j\phi\le\big(\sum_jC_j\mathbb E(\partial_ju)^2\big)^{1/2}(\mathrm{Var}u)^{1/2}$. $\square$
+
+**Corollary 171 (grids over a year).** *Nodes and steps in any number. Units; links with limits, any losses, gains or conversion, any number of ends; at every node and step shedding at a price $p$ and free dump; at every node any number of stores that can charge: charge $0\le h\le\bar h$, release $0\le r\le\bar r$, level $0\le x\le E$, $r=\eta^2h-\eta(x_t-x_{t-1})$, $E\ge P=\min(\eta\bar h,\frac{\bar r}\eta)$; linear costs; any load and weather; no voltage law. Then Theorem 170 holds with constants from local data: widths, prices, $\beta$, and for stores the hours $E/P$. So the crowding number $\lambda$ has a bound that knows neither the number of nodes nor of steps.*
+
+*Proof.* *Shedding and dump.* $s$, $d$ at a node and step, $z=s-d$ the lack there, given by the other variables. Take $m=\min(s,d)$ in place of $s$: $s=m+z^+$, $d=m+z^-$. This keeps volume, $m\ge0$ is free with cost $\beta pm$, and $V=\beta(\text{costs}+pm+pz^+)$ is convex. What is left are the limits of units, links and stores.
+*Units and links* go to a wall alone, all other weights 0: $C=4w^2e^{\Delta}$, $w$ the width, $\Delta\le\beta\hat p\,w$ times the number of ends (with the gains).
+*A level $x_t$ goes to $E$:* $\varepsilon=\frac P{8E}$, $a_s=(1+\varepsilon)^{-|s-t|}$, $z_s=\max(\frac E2,E-\frac P4|s-t|)$; the charge of step $s$ has the same weight $a_s$ and the target $\tilde h=\frac12\min(\bar h,\frac{\bar r}{\eta^2})$, only at $t$ the weight $1-\frac P{8\eta\bar h}$. The new release is $(1-a_s)r_s+a_sR_s$, where
+$$R_s=\eta^2\tilde h-\eta(z_s-z_{s-1})-\eta\frac{a_s-a_{s-1}}{a_s}(z_{s-1}-x_{s-1}),\qquad\eta^2\tilde h=\tfrac12\eta P .$$
+The second term is at most $\frac14\eta P$, the third at most $\eta\varepsilon E=\frac18\eta P$, and the smaller weight at $t$ adds at most $\eta^2\bar h\frac P{8\eta\bar h}=\frac18\eta P$. So $0\le R_s\le\eta P\le\bar r$. Levels and charges lie between two allowed values.
+*A charge $h_t$ goes to 0:* $\varepsilon=\frac P{4E}$, levels with weight $\kappa(1+\varepsilon)^{-\mathrm{dist}}$, $\kappa=1-\frac P{4\eta\bar h+P}$, distance 0 for $t-1$ and $t$, target $\frac E2$, only $\frac E2-\frac P4$ at $t$; other charges as before. At $t$ the release is $-\eta(1-\kappa)(x_t-x_{t-1})+\frac14\kappa\eta P\ge-\eta(1-\kappa)\eta\bar h+\frac14\kappa\eta P=0$. At $t+1$ the two terms are at most $\frac14$ and $\frac3{16}$ of $\eta P$, elsewhere $\frac18$.
+*Costs and constants.* Charge and release of step $s$ change by at most $a_s\bar h$ and $a_s\bar r$, so $\Delta\le\beta p(\bar h+\bar r)(1+\frac{16E}P)$; $D_j^2\le\sum_sa_s^2(E^2+\bar h^2)$; the product over the weights is a number of $E/P$. *$\lambda$:* put $u=\sum_av_au_a/\bar u_a$ into Theorem 170. Each variable enters a bounded number of limits, and the mean rooms are bounded below by local data (31, Lemma 95, shown there for one store a node). $\square$
+
+**What follows for the rounds (Theorem 169 without $\lambda$).** In 31, Prop. 69, the law enters at one place only: $\mathrm{Var}u\le S(AX+B\,\mathbb E\Gamma)$, $S=C_K\kappa\lambda$ by way of the constant of Kannan, Lovász and Simonovits. Theorem 170 gives the same with a local $S$: back in the variable $s$, $\mathrm{Var}u\le\mathbb E\,\nabla u^\top D\,\nabla u$ with $D$ diagonal and local ($D_j=(q+1)C_j$ for a variable that enters $q$ balances, $D_s=\frac4{(\beta p)^2}$ plus the same over the variables of the node), and $\nabla u=\sum_bc_b\sqrt{h_b}n_b$ with $\sum c_b^2\le\sum p_b^2$, so $S=\|D^{1/2}\sum_bh_bn_bn_b^\top D^{1/2}\|$, a matrix with a bounded number of local entries per row. Hence, **for the grids of 31 §31.36:**
+$$c_*\le\big(\sqrt A+B'\sqrt S\,\big)^2\ \text{ with local numbers only},\qquad R=\mathcal O\Big(\ln\frac{NT\,B}\delta\;\ln\frac B\delta\Big)\ \text{plain rounds from a start of density at most }B .$$
+
+**Theorem 172 (one variable at a time).** *Let $P$ be a box, half-lines allowed, $V$ convex with $|\partial_jV|\le L_j$. Then $\mathrm{Var}(u)\le\sum_jK_j\,\mathbb E\,\mathrm{Var}_j(u)$, $K_j=2(1+L_j^2C_j)$, $\mathrm{Var}_j$ the variance over coordinate $j$ with all others held.*
+*Proof.* $\phi$ as above, $g_j=\partial_j\phi$. Since $g_j$ is zero at both walls of $j$, $-\partial_jg_j+V_jg_j$ has mean 0 over coordinate $j$. So $\mathrm{Var}u=\mathbb Eu(-L\phi)=\sum_j\mathbb E(u-\mathbb E_ju)(-\partial_jg_j+V_jg_j)$, and $\mathbb E(-\partial_jg_j+V_jg_j)^2\le2(1+L_j^2C_j)\,\mathbb E\sum_s(\partial_sg_j)^2$. Cauchy and Schwarz over $j$, and Bochner. $\square$
+- So drawing random single variables from their exact conditional law forgets the start after a number of *sweeps* that does not depend on the size: work proportional to $NT$ per independent state, $NT\ln$ for an accuracy $\delta$ from a warm start. **For this class that is the scaling the project asked for, proved.** A draw costs $\mathcal O(1)$: an exponential law in pieces.
+- It holds for units and links of any shape of the network. Stores are in if their power limit gives way at a price (then levels and charges form a box). With hard power limits the walls of neighbouring levels are coupled, and a single level can be stuck: open.
+- *Starting cold* ($\ln B\propto NT$) the bound needs $NT$ times as many draws. An inequality for the entropy would remove that; not attempted.
+
+**Theorem 173 (the law of capacities).** *$\rho(\kappa)\propto e^{-\beta_kK\cdot\kappa}Z(\kappa)^r$ on $\prod[0,\bar\kappa_i]$, $r>0$, $Z(\kappa)$ the sum over all dispatches of any linear model (sectors, networks, voltage law with fixed impedances, limits over the year) at capacities $\kappa$. Then $\mathrm{Var}(u)\le\sum_i4\bar\kappa_i^2e^{\beta_kK_i\bar\kappa_i}\,\mathbb E(\partial_iu)^2$. The same for $e^{-\beta_k\Phi}$, $\Phi$ the least cost.*
+*Proof.* $\log Z$ is concave (Prékopa) and grows with every $\kappa_i$. So moving $\kappa_i$ alone to $\bar\kappa_i$ costs at most $\beta_kK_i\bar\kappa_i$, and Theorem 170 applies with all other weights 0. $\square$
+- So Langevin steps on the capacities, each in units of its ceiling, with exact forces, relax in a time at most $4e^{\beta_kK_i\bar\kappa_i}$, whatever the number of capacities. With a fixed slack $W=n/\beta_k$ and ever finer maps $\beta_k$ grows like $n$ and $\bar\kappa_i$ falls like $1/n$: the bound stays. This answers an earlier question of the user (can the capacity step be studied for its mixing?) for the law itself.
+- Ceilings are needed: for kinds without one (gas, batteries) put one where the capital alone has made the law negligible.
+
+**Not covered.** *(a) Voltage law in the dispatch:* angles have no wall of their own; only differences of $\partial\phi$ vanish at a full line, and there is no local move to a line's limit when the lines around are full over long distances. Theorem 94 with its condition stays. *(b) Reservoirs without pumps:* the move to "full" must wait for the inflow, so the constant grows with the longest dry spell. Not written out. *(c) Numbers:* $\beta p$ is 11 per MW, so $e^{\beta pw}$ is beyond all use. Only the absence of growth is proved.
+
+**Checks** (`scripts/check_local_bound.jl` 21 s, `scripts/check_own_walls.py` 7 s).
+
+| largest eigenvalue of the covariance of flows (in units of the limit) or levels (in hours of power) | sizes | values |
+|---|---|---|
+| ring, price × limit $=1$ | 8, 32, 128, 512 nodes | 0.44 at all |
+| ring, 3 | | 0.65 at all |
+| ring, 10 | | 1.24, 1.43, 1.43, 1.43 |
+| ring, 30 | | 1.56, 2.30, 2.32, 2.32 |
+| torus, 3 | 4², 8², 16² | 0.40, 0.46, 0.52 to 0.55 |
+| one store of 4 hours, price 1; 3 | 24, 96, 384 steps | 5.8, 5.9, 6.0; 5.1, 5.2, 5.0 |
+
+All level off, far below the bounds. Store moves: 18 000 random and extreme states, none outside a limit. Theorems 170 and 172 in two variables with kinks in $V$: all nine cases hold (170: best constant 0.3 to 0.8 where the bound is 3 or much more).
+
+**Nearest in the literature:** Klartag ([1208.1125](https://arxiv.org/abs/1208.1125)): convex $V$ on a cube with $\partial_{ii}V\le M$ has concentration without the dimension, constant $e^{\mathcal O(M\ell^2)}$, and no better dependence than exponential is possible in that generality. Here $V$ has kinks (only slopes are bounded), the walls of the stores are coupled, and single-variable draws are added. I have not found these statements elsewhere; the search was short.

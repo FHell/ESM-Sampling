@@ -12,12 +12,12 @@
 | proof | – (numbers from runs where a condition has to be computed) | [44](44_proof.md): one theorem for the sampler as it runs, its conditions, a referee |
 
 ## 43.2 The rungs
-The example network `data/raw/carbon_management.nc` is the first rung: 91 nodes, 168 steps of 3 h, all sectors, **already solved** (capacities, dispatch, prices, and the prices of its four yearly limits are in the file; CO₂ 386 EUR/t). So the first tests have a known answer and need no data and no LP run.
+The example network `data/raw/carbon_management.nc` is the first rung: 91 nodes, 168 steps of 3 h, all sectors, with capacities, dispatch, prices, and the prices of its four yearly limits (CO₂ 386 EUR/t). *Corrected 16:57:* the file holds only 168 of the 2 920 steps of its year, so **its optimum is no reference** for these steps alone (found by the implementing session in S0). It is not needed: the centre proves its own distance from the optimum by its prices.
 
 | | what | passes if |
 |---|---|---|
 | S0 | reader: any PyPSA network file → variables with lower and upper bound, balances, stores, capacities, limits over the whole time. No carrier named in the code; whatever is left out is listed | the file's own solution is feasible and its prices satisfy the optimality conditions, both to the file's digits |
-| S1 | centre at fixed capacities (the file's), then with free capacities, on the CPU | cost above the file's optimum by no more than the slack $n/\beta$ (16, Prop. 15), for two values of $\beta$; kinds within their spreads |
+| S1 | centre at fixed capacities (the file's), then with free capacities, on the CPU | the 168 steps taken as the whole time, yearly amounts shrunk. Cost and the lower bound from the centre's own prices (16, Prop. 15) differ by no more than $n/\beta$, for two values of $\beta$; on a small cut (8 steps) the optimum of an LP solver lies between them. Where a balance has no way out, shedding at ten times today's price and a free dump are added and what they take is reported: it should be nothing. *(Rule changed 16:57, before any run of S1.)* |
 | S2 | rounds at fixed capacities | the exact tests of the electricity model (one round against the law on a small cut, same numbers on card and CPU); acceptance; two far starts agree |
 | S3 | capacity chain, 91 nodes, 168 steps, two far starts. *After H112* | the rules of H112, per kind |
 | S4 | a whole year: first about 40 nodes hourly, then the finest grid that fits on one node of 4 cards. Data built on the cluster by a versioned script | memory, time per step, arrival |
@@ -38,7 +38,7 @@ The example network `data/raw/carbon_management.nc` is the first rung: 91 nodes,
 - *Memory, rough:* limits some 17 kB per node and hour (ten numbers for each of 218), factors 1.5 to 3 kB, stores 6 to 46 kB, by how many stores have to be solved together (16 to 128). Together **25 to 65 kB instead of 88 by proportion**: 100 to 300 nodes hourly on a card, 400 to 1 200 on a node with four. The group size of the stores decides, and nobody knows it yet. *To be measured in S1.*
 
 ## 43.3 What the sector model changes in the mathematics
-**(a) The law and the rounds: nothing.** Everything is a linear program whose limits are bounds on single variables. Theorem 30 holds for every polytope and every linear cost.
+**(a) The law and the rounds: nothing.** Everything is a linear program whose limits are bounds on single variables. Theorem 30 holds for every polytope and every linear cost. *Added 16:57:* the bound on the crowding ([44](44_proof.md) §44.5) covers conversion, losses and links with many ends, so it holds for sector networks too, as far as they have no voltage law, every balance has a way out at a price, and every store can charge; limits over the whole year are not in it. The law of capacities (Theorem 173) is covered with all of these.
 
 **(b) Coordinates: let the balances choose.** Today every node has one balance and the dump follows from it. With 24 balances per node there is no natural variable to eliminate in each. The step solve can avoid the choice:
 
@@ -61,7 +61,7 @@ The example network `data/raw/carbon_management.nc` is the first rung: 91 nodes,
 **(d) Capacities without a cost.** Counted in the example: 2 104 of 9 079 free capacities have capital cost 0 and no ceiling. For them the law cannot be normalised: nothing stops them. Two kinds, by name:
 - *Partners:* the return direction of a pipe (660), the discharger of a battery (180), pumps in and out of water tanks (900). PyPSA ties return pipes and dischargers to their partner by an extra equation that is not in the file. They are **one capacity with their partner**, not two.
 - *Passages:* process emissions, sequestration, gas and biomass for industry (360), the European stores of oil, methanol and CO₂ and the oil supply (4). They are no capacities at all: the flow has **no upper limit**, and that limit disappears.
-- Rule for the reader, without names: a free capacity with zero cost and no ceiling is an unlimited flow unless it is tied to another; every such case is listed. *To settle in S0:* whether the file's optimum shows the pumps of the tanks as tied or as unlimited.
+- Rule for the reader, without names: a free capacity with zero cost and no ceiling is an unlimited flow unless it is tied to another; every such case is listed. *Settled in S0:* battery dischargers are tied to the charger (to 3e-13), the pumps of the tanks are not, and the return directions of the hydrogen and CO₂ pipes are not either: in the file they carry flow where no pipe is built. For the study the return shares the pipe's capacity.
 
 ## 43.4 The law of places
 *1 January 2027, 13:20. Not refereed. Test: `scripts/check_law_of_places.jl` (4 s).*
