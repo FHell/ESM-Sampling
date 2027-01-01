@@ -84,3 +84,19 @@ So the full problem has **two stages:** commit $x$ now; prices show; add $y$ and
 *In today's model* hydrogen is a store and methane a plant with 120 EUR/MWh, electricity only. Their capacities hardly answer to each other's capital cost (+0.05 ± 0.02 and +0.13 ± 0.05 % per 1 %), so as *capacities* they are not rivals there; as *energy* in long calms they are, through the fuel price, which has not been varied. A real contest (heat, industry, transport) needs the sector model.
 
 **What to run first** (40 nodes, fixed weather): price points over (hydrogen capital, methane fuel with CO2, one factor common to wind, solar and batteries), some 30; from them $C^*$, the trade-off curves "expected cost against worst regret and against CVaR", the share of each technology along them, and the sampled systems with the least worst regret among all within 1 % of the least expected cost.
+
+## 41.7 Is the sector model the better place for this question?
+*1 January 2027, 10:34. The user: "Would the combined sector model be more suitable for this?" Yes for the question, not for testing the method. Counts from `carbon_management.nc` (`scripts/check_sector_count.jl`); the lean count is an estimate by hand.*
+
+**Why yes.** In the electricity model hydrogen is a store and methane a plant; they meet only in long calms. With all sectors they compete in four places: making hydrogen (electrolysis against methane reforming, with and without capture), heat (heat pumps against gas boilers and CHP), backup power, and synthetic fuels. Hydrogen then also has a demand of its own, mostly given from outside, so a wrong bet costs more than an idle store.
+
+**What carries over.** Props. 156–158 use only that capital costs are linear in $\kappa$ and the dispatch cost is convex. Both stay true. A price of capital still needs no new dispatch for the regret table; a price of fuel or CO₂ does.
+
+**What changes.**
+- *The CO₂ rule becomes an axis of its own.* Under a cap the CO₂ price is a result of the model, and the price of methane alone no longer describes its risk. Under a given CO₂ price it does. To be chosen by the user.
+- *The options are missing in that example file:* its turbines burn gas only (hydrogen has fuel cells), and no gas pipeline can be turned into a hydrogen pipeline. §41.6 says that exactly these gain from uncertainty. Without them the model would overstate the case for the safe technology. They must be added.
+- *Two stages* are needed in either model and can be worked out on electricity.
+
+**Size.** All sectors: 109 variables per node and hour (86 after the balances), about 100 nodes hourly on one card by proportion (38 §38.4). A lean choice, electricity, hydrogen, gas, one heat demand per node instead of five, no separate biomass, methanol, oil and CO₂ networks: some 25 to 35 per node. So 40 nodes fit on one card either way; the time per step is not measured.
+
+**Order.** (1) The price points of §41.6 on the 40-node electricity model: tests the method and the fuel-price axis. (2) After the full-grid test: a lean sector model at about 40 nodes, with the two options added. (3) The same price points there.
