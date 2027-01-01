@@ -155,7 +155,7 @@ $Q_t$ what the flows of step $t$ allow the levels to change, straight from the s
 
 - **Each form loses one end.** From $S$: the loose directions. From $Q$: the stiff ones, where the flows of a step allow almost nothing (small eigenvalues of $W_t$ scaled by its diagonal). Double has room for the second down to some 14 decades, single has not. *So the single precision recommended at 17:56 is withdrawn;* the toy behind it had no store that could be lifted as a whole, and used the other form.
 - *How cold can it get?* The smallest pivot of $W_t$ relative to its diagonal says it, step by step. A flow close to its limit has a weight $(1/\beta c)^2$, with $c$ its cost, an open pipe the square of its size: ten times colder costs two decades.
-- The two inversions in $X_t$ do no harm (expected otherwise, refuted by the toy); about $2n^3$ per step.
+- *$X_t$ by one sum, not by two inversions:* $W=LL^\top$, $X=L(I+L^\top DL)^{-1}L^\top$, some $3n^3$ per step. The toy saw no harm in the inversions; on the real cut they smear the round-off of the loosest levels into the others, and the error grew $10^{10}$ times per pass at 0.01 %, with the sum 10 times.
 
 *The real cut* (implementing session, about 18:10; 8 steps, capacities held, a Newton step from each centre, reference with residuals in 128 bits; error after passes 1 to 4):
 
@@ -189,10 +189,14 @@ $$A_t=Z_K^\top Z_K,\qquad Q=C_NH_N^{-1}C_N^\top-Z_C^\top Z_C,\qquad B=C\Phi-C_LG
 *Proof.* $Q=C_NH_N^{-1/2}(I+D^\top D)^{-1}H_N^{-1/2}C_N^\top$, and $(I+D^\top D)^{-1}\succeq(1+\|D\|^2)^{-1}$. Exchanging $i$ for $j$ multiplies the volume by $|S_{ij}|\sqrt{h_i/h_j}=|D_{ij}|$. $\square$
 - *Check* (`scripts/check_step_basis.py`, 1 s, weights over 12 decades, against elimination in 60 digits, four draws): errors $10^{-15}$; the bound is nearly sharp (0.507 for 0.517). On the real cut the largest entry of $D$ is 1.2, and the passes are as good as with the sparse factor.
 - *Flows for nothing between two stores* (138 of 1 263 flows without limits) make the variance of $e_1-e_2$ endless and the sum $e_1+e_2$ stiff beside it. Cure: $e_1+e_2$ as the coordinate in place of $e_2$; the endless variance then stands alone on the diagonal.
-- *Limits over the whole year* are levels that sum their flows and have a limit only at the last step. With $H=0$ use $I+H^{1/2}WH^{1/2}$ in place of $H^{-1}+W$. A sum that exists as a store already (CO₂ in the air) must not be added again: $W$ would be singular.
+- *Limits over the whole year:* on a last level or on capacities (CO₂ in the air, CO₂ storage, line volume) they go straight into the last matrix. On a sum of flows (biomass) they stay outside: one solve each and a small matrix, the sum formed from the flows themselves. As an extra level that runs along it is exact on paper, but its round-off times a stiff limit made the passes grow (implementing session).
 - *Return of the year:* the last level as one more constant state, $M=I$ there at the start; at the end $(I_zK-MK-m)^\top X^{-1}(\cdot)$ is added. Positive again.
 
-**What it costs, in double, everything kept.** Counted in the file: 6 974 free capacities and 2 200 balances at 90 regions; the last levels count as capacities. Speed from the implementing session's timing on a card, $2\cdot10^{13}$ operations a second (3.5 ms for one factorisation, one triangular solve and one product at 2 738). $D$ taken as sparse (its columns are the paths a flow closes; *to be counted*); dense it would add some 25 s at 90 regions. *Estimate:*
+*The whole solver on the 8-step cut, all capacities and yearly limits free* (implementing session, about 18:45; `sectors/src/year.jl`; size of the correction over the size of the step, passes 1 to 5; no outside reference): at 0.01 % $1,\ 2\cdot10^{-4},\ 3\cdot10^{-9},\ 6\cdot10^{-12}$; at 0.001 % $1,\ 10^{-2},\ 3\cdot10^{-6},\ 2\cdot10^{-8},\ 2\cdot10^{-10}$. Smallest pivot of the capacities' matrix $5\cdot10^{-10}$ and $4\cdot10^{-10}$: it does not fall with the temperature.
+
+**What the last matrix gives for nothing.** At a centre $\partial\kappa/\partial\xi=-C^{-1}$: the gradient of the centre's objective in $\kappa$, everything else at its best, is $K+\xi$ plus the limits' forces, and its derivative is $C$. So every drawn system brings the whole response $H$ of 43.4 (c) with it: who steps in for whom, and $\frac12\kappa_S^\top H_{SS}^{-1}\kappa_S$ for a refusal. No fluctuations and no rounds are needed for that. *Like every $H$ it belongs to a temperature.*
+
+**What it costs, in double, everything kept.** Counted in the file: 6 974 free capacities and 2 200 balances at 90 regions; the last levels count as capacities. Speed from the implementing session's timing on a card, $2\cdot10^{13}$ operations a second (3.5 ms for one factorisation, one triangular solve and one product at 2 738). $D$ is 2 % full (counted on the real cut; its columns are the paths a flow closes), its products are left out here. *Estimate:*
 
 | regions | memory for $X$ | one Newton step of a year, capacities fixed | capacities free | 64 draws of 100 steps on a node of four, free | fixed |
 |---|---|---|---|---|---|
