@@ -81,7 +81,7 @@ export XDG_CACHE_HOME="$tmp/xdg" MPLCONFIGDIR="$tmp/mpl" TMPDIR="$tmp/tmp"
 target="resources/$run/networks/composed_2050.nc"
 cd "$pe"
 smk() {
-    nice -n 10 "$venv/bin/snakemake" "$target" --cores "$cores" \
+    nice -n 10 "$venv/bin/snakemake" "${goal:-$target}" --cores "$cores" \
         --configfile config/config.year.yaml "config/config.$run.yaml" \
         --rerun-incomplete --rerun-triggers mtime \
         --storage-cached-http-cache "$tmp/cache" "$@"
@@ -101,6 +101,15 @@ fetch)
 build)
     left=$(open_downloads)
     [ -z "$left" ] || { echo "build_year.sh: downloads missing, run fetch first: $left" >&2; exit 2; }
+    smk --unlock --storage-cached-http-skip-remote-checks      # a job that was stopped leaves its lock; one build at a time
+    # the line ratings by line_rating.py: minutes in place of hours, and without the rule's gaps in the far north
+    base="resources/$run/networks/base.nc"; dlr="resources/$run/dlr.nc"
+    goal="$base" smk --storage-cached-http-skip-remote-checks --resources mem_mb=$(( ${SLURM_MEM_PER_NODE:-64000} - 4000 ))
+    if [ ! -s "$dlr" ] || [ "$base" -nt "$dlr" ]; then
+        "$venv/bin/python" "$here/line_rating.py" "$base" "data/cutout/archive/v1.0/europe-$year-sarah3-era5.nc" "$year" "$dlr.part"
+        mv "$dlr.part" "$dlr"
+    fi
+    goal="$dlr" smk --cleanup-metadata "$dlr" --storage-cached-http-skip-remote-checks || true      # not "incomplete" from a stopped run of the rule
     smk --storage-cached-http-skip-remote-checks --resources mem_mb=$(( ${SLURM_MEM_PER_NODE:-64000} - 4000 ))
     python -I - "$target" <<'PY'
 import sys, netCDF4

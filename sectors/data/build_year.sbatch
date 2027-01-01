@@ -9,7 +9,8 @@
 #SBATCH --job-name=esm-sectors
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
-#SBATCH --mem=64G
+#SBATCH --mem=100G
+#SBATCH --exclude=csp14c08
 #SBATCH --time=12:00:00
 #SBATCH --output=/p/tmp/hellmann/esm/logs/%x-%j.out
 bash "${ESM_CODE:-$SLURM_SUBMIT_DIR}/sectors/data/build_year.sh" "$1" "${2:-2013}" "${3:-build}"

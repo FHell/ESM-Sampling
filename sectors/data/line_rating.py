@@ -1,0 +1,54 @@
+"""dlr.nc of PyPSA-Eur's rule build_line_rating, by its own function, with the weather read once into memory.
+
+The rule leaves the cutout on disk: for the 8 238 overhead lines that is a graph of millions of small reads, hours on one
+core. Same formulas, same numbers, with one exception: north of about 65 degrees the satellite's sunshine is missing, and
+the rule leaves the ratings of 138 lines in NO, SE, FI empty (most for the whole year). Here the sunshine of the nearest
+cell to the south that has a value stands in (it only heats the line, a small term). Usage, from the root of the PyPSA-Eur clone, with its environment:
+    python .../sectors/data/line_rating.py BASE.nc CUTOUT.nc YEAR OUT.nc [check=N: also N lines the rule's way, compared]
+"""
+import sys, time
+import numpy as np, pandas as pd, pypsa
+
+sys.path.insert(0, ".")
+from scripts._helpers import load_cutout
+from scripts.build_line_rating import calculate_line_rating
+
+base, cut, year, out = sys.argv[1:5]
+check = int(next((a[6:] for a in sys.argv[5:] if a.startswith("check=")), 0))
+n = pypsa.Network(base)
+hours = pd.date_range(f"{year}-01-01", f"{int(year) + 1}-01-01", freq="h", inclusive="left")
+lazy = load_cutout(cut, time=hours)
+t = time.time()
+need = ["temperature", "wnd100m", "wnd_azimuth", "height", "influx_direct", "influx_diffuse", "influx_toa", "albedo", "solar_altitude", "solar_azimuth", "roughness"]
+held = load_cutout(cut, time=hours)
+held.data = held.data[[v for v in need if v in held.data]].load()
+print(f"read {held.data.nbytes / 1e9:.1f} GB in {time.time() - t:.0f} s", flush=True)
+sun = [v for v in ("influx_direct", "influx_diffuse", "influx_toa", "albedo") if v in held.data]
+full = held.data.copy()
+for v in sun:
+    a = held.data[v]
+    axis = a.get_axis_num("y")
+    x = np.moveaxis(a.values.copy(), axis, 0)
+    x = x if a.y[0] < a.y[-1] else x[::-1]      # from south to north
+    for i in range(1, len(x)):
+        x[i] = np.where(np.isnan(x[i]), x[i - 1], x[i])
+    x = x if a.y[0] < a.y[-1] else x[::-1]
+    full[v] = (a.dims, np.moveaxis(x, 0, axis))
+    gap = np.isnan(a.values).any(axis=tuple(k for k in range(a.ndim) if k != axis))
+    print(f"{v}: missing somewhere at latitudes {a.y.values[gap].min() if gap.any() else '-'} to {a.y.values[gap].max() if gap.any() else '-'}", flush=True)
+if check:
+    m = n.copy()
+    m.remove("Line", m.lines.index[~m.lines.underground.astype(bool)][check:])
+    a, b = (calculate_line_rating(m, c, False, {}) for c in (lazy, held))
+    print(f"{check} lines: largest relative difference {float(np.max(np.abs(a.values / b.values - 1))):.1e}", flush=True)
+t = time.time()
+ways = dict(scheduler="threads", num_workers=4)
+plain = calculate_line_rating(n, held, False, ways)
+held.data = full
+rating = calculate_line_rating(n, held, False, ways)
+empty = np.isnan(plain.values)
+assert np.array_equal(plain.values[~empty], rating.values[~empty]), "values the rule has were changed"
+assert not np.isnan(rating.values).any(), "ratings still missing"
+print(f"{int(empty.any(axis=1).sum())} lines had gaps, {empty.mean():.2%} of all values, filled; their mean rating {rating.values[empty].mean():.0f} MW", flush=True)
+rating.to_netcdf(out)
+print(f"all lines in {time.time() - t:.0f} s", flush=True)

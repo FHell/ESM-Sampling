@@ -1,7 +1,7 @@
 # One whole weather year with all sectors: building the network
 
 `carbon_management.nc`, the test object of `sectors/`, holds 168 of the 2 920 steps of its year. This folder builds a
-network for a whole year with PyPSA-Eur, as it is before any solve. Nothing has been built or downloaded yet.
+network for a whole year with PyPSA-Eur, as it is before any solve. The downloads for 2013 are there (2027-01-01).
 
 - `build_year.sh <regions> [year] [check|fetch|build]`: the script; `build_year.sbatch` runs it as a job.
 - `config.year.yaml`: what differs from PyPSA-Eur's defaults. PyPSA-Eur is pinned by `configs/pypsa-eur/REVISION`
@@ -21,8 +21,12 @@ sbatch sectors/data/build_year.sbatch 150               # after the 90 build has
 - The downloads are for both sizes; `fetch` is needed once per year. Run one build at a time.
 - Resources, logs and snakemake's state are in `/p/tmp/$USER/esm/sectors`. The result is
   `$ESM_PROJ/data/raw/sectors/sec<regions>y<year>_3h.nc`, recorded in `data/processed/PROVENANCE.toml`.
+- The ratings of the overhead lines by weather come from `line_rating.py`, not from PyPSA-Eur's rule: same function and
+  formulas, the weather read once (some minutes; the rule had not ended after 2 h 20 min). One difference: the satellite's
+  sunshine is missing north of about 65 degrees, where the rule leaves 138 lines in NO, SE, FI without a rating; here the
+  nearest cell to the south with a value stands in. All other values are the same.
 - Checked: `bash -n`; dry runs of 90 and 150 regions for 2013 and of 90 for 2010 (93 jobs, on a test clone, since
-  removed); the download-only target list. Not checked: `fetch`, `build`, the two sbatch calls.
+  removed); the download-only target list. `fetch` as a job. Not checked to the end: `build`.
 
 ## Downloads
 
