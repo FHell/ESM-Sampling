@@ -1,0 +1,26 @@
+# H121, era5moved with 5 GW more gas (shared out in proportion, a node at its bound stops there), one price, ten years. Income over the capital cost of gas as enlarged
+year       onwind    solar  offwind      gas  battery       H2  gas min   max  n
+net2013     0.959    0.919    0.794    0.081    0.779    0.419   0.074   0.086 8
+1941        0.993    0.834    0.808    2.281    1.218    0.739   2.155   2.553 8
+1963        1.057    1.013    0.946    1.650    1.208    0.635   0.315   2.325 8
+1966        0.975    0.744    0.800    0.293    0.820    0.414   0.091   1.602 8
+1968        1.080    0.860    0.877    1.275    0.951    0.500   0.241   3.043 8
+1969        0.999    0.793    0.845    0.144    0.904    0.405   0.116   0.208 8
+1985        1.297    1.051    1.125    4.104    1.169    0.887   0.500   5.042 8
+1987        1.221    1.048    0.952    4.291    1.298    1.005   4.069   4.536 8
+1996        1.070    0.853    0.878    0.179    1.094    0.420   0.113   0.278 8
+1997        1.005    0.848    0.849    1.724    1.140    0.576   0.156   6.204 8
+1998        0.828    0.587    0.677    0.121    0.789    0.411   0.098   0.156 8
+mean over 10 years: onwind 1.052 solar 0.863 offwind 0.876 gas 1.606 battery 1.059 H2 0.599
+error of it from the years: 0.041 0.046 0.037 0.496 0.057 0.068
+gas: median 1.463, years above 1: 6, share of the sum from the largest 5: 0.87, 10: 1.0
+1941 largest hour 4.5 to 11.0 % of load, 7 states above 5 %, lacking 0.216 to 0.396 TWh
+1963 largest hour 0.0 to 3.5 % of load, 0 states above 5 %, lacking 0.031 to 0.137 TWh
+1966 largest hour 0.0 to 3.4 % of load, 0 states above 5 %, lacking 0.031 to 0.063 TWh
+1968 largest hour 0.0 to 2.2 % of load, 0 states above 5 %, lacking 0.031 to 0.116 TWh
+1985 largest hour 0.0 to 5.0 % of load, 1 states above 5 %, lacking 0.031 to 0.293 TWh
+1987 largest hour 5.2 to 11.8 % of load, 8 states above 5 %, lacking 0.314 to 0.665 TWh
+1996 largest hour 0.0 to 0.2 % of load, 0 states above 5 %, lacking 0.031 to 0.045 TWh
+1997 largest hour 0.0 to 1.6 % of load, 0 states above 5 %, lacking 0.031 to 0.060 TWh
+10 years; above 0.1 %: 1941,1963,1966,1968,1985,1987,1996,1997
+above 5 %: 1941,1985,1987
