@@ -180,15 +180,27 @@ $$p=km+q,\quad m^+=p+X^+(f-Hp),\quad b^+=b+F^\top f+(F-P)^\top(H^{-1}+W)^{-1}(p-
 - *The right side matters as much.* With $b$ as above the error stays at the reference in almost all passes. With the plain sum of $h_2e$ it diverges in the hardest cases, also if that sum is rewritten through the prices. It needs $F-P$ of every step: made together with the factorisation, or kept in main memory (220 GB at 90 regions).
 - *Residuals* of the passes are formed from the flows and balances themselves. An inexact $Q_t$ then costs passes, not correctness.
 
-**What it costs, in double, everything kept.** Counted in the file: 6 974 free capacities and 2 200 balances at 90 regions. Speed from the implementing session's timing on a card, $2\cdot10^{13}$ operations a second (3.5 ms for one factorisation, one triangular solve and one product at 2 738). *Estimate:*
+**(f) One step by adding only** (1 January, 18:27; design of the implementing session, formulas and bound checked here; not refereed). One right side per level and per capacity through the step's sparse factor would dominate everything. The step can be solved densely on the card if the loosest flows carry the balances.
+- Flow $v=u+\Phi K$, $\Phi$ the mean of its two limits weighted by their curvatures, $h$ their sum: $u$ has cost $\frac12\sum hu^2$, no coupling to $K$ except $Au=-A\Phi K$, and $K$ keeps $\frac{h_1h_2}h(hi-lo)^2\ge0$.
+- $L$ a basis of the balances among the flows with the largest $1/h$, $N$ the rest; $S=A_L^{-1}A_N$, $D=H_L^{1/2}SH_N^{-1/2}$, $T=I+DD^\top$, $G=A_L^{-1}A\Phi$, $C_N\to C_N-C_LS$, $[Z_K,Z_C]=T^{-1/2}[H_L^{1/2}G,\ DH_N^{-1/2}C_N^\top]$. Then
+$$A_t=Z_K^\top Z_K,\qquad Q=C_NH_N^{-1}C_N^\top-Z_C^\top Z_C,\qquad B=C\Phi-C_LG-Z_C^\top Z_K .$$
+
+**Lemma 178.** *$Q\succeq\bigl(1+\|D\|^2\bigr)^{-1}C_NH_N^{-1}C_N^\top$. The one difference in $Q$ loses at most the factor $1+\|D\|^2$ in any direction, at any temperature. If no exchange of a flow in $L$ for one in $N$ enlarges the volume of $A_LH_L^{-1/2}$, all $|D_{ij}|\le1$.*
+*Proof.* $Q=C_NH_N^{-1/2}(I+D^\top D)^{-1}H_N^{-1/2}C_N^\top$, and $(I+D^\top D)^{-1}\succeq(1+\|D\|^2)^{-1}$. Exchanging $i$ for $j$ multiplies the volume by $|S_{ij}|\sqrt{h_i/h_j}=|D_{ij}|$. $\square$
+- *Check* (`scripts/check_step_basis.py`, 1 s, weights over 12 decades, against elimination in 60 digits, four draws): errors $10^{-15}$; the bound is nearly sharp (0.507 for 0.517). On the real cut the largest entry of $D$ is 1.2, and the passes are as good as with the sparse factor.
+- *Flows for nothing between two stores* (138 of 1 263 flows without limits) make the variance of $e_1-e_2$ endless and the sum $e_1+e_2$ stiff beside it. Cure: $e_1+e_2$ as the coordinate in place of $e_2$; the endless variance then stands alone on the diagonal.
+- *Limits over the whole year* are levels that sum their flows and have a limit only at the last step. With $H=0$ use $I+H^{1/2}WH^{1/2}$ in place of $H^{-1}+W$. A sum that exists as a store already (CO₂ in the air) must not be added again: $W$ would be singular.
+- *Return of the year:* the last level as one more constant state, $M=I$ there at the start; at the end $(I_zK-MK-m)^\top X^{-1}(\cdot)$ is added. Positive again.
+
+**What it costs, in double, everything kept.** Counted in the file: 6 974 free capacities and 2 200 balances at 90 regions; the last levels count as capacities. Speed from the implementing session's timing on a card, $2\cdot10^{13}$ operations a second (3.5 ms for one factorisation, one triangular solve and one product at 2 738). $D$ taken as sparse (its columns are the paths a flow closes; *to be counted*); dense it would add some 25 s at 90 regions. *Estimate:*
 
 | regions | memory for $X$ | one Newton step of a year, capacities fixed | capacities free | 64 draws of 100 steps on a node of four, free | fixed |
 |---|---|---|---|---|---|
-| 90 | 22 GB | 3 s | 40 s | 17 h | 1.3 h |
-| 150 | 60 GB | 13 s | 3 min | 3 days | 6 h |
-| 200 | 110 GB | 31 s | 7 min | 8 days | 14 h |
-| 250 | 170 GB | 1 min | 14 min | 15 days | 27 h |
-| 340 | 310 GB | 2.5 min | 35 min | 39 days | 3 days |
+| 90 | 22 GB | 4 s | 1 min | 1 day | 2 h |
+| 150 | 60 GB | 18 s | 4 min | 4.5 days | 8 h |
+| 200 | 110 GB | 42 s | 10 min | 11 days | 19 h |
+| 250 | 170 GB | 1.4 min | 19 min | 3 weeks | 1.5 days |
+| 340 | 310 GB | 3.5 min | 48 min | 7.5 weeks | 4 days |
 
-**Time decides, not memory, and the capacities make up nine tenths of it.** As it stands some 150 to 200 regions. *The next saving is known:* keep the factor of $C$ for several Newton steps and correct with it by iteration, one pass each, which goes with $N^2$; then the column "fixed" is the yardstick and 250 to 350 regions come within reach. How many iterations that takes is open. This is $N^2T$ in memory and $N^3T$ in work, outside the rule for the moves. It serves here because the study needs some thousand factorisations, not a chain of capacity steps; for `clusters: all` it is not the answer.
+**Time decides, not memory, and the capacities make up more than nine tenths of it.** As it stands some 150 regions in a week on one node, 200 on two. *The next saving is known:* keep the factor of $C$ for several Newton steps and correct with it by iteration, one pass each, which goes with $N^2$; then the column "fixed" is the yardstick and 250 to 350 regions come within reach. How many iterations that takes is open. This is $N^2T$ in memory and $N^3T$ in work, outside the rule for the moves. It serves here because the study needs some thousand factorisations, not a chain of capacity steps; for `clusters: all` it is not the answer.
 - *Finer maps:* regions and kinds added (a) leave 10 to 30 soft directions of 10 390 on the real 8-step matrix (eigenvalues of the implementing session). A coarse space for those, on top of (a), would be the next thing to try. Not needed now.
