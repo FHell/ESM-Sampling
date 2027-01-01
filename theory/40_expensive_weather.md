@@ -105,7 +105,7 @@ An exponential tail above the ten worst years instead of counting: 50 GW for onc
 | once in 40 | 30 | 27 | 20 | 9 | 5 | 2 |
 | once in 80 | 36 | 34 | 26 | 13 | 8 | 5 |
 
-In today's dispatch nothing rewards spreading a shortage over the day. With two prices batteries and reservoirs would do so, so **the true need probably lies between the column for a day and that for an hour: some 6 to 50 GW, a price between some 8 000 and several 100 000 EUR/MWh.** Only a dispatch with the two prices (or $d^*$ itself) can tell. This is the next calculation (NEXT_EXPERIMENTS X83).
+In today's dispatch nothing rewards spreading a shortage over the day. With two prices batteries and reservoirs would do so, so **the true need probably lies between the column for a day and that for an hour: some 6 to 50 GW, a price between some 8 000 and several 100 000 EUR/MWh.** Only a dispatch with the two prices (or $d^*$ itself) can tell (NEXT_EXPERIMENTS X83). ***Superseded at 09:37 by the first such dispatch, §40.8:*** *spreading goes further than a day, the depth is nearly free to repair, and what has to be fixed is how long 5 % may last.*
 
 *Limits:* more storage instead of gas, or a grid that cannot bring $G$ where it is short, change the numbers; perfect foresight over the year fills the stores before every event (§40.7), so the risk is understated; no outages of plants; 86 years cannot give once in 100 by themselves, and none of the failing years is later than 1998, so climate matters as much as the price.
 
@@ -117,7 +117,7 @@ In today's dispatch nothing rewards spreading a shortage over the day. With two 
 
 Read against the table: Europe's 1 to 3 hours correspond to some 10 to 20 GW more than today's price builds, 0.45 to 0.9 bn a year (counted for the region as one; a country's count differs). Measured values of lost load, 8 000 to 69 000, give a failing year about once in 9 to 25. **Once in 100 years at 5 % of an hour is stricter than either**: a precaution against rare deep events, not an average value of energy.
 
-**To be decided by the user:** limit per node, country or whole region (proposed: node, as the two prices do it; otherwise small places carry the shortage: today a single node is more than half dark in 21 % of the years); an hour or longer (proposed: $d^*$, which lets the system spread it, and report the hours); kept by every sampled system or on average over them (proposed: average first, spread reported); the climate (proposed: old winters shifted by the warming since).
+**To be decided by the user:** limit per node, country or whole region (proposed: node, as the two prices do it; otherwise small places carry the shortage: at one price a single node lacks more than half its load in 21 % of the years; *09:37: partly not real, since the variable has no upper limit and a node may "lack" more than its load to cover its neighbours, up to 2.1 times in 1985; sums over the region are not touched*); an hour or longer (proposed: $d^*$, which lets the system spread it, and report the hours); kept by every sampled system or on average over them (proposed: average first, spread reported); the climate (proposed: old winters shifted by the warming since).
 
 ## 40.7 What the weather of once in 100 years looks like, and how it depends on the level
 *The user, the same day: "We can then ask what the typical 'once every hundred year' weather looks like. And we can compare system cost (and marginal weather) at different security of supply levels."*
@@ -146,3 +146,34 @@ All three come from the same weighted draws (§40.3) with $g_\lambda$ as score. 
 - **The weeks before are ordinary in six of seven.** The stores are fuller than usual when the spell begins (batteries the fullest or second fullest of all years in all seven, hydrogen among the six fullest in six) and empty at its end: with perfect foresight the system prepares. So today a deep hour is an event of days, not one across scales.
 - 1968 is the exception: a calm autumn (4 weeks before sixth of 86, 13 weeks third), stores not full, a mild spell on top.
 - It may change with the level and with the criterion: with a limit per day, with storage in place of gas, or with limited foresight, the weeks before count more. To be seen, not assumed.
+
+## 40.8 With two prices the depth is repaired and the duration is left
+*1 January 2027, 09:37. First dispatches with two prices (implementing session, X83: 1985 and the network's 2013, 8 systems, first 5 % of each node's load at 3 000, beyond at 30 000); own readings with `scripts/check_spread_shortage.jl`. Not refereed.*
+
+**1985, the year that pays most, does not fail.** One price against two:
+
+| | one price | two prices |
+|---|---|---|
+| highest hour, share of the region's load | 11 to 17 % | **5.0 %** |
+| hours above 5 % | 26 to 46 | **0**, nor at any node |
+| energy not served, TWh | 0.94 to 1.48 | 0.95 to 1.50 |
+| first to last shortage (systems 1 and 5) | 104 h | 104, 105 h |
+| cost, less the centre's floor for the new variable ($NT/\beta=0.092$ bn) | | 0.01 to 0.07 bn more |
+
+The same energy is missing, in the same spell, at an even depth. Stores can move a shortage by days, not by hours only, so §40.6's two columns (an hour, a day) did not enclose the truth: **as a limit on depth alone, 5 % asks for almost no backup.** But four days with 5 % cut off is hardly what the requirement means.
+
+**So the requirement needs depth *and* duration, which together are energy.** Measure a spell by the **hours at 5 %** that its missing energy makes, $E/(0.05\,\bar\ell)$: no choice of the dispatch changes it much, unlike the highest hour. With one price (86 years, 8 systems), $G$ GW more backup:
+
+| $G$ | once in 10 years | 20 | 40 | 80 | years with more than 24 such hours | price that pays for it (§40.6) | cost, bn a year |
+|---|---|---|---|---|---|---|---|
+| 0 | 28 h | 65 h | 79 h | 93 h | 11 % | 3 000 | 0 |
+| 10 | 5 | 22 | 36 | 46 | 4.7 % | 14 000 | 0.45 |
+| 20 | 0 | 6 | 13 | **22** | 1.0 % | 37 000 | 0.9 |
+| 30 | 0 | 1 | 4 | 9 | 0 | 100 000 | 1.3 |
+| 40 | 0 | 0 | 0 | 2 | 0 | 320 000 | 1.8 |
+
+Longest today: 1987 103 h, 1985 85, 1941 77, 1997 74, 1969 61. *An example of a complete requirement: "at most once in 100 years more than a day of 5 % cuts" asks for some 20 GW and a price near 40 000 EUR/MWh* (within the measured values of lost load, 8 000 to 69 000). "Not more than about eight hours, once in 40 years", the Northwest's duration, for some 25 GW.
+
+**What each price then does.** $V_1$ decides how much energy is missing, hence backup, duration and frequency, by $H=K/(V-c)$ and Lemma 152; the step at 5 % and $V_2$ only give the shortage an even shape and share it fairly between nodes. **The requirement is to be turned into $V_1$, not $V_2$,** against what §40.6 proposed; $V_2$ needs only be large enough. The second step binds only when the *power* is missing and not the energy, as perhaps in 1941: 77 hours at 5 % within 52 hours, pumped storage two thirds as full at the end as at the start.
+
+*Limits:* as §40.6; the table treats $G$ as a cut of every hour's shortage, while backup that runs before and after would fill stores, so $G$ is rather too large; the incomes hardly change (gas at most 4 % lower in one cell).

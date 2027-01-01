@@ -2744,3 +2744,11 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 19. (b) Once in 100 years needs **10 to 25 GW** more, not 40 to 50; the price that pays for it lies between 15 000 and 60 000 EUR/MWh.
 20. (a) Single nodes profit most: years with a node more than half dark fall from 21 % to **below 3 %**.
 21. (d) The failing spells get longer: median from first to last shortage beyond 5 % at the level of 1/100 stays below a week, but the 4 weeks before are unusual (beyond one sd) in **more** of them than the two of seven today. (*09:30, before any data: today it is one of seven, 1968; the prediction is read as more than one in seven.*)
+
+**First dispatches with two prices, 09:37** (implementing session; `docs/gpu_sampler.md`, "Load not served in two price steps"; runs/X83/test, runs/X83/one). $V_2=V_1$ gives the costs of one price plus $NT/\beta$ = 0.092 bn in all 16 cells, as it must. 1985: no second step in any of the 8 systems; the same energy, evenly at 5.0 %. Reading and consequences: theory/40 §40.8. So 18 and 19 will probably fail on the side of caution (fewer failing years, less backup *for the depth*); they stay as written and are judged on the moved years. The question of (b) becomes: which $V_1$ for which duration.
+- *Order, to save time:* first the unmoved 1941, 1987 and 1963; of the moved and the drawn years first those with more than 5 % in the *region*, then three pairs where only single nodes pass it. If these three do not use the second step, the other pairs of that kind are left out.
+
+| | prediction, before these years were run with two prices | how sure |
+|---|---|---|
+| 27 | 1941 uses the second step in at least 4 of the 8 systems (power is missing, not energy); 1987 and 1963 in at most 2 | 65 % |
+| 28 | no pair in which only single nodes pass 5 % uses it | 75 % |
