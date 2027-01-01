@@ -491,3 +491,25 @@ Strength is counted in spreads of the score in winter; 3 is taken, half and half
 | second, two seeds | 227 to 230, 236 to 237 | 216 to 219, 225 to 226 | 185 to 187, 199 | 174 to 178, 191 to 194 | 153 to 155, 167 to 171 |
 
 Single hours beyond the real 22 years no longer occur before the irregularity is added; longer stretches beyond them do. The exact weights are untouched, since the mapping is the same for plain and event years.
+
+## 38.15 Finding new expensive weather, across scales
+*1 January 2027, 08:41. The user: "The point of the weather distribution is that its support is a bit wider than the historical record and we can explore expensive weather close to real weather. Do we have a setup that can discover novel compound weather that is challenging? Including situations that occur across scales e.g. combine seasonal patterns with intense weeks?" On paper, with two small checks; not built.*
+
+**What the model of §38.14 does and does not do.**
+- *Within a week, yes, in part:* new combinations of regional wind, sun and demand, and calm spells of days beyond the record. Single hours stay within the record by construction, and the finest part of every week is that of a real week.
+- *It looks where shortages are known:* the events are tilted along six recorded price patterns. A new kind of shortage appears only by chance.
+- *Across scales, no.* An event is one week. And the slow part of the weather is **narrower than the record, not wider:** spread over the years of the mean of demand less wind and sun over 1, 4, 13, 52 weeks, model over real 0.93, 0.84, 0.82, 0.73 (30 synthetic against 22 real years, each ratio good to some 15 %).
+- *Water is missing:* the inflow to reservoirs is constant in the network model, so a dry year does not exist.
+
+**Lemma 150** (a year's prices bound every other year). *At fixed capacities let $v(b)=-\log Z(b)$, $b$ the net load of all nodes and hours. $v$ is convex, its slope is $\beta p(b)$ with $p$ the mean prices, so $v(b')\ge v(b)+\beta\,p(b)\cdot(b'-b)$ for every pair of whole years. The same holds for the centre, with its own value and prices.* *Proof.* $Z(b)$ is the integral of a log-concave function of $(x,b)$ over $x$ (Prékopa); the slope of the limits' positions is their mean price. The centre's value is the minimum over $x$ of a function convex in $(x,b)$. $\square$ The prices of a whole year hold what every store does in it: a calm October is dear in them if a January empties the store. **So the whole-year price pattern is the measure across scales,** and it comes from the energy model alone.
+
+*Check* (`scripts/check_weather_cuts.jl`, 43 synthetic years, one set of capacities): no bound is violated. They are far from tight (at least 8 bn EUR below, where the years differ by 2.9 bn), since the hours of two years do not fit together; but the best bound from the other years **ranks the years like their true value, 0.90; with the dearest week of each pattern alone 0.62.** Most of what the single week misses lies in the other 51.
+
+**What to build.**
+1. *Events over a whole year.* $s_j=b_j+\sum_wa_{jw}\cdot z_w$ with the slopes of all 52 weeks is still linear in the independent $e$, so Lemma 149 holds as it stands: closed form, exact draw, exact weights at most $1/\alpha_0$.
+2. *A slow part of the weather:* a few numbers per season and year, drawn first, shared by all nodes, fitted to the real anomalies over 4 to 52 weeks; also Gaussian, so also in closed form. Needed before any statement on seasons. Its width is known from few years only, so it should be tried at the real width and somewhat above it. ERA5's 86 years help here.
+3. *The search.* Draw years along the known patterns, dispatch them, take the prices of those that came out dearer than their bounds suggest (less the usual gap) as new patterns, draw again, until no new pattern appears. Because every dear place is a maximum of a convex function under a Gaussian's penalty, there are many of them, and each start finds its own: $z=\mu+\lambda\Sigma\,\nabla v(z)$ at its end. Weights stay exact in every round, so nothing found distorts the law.
+4. *How far from real weather:* for every find its likelihood under the model beside that of the real years, the nearest real spell at each scale (week, month, season), and what the energy model pays for it.
+5. *Inflow as weather,* before statements on dry years.
+
+The search needs dispatches at fixed capacities only, some minutes a year on a card at 40 nodes, so it is not bound to H112.

@@ -339,6 +339,7 @@ concrete next steps. Update it at the end of every work session.
   1 January 2027, 05:45: the replay of step 1304 with two-number answers finishes every round; H112's big start goes on from 1284. One side condition (capacities at 1303 equal to round-off) relaxed after the result, with its reason (theory/NEXT_EXPERIMENTS X65).
   1 January 2027, 06:39: prediction 15 wrong: synthetic years of the first weather model pay gas 1.11 ± 0.26 of its cost, real years with drawn irregularity 0.55 ± 0.22; marks for the second version fixed before its numbers (theory/NEXT_EXPERIMENTS X82).
   1 January 2027, 08:22: second weather model against the real years: gas 0.57 ± 0.29 against 0.55 ± 0.22, all other kinds within 2 %, batteries 6 % too high (prediction 15' right, 15'' wrong; theory/NEXT_EXPERIMENTS X82). Years without a centre were the dearest ones; they are repeated, not left out.
+  1 January 2027, 08:41: how to find new expensive weather across scales (theory/38 §38.15, Lemma 150): whole-year price patterns rank synthetic years 0.90 like their true cost, single weeks 0.62; the weather model is too narrow over months and seasons (0.73 to 0.84 of the real spread) and has no dry years.
 - To do: joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder
