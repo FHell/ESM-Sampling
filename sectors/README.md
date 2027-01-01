@@ -66,6 +66,12 @@ The step's own solve (flows and prices of a step, one right side per level) woul
 
 The whole Newton step (flows, levels, capacities, limits over the whole time) goes step by step through time, in double, with sums of positive matrices only (theory/43 §43.5); `centre.jl ... year=1` uses it on the processor, `card=1` puts the dense parts on a GPU, the sparse parts of a step stay on the processor's threads. Checks: `scripts/year_small.jl` (small random systems against a dense solve: 1e-14 to 1e-5 in the first pass, at most 1e-11 after one more), `scripts/year_test.jl` (the real system, relative corrections of passes 1 to 4 at 0.01 %: 1, 4e-5, 7e-10, 7e-12; at 0.001 %: 1, 5e-3, 2e-6, 2e-8).
 
+Three options of `centre.jl` for long times, where a matrix is dear and a pass cheap (24 steps of the network of the study, straight to 0.011 %; cost 5.47078144e9 and gap ratio 0.9008 in all of them):
+
+- `fixes=N`: a weighted mean of the first and the corrected direction (Colombo and Gondzio 2008), then up to N more solves that pull back products of distance and price (Gondzio 1996). N = 0, 1, 3: 110, 81, 67 factorisations.
+- `rough=1`: the first solve of a step and these extra ones in one pass; what is left goes into the equations and the next step takes it out. N = 0, 1, 3, 5: 109, 79, 65, 59.
+- `near=1`: the small curvature that keeps loose flows and levels finite stays in the step, a pull towards the present point with no slope there (a proximal step), so that the centre does not move. Without it the passes have to take it out, and its effect adds up over the time: at 730 steps the corrections of the first full solve fall 9e-5, 7e-6, 6e-7, at 2 920 steps the passes gain nothing in the end (32 in the first step). With it 3e-9 after one pass, with the same step lengths. N = 0, 3: 109, 65 factorisations.
+
 Centres from nothing on one H100 (`scripts/year.sbatch`), against the plain sparse solver:
 
 | steps | Newton steps per temperature | time | cost against the plain solver | capacities, largest difference | gap over n/beta |

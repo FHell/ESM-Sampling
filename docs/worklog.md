@@ -16,6 +16,10 @@ concrete next steps. Update it at the end of every work session.
 - Lessons: cuSOLVER's `potrs` failed twice (code 6) in the solves of all steps side by side, once with a full card, once with 10 GB free: not explained; with `home=1` these solves are not on the card. Read why a job failed before sending it again.
 - To do: 90 regions and 2013 through `build_year.sbatch 90`, then 150; the year's factor on main memory or sparse; S2 after a word with the theory session.
 
+## 2027-01-02 (login01)
+- S1, the whole year: a factorisation takes 225 to 250 s and 32 passes were needed in the first step; cause: the small curvature of loose flows, taken out by the passes, adds up over the time. Kept in the step instead (`near=1`, proposed by the theory session); more solves a step (`fixes=`) and single passes for them (`rough=1`) save 40 % of the matrices at 24 steps (sectors/README.md).
+- Lesson: the number of Newton steps grows with the length (8, 24, 168 steps of the new network: 97 over four temperatures, 110 and over 160 to one): take a year's time limit from a measured count.
+
 ## 2026-12-30 (login01): moving capacities at hourly steps
 - X52 judged: the full grid at hourly steps with fixed capacities mixes, 17.5 rounds (gpu_sampler.md; point 4 met only in its changed form).
 - H108 (X62 a), 40 nodes hourly with moving capacities: the starts agree, 27 and 31 steps; every point met but the heat along the sums of gas and battery, which the run cannot resolve.
