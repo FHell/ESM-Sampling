@@ -651,6 +651,16 @@ Up to step FROM every number is that without the option. It is an option of the 
 
 *Tests.* `test/two.jl` (40 nodes hourly, `campaigns/H112/two_test.sbatch`): with one balance at 1e-9 and 1e-10 and its coordinates shifted by 1e5, 0 of 10 solves finish with one number and 10 of 10 with two; there and back with the same answer restores every distance to 4e-8. Full grid (`campaigns/H112/two1304.sbatch`): all 100 rounds of step 1304 finish. In ordinary rounds the answers differ within the tolerance, as between two cards. A year on two cards with `two=1` (40 nodes hourly, ten steps, `test/split_chain.sbatch` with `TWO=1`, job 4236569): every round decided as on one card, the forces apart by at most 1e-4 widths after ten steps (root mean square 1e-5), and a run that is stopped and taken up again gives the same bits.
 
+## Load not served in two price steps (2027-01-01, for fixed capacities only)
+
+*What.* `barrier/scripts/two_prices.jl IN OUT part=0.05 v2=30000` turns a problem file into one in which every node and hour may lack up to `part` of that hour's load at the file's price (3 000 EUR/MWh) and more only at v2. Form: a unit `cut` per node whose availability follows the load (field `uavail`, steps x units), the unbounded variable pays v2. Without that field nothing changes. Asked for by the theory session (theory/40 §40.6, NEXT_EXPERIMENTS X83); no chain has run with it.
+
+*Use.* `prepare_first.jl` and `prepare_steps.jl` as always, `screen_states.jl` with `problem=` such a file: the price files then hold `cut` (first step, MW) beside `shed` (second). `more=gas:10000` adds so many MW of a kind to every state, in proportion. `again=1` tries a state without a centre by other ways, `way=short` takes the full steps of the chains first: 326 steps in place of 2 162 for net2013 at 8 states, half the time.
+
+*Tests* (`barrier/gpu/test/two_prices.sbatch`, 1985 of ERA5 and net2013, 40 nodes hourly, 8 states; jobs 4237413, 4237461). With v2 = v1 the cost is above that of one price by 0.091 to 0.092 bn EUR in every cell: the floor of the centre for one more variable per node and hour, N T / beta = 0.0919 bn; it has to be taken off when costs of the two forms are compared. Incomes differ by less than 0.6 % in 11 of 16 cells, gas by at most 4.1 % (net2013, state 5), all others by at most 1.6 %. With v2 = 30 000, 1985: no node above 5 % in any hour, where one price has 1 086 to 1 704 node-hours and 26 to 46 hours with the whole region above 5 %; the energy not served stays (0.95 to 1.50 TWh), the cost rises by 0.01 to 0.07 bn without the floor. No step or iteration more than with one price.
+
+*Seen on the way:* with one price a node can lack more than its own load (up to 2.1 times): the variable has no upper limit, so a node covers its neighbours' shortage. Totals of the region are not touched by this, shares of single nodes are.
+
 ## Setting of new chains: k, alpha, no `thin` (2026-12-29)
 Both changes leave the law as it is. Rules and predictions before the data in theory/NEXT_EXPERIMENTS.md (X50, X51); two starts, 2 500 rounds each time.
 
