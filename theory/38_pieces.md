@@ -482,3 +482,12 @@ Strength is counted in spreads of the score in winter; 3 is taken, half and half
 
 **With the prices of the shortages** (1 January, 00:14): six patterns, week 50 of 2022, weeks 2 and 1 of 2003, 1 and 2 of 2010, 4 of 2013. The checks as above, with these and two more: the dearest of 22 years 3 to 11 % too dear for the three shortages; the error of a rare payment from 30 years 71 to 74 % plain, 29 to 37 % with half of them events (now spread over all patterns). 60 years are drawn; their dispatch at fixed capacities against the real years is the next step (X82 g1, predictions 15 and 16).
 
+**Second version, 1 January, 03:08** (after the first 11 plain years of the first version had gone through the dispatch: six of them paid gas 2.5 to 5 times its cost, of the 22 real years with one irregularity three). *The fault* was not in the lulls but in their sharpest hours. The hourly prices show shortages of 60 hours with demand up to 285 GW, pumped storage half full at their end, a part of them at single nodes: power was missing, not energy. The scores above, sums over a week, could not see it. *The remedy:* demand, per node and for the region, and last the region's demand less wind and sun, hour by hour, are mapped to the distribution of the real hours of the season, as the wind was. Yearly highest values, mean over the years and 90 % quantile, GW (`check_weather_peaks.jl`):
+
+| demand less wind and sun | 1 h | 6 h | 24 h | 60 h | 168 h |
+|---|---|---|---|---|---|
+| real, 22 years, irregularity drawn | 230, 238 | 216, 225 | 186, 195 | 180, 191 | 160, 168 |
+| first version | 239, 252 | 224, 235 | 191, 203 | 180, 197 | 156, 170 |
+| second, two seeds | 227 to 230, 236 to 237 | 216 to 219, 225 to 226 | 185 to 187, 199 | 174 to 178, 191 to 194 | 153 to 155, 167 to 171 |
+
+Single hours beyond the real 22 years no longer occur before the irregularity is added; longer stretches beyond them do. The exact weights are untouched, since the mapping is the same for plain and event years.
