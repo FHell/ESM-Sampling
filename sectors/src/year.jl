@@ -85,7 +85,9 @@ function Year(s::Shape, d, soft; big=1e12, dev=Array, home=dev)
     F = Scaled(tril(K) .+ tril(K, -1)'); push!(least, F.least); end; return Year(s, h, phi, of, step, TF, X, J, last, R, F, dev, home, big, least)
 end
 "gives the matrices of the steps back at once: they fill the memory, and a reference forgotten somewhere would keep them beside the next ones"
-function clear!(y::Year); for v in (y.T, y.X, y.J); for i in eachindex(v); give!(v[i]); v[i] = nothing; end; end; GC.gc(); end
+function clear!(y::Year); for v in (y.T, y.X, y.J); for i in eachindex(v); give!(v[i]); v[i] = nothing; end; end; GC.gc(); trim!(); end
+"freed pieces of up to a megabyte (the sparse parts of the steps) go back to the system too: kept, they add up by 2 GB a Newton step at 2 920 steps"
+trim!() = Sys.islinux() && ccall(:malloc_trim, Cint, (Csize_t,), 0)
 give!(x) = nothing      # its memory may be used again
 settle(home) = nothing      # waits until what `stay` sends has arrived
 "a matrix or factor of a step where it is kept"
