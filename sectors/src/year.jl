@@ -81,12 +81,13 @@ function Year(s::Shape, d, soft; big=1e12, dev=Array, home=dev)
             else; Pb = post(Hb); ha = dev(h[jt.+tight]); S = Scaled(plus!(Pb[tight, tight], 1 ./ ha)); HD = Hb .* D; qq = Pb * HD; U = D[tight, :] .- qq[tight, :]; gram!(K, half(S, U)); ja = S \ U; move = qq .+ Pb[:, tight] * ja; jj = Hb .* (D .- move); jj[tight, :] .= ja; J[t] = stay(home, copy(jj')); M = P .+ move; M[tight, :] .= P[tight, :] .+ D[tight, :] .- ja ./ ha; X[t] = stay(home, Stage(Pb, tight, S)); end; before = Xn; TF[t] = stay(home, TF[t])
         else; Kl = spzeros(nz, nz); Rc = zeros(ns, nz); for i in 1:ns; Rc[i, nk+i] = 1; w, c = h[jt+i], of[jt+i]; Kl[nk+i, nk+i] += w; c > 0 && (Kl[nk+i, c] -= w * phi[jt+i]; Kl[c, c] += w * phi[jt+i]^2); end
             for l in 1:s.nl; sums(s, l) && continue; i, v = findnz(s.whole[l, nv_(s)+ns*(T-1)+1:end]); i = [x > ns ? x - ns : x + nk for x in i]; for (i1, v1) in zip(i, v), (i2, v2) in zip(i, v); i1 >= i2 && (Kl[i1, i2] += d[end-s.nl+l] * v1 * v2); end; end      # a limit on last levels and capacities alone
-            i, c, v = findnz(Kl); view(K, CartesianIndex.(i, c)) .+= dev(v); R = dev(Rc); last = Scaled(W); push!(least, last.least); gram!(K, half(last, R .- P)); J[t] = stay(home, copy((last \ (R .- P))')); TF[t] = stay(home, TF[t]); end; end
+            i, c, v = findnz(Kl); view(K, CartesianIndex.(i, c)) .+= dev(v); R = dev(Rc); last = Scaled(W); push!(least, last.least); gram!(K, half(last, R .- P)); J[t] = stay(home, copy((last \ (R .- P))')); TF[t] = stay(home, TF[t]); end; end; settle(home)
     F = Scaled(tril(K) .+ tril(K, -1)'); push!(least, F.least); end; return Year(s, h, phi, of, step, TF, X, J, last, R, F, dev, home, big, least)
 end
 "gives the matrices of the steps back at once: they fill the memory, and a reference forgotten somewhere would keep them beside the next ones"
 function clear!(y::Year); for v in (y.T, y.X, y.J); for i in eachindex(v); give!(v[i]); v[i] = nothing; end; end; GC.gc(); end
 give!(x) = nothing      # its memory may be used again
+settle(home) = nothing      # waits until what `stay` sends has arrived
 "a matrix or factor of a step where it is kept"
 stay(home, x) = x
 taken(dev) = 0.0      # GB held on the card
