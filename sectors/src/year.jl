@@ -85,7 +85,8 @@ function Year(s::Shape, d, soft; big=1e12, dev=Array, home=dev)
     F = Scaled(tril(K) .+ tril(K, -1)'); push!(least, F.least); end; return Year(s, h, phi, of, step, TF, X, J, last, R, F, dev, home, big, least)
 end
 "gives the matrices of the steps back at once: they fill the memory, and a reference forgotten somewhere would keep them beside the next ones"
-function clear!(y::Year); for v in (y.T, y.X, y.J); for i in eachindex(v); v[i] = nothing; end; end; GC.gc(); end
+function clear!(y::Year); for v in (y.T, y.X, y.J); for i in eachindex(v); give!(v[i]); v[i] = nothing; end; end; GC.gc(); end
+give!(x) = nothing      # its memory may be used again
 "a matrix or factor of a step where it is kept"
 stay(home, x) = x
 taken(dev) = 0.0      # GB held on the card

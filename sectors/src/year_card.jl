@@ -9,10 +9,14 @@ end
 Years.taken(::Type{CuArray}) = (CUDA.total_memory() - CUDA.free_memory()) / 1e9
 # from the card to main memory
 const DOCK = Ref{Any}(nothing)      # pinned: the card writes here at full speed; all threads then fill the new memory, whose first touch is the slow part
+const SPARE = Dict{Tuple{Int,Int},Vector{Matrix{Float64}}}()      # the matrices of the Newton step before, by size: memory that has been touched is filled many times faster
+take(n::Tuple{Int,Int}) = (v = get(SPARE, n, nothing); v === nothing || isempty(v) ? Matrix{Float64}(undef, n) : pop!(v)); take(n) = Array{Float64}(undef, n)
+Years.give!(x::Matrix{Float64}) = (push!(get!(Vector{Matrix{Float64}}, SPARE, size(x)), x); nothing)
+Years.give!(c::Cholesky{Float64,Matrix{Float64}}) = Years.give!(c.factors); Years.give!(s::Years.Stage) = Years.give!(s.P)      # not s.S: its size is another each time
 function Years.stay(::Type{Array}, x::CuArray{Float64})
-    n = length(x); (DOCK[] === nothing || length(DOCK[]) < n) && (DOCK[] = CUDA.pin(Vector{Float64}(undef, n))); d = DOCK[]; copyto!(d, 1, x, 1, n); y = Array{Float64}(undef, size(x)); k = 8 * Threads.nthreads()
+    n = length(x); (DOCK[] === nothing || length(DOCK[]) < n) && (DOCK[] = CUDA.pin(Vector{Float64}(undef, n))); d = DOCK[]; copyto!(d, 1, x, 1, n); y = take(size(x)); k = 8 * Threads.nthreads()
     Threads.@threads for i in 1:k; a, b = (i - 1) * n ÷ k + 1, i * n ÷ k; b >= a && copyto!(y, a, d, a, b - a + 1); end; return y
 end
-Years.stay(::Type{Array}, c::Cholesky{<:Any,<:CuArray}) = Cholesky(Array(c.factors), c.uplo, c.info)
+Years.stay(::Type{Array}, c::Cholesky{<:Any,<:CuArray}) = Cholesky(Years.stay(Array, c.factors), c.uplo, c.info)
 Years.stay(::Type{Array}, s::Years.Scaled{<:CuArray}) = Years.Scaled(Array(s.d), Years.stay(Array, s.c), s.least)
 Years.stay(::Type{Array}, s::Years.Stage) = Years.Stage(Years.stay(Array, s.P), s.a, s.S === nothing ? nothing : Years.stay(Array, s.S))
