@@ -2852,6 +2852,21 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 | 33 | hydrogen and gas are rivals as energy: today's regret at ($h$ 0.35, $f$ 300) is more than 1.2 times the sum of the two single ones | 55 % |
 | 34 | point 30, held out: sums of the kinds from a quadratic fit in the logarithms of the other 29 within 5 % (wind, solar, gas), 10 % (batteries, hydrogen) | 60 % |
 
+*All 30 points settled at the first try, 2 January, 08:30. What the chains alone decide* (09:59, `scripts/x84_sums.jl`; means over 700 steps, errors from blocks 0.2 to 3 GW; GW):
+
+| | onshore wind | solar | offshore | gas | batteries | hydrogen |
+|---|---|---|---|---|---|---|
+| today's prices | 184 | 442 | 6.6 | 64.6 | 70.6 | 3.9 |
+| hydrogen stores at 0.35 of their capital cost | 194 | 431 | 6.9 | 49.0 | 58.8 | **21.6** |
+| gas at 60 / 300 | 136 / 203 | 387 / 468 | 3.9 / 23.7 | 73.5 / 53.8 | 47 / 94 | 3.4 / 5.8 |
+| wind, sun, batteries at 0.75 / 1.35 | 203 / 164 | 488 / 399 | 11.0 / 4.0 | 58.6 / 69.9 | 93 / 56 | 3.9 / 3.9 |
+| $h$ 0.35, gas 300, $s$ 1.35 | 223 | 387 | 14.1 | 36.2 | 47 | **45.9** |
+
+- **31 wrong** already in its first half: gas capacity falls by 27 % from $f=60$ to 300, not by less than 15 %. (Gas burnt: from the dispatch, to come.)
+- **32 wrong:** 5.5 times as much hydrogen storage, not 2.5 to 5. The elasticity read from one run's fluctuations (3.8) was too small: the response grows as it goes.
+- **34 right:** the held-out point from a quadratic fit in the logarithms: onshore wind +0.9 %, all wind +1.1 %, solar −0.5 %, gas −2.4 %, batteries −0.6 %, hydrogen +1.4 %. Offshore wind alone +8 %. So 30 points describe the whole range of prices for the sums by kind; the fit itself leaves 2 to 13 %, most at the corners.
+- *Hydrogen and gas as capacity:* cheap hydrogen stores replace 16 of 65 GW of gas at today's gas price, and at a gas price of 300 it is 19 of 50 and 23 of 60 GW (against $h=1.25$). At $h\ge1$ hydrogen hardly reacts to anything (2.5 to 5.8 GW), and at today's prices 71 % of it is held by the law's slack, not earned (elsewhere not looked at yet).
+
 ### X85. Hidden costs drive, systems follow (theory/43 §43.4)
 *Proposed 1 January 2027, 13:20; predictions written before any run.* Electricity, 40 nodes hourly, the fixed year, so nothing waits for H112. After X84, same code (other capital costs).
 

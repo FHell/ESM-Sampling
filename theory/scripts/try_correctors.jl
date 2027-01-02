@@ -1,12 +1,15 @@
 # theory/43 §43.5 (k): more solves with one matrix (correctors of centrality, Gondzio 1996) on a real cut: sectors/src/centre.jl, patched in memory at its step, nothing else changed.
 # who=1: afterwards, which limits stop the short steps
-#   julia theory/scripts/try_correctors.jl NETWORK.nc steps=1:2920 every=365 tied=TIES.txt beta=0.95 tries=0,1,2,3 [wide=0.3] [rough=1e-6: accuracy of the solves that only steer] [noise=0: error put into them instead] [bundle=1: several right sides a pass] [start=0] [level=1] [year=1: solver through time on the processor] [only=K steps]
+#   julia theory/scripts/try_correctors.jl NETWORK.nc steps=1:2920 every=365 tied=TIES.txt beta=0.95 tries=0,1,2,3 [wide=0.3] [rough=1e-6: accuracy of the solves that only steer] [noise=0: error put into them instead] [bundle=1: several right sides a pass] [start=0] [level=1] [calm=0] [far=10] [year=1: solver through time on the processor] [only=K steps]
 using SparseArrays, LinearAlgebra, Printf, Serialization
 const S = joinpath(@__DIR__, "..", "..", "sectors", "src"); include(joinpath(S, "network.jl")); using .SectorNetwork; include(joinpath(S, "year.jl")); import .Years
 option(k, d) = (i = findfirst(startswith(k * "="), ARGS); i === nothing ? d : String(split(ARGS[i], "="; limit=2)[2]))
 const TRIES = Ref(0); const WIDE = Ref(parse(Float64, option("wide", "0.3"))); const LOG = Any[]; const FRAC = Ref(0.995)
 text = read(`git -C $(@__DIR__) show 043338ee:sectors/src/centre.jl`, String);      # the version before the correctors went in
  old = "ap, ad = min(1, 0.995most_(s, ds)), min(1, 0.995most_(z, dz));"; @assert count(old, text) == 1
+# calm=R: a product above `far` times the mean is asked to fall to R of itself at most, not to the common target (target following, Jansen, Roos, Terlaky, Vial 1996)
+const CALM = Ref(parse(Float64, option("calm", "0"))); const FAR = Ref(parse(Float64, option("far", "10"))); aim(P, c, t) = CALM[] == 0 ? t : ifelse.(P .> FAR[] * c, max.(t, CALM[] .* P), t)
+second_ = "dx, dy, ds, dz = step(t, ds .* dz)"; @assert count(second_, text) == 1; text = replace(text, second_ => "dx, dy, ds, dz = step(Main.aim(s .* z, comp, t), ds .* dz)")
 # start: 0 as built (distances and prices each at least their mean); 1: prices = equal product / distance; 3: the same products, the ratio price to distance as built; level: factor on the product; 4: prices as built, distances at most their own range, prices then from equal products
 const BEGIN = Ref(parse(Int, option("start", "0"))); const LEVEL = Ref(parse(Float64, option("level", "1"))); put_ = "z .= max.(abs.(z), a)"; @assert count(put_, text) == 1
 text = replace(text, put_ => put_ * "; mu0 = Main.LEVEL[] * dot(s, z) / m; Main.BEGIN[] == 1 && (z .= mu0 ./ s); Main.BEGIN[] == 3 && (q = sqrt.(mu0 ./ (s .* z)); s .*= q; z .*= q); Main.BEGIN[] == 4 && (s .= max.(abs.(G * x .- h), sort(s)[end÷2]); z .= mu0 ./ s)")
@@ -17,7 +20,7 @@ new = """blocks(a, da) = (q = findall(<(0), da); r = -a[q] ./ da[q]; o = partial
                 ap, ad = most_(s, b0[3]), most_(z, b0[4]); v_ = (s .+ min(1, ap + Main.WIDE[]) .* b0[3]) .* (z .+ min(1, ad + Main.WIDE[]) .* b0[4]); ways = [way(.-a0[3] .* a0[4]), way(.-b0[3] .* b0[4]), way(max.(clamp.(v_, 0.1t, 10t) .- v_, -10t))]; best = (ap + ad, (0.0, 0.0, 0.0))
                 grid = 0:0.25:1; for k1 in grid, k2 in grid, k3 in grid; k1 + k2 > 1 && continue; f3 = b0[3] .+ k1 .* ways[1][3] .+ k2 .* ways[2][3] .+ k3 .* ways[3][3]; f4 = b0[4] .+ k1 .* ways[1][4] .+ k2 .* ways[2][4] .+ k3 .* ways[3][4]; q = min(most_(s, f3), 1.0) + min(most_(z, f4), 1.0); q > best[1] && (best = (q, (k1, k2, k3))); end
                 f = b0; for (k, w) in zip(best[2], ways); f = mix(f, w, k); end; dx, dy, ds, dz = f; end
-            ap, ad = most_(s, ds), most_(z, dz); first_step = (ap, ad); used = 0; t_ = t
+            ap, ad = most_(s, ds), most_(z, dz); first_step = (ap, ad); used = 0; t_ = Main.aim(s .* z, comp, t)
             for _ in 1:Main.TRIES[]; min(ap, ad) > 0.9 && break; bp, bd = min(1, ap + Main.WIDE[]), min(1, ad + Main.WIDE[]); v_ = (s .+ bp .* ds) .* (z .+ bd .* dz); want = max.(clamp.(v_, 0.1t_, 10t_) .- v_, -10t_); w = want ./ s
                 e_ = solve(vcat(Gt * w, zeros(ne)), H); used += 1; es = G * e_[1:nx]; ez = (want .- z .* es) ./ s; fs, fz = ds .+ es, dz .+ ez; fp, fd = most_(s, fs), most_(z, fz); fp + fd < ap + ad + 0.1Main.WIDE[] && break
                 dx = dx .+ e_[1:nx]; dy = dy .- e_[nx+1:end]; ds, dz, ap, ad = fs, fz, fp, fd; end
