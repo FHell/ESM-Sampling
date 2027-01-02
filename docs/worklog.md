@@ -23,6 +23,8 @@ concrete next steps. Update it at the end of every work session.
 - H123: points 17, 18 and 20 to 28 within the limits.
 - H112: look at 1000 counted steps: points 1, 2, 3, 5 hold, 4 not resolved for gas (campaigns.md).
 - The whole year ran out of 900 GB after 60 steps: matrices of changing size were not given back to the system; `MALLOC_MMAP_THRESHOLD_` in `net.sbatch`, memory printed at every step; it now levels off at 680 GB. Preempted at 07:20 together with E68 of H112 (at 2080); both go on.
+- X84's 30 points are settled and evaluated (theory/NEXT_EXPERIMENTS.md). X85 prepared as H124: `reprice.jl` takes factors for single capacities (`each=`), widths and spreads know another r. First the two starts at the true costs, the draws only if they agree.
+- Where the time of the year's factorisation goes (theory: about half of the dense part is not arithmetic): `sectors/scripts/split.sbatch` measures it on 168 steps with CUDA's profiler; result to come.
 - To do before the next whole year: print per step the limit that sets each of the two step lengths (kind, index, its product over the mean; theory/43 §43.5 (k)); fill the sunshine north of 65 degrees (S5).
 - H123: all 30 price points settled at the first try; 31 and 32 (comparisons) and the evaluation at five gas costs wait for a card.
 
