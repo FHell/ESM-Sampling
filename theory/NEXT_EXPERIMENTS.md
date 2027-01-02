@@ -2865,7 +2865,7 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 - **31 wrong** already in its first half: gas capacity falls by 27 % from $f=60$ to 300, not by less than 15 %. (Gas burnt: from the dispatch, to come.)
 - **32 wrong:** 5.5 times as much hydrogen storage, not 2.5 to 5. The elasticity read from one run's fluctuations (3.8) was too small: the response grows as it goes.
 - **34 right:** the held-out point from a quadratic fit in the logarithms: onshore wind +0.9 %, all wind +1.1 %, solar −0.5 %, gas −2.4 %, batteries −0.6 %, hydrogen +1.4 %. Offshore wind alone +8 %. So 30 points describe the whole range of prices for the sums by kind; the fit itself leaves 2 to 13 %, most at the corners.
-- *Hydrogen and gas as capacity:* cheap hydrogen stores replace 16 of 65 GW of gas at today's gas price, and at a gas price of 300 it is 19 of 50 and 23 of 60 GW (against $h=1.25$). At $h\ge1$ hydrogen hardly reacts to anything (2.5 to 5.8 GW), and most of that is held by the law's slack, not earned.
+- *Hydrogen and gas as capacity:* cheap hydrogen stores replace 16 of 65 GW of gas at today's gas price, and at a gas price of 300 it is 19 of 50 and 23 of 60 GW (against $h=1.25$). At $h\ge1$ hydrogen hardly reacts to anything (2.5 to 5.8 GW), and at today's prices 71 % of it is held by the law's slack, not earned (elsewhere not looked at yet).
 
 ### X85. Hidden costs drive, systems follow (theory/43 §43.4)
 *Proposed 1 January 2027, 13:20; predictions written before any run.* Electricity, 40 nodes hourly, the fixed year, so nothing waits for H112. After X84, same code (other capital costs).
