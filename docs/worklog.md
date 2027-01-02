@@ -402,6 +402,7 @@ concrete next steps. Update it at the end of every work session.
   *2027-01-02, 00:15:* fewer and cheaper steps to a centre (theory/43 §43.5 (k)): corrections of centrality with the same matrix, 87 to 59 matrices on eight real steps; the helper solves need one pass only; why the year's first step took 32 passes (small curvature missing in the iterated system) and a repair; predictions 77 to 79 (X86).
   *2027-01-02, 00:43:* both tests of the 90-region network before the whole year have passed (8 steps, first 168 steps; implementing session), recorded in theory/43 §43.2; equal products at the start do not shorten the way to a centre (43 §43.5 (k)).
   *2027-01-02, 02:22:* the first whole-year centre of the sector model (90 regions) runs since 02:22 at the implementing session, 247 s a step, some 280 steps expected, limit 24 h; cost of a draw corrected to about 19 hours on one card (theory/43 §43.5 (j)).
+  *2027-01-02, 09:59:* X84's 30 price points have settled; capacities by kind, predictions 31 and 32 wrong, 34 right (NEXT_EXPERIMENTS X84, `theory/scripts/x84_sums.jl`). The regret table waits for the dispatch at five gas prices.
 - To do: joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder
