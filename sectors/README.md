@@ -72,6 +72,8 @@ Three options of `centre.jl` for long times, where a matrix is dear and a pass c
 - `rough=1`: the first solve of a step and these extra ones in one pass; what is left goes into the equations and the next step takes it out. N = 0, 1, 3, 5: 109, 79, 65, 59.
 - `near=1`: the small curvature that keeps loose flows and levels finite stays in the step, a pull towards the present point with no slope there (a proximal step), so that the centre does not move. Without it the passes have to take it out, and its effect adds up over the time: at 730 steps the corrections of the first full solve fall 9e-5, 7e-6, 6e-7, at 2 920 steps the passes gain nothing in the end (32 in the first step). With it 3e-9 after one pass, with the same step lengths. N = 0, 3: 109, 65 factorisations.
 
+Together at 168 steps: 118 factorisations in place of 206, the same cost (6.24071745e10) and gap ratio (0.9009). Five extra solves are no better there than three. At 2 920 steps with `home=1`, 32 threads and one H100: 133 s a factorisation (sparse 6, dense 109), 16 s a pass, 246 s a step, some 750 GB of main memory; the matrices are copied while the card computes the next step. At most 8 BLAS threads: with 32 a product takes ten times as long.
+
 Centres from nothing on one H100 (`scripts/year.sbatch`), against the plain sparse solver:
 
 | steps | Newton steps per temperature | time | cost against the plain solver | capacities, largest difference | gap over n/beta |
