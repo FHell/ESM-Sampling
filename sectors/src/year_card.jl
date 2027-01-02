@@ -10,13 +10,13 @@ Years.taken(::Type{CuArray}) = (CUDA.total_memory() - CUDA.free_memory()) / 1e9
 # from the card to main memory
 const DOCKS = Channel{Any}(4); const CARRIED = Task[]      # pinned buffers: the card writes there at full speed and the threads fill main memory from them, while the card goes on with the next step
 foreach(_ -> put!(DOCKS, nothing), 1:4)
-Years.settle(::Type{Array}) = (foreach(wait, CARRIED); empty!(CARRIED); nothing)      # everything has arrived
+Years.settle(::Type{Array}) = (foreach(wait, CARRIED); empty!(CARRIED); nothing)      # everything has arrived; a task that is kept keeps its matrix on the card, so finished ones go at once
 const SPARE = Dict{Tuple{Int,Int},Vector{Matrix{Float64}}}()      # the matrices of the Newton step before, by size: memory that has been touched is filled many times faster
 take(n::Tuple{Int,Int}) = (v = get(SPARE, n, nothing); v === nothing || isempty(v) ? Matrix{Float64}(undef, n) : pop!(v)); take(n) = Array{Float64}(undef, n)
 Years.give!(x::Matrix{Float64}) = (push!(get!(Vector{Matrix{Float64}}, SPARE, size(x)), x); nothing)
 Years.give!(c::Cholesky{Float64,Matrix{Float64}}) = Years.give!(c.factors); Years.give!(s::Years.Stage) = Years.give!(s.P)      # not s.S: its size is another each time
 function Years.stay(::Type{Array}, x::CuArray{Float64})
-    n = length(x); y = take(size(x)); n == 0 && return y; d = take!(DOCKS); push!(CARRIED, Threads.@spawn try; d = carry!(y, x, d, n); finally; put!(DOCKS, d); end); return y
+    n = length(x); y = take(size(x)); n == 0 && return y; d = take!(DOCKS); filter!(t -> !istaskdone(t) || (wait(t); false), CARRIED); push!(CARRIED, Threads.@spawn try; d = carry!(y, x, d, n); finally; put!(DOCKS, d); end); return y
 end
 function carry!(y, x, d, n)
     (d === nothing || length(d) < n) && (d = CUDA.pin(Vector{Float64}(undef, n))); copyto!(d, 1, x, 1, n); k = min(16, Threads.nthreads())
