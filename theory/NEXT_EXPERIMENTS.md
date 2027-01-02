@@ -2867,6 +2867,36 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 - **34 right:** the held-out point from a quadratic fit in the logarithms: onshore wind +0.9 %, all wind +1.1 %, solar −0.5 %, gas −2.4 %, batteries −0.6 %, hydrogen +1.4 %. Offshore wind alone +8 %. So 30 points describe the whole range of prices for the sums by kind; the fit itself leaves 2 to 13 %, most at the corners.
 - *Hydrogen and gas as capacity:* cheap hydrogen stores replace 16 of 65 GW of gas at today's gas price, and at a gas price of 300 it is 19 of 50 and 23 of 60 GW (against $h=1.25$). At $h\ge1$ hydrogen hardly reacts to anything (2.5 to 5.8 GW), and at today's prices 71 % of it is held by the law's slack, not earned (elsewhere not looked at yet).
 
+*The regret table, 2 January, 13:50* (150 dispatches in 6 minutes of one card; `evaluate_regret.jl`; regret in bn EUR a year against the best of the 30 mean systems in that world; the best costs 55 in today's world, 39 to 82 over all).
+
+| system | worst regret, all 30 worlds | expected cost above the least |
+|---|---|---|
+| today's | 9.55 (everything dear, gas cheap) | 0.49 |
+| best single one: $h$ 1.25, $f$ 190, $s$ 1.35 | 8.95 | 0 |
+| best mixture, 0.97 of that one | 8.85 | 0.03 |
+| no system at all below | 3.95 (tangents) | |
+
+- **29 right in the order** (that was the prediction held at 80 %): hydrogen's capital cost at most 0.51, wind, sun and batteries 2.02, gas 4.63. The range for gas, 1 to 3, is missed.
+- **30 wrong:** the best mixture still has 93 % of today's worst regret, not 40 to 70 %. Two worlds bind it, everything dear with cheap gas and everything cheap with dear gas: one asks for less wind and sun, the other for more.
+- **31** stays wrong by its first half; the second holds: gas burnt falls by 84 %, from 155 to 25 TWh.
+- **33 right:** today's regret with cheap hydrogen *and* dear gas is 6.62, the two alone 4.97 together: 1.33 times.
+
+*Bets, looked at afterwards without a prediction* (`regret_bets.jl`): what a system built for one price loses when the other comes.
+
+| | built for the first, the second comes | built for the second, the first comes |
+|---|---|---|
+| hydrogen stores dear (1.25) or cheap (0.35), gas as today | 0.44 | **6.30** |
+| the same over gas 60, 120, 300 and $s$ 0.75, 1.35 | 0.0 to 2.8 | 2.9 to 11.5 |
+| gas cheap (60) or dear (300) | **24.5** | 7.9 |
+| gas 85 or 190 | 3.4 | 3.0 |
+| wind, sun, batteries cheap (0.75) or dear (1.35) | 5.9 | 2.2 |
+
+- **Missing cheap hydrogen costs little, building it dear costs much,** in all seven pairs of worlds looked at. Missing dear gas costs three times as much as preparing for it in vain. So caution means a little more wind and sun and no early hydrogen, and today's system is already close to that.
+- *What this leaves out:* everything is decided at once. A capital cost is known when one builds, so nobody has to build 20 GW of stores at the dear price; the 6.3 is the price of a commitment, not of an option. The price of gas is not known then. One weather year, 2013.
+- *With part of the worlds:* only hydrogen and gas uncertain ($s=1$): today's 4.6, best mixture 3.0; gas 85 to 190 only: 4.5 and 3.6. There a hedge is worth somewhat more.
+- *Not settled:* whether a system outside the 30 hedges much better. The bounds are 3.95 and 8.85, and all 30 carry the slack of the law, some 6 bn. The level method of 41 §41.8 would close the gap with some hundred further systems; by the 6 minutes measured here that is half an hour to an hour of a card.
+- **The four systems through 86 weather years are dropped** (rule of 1 January, 22:49: only if the table turns on gas against hydrogen). It does not: the best hedge holds the least hydrogen, and hydrogen's own price is the smallest of the three.
+
 ### X85. Hidden costs drive, systems follow (theory/43 §43.4)
 *Proposed 1 January 2027, 13:20; predictions written before any run.* Electricity, 40 nodes hourly, the fixed year, so nothing waits for H112. After X84, same code (other capital costs).
 

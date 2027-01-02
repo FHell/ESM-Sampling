@@ -407,6 +407,7 @@ concrete next steps. Update it at the end of every work session.
   *2027-01-02, 09:59:* X84's 30 price points have settled; capacities by kind, predictions 31 and 32 wrong, 34 right (NEXT_EXPERIMENTS X84, `theory/scripts/x84_sums.jl`). The regret table waits for the dispatch at five gas prices.
   *2027-01-02 11:24:* theory/43 §43.5 (k): which products distance × price stay far above the mean in the whole-year run (single-site ceilings and one yearly limit, `who_is_far.jl`), and a gentler target for them, which makes the small cut worse (97 and 75 matrices against 87 and 59): not a remedy.
   *2027-01-02 11:27:* `theory/scripts/where_free.jl` (theory/43 §43.2): what a unit of capacity at every place misses of its yearly cost at the prices of a centre, checked on the 8-step and 168-step systems, for the first look at the whole year.
+  *2027-01-02 13:54:* X84 evaluated (NEXT_EXPERIMENTS, theory/41 §41.8; `regret_bets.jl`): a hedge over the three prices gains 7 % of the worst regret, hydrogen's capital cost matters least, the price of gas most; predictions 29 (order), 33 right, 30, 31 wrong; the weather runs of four systems dropped.
 - To do: joint exchanges with a local halo (they are dense as they stand); decide on a loop-flow family for the sampler; report the net export (lines and links) instead of `exph`; have the proofs of `theory/` read by someone else.
 
 ## 2026-12-22, evening (login01): fixed weather first; the move ladder
