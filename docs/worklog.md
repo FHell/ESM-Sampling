@@ -20,8 +20,9 @@ concrete next steps. Update it at the end of every work session.
 - S1, the whole year: a factorisation takes 225 to 250 s and 32 passes were needed in the first step; cause: the small curvature of loose flows, taken out by the passes, adds up over the time. Kept in the step instead (`near=1`, proposed by the theory session); more solves a step (`fixes=`) and single passes for them (`rough=1`) save 40 % of the matrices at 24 steps (sectors/README.md).
 - Lesson: the number of Newton steps grows with the length (8, 24, 168 steps of the new network: 97 over four temperatures, 110 and over 160 to one): take a year's time limit from a measured count.
 - S1, the whole year started: a step 246 s in place of 400 s. What it was: a search on one thread with a boxed variable (minutes a step at 70 million limits), 32 BLAS threads (a product of a pass 10 ms in place of 0.7), copies to main memory with the card waiting, a bounds check that waits for the card on every block. Lesson: time the parts before changing them; reusing memory, my first guess, gave nothing at 168 steps.
-- H123: points 17, 18 and 20 to 24 within the limits.
+- H123: points 17, 18 and 20 to 28 within the limits.
 - H112: look at 1000 counted steps: points 1, 2, 3, 5 hold, 4 not resolved for gas (campaigns.md).
+- The whole year ran out of 900 GB after 60 steps: matrices of changing size were not given back to the system; `MALLOC_MMAP_THRESHOLD_` in `net.sbatch`, memory printed at every step; it now levels off at 680 GB. Preempted at 07:20 together with E68 of H112 (at 2080); both go on.
 
 ## 2026-12-30 (login01): moving capacities at hourly steps
 - X52 judged: the full grid at hourly steps with fixed capacities mixes, 17.5 rounds (gpu_sampler.md; point 4 met only in its changed form).
