@@ -23,6 +23,8 @@ concrete next steps. Update it at the end of every work session.
 - H123: points 17, 18 and 20 to 28 within the limits.
 - H112: look at 1000 counted steps: points 1, 2, 3, 5 hold, 4 not resolved for gas (campaigns.md).
 - The whole year ran out of 900 GB after 60 steps: matrices of changing size were not given back to the system; `MALLOC_MMAP_THRESHOLD_` in `net.sbatch`, memory printed at every step; it now levels off at 680 GB. Preempted at 07:20 together with E68 of H112 (at 2080); both go on.
+- To do before the next whole year: print per step the limit that sets each of the two step lengths (kind, index, its product over the mean; theory/43 §43.5 (k)); fill the sunshine north of 65 degrees (S5).
+- H123: all 30 price points settled at the first try; 31 and 32 (comparisons) and the evaluation at five gas costs wait for a card.
 
 ## 2026-12-30 (login01): moving capacities at hourly steps
 - X52 judged: the full grid at hourly steps with fixed capacities mixes, 17.5 rounds (gpu_sampler.md; point 4 met only in its changed form).
