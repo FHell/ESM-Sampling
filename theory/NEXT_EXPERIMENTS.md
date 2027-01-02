@@ -2915,6 +2915,21 @@ Own less modelled demand has the standard deviation 8.7 GW and is +5.7 in the me
 **Input made, 17:01** (`scripts/draw_hidden_costs.jl`, 12 s; file `/p/tmp/hellmann/esm/theory/x85/hidden_40.jls`: `factor` 217 × 64 on the capital costs, `start` 217 × 64, `mean`, `caps` in the order of H118's records). The fields are smoothed noise on a fixed grid of 50 km, so a finer map sees the same ones. Factors 0.62 to 1.39. The starts come from the response in H118's fluctuations, with correlations below 0.15 set to zero. *Two starts at $\xi=0$:* `mean`, and the start of draw 1 at the unchanged costs.
 *What the response says before any run, predictions untouched:* sums over the draws vary by 6.5 % (onshore wind, batteries, gas), 8.5 % (solar), 8 % (hydrogen), 32 % (offshore); single capacities by 28 to 52 % in the median. That is more than prediction 45 gives the sums (1 to 3 %). The response belongs to five times the slack and is cut off at zero on one side only, so it is rather too large for the sums; if it is right, 45 falls.
 
+### X87. Many coarse years, a few fine ones (theory/43 §43.5 (m))
+*2 January 2027, 14:04, before any result. Occasion: the user's question whether the law or the way has to change for faster results. Small: HiGHS on the CPU, 40 nodes, electricity.*
+
+**Question.** Averages over hidden costs (how often is a place used, mean GW there) can be taken from many draws on a coarse year, corrected by the mean difference to a few fine draws with the *same* hidden costs. The law stays that of the fine year. With $\varrho^2$ the squared correlation of a quantity between the two over the draws and $c$ the cost of a coarse draw relative to a fine one, the work for a given error falls by the factor $\big(\sqrt{1-\varrho^2}+\sqrt{c\varrho^2}\big)^{-2}$ (two-level Monte Carlo). At $c=\frac18$ that is 1.7, 2.4, 3.1 for $\varrho^2$ = 0.8, 0.9, 0.95. What is $\varrho^2$?
+
+**Run.** `scripts/short_year.jl`, `.sbatch`: the first 16 draws of X85's hidden costs, 2013 in steps of 24, 12, 6 and 3 hours, optimum by HiGHS's interior point without crossover (the limit of zero temperature, no law of its own). $c$ is taken as the ratio of the steps.
+
+**Rule.** Followed up on the sector model if the gain for single capacities is at least 2 at some step. Otherwise the fine year is solved for every draw. *What it does not test:* leaving days out in place of averaging hours, other sectors, a finer map.
+
+| | prediction | how sure |
+|---|---|---|
+| 80 | at 3 hours HiGHS ends at the optimum in at least 12 of 16 draws | 55 % |
+| 81 | squared correlation of single capacities, weighted by the variance of their cost, against 3 hours: 6 h at least 0.85, 24 h between 0.5 and 0.8 | 55 % |
+| 82 | the gain for single capacities stays below 2 at every step length | 55 % |
+
 ### X86. The sector model, rungs S1 and S2 (theory/43 §43.2)
 *1 January 2027, 17:07, before any centre or round was calculated. Known when written: S0 (reader, checks, the 8-step cut solved by an LP solver in 35 s, 1.8704530919 bn EUR, CO₂ at 5 607 EUR/t), the counts of 43 §43.2.*
 

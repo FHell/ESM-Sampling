@@ -330,6 +330,20 @@ two positive terms with as many rows as before. Here tight has to mean $H_iW_{ii
   *They are not what to treat (tested on the eight-step cut, `calm=`):* asking a product above ten times the mean to fall only to half of itself in a step, not to the common target, makes it worse: 97 matrices without and 75 with up to three corrections (87 and 59 as built). Asking for a fall of a tenth only, above ten or above three times the mean, there is no centre after 150 steps in any of four variants; that much follows from the rule itself, because 150 such steps take a product down by a factor of $7\cdot10^6$ at most. So the table shows a difference between year and week, but not the cause of the short steps, and I have no remedy from it. What limits a step in the year itself has not been measured: the saved states hold no directions.
 - *A toy did not show any of this:* check_next_draw's program needs 13 matrices and has no short steps (`scripts/check_correctors.py`, 2 s).
 
+**(l) Leaving capacities out of the joint matrix** (2 January, 14:04; not refereed; `scripts/leave_out.jl`, `.sbatch`). By count of the operations 88 % of the dense work of a year comes from the 6 974 capacities, which tie all steps together; a year needs $1.1\cdot10^{15}$ operations a matrix, 56 s at the card's measured $2\cdot10^{13}$ a second, and takes 107 s. Most capacities are hardly built. Can those be kept by their own curvature alone, as Lemma 176 does for levels, with the rest left to conjugate gradients? *Tie:* the share of a capacity's diagonal in $C$ that comes through balances and levels. Matrices of the 168-step cut at 100, 10 and 1 times the last distance × price, one random right side:
+
+| left out below a tie of | capacities that stay, of 6 512 | dense work | iterations to $10^{-2}$ | to $10^{-6}$ |
+|---|---|---|---|---|
+| $10^{-3}$ | 4 955, 4 857, 4 800 | 71 to 73 % | 1 | 5, 4, 4 |
+| $10^{-2}$ | 4 487, 4 451, 4 428 | 65 % | 2, 1, 1 | 8, 6, 6 |
+| 0.1 | 4 036, 4 104, 4 090 | 60 % | 3, 2, 2 | 13, 10, 11 |
+| 0.5 | 3 153, 3 380, 3 499 | 48 to 52 % | 9, 7, 5 | 42, 40, 30 |
+
+- **Less than hoped, and not worth building at 90 regions.** I had told the user 60 % less work from counting the 2 700 capacities above 1 MW; it is 30 to 35 %, since a capacity that is not built can still be tied to its neighbours. That saves some 35 s of a step of 243 s, and every further iteration of the last, exact solve costs a pass of 14.5 s, three to five of them. The helper solves cost nothing more.
+- On finer maps the work grows like $N^3$ and a pass like $N^2$; from some 150 regions on it would pay. The selection names no technology.
+
+**(m) Coarse years for most draws:** X87, running.
+
 **Why the year needed 32 passes where the week needs 8** (argued, then partly tested by the implementing session). The matrix carries a small curvature $S$ that keeps variables without limits finite; the system the passes solve for does not. A pass then leaves the share $\frac{S(v)}{A(v)+S(v)}$ of an error in the direction $v$. $S$ is set by the median size, sums over the year are far larger than the median, and shifting a level without limits costs $S$ once per step: the share grows with a power of the length, up to $T^3$. *Measured on 730 steps:* the correction shrinks by 0.08 per pass at $S=10^{-7}$, steadily, and by 0.003 at $10^{-8}$: so it is $S$, not rounding. (What is left of the equations falls faster in the first pass than later.) *Wrong in my forecast:* 730 steps spread over the year are not worse than 730 in a row but a little better (0.05).
 - **Repair, tested** (implementing session, the same 730 steps): with $S$ kept in the system the first pass already leaves $3\cdot10^{-9}$, step lengths unchanged to all digits printed. Keep $S$ in the system that is solved for. Then a step is a proximal one: $\frac12(x-x_{\rm now})^\top S(x-x_{\rm now})$ has no slope at the present point, so the centre stays where it is; $S\,dx$ remains in the prices' equations and goes with the next step.
 
